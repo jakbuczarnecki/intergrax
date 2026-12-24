@@ -22,7 +22,7 @@ Platform Foundation gives architects and implementers one spine: **Tier-3 compos
 | -------- | -------- |
 | **Responsibility** | Four-tier topology, dependency direction, cross-layer invariants, tier-boundary enforcement posture, platform gate spine |
 | **Tier model** | Tier-0 Platform → Tier-1 Nexus → Tier-2 Agents → Tier-3 Applications |
-| **Dependency rule** | Higher tiers import lower tiers only - see [Dependency Direction](#dependency-direction-strict) |
+| **Dependency rule** | `intergrax/` does not import `agents/` or `applications/`; `agents/` does not import `applications/` - see [Dependency Direction](#dependency-direction-strict) |
 | **Invariants** | [`SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md) - `SYS-INV-*` index |
 | **Enforcement** | CI import guards + open qualification [§6.1ax](../maintainers/plans/PLATFORM_FOUNDATION.md#61ax-pf-tier-enforcement--production-tier-boundary-qualification) |
 | **Maturity** | Qualification boundaries in [Current maturity](#current-maturity) - no single headline A/I/P/E score in this hub |
@@ -287,7 +287,7 @@ An application is not an agent. It is the **product shell** - the “Cursor AI f
 | **Applications / domains** | Claim meaning, ``claim_kind`` vocabulary, optional ``defect_code`` values, acceptance criteria |
 | **Platform contracts** | Typed ``EvidenceBackedClaim``, ``EvidenceChallenge``, identity carriers, structural invariants |
 | **Domain / scenario attribution** *(ai_incident DS-E2E-12)* | Deterministic `supporting_evidence_ids` / `contradicting_evidence_ids` binding at claim conversion — **not** model-owned |
-| **Decision System / Verification** *(TARGET)* | May produce or evaluate challenges - does **not** own the contract - **CURRENT:** Critic |
+| **Decision System / Verification** | May produce or evaluate challenges - does **not** own the contract - the legacy Critic runtime is retired (DS-MIG-04) |
 | **Observability** | Records execution evidence - does **not** define semantic claim truth |
 | **Attestation** | May seal exported claim artifacts - does **not** define claim semantics |
 | **Platform Proof Evidence** | Future projection consumer (GAP-1B) - adapts to this contract, not vice versa |
@@ -300,7 +300,7 @@ Follow-up evidence requirements (typed information requests) are **deferred** to
 Tier-3 Applications  →  Tier-2 Agents  →  Tier-1 Nexus  →  Tier-0 Platform
 ```
 
-- Higher tiers import lower tiers only.
+- Reverse dependencies, scope (OD-AF-28 R5): `intergrax/` does not import `agents/` or `applications/`; `agents/` does not import `applications/`.
 - Tier-0 MUST NOT import agents or applications.
 - Tier-1 MUST NOT import concrete agents or applications.
 - Tier-2 MUST NOT import applications.
@@ -319,7 +319,7 @@ CI guards (no grandfather exceptions):
 - `scripts/maintenance/check_intergrax_no_applications_imports.py`
 - `scripts/maintenance/check_agents_no_tier3_imports.py`
 
-**Operator ruling DP-13 (2026-11-16) - canon kept; additive dated note, the text above is unchanged.** In the EQO-A remediation planning the Operator ruled (decision DP-13) that the lower-layer import rule and the "no grandfather exceptions" clause above stay as written. Recorded fact: at `origin/development` `2ab57e36d`, twelve modules under `intergrax/runtime` import `intergrax.applications` - eleven under `intergrax/runtime/execution/` and `intergrax/runtime/architecture/obs_diag_x3_ast_gates.py` (in-function imports); finding `EQOA-A4-003` in the [Campaign A findings register](../maintainers/qualification/enterprise_quality_oversight/campaign_a/FINDINGS_REGISTER.md) reports twelve modules at the audit baseline `258bbf6ab`. Ruling (DP-13): there is **no allowlist, grandfather entry or documented-seam classification** for these twelve modules; they are to be fixed by inversion - neutral Tier-0 contracts and ports, Tier-3 builds, Tier-1 applies. The ruling narrows `OD-REM-02` for these modules only; the allowlist idea stays open for other seams. Follow-up at `origin/development` `f717a5ad7`: no module under `intergrax/runtime` has an import statement for `intergrax.applications`.
+**Operator ruling DP-13 (2026-11-16) - canon kept; additive dated note, the text above is unchanged.** In the EQO-A remediation planning the Operator ruled (decision DP-13) that the lower-layer import rule and the "no grandfather exceptions" clause above stay as written. Recorded fact: at `origin/development` `2ab57e36d`, twelve modules under `intergrax/runtime` import `intergrax.applications` - eleven under `intergrax/runtime/execution/` and `intergrax/runtime/architecture/obs_diag_x3_ast_gates.py` (in-function imports); finding `EQOA-A4-003` in the [Campaign A findings register](../maintainers/qualification/enterprise_quality_oversight/campaign_a/FINDINGS_REGISTER.md) reports twelve modules at the audit baseline `258bbf6ab`. Ruling (DP-13): there is **no allowlist, grandfather entry or documented-seam classification** for these twelve modules; they are to be fixed by inversion - neutral Tier-0 contracts and ports, Tier-3 builds, Tier-1 applies. The ruling narrows `OD-REM-02` for these modules only; the allowlist idea stays open for other seams. Follow-up at `origin/development` `f717a5ad7`: no module under `intergrax/runtime` has an import statement for `intergrax.applications`. At candidate `9d91c8120c` no module under `intergrax/runtime` imports `intergrax.applications`.
 
 This note describes the target state decided by the Operator. The code and gate changes are not part of this documentation change and are implemented by the code wave. Until then this text does not claim that the twelve modules comply with the rule above.
 

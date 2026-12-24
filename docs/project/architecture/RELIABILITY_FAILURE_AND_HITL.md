@@ -521,7 +521,7 @@ Four-axis statement ([`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXON
 | Observability | [`OBSERVABILITY.md`](OBSERVABILITY.md) |
 | Governance | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) |
 | UER / Nexus | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) · [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) |
-| Tools / LLM / Critic | [`TOOLS.md`](TOOLS.md) · [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) · **CURRENT:** [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) · **TARGET:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) |
+| Tools / LLM / Decision | [`TOOLS.md`](TOOLS.md) · [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) · **CURRENT:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) · **HISTORICAL** (Critic runtime retired): [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
 | Maturity / proofs | [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) · [`PROOFS.md`](../proofs/PROOFS.md) |
 
 ---

@@ -46,7 +46,7 @@ The Reasoning and Cognition Layer (RCL) addresses this through **typed contracts
 | **Failure handling** | `ReasoningFailureKind` enum on trace/metadata; profile-driven parse retries; deterministic planner fallback on LLM parse paths |
 | **Orchestration relation** | Orchestration defines collaboration **structure/config**; RCL decides **what/why** inside configured strategies |
 | **Nexus relation** | RCL produces plans/decisions; Nexus **runs** the task through the plan |
-| **Critic relation** | RCL proposes action/plan; **TARGET:** Decision Verification verifies decision versions; **CURRENT:** Critic verifies outputs and trajectory |
+| **Critic relation** | RCL proposes action/plan; **CURRENT:** Decision Verification verifies decision versions; the legacy Critic verification runtime is retired (DS-MIG-04) |
 | **Production boundary** | Harness gates and acceptance paths **Done**; product host parity and operational SLOs **not** automatic |
 | **Maturity** | Four-axis statement in [Current maturity](#current-maturity) |
 | **Go deeper** | [Engineering canon](#engineering-canon) · [extended satellite](satellites/REASONING_AND_COGNITION_extended_depth.md) · [plan](../maintainers/plans/REASONING_AND_COGNITION.md) |
