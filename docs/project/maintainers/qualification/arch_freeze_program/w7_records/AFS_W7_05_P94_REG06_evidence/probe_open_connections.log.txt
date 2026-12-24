@@ -1,0 +1,7 @@
+warning: Ignoring `UV_LOCKED` because `--frozen` was provided
+python 3.12.11 sqlite 3.50.4 win32
+default start method spawn
+[gc disabled] after test setup: open_connections=8 -wal=True -shm=True
+[gc disabled] after gc.collect(): open_connections=0 -wal=False -shm=False
+[gc enabled] after test setup: open_connections=8 -wal=True -shm=True
+[gc enabled] after gc.collect(): open_connections=0 -wal=False -shm=False

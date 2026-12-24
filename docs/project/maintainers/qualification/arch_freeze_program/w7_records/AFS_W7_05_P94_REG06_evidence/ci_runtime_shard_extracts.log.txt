@@ -1,0 +1,54 @@
+== run 50602739178 job 156141141236 gate-tests-shard (runtime)
+2026-12-20T08:36:43.8094321Z Version: 20261111.635
+2026-12-20T08:36:43.8100793Z Image: ubuntu-24.04
+2026-12-20T08:36:43.8101175Z Version: 20261129.29.1
+2026-12-20T08:37:36.7071289Z PYTHON_VERSION: PASS (3.12.3)
+2026-12-20T08:40:46.3646821Z .....................F.................................................. [ 54%]
+2026-12-20T08:47:17.9058550Z   /usr/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=2736) is multi-threaded, use of fork() may lead to deadlocks in the child.
+2026-12-20T08:47:17.9058918Z     self.pid = os.fork()
+2026-12-20T08:47:18.5240436Z FAILED tests/unit/runtime/external_operations/test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store.py::test_l3r8_cross_process_terminal_wins_before_revocation - AssertionError: assert 'unauthorized' in ('terminal', 'revoked')
+2026-12-20T08:47:18.5241505Z  +  where ('terminal', 'revoked') = CrossProcessRaceResult(worker_pids=(4987, 4988), exit_codes=(0, 0), outcomes=('terminal', 'revoked')).outcomes
+2026-12-20T08:47:18.5242058Z 1 failed, 8041 passed, 3 skipped, 12 warnings in 579.45s (0:09:39)
+== run 51137794498 job 157925159496 gate-tests-shard (runtime)
+2026-12-22T18:35:23.9764904Z Version: 20261111.635
+2026-12-22T18:35:23.9770637Z Image: ubuntu-24.04
+2026-12-22T18:35:23.9770988Z Version: 20261129.29.1
+2026-12-22T18:36:14.7670824Z PYTHON_VERSION: PASS (3.12.3)
+2026-12-22T18:37:57.2930262Z .................................................F...................... [ 10%]
+2026-12-22T18:38:46.3800721Z ...................................F.................................... [ 40%]
+2026-12-22T18:44:21.9151598Z   /usr/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=2731) is multi-threaded, use of fork() may lead to deadlocks in the child.
+2026-12-22T18:44:21.9151972Z     self.pid = os.fork()
+2026-12-22T18:44:22.1965797Z FAILED tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py::test_npsc5f_final_head_matches_origin_development - AssertionError: assert '9d834e4e2da0...2b45c376feea7' == 'fea5fb490d44...eab92572013c7'
+2026-12-22T18:44:22.1967120Z FAILED tests/unit/runtime/external_operations/test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store.py::test_l3r8_cross_process_terminal_wins_before_revocation - AssertionError: assert 'unauthorized' in ('terminal', 'error')
+2026-12-22T18:44:22.1967767Z  +  where ('terminal', 'error') = CrossProcessRaceResult(worker_pids=(4474, 4475), exit_codes=(0, 0), outcomes=('terminal', 'error')).outcomes
+2026-12-22T18:44:22.1968128Z 2 failed, 8075 passed, 3 skipped, 17 warnings in 485.58s (0:08:05)
+== run 51454614336 job 159004405298 gate-tests-shard (runtime)
+2026-12-23T22:35:25.6796877Z Version: 20261111.635
+2026-12-23T22:35:25.6804751Z Image: ubuntu-24.04
+2026-12-23T22:35:25.6805209Z Version: 20261129.29.1
+2026-12-23T22:36:20.7210317Z PYTHON_VERSION: PASS (3.12.3)
+2026-12-23T22:39:44.5901204Z ................................................F....................... [ 40%]
+2026-12-23T22:45:46.5375329Z   /usr/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=2762) is multi-threaded, use of fork() may lead to deadlocks in the child.
+2026-12-23T22:45:46.5376680Z     self.pid = os.fork()
+2026-12-23T22:45:46.7188088Z FAILED tests/unit/runtime/external_operations/test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store.py::test_l3r8_cross_process_terminal_wins_before_revocation - AssertionError: assert 'unauthorized' in ('terminal', 'error: OperationalError: disk I/O error')
+2026-12-23T22:45:46.7190209Z  +  where ('terminal', 'error: OperationalError: disk I/O error') = CrossProcessRaceResult(worker_pids=(4866, 4867), exit_codes=(0, 0), outcomes=('terminal', 'error: OperationalError: disk I/O error')).outcomes
+2026-12-23T22:45:46.7191297Z 1 failed, 8106 passed, 3 skipped, 23 warnings in 563.84s (0:09:23)
+== run 51549521490 job 159317852780 gate-tests-shard (runtime)
+2026-12-24T08:51:51.8357178Z Version: 20261111.635
+2026-12-24T08:51:51.8365249Z Image: ubuntu-24.04
+2026-12-24T08:51:51.8365741Z Version: 20261129.29.1
+2026-12-24T08:52:55.3887735Z PYTHON_VERSION: PASS (3.12.3)
+2026-12-24T08:56:12.4448250Z .........................F.............................................. [ 40%]
+2026-12-24T09:03:24.4699572Z   /usr/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=2794) is multi-threaded, use of fork() may lead to deadlocks in the child.
+2026-12-24T09:03:24.4700133Z     self.pid = os.fork()
+2026-12-24T09:03:24.8625375Z FAILED tests/unit/runtime/external_operations/test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store.py::test_l3r8_cross_process_terminal_wins_before_revocation - AssertionError: assert 'unauthorized' in ('error: OperationalError: disk I/O error', 'terminal')
+2026-12-24T09:03:24.8626697Z  +  where ('error: OperationalError: disk I/O error', 'terminal') = CrossProcessRaceResult(worker_pids=(4740, 4739), exit_codes=(0, 0), outcomes=('error: OperationalError: disk I/O error', 'terminal')).outcomes
+2026-12-24T09:03:24.8627405Z 1 failed, 8106 passed, 3 skipped, 23 warnings in 626.87s (0:10:26)
+== run 51553389970 job 159330644104 gate-tests-shard (runtime)
+2026-12-24T09:15:03.8545395Z Version: 20261111.635
+2026-12-24T09:15:03.8553811Z Image: ubuntu-24.04
+2026-12-24T09:15:03.8554294Z Version: 20261129.29.1
+2026-12-24T09:16:06.2830183Z PYTHON_VERSION: PASS (3.12.3)
+2026-12-24T09:27:10.3764477Z   /usr/lib/python3.12/multiprocessing/popen_fork.py:66: DeprecationWarning: This process (pid=3362) is multi-threaded, use of fork() may lead to deadlocks in the child.
+2026-12-24T09:27:10.3765003Z     self.pid = os.fork()
+2026-12-24T09:27:10.9506354Z 8107 passed, 3 skipped, 23 warnings in 661.83s (0:11:01)
