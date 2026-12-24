@@ -1,0 +1,56 @@
+inventory records 69 unique 69
+unclassified 0 validation_errors 0
+classification {'REPLACEABLE — QUALIFIED': 48, 'FIXED SUBSTRATE — RATIFIED WITH EVIDENCE': 17, 'INTERNAL IMPLEMENTATION — EXTENSIBILITY NOT CLAIMED': 4}
+promised {'yes': 47, 'partial — WITH EVIDENCE': 9, 'no': 13}
+conclusion {'ACCEPTED': 69}
+production_effective {'True': 67, 'False': 2}
+domains {'COVERED': 25, 'N/A — WITH EVIDENCE: No standalone roadmap domain-4 IntegrationCategory; production KV/cache selection is concern integration.key_value_cache (domain KEY_VALUE), not a duplicate cache catalog row.': 1, 'N/A — WITH EVIDENCE: Coordination is runtime/distributed contracts and composition wiring — no separate vendor/backend catalog concern in EBH-5 closed-world inventory.': 1, 'N/A — WITH EVIDENCE: Logging sinks are wired via observability/event delivery profile — not an isolated IntegrationCategory row in CONFIG-X inventory.': 1, 'N/A — WITH EVIDENCE: Metrics export uses observability profile (OTLP/diagnostics backends) — no isolated metrics-vendor concern in EBH-5 inventory.': 1, 'N/A — WITH EVIDENCE: HTTP client surfaces map to EXTERNAL_MCP / integration adapter concerns — roadmap domain 28 is not duplicated as its own inventory category.': 1, 'N/A — WITH EVIDENCE: Bounded scan: no production-effective eval-analytics vendor selection module in intergrax/applications composition roots; deferred to EVOL-X / ENT-AUDIT-X — not asserted as absent platform-wide beyond scanned paths.': 1}
+matrix rows 56 rpl_h {'REPLACEABLE — QUALIFIED': 48, 'FIXED SUBSTRATE — RATIFIED WITH EVIDENCE': 6, 'INTERNAL IMPLEMENTATION — EXTENSIBILITY NOT CLAIMED': 2} undocumented ()
+inventory-not-in-matrix 13 equals promised=no True matrix-not-in-inventory 0
+  promised-but-not-qualified integration.vision_serving partial — WITH EVIDENCE FIXED SUBSTRATE — RATIFIED WITH EVIDENCE
+  promised-but-not-qualified integration.ml_inference_host partial — WITH EVIDENCE FIXED SUBSTRATE — RATIFIED WITH EVIDENCE
+  promised-but-not-qualified integration.model_serving_runtime partial — WITH EVIDENCE FIXED SUBSTRATE — RATIFIED WITH EVIDENCE
+  promised-but-not-qualified integration.billing_meter partial — WITH EVIDENCE FIXED SUBSTRATE — RATIFIED WITH EVIDENCE
+  promised-but-not-qualified integration.managed_retrieval partial — WITH EVIDENCE FIXED SUBSTRATE — RATIFIED WITH EVIDENCE
+  promised-but-not-qualified application.composition_root yes INTERNAL IMPLEMENTATION — EXTENSIBILITY NOT CLAIMED
+  promised-but-not-qualified memory.sqlite.conversational partial — WITH EVIDENCE FIXED SUBSTRATE — RATIFIED WITH EVIDENCE
+  promised-but-not-qualified prodq.colocated_runtime_adapter_isinstance yes INTERNAL IMPLEMENTATION — EXTENSIBILITY NOT CLAIMED
+fixed substrate records 5 errors ()
+   FixedSubstrateDecisionRecord(substrate_id='runtime-sqlite-persistence-bundle', technology='SQLite file-backed runtime stores', scope_paths='intergrax/runtime/**/sqlite*.py; intergrax/agents/persistence/*sqlite*', canonical_contract='Per-store port contracts (checkpoint, human, idempotency, trace, agent, tool-life)', ratification_authority='Operator 2026-10-28 — OD-EBH5-04 RUNTIME SQLITE FIXED SUBSTRATE (SCOPED); STATE-X SX-F* + EBH_5_SQLITE_ANNEX', adr_ref='STATE-X fixed-substrate inventory SX-F*; EBH_5_SQLITE_ANNEX.md', multi_instance_constraints='Single-node / profile-scoped; not horizontally scalable substrate', review_date='2026-10-28 — operator ratification (scoped FIXED; not distributed scale)', inventory_concern_ids=('runtime.checkpoint.task', 'runtime.human.decision', 'runtime.execution.idempotency', 'runtime.execution.decision_finalization', 'runtime.events.runtime_store', 'runtime.trace.run', 'runtime.agent.checkpoint', 'runtime.agent.compensation_queue', 'runtime.tool_life.durable', 'runtime.enterprise_reliability.provider_invocation'), decision_status=<FixedSubstrateDecisionStatus.RATIFIED: 'RATIFIED — SCOPED QUALIFICATION EVIDENCE'>, decision_evidence_sha='OD-EBH5-04-A @ 2026-10-28; STATE-X/SQLite annex; wave 83a376b3e1b312e2e4f88da548c99c328f3589f7')
+   FixedSubstrateDecisionRecord(substrate_id='single-node-profile-v1-sqlite-triad', technology='SQLite (GCA, PIS, agent distribution)', scope_paths='intergrax/applications/_shared/single_node_production_profile_v1.py; intergrax/agent_distribution/sqlite_stores.py', canonical_contract='SingleNodeProductionProfileV1Config / agent distribution registry', ratification_authority='PROD-Q single-node profile qualification chain (scoped acceptance)', adr_ref='PROD-Q ADR chain; DIST-SCALE-X scoped topology evidence', multi_instance_constraints='Strict single-node topology; advisory cross-process lock only', review_date='2026-10-28 — scoped PROD-Q acceptance (single-node triad)', inventory_concern_ids=('platform.single_node_profile_v1.sqlite_triad',), decision_status=<FixedSubstrateDecisionStatus.RATIFIED: 'RATIFIED — SCOPED QUALIFICATION EVIDENCE'>, decision_evidence_sha='83a376b3e1b312e2e4f88da548c99c328f3589f7 (PROD-Q scoped wave baseline)')
+   FixedSubstrateDecisionRecord(substrate_id='lab-adaptive-sqlite', technology='SQLite adaptive signal/proposal stores', scope_paths='applications/lab_application/host/factory.py; intergrax/runtime/adaptive/*_store.py', canonical_contract='Lab factory adaptive store paths (GAP-01 remediated)', ratification_authority='Operator 2026-10-28 — OD-EBH5-04 LAB ADAPTIVE SQLITE FIXED SUBSTRATE (LAB ONLY)', adr_ref='EBH-5 GAP-01 remediation record; OD-EBH5-04-B lab-only', multi_instance_constraints='Lab harness only; not production extensibility claim', review_date='2026-10-28 — operator ratification (lab-only FIXED)', inventory_concern_ids=(), decision_status=<FixedSubstrateDecisionStatus.RATIFIED: 'RATIFIED — SCOPED QUALIFICATION EVIDENCE'>, decision_evidence_sha='OD-EBH5-04-B @ 2026-10-28; GAP-01 @ ffe0aae8d2b64a558a18226cc1435f0058ff561b')
+   FixedSubstrateDecisionRecord(substrate_id='ebh7-conversational-memory-sqlite-lab', technology='SQLite conversational memory store (lab scope)', scope_paths='intergrax/memory/stores/sqlite_conversational_memory_store.py', canonical_contract='Conversational memory store port — sqlite lab substrate only', ratification_authority='Operator 2026-10-31 — EBH-7 OD-RPL-G2 scoped conversational SQLite lab', adr_ref='EBH_7_FIXED_SUBSTRATE_RATIFICATIONS.md; EBH_5_SQLITE_ANNEX scoped slice', multi_instance_constraints='Lab/single-node conversational persistence — not full memory abstraction FIXED', review_date='2026-10-31 — EBH-7 terminal closure', inventory_concern_ids=('memory.sqlite.conversational',), decision_status=<FixedSubstrateDecisionStatus.RATIFIED: 'RATIFIED — SCOPED QUALIFICATION EVIDENCE'>, decision_evidence_sha='fd3bc0104c9273f30262946afb16c15c04c8493a operator authorization')
+   FixedSubstrateDecisionRecord(substrate_id='ebh7-integration-single-slug-vendor-slice', technology='Single catalog slug per integration category (Path B boundary)', scope_paths='intergrax/integrations/providers/** — one production slug per EBH-7 blocked category', canonical_contract='IntegrationProfile + resolve_from_profile — no in-repo fake second vendor', ratification_authority='Operator 2026-10-31 — EBH-7 OD-RPL-G2 FIXED vendor slice', adr_ref='EBH_7_FIXED_SUBSTRATE_RATIFICATIONS.md; VBN § Path B', multi_instance_constraints='Not vendor-equivalent; live sandbox replay required for Path B evidence', review_date='2026-10-31 — EBH-7 terminal closure', inventory_concern_ids=('integration.billing_meter', 'integration.managed_retrieval', 'integration.ml_inference_host', 'integration.model_serving_runtime', 'integration.vision_serving'), decision_status=<FixedSubstrateDecisionStatus.RATIFIED: 'RATIFIED — SCOPED QUALIFICATION EVIDENCE'>, decision_evidence_sha='fd3bc0104c9273f30262946afb16c15c04c8493a operator authorization')
+behavioral symbols ['HISTORICAL_SUPPLEMENTAL_PROOF_NOTES', 'QUALIFIED_CONCERN_ALTERNATE_REF', 'QUALIFIED_CONCERN_BEHAVIORAL_PROOF_NODE', 'QUALIFIED_CONCERN_IDS', 'QUALIFIED_CONCERN_REGRESSION_GATES', '_L2'] qualified ids 56
+qualified rows 48 qualified without entry 0 entries beyond qualified rows ['application.composition_root', 'integration.billing_meter', 'integration.managed_retrieval', 'integration.ml_inference_host', 'integration.model_serving_runtime', 'integration.vision_serving', 'memory.sqlite.conversational', 'prodq.colocated_runtime_adapter_isinstance']
+sqlite register 54 discovered 54 symmetric difference []
+sqlite classes {'SANCTIONED_ADAPTER': 5, 'INTERNAL': 25, 'FIXED_SUBSTRATE': 24}
+files without any version/ALTER token 28
+   intergrax/applications/_shared/registry_snapshot_store.py INTERNAL
+   intergrax/applications/_shared/single_node_production_profile_v1.py FIXED_SUBSTRATE
+   intergrax/applications/_shared/sqlite_async_task_index.py INTERNAL
+   intergrax/distributed/providers/sqlite_kv_store.py FIXED_SUBSTRATE
+   intergrax/integrations/providers/relational_store/sqlite/adapter.py SANCTIONED_ADAPTER
+   intergrax/integrations/providers/relational_store/sqlite/human_decision_legacy.py INTERNAL
+   intergrax/memory/stores/sqlite_conversational_memory_store.py SANCTIONED_ADAPTER
+   intergrax/memory/stores/sqlite_user_profile_store.py SANCTIONED_ADAPTER
+   intergrax/runtime/adaptive/bandit_state_store.py INTERNAL
+   intergrax/runtime/adaptive/loop_apply_block_store.py INTERNAL
+   intergrax/runtime/adaptive/profile_mutation_store.py INTERNAL
+   intergrax/runtime/adaptive/profile_pointer_store.py INTERNAL
+   intergrax/runtime/adaptive/profile_version_store.py INTERNAL
+   intergrax/runtime/adaptive/proposal_store.py INTERNAL
+   intergrax/runtime/adaptive/signal_store.py INTERNAL
+   intergrax/runtime/execution/sqlite_decision_event_append_persistence.py FIXED_SUBSTRATE
+   intergrax/runtime/execution/sqlite_decision_finalization_persistence.py FIXED_SUBSTRATE
+   intergrax/runtime/external_operations/sqlite_tool_life_durable_stores.py FIXED_SUBSTRATE
+   intergrax/runtime/governance/sqlite_execution_metrics_store.py FIXED_SUBSTRATE
+   intergrax/runtime/governance/sqlite_stage_approval_store.py INTERNAL
+   intergrax/runtime/migration/human_decision_legacy_disposition.py INTERNAL
+   intergrax/runtime/nexus/session/context_revision.py FIXED_SUBSTRATE
+   intergrax/runtime/nexus/session/sqlite_session_storage.py FIXED_SUBSTRATE
+   intergrax/runtime/nexus/tracing/sqlite_run_trace_store.py FIXED_SUBSTRATE
+   intergrax/runtime/notifications/deliveries/sqlite_delivery_ledger.py FIXED_SUBSTRATE
+   intergrax/runtime/observability/revision_ordering_store.py FIXED_SUBSTRATE
+   intergrax/runtime/organization/stores/sqlite_organization_profile_store.py SANCTIONED_ADAPTER
+   intergrax/runtime/replay/sqlite_replay_store.py FIXED_SUBSTRATE

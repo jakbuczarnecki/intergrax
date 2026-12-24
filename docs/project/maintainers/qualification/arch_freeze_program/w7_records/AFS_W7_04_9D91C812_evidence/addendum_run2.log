@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe\.venv\Scripts\python.exe
+cachedir: build\pytest\18332-26079493\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 3 items
+
+tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py::test_ebh5_pkgc_v2_relational_sqlite_duckdb_dual_slug PASSED [ 33%]
+tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py::test_ebh5_pkgc_v2_dual_slug_integration[integration.relational_store] PASSED [ 66%]
+tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py::test_ebh5_pkgc_v2_dual_slug_rpl_cde_equivalence[integration.relational_store] PASSED [100%]
+
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe\.tmp\session\w7-04-p01\addendum_run2.xml -
+============================== 3 passed in 1.09s ==============================
