@@ -106,3 +106,25 @@ Item AFS-W7-05-P91. Candidate unchanged: `9d91c8120c83b6de36e1d7f164f78e351ee970
 Limit for both rows: one local Windows run per file; neither Linux nor hosted-workflow evidence for these files in this addendum, and no repeated run of the concurrency cases. Leg 1 named a run at the candidate with JUnit as the closing action, and that is met.
 
 Package counts after leg 2: 26 PASS, 0 FAIL, 2 NOT DETERMINABLE (FRZ-HRN-02, FRZ-HRN-08).
+
+## Leg 3 (2026-12-24): FRZ-HRN-02 re-rated on the P99 record
+
+Item AFS-W7-05-P102. Candidate unchanged: `9d91c8120c83b6de36e1d7f164f78e351ee97002` (not pinned). Record read: `AFS_W7_D1_HARNESS_FINAL_RECORDS.md` at commit `3f5c35971ad675b1e64e90d73caebc4ef420810a` (branch `afs-w7-05-p99-hrn02-scorecard`, not merged), section 6 and the dated lines of sections 2 and 3 and row O. No test was run in this leg.
+
+| FRZ_ID | previous | new | record and place read | reason |
+| --- | --- | --- | --- | --- |
+| FRZ-HRN-02 | NOT DETERMINABLE | PASS | D1 records section 6 at `3f5c35971a`, with section 5.1 and section 4 of the certification; run index at `2767e73047` and its JUnit originals | The A-Z scorecard at the candidate is now recorded: 26 rows, each with its classification and either current evidence or, for W, the statement that none is claimed outside the frozen scope. The departures from the text of section 6 item 1 are corrections that the auditor confirmed; they do not leave a cited row without green evidence. |
+
+Checked by the auditor:
+
+- The classification column of rows A-Z is the same at `026479a8` and at the candidate; only the text of rows G, M, R and U differs.
+- The pass, skip and failure counts of the 35 index runs behind section 6.2 equal their JUnit files. The cited nodes of rows D, G, J, K, Q and X and the breaker file `llm_adapters/test_resilience.py` are green there.
+- J and Q: `pdcx_1` is red (5 failures), but every node of the two cited files passed in that run (14 and 23). P: `state_x_2` and `state_x_3` have one CK-TREE failure each, and the index records both nodes passing on the restored tree.
+- Modified-tree runs: none of the 9 files of `inspect_01_0` and 6 of `mcp_server_x_1` names the rewritten outputs or their scenario; the other such runs behind rows E, H, K, M, V and Z are covered by section 8 (specification section 1.8a rule 2).
+- Parts of rows G, N, U and Y rest on `ci full` 51553389970 (success, no JUnit), not on a per-node result: the files are gate-marked and in a shard path (`llm_adapters` through its `conftest.py`). The cancel-parity file of row U skips without `fastmcp`; the shard installs `dev-unit-cert`, which contains it. This is the same citation form as in leg 1.
+
+Limits, weighed and not held against the row: the section carries the classifications and reads them against runs; it is not a new node-by-node reading of each capability. Product files mapped to other families were not examined by it; their rows are rated in their own families. Row U stays qualified for cancel parity only (OD-AF-29 R21g). The verdict counts only if M3 is pinned at the candidate and the record is published.
+
+Not checked: the job logs of `ci full`; addendum 3 cited in section 6.3 (the INV-27 nodes were read on addendum 2 in leg 2).
+
+Package counts after leg 3: 27 PASS, 0 FAIL, 1 NOT DETERMINABLE (FRZ-HRN-08).
