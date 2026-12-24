@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="1.887" timestamp="2026-12-24T16:43:45.883490+01:00"><testcase classname="tests.qualification.enterprise_campaign.s5_27.test_ecs_s5_27_campaign_b_closure" name="test_builder_check_is_green" time="0.216"><failure message="SystemExit: anchor check failed: refresh anchor moved: applications/lab_application/serving/fastapi_router.py:23 tenant_id: str = Field(min_length=1, pattern=r&quot;\S&quot;)">def test_builder_check_is_green():
+&gt;       assert B.main(["--check"]) == 0
+               ^^^^^^^^^^^^^^^^^^^
+
+tests\qualification\enterprise_campaign\s5_27\test_ecs_s5_27_campaign_b_closure.py:456: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+argv = ['--check']
+
+    def main(argv):
+&gt;       out = outputs()
+              ^^^^^^^^^
+
+docs\project\maintainers\qualification\enterprise_campaign\ECS-S5-27\build_campaign_b_closure.py:5073: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def outputs():
+&gt;       rows = build_rows()
+               ^^^^^^^^^^^^
+
+docs\project\maintainers\qualification\enterprise_campaign\ECS-S5-27\build_campaign_b_closure.py:5062: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def build_rows():
+        routes = spec_routes()
+        in_matrix = matrix_ids()
+        spec_ids = []
+        for item, (wb, ids) in routes.items():
+            need(AREAS[wb][0] == item, f"area table maps {wb} to {AREAS[wb][0]}, spec says {item}")
+            spec_ids += ids
+        need(
+            len(spec_ids) == 51 and len(set(spec_ids)) == 51,
+            f"spec A.5 yields {len(spec_ids)} ids, {len(set(spec_ids))} distinct (expected 51)",
+        )
+        need(
+            set(spec_ids) == set(F),
+            f"finding table differs from spec A.5: missing {sorted(set(spec_ids) - set(F))}, extra {sorted(set(F) - set(spec_ids))}",
+        )
+        need(set(spec_ids) &lt;= in_matrix, f"ids not in the master matrix: {sorted(set(spec_ids) - in_matrix)}")
+    
+        for sfile, sline, stext in (*A4_027_SITES, C01_SITE):
+            sl = read(sfile).splitlines()
+&gt;           need(len(sl) &gt;= sline and stext in sl[sline - 1], f"refresh anchor moved: {sfile}:{sline} {stext}")
+
+docs\project\maintainers\qualification\enterprise_campaign\ECS-S5-27\build_campaign_b_closure.py:1569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cond = False
+msg = 'refresh anchor moved: applications/lab_application/serving/fastapi_router.py:23 tenant_id: str = Field(min_length=1, pattern=r"\\S")'
+
+    def need(cond, msg):
+        if not cond:
+&gt;           raise SystemExit(f"anchor check failed: {msg}")
+E           SystemExit: anchor check failed: refresh anchor moved: applications/lab_application/serving/fastapi_router.py:23 tenant_id: str = Field(min_length=1, pattern=r"\S")
+
+docs\project\maintainers\qualification\enterprise_campaign\ECS-S5-27\build_campaign_b_closure.py:1547: SystemExit</failure></testcase><testcase classname="tests.qualification.enterprise_campaign.s5_27.test_ecs_s5_27_campaign_b_closure" name="test_committed_output_equals_rebuild" time="0.003"><failure message="SystemExit: anchor check failed: refresh anchor moved: applications/lab_application/serving/fastapi_router.py:23 tenant_id: str = Field(min_length=1, pattern=r&quot;\S&quot;)">def test_committed_output_equals_rebuild():
+&gt;       out = B.outputs()
+              ^^^^^^^^^^^
+
+tests\qualification\enterprise_campaign\s5_27\test_ecs_s5_27_campaign_b_closure.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def outputs():
+&gt;       rows = build_rows()
+               ^^^^^^^^^^^^
+
+docs\project\maintainers\qualification\enterprise_campaign\ECS-S5-27\build_campaign_b_closure.py:5062: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+    def build_rows():
+        routes = spec_routes()
+        in_matrix = matrix_ids()
+        spec_ids = []
+        for item, (wb, ids) in routes.items():
+            need(AREAS[wb][0] == item, f"area table maps {wb} to {AREAS[wb][0]}, spec says {item}")
+            spec_ids += ids
+        need(
+            len(spec_ids) == 51 and len(set(spec_ids)) == 51,
+            f"spec A.5 yields {len(spec_ids)} ids, {len(set(spec_ids))} distinct (expected 51)",
+        )
+        need(
+            set(spec_ids) == set(F),
+            f"finding table differs from spec A.5: missing {sorted(set(spec_ids) - set(F))}, extra {sorted(set(F) - set(spec_ids))}",
+        )
+        need(set(spec_ids) &lt;= in_matrix, f"ids not in the master matrix: {sorted(set(spec_ids) - in_matrix)}")
+    
+        for sfile, sline, stext in (*A4_027_SITES, C01_SITE):
+            sl = read(sfile).splitlines()
+&gt;           need(len(sl) &gt;= sline and stext in sl[sline - 1], f"refresh anchor moved: {sfile}:{sline} {stext}")
+
+docs\project\maintainers\qualification\enterprise_campaign\ECS-S5-27\build_campaign_b_closure.py:1569: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+cond = False
+msg = 'refresh anchor moved: applications/lab_application/serving/fastapi_router.py:23 tenant_id: str = Field(min_length=1, pattern=r"\\S")'
+
+    def need(cond, msg):
+        if not cond:
+&gt;           raise SystemExit(f"anchor check failed: {msg}")
+E           SystemExit: anchor check failed: refresh anchor moved: applications/lab_application/serving/fastapi_router.py:23 tenant_id: str = Field(min_length=1, pattern=r"\S")
+
+docs\project\maintainers\qualification\enterprise_campaign\ECS-S5-27\build_campaign_b_closure.py:1547: SystemExit</failure></testcase></testsuite></testsuites>

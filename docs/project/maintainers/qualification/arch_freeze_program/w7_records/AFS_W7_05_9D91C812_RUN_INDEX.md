@@ -202,6 +202,8 @@ Only the named nodes ran. A first red stays recorded in section 8 beside its re-
 
 ## 7. Red nodes by scope
 
+Later classification runs for reds without a known-red row: see the addendum at the end.
+
 | scope | red nodes | cause key | register row | basis |
 | --- | --- | --- | --- | --- |
 | eder_2 | 2 | CK-BASETEMP | no register row | proven by eder_2_diag_inside |
@@ -481,3 +483,96 @@ Copied from Part B of the scope record; not fetched again.
 
 - Logs, JUnit files, lane result rows, cancelled partial logs and the tree diff: `D:/Projekty/intergrax/.tmp/proof/w7-05-p70/` (outside the repository). JUnit files are not committed; their digests are in sections 5 and 6.
 - Committed: `AFS_W7_05_9D91C812_evidence/` (`runs.txt`, `run_scopes.txt`, `red_nodes.tsv`, `skips.tsv`, `missing_dep_nodes.txt`, script copies, `SHA256SUMS.txt`).
+
+## Addendum: classification runs for the reds without a known-red row
+
+- Item: AFS-W7-05-P86, 2026-12-24. Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`. Like the rest of this record it lists evidence only: it sets no row status and decides no requirement.
+- Tree under test: `9d91c8120c83b6de36e1d7f164f78e351ee97002` (the same M3 candidate), checked out clean; `git status --porcelain` empty after each of the three pytest commands. `uv.lock` sha256 unchanged (`9a266804...7541`).
+- Environment: `uv sync --frozen --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --extra llm-mistral --extra llm-gemini --extra llm-vertex --extra llm-cohere-native --group platform-proofs-vpi-dataset` (exit 0). Installed: `google-genai` 1.59.0, `cohere` 5.20.7, `mistralai` 1.12.4.
+- The four added extras are declared in `pyproject.toml`; no workflow that runs these nodes installs them.
+- Command form: `uv run --no-sync python -m pytest <target> -q -rs -p no:randomly -o cache_dir=.tmp/pt/p86_<n> --junitxml=.tmp/p70/p86/<run>.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p70/p86_<n>` (the third command also has `--tb=long`). No `-m` expression, so `no_ci` nodes were selected.
+
+### A. The 20 CK-NOEXTRA nodes
+
+| run | target | exit | result |
+| --- | --- | --- | --- |
+| p86_conformance | `tests/unit/llm_adapters/test_builtin_conformance.py` | 0 | 20 tests: 20 passed, 0 failed, 0 errors, 0 skipped |
+| p86_d3f02 | `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py` | 0 | 52 tests: 52 passed, 0 failed, 0 errors, 0 skipped |
+
+| node | first run (section 8) | with the four extras |
+| --- | --- | --- |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_gemini_prompt_block_is_a_content_filter_not_an_empty_success` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/generate_messages:content_filter]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/generate_messages:length]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/generate_messages:normal]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/stream_messages:content_filter]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/stream_messages:length]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/stream_messages:normal]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/generate_messages:content_filter]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/generate_messages:length]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/generate_messages:normal]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/stream_messages:content_filter]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/stream_messages:length]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/stream_messages:normal]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:content_filter]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:length]` | red, CK-NOEXTRA | passed |
+| `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:normal]` | red, CK-NOEXTRA | passed |
+| `tests/unit/llm_adapters/test_builtin_conformance.py::test_builtin_provider_conformance[cohere_native]` | red, CK-NOEXTRA | passed |
+| `tests/unit/llm_adapters/test_builtin_conformance.py::test_builtin_provider_conformance[gemini]` | red, CK-NOEXTRA | passed |
+| `tests/unit/llm_adapters/test_builtin_conformance.py::test_builtin_provider_conformance[mistral]` | red, CK-NOEXTRA | passed |
+| `tests/unit/llm_adapters/test_builtin_conformance.py::test_builtin_provider_conformance[vertex_gemini]` | red, CK-NOEXTRA | passed |
+
+### B. The 2 CK-ECS-ANCHOR nodes
+
+Run `p86_s5_27` (exactly the two nodes): exit 1, 2 tests: 0 passed, 2 failed, 0 errors, 0 skipped. Full text: `p86_s5_27.log.txt`. Both nodes fail alike:
+
+```text
+SystemExit: anchor check failed: refresh anchor moved: applications/lab_application/serving/fastapi_router.py:23 tenant_id: str = Field(min_length=1, pattern=r"\S")
+  raised in need(), docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/build_campaign_b_closure.py:1547,
+  called from build_rows() line 1569; entry points: test file line 456 (main(["--check"])) and line 161 (B.outputs())
+```
+
+Facts from git (no further runs). Line of `applications/lab_application/serving/fastapi_router.py` holding the anchored text:
+
+| commit | committed | subject | line in parent | line in commit |
+| --- | --- | --- | --- | --- |
+| `858144cf4c` | 2026-12-22T09:37:29+01:00 | AFS-W7-05: answer refused task-state claims with 422 (INV-27) | 23 | 24 |
+| `48ecb35ffa` | 2026-12-22T14:26:07+01:00 | AFS-W7-10: bind the lab sandbox tenant without changing host composition | 23 | 25 |
+| `db0e0139f4` | 2026-12-22T14:52:03+01:00 | AFS-W7-05: refuse host-owned execution keys in caller metadata at every ingress | 24 | 25 |
+
+- `858144cf4c` and `48ecb35ffa` each moved the text off line 23 on their own line of history; with all changes merged it is at line 27, both at G2 `ac333eac83a428f0db1f986fe63234cfb826320f` and at the commit under test.
+- All three commits are ancestors of G2 and of the commit under test. None is an ancestor of the old M3 `026479a835588a281517cf302e390e6770b725bc`, where the text is at line 23.
+- Old M3 run index: the two nodes were in the run `x_qualification_enterprise_campaign` (11 failed, 283 passed). That record gives all 11 failures as KR-47 to KR-51, which do not list these two nodes. Their green result there is inferred from those counts; the index has no per-node result.
+- Workflows: none under `.github/workflows/` runs these two nodes. No workflow file names `tests/qualification/enterprise_campaign` or `s5_27`; the `unit-tests.yml` gate shards target `tests/unit`, and the EBH-7 replay manifest command does not include `enterprise_campaign`.
+
+### Closing table: the 130 reds
+
+| group | cause key | nodes | evidence |
+| --- | --- | --- | --- |
+| maps to a known-red row | KR-47 to KR-56 | 33 | section 8 |
+| no row, green on a targeted re-run | CK-DEPS | 64 | depfix_1, depfix_2 |
+| no row, green on a targeted re-run | CK-NOEXTRA | 20 | p86_conformance, p86_d3f02 |
+| no row, green on a targeted re-run | CK-PATHLEN | 6 | evolb4_diag3_short, evolb4_diag_w402_short |
+| no row, green on a targeted re-run | CK-BASETEMP | 3 | eder_2_diag_inside, proof_indent |
+| no row, green on a targeted re-run | CK-TREE | 2 | proof_state_x |
+| red without a known-red row | CK-ECS-ANCHOR | 2 | p86_s5_27 |
+| total | | 130 | |
+
+Red without a row:
+
+- `tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py::test_committed_output_equals_rebuild`
+- `tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py::test_builder_check_is_green`
+
+### Addendum files
+
+Committed copies have the worktree and home paths and the JUnit `hostname` attribute removed; digests of the committed copies are in `SHA256SUMS.txt`. Originals are preserved in `D:/Projekty/intergrax/.tmp/proof/w7-05-p70/addendum/`:
+
+| original file | sha256 |
+| --- | --- |
+| sync.log | `dc32db064fb55ca6a56d56bf31bfecdbf96492d987e982bcee716c1ee380cdb9` |
+| p86_conformance.log | `b6950dc5903e1e2a63576e41081d0b05294ad5281706213ed214e41a6bcff407` |
+| p86_conformance.xml | `cce8f8c1538ae907f364d78d94f06682080e3622d0faa51c16060172c974db0a` |
+| p86_d3f02.log | `8056e6ea0ca81aae842ec43ccb1de223c85b7888ce6e2d44cbea2f16fd9edfd6` |
+| p86_d3f02.xml | `c7d79e2bd2789f0085c274b5e1318a7c2b99aa652f55cf4bd91124f184efcb33` |
+| p86_s5_27.log | `d94e08115bf152bb9f6eb2edff18d97164f6ead9eb9b2ea409393f49e487b4df` |
+| p86_s5_27.xml | `20c40193173db52c628db01b3962abb3ae5da0ddbd145449c095f64f4b1c5e9b` |
