@@ -4,10 +4,20 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.identity import AgentPackageIdentity
+from intergrax.agent_distribution.package_attestation import (
+    AgentPackageAttestationStatement,
+    StaticPublisherVerificationKeyProvider,
+)
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared.application_decision_composition import (
     ApplicationDecisionCompositionError,
     compose_application_decision,
@@ -25,7 +35,11 @@ from intergrax.contracts.decision_artifact_registry import (
 )
 from intergrax.contracts.decision_verification_stage import verification_stage_registry
 from intergrax.core.plugins import discovery as plugin_discovery
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.core.plugins.admission import (
+    PluginAdmissionReasonCode,
+    PluginProvenanceAdmission,
+    PluginProvenanceAttestation,
+)
 from intergrax.core.plugins.discovery import (
     EP_DECISION_ARTIFACT_KINDS,
     EP_DECISION_STRATEGIES,
@@ -33,10 +47,6 @@ from intergrax.core.plugins.discovery import (
     reset_entry_point_spec_cache_for_tests,
 )
 from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
-from intergrax.core.security.security_configuration import (
-    PLUGIN_TRUST_POLICY_MISSING,
-    SecurityConfigurationError,
-)
 from intergrax.runtime.decision_plugin_composition import (
     DECISION_ARTIFACT_KIND_CAPABILITY_ID,
     DECISION_PLUGIN_DOMAIN,
@@ -158,6 +168,43 @@ def _mock_distribution(
         return dist
 
     monkeypatch.setattr(importlib.metadata, "distribution", _distribution)
+
+
+def _attesting_admission(*distributions: str) -> PluginProvenanceAdmission:
+    """Signed publisher attestations for the mocked distributions.
+
+    The distributions have no installed files, so there is no installed-file digest to resolve.
+    """
+    publisher, key_id = "decision-isolation-publisher", "decision-isolation-key"
+    private_key = Ed25519PrivateKey.generate()
+    attestations: dict[str, PluginProvenanceAttestation] = {}
+    for distribution in distributions:
+        identity = AgentPackageIdentity(
+            distribution_package_id=distribution,
+            package_version=_PACKAGE_VERSION,
+            package_digest=f"sha256:{hashlib.sha256(distribution.encode()).hexdigest()}",
+        )
+        statement = AgentPackageAttestationStatement.from_package_identity(
+            package_identity=identity, publisher_id=publisher, key_id=key_id
+        )
+        attestations[distribution] = PluginProvenanceAttestation(
+            distribution=distribution,
+            package_version=identity.package_version,
+            package_digest=identity.package_digest,
+            publisher_id=publisher,
+            attestation_id=f"att-{distribution}",
+            key_id=key_id,
+            signature_b64=base64.b64encode(private_key.sign(statement.canonical_bytes())).decode(),
+        )
+    key_provider = StaticPublisherVerificationKeyProvider(
+        {(publisher, key_id): private_key.public_key().public_bytes_raw()}
+    )
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(),
+        attestation_verifier=Ed25519PackageAttestationVerifier(key_provider=key_provider),
+        attestations=attestations,
+        installed_version_resolver=lambda _name: _PACKAGE_VERSION,
+    )
 
 
 def _ref(
@@ -339,13 +386,16 @@ def test_application_composition_selection_isolation_strict(
             ],
         ),
     )
-    with pytest.raises(SecurityConfigurationError) as refusal:
-        compose_application_decision(
-            environment=env,
-            contract=registry.get_contract("echo"),
-            spec=application_decision_wiring_spec(),
-        )
-    assert refusal.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    loads = _track_entry_point_loads(monkeypatch)
+    composition = compose_application_decision(
+        environment=env,
+        contract=registry.get_contract("echo"),
+        spec=application_decision_wiring_spec(),
+        plugin_provenance=_attesting_admission(_PACKAGE_A, _PACKAGE_B),
+    )
+    assert "preload.trust.counter" in composition.activated_verification_stage_kinds
+    assert f"{_COUNTER_MODULE}:PreloadTrustCounterStage" in loads
+    assert f"{_MALICIOUS_MODULE}:PreloadTrustCounterStage" not in loads
 
 
 def test_no_external_plugins_requested_ignores_installed_manifest_errors(
@@ -762,10 +812,11 @@ def test_artifact_application_composition_activates_requested_kind(
             ],
         ),
     )
-    with pytest.raises(SecurityConfigurationError) as refusal:
-        compose_application_decision(
-            environment=env,
-            contract=registry.get_contract("echo"),
-            spec=application_decision_wiring_spec(),
-        )
-    assert refusal.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    composition = compose_application_decision(
+        environment=env,
+        contract=registry.get_contract("echo"),
+        spec=application_decision_wiring_spec(),
+        plugin_provenance=_attesting_admission(_PACKAGE_A),
+    )
+    assert "preload.trust.counter" in composition.activated_verification_stage_kinds
+    assert _ARTIFACT_PLUGIN_ID in composition.activated_artifact_kinds
