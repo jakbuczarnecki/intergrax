@@ -56,6 +56,7 @@ EBH-7 L3 replay: [51553970662](https://github.com/jakbuczarnecki/intergrax/actio
 | `eder_freeze_counters.py --check` | 1 | one PARTIAL and UNDISPOSED row, EDER-D-0569 |
 | `pytest tests/unit/qualification/test_eder_p30_operator_register.py -q` | 0 | 9 passed |
 | `verify_ebh7_p03_immutable_evidence.py --mode identity` (M3 to this head) | 1 | one violation: that test file (pin record section 2) |
+| `arch_freeze_ladder_check --head HEAD --require G2,R,FCS,M3` (at commit `c3fa2f732c`, which carries the ladder rows) | 0 | `"violations": []` |
 
 ## 6. Not established here
 
