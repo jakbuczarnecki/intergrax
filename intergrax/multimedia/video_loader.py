@@ -3,17 +3,18 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from pathlib import Path
-from typing import Optional
 
-from intergrax.integrations.providers.document_parser.whisper.config import WhisperIntegrationConfig
-from intergrax.integrations.providers.document_parser.whisper.opens import transcribe_media_to_vtt
-from intergrax.integrations.providers.document_parser.yt_dlp.config import YtDlpIntegrationConfig
-from intergrax.integrations.providers.document_parser.yt_dlp.opens import download_youtube_video
-from intergrax.integrations.contracts.base import IntegrationDependencyError
-from tqdm.auto import tqdm
-import os
 import json
+import os
+from pathlib import Path
+
+from tqdm.auto import tqdm
+
+from intergrax.integrations.contracts.base import IntegrationDependencyError
+from intergrax.integrations.registry.media_resolution import (
+    resolve_media_downloader,
+    resolve_media_transcriber,
+)
 
 
 def _import_cv2():
@@ -31,20 +32,18 @@ def _import_cv2():
 
 
 def yt_download_video(youtube_url: str, out_dir: str | Path) -> Path:
-    config = YtDlpIntegrationConfig(out_dir=Path(out_dir))
-    return download_youtube_video(config, youtube_url)
-
+    return resolve_media_downloader().download_video(youtube_url, out_dir)
 
 
 def transcribe_to_vtt(
-        input_media_path: str | Path,
-        output_vtt_path: Optional[str|Path] = None,
-        model_size:str="base",
-        language: Optional[str] =None
-    )->Path:
+    input_media_path: str | Path,
+    output_vtt_path: str | Path | None = None,
+    model_size: str = "base",
+    language: str | None = None,
+) -> Path:
 
     input_media_path = Path(input_media_path)
-    output_vtt_path = Path(output_vtt_path) if output_vtt_path else input_media_path.with_suffix('.vtt')
+    output_vtt_path = Path(output_vtt_path) if output_vtt_path else input_media_path.with_suffix(".vtt")
     output_vtt_path.parent.mkdir(parents=True, exist_ok=True)
 
     def _sec_to_vtt_ts(s: float) -> str:
@@ -54,17 +53,18 @@ def transcribe_to_vtt(
         return f"{h:02d}:{m:02d}:{sec:06.3f}"
 
     if not output_vtt_path.exists():
-        config = WhisperIntegrationConfig(model=model_size, language=language or "en", translate=False)
-        return transcribe_media_to_vtt(config, input_media_path, output_vtt_path)
+        return resolve_media_transcriber().transcribe_to_vtt(
+            input_media_path, output_vtt_path, model=model_size, language=language or "en"
+        )
     return output_vtt_path
 
 
 def extract_frames_and_metadata(
     path_to_video: str,
     path_to_transcript: str,
-    path_to_save_extracted_frames :str,
-    path_to_save_metadatas :str,
-    save_metadata:bool=True
+    path_to_save_extracted_frames: str,
+    path_to_save_metadatas: str,
+    save_metadata: bool = True,
 ):
     cv2 = _import_cv2()
     try:
@@ -79,22 +79,22 @@ def extract_frames_and_metadata(
         raise
 
     def time_str_to_ms(time_str: str) -> int:
-        time_str = time_str.strip().replace(',', '.')
-        if time_str.count(':') == 3:  
+        time_str = time_str.strip().replace(",", ".")
+        if time_str.count(":") == 3:
             # HH:MM:SS:MMM → HH:MM:SS.MMM
-            parts = time_str.split(':')
-            time_str = ':'.join(parts[:-1]) + '.' + parts[-1]
+            parts = time_str.split(":")
+            time_str = ":".join(parts[:-1]) + "." + parts[-1]
 
         try:
-            h, m, s = time_str.split(':')
-            s, ms = (s.split('.') + ['0'])[:2]
-            total_ms = (int(h) * 3600 + int(m) * 60 + int(s)) * 1000 + int(ms.ljust(3, '0')[:3])
+            h, m, s = time_str.split(":")
+            s, ms = (s.split(".") + ["0"])[:2]
+            total_ms = (int(h) * 3600 + int(m) * 60 + int(s)) * 1000 + int(ms.ljust(3, "0")[:3])
             return total_ms
         except Exception:
             raise ValueError(f"Invalid time format: {time_str}")
-        
+
     def maintain_aspect_ratio_resize(image, width=None, height=None, inter=cv2.INTER_AREA):
-        
+
         (h, w) = image.shape[:2]
 
         if width is None and height is None:
@@ -112,17 +112,17 @@ def extract_frames_and_metadata(
 
         return cv2.resize(image, dim, interpolation=inter)
 
-    metadatas = []        
+    metadatas = []
 
     video = cv2.VideoCapture(path_to_video)
     trans = webvtt.read(path_to_transcript)
-    
+
     for idx, transcript in enumerate(tqdm(trans, desc="Extracting frames", unit="frame", total=len(trans))):
         start_ms = time_str_to_ms(transcript.start)
         end_ms = time_str_to_ms(transcript.end)
-        mid_time_ms = (end_ms+start_ms)/2
-        
-        text = transcript.text.replace("\n"," ")
+        mid_time_ms = (end_ms + start_ms) / 2
+
+        text = transcript.text.replace("\n", " ")
 
         video.set(cv2.CAP_PROP_POS_MSEC, mid_time_ms)
 
@@ -131,10 +131,7 @@ def extract_frames_and_metadata(
             image = maintain_aspect_ratio_resize(frame, height=350)
 
             img_fname = f"frame_{idx}.jpg"
-            img_fpath = os.path.join(
-                path_to_save_extracted_frames, 
-                img_fname
-            )
+            img_fpath = os.path.join(path_to_save_extracted_frames, img_fname)
             cv2.imwrite(img_fpath, image)
 
             metadata = {
@@ -142,12 +139,12 @@ def extract_frames_and_metadata(
                 "transcript": text,
                 "video_segment_id": idx,
                 "video_path": path_to_video,
-                "mid_time_ms" : mid_time_ms,
-                "start": transcript.start,       # original timestamp string (e.g. "00:00:04.500")
-                "end": transcript.end,           # original timestamp string
-                "start_ms": start_ms,            # numeric start time in milliseconds
-                "end_ms": end_ms,                # numeric end time in milliseconds
-                "duration_ms": end_ms - start_ms # useful for analytics/timeline
+                "mid_time_ms": mid_time_ms,
+                "start": transcript.start,  # original timestamp string (e.g. "00:00:04.500")
+                "end": transcript.end,  # original timestamp string
+                "start_ms": start_ms,  # numeric start time in milliseconds
+                "end_ms": end_ms,  # numeric end time in milliseconds
+                "duration_ms": end_ms - start_ms,  # useful for analytics/timeline
             }
             metadatas.append(metadata)
         else:
@@ -159,7 +156,6 @@ def extract_frames_and_metadata(
             json.dump(metadatas, outfile)
 
     return metadatas
-
 
 
 def extract_frames_from_video(

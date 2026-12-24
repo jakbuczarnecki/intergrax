@@ -3,13 +3,22 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
+from pathlib import Path
 
-from intergrax.integrations.contracts.document_parser import DocumentParser, ParsedDocumentFragment
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
 from intergrax.integrations.providers.document_parser.yt_dlp.config import YtDlpIntegrationConfig
-from intergrax.integrations.providers.document_parser.yt_dlp.manifest import MANIFEST
-from intergrax.integrations.providers.document_parser.yt_dlp.opens import download_youtube_audio
-from intergrax.integrations.registry.plugin_register import register_from_manifest
+from intergrax.integrations.providers.document_parser.yt_dlp.integration import (
+    YT_DLP_DOCUMENT_PARSER_PROVIDER_ID,
+    YtDlpDocumentParserClient,
+    YtDlpDocumentParserIntegration,
+    YtDlpDocumentParserIntegrationConfig,
+)
+from intergrax.integrations.providers.document_parser.yt_dlp.opens import (
+    download_youtube_audio,
+    download_youtube_video,
+)
 
 
 class YtDlpUrlDocumentParser:
@@ -26,6 +35,14 @@ class YtDlpUrlDocumentParser:
 
         return yt_dlp_is_available()
 
+    def download_audio(self, url: str, out_dir: str | Path, *, audio_format: str) -> Path:
+        config = YtDlpIntegrationConfig(out_dir=Path(out_dir), audio_format=audio_format)
+        return download_youtube_audio(config, url)
+
+    def download_video(self, url: str, out_dir: str | Path) -> Path:
+        config = YtDlpIntegrationConfig(out_dir=Path(out_dir))
+        return download_youtube_video(config, url)
+
     def parse_file(self, source: str) -> Sequence[ParsedDocumentFragment]:
         if not (source.startswith("http://") or source.startswith("https://")):
             return []
@@ -39,19 +56,14 @@ class YtDlpUrlDocumentParser:
 
 
 def create_yt_dlp_document_parser(**config_overrides: object) -> YtDlpDocumentParserIntegration:
-    return YtDlpDocumentParserIntegration.from_client(YtDlpUrlDocumentParser(YtDlpIntegrationConfig.from_env(**config_overrides)))
+    config = YtDlpIntegrationConfig.from_env(**config_overrides)
+    return YtDlpDocumentParserIntegration.from_client(YtDlpUrlDocumentParser(config))
 
-__all__ = ["create_yt_dlp_document_parser"
+
+__all__ = [
+    "create_yt_dlp_document_parser",
     "create_yt_dlp_document_parser_integration",
 ]
-
-from intergrax.integrations.contracts.base import IntegrationConfigurationError
-from intergrax.integrations.providers.document_parser.yt_dlp.integration import (
-    YT_DLP_DOCUMENT_PARSER_PROVIDER_ID,
-    YtDlpDocumentParserIntegration,
-    YtDlpDocumentParserIntegrationConfig,
-    YtDlpDocumentParserClient,
-)
 
 
 def create_yt_dlp_document_parser_integration(
