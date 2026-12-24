@@ -1,3 +1,5 @@
+History. The current FCS record is [`AFS_W4_04_FCS_G6_RECORD.md`](./AFS_W4_04_FCS_G6_RECORD.md).
+
 # AFS-W4-04 FCS product-freeze confirmation record (candidate)
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W4-04; checkpoint contract section 1.8).
