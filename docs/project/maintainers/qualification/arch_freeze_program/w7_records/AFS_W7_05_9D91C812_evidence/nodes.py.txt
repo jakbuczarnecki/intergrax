@@ -1,0 +1,64 @@
+"""Build node lists for the dependency re-runs and the two cause proofs; optionally run one list."""
+import json
+import os
+import re
+import subprocess
+import sys
+
+reds = json.load(open('.tmp/p70/reds.json', encoding='utf-8'))
+
+
+def node_id(red):
+    parts = red['classname'].split('.')
+    for cut in range(len(parts), 0, -1):
+        path = '/'.join(parts[:cut]) + '.py'
+        if os.path.isfile(path):
+            return '::'.join([path, *parts[cut:], red['name']])
+    raise SystemExit(f"no file for {red['classname']}")
+
+
+MISSING = re.compile(r"requires the optional extra|requires dependency '|No module named '|cannot import name 'genai'|requires psycopg")
+# module -> covered by the extras of unit-tests.yml lines 481-483
+UNCOVERED = re.compile(r"genai|cohere|mistral|confluent_kafka|'pika'")
+
+missing, rerun, not_installable = [], [], []
+for red in reds:
+    if MISSING.search(red['message']):
+        entry = (red['scope'], node_id(red), red['message'].split('\n')[0][:200])
+        missing.append(entry)
+        (not_installable if UNCOVERED.search(red['message']) else rerun).append(entry)
+
+if sys.argv[1] == 'list':
+    with open('.tmp/p70/out/missing_dep_nodes.txt', 'w', encoding='utf-8') as out:
+        for group, items in (('re-run under the workflow extras', rerun),
+                             ('not installable under the workflow extras, not re-run', not_installable)):
+            out.write(f'# {group}: {len(items)}\n')
+            for scope, node, message in items:
+                out.write(f'{scope}\t{node}\t{message}\n')
+    json.dump(dict(rerun=[n for _, n, _ in rerun], not_installable=[n for _, n, _ in not_installable]),
+              open('.tmp/p70/depnodes.json', 'w'), indent=1)
+    import collections
+    print('missing', len(missing), 'rerun', collections.Counter(s for s, _, _ in rerun))
+    print('not installable', collections.Counter(s for s, _, _ in not_installable))
+else:
+    label = sys.argv[1]
+    if label == 'proof_state_x':
+        nodes = [node_id(r) for r in reds if r['scope'] in ('state_x_2', 'state_x_3')]
+    elif label == 'proof_indent':
+        nodes = [node_id(r) for r in reds if 'indentation_error' in r['name']]
+    else:
+        everything = json.load(open('.tmp/p70/depnodes.json'))['rerun']
+        ollama_dirs = ('tests/unit/', 'tests/integration/')
+        nodes = [n for n in everything if n.startswith(ollama_dirs) == (label == 'depfix_1')]
+    cmd = ['uv', 'run', '--no-sync', 'python', '-m', 'pytest', *nodes, '-q', '-rs', '-p', 'no:randomly',
+           '-o', f'cache_dir=.tmp/pt/{label}', f'--basetemp=.tmp/bt/{label}', f'--junitxml=.tmp/p70/out/{label}.xml']
+    if label.startswith('depfix'):
+        cmd[-2] = f'--basetemp=D:/Projekty/_wt/intergrax/_scratch/p70/{label[-1]}'
+    head = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    with open(f'.tmp/p70/out/{label}.log', 'w', encoding='utf-8') as log:
+        log.write(f'HEAD {head}\nnodes {len(nodes)}\n' + '\n'.join(nodes) + '\n')
+        log.flush()
+        code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
+    tail = open(f'.tmp/p70/out/{label}.log', encoding='utf-8', errors='replace').read().strip().split('\n')[-1]
+    dirty = subprocess.run(['git', 'status', '--porcelain'], capture_output=True, text=True).stdout.strip()
+    print(label, 'nodes', len(nodes), 'exit', code, tail, 'dirty', repr(dirty))

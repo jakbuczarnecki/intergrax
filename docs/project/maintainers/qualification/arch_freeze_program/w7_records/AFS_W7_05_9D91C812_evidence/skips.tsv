@@ -1,0 +1,52 @@
+count	reason	scopes
+17	PostgreSQL backend unavailable: IntegrationConfigurationError: PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql	x_integration_autonomous_work
+17	docker daemon unavailable for HARDEN-4F Mongo external proof	x_integration_core x_integration_memory
+11	reference substrate physical qualification requires Linux/WSL2	x_integration_runtime
+7	could not import 'google.genai': No module named 'google.genai'	pdcx_2
+6	E2B credentials unavailable from environment	x_integration_providers
+6	P0-B: evaluator loop is not Scenario decision authority; revision proofs move to Decision System	x_unit_platform_proofs
+5	Redis unavailable for R3-R2 qualification: Timeout connecting to server	state_x_1
+4	opencv-python-headless runtime unavailable	toolprov_0 x_unit_model_inference
+4	pgvector backend unavailable: SQL integration requires DSN or connection_string	x_integration_rag
+4	chroma backend unavailable: Chroma integration requires chromadb. Install with: Intergrax-ai[vector-chroma].	x_integration_rag
+2	GROQ_API_KEY not set	llmad_0 x_unit_llm_adapters
+2	OPENAI_API_KEY not set	llmad_0 x_unit_llm_adapters
+2	ANTHROPIC_API_KEY not set	llmad_0 x_unit_llm_adapters
+2	Bedrock env not set	llmad_0 x_unit_llm_adapters
+2	INTERGRAX_VERTEX_PROJECT not set	llmad_0 x_unit_llm_adapters
+2	vLLM not reachable at http://127.0.0.1:8000/v1: <urlopen error [WinError 10061] (localized OS message: connection refused)	llmad_0 x_unit_llm_adapters
+2	INTERGRAX_OLLAMA_STRUCTURED_E2E is not set	llmad_1 x_unit_llm_adapters
+2	INTERGRAX_OLLAMA_TOOL_CALLING_E2E is not set	llmad_1 x_unit_llm_adapters
+2	collection skipped	x_integration_rag
+2	requires the 'parsing-pdf' extra (PyMuPDF)	x_integration_rag
+2	requires the 'rag-langchain-loaders' extra (unstructured)	x_integration_rag
+2	COHERE_API_KEY not set	x_integration_rag
+2	JINA_API_KEY not set	x_integration_rag
+2	ChromaDB Rust backend crashes on Windows during upsert	x_integration_rag
+2	set INTERGRAX_RUN_NEO4J_LIVE=1 to run the Neo4j generation fencing qualification	x_integration_rag
+2	Redis unavailable: Error 10061 connecting to localhost:6379. (localized OS message: connection refused)	x_unit_applications
+2	P0-B: post-hoc reconciliation is not on the Scenario decision authority path	x_unit_platform_proofs
+2	PostgreSQL qual infra unavailable	x_unit_runtime
+1	R2 session report not present locally	eder_0
+1	B6 acceptance published; canonical pre-B6 assertion no longer applies	evolb4_2
+1	blockers resolved / B6 published; canonical pre-closure assertion no longer applies	evolb4_2
+1	cannot clone the repository: error: unable to create file docs/project/maintainers/qualification/ent_audit_x/b6_independent_handoff/freeze_normal_at_0ad6511acaa29f18428c10dd8ad6a29262548aec/l3-cli-ful	evolb4_2
+1	could not import 'langchain_ollama': No module named 'langchain_ollama'	llmad_0
+1	optional extra llm-langchain-ollama; covered by the source gate	pdcx_2
+1	POSIX-only: owned process-group ID is the Popen PID under start_new_session	prod_q_1
+1	Windows: after parent exit, bounded subprocess cannot verify owned descendant termination without a job-object ownership mechanism (STOP ? ARCHITECTURE DECISION REQUIRED)	prod_q_1
+1	baseline worktree not present; operator may add at 4ed4c01d3ce5417fc902ace213d3a4f53c9064bc	state_x_1
+1	symlink privilege varies on Windows CI hosts	toolprov_0
+1	NETWORK test requires PDF corpus directory at: <worktree>\documents\hybrid-corpus\pdf	x_e2e_rag
+1	INTERGRAX_DECISION_E2E_QUALIFICATION is not enabled	x_integration_decision_system
+1	requires the 'rag-langchain-loaders' extra (langchain-community)	x_integration_rag
+1	requires the 'parsing-office' extra (pandas)	x_integration_rag
+1	vLLM embeddings not reachable at http://127.0.0.1:8101/v1: <urlopen error [WinError 10061] (localized OS message: connection refused)	x_integration_rag
+1	set INTERGRAX_RUN_NEO4J_LIVE=1 to run the Neo4j generation fencing smoke	x_integration_rag
+1	set INTERGRAX_RUN_NEO4J_LIVE=1 to run the Neo4j live qualification	x_integration_rag
+1	set INTERGRAX_RUN_CHROMA_LIVE=1 to run the Chroma live qualification	x_integration_rag
+1	PgVector qualification requires INTERGRAX_PGVECTOR_DSN and INTERGRAX_PGVECTOR_DIMENSION	x_integration_rag
+1	P0-B: legacy critic verdict is not Scenario decision authority	x_unit_platform_proofs
+1	requires the docling extra (docling-core)	x_unit_rag
+1	could not import 'fastembed': No module named 'fastembed'	x_unit_rag
+1	PgVector requires the explicit Docker-backed runtime in integration tests	x_unit_rag
