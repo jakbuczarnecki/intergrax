@@ -1,0 +1,104 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W7-05",
+  "audit_type": "arch_freeze_rb2_g6_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "aed9407bdd783b333",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "PASS",
+  "candidate": {
+    "audited_implementation_sha": "ac333eac83a428f0db1f986fe63234cfb826320f",
+    "audited_tree": "0d24673a8c6912150763e363e8e57d82e831c000",
+    "prior_audited_sha": "a07699795568a1778e1e7a49528eaccc4d3ee721"
+  },
+  "proofs": [
+    {
+      "id": "P1",
+      "title": "Product paths changed since G5 assessed for IIAC authority impact",
+      "result": "PASS",
+      "evidence": "git diff --stat G5 ac333eac -- intergrax agents applications: 140 files, identical to the first round (git diff 3369b19d ac333eac over these paths is empty), assessment carried over and subject to independent confirmation (specification 1.8a rule 2). IIAC governance files neither import nor path-reference product code. No IIAC authority impact."
+    },
+    {
+      "id": "P2",
+      "title": "IIAC governance material paths unchanged since G5",
+      "result": "PASS",
+      "evidence": "git diff --stat G5 ac333eac -- scripts .github: 6 files (the five of the first round plus agent_merge.py, audited at ac333eac). None is an IIAC file or in MATERIAL_GOVERNANCE_PATHS; no IIAC verifier, held_paths.py or workflow references agent_merge; .github and uv.lock unchanged; pyproject.toml adds the pytest marker cuda only."
+    },
+    {
+      "id": "P3",
+      "title": "Replay (a)",
+      "result": "PASS",
+      "evidence": "at ac333eac, exit 0: 117 passed, 1 skipped in 609.75s (0:10:09), wall 613s"
+    },
+    {
+      "id": "P4",
+      "title": "Replay (b)",
+      "result": "PASS",
+      "evidence": "at ac333eac, exit 0: 82 passed in 261.14s (0:04:21), wall 264s"
+    },
+    {
+      "id": "P5",
+      "title": "verify_iiac_policy_activation at ac333eac",
+      "result": "PASS",
+      "evidence": "exit 0: IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from 69170de06abd4113c210a45cb014a3ff8f098737; IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_NOT_CERTIFIED (141 product paths since a07699795568a1778e1e7a49528eaccc4d3ee721). The activation record still binds G5; this round does not move it."
+    }
+  ],
+  "commands": [
+    {
+      "command": "pytest (a) four governance files",
+      "exit_code": 0,
+      "passed": 117,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "command": "pytest (b) test_iiac_new_verifiers.py",
+      "exit_code": 0,
+      "passed": 82,
+      "failed": 0
+    },
+    {
+      "command": "verify_iiac_policy_activation",
+      "exit_code": 0
+    },
+    {
+      "command": "pytest test_publication_contract.py (tests of the repair)",
+      "exit_code": 0,
+      "passed": 302,
+      "failed": 0
+    },
+    {
+      "command": "verify_held_path_freeze --repo-root . --head HEAD (pin state, expected before the re-pin)",
+      "exit_code": 1
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-G6-01",
+      "severity": "INFO",
+      "title": "Retrieval-poisoning filter quarantines nothing on the default ingest path (accepted limitation OD-AF-49)",
+      "mandatory_condition": "Security control behaviour (retrieval poisoning defence, PDC-D2-R008 / PDC-D6-R014): a documented limitation accepted by the Operator, not a new defect.",
+      "evidence": "intergrax/rag/retrieval/retrieval_result.py:16-23 reads trust only from source_trust_score metadata; intergrax/runtime/architecture/retrieval_security.py:63-69 marks a chunk without it REVIEW; git grep SOURCE_TRUST_METADATA_KEY finds no producer besides scripts/maintenance/check_rag_catalog_poisoning_defense.py. Documented in docs/project/maintainers/architecture/satellites/SECURITY_ARCHITECTURE_D1_D8.md line 62 with a return condition."
+    },
+    {
+      "id": "F-G6-02",
+      "severity": "INFO",
+      "title": "Debt ruling novelty is decided on the citation text; the independent review remains the substantive check",
+      "mandatory_condition": "Merge guard debt register rule (scripts/governance/agent_merge.py, _debt_ruled).",
+      "evidence": "agent_merge.py:1294-1324: a citation is compared as normalised path, anchor and commit; no existence or content check. By code reading (not executed) the same record and anchor at another commit, or a shorter or URL-form spelling of the path, counts as new and makes the row change elevated, not operator. The comment at lines 996-999 assigns verification of the record to the independent review (C4). Not introduced by this delta: the previous function accepted every such value too; the repair only narrows what counts as new."
+    }
+  ],
+  "counts": {
+    "BLOCKER": 0,
+    "CRITICAL": 0,
+    "MAJOR": 0,
+    "MINOR": 0,
+    "INFO": 2
+  },
+  "superseded_binding": {
+    "audited_implementation_sha": "3369b19d159fece383f96c6abb856ae0f4045bf8",
+    "audited_tree": "48d7b34a28c94b9e636f7c8abc8ddf9f2c356c87",
+    "reason": "G2 candidate void"
+  }
+}
