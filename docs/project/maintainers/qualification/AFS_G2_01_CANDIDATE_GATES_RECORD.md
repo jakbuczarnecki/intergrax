@@ -91,8 +91,8 @@ Each condition of the G2 row and of the "for every pin also" paragraph. All are 
 - [x] The same SHA is set in the G2 row of the SHA ladder
 - [x] The final manifests are regenerated with their `FINAL_INDEX.json` pins
 - [x] `verify_held_path_freeze.py` and `check_arch_freeze_manifest_drift.py check` exit 0 at the head of the pin change: both exit 0 at the pin commit `241454a51c` (see the pin record)
-- [ ] The required checks of its pull request are green and the publication guard refuses nothing: owed to the pull request
-- [ ] The pinned SHA is an ancestor of `development` once the change is merged (I-4): owed after the merge
+- [x] The required checks of its pull request are green and the publication guard refuses nothing: pull request 2299 at head `b0fca63afd5fa27a03055b80867838d84ae6b8a9`, `gh pr checks 2299` shows no failed check (skipped jobs aside): `ci-smoke`, `governance-fast`, `adas-tests`, `governance-changes`, `governance-policy-pin` (run 51466227448), `boundary-gates` (51466227310), `held-path-freeze` (51466227627), `arch-freeze-manifest-drift` (51466227335), `rag-gate` (51466227379), `enterprise-debt-register` (51466227512), `ent-audit-pr-gate` (51466227534), all pass. Publication guard run of 2026-12-23 (task `publish-2299e`), quoted by the orchestrating session: `OPERATOR MERGE READY: PR #2299 @ b0fca63afd5fa27a03055b80867838d84ae6b8a9 (every agent check passes)`, exit 3, as expected for an Operator-tier pull request. Review record: `Review: PASS @ b0fca63afd5fa27a03055b80867838d84ae6b8a9`, `Reviewer session: cli_948d72a0-9311-4c8f-bb82-bb96ee7e9027`
+- [x] The pinned SHA is an ancestor of `development` once the change is merged (I-4): pull request 2299 was merged by the Operator on 2026-12-24T06:44:57Z as merge commit `1a692da773424d3700d69147d25af202a8f65042`; `git merge-base --is-ancestor ac333eac83a428f0db1f986fe63234cfb826320f 1a692da773424d3700d69147d25af202a8f65042` exit 0. The SHA is pinned by the delegate under OD-AF-51; the merge is recorded as a fact
 - [x] The record holds the SHA, commands, exit codes, run ids, and the delegate, implementer and auditor identities
 
 ### Closed list: BLOCKER, repaired on the candidate
@@ -380,3 +380,19 @@ Run by the orchestrating session (not by the delegate) in the worktree of the re
 Summary file `b4_full_ac333eac_summary.txt` sha256 `60c4c572b00d6eb5bd97b31667ec6529efb8b5319bb9c6e8d9e42e6daf793321`. Before that, the eight nodes that had failed under a deep `--basetemp` passed alone (8 passed, 500 deselected; log sha256 `835b6d7fbf18778e31840b55dbb25720aa6e17f9a424d6bbc80b073ae57a8452`). The file carries only the `unit` marker, so `ci full` is no evidence for it.
 
 Closing statement (rule 1) at S3: no BLOCKER due before G2 is known to be open. The formal PT-Q02 verdict on D-01 follows the merge. BLOCKERs owed to later rungs stay as listed above.
+
+### Development stage at M (AFS-G2-02-P57)
+
+Added after the merge of pull request 2299 (merge commit M `1a692da773424d3700d69147d25af202a8f65042`, parents `cd52492304400b576d63878cbca37fd6bf70091e` and `b0fca63afd5fa27a03055b80867838d84ae6b8a9`; merged by the Operator, which puts OD-AF-53 in force). It settles item (1), which the sections above record as owed. The candidate is S3.
+
+| Run | Event, ref, run `headSha` | Conclusion | Job and artifact |
+| --- | --- | --- | --- |
+| [51529389294](https://github.com/jakbuczarnecki/intergrax/actions/runs/51529389294) (Regression gate) | `push`, `development`, `1a692da773424d3700d69147d25af202a8f65042` | success (ended 2026-12-24T06:55:41Z) | `governance-fast` job 159251832776 success (06:45:07Z to 06:52:13Z); JUnit artifact `governance-fast-1a692da773424d3700d69147d25af202a8f65042-51529389294-1` (id 17745890122), digest `sha256:79861633f21f1400904b478bd047eeea86c30d798dfe049395d5b5050aac9af0` |
+
+Other jobs of the same run that were not skipped, all success: `ci-smoke` 159251832324, `evol-x-b4-preflight` 159251832484, `governance-policy-pin` 159251831924, `adas-tests` 159251832762.
+
+Held-path difference G2..M, exit 0, output empty:
+
+`git diff --name-only ac333eac83a428f0db1f986fe63234cfb826320f 1a692da773424d3700d69147d25af202a8f65042 -- intergrax agents applications scripts .github pyproject.toml uv.lock docs/project/maintainers/qualification/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md`
+
+The `governance-fast` job concluded success and the held-path difference is empty, so the AFS-G2-01 checkpoint verification is met at both stages: candidate stage at S3 (runs above), development stage at M (this run). This is the checkpoint verification only; it is not a G2 PASS or a qualification status.
