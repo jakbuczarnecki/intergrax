@@ -1,11 +1,11 @@
 # Critic Verification - Implementation Plan
 
 > [!CAUTION]
-> **CURRENT IMPLEMENTATION SNAPSHOT - NOT TARGET CANON**
+> **HISTORICAL IMPLEMENTATION SNAPSHOT - NOT CURRENT AUTHORITY**
 >
-> **Target architecture:** [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](../../architecture/DECISION_DELIBERATION.md)
+> **Current architecture:** [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](../../architecture/DECISION_DELIBERATION.md)
 >
-> This plan hub remains for **CURRENT CVL implementation** and open Protocol v2 findings **migrated** to DS-* IDs in [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md). **Physical DELETE** planned with runtime clean cut (§DS-MIG).
+> This plan hub is kept as a record of the retired CVL implementation and of open Protocol v2 findings **migrated** to DS-* IDs in [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md). The Critic runtime is **retired** (DS-MIG-04); the current decision authority is the Decision System.
 
 > [!NOTE]
 > **PDC-X reconciliation (PDC-D5-R016, 2026-11-12):** this domain is **LEGACY / HISTORICAL** per the runtime hub [`intergrax_runtime_architecture.md`](../../architecture/intergrax_runtime_architecture.md) (primary-24 row #18). Canonical decision authority is [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md). Open critic findings in this plan are **legacy lineage only**; their disposition is owned by PDC-X ([`PDC_DOMAIN_REQUIREMENTS_MATRIX.md`](../qualification/platform_domain_completeness/PDC_DOMAIN_REQUIREMENTS_MATRIX.md)). The historical findings below are retained, not deleted.
