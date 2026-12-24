@@ -1,0 +1,13 @@
+warning: Ignoring `UV_LOCKED` because `--frozen` was provided
+Uninstalled 11 packages in 182ms
+ - cohere==5.20.7
+ - eval-type-backport==0.3.1
+ - fastavro==1.12.1
+ - google-auth==2.47.0
+ - google-genai==1.59.0
+ - invoke==2.2.1
+ - mistralai==1.12.4
+ - pyasn1==0.6.5
+ - pyasn1-modules==0.4.2
+ - rsa==4.9.1
+ - types-requests==2.32.4.20260107

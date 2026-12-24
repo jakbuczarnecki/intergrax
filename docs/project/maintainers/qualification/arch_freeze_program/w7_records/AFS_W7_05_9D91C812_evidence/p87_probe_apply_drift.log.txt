@@ -1,0 +1,5 @@
+probe, not a repository test
+module: intergrax.platform.enterprise_audit.baseline function: apply_drift
+PROBE-ADDED: NEW (expected NEW)
+PROBE-KNOWN: UNCHANGED (expected UNCHANGED)
+classification matches expectation: True

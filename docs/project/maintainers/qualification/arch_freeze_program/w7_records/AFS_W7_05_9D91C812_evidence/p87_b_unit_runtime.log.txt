@@ -1,0 +1,28 @@
+........................................................................ [ 27%]
+........................................................................ [ 55%]
+........................................................................ [ 83%]
+............................................                             [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <worktree>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/unit/runtime/human/test_afs_w7_05_claim_reentry.py: 82 warnings
+tests/unit/runtime/human/test_afs_w7_05_human_answer_surfaces.py: 58 warnings
+tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py: 81 warnings
+  <worktree>\intergrax\runtime\nexus\uaep\uaep_executor.py:1131: DeprecationWarning: _GatedAgent.get_steps() without a context argument is deprecated; declare get_steps(self, context) (canonical signature).
+    steps = list(resolve_eval_scenario_steps(agent, exec_ctx))
+
+tests/unit/runtime/human/test_afs_w7_05_claim_reentry.py::test_another_approver_after_a_fault_is_refused[principal-type]
+  <worktree>\.venv\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `enum` - serialized value may not be as expected [field_name='principal_type', input_value='service', input_type=str])
+    return self.__pydantic_serializer__.to_python(
+
+tests/unit/runtime/human/test_afs_w7_05_human_answer_surfaces.py: 2 warnings
+tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py: 10 warnings
+  <worktree>\.venv\Lib\site-packages\fastapi\routing.py:372: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: <worktree>\.tmp\p70\p87\p87_b_unit_runtime.xml -
+260 passed, 235 warnings in 90.77s (0:01:30)
