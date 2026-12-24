@@ -5,11 +5,7 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.external_operation_redrive_effect_binding import (
-    ExternalOperationRedriveEffectBindingMismatchError,
-)
 from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
-    assert_sanctioned_class_b_catalog_tool_provenance,
     catalog_tool_has_sanctioned_redrive_effect_binding,
     require_complete_physical_effect_identity_values,
     resolve_sanctioned_trusted_redrive_effect_binding_for_catalog_tool,
@@ -21,6 +17,9 @@ from intergrax.runtime.external_operations.external_operation_state_store import
 )
 from intergrax.runtime.external_operations.redrive_external_operation_authority import (
     bind_authoritative_redrive_effect_to_operation,
+)
+from intergrax.tools.providers.http.class_b_qualification_provenance import (
+    assert_sanctioned_class_b_catalog_tool_provenance,
 )
 
 
@@ -42,10 +41,8 @@ def bind_sanctioned_redrive_effect_before_tool_physical_execution(
         catalog_tool_id=catalog_tool_id,
         registered_tool=registered_tool,
     )
-    contract_id, provider_id, binding_tool_id = (
-        resolve_sanctioned_trusted_redrive_effect_binding_for_catalog_tool(
-            catalog_tool_id,
-        )
+    contract_id, provider_id, binding_tool_id = resolve_sanctioned_trusted_redrive_effect_binding_for_catalog_tool(
+        catalog_tool_id,
     )
     trusted = resolve_trusted_redrive_effect_contract(contract_id)
     if trusted_redrive_contract_requires_complete_physical_identity(trusted.contract_id):
