@@ -24,6 +24,7 @@ base `git diff --stat` against the candidate over `intergrax`, `agents`, `applic
 | `uv run python scripts/check_no_upward_application_imports.py` | 0 |
 | `uv run python scripts/maintenance/check_closed_world_tier_gate.py` | 0 |
 | `uv run python scripts/maintenance/check_agent_registry_bypass.py` | 0 |
+| `uv run python -c "from tests.qualification.ebh_7._ebh7_f10_canonical_inputs import executable_identity_violations as f; ...; print(h, f('9d91c8120c83b6de36e1d7f164f78e351ee97002', h))"` at content commit `ab5de6cbbd33616e87aa6b852b5f71ecfe4efecf` | 0, tuple `()` |
 
 No test file reads an edited manifest (no JSON manifest was edited), so no pytest run was made.
 
