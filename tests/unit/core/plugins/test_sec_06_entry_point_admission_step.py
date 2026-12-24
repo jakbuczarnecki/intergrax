@@ -11,6 +11,7 @@ import base64
 import sys
 import uuid
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -39,6 +40,7 @@ from intergrax.core.plugins.admission import (
     require_entry_point_admitted,
 )
 from intergrax.core.plugins.discovery import (
+    EP_CONTEXT,
     EP_TOOLS,
     EntryPointSpec,
     iter_entry_point_specs,
@@ -54,7 +56,6 @@ from tests.support.entry_point_distribution import (
     DISTRIBUTION_VERSION,
     UNATTESTED_DISTRIBUTION,
     publish_entry_point_distribution,
-    publish_first_party_entry_point_distribution,
 )
 
 pytestmark = [pytest.mark.unit]
@@ -68,16 +69,17 @@ _NOW = datetime(2026, 12, 24, 9, 0, tzinfo=UTC)
 def specs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, EntryPointSpec]]:
     suffix = uuid.uuid4().hex
     third = publish_entry_point_distribution(tmp_path, group=EP_TOOLS, name="third", module=f"sec06_third_{suffix}")
-    first = publish_first_party_entry_point_distribution(
-        tmp_path, group=EP_TOOLS, name="first", module=f"sec06_first_{suffix}"
-    )
     monkeypatch.syspath_prepend(str(tmp_path))
     reset_entry_point_spec_cache_for_tests()
-    published = {spec.name: spec for spec in iter_entry_point_specs(EP_TOOLS) if spec.name in ("third", "first")}
-    yield published
+    (third_spec,) = (spec for spec in iter_entry_point_specs(EP_TOOLS) if spec.name == "third")
+    # A genuine platform entry point (the installed builtin context plugin), listed here as a tool.
+    (builtin,) = (spec for spec in iter_entry_point_specs(EP_CONTEXT) if spec.name == "builtin")
+    first = builtin.value.partition(":")[0]
+    imported_before = first in sys.modules
+    yield {"third": third_spec, "first": replace(builtin, group=EP_TOOLS, name="first")}
     reset_entry_point_spec_cache_for_tests()
     assert third not in sys.modules
-    assert first not in sys.modules
+    assert (first in sys.modules) is imported_before
 
 
 def _admission(site: Path, *, attest: bool) -> PluginProvenanceAdmission:

@@ -8,10 +8,14 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import Ed25519PackageAttestationVerifier
+from intergrax.agent_distribution.package_attestation import StaticPublisherVerificationKeyProvider
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_tests
 from intergrax.core.security.security_configuration import (
     PLUGIN_TRUST_POLICY_MISSING,
@@ -215,6 +219,26 @@ def test_sec_06_default_call_refuses_unattested_provider_before_import(
         build_default_vendor_knowledge_contribution_catalog(discover_entry_points=True)
 
     assert error.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    assert unattested_provider_module not in sys.modules
+
+
+def test_sec_06_supplied_admission_rejection_keeps_provider_unloaded(
+    unattested_provider_module: str,
+) -> None:
+    provenance = PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(),
+        attestation_verifier=Ed25519PackageAttestationVerifier(key_provider=StaticPublisherVerificationKeyProvider({})),
+        attestations={},
+    )
+
+    with pytest.raises(SecurityConfigurationError) as error:
+        build_default_vendor_knowledge_contribution_catalog(
+            discover_entry_points=True,
+            plugin_provenance=provenance,
+            require_plugin_provenance=False,
+        )
+
+    assert error.value.reason_code == PluginAdmissionReasonCode.PLUGIN_PROVENANCE_MISSING.value
     assert unattested_provider_module not in sys.modules
 
 

@@ -73,10 +73,11 @@ def publish_first_party_entry_point_distribution(
     module: str,
     source: str | None = None,
 ) -> str:
-    """Write a distribution that reports the platform name, as first-party recognition reads it.
+    """Write a foreign distribution that reports the platform name and ships its own module.
 
-    The ``dist-info`` directory keeps its own name, so the installed platform distribution and its
-    entry points are not shadowed. Returns ``module``.
+    This is the forgery first-party recognition must not accept. The ``dist-info`` directory keeps
+    its own name, so the installed platform distribution and its entry points are not shadowed.
+    Returns ``module``.
     """
     _write_distribution(
         site,

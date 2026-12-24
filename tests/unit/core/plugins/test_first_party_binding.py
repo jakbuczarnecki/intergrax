@@ -18,9 +18,12 @@ pytestmark = pytest.mark.unit
 _VALUE = "intergrax.applications.cli.command_set:APPLICATION_CLI_COMMANDS"
 
 
+_PLATFORM_VALUES = (_VALUE, "intergrax.applications.scaffold_support.package_emit:write_scaffold_package_json")
+
+
 def _specs(*distributions: str | None) -> tuple[EntryPointSpec, ...]:
     return tuple(
-        EntryPointSpec(name=f"n{index}", group="g", value=f"module{index}:attr", distribution=dist)
+        EntryPointSpec(name=f"n{index}", group="g", value=_PLATFORM_VALUES[index], distribution=dist)
         for index, dist in enumerate(distributions)
     )
 
