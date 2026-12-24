@@ -261,7 +261,8 @@ def test_fixed_substrate_names_the_surfaces_of_its_concern_records(repo: _Repo, 
         {"concern_id": "a.store", "path": "intergrax/runtime/engine.py", "exists_at_baseline": True},
         {"concern_id": "a.unknown", "surface": "no concern record"},
     ]
-    assert ownership["counts"]["paths_checked_missing"] == 1
+    # The unmatched glob, and the factory path of the fixture's one integration row.
+    assert ownership["counts"]["paths_checked_missing"] == 2
 
 
 def test_check_never_writes(repo: _Repo) -> None:
