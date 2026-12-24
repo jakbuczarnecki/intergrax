@@ -20,7 +20,7 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.distribution import DistributionPackageIdentity, PlatformCompatibility, check_platform_compatibility
-from intergrax.core.plugins.admission import PluginProvenanceAdmission
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode, PluginProvenanceAdmission
 from intergrax.core.plugins.discovery import EP_POLICY_RULES, reset_entry_point_spec_cache_for_tests
 from intergrax.core.plugins.platform_qualification import (
     PlatformPluginPackageQualificationBundle,
@@ -31,10 +31,6 @@ from intergrax.core.plugins.platform_qualification import (
     compatibility_evidence,
 )
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
-from intergrax.core.security.security_configuration import (
-    PLUGIN_TRUST_POLICY_MISSING,
-    SecurityConfigurationError,
-)
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
 
@@ -224,9 +220,10 @@ def _wire_policy(
     *,
     qualifications: PlatformPluginPackageQualificationBundle | None,
     monkeypatch: pytest.MonkeyPatch,
+    provenance: PluginProvenanceAdmission | None = None,
 ) -> object:
     monkeypatch.setenv("INTERGRAX_DISCOVER_PLUGINS", "true")
-    return wire_policy_bundle(env, package_qualifications=qualifications)
+    return wire_policy_bundle(env, package_qualifications=qualifications, plugin_provenance=provenance)
 
 
 def test_strict_canonical_wiring_without_bundle_rejects_external_plugin(
@@ -238,9 +235,11 @@ def test_strict_canonical_wiring_without_bundle_rejects_external_plugin(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: _compatible_platform(),
     )
-    with pytest.raises(SecurityConfigurationError) as refused:
-        _wire_policy(_strict_env(), qualifications=None, monkeypatch=monkeypatch)
-    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    bundle = _wire_policy(_strict_env(), qualifications=None, monkeypatch=monkeypatch, provenance=_lab_provenance())
+    runtime = bundle.declarative_policy_runtime
+    assert runtime is not None
+    assert runtime.registry.resolve(_HANDLER_ID) is None
+    assert runtime.load_report.rejected[0].reason_code is (PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED)
 
 
 def test_strict_canonical_wiring_unknown_package_not_registered(
@@ -268,9 +267,12 @@ def test_strict_canonical_wiring_unknown_package_not_registered(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    with pytest.raises(SecurityConfigurationError) as refused:
-        _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
-    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
+    runtime = bundle.declarative_policy_runtime
+    assert runtime is not None
+    assert runtime.registry.resolve(_HANDLER_ID) is None
 
 
 def test_strict_canonical_wiring_wrong_version_not_registered(
@@ -302,9 +304,12 @@ def test_strict_canonical_wiring_wrong_version_not_registered(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    with pytest.raises(SecurityConfigurationError) as refused:
-        _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
-    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
+    runtime = bundle.declarative_policy_runtime
+    assert runtime is not None
+    assert runtime.registry.resolve(_HANDLER_ID) is None
 
 
 def test_strict_canonical_wiring_not_production_qualified_not_registered(
@@ -328,9 +333,12 @@ def test_strict_canonical_wiring_not_production_qualified_not_registered(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    with pytest.raises(SecurityConfigurationError) as refused:
-        _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
-    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
+    runtime = bundle.declarative_policy_runtime
+    assert runtime is not None
+    assert runtime.registry.resolve(_HANDLER_ID) is None
 
 
 def test_strict_canonical_wiring_production_qualified_registers_handler(
@@ -345,9 +353,13 @@ def test_strict_canonical_wiring_production_qualified_registers_handler(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    with pytest.raises(SecurityConfigurationError) as refused:
-        _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
-    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
+    runtime = bundle.declarative_policy_runtime
+    assert runtime is not None
+    assert runtime.registry.resolve(_HANDLER_ID) is not None
+    assert runtime.load_report.registered_count == 1
 
 
 def test_balanced_canonical_wiring_preserves_external_plugin_without_bundle(

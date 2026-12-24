@@ -50,10 +50,6 @@ from intergrax.core.plugins.platform_qualification import (
     compatibility_evidence,
 )
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
-from intergrax.core.security.security_configuration import (
-    PLUGIN_TRUST_POLICY_MISSING,
-    SecurityConfigurationError,
-)
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
@@ -773,10 +769,15 @@ def test_budget_reconstruction_preserves_policy_catalog(
     )
     expected = base.policy_catalog.resolve(policy_id=_POLICY_ID, version=_POLICY_VERSION)
     monkeypatch.setenv("INTERGRAX_DISCOVER_PLUGINS", "true")
-    assert expected.source is PolicyDefinitionSource.PLUGIN
-    with pytest.raises(SecurityConfigurationError) as refused:
-        wire_policy_bundle(env, package_qualifications=qualifications)
-    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+    bundle = wire_policy_bundle(env, package_qualifications=qualifications, plugin_provenance=_lab_provenance())
+    assert isinstance(bundle.domain_fragments.get("cost_governance"), dict)
+    assert (
+        bundle.policy_catalog.resolve(
+            policy_id=_POLICY_ID,
+            version=_POLICY_VERSION,
+        )
+        == expected
+    )
 
 
 def test_handler_discovery_occurs_once_per_bundle(
