@@ -4,7 +4,7 @@
 |---|---|
 | Item | AFS-W7-05-P83 (EDER readiness, phase 2b) |
 | Acceptance basis | OD-AF-56, an item-specific Operator statement: [`OD-AF-56-EDER-RESIDUALS-AND-DF-040-2026-12-24.md`](../arch_freeze_program/operator_decisions/OD-AF-56-EDER-RESIDUALS-AND-DF-040-2026-12-24.md) (Operator chat 2026-12-24T14:05:48.663Z) |
-| Effect | The acceptance is the Operator's item-specific statement quoted in OD-AF-56. This record entered `development` with PR 2311 as merge commit `712be459b636e6835265dfb7fbcab2c24b24e34b`, published by the merge guard under guard class elevated with an independent review record, not by the Operator's own merge. The earlier wording of this line ("take effect only on the Operator's merge of the pull request that adds this record") was wrong and is corrected by AFS-W7-05-P85 |
+| Effect | The register exceptions take effect only on the Operator's merge of the pull request that adds this record |
 
 The eight items are accepted as residuals. They are **not repaired** and they **stay open after ARCH-FREEZE**, each with
 its own closure and reopen conditions. An exception is not a closure and not a PASS; the independent receipts with
