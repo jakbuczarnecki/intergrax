@@ -1,0 +1,13 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.venv\Scripts\python.exe
+cachedir: build\pytest\51752-8b919a0d\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/unit/testing_support/decision_e2e/model_matrix/test_model_matrix_qualification.py::test_source_freeze_passes_on_repository PASSED [100%]
+
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.tmp\df140\logs\model_matrix.xml -
+============================== 1 passed in 9.08s ==============================

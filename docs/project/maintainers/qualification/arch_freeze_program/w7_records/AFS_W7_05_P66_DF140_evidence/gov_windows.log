@@ -1,0 +1,17 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.venv\Scripts\python.exe
+cachedir: build\pytest\6400-31caa3a0\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 5 items
+
+tests/unit/governance/test_sdd_cursor_stop.py::test_host_workspace_root_discovery[native] PASSED [ 20%]
+tests/unit/governance/test_sdd_cursor_stop.py::test_host_workspace_root_discovery[posix] PASSED [ 40%]
+tests/unit/governance/test_sdd_cursor_stop.py::test_host_workspace_root_discovery[leading_slash_posix] PASSED [ 60%]
+tests/unit/governance/test_sdd_cursor_stop.py::test_host_workspace_root_discovery[file_uri] PASSED [ 80%]
+tests/unit/governance/test_sdd_cursor_stop.py::test_windows_cmd_launcher_invokes_hook PASSED [100%]
+
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.tmp\df140\logs\gov_windows.xml -
+============================== 5 passed in 0.99s ==============================
