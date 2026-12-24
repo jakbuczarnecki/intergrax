@@ -1,0 +1,4 @@
+{"event": "test_call", "pid": 2291, "start_method": "fork", "gc_enabled": true}
+{"event": "before_fork", "pid": 2291, "fork": 1, "connections": {"live": 0, "open": 0}, "db_fds": {}, "sidecars": {"wal": false, "shm": false}, "threads": 1}
+{"event": "before_fork", "pid": 2291, "fork": 2, "connections": {"live": 0, "open": 0}, "db_fds": {}, "sidecars": {"wal": true, "shm": true}, "threads": 1}
+{"event": "after_test_call", "pid": 2291, "sidecars": {"wal": true, "shm": true}, "forks": 2}

@@ -1,0 +1,29 @@
+{
+ "arm": "B",
+ "counts": {
+  "repetitions": 575,
+  "passed": 575
+ },
+ "outcomes_of_failures": {},
+ "signatures": {},
+ "child_exceptions": {},
+ "before_fork_observations": {
+  "{\"connections\": {\"live\": 0, \"open\": 0}, \"db_fds\": {}, \"fork\": 1, \"sidecars\": {\"shm\": false, \"wal\": false}, \"threads\": 1}": 575,
+  "{\"connections\": {\"live\": 0, \"open\": 0}, \"db_fds\": {}, \"fork\": 2, \"sidecars\": {\"shm\": false, \"wal\": false}, \"threads\": 1}": 430,
+  "{\"connections\": {\"live\": 0, \"open\": 0}, \"db_fds\": {}, \"fork\": 2, \"sidecars\": {\"shm\": true, \"wal\": true}, \"threads\": 1}": 142,
+  "{\"connections\": {\"live\": 0, \"open\": 0}, \"db_fds\": {}, \"fork\": 2, \"sidecars\": {\"shm\": false, \"wal\": true}, \"threads\": 1}": 3
+ },
+ "child_after_collect_observations": {
+  "{\"connections\": {\"live\": 0, \"open\": 0}, \"db_fds\": {}, \"fork\": 1, \"sidecars\": {\"shm\": false, \"wal\": false}}": 575,
+  "{\"connections\": {\"live\": 0, \"open\": 0}, \"db_fds\": {}, \"fork\": 2, \"sidecars\": {\"shm\": true, \"wal\": true}}": 575
+ },
+ "after_test_call": {
+  "{\"forks\": 2, \"rc\": 0, \"sidecars\": {\"shm\": true, \"wal\": true}}": 575
+ },
+ "start_methods": {
+  "fork": 575
+ },
+ "logs_with_fork_warning": 0,
+ "failure_logs_copied": 0,
+ "failing_repetitions": []
+}
