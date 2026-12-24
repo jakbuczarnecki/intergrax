@@ -37,3 +37,5 @@ where no such row exists, AFS-W7-17.
 
 For DF-040 the review trigger is: per-row red-first evidence for NT-01..16, or an explicit Operator ruling that the
 registry rows are guard tests; re-read at the freeze lock (AFS-W7-01). No Campaign B PASS is claimed.
+
+Final-application bucket record of the seven register rows (added by AFS-W7-05-P85): `docs/project/maintainers/qualification/arch_freeze_program/eder_triage/w2_03_final/B7_OD_AF_56.jsonl`.
