@@ -1,0 +1,150 @@
+## acceptance_agent_os
+clean
+
+## acceptance_dx
+clean
+
+## e2e_rag
+clean
+
+## integration_agent_distribution
+clean
+
+## integration_applications
+clean
+
+## integration_autonomous_work
+clean
+
+## integration_core
+clean
+
+## integration_distributed
+clean
+
+## integration_runtime
+clean
+
+## integration_scenarios
+clean
+
+## qualification_compat_x
+clean
+
+## qualification_ebh_5
+clean
+
+## qualification_ebh_7
+clean
+
+## qualification_ent_audit_x
+clean
+
+## qualification_harness_01
+clean
+
+## qualification_pdc_x
+clean
+
+## qualification_roadmap_replay_x
+clean
+
+## qualification_tenant_x
+clean
+
+## qualification_trace_x
+clean
+
+## system_functional_diagnostics_q1
+clean
+
+## system_functional_diagnostics_q2
+clean
+
+## system_functional_diagnostics_q3
+clean
+
+## system_functional_diagnostics_q4
+clean
+
+## system_unified_execution
+clean
+
+## unit_agent_distribution
+clean
+
+## unit_agents
+clean
+
+## unit_api
+clean
+
+## unit_applications
+clean
+
+## unit_architecture
+clean
+
+## unit_autonomous_work
+clean
+
+## unit_capability_catalog
+clean
+
+## unit_collaborative_work
+clean
+
+## unit_core
+clean
+
+## unit_cursor
+clean
+
+## unit_debug
+clean
+
+## unit_governance
+clean
+
+## unit_guides
+clean
+
+## unit_hosting
+clean
+
+## unit_integrations
+clean
+
+## unit_marketplace
+clean
+
+## unit_platform_proofs
+clean
+
+## unit_qualification
+clean
+
+## unit_queueing
+clean
+
+## unit_rag
+clean
+
+## unit_runtime
+clean
+
+## unit_scaffold
+clean
+
+## unit_scripts
+clean
+
+## unit_testing_support
+clean
+
+## unit_tools
+clean
+
+## unit_websearch
+clean
+

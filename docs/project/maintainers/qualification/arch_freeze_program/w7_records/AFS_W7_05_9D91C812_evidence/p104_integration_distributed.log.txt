@@ -1,0 +1,16 @@
+ssssssssssssssssssssssssssssssssssssss                                   [100%]
+- generated xml file: <worktree>\.tmp\p104\p104_integration_distributed.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:126: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:155: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [2] tests\integration\distributed\test_redis_idempotency_ledger_live.py:170: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:179: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:189: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [2] tests\integration\distributed\test_redis_idempotency_ledger_live.py:205: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:246: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [2] tests\integration\distributed\test_redis_idempotency_ledger_live.py:265: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:283: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:296: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [1] tests\integration\distributed\test_redis_idempotency_ledger_live.py:310: no Redis server on localhost:6379: Timeout connecting to server
+SKIPPED [24] tests\integration\distributed\test_redis_idempotency_ledger_live.py:342: no Redis server on localhost:6379: Timeout connecting to server
+38 skipped in 5.80s

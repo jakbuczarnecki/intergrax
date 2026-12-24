@@ -1,0 +1,7 @@
+.......................................................s................ [ 45%]
+........................................................................ [ 91%]
+..............                                                           [100%]
+- generated xml file: <worktree>\.tmp\p104\p104_unit_scripts.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\unit\scripts\proof\test_intergrax_platform_proof_publication.py:446: symlink tests require privileges on Windows
+157 passed, 1 skipped in 401.08s (0:06:41)

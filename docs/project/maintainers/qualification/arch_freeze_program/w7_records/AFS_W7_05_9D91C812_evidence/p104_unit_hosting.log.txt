@@ -1,0 +1,3 @@
+.........                                                                [100%]
+- generated xml file: <worktree>\.tmp\p104\p104_unit_hosting.xml -
+9 passed in 35.70s
