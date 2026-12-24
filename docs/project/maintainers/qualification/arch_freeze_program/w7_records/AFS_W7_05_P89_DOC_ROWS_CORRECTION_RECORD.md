@@ -47,3 +47,33 @@ Also seen and not changed, because the item does not name them: `PF:334-335` (in
 snapshot subsection) still says "Partial enforcement today" and "scanner roots are manually
 maintained"; the dated note after `PF:324` and the citation-check line of
 `AFS_W7_08_R6_SEMANTIC_OWNER_LIST.md:6` listed in section 6 of the WP-J verdict were not written.
+
+## Leg 2: generator repair and stale architecture text (unit `docs`)
+
+Branch `afs-final-pkg-docs`, cut from `1b75241d537db26073154cef4e86d534bcd75bc6`. It closes rows of the
+"Left uncorrected" table above; it rates no row.
+
+| row | place | what changed | tree fact |
+| --- | --- | --- | --- |
+| DOC-04, DOC-01 | `GEN`, `MAN/layer_manifest.json` | R4 text and edge selection accept `intergrax.integrations.contracts`; R4 edges 6 to 0 | `scripts/maintenance/check_agent_registry_bypass.py` accepts that subtree |
+| DOC-01 | `GEN`, `MAN/composition_manifest.json`, `MAN/FINAL_SUMMARY.md` | 8 entries name the closed-world gate; `EX-L-04`, `EX-L-10`, `EX-L-14` stay PENDING | ids read from `scripts/gates/not_composed_declarations.py`; the gate run returned exit 0 (8 capabilities, 20 entry symbols) |
+| DOC-03 | `GEN`, `MAN/ownership_manifest.json` `:14` | no provider package is stated; the contract module is named | no `intergrax/integrations/providers/external_work` |
+| DOC-03 | `MAN/ownership_manifest.json` `:69`; the same quote form in `MAN/composition_manifest.json` | the quoted matrix text is marked as older than the manifests; `:69` points to owner list section 3A | the quotes are unchanged matrix text |
+| DOC-02 | `PF:290`, `REASONING_AND_COGNITION.md:49`, `NEXUS_EXECUTION_FLOW.md:827`, `RELIABILITY_FAILURE_AND_HITL.md:524`, `plans/CRITIC_VERIFICATION.md:5-9`, both `decision-system-flagship-*.svg` captions | the Critic runtime is stated as retired and the Decision System as current authority | `DECISION_SYSTEM.md:11`, `DECISION_VERIFICATION.md:11`; `tests/unit/runtime/architecture/test_ds_mig_04_critic_runtime_deleted.py`; the Critic modules in `intergrax/runtime/migration/` are migration code |
+| WP-H owed | `PF:25`, `PF:303` | "Higher tiers import lower tiers only" replaced by the OD-AF-28 R5 scope | Tier-0 packages import `intergrax.runtime` |
+| WP-J owed | `PF`, DP-13 follow-up paragraph | dated sentence added for candidate `9d91c8120c` | `git grep` over `intergrax/runtime` at the candidate finds no import of `intergrax.applications` |
+
+Left open:
+
+- `MAN/ownership_manifest.json:66` (`intergrax/agents/persistence/*sqlite*`): the text comes from
+  `tests/qualification/ebh_5/_fixed_substrate_registry.py:40`, a decision register outside the allowed paths
+  of this unit. `checkpoint_store.py` and `compensation_queue_store.py` hold the SQLite code there.
+- The published manifests carry `baseline_commit` `75ba10ef9f8f741fa8b9ef90c505ed4865d7c5d8`; the SHA ladder
+  still pins `ac333eac83a428f0db1f986fe63234cfb826320f`. `check` on this branch exits 1 for that reason only
+  (four "provenance does not pin G2" lines). In a scratch clone with the ladder G2 row and
+  `FINAL_INDEX.json` `g2_commit` set to `75ba10ef...` it exits 0. The re-pin belongs to the integration step.
+- Owed edits whose target is inside the qualification directory were not made.
+
+Commands of this leg: `uv run pytest tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py
+tests/unit/docs/test_architecture_code_paths.py tests/unit/docs/test_architecture_residual_guards.py`
+exit 0, 36 passed; `uv run python -m scripts.gates.check_not_composed_reachability --closed-world` exit 0.
