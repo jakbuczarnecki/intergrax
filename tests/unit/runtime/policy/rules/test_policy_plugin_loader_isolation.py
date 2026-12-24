@@ -5,16 +5,15 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
 from intergrax.core.plugins.admission import PluginAdmissionReasonCode
 from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_tests
 from intergrax.core.plugins.errors import PluginLoadError
+from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.plugin_loader import (
     PolicyRuleLoadPolicy,
     load_policy_rule_plugin_report,
 )
 from intergrax.runtime.policy.rules.registry import PolicyRuleRegistry
-from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
 
 pytestmark = pytest.mark.unit
@@ -83,7 +82,7 @@ def _ep(name: str, attr: str) -> _EntryPoint:
 def test_valid_handler_registers(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_ep("alpha", "_AlphaHandler")])
     registry = PolicyRuleRegistry()
-    report = load_policy_rule_plugin_report(registry).report
+    report = load_policy_rule_plugin_report(registry, policy=PolicyRuleLoadPolicy(require_provenance=False)).report
     assert report.registered_count == 1
     assert [item.name for item in report.accepted] == ["alpha"]
     assert "alpha-rule" in registry._handlers
@@ -102,7 +101,7 @@ def test_broken_and_valid_handler_isolate(monkeypatch: pytest.MonkeyPatch) -> No
     registry = PolicyRuleRegistry()
     outcome = load_policy_rule_plugin_report(
         registry,
-        policy=PolicyRuleLoadPolicy(on_load_failure="isolate"),
+        policy=PolicyRuleLoadPolicy(on_load_failure="isolate", require_provenance=False),
     )
     report = outcome.report
     assert [item.name for item in report.accepted] == ["alpha", "beta"]
@@ -124,7 +123,7 @@ def test_fail_fast_raises_on_broken_ep(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(PluginLoadError):
         load_policy_rule_plugin_report(
             registry,
-            policy=PolicyRuleLoadPolicy(on_load_failure="fail_fast"),
+            policy=PolicyRuleLoadPolicy(on_load_failure="fail_fast", require_provenance=False),
         )
 
 
@@ -137,7 +136,7 @@ def test_invalid_handler_target_structured_result(monkeypatch: pytest.MonkeyPatc
         ],
     )
     registry = PolicyRuleRegistry()
-    report = load_policy_rule_plugin_report(registry).report
+    report = load_policy_rule_plugin_report(registry, policy=PolicyRuleLoadPolicy(require_provenance=False)).report
     assert report.registered_count == 1
     assert report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
     assert report.rejected[0].spec.name == "nope"

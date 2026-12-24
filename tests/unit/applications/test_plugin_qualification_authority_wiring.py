@@ -220,9 +220,10 @@ def _wire_policy(
     *,
     qualifications: PlatformPluginPackageQualificationBundle | None,
     monkeypatch: pytest.MonkeyPatch,
+    provenance: PluginProvenanceAdmission | None = None,
 ) -> object:
     monkeypatch.setenv("INTERGRAX_DISCOVER_PLUGINS", "true")
-    return wire_policy_bundle(env, package_qualifications=qualifications)
+    return wire_policy_bundle(env, package_qualifications=qualifications, plugin_provenance=provenance)
 
 
 def test_strict_canonical_wiring_without_bundle_rejects_external_plugin(
@@ -234,7 +235,7 @@ def test_strict_canonical_wiring_without_bundle_rejects_external_plugin(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: _compatible_platform(),
     )
-    bundle = _wire_policy(_strict_env(), qualifications=None, monkeypatch=monkeypatch)
+    bundle = _wire_policy(_strict_env(), qualifications=None, monkeypatch=monkeypatch, provenance=_lab_provenance())
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is None
@@ -266,7 +267,9 @@ def test_strict_canonical_wiring_unknown_package_not_registered(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    bundle = _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is None
@@ -301,7 +304,9 @@ def test_strict_canonical_wiring_wrong_version_not_registered(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    bundle = _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is None
@@ -328,7 +333,9 @@ def test_strict_canonical_wiring_not_production_qualified_not_registered(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    bundle = _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is None
@@ -346,7 +353,9 @@ def test_strict_canonical_wiring_production_qualified_registers_handler(
         "intergrax.core.plugins.platform_qualification.resolve_installed_distribution_platform_compatibility",
         lambda *_args, **_kwargs: compatibility,
     )
-    bundle = _wire_policy(_strict_env(), qualifications=qualifications, monkeypatch=monkeypatch)
+    bundle = _wire_policy(
+        _strict_env(), qualifications=qualifications, monkeypatch=monkeypatch, provenance=_lab_provenance()
+    )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is not None

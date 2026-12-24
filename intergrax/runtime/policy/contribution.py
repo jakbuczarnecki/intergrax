@@ -12,18 +12,17 @@ from intergrax.core.plugins.admission import (
     DomainPluginLoadReport,
     PluginAdmissionReasonCode,
     PluginAdmissionRejection,
+    admit_entry_point_specs,
 )
 from intergrax.core.plugins.discovery import (
     EP_POLICY_DEFINITIONS,
     EntryPointLoadResult,
     EntryPointSpec,
-    LoadIsolation,
     instantiate_entry_point_target,
     iter_entry_point_specs,
     load_entry_point_targets,
 )
 from intergrax.core.plugins.platform_qualification import (
-    PluginQualificationResult,
     evaluate_external_package_entry_point_production_admission,
     resolve_entry_point_distribution_identity,
     resolve_host_platform_version,
@@ -91,7 +90,9 @@ def _production_admission_rejections(
     return frozenset(rejected_names), rejected
 
 
-def _resolve_contribution_definitions(target: object) -> tuple[tuple[PolicyDefinition, ConfigurationContractBinding | None], ...]:
+def _resolve_contribution_definitions(
+    target: object,
+) -> tuple[tuple[PolicyDefinition, ConfigurationContractBinding | None], ...]:
     resolved = instantiate_entry_point_target(target)
     if callable(resolved) and not isinstance(resolved, type):
         resolved = resolved()
@@ -108,13 +109,11 @@ def _resolve_contribution_definitions(target: object) -> tuple[tuple[PolicyDefin
                 items.append((item, None))
             else:
                 raise TypeError(
-                    "Policy definition entry point must return "
-                    "GovernancePolicyContribution or PolicyDefinition values"
+                    "Policy definition entry point must return GovernancePolicyContribution or PolicyDefinition values"
                 )
         return tuple(items)
     raise TypeError(
-        "Policy definition entry point must return GovernancePolicyContribution, "
-        "PolicyDefinition, or a tuple thereof"
+        "Policy definition entry point must return GovernancePolicyContribution, PolicyDefinition, or a tuple thereof"
     )
 
 
@@ -172,9 +171,7 @@ def _validate_handler_binding(
         return PluginAdmissionRejection(
             spec=spec,
             reason_code=PluginAdmissionReasonCode.POLICY_HANDLER_PROVENANCE_MISMATCH,
-            reason=(
-                f"Policy handler {handler_id!r} has no admitted package provenance."
-            ),
+            reason=(f"Policy handler {handler_id!r} has no admitted package provenance."),
             plugin_id=contribution.definition.policy_id,
             fail_closed=True,
         )
@@ -205,10 +202,7 @@ def _validate_configuration_contract_binding(
             return PluginAdmissionRejection(
                 spec=spec,
                 reason_code=PluginAdmissionReasonCode.CONFIGURATION_CONTRACT_BUILTIN_RESERVED,
-                reason=(
-                    f"Plugin configuration contract {binding.contract_id!r} is reserved "
-                    "by built-in bindings."
-                ),
+                reason=(f"Plugin configuration contract {binding.contract_id!r} is reserved by built-in bindings."),
                 plugin_id=contribution.definition.policy_id,
                 fail_closed=True,
             )
@@ -247,9 +241,16 @@ def load_policy_definition_plugin_report(
     """Load ``intergrax.policy_definitions`` EPs with provenance-bound validation."""
     chosen = policy if policy is not None else PolicyDefinitionLoadPolicy()
     skip_names, production_rejected = _production_admission_rejections(chosen)
+    _, provenance_rejected = admit_entry_point_specs(
+        iter_entry_point_specs(EP_POLICY_DEFINITIONS),
+        group=EP_POLICY_DEFINITIONS,
+        provenance=chosen.provenance,
+        require_provenance=chosen.require_provenance,
+    )
+    skip_names = skip_names.union(item.spec.name for item in provenance_rejected)
     provenance_by_handler = {item.rule_id: item for item in handler_provenance}
     accepted: list[EntryPointSpec] = []
-    rejected: list[PluginAdmissionRejection] = list(production_rejected)
+    rejected: list[PluginAdmissionRejection] = [*production_rejected, *provenance_rejected]
     failed: list[EntryPointLoadResult] = []
     contributions: list[GovernancePolicyContribution] = []
 
@@ -314,12 +315,8 @@ def load_policy_definition_plugin_report(
     report = DomainPluginLoadReport(
         group=EP_POLICY_DEFINITIONS,
         accepted=accepted_tuple,
-        rejected=tuple(
-            sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))
-        ),
-        failed=tuple(
-            sorted(failed, key=lambda item: (item.spec.name, item.spec.value))
-        ),
+        rejected=tuple(sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))),
+        failed=tuple(sorted(failed, key=lambda item: (item.spec.name, item.spec.value))),
         registered_count=len(contributions),
     )
     return PolicyDefinitionPluginLoadOutcome(
@@ -345,9 +342,7 @@ def build_composed_policy_catalog(
         handler_provenance,
         policy=policy,
     )
-    plugin_definitions = tuple(
-        contribution.definition for contribution in outcome.contributions
-    )
+    plugin_definitions = tuple(contribution.definition for contribution in outcome.contributions)
     catalog = build_policy_catalog(plugin_definitions=plugin_definitions)
     return catalog, outcome
 

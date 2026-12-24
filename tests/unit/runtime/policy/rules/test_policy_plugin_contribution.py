@@ -8,8 +8,6 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.contracts.policy_catalog import PolicyDefinition, PolicyDefinitionSource
 from intergrax.core.distribution import DistributionPackageIdentity, PlatformCompatibility, check_platform_compatibility
 from intergrax.core.plugins.admission import PluginAdmissionReasonCode
@@ -28,9 +26,6 @@ from intergrax.core.plugins.platform_qualification import (
     compatibility_evidence,
 )
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
-from intergrax.contracts.tool_invocation_control_policy import (
-    TOOL_INVOCATION_CONTROL_CONFIGURATION_CONTRACT_ID,
-)
 from intergrax.runtime.policy.builtin_catalog import (
     TOOL_INVOCATION_CONTROL_POLICY_ID,
     TOOL_INVOCATION_CONTROL_VERSION,
@@ -41,12 +36,12 @@ from intergrax.runtime.policy.catalog import (
     UnknownPolicyDefinitionError,
     UnsupportedPolicyDefinitionVersionError,
 )
+from intergrax.runtime.policy.configuration_contract import ConfigurationContractBinding
 from intergrax.runtime.policy.contribution import (
     GovernancePolicyContribution,
     build_composed_policy_catalog,
     load_policy_definition_plugin_report,
 )
-from intergrax.runtime.policy.configuration_contract import ConfigurationContractBinding
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.plugin_loader import (
     PolicyRuleLoadPolicy,
@@ -54,6 +49,7 @@ from intergrax.runtime.policy.rules.plugin_loader import (
 )
 from intergrax.runtime.policy.rules.registry import PolicyRuleRegistry
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
+from pydantic import BaseModel, ConfigDict
 
 pytestmark = pytest.mark.unit
 
@@ -296,6 +292,7 @@ def _load_admitted_handlers(
             require_production_admission=True,
             package_qualification_lookup=_lookup_for(qualification),
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
     )
     return registry, outcome.handler_provenance
@@ -306,6 +303,7 @@ def _production_load_policy(qualification: object | None) -> PolicyRuleLoadPolic
         require_production_admission=True,
         package_qualification_lookup=_lookup_for(qualification),
         platform_version=_PLATFORM_VERSION,
+        require_provenance=False,
     )
 
 
@@ -355,9 +353,7 @@ def test_production_rejected_package_has_no_contribution(
         policy=_production_load_policy(None),
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED)
 
 
 def test_missing_handler_binding_rejected(
@@ -381,9 +377,7 @@ def test_missing_handler_binding_rejected(
         policy=_production_load_policy(qualification),
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.POLICY_HANDLER_BINDING_MISSING
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.POLICY_HANDLER_BINDING_MISSING)
 
 
 def test_handler_provenance_package_mismatch_rejected(
@@ -442,6 +436,7 @@ def test_handler_provenance_package_mismatch_rejected(
             }
         ),
         platform_version=_PLATFORM_VERSION,
+        require_provenance=False,
     )
     outcome = load_policy_definition_plugin_report(
         registry,
@@ -449,9 +444,7 @@ def test_handler_provenance_package_mismatch_rejected(
         policy=load_policy,
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.POLICY_HANDLER_PROVENANCE_MISMATCH
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.POLICY_HANDLER_PROVENANCE_MISMATCH)
 
 
 def test_builtin_source_spoof_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -474,9 +467,7 @@ def test_builtin_source_spoof_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
         policy=_production_load_policy(qualification),
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.INVALID_POLICY_CONTRIBUTION_SOURCE
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.INVALID_POLICY_CONTRIBUTION_SOURCE)
 
 
 def test_plugin_builtin_exact_identity_conflict(
@@ -666,10 +657,7 @@ def test_end_to_end_handler_admission_to_catalog_resolve(
     resolved = catalog.resolve(policy_id=_POLICY_ID, version=_POLICY_VERSION)
     assert resolved.handler_id == _HANDLER_ID
     assert resolved.source is PolicyDefinitionSource.PLUGIN
-    assert all(
-        call.endswith((":_AlphaHandler", ":_CONTRIBUTION_EP"))
-        for call in load_calls
-    )
+    assert all(call.endswith((":_AlphaHandler", ":_CONTRIBUTION_EP")) for call in load_calls)
 
 
 def test_production_rejected_definition_not_imported_before_admission(
@@ -705,9 +693,7 @@ def test_production_rejected_definition_not_imported_before_admission(
         policy=_production_load_policy(None),
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED)
     assert definition_load_calls == []
 
 
@@ -740,7 +726,5 @@ def test_multi_value_entry_point_rejects_all_when_any_invalid(
         policy=_production_load_policy(qualification),
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.INVALID_POLICY_CONTRIBUTION_SOURCE
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.INVALID_POLICY_CONTRIBUTION_SOURCE)
     assert outcome.report.accepted == ()

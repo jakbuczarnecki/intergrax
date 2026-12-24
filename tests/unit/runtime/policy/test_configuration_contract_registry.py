@@ -8,8 +8,6 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel, ConfigDict, ValidationError
-
 from intergrax.applications._shared.policy_wiring import build_runtime_policy_bundle
 from intergrax.applications.contracts.environment_profile import PolicyRulesProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
@@ -33,6 +31,12 @@ from intergrax.core.plugins.platform_qualification import (
     compatibility_evidence,
 )
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
+from intergrax.runtime.policy.builtin_catalog import (
+    TOOL_INVOCATION_CONTROL_POLICY_ID,
+    TOOL_INVOCATION_CONTROL_VERSION,
+    build_builtin_policy_catalog,
+    build_policy_catalog,
+)
 from intergrax.runtime.policy.configuration_contract import (
     ConfigurationContractBinding,
     ConfigurationContractConflictError,
@@ -48,12 +52,6 @@ from intergrax.runtime.policy.contribution import (
     build_composed_policy_catalog,
     load_policy_definition_plugin_report,
 )
-from intergrax.runtime.policy.builtin_catalog import (
-    TOOL_INVOCATION_CONTROL_POLICY_ID,
-    TOOL_INVOCATION_CONTROL_VERSION,
-    build_builtin_policy_catalog,
-    build_policy_catalog,
-)
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
 from intergrax.runtime.policy.rules.plugin_loader import (
     PolicyRuleLoadPolicy,
@@ -61,6 +59,7 @@ from intergrax.runtime.policy.rules.plugin_loader import (
 )
 from intergrax.runtime.policy.rules.registry import PolicyRuleRegistry
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 pytestmark = pytest.mark.unit
 
@@ -278,6 +277,7 @@ def _production_load_policy(qualification: object | None) -> PolicyRuleLoadPolic
         require_production_admission=True,
         package_qualification_lookup=_lookup_for(qualification),
         platform_version=_PLATFORM_VERSION,
+        require_provenance=False,
     )
 
 
@@ -517,6 +517,7 @@ def test_plugin_definition_cannot_use_foreign_package_binding(
             else None
         ),
         platform_version=_PLATFORM_VERSION,
+        require_provenance=False,
     )
     outcome = load_policy_definition_plugin_report(
         registry,
@@ -524,9 +525,7 @@ def test_plugin_definition_cannot_use_foreign_package_binding(
         policy=load_policy,
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.POLICY_HANDLER_PROVENANCE_MISMATCH
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.POLICY_HANDLER_PROVENANCE_MISMATCH)
 
 
 def test_plugin_builtin_contract_id_override_rejected(
@@ -554,9 +553,7 @@ def test_plugin_builtin_contract_id_override_rejected(
         policy=_production_load_policy(qualification),
     )
     assert outcome.contributions == ()
-    assert outcome.report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.CONFIGURATION_CONTRACT_BUILTIN_RESERVED
-    )
+    assert outcome.report.rejected[0].reason_code is (PluginAdmissionReasonCode.CONFIGURATION_CONTRACT_BUILTIN_RESERVED)
 
 
 def test_invalid_binding_rejects_entire_entry_point(
@@ -613,6 +610,7 @@ def test_canonical_runtime_bundle_policy_to_typed_config(
         discover_entry_points=True,
         package_qualification_lookup=_lookup_for(qualification),
         execution_mode=ExecutionMode.STRICT,
+        require_plugin_provenance=False,
     )
     assert bundle.declarative_policy_runtime is not None
     definition = bundle.policy_catalog.resolve(
