@@ -1,0 +1,344 @@
+"""probe, not a repository test (AFS-W7-05-P95).
+
+One subprocess per case. Each case publishes ONE real, unattested third-party
+distribution (a dist-info directory on sys.path, one entry point, one group)
+whose target module is absent from ``sys.modules`` until something imports it.
+No product function is patched or copied. Run from the tree under test:
+
+    uv run --directory <tree> python .tmp/p95/probe_p95.py
+
+Each RESULT line: group, path driven (``full-root`` is
+``wire_application_environment``), root kind, discovery flag, whether a
+``PluginProvenanceAdmission`` with an empty trust policy was supplied,
+environment variant, whether the target module was imported, and the exception.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import traceback
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TREE = HERE.parent.parent
+DIST_NAME = "p95-unattested"
+FLAG = "INTERGRAX_DISCOVER_PLUGINS"
+
+DECISION_CAPABILITY = {
+    "intergrax.decision_strategies": "decision.strategy",
+    "intergrax.decision_verification_stages": "decision.verification_stage",
+    "intergrax.decision_artifact_kinds": "decision.artifact_kind",
+    "intergrax.decision_exposure_selection_strategies": "decision.exposure_selection_strategy",
+}
+
+
+def publish(group: str) -> str:
+    """Write the unattested distribution for ``group``; return its target module name."""
+    slug = group.replace(".", "_")
+    module = f"p95_target_{slug}"
+    base = HERE / "dists" / slug
+    info = base / "p95_unattested-1.0.0.dist-info"
+    info.mkdir(parents=True, exist_ok=True)
+    (base / f"{module}.py").write_text("class TARGET:\n    pass\n", encoding="utf-8")
+    (info / "METADATA").write_text(f"Metadata-Version: 2.1\nName: {DIST_NAME}\nVersion: 1.0.0\n", encoding="utf-8")
+    (info / "entry_points.txt").write_text(f"[{group}]\np95 = {module}:TARGET\n", encoding="utf-8")
+    record = [f"{module}.py,,", f"{info.name}/METADATA,,", f"{info.name}/entry_points.txt,,"]
+    if group in DECISION_CAPABILITY:
+        # The third party's own, unsigned, self-declared manifest.
+        (info / "pyproject.toml").write_text(
+            f'[project]\nname = "{DIST_NAME}"\nversion = "1.0.0"\n\n'
+            f'[tool.intergrax.plugin]\nname = "{DIST_NAME}"\nversion = "1.0.0"\n'
+            'intergrax_version = ">=0.1"\n\n'
+            '[[tool.intergrax.plugin.capabilities]]\ndomain = "decision"\n'
+            f'entry_point_group = "{group}"\nentry_point_name = "p95"\n'
+            f'capability_ids = ["{DECISION_CAPABILITY[group]}"]\nplugin_id = "p95.plugin"\n',
+            encoding="utf-8",
+        )
+        record.append(f"{info.name}/pyproject.toml,,")
+    (info / "RECORD").write_text("\n".join(record) + "\n", encoding="utf-8")
+    sys.path.insert(0, str(base))
+    return module
+
+
+def environment(kind: str, variant: str):
+    from intergrax.applications.contracts.application_host import ApplicationProfile
+    from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+    from intergrax.applications.contracts.execution_mode import ExecutionMode
+
+    env = ApplicationEnvironmentProfile.lab_defaults(profile_id="p95.probe")
+    meta = (
+        {"execution_mode": ExecutionMode.STRICT}
+        if kind == "strict"
+        else {"application_profile": ApplicationProfile.PRODUCT}
+    )
+    env = env.model_copy(update={"meta": env.meta.model_copy(update=meta)})
+    if variant in ("memory", "policy", "norag"):
+        # Lab defaults enable RAG, and a strict or product root then demands an embedding
+        # binding before it reaches this group; RAG is switched off for these groups.
+        env = env.model_copy(update={"context_profile": env.context_profile.model_copy(update={"enable_rag": False})})
+    if variant == "memory":
+        env = env.model_copy(
+            update={"memory_profile": env.memory_profile.model_copy(update={"enable_procedural_memory": True})}
+        )
+    if variant == "policy":
+        from intergrax.applications.contracts.environment_profile.sub_profiles import PolicyRulesProfile
+
+        env = env.model_copy(update={"policy_rules": PolicyRulesProfile()})
+    if variant in ("memory", "policy", "rag"):
+        # An explicit STABLE vector store binding, as a strict or product root demands.
+        from intergrax.integrations.contracts.integration_profile import IntegrationProfile
+        from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
+
+        profile = IntegrationProfile(
+            embedding_provider=lab_embedding_provider_slug(), vector_store="chroma"
+        )
+        env = env.model_copy(update={"integration_profile": profile})
+    return env
+
+
+def provenance():
+    from intergrax.agent_distribution.ed25519_package_attestation_verifier import (
+        Ed25519PackageAttestationVerifier,
+    )
+    from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
+    from intergrax.core.plugins.admission import PluginProvenanceAdmission
+
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(),
+        attestation_verifier=Ed25519PackageAttestationVerifier(key_provider=None),
+    )
+
+
+def full_root(env, prov: str, variant: str) -> None:
+    from intergrax.applications._shared.environment_wiring import wire_application_environment
+    from lab_application.host.settings import LabApplicationSettings
+    from lab_application.manifest import build_lab_manifest
+
+    kwargs = {"plugin_provenance": provenance()} if prov == "policy" else {}
+    if variant in ("memory", "policy", "rag"):
+        # Memory in a strict or product root needs a tenant; the adapter is an inert object so
+        # that no model provider dependency is needed.
+        kwargs["tenant_id"] = "p95-tenant"
+        kwargs["llm_adapter"] = object()
+    manifest = build_lab_manifest(LabApplicationSettings.from_env())
+    wire_application_environment(manifest, env, conformance_check=False, **kwargs)
+
+
+class _InertAdapter:
+    """Stands in for a model adapter so that no model provider dependency is needed."""
+
+    context_window_tokens = 8192
+
+
+def run_path(path: str, group: str, env) -> None:
+    if path == "memory-wiring":
+        from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
+
+        resolve_memory_platform_wiring(env, tenant_id="p95-tenant")
+    elif path == "rag-stack":
+        from intergrax.applications._shared.rag_runtime_bridge import resolve_rag_stack_for_environment
+
+        resolve_rag_stack_for_environment(env, tenant_id="p95-tenant")
+    elif path == "policy-bundle":
+        from intergrax.applications._shared.policy_wiring import wire_policy_bundle
+
+        wire_policy_bundle(env)
+    elif path in ("decision", "decision-unselected"):
+        from intergrax.applications._shared.application_decision_composition import compose_application_decision
+        from intergrax.applications._shared.decision_wiring import DEFAULT_APPLICATION_DECISION_WIRING_SPEC
+        from intergrax.contracts.agent_contract_meta import AgentContract
+
+        if path == "decision":
+            # Discovery alone imports nothing: the host names the plugin in its decision profile.
+            from intergrax.contracts.platform_plugin_selection import PlatformPluginSelectionRef
+
+            field = {
+                "intergrax.decision_strategies": "strategy_plugins",
+                "intergrax.decision_verification_stages": "verification_stage_plugins",
+                "intergrax.decision_artifact_kinds": "artifact_plugins",
+            }[group]
+            ref = PlatformPluginSelectionRef(
+                plugin_id="p95.plugin", entry_point_group=group, entry_point_name="p95", distribution=DIST_NAME
+            )
+            profile = env.decision_profile
+            plugins = profile.plugins.model_copy(update={field: [ref]})
+            env = env.model_copy(update={"decision_profile": profile.model_copy(update={"plugins": plugins})})
+        compose_application_decision(
+            environment=env,
+            contract=AgentContract(id="p95", name="p95", description="p95"),
+            spec=DEFAULT_APPLICATION_DECISION_WIRING_SPEC,
+        )
+    elif path == "exposure":
+        from intergrax.applications._shared.application_decision_composition import (
+            compose_application_decision_exposure_selection,
+        )
+        from intergrax.contracts.platform_plugin_selection import PlatformPluginSelectionRef
+
+        ref = PlatformPluginSelectionRef(
+            plugin_id="p95.plugin", entry_point_group=group, entry_point_name="p95", distribution=DIST_NAME
+        )
+        profile = env.decision_profile
+        plugins = profile.plugins.model_copy(update={"exposure_selection_strategy_plugin": ref})
+        env = env.model_copy(update={"decision_profile": profile.model_copy(update={"plugins": plugins})})
+        compose_application_decision_exposure_selection(env)
+    elif path in ("authority-id", "budget-id"):
+        from intergrax.applications._shared.host_orchestration_backend_spec_builder import (
+            build_host_orchestration_loop_init_spec_from_environment,
+        )
+        from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
+        from intergrax.runtime.registry.agent_registry import AgentRegistry
+
+        field = (
+            "execution_authority_policy_id" if path == "authority-id" else "execution_budget_allocation_policy_id"
+        )
+        if env.execution_mode.value == "strict":
+            caps = {"max_parallel_nodes": 2, "max_inflight_nodes": 2}
+            env = env.model_copy(update={"orchestration_profile": env.orchestration_profile.model_copy(update=caps)})
+        build_host_orchestration_loop_init_spec_from_environment(
+            AgentRegistry(), env=env, llm_adapter=_InertAdapter(), runtime_config=RuntimeConfig(llm_adapter=object(), **{field: "p95"})
+        )
+    elif path == "selection-id":
+        from intergrax.runtime.nexus.tools.tool_selection import ToolSelectionMode, resolve_selection_strategy
+
+        resolve_selection_strategy(next(iter(ToolSelectionMode)), None, entry_point_strategy_id="p95")
+    elif path == "invocation-id":
+        from intergrax.runtime.nexus.tools.tool_invocation_pattern import resolve_invocation_pattern
+
+        resolve_invocation_pattern(mode=None, max_iterations=1, entry_point_pattern_id="p95")
+    elif path == "context-helper":
+        from intergrax.applications._shared.context_wiring import resolve_context_plugin_registry_from_environment
+
+        resolve_context_plugin_registry_from_environment(env)
+    elif path == "integration-helper":
+        from dispute_sim_application.host.integration_wiring import wire_dispute_sim_integrations
+
+        wire_dispute_sim_integrations()
+    elif path in ("vendor-default", "vendor-catalog"):
+        from intergrax.runtime.vendor_knowledge.contribution_catalog import (
+            build_default_vendor_knowledge_contribution_catalog,
+        )
+
+        if path == "vendor-default":
+            build_default_vendor_knowledge_contribution_catalog()
+        else:
+            build_default_vendor_knowledge_contribution_catalog(discover_entry_points=True)
+    elif path == "cli-first-party":
+        from intergrax.cli.command_set import resolve_platform_command_set
+
+        resolve_platform_command_set()
+    elif path == "scaffold-first-party":
+        from intergrax.scaffold.package_writer import resolve_scaffold_package_writer
+
+        resolve_scaffold_package_writer()
+    else:
+        raise ValueError(path)
+
+
+def run_case(group: str, path: str, kind: str, flag: str, prov: str, variant: str) -> None:
+    sys.path[:0] = [str(TREE), str(TREE / "applications"), str(TREE / "agents")]
+    if flag == "on":
+        os.environ[FLAG] = "1"
+    else:
+        os.environ.pop(FLAG, None)
+    module = publish(group)
+    work = HERE / "work"
+    work.mkdir(exist_ok=True)
+    os.chdir(work)
+    # Chroma, a STABLE catalog store, in embedded mode: no server is needed.
+    os.environ["INTERGRAX_CHROMA_MODE"] = "embedded"
+    os.environ["INTERGRAX_CHROMA_PERSIST_DIRECTORY"] = str(work / "chroma")
+    outcome = "no exception"
+    try:
+        env = environment(kind, variant) if kind != "none" else None
+        assert module not in sys.modules
+        if path == "full-root":
+            full_root(env, prov, variant)
+        else:
+            run_path(path, group, env)
+    except BaseException as exc:  # noqa: BLE001 - a probe reports every outcome
+        frame = traceback.extract_tb(exc.__traceback__)[-1]
+        message = " ".join(str(exc).split())[:260]
+        outcome = f"{type(exc).__name__}: {message} [raised at {Path(frame.filename).name}:{frame.lineno}]"
+    imported = module in sys.modules
+    print(
+        f"RESULT group={group} path={path} root={kind} discovery_flag={flag} provenance={prov} "
+        f"variant={variant} imported={'YES' if imported else 'no'} | {outcome}",
+        flush=True,
+    )
+
+
+def cases():
+    def both(group, path, variant="-", provs=("none",), flag="on"):
+        for kind in ("strict", "product"):
+            for prov in provs:
+                yield (group, path, kind, flag, prov, variant)
+
+    two = ("none", "policy")
+    for group, variant in (
+        ("intergrax.integrations", "-"),
+        ("intergrax.tools", "norag"),
+        ("intergrax.skills", "norag"),
+        ("intergrax.context", "-"),
+        ("intergrax.security_defenses", "-"),
+        ("intergrax.memory_stores", "memory"),
+        ("intergrax.rag.chunkers", "rag"),
+        ("intergrax.rag.retrievers", "rag"),
+        ("intergrax.rag.rerankers", "rag"),
+        ("intergrax.policy_rules", "policy"),
+        ("intergrax.policy_definitions", "policy"),
+    ):
+        yield from both(group, "full-root", variant, two)
+    yield from both("intergrax.memory_stores", "memory-wiring", "memory")
+    for name in ("chunkers", "retrievers", "rerankers"):
+        yield from both(f"intergrax.rag.{name}", "rag-stack", "rag")
+    yield from both("intergrax.policy_rules", "policy-bundle", "policy")
+    yield from both("intergrax.policy_definitions", "policy-bundle", "policy")
+    for group in DECISION_CAPABILITY:
+        if group.endswith("exposure_selection_strategies"):
+            yield from both(group, "exposure", flag="off")
+        else:
+            yield from both(group, "decision")
+            yield from both(group, "decision-unselected")
+    yield from both("intergrax.execution_authority_policies", "authority-id", flag="off")
+    yield from both("intergrax.execution_budget_allocation_policies", "budget-id", flag="off")
+    yield ("intergrax.tool_selection_strategies", "selection-id", "none", "off", "none", "-")
+    yield ("intergrax.tool_invocation_patterns", "invocation-id", "none", "off", "none", "-")
+    yield from both("intergrax.context", "context-helper")
+    yield from both("intergrax.integrations", "integration-helper")
+    yield ("intergrax.vendor_knowledge.providers", "vendor-default", "none", "on", "none", "-")
+    yield ("intergrax.vendor_knowledge.providers", "vendor-catalog", "none", "on", "none", "-")
+    yield ("intergrax.cli.platform_commands", "cli-first-party", "none", "on", "none", "-")
+    yield ("intergrax.scaffold.package_writer", "scaffold-first-party", "none", "on", "none", "-")
+
+
+def main() -> int:
+    if len(sys.argv) > 1:
+        run_case(*sys.argv[1:])
+        return 0
+    only = os.environ.get("P95_ONLY", "")
+    print("probe, not a repository test (AFS-W7-05-P95)", flush=True)
+    for case in cases():
+        if only and not any(part in f"{case[0]}:{case[1]}" for part in only.split(",")):
+            continue
+        done = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), *case],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=300,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        )
+        lines = [line for line in done.stdout.splitlines() if line.startswith("RESULT ")]
+        if lines:
+            print(lines[-1], flush=True)
+        else:
+            tail = " ".join(done.stderr.split())[-300:]
+            print(f"RESULT {case} NO-RESULT exit={done.returncode} | {tail}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
