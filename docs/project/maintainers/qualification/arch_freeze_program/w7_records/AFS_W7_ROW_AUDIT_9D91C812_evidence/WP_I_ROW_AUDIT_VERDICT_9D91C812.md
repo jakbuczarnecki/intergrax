@@ -153,3 +153,27 @@ Closing action (E): run the seven files below at `9d91c8120c` with JUnit, then c
 Leg 1 asked for this reading but did not name these files; the reading identifies them.
 
 Package counts after leg 2: 17 rows; PASS 13, FAIL 1 (FRZ-DEBT-03), NOT DETERMINABLE 3 (FRZ-DEBT-02, FRZ-DEBT-04, FRZ-DEBT-05); recorded X-1 exclusions 6; no row status changed.
+
+## Leg 3 (2026-12-24): FRZ-DEBT-05 re-rated on run-index addendum 4
+
+Item AFS-W7-05-P105. Only FRZ-DEBT-05 is re-rated. Record read at branch `afs-w7-05-p103-debt05-runs`, commit `6a1680dcf51d214c4b4b4ea50157754f443df2a7`, `AFS_W7_05_9D91C812_RUN_INDEX_ADDENDUM_4.md`; JUnit read in the preserved originals, whose digests match its section 7. No test was run in this leg.
+
+| row | previous verdict | new verdict | record and place read | reason |
+|---|---|---|---|---|
+| FRZ-DEBT-05 | NOT DETERMINABLE (E) | NOT DETERMINABLE (E) | addendum 4 sections 2 to 5; `p103_unit_queueing.xml` (14), `p103_unit_agent_distribution.xml` (4), `p103_unit_applications.xml` (13), `p103_unit_runtime.xml` (6); `PDC_EXCEPTION_REGISTER.md` section "Facts at M3" | The leg 2 closing action is met. Three other repaired exceptions still cite tests that have no run at the candidate and are not gate-marked. |
+
+**The six exceptions of leg 2 are confirmed.** 37 of 37 nodes passed, with no failure, error or skip, in a fresh linked worktree at the candidate, clean before and after. The per-file node counts equal those of the exception confirmation record, and the assertions read at the candidate match the repairs: EX-L-06 (a timed-out stop does not allow a second consumer), EX-L-09 (install into an occupied slot refused; the tenant refusal passed earlier), EX-D1-07 (lifecycle and bindings compared), EX-D2-06 (unscoped memory refused on fail-closed hosts), EX-D7-03 (every production enqueue site classified, identity passed or fail closed), EX-D8-04 (a read by another run refused). Limit: one local Windows run per file.
+
+**Correction of the leg 2 reading.** Leg 2 compared results with the tests cited in `AFS_W7_10_EXCEPTION_CONFIRMATION_M3.md` and did not compare them with the tests the exception register cites per exception in "Facts at M3". That comparison was made now, for every cited test, against the run index JUnit (`.tmp/proof/w7-05-p70`), addendum 3, addendum 4 and the leg 1 own run. Three exceptions counted as confirmed in leg 2 are not fully confirmed:
+
+| Exception | Repair without a test result at `NEW` | Cited tests with no run | What did pass |
+|---|---|---|---|
+| EX-L-03 | renewal of the queue row lease while the handler runs | `tests/unit/queueing/worker/test_ecs_s5_42_p36_wake_row_lease_renewal.py` (3 cited nodes), `tests/unit/queueing/test_document_store_worker_loop_resilience.py` (long handler node) | compare-and-set recovery, live lease left alone, ledger claim renewal, idempotency claim |
+| EX-D4-04 | a strict host opens the sandbox session under its composed tenant | `tests/unit/applications/test_rw_tenant_hosted_session_per_tenant.py` (`test_ten_01a` to `01d`) | the lab application path, refusal of a run of another tenant |
+| EX-D1-02 | both strict launchers require composed trust admission | `tests/unit/applications/governed_contractor/test_gca_strict_serving_trust_admission.py` (3 cited nodes) | revocation recheck at service level |
+
+Reading at `NEW` after this leg: 26 confirmed repaired, 3 not confirmable (EX-L-03, EX-D1-02, EX-D4-04), 8 not repaired and out of scope with return conditions; 37 in total. The other cited tests of the repaired exceptions that have no local JUnit are gate-marked and rest on the successful `ci full` shards, as before. `OD-AF-47` ruling 4 closes a repaired exception only after independent confirmation by tests at M3, so the row is not met for these three.
+
+Closing action (E): run at `9d91c8120c`, with JUnit, the four files of the table above; if the cited nodes pass, the three exceptions are confirmed. No other repaired exception has a cited test without a result or a gate shard.
+
+Package counts after leg 3: 17 rows; PASS 13, FAIL 1 (FRZ-DEBT-03), NOT DETERMINABLE 3 (FRZ-DEBT-02, FRZ-DEBT-04, FRZ-DEBT-05); recorded X-1 exclusions 6; no row status changed.
