@@ -1,3 +1,5 @@
+**Superseded 2026-12-24 (AFS-W7-01-R2): the current M3 pin record is [`AFS_W6_11_M3_PIN_RECORD_G6.md`](AFS_W6_11_M3_PIN_RECORD_G6.md); this file is history.**
+
 # AFS-W6-11 M3' pin record (proposal for AFS-W6-12)
 
 **Update 2026-12-24 (AFS-W6-11-P68): the current EBH-7 pin is the M3 candidate `9d91c8120c83b6de36e1d7f164f78e351ee97002` (merge of #2306); it is not pinned as M3 and not ratified. L3 replay at that candidate: run 51553970662 PASS. Status: independent B6 audit verdict PASS (AI auditor; independence ruled by the Operator for this candidate on 2026-12-24, quoted in 'AFS_W6_11_B6_M3_G6_VERDICT_RECORD.md'; formal decision file pending); M3 pin pending under OD-AF-51. B6 acceptance is not declared. The paragraphs below are kept as dated history.**
