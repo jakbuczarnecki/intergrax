@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W6-11; sections 1.8 and 1.8a). Item: AFS-W7-01-R2. Date: 2026-12-24.
 
-M3 = `9d91c8120c83b6de36e1d7f164f78e351ee97002` is **pinned by the delegate under OD-AF-51 (section 1.8a rule 3), not ratified by the Operator**. The pin takes effect when the change carrying this record is on `development`. The record states facts and quotes the verdicts of other parties; it gives none of its own. Earlier record: [`AFS_W6_11_M3_PIN_RECORD.md`](AFS_W6_11_M3_PIN_RECORD.md) (history).
+**Status: the pin is prepared and not complete** while the conditions of section 13 are open. M3 = `9d91c8120c83b6de36e1d7f164f78e351ee97002` is **pinned by the delegate under OD-AF-51 (section 1.8a rule 3), not ratified by the Operator**, subject to those conditions; the pin takes effect only when they are answered and the change carrying this record is on `development`. The record states facts and quotes the verdicts of other parties; it gives none of its own. Earlier record: [`AFS_W6_11_M3_PIN_RECORD.md`](AFS_W6_11_M3_PIN_RECORD.md) (history).
 
 ## 1. Candidate
 
@@ -16,18 +16,25 @@ M3 = `9d91c8120c83b6de36e1d7f164f78e351ee97002` is **pinned by the delegate unde
 - `verify_held_path_freeze --repo-root . --head 9d91c8120c83...` exit 0: `FREEZE_HOLD: 0 held path(s) changed since ac333eac..., 0 without a valid exception`.
 - `verify_iiac_policy_activation --repo . --require-in-force` exit 0: `IN_FORCE @ IIAC-2026-11-05.1 from ecae3ff9...`, product qualification `IN_FORCE_PRODUCT_CERTIFIED`.
 - `check_arch_freeze_manifest_drift.py check --root .` exit 0 (the script is under `scripts/maintenance/`).
-- Delta M3 -> `712be459b6`: 70 paths, 69 under `docs/`, 1 `tests/unit/qualification/test_eder_p30_operator_register.py`. No held path, no IIAC protocol document or verifier.
-- Delta M3 -> `bb3fdb0a525a5b7cc122bb17fa00e091e1620621` (after the four evidence branches, section 9): 157 paths, 156 under `docs/`, 1 the same test file. No held path. The edits of this change on top of that head are under `docs/`.
+- History of the delta: at `712be459b6` it was 70 paths, 69 under `docs/` and `tests/unit/qualification/test_eder_p30_operator_register.py` (changed by PR #2311). PR #2313 restored that file to its M3 content (DF-176).
+- Delta M3 -> `9d919ccf4e` (`development` `1b75241d537db26073154cef4e86d534bcd75bc6` and the branches of section 9 merged): 179 paths, all under `docs/`. No held path. The edits of this change on top of that head are under `docs/`.
 
-Requalification of the one path outside `docs/` (section 1.8a rule 2; scope decided by the orchestrator under rule 3: that one file, because the EDER package added the OD-AF-56 marker to its list of later rulings, as commit `92b11f8ac0` did for OD-AF-40):
+Identity history (EBH-7, M3 to head):
+
+1. After PR #2311 the identity check from M3 to `712be459b6` failed (exit 1, log `19_identity.log`): `Executable tree identity violated: tests/unit/qualification/test_eder_p30_operator_register.py`, the only violation. The file was then re-run once: `uv run pytest <file> -q`, 9 passed, exit 0 (log `17_pytest.log`).
+2. PR #2313 repaired it: the file is back at its M3 content (DF-176).
+3. At `9d919ccf4e45bcd52c546b5e504c8623fe465f6a`:
 
 ```text
-cmd: uv run pytest tests/unit/qualification/test_eder_p30_operator_register.py -q --basetemp D:/Projekty/_wt/intergrax/_scratch/m3pin/t1
-head: 712be459b636e6835265dfb7fbcab2c24b24e34b
-result: 9 passed in 2.05s; exit=0
+cmd: executable_identity_violations('9d91c8120c83b6de36e1d7f164f78e351ee97002', HEAD)   (tests/qualification/ebh_7/_ebh7_f10_canonical_inputs.py)
+result: () ; exit=0 ; log 24_identity_fn.log
+cmd: verify_ebh7_p03_immutable_evidence.py --mode identity --test-execution-sha 9d91c8120c... --replay-head-sha 9d919ccf4e45bcd52c546b5e504c8623fe465f6a
+result: executable_tree_identity=PASS ; diff_paths_count=179 ; exit=0 ; log 25_identity.log
+cmd: uv run pytest tests/unit/qualification/test_eder_p30_operator_register.py -q --basetemp D:/Projekty/_wt/intergrax/_scratch/m3pin/t2
+result: 9 passed ; exit=0 ; log 31_pytest.log
 ```
 
-EBH-7 identity check from M3 to `712be459b6` (`verify_ebh7_p03_immutable_evidence.py --mode identity`): exit 1, `Executable tree identity violated: tests/unit/qualification/test_eder_p30_operator_register.py`. That file is the only violation and is not on the identity allowlist. No allowlist is widened here. An EBH-7 replay dispatched at a head that carries the file would fail this step. The replay of section 5 ran at `280bb9eb19`.
+The logs are preserved outside the repository in `.tmp/proof/w7-01-m3-pin/`.
 
 ## 3. Dependencies
 
@@ -89,21 +96,21 @@ Other independent verdicts at this SHA, quoted as theirs; each states it applies
 - `../w7_records/AFS_W7_03_ECAP_2C_VERDICT_RECORD_9D91C812.md`: "ECAP 2.C VERDICT: PASS 9d91c8120c83b6de36e1d7f164f78e351ee97002 FREEZE run 51549507150, 91/91 executed, 0 skipped, 0 findings; gate exit 0 with BLOCKER=0, unclassified=0, expired debt=0".
 - `../w7_records/AFS_W7_04_PT_VBN_VERDICT_RECORD_9D91C812.md`: "PT-VBN VERDICT: 7/7 PASS 9d91c8120c83b6de36e1d7f164f78e351ee97002". Its own limits apply, including that it does not cover cross-process behaviour of the L3-R8 file.
 
-## 7. EDER ready (AFS-W2-03)
+## 7. EDER facts (AFS-W2-03)
 
-Run at `712be459b6`:
+Run at `712be459b6` and again at `9d919ccf4e` (logs `28` to `30`, `32`), with the same results. Whether EDER is ready depends on open condition 2 (section 13).
 
 - `check_enterprise_debt_register.py`: exit 0, `OK: enterprise debt register check`.
 - `ec_register_triage.py --check`: exit 0.
 - `eder_freeze_counters.py --check`: exit 1. rows 1073; ACCEPTED-RESIDUAL 620, FIXED 257, N/A-EVIDENCED 195, UNDISPOSED 1; partial assessed 1073, partial 1, unassessed 0; `freeze_ready` false.
 - The single PARTIAL and UNDISPOSED row is **EDER-D-0569** (`TRIAGE_PENDING`, lifecycle `TRIAGED`, closure task AFS-W6-11; closure condition: "Closes on the independent B6 re-execution of the suite at the freeze pin recorded by AFS-W6-11, incl. replay dispatch; verified at AFS-W7-10."). It is not disposed by this record. It is the open row that the AFS-W2-03 acceptance allows.
-- D-0257, D-0405, D-0456, D-0458, D-0524, D-0528 and D-0532 are accepted residuals under [`OD-AF-56`](../operator_decisions/OD-AF-56-EDER-RESIDUALS-AND-DF-040-2026-12-24.md) (`../../enterprise_debt_register/OPERATOR_RULINGS_2026-12-24_AFS_W7_05_RESIDUALS.md`).
+- D-0257, D-0405, D-0456, D-0458, D-0524, D-0528 and D-0532 are recorded as accepted residuals under [`OD-AF-56`](../operator_decisions/OD-AF-56-EDER-RESIDUALS-AND-DF-040-2026-12-24.md) (`../../enterprise_debt_register/OPERATOR_RULINGS_2026-12-24_AFS_W7_05_RESIDUALS.md`). Whether that acceptance is in effect is open (section 13).
 
 Status sentences in `ARCH_FREEZE_DEFERRED_FINDINGS.md`, quoted:
 
-- DF-052: "of the 34 rows, 27 are CLOSED and bound to a PASS receipt (...), 7 are reopened with a FAIL receipt (D-0257, D-0405, D-0456, D-0458, D-0524, D-0528, D-0532), 0 are pending review." The seven were accepted as residuals afterwards (OD-AF-56).
+- DF-052: "of the 34 rows, 27 are CLOSED and bound to a PASS receipt (...), 7 are reopened with a FAIL receipt (D-0257, D-0405, D-0456, D-0458, D-0524, D-0528, D-0532), 0 are pending review." The seven were recorded as accepted residuals afterwards (OD-AF-56; section 13).
 - DF-139: "the AFS-W7-05-P67 independent re-check of that SHA gave PASS for both (`enterprise_debt_register/EDER_INDEPENDENT_AUDIT_RECEIPTS_AFS_W7_05_P67.md`). Both rows are now bound to that receipt and `closed_at_sha` is corrected to `cf15435d16`."
-- DF-040: "the Operator accepted this finding as a residual on 2026-12-24 (OD-AF-56): a documented limitation that stays open, not repaired and not closed. Severity MEDIUM unchanged; no Campaign B PASS is claimed."
+- DF-040: "the Operator accepted this finding as a residual on 2026-12-24 (OD-AF-56): a documented limitation that stays open, not repaired and not closed. Severity MEDIUM unchanged; no Campaign B PASS is claimed." DF-176 (b) holds whether this is in effect (section 13).
 
 ## 8. Recorded findings and open items
 
@@ -111,11 +118,11 @@ Status sentences in `ARCH_FREEZE_DEFERRED_FINDINGS.md`, quoted:
 
 Open items:
 
-1. DF-140: DF-140 coverage at the candidate is in `../w7_records/AFS_W7_05_P66_DF140_COVERAGE_RECORD.md`: model matrix source freeze node (local Windows run, 1 passed), `roadmap_replay_x` (local, 217 passed), `evol_x` (local, 292 passed; the workflow profile `evol_x_p3_l3` was not run at the candidate), `dist_scale_x` (local, 184 passed, 8 skipped, 2 failed; the two reds are KR-12, class OUT), eleven governance files (identity not established; the whole of `tests/unit/governance` was run as a superset). Workflow runs at the candidate are those named as such in that record. Coverage still owed: the LKW Windows files mentioned by the DF-140 sources (last section of that record) were not run by P66, and the run index at the candidate is not published yet (owner: AFS-W7-05-P70 run index).
-2. KR-52 to KR-56: proof owed.
+1. DF-140: DF-140 coverage at the candidate is in `../w7_records/AFS_W7_05_P66_DF140_COVERAGE_RECORD.md`: model matrix source freeze node (local Windows run, 1 passed), `roadmap_replay_x` (local, 217 passed), `evol_x` (local, 292 passed; the workflow profile `evol_x_p3_l3` was not run at the candidate), `dist_scale_x` (local, 184 passed, 8 skipped, 2 failed; the two reds are KR-12, class OUT), eleven governance files (identity not established; the whole of `tests/unit/governance` was run as a superset). Workflow runs at the candidate are those named as such in that record. The LKW Windows files mentioned by the DF-140 sources (last section of that record) were not run by P66. The run index at the candidate (`../w7_records/AFS_W7_05_9D91C812_RUN_INDEX.md`, section 9) records `tests/qualification/pdc_x/p6_repair/test_p6r_lkw_launcher_path.py`, 5 passed. Whether that covers the LKW Windows files of the DF-140 sources is not shown; that coverage stays owed.
+2. KR-52 to KR-56: proof owed. The run index maps 33 local reds to KR-47 to KR-56 and did not re-run them.
 3. AFS-W6-12: the register row (Operator-tier) is not part of this change.
 4. EDER-D-0569: open (section 7).
-5. EBH-7 identity: see section 2.
+5. The two conditions of section 13.
 
 ## 9. Evidence branches carried by this change
 
@@ -125,12 +132,13 @@ Open items:
 | `afs-w7-04-p01-pt-vbn` | `31d84352fb1966717cd79119785f53f83ab2e496` |
 | `afs-w7-05-p66-df140-coverage` | `ddb19b68eee42a7b7f9c3cee0563ab12ff4371b6` |
 | `afs-w7-05-p71-nonrun-evidence` | `5eb703010a6962aecfd39922f7a37d9c232d8937` |
+| `afs-w7-05-p70-run-index` | `2767e7304731afb86bbdded982fa1ef046fc3fde` |
 
 Their files are carried unedited. Their verdicts are their authors' and not this record's.
 
 ## 10. Not claimed
 
-No row promotion, no ENTRY, no CLOSED, no qualification status, no audit PASS of this record's own. KR-52 to KR-56 are not proven. Run 51549521490 (the L3-R8 race, DF-110) is not cited as green. The run index (AFS-W7-05-P70) is not part of this change.
+No row promotion, no ENTRY, no CLOSED, no qualification status, no audit PASS of this record's own. KR-52 to KR-56 are not proven. Run 51549521490 (the L3-R8 race, DF-110) is not cited as green.
 
 ## 11. Identities
 
@@ -140,8 +148,40 @@ No row promotion, no ENTRY, no CLOSED, no qualification status, no audit PASS of
 
 ## 12. Pin
 
-**M3 = `9d91c8120c83b6de36e1d7f164f78e351ee97002`: pinned by the delegate under OD-AF-51 (section 1.8a rule 3), not ratified by the Operator.**
+**M3 = `9d91c8120c83b6de36e1d7f164f78e351ee97002`: pinned by the delegate under OD-AF-51 (section 1.8a rule 3), not ratified by the Operator. Prepared, not complete (section 13).**
 
 - Delegate: see section 11.
-- Conditions: the pin is void if a held path, or a path outside the EBH-7 identity allowlist, changes after M3. The one path outside the allowlist that had already changed when this pin was made, `tests/unit/qualification/test_eder_p30_operator_register.py`, is the delta of section 2, requalified there; it is not such a later change. A further change to that file is.
+- Conditions: the pin is void if a held path, or a path outside the EBH-7 identity allowlist, changes after M3. At `9d919ccf4e` no such change exists (section 2).
 - The pin does not cover: ENTRY, CLOSED, any PASS of an audit or task, any certification, any qualification status.
+
+## Invariant I-8 and the AFS-W6-11 known-red clause
+
+Sources: the known-red register and the run index `../w7_records/AFS_W7_05_9D91C812_RUN_INDEX.md` only.
+
+- The register has no FIX row open and no EXPECTED-RED-UNTIL row (log `05_known_red.log`).
+- The run index records 130 red test cases in the local lanes (closing table of its addendum):
+
+| Group | Cause key | Nodes | Evidence in the run index |
+|---|---|---|---|
+| maps to a known-red row | KR-47 to KR-56 | 33 | section 8 (not re-run or re-run red; not proofs) |
+| lane set-up, green on a targeted re-run | CK-DEPS | 64 | `depfix_1`, `depfix_2` |
+| lane set-up, green on a targeted re-run | CK-PATHLEN | 6 | `evolb4_diag3_short`, `evolb4_diag_w402_short` |
+| lane set-up, green on a targeted re-run | CK-BASETEMP | 3 | `eder_2_diag_inside`, `proof_indent` |
+| lane set-up, green on a targeted re-run | CK-TREE | 2 | `proof_state_x` |
+| optional provider extras | CK-NOEXTRA | 20 | `p86_conformance`, `p86_d3f02` |
+| red without a known-red row | CK-ECS-ANCHOR | 2 | `p86_s5_27` |
+| total | | 130 | |
+
+- The 20 CK-NOEXTRA nodes are recorded here as environment reds under the cause of KR-21 (PROVEN-ENV, "optional extras not synced"), with the proof runs `p86_conformance` (20 passed) and `p86_d3f02` (52 passed) with the extras `llm-mistral`, `llm-gemini`, `llm-vertex`, `llm-cohere-native`, which no workflow that runs these nodes installs. KR-21 enumerates no nodes; its `evidence_delta` names `pdc_x/d3` nodes red on missing provider extras. The run index itself marks these nodes "no register row". The register is not changed.
+- The 2 `s5_27` nodes are red and unclassified. This is open condition 1.
+
+## AFS-W7-01: docs residuals (AFS-W2-02) closed
+
+Source: `../../AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md`, lines 20 to 32. Batches D01, D04, D05, D07, D08, D12, E00 and E01 are CLOSED; D03 is closed by decision (2026-12-13); D06 is CLOSED as documentation and its retention period is an open Operator decision that keeps no documentation hunk open; E03 documentation is CLOSED and three named non-documentation items stay open.
+
+## 13. Open conditions
+
+This record decides neither.
+
+1. **Two red tests without a known-red row.** `tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py::test_builder_check_is_green` and `::test_committed_output_equals_rebuild` are red at the M3 candidate (run `p86_s5_27`, exit 1). The anchor of the ECS-S5-27 closure builder expects line 23 of `applications/lab_application/serving/fastapi_router.py`; the text is at line 27 since three repair commits of 2026-12-22 that are part of G2. No known-red row lists them. Invariant I-8 needs every red classified. A change of a known-red row to OUT is reserved to the Operator (section 1.8a). The question was put to the Operator on 2026-12-24. No answer yet.
+2. **Effect of OD-AF-56.** The record of the seven register exceptions accepted under OD-AF-56 says they take effect only on the Operator's merge of the pull request that adds it. PR #2311 was published by the merge guard under guard class elevated after an independent review, not merged by the Operator. DF-176 (b) holds this open point and says the M3 pin is not made before the Operator's answer. The question was put to the Operator on 2026-12-24. No answer yet. AFS-W6-11 requires "EDER ready (AFS-W2-03)".

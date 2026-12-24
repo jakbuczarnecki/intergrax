@@ -4,7 +4,7 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 ## 1. Locked freeze SHA
 
-- Basis: M3 = `9d91c8120c83b6de36e1d7f164f78e351ee97002`, pinned by the delegate under OD-AF-51 (section 1.8a rule 3), not ratified by the Operator. Pin record: [`../w6_audits/AFS_W6_11_M3_PIN_RECORD_G6.md`](../w6_audits/AFS_W6_11_M3_PIN_RECORD_G6.md).
+- Basis: M3 = `9d91c8120c83b6de36e1d7f164f78e351ee97002`, pinned by the delegate under OD-AF-51 (section 1.8a rule 3), not ratified by the Operator. The pin is prepared and not complete: two conditions are open (pin record, section 13). Pin record: [`../w6_audits/AFS_W6_11_M3_PIN_RECORD_G6.md`](../w6_audits/AFS_W6_11_M3_PIN_RECORD_G6.md).
 - Merge commit of #2306, tree `b1a2f70551ae470cf2bfe45be1bf1acf88d32832`.
 - Superseded as history: M3 `026479a835588a281517cf302e390e6770b725bc` ([`AFS_W7_01_02_M3_026479A8_LOCK_AND_RUN_RECORD.md`](AFS_W7_01_02_M3_026479A8_LOCK_AND_RUN_RECORD.md)).
 
@@ -42,7 +42,7 @@ EBH-7 L3 replay: [51553970662](https://github.com/jakbuczarnecki/intergrax/actio
 - FRZ-AUD-10 LIVE ruleset read: section D of [`AFS_W7_05_9D91C812_NONRUN_EVIDENCE.md`](AFS_W7_05_9D91C812_NONRUN_EVIDENCE.md), run on 2026-12-24, read only: rulesets 20844442 (Protect main), 26765454 (Protect release tags) and 26771061 (Protect development), each unchanged against the previous snapshot. That record states no verdict.
 - EDER populated: 1073 rows; ACCEPTED-RESIDUAL 620, FIXED 257, N/A-EVIDENCED 195, UNDISPOSED 1; partial 1 of 1073 assessed (EDER-D-0569); `freeze_ready` false.
 - L1 to L3, FULL and FREEZE: the runs of sections 2 and 3 (FULL: 51553389970 and audit run 51549501975; FREEZE: 51549507150; L3 replay: 51553970662). No repository document defines L1/L2/L3 as job sets; this record maps none.
-- AFS-W2-02 documentation residuals: `../../AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md` shows the documentation batches closed (D03 closed 2026-12-13) and still lists non-documentation items (D06 retention period, an open Operator decision; the E03 workflow automation item DP-66). Whether these are residuals that AFS-W7-01 requires closed is not shown.
+- AFS-W7-01 requirement "docs residuals (AFS-W2-02) closed": source `../../AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md`, lines 20 to 32. The documentation batches are closed (D03 by decision of 2026-12-13); still listed as open are the D06 retention period (an Operator decision that keeps no documentation hunk open) and three named non-documentation items of E03. Whether those are residuals that AFS-W7-01 requires closed is not shown.
 
 ## 5. Local evidence (branch head `712be459b6`, Windows)
 
@@ -55,7 +55,13 @@ EBH-7 L3 replay: [51553970662](https://github.com/jakbuczarnecki/intergrax/actio
 | `ec_register_triage.py --check` | 0 | |
 | `eder_freeze_counters.py --check` | 1 | one PARTIAL and UNDISPOSED row, EDER-D-0569 |
 | `pytest tests/unit/qualification/test_eder_p30_operator_register.py -q` | 0 | 9 passed |
-| `verify_ebh7_p03_immutable_evidence.py --mode identity` (M3 to this head) | 1 | one violation: that test file (pin record section 2) |
+| `verify_ebh7_p03_immutable_evidence.py --mode identity` (M3 to this head), history | 1 | after PR #2311 one violation, the EDER pin test file; repaired by PR #2313 (DF-176) |
+| `verify_ebh7_p03_immutable_evidence.py --mode identity` (M3 to `9d919ccf4e`) | 0 | `executable_tree_identity=PASS` (log `25_identity.log`) |
+| `executable_identity_violations(M3, 9d919ccf4e)` | 0 | empty (log `24_identity_fn.log`) |
+| at `9d919ccf4e`: ladder check, manifest drift check, EDER register check, EDER triage check | 0 | logs `26` to `29`; ladder `"violations": []` |
+| at `9d919ccf4e`: `eder_freeze_counters.py --check` | 1 | EDER-D-0569 the only open row (logs `30`, `32`) |
+| at `9d919ccf4e`: `pytest` on the EDER pin test file | 0 | 9 passed (log `31_pytest.log`) |
+| at `9d919ccf4e`: `verify_held_path_freeze --head` | 0 | 0 held paths changed (log `33_freeze.log`) |
 | `arch_freeze_ladder_check --head HEAD --require G2,R,FCS,M3` (at commit `c3fa2f732c`, which carries the ladder rows) | 0 | `"violations": []` |
 
 ## 6. Not established here
@@ -63,5 +69,7 @@ EBH-7 L3 replay: [51553970662](https://github.com/jakbuczarnecki/intergrax/actio
 - No PASS of AFS-W7-01 or AFS-W7-02 and no B6 acceptance.
 - KR-52 to KR-56: proof owed.
 - DF-140: coverage still owed (pin record section 8).
+- The two `s5_27` red nodes: unclassified (pin record section 13).
+- The effect of OD-AF-56: open (pin record section 13).
 - EDER-D-0569: open.
-- The run index (AFS-W7-05-P70) is not part of this change.
+- The run index (`AFS_W7_05_9D91C812_RUN_INDEX.md`) is carried by this change; it sets no row status.
