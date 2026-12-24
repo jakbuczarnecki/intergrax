@@ -1,0 +1,950 @@
+"""Build the W7 selective requalification scope tables (impact map, no verdict).
+
+Run from the repository root with a CPython 3.13 interpreter, standard library only:
+    python build_scope.py <record-template> <record-out> <evidence-dir>
+The record template is the hand-written text of the record with {{NAME}} fields that this script fills.
+Run names and head SHAs of CI runs are read with `gh run view`.
+Reads git objects and the working tree (code equals NEW; later commits are documents only).
+"""
+import ast
+import csv
+import hashlib
+import importlib.util
+import re
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+OLD = "026479a835588a281517cf302e390e6770b725bc"
+NEW = "9d91c8120c83b6de36e1d7f164f78e351ee97002"
+Q = "docs/project/maintainers/qualification"
+AF = Q + "/arch_freeze_program"
+W7 = AF + "/w7_records"
+MATRIX = Q + "/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md"
+CHECKLIST = Q + "/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md"
+SPEC = "docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md"
+REAUDIT = W7 + "/AFS_W7_05_M3_REAUDIT_evidence"
+M3EV = W7 + "/AFS_W7_05_M3_evidence"
+OD50 = AF + "/operator_decisions/OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md"
+CODE_EXT = (".py", ".toml", ".json", ".yml", ".yaml", ".lock")
+
+# CI runs at NEW; each read with `gh run view` before being cited.
+CI_FULL = "51553389970"
+ENT_FULL = "51549501975"
+ENT_FREEZE = "51549507150"
+PT_B01 = "51549532238"
+PT_B02 = "51553403412"
+PT_V03 = "51553964131"
+EBH7_L3 = "51553970662"
+GATE_PUSH = "51549282721"
+BOUNDARY = "51549282779"
+
+
+def git(*args, ok=(0,)):
+    p = subprocess.run(["git", "-c", "core.quotepath=false", *args], capture_output=True)
+    if p.returncode not in ok:
+        raise SystemExit(f"git {' '.join(args)} -> {p.returncode}: {p.stderr.decode('utf-8', 'replace')}")
+    return p.stdout.decode("utf-8", "replace")
+
+
+def read(path):
+    return Path(path).read_text(encoding="utf-8", errors="replace")
+
+
+def cells(line):
+    return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
+
+
+def fam(frz):
+    return frz.split("-")[1]
+
+
+def expand_ids(text):
+    """Expand 'FRZ-CTL-06, 07, 09' and 'CTL-06,07' style lists."""
+    out = []
+    for m in re.finditer(r"(?:FRZ-)?\b([A-Z]{3,4})-(\d\d)((?:\s*,\s*\d\d\b)*)", text):
+        f = m.group(1)
+        if f not in FAMILIES:
+            continue
+        for n in [m.group(2), *re.findall(r"\d\d", m.group(3))]:
+            out.append(f"FRZ-{f}-{n}")
+    return out
+
+
+# ---------------------------------------------------------------- inputs
+tree_old = set(git("ls-tree", "-r", "--name-only", OLD).splitlines())
+tree_new = set(git("ls-tree", "-r", "--name-only", NEW).splitlines())
+tree_any = tree_old | tree_new
+by_base = defaultdict(list)
+for p in sorted(tree_old):
+    by_base[p.rsplit("/", 1)[-1]].append(p)
+
+delta = []
+for line in git("diff", "--name-status", "-M", OLD, NEW).splitlines():
+    parts = line.split("\t")
+    delta.append((parts[0], parts[-1], parts[1] if len(parts) == 3 else ""))
+changed = {p for _, p, _ in delta} | {o for _, _, o in delta if o}
+CHANGED_NAME_STATUS_NO_RENAMES = len(git("diff", "--name-only", "--no-renames", OLD, NEW).splitlines())
+
+spec_ = importlib.util.spec_from_file_location("held_paths", "scripts/governance/held_paths.py")
+held_mod = importlib.util.module_from_spec(spec_)
+sys.dont_write_bytecode = True
+spec_.loader.exec_module(held_mod)
+is_held = held_mod.is_held
+
+# matrix main table
+matrix = {}
+for line in read(MATRIX).splitlines():
+    if line.startswith("| FRZ-"):
+        c = cells(line)
+        if len(c) == 14 and c[0] not in matrix:
+            matrix[c[0]] = dict(status=c[1], req=c[2], owner=c[3], code=c[4], test=c[9])
+assert len(matrix) == 225, len(matrix)
+ROWS = list(matrix)
+FAMILIES = {fam(r) for r in ROWS}
+matrix_app = {}
+for line in read(MATRIX).splitlines():
+    if line.startswith("| `FRZ-"):
+        c = cells(line)
+        if len(c) >= 18:
+            matrix_app.setdefault(c[0].strip("`"), c[4] + " " + c[9] + " " + c[10])
+
+tasks, excl = {}, {}
+for line in read(SPEC).splitlines():
+    if line.startswith("| FRZ-"):
+        c = cells(line)
+        if len(c) == 6 and c[0] in matrix:
+            tasks[c[0]] = [t.strip() for t in c[4].split(",")]
+            excl[c[0]] = c[5]
+assert len(tasks) == 225, len(tasks)
+
+checklist = {}
+for line in read(CHECKLIST).splitlines():
+    m = re.match(r"\|\s*\**`?(FRZ-[A-Z]{3,4}-\d\d)`?\**\s*\|", line)
+    if m and m.group(1) in matrix:
+        checklist.setdefault(m.group(1), line)
+
+
+def row_lines(rev, path, ids_re):
+    out = {}
+    for line in git("show", f"{rev}:{path}").splitlines():
+        m = re.match(ids_re, line)
+        if m:
+            out.setdefault(m.group(1), line)
+    return out
+
+
+RID = r"\|\s*\**`?(FRZ-[A-Z]{3,4}-\d\d)`?\**\s*\|"
+mx_old, mx_new = row_lines(OLD, MATRIX, RID), row_lines(NEW, MATRIX, RID)
+cl_old, cl_new = row_lines(OLD, CHECKLIST, RID), row_lines(NEW, CHECKLIST, RID)
+
+# ---------------------------------------------------------------- local run scopes
+scopes = defaultdict(set)
+cur = None
+for line in read(M3EV + "/run_scopes.txt").splitlines():
+    if line.startswith("== "):
+        cur = line[3:].strip()
+    elif line.strip() and not line.startswith("#") and cur:
+        scopes[cur].add(line.strip().split("::")[0])
+for f in sorted(Path(M3EV).glob("*.txt")) + [Path(REAUDIT + "/ten10_runs.txt")]:
+    for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = re.match(r"(\S+) exit=.*?:: pytest (.*)$", line)
+        if m:
+            scopes[m.group(1)] |= {t.split("::")[0] for t in m.group(2).split() if "/" in t}
+
+
+# ---------------------------------------------------------------- resolving evidence text
+def path_tokens(text):
+    """Repository paths, unique file basenames and directories named in a text."""
+    out, missing = set(), []
+    for tok in re.findall(r"[A-Za-z0-9_.\-/\\]+", text):
+        tok = tok.replace("\\", "").strip(".").rstrip("/")
+        while tok.startswith("../"):
+            tok = tok[3:]
+        if "/" in tok:
+            if tok in tree_any:
+                out.add(tok)
+            elif tok.endswith(".py"):
+                hits = [p for p in tree_old if p.endswith("/" + tok)]
+                out.update(hits) if hits else missing.append(tok)
+            elif tok.count("/") >= 1 and any(p.startswith(tok + "/") for p in tree_old):
+                if tok.count("/") >= 2 or tok in ("tests/unit",):
+                    out.update(p for p in tree_old if p.startswith(tok + "/"))
+        elif tok.endswith(".py"):
+            hits = by_base.get(tok, [])
+            out.update(hits) if hits else missing.append(tok)
+    return out, missing
+
+
+TEST_FILES_OLD = [p for p in tree_old if p.endswith(".py") and ("/tests/" in "/" + p or "/test_" in "/" + p)]
+defs = defaultdict(set)
+for line in git("grep", "-E", r"^\s*(async )?def test_\w+", OLD, "--", "*.py").splitlines():
+    _, path, src = line.split(":", 2)
+    name = re.search(r"def (test_\w+)", src).group(1)
+    defs[name].add(path)
+
+
+def test_names(text):
+    out, missing = set(), []
+    stripped = re.sub(r"test_[a-z0-9_]+\.py", " ", text)
+    for name, tail in re.findall(r"\b(test_[A-Za-z0-9_]{3,})(\*|\.\.\.|_\.\.\.|…)?", stripped):
+        if name in defs and not tail:
+            out |= defs[name]
+            continue
+        hits = set()
+        for d, ps in defs.items():
+            if d.startswith(name):
+                hits |= ps
+        if not hits:
+            hits = set(by_base.get(name + ".py", []))
+        out |= hits
+        if not hits:
+            missing.append(name)
+    return out, missing
+
+
+def run_names(text):
+    out, used, missing = set(), set(), []
+    for tok in set(re.findall(r"\b([A-Za-z0-9_]+?_(?:\d+\.\.\d+|[A-Za-z0-9]+))(?:\.xml)?\b", text)):
+        m = re.match(r"(.+)_(\d+)\.\.(\d+)$", tok)
+        names = [f"{m.group(1)}_{i}" for i in range(int(m.group(2)), int(m.group(3)) + 1)] if m else [tok]
+        for n in names:
+            if n in scopes:
+                used.add(n)
+                out |= scopes[n]
+    for tok in re.findall(r"\b((?:g|x|ctrl_x|prod_q|state_x|compatx|pdcx|t_ten10)_[A-Za-z0-9_]*)\.xml", text):
+        if tok not in scopes:
+            missing.append(tok + ".xml")
+    for short in ("rt", "toolloop", "skills", "health", "invapp", "hv_gca", "hv_ntprd08"):
+        if re.search(rf"\b{short}(?:\.xml)?\b", text) and short in scopes:
+            used.add(short)
+            out |= scopes[short]
+    return out, used, missing
+
+
+def resolve(text):
+    a, m1 = path_tokens(text)
+    b, m2 = test_names(text)
+    c, used, m3 = run_names(text)
+    return a | b | c, used, m1 + m2 + m3
+
+
+# ---------------------------------------------------------------- previous verdicts
+AUDITOR = {
+    "RE_A_ROW_REAUDIT_VERDICT_M3.md": "a5fe815986778323a",
+    "RE_B_ROW_REAUDIT_VERDICT_M3.md": "a6426427c9b0a9156",
+    "RE_B_CONFIRMATION_M3.md": "a6426427c9b0a9156",
+    "RE_C_ROW_REAUDIT_VERDICT_M3.md": "a2158fc02b92ab518",
+    "RE_D_ROW_REAUDIT_VERDICT_M3.md": "a7784bc3ad74e4e07",
+}
+verdicts = {}
+
+
+def add_verdict(rid, file, verdict, sha, auditor, evidence):
+    verdicts[rid] = dict(file=file, verdict=verdict, sha=sha, auditor=auditor, evidence=evidence)
+
+
+# older-SHA row records first, later sources override
+OLDER = "62568be1ca2cd33e0d5365ce842372a41a72ce04"
+for name, f_ in (("06_TEN", "TEN"), ("07_CMP", "CMP"), ("08_BND", "BND"), ("15_PRD", "PRD")):
+    file = f"{W7}/AFS_W7_{name}_ROW_RECORD_M3PPPP.md"
+    for line in read(file).splitlines():
+        m = re.match(rf"\|\s*\**(?:FRZ-)?{f_}-(\d\d)\**\s*\|([^|]*)\|", line)
+        if m:
+            rid = f"FRZ-{f_}-{m.group(1)}"
+            v = re.sub(r"[*`]", "", m.group(2)).strip()
+            if rid in matrix and re.match(r"(PASS|GAP|FAIL|EXCLUDED|OPEN)", v):
+                add_verdict(rid, file, v, OLDER, "independent read-only audit agent (as recorded)", line)
+a_head = read(REAUDIT + "/RE_A_ROW_REAUDIT_VERDICT_M3.md")
+rec = read(W7 + "/AFS_W7_05_M3_REAUDIT_RECORD.md")
+a_line = next(l for l in rec.splitlines() if l.startswith("- RE_A ("))
+for rid in expand_ids(a_line.split("Evidence:")[0]):
+    add_verdict(rid, REAUDIT + "/RE_A_ROW_REAUDIT_VERDICT_M3.md", "PASS", OLD,
+                AUDITOR["RE_A_ROW_REAUDIT_VERDICT_M3.md"], a_head + a_line.split("Evidence:")[1])
+for name in ("RE_B_ROW_REAUDIT_VERDICT_M3.md", "RE_C_ROW_REAUDIT_VERDICT_M3.md",
+             "RE_D_ROW_REAUDIT_VERDICT_M3.md", "RE_B_CONFIRMATION_M3.md"):
+    for line in read(f"{REAUDIT}/{name}").splitlines():
+        if not line.startswith("|"):
+            continue
+        c = cells(line)
+        if len(c) < 3:
+            continue
+        head = c[0]
+        ids = expand_ids(head)
+        if not ids:
+            continue
+        v = re.match(r"\**(PASS|GAP|FAIL|EXCLUDED)", c[1])
+        if not v:
+            continue
+        for rid in ids:
+            prior = verdicts.get(rid)
+            evidence = c[2]
+            if name == "RE_B_CONFIRMATION_M3.md" and prior and prior["sha"] == OLD:
+                evidence = prior["evidence"] + " " + evidence
+            add_verdict(rid, f"{REAUDIT}/{name}", v.group(1), OLD, AUDITOR[name], evidence)
+for rid in ("FRZ-SEC-01", "FRZ-TEN-04"):
+    add_verdict(rid, W7 + "/AFS_W7_05_M3_REAUDIT_RECORD.md", "GAP", OLD,
+                "not named (record section 9 correction)", "")
+
+published_pass = sorted(r for r, v in verdicts.items() if v["sha"] == OLD and v["verdict"] == "PASS")
+
+# ---------------------------------------------------------------- row inputs
+rows = {}
+for rid in ROWS:
+    m = matrix[rid]
+    named, used_n, miss_n = resolve(m["code"] + " " + m["test"] + " " + matrix_app.get(rid, ""))
+    ev, used_e, miss_e = (set(), set(), [])
+    ci_ids, narrative = [], ""
+    v = verdicts.get(rid)
+    if v:
+        narrative = v["evidence"]
+        ev, used_e, miss_e = resolve(narrative)
+        ci_ids = sorted(set(re.findall(r"\b5\d{10}\b", narrative)))
+    ck, _, _ = resolve(checklist.get(rid, ""))
+    ck = {p for p in ck if p.endswith(CODE_EXT)}
+    rows[rid] = dict(named=named, ev=ev, ck=ck, runs=used_e, missing=miss_e, ci=ci_ids)
+
+# ---------------------------------------------------------------- source 3: OD-AF-50 headings
+# Heading -> rows/families. The decision names no FRZ row except FRZ-BND-03; the family
+# assignment below is this package's reading of the matter of each heading (an assumption).
+HEADING_MAP = [
+    ("Part 0", ["AUD"]), ("OD-AF-48 ruling 1", ["REL"]), ("OD-AF-48 ruling 2", ["GOV", "SEC", "TEN"]),
+    ("OD-AF-48 ruling 3", ["TEN", "SEC"]), ("OD-AF-48 ruling 4", ["GOV", "EXE", "STA"]),
+    ("OD-AF-48 ruling 5", ["REL", "TEN", "SEC"]), ("OD-AF-48 ruling 6", ["REL"]),
+    ("OD-AF-49 ruling 1", ["SEC"]), ("AFS-G2-01 closed list", ["EVOL"]), ("FRZ-BND-03", ["FRZ-BND-03"]),
+    ("DF-081", ["SEC", "TEN"]), ("DF-097", ["PRD", "DOC"]), ("DF-115", ["GOV", "STA"]), ("DF-117", ["TEN", "SEC"]),
+]
+od_map = defaultdict(set)
+heading = None
+for line in read(OD50).splitlines():
+    if line.startswith("### ") or line.startswith("#### "):
+        heading = line.lstrip("# ")
+    elif line.startswith("## "):
+        heading = None
+    if heading and line.startswith("- "):
+        targets = next((t for k, t in HEADING_MAP if heading.startswith(k)), None)
+        if targets:
+            for p in re.findall(r"`([A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-/]+)`", line):
+                od_map[p].update(targets)
+
+# ---------------------------------------------------------------- source 4: family by path
+RULES = [
+    (r"^tests/qualification/tenant_x/", "TEN"), (r"^tests/qualification/trace_x/", "TRC"),
+    (r"^tests/qualification/state_x/", "STA"), (r"^tests/qualification/harness_01/", "HRN"),
+    (r"^tests/qualification/ebh_5/", "RPL REG"), (r"^tests/qualification/ebh_7/", "FRZ AUD EXE"),
+    (r"^tests/qualification/pdc_x/", "DEBT OBS SEC"), (r"^tests/qualification/compat_x/", "CTR EVOL"),
+    (r"^tests/qualification/ent_audit_x/", "AUD"), (r"^tests/qualification/roadmap_replay_x/", "AUD FRZ"),
+    (r"(^|/)(tests/unit/|tests/integration/|intergrax/)(runtime/)?human/", "GOV REC"),
+    (r"(^|/)(intergrax|tests/unit|tests/integration)/(runtime/)?nexus/", "EXE HRN TRC"),
+    (r"(intergrax|tests/unit|tests/integration)/runtime/task/", "EXE STA"),
+    (r"(intergrax|tests/unit|tests/integration)/runtime/execution/", "EXE GOV"),
+    (r"(intergrax|tests/unit|tests/integration)/(runtime/)?sandbox/", "SEC TEN"),
+    (r"(intergrax|tests/unit|tests/integration)/runtime/hooks/", "HRN CTL"),
+    (r"(intergrax|tests/unit|tests/integration)/runtime/interactions/", "GOV EXE"),
+    (r"(intergrax|tests/unit|tests/integration)/runtime/attestation/", "SEC TRC"),
+    (r"(intergrax|tests/unit|tests/integration)/runtime/external_operations/", "EXE REC"),
+    (r"(intergrax|tests/unit|tests/integration)/(runtime/)?(events|observability)/", "OBS TRC"),
+    (r"(intergrax|tests/unit|tests/integration)/(runtime/)?queueing/", "REL TEN STA"),
+    (r"(intergrax|tests/unit|tests/integration)/(fastapi_core)/", "SEC TEN PRD"),
+    (r"(intergrax|tests/unit|tests/integration)/(runtime/)?tools/", "PLG SEC EXE"),
+    (r"(intergrax|tests/unit|tests/integration)/(runtime/)?(rag|retrieval)/", "SEC PLG"),
+    (r"(intergrax|tests/unit|tests/integration)/integrations/", "PLG REG"),
+    (r"^intergrax/applications/|^tests/(unit|integration)/applications/", "PRD TEN CFG"),
+    (r"^applications/", "OWN PRD BND"), (r"^agents/|^tests/unit/agents/", "EXE HRN BND"),
+    (r"(intergrax|tests/unit)/(scaffold|cli)/", "PRD DOC"),
+    (r"(intergrax|tests/unit)/autonomous_work/", "EXE GOV OWN"), (r"/contracts/", "CTR TYP"),
+    (r"(intergrax|tests/unit)/debug/", "OBS TEN"), (r"^scripts/governance/|^tests/unit/governance/", "AUD FRZ"),
+    (r"^scripts/maintenance/|^tests/unit/maintenance/", "SEC AUD"), (r"^scripts/observer/", "OBS"),
+    (r"^platform_proofs/|^tests/(unit/)?platform_proofs/", "PRD SEC"),
+    (r"^docs/", "DOC FRZ"),
+    (r"^intergrax_product_catalog\.json$", "REG PLG DOC"),
+    (r"^testing_support/|^tests/(fixtures|system|e2e)/", "TEN EXE PRD"),
+    (r"(intergrax|tests/unit)/(runtime/)?(memory|context)/", "STA TEN"),
+    (r"(intergrax|tests/unit)/llm_adapters/", "PLG RPL"),
+    (r"(intergrax|tests/unit)/(runtime/)?(replay|long_running)/", "REC STA"),
+    (r"^intergrax/agents/", "EXE HRN"), (r"/collaborative_work/", "OWN GOV"), (r"/websearch/", "PLG SEC"),
+    (r"^tests/acceptance/", "PRD DOC"), (r"/agent_distribution/|/marketplace/", "PLG REG OWN"),
+    (r"/capability_catalog/|/core/qualification/", "REG PLG"), (r"/core/plugins/", "PLG"),
+    (r"/distributed/", "REL STA"), (r"/api/fastapi_core/", "SEC TEN PRD"), (r"/hosting/", "PRD"),
+    (r"^tests/unit/cursor/", "AUD"), (r"^tests/unit/guides/", "DOC"), (r"^tests/unit/qualification/", "REG FRZ"),
+    (r"^tests/unit/runtime/(architecture|qualification)/", "EXE BND FRZ TEN"), (r"/codecraft/", "EXE SEC"),
+    (r"/resilience/", "REL"), (r"/security/", "SEC"), (r"/token_optimization/", "CFG"),
+    (r"/vendor_knowledge/", "TEN PLG"), (r"/workspace/", "SEC TEN"), (r"^tests/unit/scripts/", "AUD FRZ"),
+    (r"^tests/unit/testing_support/", "AUD"), (r"^tests/integration/(runtime|scenarios)/", "OBS STA"),
+    (r"^tests/integration/autonomous_work/", "EXE GOV OWN"),
+]
+# Loaded by every test run; listed apart and carried as a condition of each row that runs tests.
+GLOBAL_INPUTS = {"tests/conftest.py", "pyproject.toml"}
+RECORD_PREFIXES = (AF + "/w7_records/", AF + "/operator_decisions/")
+
+
+def family_rule(p):
+    fams = []
+    for rx, f in RULES:
+        if re.search(rx, p):
+            fams += f.split()
+            break
+    return fams
+
+
+def under(p, items):
+    return p in items
+
+
+mapping = {}
+for status, p, old in delta:
+    names = [n for n in (p, old) if n]
+    src, rowset, famset = None, set(), set()
+    if p in GLOBAL_INPUTS:
+        src = "0-global-test-environment"
+    else:
+        rowset = {r for r in ROWS if any(n in rows[r]["named"] for n in names)}
+        if rowset:
+            src = "1-matrix-cell"
+        else:
+            rowset = {r for r in ROWS if any(n in rows[r]["ev"] for n in names)}
+            if rowset:
+                src = "2-verdict-evidence"
+            else:
+                t = set().union(*[od_map.get(n, set()) for n in names])
+                if t:
+                    src = "3-od-af-50"
+                    famset = {x for x in t if not x.startswith("FRZ-")}
+                    rowset = {x for x in t if x.startswith("FRZ-")}
+                else:
+                    famset = set().union(*[set(family_rule(n)) for n in names])
+                    if famset:
+                        src = "4-program-record" if p.startswith(RECORD_PREFIXES) else "4-family"
+                    else:
+                        src = "UNMAPPED"
+    if src == "UNMAPPED":
+        famset = set(FAMILIES)
+    all_rows = rowset | {r for r in ROWS if fam(r) in famset}
+    # Checklist-cell paths are not a mapping source of the order; they only add rows (fail closed).
+    extra = {r for r in ROWS if any(n in rows[r]["ck"] for n in names)} - all_rows
+    mapping[p] = dict(src=src, rows=all_rows | extra, named_rows=rowset, fams=famset, extra=extra)
+
+# ---------------------------------------------------------------- import closure (tree = NEW for code)
+py = [p for p in tree_new if p.endswith(".py")]
+modmap = {}
+for p in py:
+    mod = p[:-3].replace("/", ".")
+    if mod.endswith(".__init__"):
+        mod = mod[: -len(".__init__")]
+    modmap[mod] = p
+    for root in ("agents.", "applications."):
+        if mod.startswith(root):
+            modmap.setdefault(mod[len(root):], p)
+_imports = {}
+
+
+def imports(p):
+    if p in _imports:
+        return _imports[p]
+    out = set()
+    try:
+        tree = ast.parse(Path(p).read_bytes())
+    except (SyntaxError, OSError, ValueError):
+        tree = None
+    if tree is not None:
+        pkg = p[:-3].replace("/", ".").split(".")[:-1]
+        names = []
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                names += [a.name for a in n.names]
+            elif isinstance(n, ast.ImportFrom):
+                base = ".".join(pkg[: len(pkg) - n.level + 1]) if n.level else ""
+                base = ".".join(x for x in (base, n.module or "") if x)
+                names += [base] + [f"{base}.{a.name}" for a in n.names]
+        for name in names:
+            parts = name.split(".")
+            for i in range(1, len(parts) + 1):
+                hit = modmap.get(".".join(parts[:i]))
+                if hit and hit != p:
+                    out.add(hit)
+    _imports[p] = out
+    return out
+
+
+def closure(files):
+    seen, stack = set(), [f for f in files if f.endswith(".py") and f in tree_new]
+    seen.update(stack)
+    while stack:
+        for q in imports(stack.pop()):
+            if q not in seen:
+                seen.add(q)
+                stack.append(q)
+    return seen
+
+
+changed_py = {p for p in changed if p.endswith(".py")}
+
+
+def is_test(p):
+    return p.rsplit("/", 1)[-1].startswith("test_") and p.endswith(".py")
+
+
+direct_dependents = defaultdict(set)
+for t in py:
+    if is_test(t):
+        for q in imports(t):
+            if q in changed_py:
+                direct_dependents[q].add(t)
+
+# files that name a changed path (gates, manifests, digest pins)
+pin_files = [p for p in tree_new if p.endswith((".json", ".yml", ".yaml", ".py", ".toml", ".txt", ".sha256"))
+             and (p.startswith((".github/", "scripts/", Q + "/", "tests/", "governance/")))
+             and not p.startswith(RECORD_PREFIXES)]
+pins = defaultdict(list)
+slashed = sorted(p for _, p, _ in delta if "/" in p)
+for f in sorted(pin_files):
+    try:
+        text = Path(f).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        continue
+    found = {t.strip("./") if t.startswith("./") else t.rstrip(".") for t in re.findall(r"[A-Za-z0-9_.\-/]+", text)}
+    for p in found.intersection(slashed):
+        if p != f:
+            pins[p].append(f)
+
+
+def area(p):
+    if p.startswith(RECORD_PREFIXES):
+        return "program-record"
+    parts = p.split("/")
+    if len(parts) == 1:
+        return "root"
+    return "/".join(parts[:2]) if parts[0] in ("tests", "intergrax", "docs", "scripts") else parts[0]
+
+
+def owners(rid):
+    w7 = [t for t in tasks[rid] if t.startswith("AFS-W7-") and t not in ("AFS-W7-21",)]
+    promo = [t for t in w7 if 6 <= int(t[-2:]) <= 20]
+    return (promo[0] if promo else ("AFS-W7-05" if "AFS-W7-05" in w7 else (w7[-1] if w7 else "AFS-W7-21"))), w7
+
+
+def compact(rowset):
+    """Rows as 'TEN-*' when a whole family is in the set."""
+    out = []
+    for f in sorted(FAMILIES):
+        all_f = [r for r in ROWS if fam(r) == f]
+        inside = [r for r in all_f if r in rowset]
+        if inside and len(inside) == len(all_f):
+            out.append(f"{f}-*")
+        else:
+            out += [r[4:] for r in inside]
+    return ";".join(out)
+
+
+out = Path(sys.argv[3])
+out.mkdir(parents=True, exist_ok=True)
+
+
+def tsv(name, header, data):
+    with open(out / name, "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_NONE, escapechar="\\")
+        w.writerow(header)
+        w.writerows(data)
+
+
+data = []
+for status, p, old in sorted(delta, key=lambda d: d[1]):
+    mp = mapping[p]
+    w7t = sorted({t for r in mp["rows"] for t in owners(r)[1]})
+    deps = sorted(direct_dependents.get(p, set()) | ({p} if is_test(p) else set()))
+    data.append([status, p, old, "yes" if is_held(p) or (old and is_held(old)) else "no", area(p), mp["src"],
+                 compact(mp["rows"]) if mp["src"] != "0-global-test-environment" else "every row that runs tests",
+                 compact(mp["extra"]), ";".join(w7t), len(deps), ";".join(deps), ";".join(sorted(pins.get(p, [])))])
+tsv("changed_files.tsv", ["status", "path", "renamed_from", "held", "area", "mapping_source", "frz_rows",
+                          "added_by_checklist_cell", "w7_tasks", "n_dependent_tests",
+                          "tests_that_import_or_are_it", "files_that_name_this_path"], data)
+
+# ---------------------------------------------------------------- Part D
+commits_cache = {}
+
+
+def commits(paths):
+    if not paths:
+        return []
+    key = tuple(sorted(paths))
+    if key not in commits_cache:
+        commits_cache[key] = git("log", "--no-merges", "--format=%h", f"{OLD}..{NEW}", "--", *key).split()
+    return commits_cache[key]
+
+
+def quiet_cmd(paths):
+    rc = subprocess.run(["git", "diff", "--quiet", OLD, NEW, "--", *paths]).returncode
+    return rc
+
+
+OPERATOR = {
+    "FRZ-PLG-02": "X-3 (SCOPE-03); wording open (OD-AF-46, OD-AF-52 'Not decided')",
+    "FRZ-PRD-01": "X-1 whole row (OD-AF-18)",
+    "FRZ-PRD-02": "X-1 whole row (OD-AF-18)",
+}
+W8_SET = {f"FRZ-FRZ-{n}" for n in ("01", "02", "09", "10", "13")}
+rowdata, cmds, summary = [], [], {}
+identical_pass = []
+for rid in ROWS:
+    r = rows[rid]
+    v = verdicts.get(rid)
+    inputs = r["named"] | r["ev"]
+    changed_inputs = sorted(inputs & changed)
+    mapped = sorted(p for p, mp in mapping.items() if rid in mp["rows"])
+    srcs = Counter(mapping[p]["src"] for p in mapped)
+    clos = closure(inputs)
+    clos_changed = sorted((clos & changed_py) - set(changed_inputs))
+    runs_tests = any(is_test(p) for p in inputs) or bool(r["runs"]) or bool(r["ci"])
+    text_changed = [n for n, a, b in (("matrix", mx_old, mx_new), ("checklist", cl_old, cl_new))
+                    if a.get(rid) != b.get(rid)]
+    condition = ""
+    if v and v["sha"] == OLD and v["verdict"] == "PASS":
+        paths = sorted(inputs)
+        if paths:
+            rc = quiet_cmd(paths)
+            cmds.append(f"# {rid} exit={rc} paths={len(paths)}\ngit diff --quiet {OLD} {NEW} -- " + " ".join(paths))
+        else:
+            rc = None
+            cmds.append(f"# {rid} not run: no path resolved")
+        if rc == 0:
+            identical_pass.append(rid)
+    if rid in OPERATOR:
+        cls, why = "OPERATOR", OPERATOR[rid]
+    elif v and v["sha"] != OLD:
+        cls, why = "RE-AUDIT", f"previous verdict ({v['verdict']}) bound to {v['sha'][:8]}, not to OLD"
+    elif v and v["verdict"] != "PASS":
+        cls, why = "RE-AUDIT", f"previous verdict at OLD is {v['verdict']}"
+    elif v:
+        if changed_inputs or mapped or text_changed:
+            cls = "RE-AUDIT"
+            bits = []
+            if changed_inputs:
+                bits.append(f"{len(changed_inputs)} named/evidence path(s) changed")
+            if mapped:
+                bits.append(f"{len(mapped)} changed file(s) mapped")
+            if text_changed:
+                bits.append("row text changed: " + "+".join(text_changed))
+            why = "; ".join(bits)
+        elif not inputs or r["missing"]:
+            cls, why = "UNCERTAIN", "evidence not fully resolved to paths: " + ", ".join(sorted(set(r["missing"]))[:6])
+        elif clos_changed:
+            cls, why = "UNCERTAIN", f"{len(clos_changed)} changed module(s) in the import closure of the evidence tests"
+        elif runs_tests:
+            cls, why = "UNCERTAIN", "only the global test environment changed (tests/conftest.py, pyproject.toml)"
+            condition = "global-input-only"
+        else:
+            cls, why = "CARRY-OVER-CANDIDATE", "all named and evidence paths identical; no changed file mapped"
+    else:
+        if changed_inputs:
+            cls, why = "RE-AUDIT", f"no published verdict; {len(changed_inputs)} named path(s) changed"
+        elif mapped:
+            cls, why = "RE-AUDIT", f"no published verdict; {len(mapped)} changed file(s) mapped"
+        else:
+            cls, why = "UNCERTAIN", "no published verdict at OLD and no changed file mapped"
+    notes = []
+    if rid in W8_SET:
+        notes.append("W8 set")
+    if excl[rid]:
+        notes.append("exclusion " + excl[rid])
+    repair = commits(sorted((set(changed_inputs) | {p for p in mapped if mapping[p]["src"] in (
+        "1-matrix-cell", "2-verdict-evidence", "3-od-af-50")}) - GLOBAL_INPUTS))
+    gap = bool(v) and v["verdict"].startswith(("GAP", "FAIL"))
+    owner, w7 = owners(rid)
+    summary[rid] = dict(cls=cls, owner=owner, v=v, condition=condition, why=why, excl=excl[rid])
+    rowdata.append([
+        rid, fam(rid), matrix[rid]["status"], owner, ";".join(w7),
+        v["file"].rsplit("/", 1)[-1] if v else "none", v["auditor"] if v else "", v["verdict"] if v else "",
+        v["sha"] if v else "", len(r["named"]), len(r["ev"]), ";".join(sorted(r["runs"])), ";".join(r["ci"]),
+        len(changed_inputs), ";".join(changed_inputs[:12]), len(mapped),
+        ";".join(f"{k}={n}" for k, n in sorted(srcs.items())), len(clos_changed),
+        ";".join(text_changed), cls, why, ";".join(repair[:25]) if gap else "", "; ".join(notes)])
+tsv("rows.tsv", ["frz_id", "family", "matrix_status", "w7_owner", "w7_tasks", "previous_verdict_file",
+                 "auditor_label", "verdict", "verdict_sha", "n_matrix_paths", "n_evidence_paths", "evidence_runs",
+                 "evidence_ci_runs", "n_changed_inputs", "changed_inputs_first12", "n_mapped_changed_files",
+                 "mapped_by_source", "n_changed_modules_in_import_closure", "row_text_changed", "class", "reason",
+                 "delta_commits_for_gap_rows", "notes"], rowdata)
+(out / "carry_over_commands.txt").write_text("\n".join(cmds) + "\n", encoding="utf-8", newline="\n")
+(out / "family_path_rules.tsv").write_text(
+    "regex\tfamilies\n" + "".join(f"{a}\t{b}\n" for a, b in RULES)
+    + "".join(f"OD-AF-50 heading: {a}\t{' '.join(b)}\n" for a, b in HEADING_MAP), encoding="utf-8", newline="\n")
+
+
+# ---------------------------------------------------------------- Part B
+def marker_state(p):
+    """How far the CI full gate selection covers a tests/unit file: all, part or none."""
+    try:
+        tree = ast.parse(Path(p).read_bytes())
+    except (SyntaxError, OSError):
+        return "none"
+    src = Path(p).read_text(encoding="utf-8", errors="ignore")
+    if "no_ci" in src:
+        return "part"
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "pytestmark" for t in n.targets):
+            if "mark.gate" in ast.unparse(n.value):
+                return "all"
+    funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+             and n.name.startswith("test_")]
+    marked = [n for n in funcs if any("mark.gate" in ast.unparse(d) for d in n.decorator_list)]
+    if funcs and len(marked) == len(funcs):
+        return "all"
+    return "part" if marked or "mark.gate" in src else "none"
+
+
+def covered_by(t):
+    for pre, run in (("tests/qualification/tenant_x/", PT_B01), ("tests/qualification/dup_x/", PT_B01),
+                     ("tests/qualification/trace_x/", PT_B01), ("tests/qualification/harness_01/", PT_V03),
+                     ("tests/qualification/ebh_5/", PT_V03)):
+        if t.startswith(pre):
+            return run
+    if t.startswith("tests/unit/governance/"):
+        return CI_FULL
+    if t.startswith("tests/unit/") and t in tree_new and marker_state(t) == "all":
+        return CI_FULL
+    return None
+
+
+items = []
+
+
+def item(kind, name, source, sha, served_tasks, served_rows, inputs, covered, local):
+    items.append([f"EV-{len(items) + 1:04d}", kind, name, source, sha, served_tasks, served_rows, inputs,
+                  covered, local])
+
+
+def served(pred):
+    rs = {r for r in ROWS if pred(r)}
+    return ";".join(sorted({summary[r]["owner"] for r in rs})) or "AFS-W7-05", compact(rs) or "none named"
+
+
+index_runs = set(re.findall(r"^\| `([A-Za-z0-9_]+)` \|", read(W7 + "/AFS_W7_05_M3_RUN_INDEX.md"), re.M))
+exits = {}
+for f in sorted(Path(M3EV).glob("*.txt")) + [Path(REAUDIT + "/ten10_runs.txt")]:
+    for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = re.match(r"(\S+) exit=(\d+)", line)
+        if m:
+            exits[m.group(1)] = m.group(2)
+for name in sorted(scopes):
+    files = sorted(scopes[name])
+    cov = {f: covered_by(f) for f in files}
+    rest = [f for f in files if not cov[f]]
+    t, rs = served(lambda r: name in rows[r]["runs"])
+    ch = sorted(set(files) & changed)
+    covered = ";".join(sorted({f"ci run {c}" for c in cov.values() if c}))
+    if rest:
+        cmd = (f"uv run --no-sync python -m pytest {' '.join(rest)} -q -rs -p no:randomly "
+               f"-o cache_dir=<per-run> --junitxml={name}.xml")
+        local = f"LOCAL RUN NEEDED for {len(rest)} of {len(files)} file(s): {cmd}"
+    else:
+        local = "none: every file is inside a run at NEW (compare node counts before use)"
+    listed = "run index" if name in index_runs else "run list file, not in the run index table"
+    item("local run", f"{name} (exit {exits.get(name, 'not stated')}; {listed})",
+         M3EV.rsplit("/", 1)[-1], OLD, t, rs,
+         f"{len(files)} test file(s), {len(ch)} changed, {len(closure(files) & changed_py)} changed module(s) in closure: "
+         + " ".join(files), covered or "none", local)
+
+CI_AT_NEW = {
+    "ci full": f"ci full {CI_FULL} (attempt 2; a separate dispatch 51549521490 at NEW failed)",
+    "nightly": f"ENT-AUDIT-X FULL {ENT_FULL}, FREEZE {ENT_FREEZE}",
+    "pt_b01": f"ci pt_b01 {PT_B01}", "pt_b02": f"ci pt_b02 {PT_B02}", "pt_v03": f"ci pt_v03 {PT_V03}",
+    "ebh7": f"ci ebh7_p3_l3 {EBH7_L3}", "regression gate": f"regression gate {GATE_PUSH}",
+    "boundary": f"boundary-gates {BOUNDARY}",
+}
+old_records = sorted(f for f in tree_new if f.startswith((W7 + "/", AF + "/AFS_W4E", AF + "/AFS_W4_04"))
+                     and f.endswith(".md"))
+ci_cites = defaultdict(list)
+record_sha = {}
+for f in old_records:
+    text = read(f)
+    if "026479a8" in text[:4000]:
+        record_sha[f] = "OLD"
+    else:
+        m = re.search(r"\b(62568be1|4ca3faaa|26e8fa20|112a1eb9|9d91c812|913a4876|ac333eac|a0769979)\w*", text)
+        record_sha[f] = (m.group(1) + (" (NEW)" if m.group(1) == "9d91c812" else " (not OLD)")) if m else "not stated"
+    for i in sorted(set(re.findall(r"\b(4\d{10}|5\d{10})\b", text))):
+        ci_cites[i].append(f)
+import json
+for rid_, files in sorted(ci_cites.items()):
+    p = subprocess.run(["gh", "run", "view", rid_, "--json", "headSha,conclusion,name,event,displayTitle"],
+                       capture_output=True)
+    if p.returncode:
+        continue
+    j = json.loads(p.stdout)
+    title = (j["displayTitle"] if j["displayTitle"].startswith("ci ") else j["name"])
+    low = (j["name"] + " " + j["displayTitle"]).lower()
+    key = next((k for k in ("pt_b01", "pt_b02", "pt_v03", "ebh7", "nightly", "boundary", "ci full", "regression gate")
+                if k in low), None)
+    bound = j["headSha"]
+    if bound == NEW:
+        continue
+    t, rs = served(lambda r: rid_ in rows[r]["ci"])
+    item("CI run", f"{rid_} {title} ({j['event']}, {j['conclusion']})",
+         " ".join(sorted(x.rsplit("/", 1)[-1] for x in files)),
+         "OLD" if bound == OLD else bound[:8] + " (not OLD)", t, rs, "workflow tree at head SHA",
+         CI_AT_NEW.get(key, "no equivalent run at NEW read by this package"),
+         "none" if key in CI_AT_NEW else "dispatch or local run to be decided by the owning package")
+
+for d in (M3EV, REAUDIT, W7 + "/AFS_W7_10_INV27_PROBES_M3_evidence", W7 + "/AFS_W7_02_B6_M3_evidence"):
+    for f in sorted(p for p in tree_new if p.startswith(d + "/") and not p.endswith(".md")):
+        stem = f.rsplit("/", 1)[-1].split(".")[0]
+        t, rs = served(lambda r: stem in rows[r]["runs"])
+        kind = "JUnit file" if f.endswith(".xml") else "evidence file"
+        item(kind, f[len(W7) + 1:], f.rsplit("/", 2)[-2], "OLD", t, rs, "output of a run or read at OLD",
+             "not transferable by itself", "regenerate with its run at NEW or carry over only with the run")
+
+INV = "arch_freeze_program/"
+MANUAL = [
+    ("audit verdict", "B6 audit at OLD", "AFS_W7_02_B6_M3_VERDICT_RECORD.md", "OLD", "AFS-W7-02", "EXE;GOV;TRC",
+     "tree at OLD, L3 replay", f"B6 audit verdict record at the M3 candidate (w6_audits, not an acceptance); L3 {EBH7_L3}", "none for the run"),
+    ("audit verdict", "VBN and PT verdicts at OLD", "AFS_W7_04_PT_VBN_M3_VERDICT_RECORD.md", "OLD", "AFS-W7-04", "RPL-*",
+     "seven VBN artefacts, SQLite annex, PT-Q02", "none", "new independent verdict at NEW; per-artefact inputs to be re-checked"),
+    ("audit verdict", "ECAP 2.C verdict", "AFS_W7_03_ECAP_2C_VERDICT_RECORD.md", "4ca3faaa (not OLD)", "AFS-W7-03",
+     "all architecture-scoped", "ECAP FREEZE mode, matrix, debt register", "none", "new verdict at NEW"),
+    ("environment manifest", "environment manifest (FRZ-REG-07)", "AFS_W7_05_M3_ROW_CLOSING_RECORD.md", "OLD", "AFS-W7-16",
+     "REG-07", "OS, CPython, uv, uv.lock, clean checkout", "CI job environment checks only",
+     "new manifest for every local run at NEW"),
+    ("clean checkout", "delta clean-checkout run (FRZ-REG-07)", "AFS_W7_05_M3_REAUDIT_RECORD.md", "not run", "AFS-W7-16",
+     "REG-07", "fresh checkout", "none", "LOCAL RUN NEEDED: clean checkout at the freeze SHA (recorded as not done)"),
+    ("counters", "EDER counters", "AFS_W7_05_M3_evidence/eder_counters.log", "OLD", "AFS-W7-10", "DEBT-*",
+     "EDER register", "none read", "recompute with the counters tool at NEW"),
+    ("counters", "re-pinned counters review (FRZ-REG-05)", "REG05_COUNTER_REVIEW_M3.md", "OLD", "AFS-W7-16", "REG-05",
+     "TENANT-X, COMPAT-X, STATE-X, CONFIG-X inventories", f"partly: pt_b01 {PT_B01}, ci full {CI_FULL}",
+     "recompute counters and independent review at NEW"),
+    ("counters", "COORD/ladder counters", "scripts/governance/arch_freeze_counters.py (changed)", "OLD", "AFS-W7-21",
+     "all 225", "matrix, audit register", "none", "recompute at NEW after rows"),
+    ("digest pins", "EBH-7 P03 replay digests", "ebh_7_p03_independent_replay (re-pinned to NEW)", "NEW", "AFS-W7-02",
+     "FRZ;AUD", "MANIFEST, dossier", f"ebh7 L3 {EBH7_L3}", "none"),
+    ("ruleset snapshot", "repository rulesets JSON", "AFS_W7_05_M3_evidence/ruleset_*.json", "OLD (live read)", "AFS-W7-05",
+     "AUD-10", "live repository settings", "none", "live re-read at NEW (no test run)"),
+    ("audit run", "local audit fast and changed-since", "AFS_W7_05_M3_evidence/audit_fast", "OLD", "AFS-W7-05", "AUD-*",
+     "enterprise audit tool", f"ENT-AUDIT-X FULL {ENT_FULL}, FREEZE {ENT_FREEZE}", "changed-since mode: local run if cited"),
+    ("probe", "INV-27 probes", "AFS_W7_10_INV27_PROBES_M3_evidence", "OLD", "AFS-W7-10", "HRN-01;HRN-02",
+     "Nexus HITL, external operation gate, recovery decision paths (changed)", "none",
+     "LOCAL RUN NEEDED: repeat the three probe scripts (required by OD-AF-47)"),
+    ("inventory", "PLG-01 and PLG-04 inventories", "AFS_W7_14 records", "OLD", "AFS-W7-14", "PLG-01;PLG-04",
+     "plugin and provider code", "none", "regenerate and compare at NEW"),
+    ("inventory", "ownership manifest", "docs manifests", "pre-OLD", "AFS-W7-13", "OWN-*", "semantic owners",
+     f"manifest drift gate inside ci full {CI_FULL} (not separately verified)", "independent attestation per row"),
+    ("closure record", "EDER closure and exception confirmation", "AFS_W7_10_EDER_CLOSURE_AT_M3.md; AFS_W7_10_EXCEPTION_CONFIRMATION_M3.md",
+     "OLD", "AFS-W7-10", "DEBT-*", "EDER register, exception register", "none", "re-read against delta; independent confirmation"),
+    ("qualification", "residual qualification and acceptance review", "AFS_W7_17_RESIDUAL_QUALIFICATION_RECORD.md", "OLD",
+     "AFS-W7-17", "REL-03;REL-05;SEC-04;PRD-08", "external operation and tool paths", "none", "repeat review at NEW"),
+    ("register", "known-red register", "known_red_register.v1.json", "live", "AFS-W7-02", "EXE;AUD",
+     "red nodes and environment", "no KR evaluation at NEW read", "re-evaluate against runs at NEW"),
+    ("activation record", "W4E enforcement records", "AFS_W4E_*.md", "older than OLD", "AFS-W7-02;AFS-W7-05", "AUD-*",
+     "boundary and audit gates", f"boundary-gates {BOUNDARY}; ENT-AUDIT-X {ENT_FULL}", "none"),
+    ("confirmation", "FCS g6 record", "AFS_W4_04_FCS_G6_RECORD.md", "913a4876 (not OLD)", "AFS-W7-01", "FRZ-*",
+     "held paths, IIAC", "pin of M3 is a separate item", "none in this package"),
+    ("ruling", "OD-AF-47 rulings 1-7", "operator_decisions/OD-AF-47", "decision", "AFS-W7-10", "DEBT-04;DEBT-05;SEC-09;HRN-01;HRN-02",
+     "stated limitations", "not applicable", "check that each limitation text still matches the code at NEW"),
+]
+for k in MANUAL:
+    item(*k)
+for f in old_records:
+    if f.startswith(W7 + "/") and "_evidence/" not in f:
+        base = f.rsplit("/", 1)[-1]
+        m = re.match(r"AFS_W7_(\d\d)", base)
+        t = f"AFS-W7-{m.group(1)}" if m else "see record"
+        ids = set(expand_ids(read(f))) & set(ROWS)
+        item("record", base, "w7_records", record_sha[f], t, compact(ids) or "none named",
+             "see record", "not applicable", "evidence items of the record are listed separately or by its runs")
+tsv("evidence_items.tsv", ["id", "kind", "item", "cited_in", "bound_sha", "w7_tasks", "frz_rows", "inputs",
+                           "run_at_new", "needed_at_new"], items)
+
+# ---------------------------------------------------------------- record
+cls_order = ["CARRY-OVER-CANDIDATE", "RE-AUDIT", "UNCERTAIN", "OPERATOR"]
+total = Counter(s["cls"] for s in summary.values())
+
+
+def table(header, body):
+    return "\n".join(["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
+                     + ["| " + " | ".join(str(x) for x in b) + " |" for b in body])
+
+
+famrows = []
+for f in sorted(FAMILIES):
+    rs = [r for r in ROWS if fam(r) == f]
+    c = Counter(summary[r]["cls"] for r in rs)
+    famrows.append([f, len(rs), *[c.get(k, 0) for k in cls_order],
+                    sum(1 for r in rs if summary[r]["v"] and summary[r]["v"]["sha"] == OLD),
+                    ", ".join(sorted({summary[r]["owner"][4:] for r in rs}))])
+famrows.append(["total", 225, *[total.get(k, 0) for k in cls_order], len(
+    [r for r in ROWS if summary[r]["v"] and summary[r]["v"]["sha"] == OLD]), ""])
+
+local_items = [i for i in items if i[1] == "local run"]
+subs = {
+    "N_FILES": len(delta), "N_FILES_NORENAME": CHANGED_NAME_STATUS_NO_RENAMES,
+    "N_HELD": sum(1 for r in data if r[3] == "yes"),
+    "STATUS_COUNTS": ", ".join(f"{k} {n}" for k, n in sorted(Counter(d[0][0] for d in delta).items())),
+    "AREA_TABLE": table(["area", "files", "held"], [
+        [a, n, sum(1 for r in data if r[4] == a and r[3] == "yes")]
+        for a, n in sorted(Counter(r[4] for r in data).items(), key=lambda x: (-x[1], x[0]))]),
+    "SOURCE_TABLE": table(["mapping source", "files", "of which held"], [
+        [a, n, sum(1 for r in data if r[5] == a and r[3] == "yes")]
+        for a, n in sorted(Counter(r[5] for r in data).items())]),
+    "N_CHECKLIST_EXTRA": sum(1 for r in data if r[7]),
+    "N_PINNED": sum(1 for r in data if r[11]),
+    "KIND_TABLE": table(["kind", "items"], sorted(Counter(i[1] for i in items).items())),
+    "N_ITEMS": len(items), "N_LOCAL_RUNS": len(local_items),
+    "N_LOCAL_NEEDED": sum(1 for i in local_items if i[9].startswith("LOCAL")),
+    "N_LOCAL_FILES_NEEDED": len({f for n in scopes for f in scopes[n] if not covered_by(f)}),
+    "FAMILY_TABLE": table(["family", "rows", "carry-over candidate", "re-audit", "uncertain", "operator",
+                           "published verdict at OLD", "W7 owner"], famrows),
+    "N_PUBLISHED_PASS": len(published_pass),
+    "N_IDENTICAL": len(identical_pass), "IDENTICAL_ROWS": ", ".join(identical_pass) or "none",
+    "N_INDEX_RUNS": sum(1 for i in local_items if "; run index)" in i[2]),
+    "N_GLOBAL_ONLY": sum(1 for s in summary.values() if s["condition"] == "global-input-only"),
+    "GLOBAL_ONLY_ROWS": ", ".join(r for r in ROWS if summary[r]["condition"] == "global-input-only") or "none",
+    "PASS_TABLE": table(["row", "class", "reason"], [[r, summary[r]["cls"], summary[r]["why"]]
+                                                     for r in published_pass]),
+    "NOVERDICT": sum(1 for s in summary.values() if not s["v"]),
+    "OLDERVERDICT": sum(1 for s in summary.values() if s["v"] and s["v"]["sha"] != OLD),
+    "OLDVERDICT": sum(1 for s in summary.values() if s["v"] and s["v"]["sha"] == OLD),
+    "OLDGAP": sum(1 for s in summary.values() if s["v"] and s["v"]["sha"] == OLD and s["v"]["verdict"] != "PASS"),
+    "CC": total.get(cls_order[0], 0), "RA": total.get(cls_order[1], 0),
+    "UN": total.get(cls_order[2], 0), "OP": total.get(cls_order[3], 0),
+    "TEXT_CHANGED": sum(1 for r in rowdata if r[18]),
+}
+for n in range(1, 24):
+    t = f"AFS-W7-{n:02d}"
+    rs = [r for r in ROWS if summary[r]["owner"] == t]
+    c = Counter(summary[r]["cls"] for r in rs)
+    subs[f"W{n:02d}"] = (f"{len(rs)} rows: " + ", ".join(f"{k.lower()} {c[k]}" for k in cls_order if c[k])
+                         if rs else "owns no row in this map")
+PACKAGES = [("WP-A lock and certifying run", ("01", "02"), None), ("WP-B ECAP 2.C", ("03",), None),
+            ("WP-C VBN and replaceability", ("04", "18"), None),
+            ("WP-D execution and governance", ("05",), ("EXE", "GOV", "TRC", "STA", "REC")),
+            ("WP-E configuration, control, harness", ("05",), ("CFG", "CTL", "HRN")),
+            ("WP-F evolution and audit", ("05",), ("EVOL", "AUD", "FRZ")),
+            ("WP-G tenant and security", ("06", "19"), None),
+            ("WP-H composition, boundaries, contracts, types", ("07", "08", "09", "20"), None),
+            ("WP-I debt and reliability", ("10", "17"), None), ("WP-J documentation, ownership, plugins", ("11", "13", "14"), None),
+            ("WP-K observability and registries", ("12", "16"), None), ("WP-L production readiness", ("15",), None),
+            ("WP-M counters, entry, publications", ("21", "22", "23"), None)]
+wp_body, assigned = [], set()
+for label, nums, fams_ in PACKAGES:
+    ts = {f"AFS-W7-{n}" for n in nums}
+    rs = [r for r in ROWS if summary[r]["owner"] in ts and (fams_ is None or fam(r) in fams_)]
+    assigned |= set(rs)
+    c = Counter(summary[r]["cls"] for r in rs)
+    wp_body.append([label, ", ".join("W7-" + n for n in nums), len(rs), *[c.get(k, 0) for k in cls_order],
+                    compact(set(rs)) or "no own rows"])
+rest = [r for r in ROWS if r not in assigned]
+if rest:
+    c = Counter(summary[r]["cls"] for r in rest)
+    wp_body.append(["not assigned by the split above", "see rows.tsv", len(rest), *[c.get(k, 0) for k in cls_order],
+                    compact(set(rest))])
+subs["WP_TABLE"] = table(["package", "tasks", "rows", "carry-over candidate", "re-audit", "uncertain", "operator",
+                          "row list"], wp_body)
+text = read(sys.argv[1])
+for k, val in subs.items():
+    text = text.replace("{{" + k + "}}", str(val))
+assert "{{" not in text, re.findall(r"\{\{\w+\}\}", text)
+Path(sys.argv[2]).write_text(text, encoding="utf-8", newline="\n")
+print({k: subs[k] for k in ("N_FILES", "N_HELD", "N_ITEMS", "N_LOCAL_RUNS", "N_LOCAL_NEEDED", "CC", "RA", "UN", "OP",
+                            "N_PUBLISHED_PASS", "N_GLOBAL_ONLY", "OLDVERDICT", "OLDGAP", "OLDERVERDICT", "NOVERDICT")})
+print(identical_pass, subs["N_INDEX_RUNS"], subs["N_LOCAL_FILES_NEEDED"], subs["N_PINNED"], subs["TEXT_CHANGED"])
+print(subs["WP_TABLE"])
+for k in ("SOURCE_TABLE", "FAMILY_TABLE", "PASS_TABLE", "KIND_TABLE"):
+    print(subs[k])

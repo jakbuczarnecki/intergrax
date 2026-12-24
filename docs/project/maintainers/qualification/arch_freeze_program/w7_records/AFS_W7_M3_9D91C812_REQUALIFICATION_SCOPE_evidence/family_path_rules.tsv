@@ -1,0 +1,81 @@
+regex	families
+^tests/qualification/tenant_x/	TEN
+^tests/qualification/trace_x/	TRC
+^tests/qualification/state_x/	STA
+^tests/qualification/harness_01/	HRN
+^tests/qualification/ebh_5/	RPL REG
+^tests/qualification/ebh_7/	FRZ AUD EXE
+^tests/qualification/pdc_x/	DEBT OBS SEC
+^tests/qualification/compat_x/	CTR EVOL
+^tests/qualification/ent_audit_x/	AUD
+^tests/qualification/roadmap_replay_x/	AUD FRZ
+(^|/)(tests/unit/|tests/integration/|intergrax/)(runtime/)?human/	GOV REC
+(^|/)(intergrax|tests/unit|tests/integration)/(runtime/)?nexus/	EXE HRN TRC
+(intergrax|tests/unit|tests/integration)/runtime/task/	EXE STA
+(intergrax|tests/unit|tests/integration)/runtime/execution/	EXE GOV
+(intergrax|tests/unit|tests/integration)/(runtime/)?sandbox/	SEC TEN
+(intergrax|tests/unit|tests/integration)/runtime/hooks/	HRN CTL
+(intergrax|tests/unit|tests/integration)/runtime/interactions/	GOV EXE
+(intergrax|tests/unit|tests/integration)/runtime/attestation/	SEC TRC
+(intergrax|tests/unit|tests/integration)/runtime/external_operations/	EXE REC
+(intergrax|tests/unit|tests/integration)/(runtime/)?(events|observability)/	OBS TRC
+(intergrax|tests/unit|tests/integration)/(runtime/)?queueing/	REL TEN STA
+(intergrax|tests/unit|tests/integration)/(fastapi_core)/	SEC TEN PRD
+(intergrax|tests/unit|tests/integration)/(runtime/)?tools/	PLG SEC EXE
+(intergrax|tests/unit|tests/integration)/(runtime/)?(rag|retrieval)/	SEC PLG
+(intergrax|tests/unit|tests/integration)/integrations/	PLG REG
+^intergrax/applications/|^tests/(unit|integration)/applications/	PRD TEN CFG
+^applications/	OWN PRD BND
+^agents/|^tests/unit/agents/	EXE HRN BND
+(intergrax|tests/unit)/(scaffold|cli)/	PRD DOC
+(intergrax|tests/unit)/autonomous_work/	EXE GOV OWN
+/contracts/	CTR TYP
+(intergrax|tests/unit)/debug/	OBS TEN
+^scripts/governance/|^tests/unit/governance/	AUD FRZ
+^scripts/maintenance/|^tests/unit/maintenance/	SEC AUD
+^scripts/observer/	OBS
+^platform_proofs/|^tests/(unit/)?platform_proofs/	PRD SEC
+^docs/	DOC FRZ
+^intergrax_product_catalog\.json$	REG PLG DOC
+^testing_support/|^tests/(fixtures|system|e2e)/	TEN EXE PRD
+(intergrax|tests/unit)/(runtime/)?(memory|context)/	STA TEN
+(intergrax|tests/unit)/llm_adapters/	PLG RPL
+(intergrax|tests/unit)/(runtime/)?(replay|long_running)/	REC STA
+^intergrax/agents/	EXE HRN
+/collaborative_work/	OWN GOV
+/websearch/	PLG SEC
+^tests/acceptance/	PRD DOC
+/agent_distribution/|/marketplace/	PLG REG OWN
+/capability_catalog/|/core/qualification/	REG PLG
+/core/plugins/	PLG
+/distributed/	REL STA
+/api/fastapi_core/	SEC TEN PRD
+/hosting/	PRD
+^tests/unit/cursor/	AUD
+^tests/unit/guides/	DOC
+^tests/unit/qualification/	REG FRZ
+^tests/unit/runtime/(architecture|qualification)/	EXE BND FRZ TEN
+/codecraft/	EXE SEC
+/resilience/	REL
+/security/	SEC
+/token_optimization/	CFG
+/vendor_knowledge/	TEN PLG
+/workspace/	SEC TEN
+^tests/unit/scripts/	AUD FRZ
+^tests/unit/testing_support/	AUD
+^tests/integration/(runtime|scenarios)/	OBS STA
+^tests/integration/autonomous_work/	EXE GOV OWN
+OD-AF-50 heading: Part 0	AUD
+OD-AF-50 heading: OD-AF-48 ruling 1	REL
+OD-AF-50 heading: OD-AF-48 ruling 2	GOV SEC TEN
+OD-AF-50 heading: OD-AF-48 ruling 3	TEN SEC
+OD-AF-50 heading: OD-AF-48 ruling 4	GOV EXE STA
+OD-AF-50 heading: OD-AF-48 ruling 5	REL TEN SEC
+OD-AF-50 heading: OD-AF-48 ruling 6	REL
+OD-AF-50 heading: OD-AF-49 ruling 1	SEC
+OD-AF-50 heading: AFS-G2-01 closed list	EVOL
+OD-AF-50 heading: FRZ-BND-03	FRZ-BND-03
+OD-AF-50 heading: DF-081	SEC TEN
+OD-AF-50 heading: DF-097	PRD DOC
+OD-AF-50 heading: DF-115	GOV STA
+OD-AF-50 heading: DF-117	TEN SEC
