@@ -136,4 +136,5 @@ def test_lab_control_loads_the_policy(published: tuple[_Group, str]) -> None:
     )
 
     assert module in sys.modules
-    assert type(getattr(spec, group.spec_field)).__module__ == module
+    policies = {"authority_policy": spec.authority_policy, "budget_allocation_policy": spec.budget_allocation_policy}
+    assert type(policies[group.spec_field]).__module__ == module

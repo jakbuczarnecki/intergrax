@@ -55,7 +55,7 @@ def _spy(
     name: str,
     seen: dict[str, list[object]],
 ) -> None:
-    original: Callable[..., object] = getattr(owner, name)
+    original: Callable[..., object] = vars(owner)[name]
 
     def _recording(*args: object, **kwargs: object) -> object:
         seen.setdefault(name, []).append(kwargs.get("plugin_provenance"))

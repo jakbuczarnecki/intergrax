@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.memory_provider_admission import (
     validate_memory_platform_wiring_admission,
 )
@@ -16,29 +15,27 @@ from intergrax.applications._shared.memory_wiring import (
     _resolve_baseline_memory_platform_wiring,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.providers.document_store.mongodb.integration import (
     MONGODB_DOCUMENT_STORE_PROVIDER_ID,
 )
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.provider_admission import (
     MemoryProviderAdmissionError,
     MemoryProviderAdmissionReasonCode,
-    MemoryProviderDurability,
     classify_user_profile_store_provider,
     evaluate_production_persistent_user_profile_admission,
     lookup_trusted_user_profile_durability_evidence,
     lookup_trusted_user_profile_qualification_evidence,
 )
 from intergrax.memory.contracts.provider_durability_evidence import (
-    MemoryProviderDurabilityProofKind,
     MemoryProviderDurabilityEvidence,
+    MemoryProviderDurabilityProofKind,
     MemoryProviderTrustedDurabilityStatus,
 )
 from intergrax.memory.contracts.provider_identity import (
     BUILTIN_DOCUMENT_STORE_USER_PROFILE_ID,
     MemoryProviderIdentity,
-    MemoryProviderIdentitySource,
     builtin_user_profile_store_identity,
 )
 from intergrax.memory.contracts.provider_qualification import (
@@ -59,7 +56,6 @@ from intergrax.memory.provider_qualification import (
 )
 from intergrax.memory.provider_qualification.factory import MemoryProviderInstanceFactory
 from intergrax.memory.stores.document_store_user_profile_store import DocumentStoreUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from tests.unit.applications.test_mem_audit5a_production_provider_admission import (
     _durability_for_provider,
@@ -178,13 +174,10 @@ def test_mongo_evidence_with_in_memory_backing_runtime_fails() -> None:
         lookup_trusted_user_profile_durability_evidence(dur_registry, identity),
     )
     assert not evaluation.admitted
-    assert (
-        evaluation.reason_code
-        in {
-            MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING,
-            MemoryProviderAdmissionReasonCode.DURABILITY_EVIDENCE_MISSING,
-        }
-    )
+    assert evaluation.reason_code in {
+        MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING,
+        MemoryProviderAdmissionReasonCode.DURABILITY_EVIDENCE_MISSING,
+    }
 
 
 def test_mongo_evidence_with_missing_runtime_backing_fails() -> None:
@@ -319,6 +312,6 @@ def test_sqlite_wiring_identity_has_no_backing(tmp_path: Path) -> None:
         **(env.integration_profile.options or {}),
         "sqlite": {"data_dir": str(tmp_path)},
     }
-    wiring = _resolve_baseline_memory_platform_wiring(env, env.integration_profile)
+    wiring = _resolve_baseline_memory_platform_wiring(env, env.integration_profile, plugin_provenance=None)
     assert wiring.user_profile_store_identity is not None
     assert wiring.user_profile_store_identity.backing_provider_id is None
