@@ -80,3 +80,15 @@ Exit 0; `369 passed, 246 warnings in 132.84s`. Published as `WP_D2_state_delta.x
 - `intergrax/runtime/attestation/boundary_emitter.py` now takes `task_id` from the typed `RuntimeRequest.task_id`; no test found asserts the emitted value. It is the v1 export, mapped to none of these rows.
 - `RuntimeEventMetricScopeActiveError` (typed refusal in `runtime_event_metric_scope.py`) is named by no test; it is a metric scope, not a state or trace record.
 - Not run and not relied on: `test_confluent_kafka_consumer_transient_poll.py`, `test_afs_w7_10_sandbox_run_tenant.py`, `test_dw1_a4_015_production_mode_posture_probe.py`, the live Redis and Kafka integration nodes. `test_partial_results.py` is marked `no_ci`.
+
+## Leg 2 (2026-12-24): rows re-rated on the addendum 2 runs
+
+Item AFS-W7-05-P90. Audited SHA unchanged: `9d91c8120c83b6de36e1d7f164f78e351ee97002`. Evidence: branch `afs-w7-05-p87-class-e-runs` at `05df2017122cacf8b35ad1418960d745bddbc27a`, run-index addendum 2, run A. The verdict counts only if M3 is pinned to exactly that SHA. I did not produce this run and did not repeat it. This section changes no row status.
+
+| row | leg 1 verdict | leg 2 verdict | evidence file and node | reason |
+|---|---|---|---|---|
+| FRZ-STA-04 | NOT DETERMINABLE (E) | PASS | `p87_a_unit_debug.xml` (committed copy sha256 `c4e8a9843a684505314eeca312cc8fd7e64f01b757678c568e3c21879f8ff784`), `tests/unit/debug/test_afs_w7_05_receipt_tenant_scope.py`: `test_authenticated_tenant_caller_is_refused` :32 (2 cases, receipts and dead-letters), `test_unauthenticated_development_mode_is_unchanged` :47 (4 cases); 6 tests, 0 failures, 0 errors, 0 skipped | The missing node has a run on the candidate tree (addendum section 1: HEAD equal to it, clean before and after, nothing deselected). Read at the candidate, the test seeds a record of another tenant, expects 403 with that record absent from the body for an authenticated tenant caller on both ledger routes, and 200 in unauthenticated development mode. This matches `_refuse_tenant_read_of_delivery_ledger` in `intergrax/debug/router.py`, which both routes declare; a search of `intergrax/`, `applications/` and `agents/` finds no other caller of `list_receipts` or `list_dead_letters`. The other STA-04 nodes of leg 1 stand. |
+
+Limits weighed: one local Windows run, on no other platform and in no remote job. The node is an in-process HTTP test with an in-memory ledger and no platform-dependent input, so this suffices for the row. The case "tenant authority required, no principal" is read in the code (refused) and has no node of its own in this file.
+
+Package counts after leg 2: rows 20; PASS 20; FAIL 0; NOT DETERMINABLE 0.
