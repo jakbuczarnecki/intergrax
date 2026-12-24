@@ -11,7 +11,6 @@ import base64
 import sys
 import uuid
 from collections.abc import Iterator
-from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -72,11 +71,11 @@ def specs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str,
     monkeypatch.syspath_prepend(str(tmp_path))
     reset_entry_point_spec_cache_for_tests()
     (third_spec,) = (spec for spec in iter_entry_point_specs(EP_TOOLS) if spec.name == "third")
-    # A genuine platform entry point (the installed builtin context plugin), listed here as a tool.
+    # A genuine platform entry point: the installed builtin context plugin.
     (builtin,) = (spec for spec in iter_entry_point_specs(EP_CONTEXT) if spec.name == "builtin")
     first = builtin.value.partition(":")[0]
     imported_before = first in sys.modules
-    yield {"third": third_spec, "first": replace(builtin, group=EP_TOOLS, name="first")}
+    yield {"third": third_spec, "first": builtin}
     reset_entry_point_spec_cache_for_tests()
     assert third not in sys.modules
     assert (first in sys.modules) is imported_before

@@ -72,11 +72,13 @@ def publish_first_party_entry_point_distribution(
     name: str,
     module: str,
     source: str | None = None,
+    value: str | None = None,
 ) -> str:
     """Write a foreign distribution that reports the platform name and ships its own module.
 
     This is the forgery first-party recognition must not accept. The ``dist-info`` directory keeps
     its own name, so the installed platform distribution and its entry points are not shadowed.
+    ``value`` replaces the entry-point value ``module:Plugin``, to declare any other target.
     Returns ``module``.
     """
     _write_distribution(
@@ -89,6 +91,7 @@ def publish_first_party_entry_point_distribution(
         source=source,
         capability_id=None,
         plugin_id="",
+        value=value,
     )
     return module
 
@@ -104,12 +107,13 @@ def _write_distribution(
     source: str | None,
     capability_id: str | None,
     plugin_id: str,
+    value: str | None = None,
 ) -> None:
     info = f"{directory_stem}-{DISTRIBUTION_VERSION}.dist-info"
     files = {
         f"{module}.py": _DEFAULT_SOURCE if source is None else source,
         f"{info}/METADATA": f"Metadata-Version: 2.1\nName: {distribution}\nVersion: {DISTRIBUTION_VERSION}\n",
-        f"{info}/entry_points.txt": f"[{group}]\n{name} = {module}:{TARGET_CLASS}\n",
+        f"{info}/entry_points.txt": f"[{group}]\n{name} = {value or f'{module}:{TARGET_CLASS}'}\n",
     }
     if capability_id is not None:
         files[f"{info}/pyproject.toml"] = (
