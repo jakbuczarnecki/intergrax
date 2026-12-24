@@ -38,7 +38,10 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # ``ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md``.
 # OD-AF-30 (AFS-W7-05): re-pinned to the fix-pack commit ``a49ce3dd0``, whose ``runtime_event.py`` follows ruled CTR-03;
 # see ``OD-AF-30-FIXPACK-REGRESSION-BASELINES-2026-12-19.md``.
-NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "a49ce3dd0f419f0f545218d03d377746681c0e25"
+# AFS-W7-05-P10: advanced to ``7f1bb9865``, the only protected change since ``a49ce3dd0`` being the typed
+# ``RuntimeError`` subclass in ``runtime_event_metric_scope.py``; see
+# ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V7.md``.
+NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "7f1bb9865c6c4dad9bca258f3eae258698fb6204"
 
 NPSC_5E_FINAL_SHA = "fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7"
 NPSC_5F_R1_FINAL_SHA = "455c09f342f995ac0a6fcb03ffef2f4d3e36a447"

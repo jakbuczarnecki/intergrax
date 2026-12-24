@@ -64,6 +64,7 @@ import importlib.metadata
 import json
 import math
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -993,9 +994,9 @@ DEBT_RANKS: dict[str, dict[str | None, int]] = {
 # Criteria: written where empty, never rewritten.
 DEBT_CRITERIA_KEYS = ("closure_condition", "closure_condition_basis", "reopen_condition", "reopen_condition_basis")
 # An Operator ruling recorded by the agent: the row newly cites the ruling record at an exact commit
-# (`<path>.md#<anchor>@<40 hex>`) in acceptance_record or operator_ruling_ref; the independent review (C4) checks that
-# the record holds the Operator's ruling for that row. Such a row may change any field but the fixed keys; a removed
-# row and a change under an unchanged citation stay reserved.
+# (`<path>.md#<anchor>@<40 hex>`) in acceptance_record or operator_ruling_ref, one the prior row held in no field; the
+# independent review (C4) checks that the record holds the Operator's ruling for that row. Such a row may change any
+# field but the fixed keys; a removed row and a change under an already held citation stay reserved.
 DEBT_RULING_REF_RE = re.compile(r"[A-Za-z0-9_./-]+\.md#[A-Za-z0-9_.-]+@[0-9a-f]{40}\b")
 DEBT_RULING_REF_KEYS = ("acceptance_record", "operator_ruling_ref")
 # Decision registers: a decision already made may be recorded as executed; nothing else about it changes.
@@ -1290,11 +1291,35 @@ def _jsonl_rows(text: str) -> dict[str, dict[str, Any]]:
     return rows
 
 
+def _debt_citation(found: re.Match[str]) -> str:
+    """A ruling citation in one spelling: letter case; the record path's ``./``, ``//``, leading ``../`` or ``/``."""
+    path, target = found.group().split("#", 1)
+    rooted = re.sub(r"^(?:\.\./|/)+", "", posixpath.normpath(path))
+    return f"{rooted}#{target}".casefold()
+
+
+def _debt_strings(value: object) -> list[str]:
+    """Every string of a row value, walked without recursion through lists and dicts; another scalar as text."""
+    pending, texts = [value], []
+    while pending:
+        item = pending.pop()
+        if isinstance(item, dict):
+            pending += [*item.keys(), *item.values()]
+        elif isinstance(item, list | tuple):
+            pending += item
+        else:
+            texts.append(str(item))
+    return texts
+
+
 def _debt_ruled(row: dict[str, Any], prior: dict[str, Any]) -> bool:
-    """The row newly cites an Operator ruling record at an exact commit: an old citation covers no later change."""
+    """The row newly cites an Operator ruling record at an exact commit in a ruling key. A citation the prior row
+    holds in any field is not new: an old citation covers no later change."""
+    held = {_debt_citation(found) for text in _debt_strings(prior) for found in DEBT_RULING_REF_RE.finditer(text)}
     for key in DEBT_RULING_REF_KEYS:
         ref = row.get(key)
-        if isinstance(ref, str) and DEBT_RULING_REF_RE.match(ref.strip()) and ref != prior.get(key):
+        found = DEBT_RULING_REF_RE.match(ref.strip()) if isinstance(ref, str) else None
+        if found and _debt_citation(found) not in held:
             return True
     return False
 

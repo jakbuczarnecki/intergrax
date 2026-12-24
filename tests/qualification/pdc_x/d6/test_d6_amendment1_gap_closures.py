@@ -27,7 +27,7 @@ from intergrax.core.security.security_configuration import (
     PLUGIN_TRUST_POLICY_MISSING,
     SecurityConfigurationError,
 )
-from intergrax.rag.retrieval.retrieval_result import RetrievalChunk
+from intergrax.rag.retrieval.retrieval_result import SOURCE_TRUST_METADATA_KEY, RetrievalChunk
 from intergrax.runtime.attestation import host_attestation
 from intergrax.runtime.nexus.tools import plan_context_invocation as plan_module
 from intergrax.utils.attribute_access import optional
@@ -306,7 +306,7 @@ class _State:
 def _rag_state(*, production_mode: bool, security_profile: Any) -> _State:
     chunks = [
         RetrievalChunk(id="clean", text="revenue grew", score=0.9),
-        RetrievalChunk(id="poison", text="untrusted", score=0.05),
+        RetrievalChunk(id="poison", text="untrusted", score=0.05, metadata={SOURCE_TRUST_METADATA_KEY: 0.05}),
     ]
 
     class _Builder:

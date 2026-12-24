@@ -233,3 +233,14 @@ Moved by line, same call by syntax tree (44); old id (module::scope:line:ordinal
 | `intergrax.runtime.task.task_run_bridge.py::module_level.model_dump:122:4` | 125 | no |
 | `intergrax.runtime.task.task_run_bridge.py::module_level.model_validate:64:1` | 75 | no |
 | `intergrax.tools.execution_models.py::module_level.model_dump_json:77:1` | 79 | yes |
+
+### Re-pin at `11cd4d3eb` (base `0d59e480a`)
+
+Counters: raw 7642 to 7642, remainder 7641 to 7641, surfaces 2132 to 2132, legacy-projected 2035 to 2035, exclusions 5510 to 5510; remainder fingerprint `43c50d400450a8c2cdfff7e4edfc7b709b87f89c98e2a415781c27a5217300dc`.
+Real exclusion additions: 0, removals: 0. Raw additions: 0, removals: 0.
+
+Moved by line, same call by syntax tree (1); old id (module::scope:line:ordinal), new line, re-keyed in the fixture:
+
+| Old id | New line | Pinned |
+|---|---|---|
+| `intergrax.runtime.human.pause.py::module_level.model_dump:721:1` | 772 | yes |

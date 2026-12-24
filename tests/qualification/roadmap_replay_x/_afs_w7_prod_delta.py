@@ -13,6 +13,11 @@ from __future__ import annotations
 
 from typing import Final
 
+from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import (
+    AFS_W7_CLOSURE_PROD_DELTA_ROWS,
+    AFS_W7_CLOSURE_QUALIFICATION_HEADS,
+)
+
 _H_W7_2219: Final[str] = "a49ce3dd0f419f0f545218d03d377746681c0e25"  # AFS-W7-05: W7 held-path fix-pack (#2219)
 _H_W7_2224: Final[str] = "29b8ab4e326909d290aba898dd3ff098047680ef"  # AFS-W7-07: OD-AF-32 fixes (#2224)
 _H_W7_TYPED: Final[str] = "8cf17935bee135830f5beed0db339683921dc15f"  # AFS-W7-05: typed access fix-pack regressions
@@ -23,20 +28,29 @@ _H_W7_INVOKER: Final[str] = "674b83e1d98ac8bbf12c0f6114455f1798482384"  # AFS-W7
 _H_W7_SECRET_RESULT: Final[str] = "1afad939e582978be099f5703e19812a2d85fbc6"  # AFS-W7-05: no raw secret in results
 _H_W7_SECRET_MASK: Final[str] = "f4c1fd179582c42ed9060f37d32a1aca2bf9483c"  # AFS-W7-05: mask put_secret value
 _H_W7_SECRET_WORDING: Final[str] = "5523b9e0d5632bbf5977f39579f663e923bf9fb5"  # AFS-W7-05: secret tool wording
+_H_W7_P21_PAUSE: Final[str] = "8f22371805743e10135795d5af66ca9ab1a62fc6"  # AFS-W7-05-P21: DF-115 pause id scope
+_H_W7_P21_RECEIPTS: Final[str] = "1061459aa1e396861a9567885767baf6b310a5e8"  # AFS-W7-05-P21: delivery ledger reads
+_H_W7_P21_LEGAL_DOCS: Final[str] = "14a9e07a47646ebb7b8930b5178cd9065a662798"  # AFS-W7-05-P21: DF-097 docs
 
-AFS_W7_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
-    {
-        _H_W7_2219,
-        _H_W7_2224,
-        _H_W7_TYPED,
-        _H_W7_2244,
-        _H_W7_LAYOUT,
-        _H_W7_IMPACT,
-        _H_W7_INVOKER,
-        _H_W7_SECRET_RESULT,
-        _H_W7_SECRET_MASK,
-        _H_W7_SECRET_WORDING,
-    }
+AFS_W7_QUALIFICATION_HEADS: Final[frozenset[str]] = (
+    frozenset(
+        {
+            _H_W7_2219,
+            _H_W7_2224,
+            _H_W7_TYPED,
+            _H_W7_2244,
+            _H_W7_LAYOUT,
+            _H_W7_IMPACT,
+            _H_W7_INVOKER,
+            _H_W7_SECRET_RESULT,
+            _H_W7_SECRET_MASK,
+            _H_W7_SECRET_WORDING,
+            _H_W7_P21_PAUSE,
+            _H_W7_P21_RECEIPTS,
+            _H_W7_P21_LEGAL_DOCS,
+        }
+    )
+    | AFS_W7_CLOSURE_QUALIFICATION_HEADS
 )
 
 _CTR03 = "tests/unit/architecture/test_rw_ctr03_pseudo_contract_dicts.py"
@@ -49,6 +63,12 @@ _INVOKER_GOV = "tests/unit/applications/shared/test_product_declarative_invoker_
 _SK_EXP2 = "tests/unit/skills/test_sk_exp2_skill_bundles.py"
 _SK_EXP4 = "tests/unit/skills/test_sk_exp4_skill_bundles.py"
 _IMPACT = "tests/qualification/pdc_x/p6_impact/test_p6_impact_map_coverage.py"
+_P21_PAUSE = "tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py"
+_P21_CLAIM = (
+    "tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r2_r1_r3_production_authority_transport.py"
+)
+_P21_RECEIPTS = "tests/unit/debug/test_afs_w7_05_receipt_tenant_scope.py"
+_P21_LEGAL = "applications/legal_application/tests/host/test_legal_tool_wiring.py"
 
 
 def _ctr03(path: str, what: str) -> tuple[str, str, str, str]:
@@ -260,4 +280,53 @@ AFS_W7_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "value only for the store write",
         _SECRET_TOOLS,
     ),
+    *(
+        (
+            _H_W7_P21_PAUSE,
+            path,
+            "AFS-W7-05-P21 (DF-115, FRZ-TEN-04): the id of a non-governed human pause is derived from tenant, task "
+            f"and request id (was gcr_hr_<request id>); {what}. A pause stored under the earlier form is still "
+            "answered by its own task, whose stored correlation carries that id, and is refused for another task or "
+            "tenant. Replay: no replay L2 test or fixture contains a human-pause continuation id, so no recorded "
+            "evidence of the repository holds the old form",
+            evidence,
+        )
+        for path, what, evidence in (
+            ("intergrax/runtime/human/pause.py", "an answer to a continuation of another task is refused", _P21_PAUSE),
+            (
+                "intergrax/runtime/nexus/orchestration/internal_continuation_orchestration.py",
+                "a continuation of another task is never loaded or advanced at pause establishment",
+                _P21_PAUSE,
+            ),
+            ("intergrax/runtime/nexus/orchestration/graph_runner.py", "the runner passes the task", _P21_PAUSE),
+            (
+                "intergrax/runtime/nexus/orchestration/intake_runner.py",
+                "the resume authority uses the same helper",
+                _P21_PAUSE,
+            ),
+            (
+                "intergrax/runtime/execution/suspended_operation/hitl_resume_claim_preparation.py",
+                "the resume claim uses the same helper",
+                _P21_CLAIM,
+            ),
+        )
+    ),
+    (
+        _H_W7_P21_RECEIPTS,
+        "intergrax/debug/router.py",
+        "AFS-W7-05-P21 (FRZ-TEN-04): the delivery receipt and dead-letter reads answer 403 under tenant authority "
+        "because the ledger records no tenant; unauthenticated local development is unchanged. Replay: no test under "
+        "tests/qualification reads these two routes",
+        _P21_RECEIPTS,
+    ),
+    *(
+        (
+            _H_W7_P21_LEGAL_DOCS,
+            f"applications/legal_application/{name}",
+            "AFS-W7-05-P21 (DF-097): documentation only; the manifest decides the tools of the shipped Legal host",
+            _P21_LEGAL,
+        )
+        for name in (".env.example", "README.md", "docs/BUILD_AND_DEPLOY.md")
+    ),
+    *AFS_W7_CLOSURE_PROD_DELTA_ROWS,
 )

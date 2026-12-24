@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +27,19 @@ from intergrax.runtime.sandbox.models import (
 from intergrax.runtime.sandbox.sandbox_runtime import DEFAULT_SANDBOX_OPERATIONS
 from intergrax.utils.contained_path import is_contained, resolve_contained
 from intergrax.utils.time_provider import SystemTimeProvider
+
+_VERBATIM_TENANT_DIRECTORY = re.compile(r"[a-z0-9_-]+")
+
+
+def tenant_directory_name(tenant_id: str) -> str:
+    """Directory name of one exact tenant id, also on filesystems that fold case (DF-081).
+
+    Lower-case plain ids keep their own name. Every other id is named by a digest behind
+    ``~``, which no verbatim name contains, so the two forms never meet.
+    """
+    if _VERBATIM_TENANT_DIRECTORY.fullmatch(tenant_id):
+        return tenant_id
+    return f"~{hashlib.sha256(tenant_id.encode('utf-8', 'surrogatepass')).hexdigest()[:32]}"
 
 
 class SandboxSession:
@@ -65,7 +80,7 @@ class SandboxSession:
         allowed_operations: frozenset[str] | None = None,
     ) -> SandboxSession:
         sid = session_id or f"sbox_{uuid4().hex[:16]}"
-        root = base_dir / tenant_id / task_id / sid
+        root = base_dir / tenant_directory_name(tenant_id) / task_id / sid
         return cls(
             session_id=sid,
             root=root,

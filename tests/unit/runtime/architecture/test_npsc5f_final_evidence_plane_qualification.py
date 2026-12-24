@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -101,7 +103,7 @@ def test_npsc5f_final_frozen_predecessor_shas_recorded() -> None:
     assert NPSC_5F_R2_FINAL_SHA == "76c92847f67da22d97943b55896a88c814d7e39d"
     assert NPSC_5F_R3_FINAL_SHA == "aa3b43456a530e1e2f50b81cab486874fe06e3b1"
     assert NPSC_5F_R4_FINAL_SHA == "37fb051c7f164d705f628760436b8ea10ee0289f"
-    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "a49ce3dd0f419f0f545218d03d377746681c0e25"
+    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "7f1bb9865c6c4dad9bca258f3eae258698fb6204"
 
 
 def test_npsc5f_final_predecessor_drift_sentinels_empty() -> None:
@@ -280,17 +282,117 @@ def test_npsc5f_final_end_to_end_evidence_lifecycle_qualification() -> None:
     assert exported.attempt_id == str(attempt_id)
 
 
-def test_npsc5f_final_head_matches_origin_development() -> None:
-    head = git_head_sha(_REPO_ROOT)
+def _is_candidate_context(environ: Mapping[str, str]) -> bool:
+    """A pull request into development, or a dispatched run of another branch. Anything else is a checkpoint."""
+    if environ.get("GITHUB_ACTIONS") != "true":
+        return False
+    event = environ.get("GITHUB_EVENT_NAME")
+    if event == "pull_request":
+        return environ.get("GITHUB_BASE_REF") == "development"
+    ref = environ.get("GITHUB_REF", "")
+    return (
+        event == "workflow_dispatch"
+        and ref.startswith("refs/heads/")
+        and ref not in {"refs/heads/development", "refs/heads/main"}
+    )
+
+
+def _assert_development_identity(repo_root: Path, environ: Mapping[str, str]) -> None:
+    """Checkpoint: HEAD is origin/development. Candidate: HEAD is built on the current origin/development."""
+    head = git_head_sha(repo_root)
     origin = subprocess.run(
         ["git", "rev-parse", "origin/development"],
-        cwd=_REPO_ROOT,
+        cwd=repo_root,
         capture_output=True,
         text=True,
         check=False,
     )
-    assert origin.returncode == 0
-    assert head == origin.stdout.strip()
+    assert origin.returncode == 0, "origin/development is not resolvable"
+    development = origin.stdout.strip()
+    if not _is_candidate_context(environ):
+        assert head == development, f"checkpoint: HEAD {head} != origin/development {development}"
+        return
+    ancestry = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", development, head],
+        cwd=repo_root,
+        capture_output=True,
+        check=False,
+    )
+    assert ancestry.returncode == 0, f"candidate: origin/development {development} is not an ancestor of HEAD {head}"
+
+
+def test_npsc5f_final_head_matches_origin_development() -> None:
+    _assert_development_identity(_REPO_ROOT, os.environ)
+
+
+_PULL_REQUEST = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request", "GITHUB_BASE_REF": "development"}
+_BRANCH_DISPATCH = {
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_EVENT_NAME": "workflow_dispatch",
+    "GITHUB_REF": "refs/heads/candidate",
+}
+_DEVELOPMENT_PUSH = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/development"}
+
+
+@pytest.mark.parametrize("environ", [_PULL_REQUEST, _BRANCH_DISPATCH])
+def test_development_identity_candidate_contexts(environ: dict[str, str]) -> None:
+    assert _is_candidate_context(environ)
+
+
+@pytest.mark.parametrize(
+    "environ",
+    [
+        {},
+        _DEVELOPMENT_PUSH,
+        {**_BRANCH_DISPATCH, "GITHUB_REF": "refs/heads/development"},
+        {**_BRANCH_DISPATCH, "GITHUB_REF": "refs/heads/main"},
+        {**_BRANCH_DISPATCH, "GITHUB_REF": "refs/tags/v1"},
+        {**_PULL_REQUEST, "GITHUB_BASE_REF": "main"},
+        {**_PULL_REQUEST, "GITHUB_ACTIONS": "false"},
+        {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "schedule", "GITHUB_REF": "refs/heads/candidate"},
+    ],
+)
+def test_development_identity_unknown_or_checkpoint_context_is_strict(environ: dict[str, str]) -> None:
+    assert not _is_candidate_context(environ)
+
+
+def _scratch_git(repo_root: Path, *args: str) -> str:
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    identity = ["-c", "user.name=scratch", "-c", "user.email=scratch@example.invalid"]
+    return subprocess.run(
+        ["git", *identity, *args], cwd=repo_root, env=env, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def _scratch_commit(repo_root: Path, message: str) -> str:
+    _scratch_git(repo_root, "commit", "--allow-empty", "--quiet", "-m", message)
+    return _scratch_git(repo_root, "rev-parse", "HEAD")
+
+
+def test_development_identity_on_real_history(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for key in [name for name in os.environ if name.startswith("GIT_")]:
+        monkeypatch.delenv(key)
+    _scratch_git(tmp_path, "init", "--quiet")
+    base = _scratch_commit(tmp_path, "base")
+    _scratch_git(tmp_path, "update-ref", "refs/remotes/origin/development", base)
+
+    _assert_development_identity(tmp_path, _DEVELOPMENT_PUSH)
+    _assert_development_identity(tmp_path, _PULL_REQUEST)
+
+    head = _scratch_commit(tmp_path, "candidate")
+    _assert_development_identity(tmp_path, _PULL_REQUEST)
+    with pytest.raises(AssertionError, match="checkpoint"):
+        _assert_development_identity(tmp_path, _DEVELOPMENT_PUSH)
+    with pytest.raises(AssertionError, match="checkpoint"):
+        _assert_development_identity(tmp_path, {})
+
+    _scratch_git(tmp_path, "checkout", "--quiet", "--detach", base)
+    moved = _scratch_commit(tmp_path, "development moved on")
+    _scratch_git(tmp_path, "update-ref", "refs/remotes/origin/development", moved)
+    _scratch_git(tmp_path, "checkout", "--quiet", "--detach", head)
+    with pytest.raises(AssertionError, match="candidate"):
+        _assert_development_identity(tmp_path, _PULL_REQUEST)
 
 
 @pytest.mark.gate

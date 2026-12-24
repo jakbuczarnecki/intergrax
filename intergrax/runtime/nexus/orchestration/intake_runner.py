@@ -57,6 +57,7 @@ from intergrax.runtime.human.pause import (
     HumanApprovalResolutionError,
     HumanPauseCoordinator,
     UnusableHumanAnswerError,
+    human_pause_continuation_id,
 )
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.persistence_contract import (
@@ -359,7 +360,7 @@ class NexusIntakeRunner:
                 if governed is not None:
                     continuation_id_for_authority = governed.continuation_request_id
                 else:
-                    continuation_id_for_authority = f"gcr_hr_{human_request.request_id}"
+                    continuation_id_for_authority = human_pause_continuation_id(task, human_request.request_id)
             claim_authority = None
             if continuation_id_for_authority is not None and self.suspended_work_resume_authority_transport is not None:
                 claim_authority = self.suspended_work_resume_authority_transport.take_for_continuation(

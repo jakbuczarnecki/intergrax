@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from enum import StrEnum
 from typing import Protocol
 
@@ -21,7 +20,9 @@ class RetrievalPoisoningInputChunk(Protocol):
     def text(self) -> str: ...
 
     @property
-    def metadata(self) -> Mapping[str, object]: ...
+    def source_trust_score(self) -> float | None:
+        """Explicit source trust signal in [0, 1]; ``None`` when the source gave none (OD-AF-49)."""
+        ...
 
     @property
     def source_ref(self) -> str: ...

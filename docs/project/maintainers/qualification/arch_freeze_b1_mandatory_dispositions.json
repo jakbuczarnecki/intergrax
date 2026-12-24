@@ -7,6 +7,7 @@
   "unknown:dynamic:intergrax/applications/_shared/migration_wiring.py:349": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/applications/_shared/product_manifest_registry.py:30": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/applications/_shared/wiring.py:83":"EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
+  "unknown:dynamic:intergrax/applications/cli/product_catalog.py:46": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/dev_support/agent_registry_bootstrap.py:61": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/integrations/_shared/p4/factories.py:28": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",
   "unknown:dynamic:intergrax/integrations/providers/sandbox_host/daytona/integration.py:43": "EXTRACTOR_LIMITATION_ARCH_FREEZE_B1_V1",

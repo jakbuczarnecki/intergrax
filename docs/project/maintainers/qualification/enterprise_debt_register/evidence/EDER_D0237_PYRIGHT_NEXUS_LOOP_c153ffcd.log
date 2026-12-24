@@ -1,0 +1,23 @@
+# command: pyright (1.1.411) intergrax/runtime/nexus/nexus_loop.py
+# sha: c153ffcd6dfe9a598ae2f860dc5200fa8ec85179
+# exit code: 1
+d:\Projekty\intergrax\.claude\worktrees\agent-a26d09046dc20a520\intergrax\runtime\nexus\nexus_loop.py
+  d:\Projekty\intergrax\.claude\worktrees\agent-a26d09046dc20a520\intergrax\runtime\nexus\nexus_loop.py:343:25 - error: Argument of type "list[TraceEmittingMiddleware]" cannot be assigned to parameter "middleware" of type "list[HostOrchestrationRuntimeMiddlewareRegistration] | None" in function "__init__"
+    "TraceEmittingMiddleware" is incompatible with protocol "HostOrchestrationRuntimeMiddlewareRegistration"
+      "before" is an incompatible type
+        Type "(point: HookPoint, ctx: HookContext) -> CoroutineType[Any, Any, HookResult]" is not assignable to type "(point: HookPoint, ctx: HostOrchestrationMiddlewareHookContext) -> CoroutineType[Any, Any, HostOrchestrationMiddlewareHookResult]"
+          Parameter 2: type "HostOrchestrationMiddlewareHookContext" is incompatible with type "HookContext"
+            "MiddlewareHookInvocationContext" is not assignable to "HookContext"
+      "after" is an incompatible type
+        Type "(point: HookPoint, ctx: HookContext) -> CoroutineType[Any, Any, HookResult]" is not assignable to type "(point: HookPoint, ctx: HostOrchestrationMiddlewareHookContext) -> CoroutineType[Any, Any, HostOrchestrationMiddlewareHookResult]"
+          Parameter 2: type "HostOrchestrationMiddlewareHookContext" is incompatible with type "HookContext" (reportArgumentType)
+  d:\Projekty\intergrax\.claude\worktrees\agent-a26d09046dc20a520\intergrax\runtime\nexus\nexus_loop.py:1170:79 - error: Argument of type "dict[str, float]" cannot be assigned to parameter "llm_usage" of type "dict[str, object] | None" in function "finalize"
+    Type "dict[str, float]" is not assignable to type "dict[str, object] | None"
+      "dict[str, float]" is not assignable to "dict[str, object]"
+        Type parameter "_VT@dict" is invariant, but "float" is not the same as "object"
+        Consider switching from "dict" to "Mapping" which is covariant in the value type
+      "dict[str, float]" is not assignable to "None" (reportArgumentType)
+2 errors, 0 warnings, 0 informations
+WARNING: there is a new pyright version available (v1.1.411 -> v1.1.414).
+Please install the new version or set PYRIGHT_PYTHON_FORCE_VERSION to `latest`
+

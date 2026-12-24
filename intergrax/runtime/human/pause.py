@@ -11,6 +11,8 @@ records human evidence — it does **not** own lifecycle truth.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -163,6 +165,16 @@ def approved_resolution_for_resume(
     if run_id is not None and resolution.run_id is not None and resolution.run_id != run_id:
         return None
     return resolution
+
+
+def human_pause_continuation_id(task: Task, request_id: str) -> str:
+    """Continuation id of a non-governed human pause, scoped to tenant and task.
+
+    ``HumanRequest.request_id`` is free text chosen by the agent, so it alone cannot name a
+    pause. The JSON array keeps the three parts unambiguous.
+    """
+    scope = json.dumps([task.tenant_id, str(task.task_id), request_id])
+    return f"gcr_hr_{hashlib.sha256(scope.encode('utf-8')).hexdigest()}"
 
 
 class HumanPauseCoordinator:
@@ -512,8 +524,11 @@ class HumanPauseCoordinator:
         if human_request is None:
             raise HumanApprovalResolutionError("human_request required for canonical resolution")
         governed = human_request.governed_continuation
+        # A pause stored under an earlier id form carries that id in its own task correlation.
         continuation_id = (
-            governed.continuation_request_id if governed is not None else f"gcr_hr_{human_request.request_id}"
+            governed.continuation_request_id
+            if governed is not None
+            else human_pause_continuation_id(task, human_request.request_id)
         )
         try:
             pending = continuation.get_pending(
@@ -524,6 +539,8 @@ class HumanPauseCoordinator:
                 raise
             # No authority for this pause here: the answer is refused, the task keeps waiting.
             raise HumanApprovalResolutionError("continuation not found") from exc
+        if str(pending.identity.task_id) != task.task_id:
+            raise HumanApprovalResolutionError("continuation task_id mismatch")
         if (
             pending.lifecycle_state is not ExecutionContinuationLifecycleState.WAITING_FOR_HUMAN
             and not HumanPauseCoordinator._repeats_claimed_answer(

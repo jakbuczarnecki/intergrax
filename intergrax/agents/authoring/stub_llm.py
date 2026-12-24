@@ -5,11 +5,17 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.memory.conversational_memory import ChatMessage
+
+if TYPE_CHECKING:
+    from intergrax.agents.authoring.base import IntergraxAgent
+    from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
+    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 
 
 class PrefixStubLLMAdapter(BaseLLMAdapter):
@@ -39,3 +45,23 @@ class PrefixStubLLMAdapter(BaseLLMAdapter):
             if content:
                 return build_adapter_response(content=f"{self._prefix}: {content[:200]}")
         return build_adapter_response(content=f"{self._prefix}: (empty)")
+
+
+class OfflineStubHost:
+    """Opt-in offline host wiring for a scaffolded agent: stub model, default reference harness.
+
+    Lets the agent run on a host before a provider is chosen, without host execution types in the
+    author's package. Remove it and wire a real LLM adapter before real use.
+    """
+
+    def build_context(self: IntergraxAgent, request: RuntimeRequest) -> RuntimeContext:
+        from intergrax.agents.reference_harness import default_reference_harness
+        from intergrax.runtime.execution.lab_reference_agent_runtime import (
+            build_lab_agent_runtime_context,
+        )
+
+        return build_lab_agent_runtime_context(
+            request=request,
+            llm_adapter=PrefixStubLLMAdapter(prefix=self.contract_id),
+            harness=default_reference_harness(),
+        )

@@ -1,7 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.scaffold.new_agent import create_agent
 
 pytestmark = [pytest.mark.unit, pytest.mark.agent_os, pytest.mark.gate]
@@ -29,7 +28,7 @@ def test_scaffold_creates_typed_reflex_agent_tree(tmp_path):
     assert (target / "README.md").exists()
 
     agent_py = (target / "document_automation_agent.py").read_text(encoding="utf-8")
-    assert "class DocumentAutomationAgent(ReflexAgent)" in agent_py
+    assert "class DocumentAutomationAgent(ReflexAgent, OfflineStubHost)" in agent_py
     assert "async def perceive" in agent_py
     assert "def get_steps" not in agent_py
 

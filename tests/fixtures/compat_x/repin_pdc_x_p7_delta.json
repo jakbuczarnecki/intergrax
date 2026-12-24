@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "7054c4def1d61b607828614e5901e13a2beb133e",
+  "measured_at_sha": "8f22371805743e10135795d5af66ca9ab1a62fc6",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -3430,7 +3430,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.human.pause.py::module_level.model_dump:721:1",
+      "id": "exclusion.wire.intergrax.runtime.human.pause.py::module_level.model_dump:789:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {

@@ -4,8 +4,7 @@
 
 from __future__ import annotations
 
-import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
 from intergrax.runtime.architecture.retrieval_security import (
     RetrievalDocumentSignal,
@@ -13,21 +12,6 @@ from intergrax.runtime.architecture.retrieval_security import (
     RetrievalTrustLevel,
     evaluate_retrieval_poisoning,
 )
-
-# Accepted by the Operator, OD-AF-49: trust is set by ingest or source governance, never by relevance.
-SOURCE_TRUST_METADATA_KEY = "source_trust_score"
-
-
-def _source_trust_score(metadata: Mapping[str, object]) -> float | None:
-    """Return the explicit trust signal; a present but unusable value is read as no trust."""
-    if SOURCE_TRUST_METADATA_KEY not in metadata:
-        return None
-    value = metadata[SOURCE_TRUST_METADATA_KEY]
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return 0.0
-    if not math.isfinite(value) or not 0.0 <= value <= 1.0:
-        return 0.0
-    return float(value)
 
 
 def filter_retrieved_chunks_for_poisoning(
@@ -45,7 +29,7 @@ def filter_retrieved_chunks_for_poisoning(
         signals.append(
             RetrievalDocumentSignal(
                 document_id=chunk.id,
-                trust_score=_source_trust_score(chunk.metadata),
+                trust_score=chunk.source_trust_score,
                 source_ref=chunk.source_ref,
             )
         )
