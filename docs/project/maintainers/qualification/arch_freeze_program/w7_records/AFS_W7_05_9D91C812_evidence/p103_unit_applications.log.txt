@@ -1,0 +1,4 @@
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+.............                                                            [100%]
+- generated xml file: <worktree>\.tmp\p103\p103_unit_applications.xml -
+13 passed in 2.83s
