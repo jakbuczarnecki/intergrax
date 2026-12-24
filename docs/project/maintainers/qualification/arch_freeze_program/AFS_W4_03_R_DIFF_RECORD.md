@@ -50,3 +50,45 @@ Command: `git diff --name-only bcb445293 4773044a0 | grep -vc '^docs/'` output: 
 ## Tree equality of R and the squash
 
 Command: `git diff 4773044a0 1a7f39ca9` output size: 0 bytes (empty).
+
+## RB-2 g6 round (AFS-W4-02-P63)
+
+- G2 = `ac333eac83a428f0db1f986fe63234cfb826320f` (tree `0d24673a8c6912150763e363e8e57d82e831c000`); pinned by the delegate under OD-AF-51, not ratified by the Operator
+- R = `f91e0e77f16e701f24d9f50bfd02b0ed4fe8bfda` (RB-2 phase-2 activation commit: `IIAC_POLICY_ACTIVATION_RECORD.json` only; tree `83688b2535e499a6776814ec0757059546523614`)
+- P1 = `ecae3ff92e969a63870ce9e362105e6d0fa900a4`
+- R reaches `development` only if the pull request merges as a merge commit (`History: preserve`).
+
+### git diff --name-only G2 R
+
+Command: `git diff --name-only ac333eac83 f91e0e77f1`; count: 24. All paths are under `docs/`:
+
+```text
+docs/project/maintainers/qualification/AFS_G2_01_CANDIDATE_GATES_RECORD.md
+docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
+docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md
+docs/project/maintainers/qualification/IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G6_2026-12-24.md
+docs/project/maintainers/qualification/IIAC_POLICY_ACTIVATION_RECORD.json
+docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_AUDIT_REGISTER.md
+docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_DEFERRED_FINDINGS.md
+docs/project/maintainers/qualification/arch_freeze_program/audits/PT_Q02_W4_01_AUDIT_a73d15ab3_ac333eac8.md
+docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/FINAL_INDEX.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/FINAL_SUMMARY.md
+docs/project/maintainers/qualification/arch_freeze_program/manifests/composition_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/contract_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/layer_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/ownership_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-12-RB2-ACTIVATION-G6-2026-12-24.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/IIAC_ARCH_FREEZE_RB2_G6_SESSION_B_DOSSIER.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/IIAC_ARCH_FREEZE_RB2_G6_SESSION_B_FINDINGS.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/IIAC_CERTIFIER_RECORD_ARCH_FREEZE_RB2_G6.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G6.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/audit_scope.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/iiac_audit_session_manifest.ARCH-FREEZE-RB-2.G6.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/test_matrix.txt
+```
+
+### Outside docs
+
+Command: `git diff --name-only ac333eac83 f91e0e77f1 | grep -vc '^docs/'` output: 0
