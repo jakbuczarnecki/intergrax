@@ -9,7 +9,7 @@ third-party package cannot replace or extend it.
 
 from __future__ import annotations
 
-from intergrax.core.plugins.discovery import iter_entry_point_specs, load_entry_point_value
+from intergrax.core.plugins.discovery import EntryPointSpec, iter_entry_point_specs, load_entry_point_value
 from intergrax.core.plugins.errors import PluginLoadError
 
 _PLATFORM_DISTRIBUTION = "intergrax-ai"
@@ -17,6 +17,11 @@ _PLATFORM_DISTRIBUTION = "intergrax-ai"
 
 def _normalized(distribution: str | None) -> str:
     return (distribution or "").replace("_", "-").lower()
+
+
+def is_first_party_entry_point(spec: EntryPointSpec) -> bool:
+    """True when the platform distribution publishes ``spec``; decided by distribution name only."""
+    return _normalized(spec.distribution) == _PLATFORM_DISTRIBUTION
 
 
 def load_first_party_binding(group: str) -> object:
@@ -32,4 +37,4 @@ def load_first_party_binding(group: str) -> object:
     return load_entry_point_value(values.pop())
 
 
-__all__ = ["load_first_party_binding"]
+__all__ = ["is_first_party_entry_point", "load_first_party_binding"]

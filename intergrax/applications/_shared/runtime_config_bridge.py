@@ -150,6 +150,8 @@ def materialize_runtime_config(
         integration_profile=integration_profile,
         llm_routing_context=routing_context,
         metadata={"run_id": str(request.run_id)},
+        plugin_provenance=composition.plugin_provenance if composition is not None else None,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     init_llm_routing_on_config(config, routing_context, request)
     context_provider = make_config_routing_context_provider(config)

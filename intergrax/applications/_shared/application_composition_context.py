@@ -14,6 +14,7 @@ from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
 )
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.prompts.registry.prompt_registry_protocol import PromptRegistryProtocol
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
@@ -47,6 +48,7 @@ class ApplicationCompositionContext:
     agent_registry: AgentRegistryRead | None = None
     diagnostic_composition_overrides: DiagnosticCompositionOverrides | None = None
     meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None
+    plugin_provenance: PluginProvenanceAdmission | None = None
 
     @property
     def manifest(self) -> ApplicationManifest:
@@ -69,6 +71,7 @@ def composition_for_factory_context(
     boundary_event_buffer: BoundaryEventBuffer | None = None,
     agent_registry: AgentRegistryRead | None = None,
     diagnostic_composition_overrides: DiagnosticCompositionOverrides | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> ApplicationCompositionContext:
     """Test/composition helper — attach runtime fields to a public factory context."""
     return ApplicationCompositionContext(
@@ -86,6 +89,7 @@ def composition_for_factory_context(
         boundary_event_buffer=boundary_event_buffer,
         agent_registry=agent_registry,
         diagnostic_composition_overrides=diagnostic_composition_overrides,
+        plugin_provenance=plugin_provenance,
     )
 
 

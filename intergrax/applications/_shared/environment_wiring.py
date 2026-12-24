@@ -676,6 +676,7 @@ def wire_application_environment(
         runtime_event_bus=resolved_runtime_event_bus,
         prompt_registry=prompt_registry,
         boundary_event_buffer=boundary_event_buffer,
+        plugin_provenance=plugin_provenance,
     )
 
     registry_snapshot = resolve_registry_snapshot(composition)
