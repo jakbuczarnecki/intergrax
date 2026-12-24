@@ -10,7 +10,7 @@
   "certifier_agent_id": "certification-governance-agent",
   "audited_implementation_sha": "ac333eac83a428f0db1f986fe63234cfb826320f",
   "test_execution_sha": "ac333eac83a428f0db1f986fe63234cfb826320f",
-  "evidence_publication_sha": "ac333eac83a428f0db1f986fe63234cfb826320f",
+  "evidence_publication_sha": "ef302ea8da0cba06e340fce1b284d40ffff9bf61",
   "audit_execution_sha": "ac333eac83a428f0db1f986fe63234cfb826320f",
   "audit_report_digest": "22c6d77cf97f00b6306a3bae738108c5e8569853ed4bd7f1198c1b167bfeaa65",
   "audit_scope_manifest_digest": "52134f47aa30200ddf457fa9aae95dff8d0223d9e731630227db67901e24e870",
@@ -26,9 +26,9 @@
     "LIM-role-observation: the auditor worktree head and status (certifier check 6) come from output relayed by the orchestrating session, taken 2026-12-23T23:14:18Z after the audit delta round ended; not a certifier run, and it does not by itself show what happened during the audit",
     "LIM-commit-attribution: commits carry no session ids, so which implementer session produced which commit cannot be verified",
     "LIM-tests: the certifier ran no tests; the audit did not execute the product tests of the delta",
-    "LIM-publication: evidence_publication_sha and certification_publication_sha hold the audited SHA as placeholders until the evidence commit exists; the publisher must rebind them before activation"
+    "LIM-publication: evidence_publication_sha and certification_publication_sha held the audited SHA as placeholders (DF-150); the activation delegate rebound both to the publication commit ef302ea8da0cba06e340fce1b284d40ffff9bf61; audit_execution_sha stays at the audited G2 commit"
   ],
-  "certification_publication_sha": "ac333eac83a428f0db1f986fe63234cfb826320f",
+  "certification_publication_sha": "ef302ea8da0cba06e340fce1b284d40ffff9bf61",
   "assurance_level": "process_enforced",
   "product_qualification_sha": "ac333eac83a428f0db1f986fe63234cfb826320f",
   "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G6.md",
