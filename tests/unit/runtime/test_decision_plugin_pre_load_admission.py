@@ -8,14 +8,13 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
+from intergrax.contracts.decision_verification_stage import verification_stage_registry
 from intergrax.core.plugins import discovery as plugin_discovery
+from intergrax.core.plugins.admission import PluginAdmissionReasonCode
 from intergrax.core.plugins.discovery import (
     EP_DECISION_VERIFICATION_STAGES,
     reset_entry_point_spec_cache_for_tests,
 )
-from intergrax.core.plugins.package_contract import CapabilityDescriptor
 from intergrax.core.plugins.selection_ref import PlatformPluginSelectionRef
 from intergrax.runtime.decision_plugin_composition import (
     DECISION_PLUGIN_DOMAIN,
@@ -23,7 +22,7 @@ from intergrax.runtime.decision_plugin_composition import (
     DecisionPluginLoadPolicy,
     load_verification_stage_plugins,
 )
-from intergrax.contracts.decision_verification_stage import verification_stage_registry
+
 pytestmark = pytest.mark.unit
 
 _PACKAGE_NAME = "preload-trust-pkg"
@@ -130,8 +129,12 @@ def _mock_distribution(monkeypatch: pytest.MonkeyPatch, manifest_toml: str) -> N
     monkeypatch.setattr(
         importlib.metadata,
         "distribution",
-        lambda name: dist if name == _PACKAGE_NAME else (_ for _ in ()).throw(
-            importlib.metadata.PackageNotFoundError(name),
+        lambda name: (
+            dist
+            if name == _PACKAGE_NAME
+            else (_ for _ in ()).throw(
+                importlib.metadata.PackageNotFoundError(name),
+            )
         ),
     )
 
@@ -155,10 +158,9 @@ def test_unselected_plugin_never_imported(monkeypatch: pytest.MonkeyPatch) -> No
     outcome = load_verification_stage_plugins(
         verification_stage_registry(),
         policy=DecisionPluginLoadPolicy(
-            requested_verification_stage_plugins=(
-                _requested_ref("preload.trust.counter", "stage_b"),
-            ),
+            requested_verification_stage_plugins=(_requested_ref("preload.trust.counter", "stage_b"),),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -185,10 +187,9 @@ def test_malicious_unselected_plugin_does_not_import(monkeypatch: pytest.MonkeyP
     outcome = load_verification_stage_plugins(
         verification_stage_registry(),
         policy=DecisionPluginLoadPolicy(
-            requested_verification_stage_plugins=(
-                _requested_ref("preload.trust.counter", "safe"),
-            ),
+            requested_verification_stage_plugins=(_requested_ref("preload.trust.counter", "safe"),),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -212,10 +213,9 @@ def test_unrelated_invalid_manifest_does_not_block_host(monkeypatch: pytest.Monk
     outcome = load_verification_stage_plugins(
         verification_stage_registry(),
         policy=DecisionPluginLoadPolicy(
-            requested_verification_stage_plugins=(
-                _requested_ref("preload.trust.counter", "good"),
-            ),
+            requested_verification_stage_plugins=(_requested_ref("preload.trust.counter", "good"),),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -238,9 +238,7 @@ def test_selected_invalid_manifest_never_imports(monkeypatch: pytest.MonkeyPatch
     outcome = load_verification_stage_plugins(
         verification_stage_registry(),
         policy=DecisionPluginLoadPolicy(
-            requested_verification_stage_plugins=(
-                _requested_ref("preload.trust.counter", "bad"),
-            ),
+            requested_verification_stage_plugins=(_requested_ref("preload.trust.counter", "bad"),),
             require_manifest_capability_binding=True,
         ),
         discover_entry_points=True,
@@ -270,10 +268,9 @@ def test_three_plugins_select_middle_only(monkeypatch: pytest.MonkeyPatch) -> No
     outcome = load_verification_stage_plugins(
         verification_stage_registry(),
         policy=DecisionPluginLoadPolicy(
-            requested_verification_stage_plugins=(
-                _requested_ref("preload.trust.counter", "ep_b"),
-            ),
+            requested_verification_stage_plugins=(_requested_ref("preload.trust.counter", "ep_b"),),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -296,10 +293,9 @@ def test_runtime_kind_manifest_plugin_id_mismatch_fails_closed(
     outcome = load_verification_stage_plugins(
         verification_stage_registry(),
         policy=DecisionPluginLoadPolicy(
-            requested_verification_stage_plugins=(
-                _requested_ref("preload.trust.wrong_id", "stage"),
-            ),
+            requested_verification_stage_plugins=(_requested_ref("preload.trust.wrong_id", "stage"),),
             require_manifest_capability_binding=True,
+            require_provenance=False,
         ),
         discover_entry_points=True,
     )
@@ -338,7 +334,4 @@ def test_duplicate_manifest_plugin_id_rejected_before_load(
     )
     assert outcome.report.registered_count == 0
     assert len(loads) == 0
-    assert (
-        outcome.report.rejected[-1].reason_code
-        is PluginAdmissionReasonCode.METADATA_PLUGIN_ID_COLLISION
-    )
+    assert outcome.report.rejected[-1].reason_code is PluginAdmissionReasonCode.METADATA_PLUGIN_ID_COLLISION

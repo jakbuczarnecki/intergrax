@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import DecisionPluginProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
@@ -41,7 +42,10 @@ from intergrax.contracts.semantic_verification import (
     semantic_verification_independence_config,
 )
 from intergrax.core.plugin_env import discover_plugins_enabled
-from intergrax.core.plugins.admission import DomainPluginLoadReport
+from intergrax.core.plugins.admission import (
+    DomainPluginLoadReport,
+    PluginProvenanceAdmission,
+)
 from intergrax.core.plugins.discovery import (
     EP_DECISION_ARTIFACT_KINDS,
     EP_DECISION_STRATEGIES,
@@ -190,11 +194,15 @@ def _decision_plugin_load_policy(
     profile: DecisionPluginProfile,
     *,
     execution_mode: ExecutionMode,
+    plugin_provenance: PluginProvenanceAdmission | None,
+    require_plugin_provenance: bool,
 ) -> DecisionPluginLoadPolicy:
     require_manifest_binding = profile.require_manifest_capability_binding
     if execution_mode is ExecutionMode.STRICT:
         require_manifest_binding = True
     return DecisionPluginLoadPolicy(
+        provenance=plugin_provenance,
+        require_provenance=require_plugin_provenance,
         require_manifest_capability_binding=require_manifest_binding,
         requested_strategy_plugins=(tuple(profile.strategy_plugins) if profile.strategy_plugins else None),
         requested_verification_stage_plugins=(
@@ -301,6 +309,7 @@ def _merge_plugin_verification_registry(
     *,
     env: ApplicationEnvironmentProfile,
     discover: bool,
+    plugin_provenance: PluginProvenanceAdmission | None,
 ) -> tuple[VerificationStageRegistry[AgentExecutionResult], DomainPluginLoadReport]:
     plugin_profile = env.decision_profile.plugins
     if not discover or not plugin_profile.verification_stage_plugins:
@@ -308,6 +317,8 @@ def _merge_plugin_verification_registry(
     policy = _decision_plugin_load_policy(
         plugin_profile,
         execution_mode=env.execution_mode,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     outcome = load_verification_stage_plugins(
         base,
@@ -321,6 +332,7 @@ def _compose_strategy_registry(
     env: ApplicationEnvironmentProfile,
     *,
     discover: bool,
+    plugin_provenance: PluginProvenanceAdmission | None,
 ) -> tuple[DecisionStrategyRegistry, DomainPluginLoadReport]:
     base = decision_strategy_registry()
     plugin_profile = env.decision_profile.plugins
@@ -329,6 +341,8 @@ def _compose_strategy_registry(
     policy = _decision_plugin_load_policy(
         plugin_profile,
         execution_mode=env.execution_mode,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     outcome = load_decision_strategy_plugins(
         base,
@@ -342,6 +356,7 @@ def _compose_artifact_kind_registry(
     env: ApplicationEnvironmentProfile,
     *,
     discover: bool,
+    plugin_provenance: PluginProvenanceAdmission | None,
 ) -> tuple[DecisionArtifactKindRegistry, DomainPluginLoadReport]:
     base = decision_artifact_kind_registry(
         (validate_decision_artifact_kind("agent.execution.result"),),
@@ -352,6 +367,8 @@ def _compose_artifact_kind_registry(
     policy = _decision_plugin_load_policy(
         plugin_profile,
         execution_mode=env.execution_mode,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     outcome = load_decision_artifact_kind_plugins(
         base,
@@ -441,6 +458,8 @@ def _activated_artifact_names(registry: DecisionArtifactKindRegistry) -> tuple[s
 
 def compose_application_decision_exposure_selection(
     environment: ApplicationEnvironmentProfile,
+    *,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> DecisionExposureSelectionComposition:
     """Compose exposure selection strategy for one application host (I1-A-R1)."""
     if type(environment) is not ApplicationEnvironmentProfile:
@@ -449,6 +468,8 @@ def compose_application_decision_exposure_selection(
     policy = _decision_plugin_load_policy(
         profile,
         execution_mode=environment.execution_mode,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=wiring_fails_closed(environment),
     )
     return compose_decision_exposure_selection(
         policy=policy,
@@ -465,6 +486,7 @@ def compose_application_decision(
     plan_criteria: tuple[str, ...] = (),
     eval_bridge: ToolWiringEvalVerificationBridge | None = None,
     extra_verification_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = (),
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> ApplicationDecisionComposition:
     """Compose canonical Decision gate and plugin registries for one application host."""
     if type(environment) is not ApplicationEnvironmentProfile:
@@ -483,6 +505,7 @@ def compose_application_decision(
         structural.registry,
         env=environment,
         discover=discover,
+        plugin_provenance=plugin_provenance,
     )
 
     stage_registrations = _profile_verification_registrations(
@@ -497,10 +520,12 @@ def compose_application_decision(
     strategy_registry, strategy_report = _compose_strategy_registry(
         environment,
         discover=discover,
+        plugin_provenance=plugin_provenance,
     )
     artifact_registry, artifact_report = _compose_artifact_kind_registry(
         environment,
         discover=discover,
+        plugin_provenance=plugin_provenance,
     )
 
     evidence = ApplicationDecisionPluginEvidence(
