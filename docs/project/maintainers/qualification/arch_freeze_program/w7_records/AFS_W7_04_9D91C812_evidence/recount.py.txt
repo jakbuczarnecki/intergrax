@@ -1,0 +1,58 @@
+"""Read-only recount of the VBN registers through their own accessors (no pytest, writes nothing)."""
+
+import collections
+from pathlib import Path
+
+from tests.qualification.ebh_5 import _behavioral_proof_registry as beh
+from tests.qualification.ebh_5 import _closed_world_discovery as disc
+from tests.qualification.ebh_5 import _fixed_substrate_registry as fsr
+from tests.qualification.ebh_5 import _inventory_closed_world_validation as val
+from tests.qualification.ebh_5 import _replaceability_matrix as mat
+from tests.qualification.ebh_5 import _sqlite_touchpoint_registry as sq
+from tests.qualification.ebh_5 import _vendor_backend_inventory as inv
+
+
+def count(values):
+    return dict(collections.Counter(str(v) for v in values))
+
+
+rows = inv.vendor_backend_concern_inventory()
+ids = {r.concern_id for r in rows}
+print("inventory records", len(rows), "unique", len(ids))
+print("unclassified", val.count_unclassified(), "validation_errors", len(val.inventory_validation_errors()))
+print("classification", count(r.extensibility_classification for r in rows))
+print("promised", count(r.extensibility_promised for r in rows))
+print("conclusion", count(r.conclusion for r in rows))
+print("production_effective", count(r.production_effective for r in rows))
+print("domains", count(val.roadmap_domain_coverage_summary().values()))
+
+m = mat.replaceability_matrix_rows()
+mids = {r.concern_id for r in m}
+print("matrix rows", len(m), "rpl_h", count(r.rpl_h for r in m), "undocumented", mat.undocumented_qualified_rows())
+missing = ids - mids
+no = {r.concern_id for r in rows if r.extensibility_promised.value == "no"}
+print("inventory-not-in-matrix", len(missing), "equals promised=no", missing == no, "matrix-not-in-inventory", len(mids - ids))
+for r in rows:
+    fixed = r.extensibility_classification.value != "REPLACEABLE — QUALIFIED"
+    if fixed and r.extensibility_promised.value != "no":
+        print("  promised-but-not-qualified", r.concern_id, r.extensibility_promised.value, r.extensibility_classification.value)
+
+print("fixed substrate records", len(fsr.fixed_substrate_decisions()), "errors", fsr.fixed_substrate_validation_errors())
+for d in fsr.fixed_substrate_decisions():
+    print("  ", d)
+
+q = [n for n in dir(beh) if n.startswith("QUALIFIED") or n.isupper()]
+print("behavioral symbols", q, "qualified ids", len(beh.QUALIFIED_CONCERN_IDS))
+qual_rows = {r.concern_id for r in m if "QUALIFIED" in str(r.rpl_h) and "NOT" not in str(r.rpl_h)}
+print("qualified rows", len(qual_rows), "qualified without entry", len(qual_rows - set(beh.QUALIFIED_CONCERN_IDS)),
+      "entries beyond qualified rows", sorted(set(beh.QUALIFIED_CONCERN_IDS) - qual_rows))
+
+reg = sq.sqlite_touchpoint_by_path()
+found = disc.discover_sqlite_connect_paths_under_intergrax()
+print("sqlite register", len(reg), "discovered", len(found), "symmetric difference", sorted(set(reg) ^ set(found)))
+print("sqlite classes", count(r.classification.name for r in reg.values()))
+tokens = ("schema_version", "user_version", "ALTER TABLE")
+none = [p for p in sorted(reg) if not any(t in Path(p).read_text(encoding="utf-8") for t in tokens)]
+print("files without any version/ALTER token", len(none))
+for p in none:
+    print("  ", p, reg[p].classification.name)

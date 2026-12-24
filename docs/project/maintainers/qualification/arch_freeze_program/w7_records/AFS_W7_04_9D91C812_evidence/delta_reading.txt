@@ -1,0 +1,33 @@
+## HEAD_vs_M3_code: git diff --stat 9d91c8120c83b6de36e1d7f164f78e351ee97002 HEAD -- scripts intergrax agents applications tests testing_support pyproject.toml uv.lock
+(exit 0)
+## G2_vs_M3_product: git diff --stat ac333eac83a428f0db1f986fe63234cfb826320f 9d91c8120c83b6de36e1d7f164f78e351ee97002 -- intergrax agents applications scripts .github
+(exit 0)
+## M3_vs_pt_v03_dispatch_ref_non_docs: git diff --stat 9d91c8120c83b6de36e1d7f164f78e351ee97002 280bb9eb19af1df634258d7ad1ae82231a984025 -- . :(exclude)docs
+(exit 0)
+## old_vs_new_test_inputs: git diff --stat 026479a835588a281517cf302e390e6770b725bc 9d91c8120c83b6de36e1d7f164f78e351ee97002 -- tests/qualification/ebh_5 tests/qualification/ebh_6 tests/qualification/ent_audit_x
+ .../ebh_5/test_ebh_5_behavioral_proofs.py            | 11 +++++++++++
+ .../test_e03_semantic_wrappers_fail_not_skip.py      | 20 ++++++++++++++++++--
+ .../integration/test_semantic_gate_execution.py      |  5 ++++-
+ 3 files changed, 33 insertions(+), 3 deletions(-)
+(exit 0)
+## old_vs_new_registers_and_docs: git diff --stat 026479a835588a281517cf302e390e6770b725bc 9d91c8120c83b6de36e1d7f164f78e351ee97002 -- docs/project/maintainers/qualification/EBH_6_CORE_HARDCODING_FINDINGS_REGISTER.md docs/project/maintainers/qualification/ent_audit_x docs/project/maintainers/qualification/EBH_5_SQLITE_ANNEX.md docs/project/maintainers/qualification/arch_freeze_program/AFS_W5_10_VBN_DOSSIER_FINAL.md docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-26-W7-04-VBN-RULINGS-2026-12-19.md
+ .../AFS_W5_10_VBN_DOSSIER_FINAL.md                 | 25 +++++++++++-----------
+ 1 file changed, 13 insertions(+), 12 deletions(-)
+(exit 0)
+## old_vs_new_product_vbn_paths: git diff --stat 026479a835588a281517cf302e390e6770b725bc 9d91c8120c83b6de36e1d7f164f78e351ee97002 -- intergrax/llm_adapters intergrax/hosting intergrax/rag intergrax/integrations intergrax/applications/_shared/llm_routing_wiring.py pyproject.toml uv.lock
+ .../_shared/in_memory_document_store.py            | 37 +++++++----------
+ .../_shared/speech_integration_bridge.py           |  3 ++
+ .../providers/graph_store/arangodb/__init__.py     | 47 +++++++++++++++++++++-
+ .../providers/graph_store/neptune/__init__.py      | 47 +++++++++++++++++++++-
+ .../providers/graph_store/orientdb/__init__.py     | 47 +++++++++++++++++++++-
+ .../relational_store/postgresql/session.py         |  3 +-
+ .../vector_store/qdrant/index_administration.py    |  2 +-
+ .../rag/embedding/providers/device_availability.py | 24 +++++++++++
+ intergrax/rag/retrieval/retrieval_result.py        | 23 +++++++++++
+ pyproject.toml                                     |  1 +
+ 10 files changed, 207 insertions(+), 27 deletions(-)
+(exit 0)
+## old_vs_new_sqlite_register_files: git diff --stat 026479a835588a281517cf302e390e6770b725bc 9d91c8120c83b6de36e1d7f164f78e351ee97002 -- <54 register files> long_running/store.py
+ .../runtime/tools/sqlite_idempotency_store.py      | 75 +++++++++++++++-------
+ 1 file changed, 51 insertions(+), 24 deletions(-)
+(exit 0)

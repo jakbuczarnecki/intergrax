@@ -1,0 +1,29 @@
+"""Match every behavioral proof node of the registry against the pt_v03 JUnit cases (read-only)."""
+
+import sys
+import xml.etree.ElementTree as ET
+
+from tests.qualification.ebh_5 import _behavioral_proof_registry as beh
+
+cases = list(ET.parse(sys.argv[1]).getroot().iter("testcase"))
+bad = [c for c in cases if any(c.find(t) is not None for t in ("failure", "error", "skipped"))]
+print("cases", len(cases), "not passed", len(bad))
+have = {}
+per_module = {}
+for c in cases:
+    module = c.get("classname").split(".")[-1]
+    have.setdefault((module, c.get("name").split("[")[0]), 0)
+    have[(module, c.get("name").split("[")[0])] += 1
+    per_module[module] = per_module.get(module, 0) + 1
+nodes = beh.QUALIFIED_CONCERN_BEHAVIORAL_PROOF_NODE
+missing = []
+for concern, node in sorted(nodes.items()):
+    path, _, func = node.partition("::")
+    key = (path.rsplit("/", 1)[-1].removesuffix(".py"), func.split("[")[0].split("::")[-1])
+    if key not in have:
+        missing.append((concern, node))
+print("proof bindings", len(nodes), "distinct nodes", len(set(nodes.values())), "not found as passed case", len(missing))
+for m in missing:
+    print("  ", m)
+for module in sorted(per_module):
+    print("module", module, per_module[module])
