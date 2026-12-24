@@ -8,19 +8,13 @@ from __future__ import annotations
 from typing import Final
 
 from intergrax.contracts.enterprise_reliability.effect_contract import (
-    ExternalEffectCategory,
     ExternalEffectCapabilitySupport,
+    ExternalEffectCategory,
     ExternalEffectContract,
     ExternalEffectSafetyCapabilities,
 )
 from intergrax.contracts.external_operation_redrive_effect_binding import (
     ExternalOperationRedriveEffectBindingMismatchError,
-)
-
-_CATALOG_TOOLS_REQUIRING_QUAL_PROVENANCE: Final = frozenset(
-    {
-        "http.idempotent_post.qual",
-    },
 )
 
 TOOL_LIFE_PLATFORM_DURABLE_PHYSICAL_LIFECYCLE_EFFECT: Final = ExternalEffectContract(
@@ -93,9 +87,7 @@ _TRUSTED_REDRIVE_EFFECT_CONTRACTS: Final = (
     TOOL_LIFE_HTTP_READ_ONLY_QUAL_EFFECT,
 )
 
-_TRUSTED_BY_CONTRACT_ID: Final = {
-    contract.contract_id: contract for contract in _TRUSTED_REDRIVE_EFFECT_CONTRACTS
-}
+_TRUSTED_BY_CONTRACT_ID: Final = {contract.contract_id: contract for contract in _TRUSTED_REDRIVE_EFFECT_CONTRACTS}
 
 # Sanctioned provider/tool → trusted contract (qual registry; not caller-invented).
 _QUAL_SANCTIONED_EXECUTION_BINDING: Final = {
@@ -152,14 +144,12 @@ def assert_trusted_redrive_binding_matches_execution_context(
     """Reject binding without sanctioned provider/tool execution identity."""
     if provider_id is None or tool_id is None:
         raise ExternalOperationRedriveEffectBindingMismatchError(
-            "trusted redrive binding requires sanctioned provider_id and tool_id "
-            "execution identity",
+            "trusted redrive binding requires sanctioned provider_id and tool_id execution identity",
         )
     key = (provider_id.strip(), tool_id.strip())
     if not key[0] or not key[1]:
         raise ExternalOperationRedriveEffectBindingMismatchError(
-            "trusted redrive binding requires sanctioned provider_id and tool_id "
-            "execution identity",
+            "trusted redrive binding requires sanctioned provider_id and tool_id execution identity",
         )
     expected_contract_id = _QUAL_SANCTIONED_EXECUTION_BINDING.get(key)
     if expected_contract_id is None:
@@ -175,41 +165,6 @@ def assert_trusted_redrive_binding_matches_execution_context(
 def trusted_redrive_contract_requires_complete_physical_identity(contract_id: str) -> bool:
     """HTTP idempotency-backed Class B requires bound physical key and effect fingerprint."""
     return contract_id.strip() in _CONTRACT_IDS_REQUIRING_COMPLETE_PHYSICAL_IDENTITY
-
-
-def assert_sanctioned_class_b_catalog_tool_provenance(
-    *,
-    catalog_tool_id: str,
-    registered_tool: object | None = None,
-) -> None:
-    """Reject catalog-ID impersonation without trusted handler/activation provenance."""
-    from intergrax.tools.providers.http.class_b_qualification_provenance import (
-        registered_tool_matches_sanctioned_http_idempotent_post_qual,
-    )
-    from intergrax.tools.providers.http.idempotent_post_qual import (
-        HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID,
-    )
-    from intergrax.tools.registry.runtime import RegisteredTool
-
-    normalized = catalog_tool_id.strip()
-    if normalized not in _CATALOG_TOOLS_REQUIRING_QUAL_PROVENANCE:
-        return
-    if normalized == HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID:
-        if not isinstance(registered_tool, RegisteredTool):
-            raise ExternalOperationRedriveEffectBindingMismatchError(
-                "catalog tool lacks sanctioned Class B qualification registration",
-            )
-        if not registered_tool_matches_sanctioned_http_idempotent_post_qual(
-            registered_tool,
-        ):
-            raise ExternalOperationRedriveEffectBindingMismatchError(
-                "catalog tool handler or activation does not match sanctioned "
-                "Class B qualification registration",
-            )
-        return
-    raise ExternalOperationRedriveEffectBindingMismatchError(
-        f"no sanctioned Class B provenance policy for catalog tool {normalized!r}",
-    )
 
 
 def require_complete_physical_effect_identity_values(
@@ -275,7 +230,6 @@ __all__ = [
     "TOOL_LIFE_HTTP_READ_ONLY_QUAL_EFFECT",
     "TOOL_LIFE_MCP_TOOLS_CALL_DEFAULT_QUAL_EFFECT",
     "TOOL_LIFE_PLATFORM_DURABLE_PHYSICAL_LIFECYCLE_EFFECT",
-    "assert_sanctioned_class_b_catalog_tool_provenance",
     "assert_trusted_redrive_binding_matches_execution_context",
     "catalog_tool_has_sanctioned_redrive_effect_binding",
     "require_complete_physical_effect_identity_values",

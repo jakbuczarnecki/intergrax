@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 import pytest
-
 from testing_support.architecture.public_contract_boundary import (
     ContractDependencyDebtEntry,
     DependencyRuleId,
@@ -29,7 +29,6 @@ from testing_support.architecture.public_contract_boundary.models import (
     ContractDependencyViolation,
 )
 from testing_support.architecture.public_contract_boundary.supplemental_surfaces import (
-    SUPPLEMENTAL_PUBLIC_CONTRACT_SURFACES,
     SupplementalPublicContractSurface,
 )
 
@@ -77,10 +76,7 @@ def test_illegal_runtime_import_fails(tmp_path: Path) -> None:
     )
     assert not result.passed
     assert result.unregistered_violations
-    assert (
-        result.unregistered_violations[0].rule_id
-        == DependencyRuleId.FORBIDDEN_RUNTIME_NAMESPACE
-    )
+    assert result.unregistered_violations[0].rule_id == DependencyRuleId.FORBIDDEN_RUNTIME_NAMESPACE
 
 
 def test_registered_debt_suppresses_known_violation(tmp_path: Path) -> None:
@@ -118,10 +114,7 @@ def test_new_unregistered_forbidden_import_fails(tmp_path: Path) -> None:
         supplemental_surfaces=_NO_SUPPLEMENTAL,
     )
     assert not result.passed
-    assert any(
-        v.source_module == "intergrax.contracts.sample_new"
-        for v in result.unregistered_violations
-    )
+    assert any(v.source_module == "intergrax.contracts.sample_new" for v in result.unregistered_violations)
 
 
 def test_stale_debt_entry_fails(tmp_path: Path) -> None:
@@ -213,10 +206,7 @@ def test_exact_debt_does_not_cover_sibling_import(tmp_path: Path) -> None:
         supplemental_surfaces=_NO_SUPPLEMENTAL,
     )
     assert not result.passed
-    assert any(
-        v.imported_module == "intergrax.utils.some_new_module"
-        for v in result.unregistered_violations
-    )
+    assert any(v.imported_module == "intergrax.utils.some_new_module" for v in result.unregistered_violations)
 
 
 def test_broad_debt_does_not_cover_new_submodule_import(tmp_path: Path) -> None:
@@ -252,11 +242,7 @@ def test_uaep_is_discovered_as_public_contract_surface() -> None:
 
 def test_uaep_nexus_debt_controlled_on_repository() -> None:
     result = evaluate_public_contract_dependency_boundary(_REPO_ROOT)
-    uaep_violations = [
-        v
-        for v in result.unregistered_violations
-        if v.source_module == "intergrax.agents.uaep_protocol"
-    ]
+    uaep_violations = [v for v in result.unregistered_violations if v.source_module == "intergrax.agents.uaep_protocol"]
     assert not uaep_violations, format_gate_failure(result)
 
 
@@ -352,3 +338,31 @@ def test_production_debt_registry_passes_validation() -> None:
     )
 
     assert not validate_debt_registry(PUBLIC_CONTRACT_DEPENDENCY_DEBT)
+
+
+_REDRIVE_EFFECT_CONTRACT_MODULE = "intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py"
+_CONCRETE_TOOL_PACKAGES = ("intergrax.tools.providers", "intergrax.tools.registry")
+
+
+def _concrete_tool_imports_at_any_depth(source: str) -> list[str]:
+    imported: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            imported.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.extend(f"{node.module}.{alias.name}" for alias in node.names)
+    return [name for name in imported if any(name == p or name.startswith(f"{p}.") for p in _CONCRETE_TOOL_PACKAGES)]
+
+
+def test_redrive_effect_contract_module_has_no_concrete_tool_import_at_any_depth() -> None:
+    source = (_REPO_ROOT / _REDRIVE_EFFECT_CONTRACT_MODULE).read_text(encoding="utf-8")
+    assert not _concrete_tool_imports_at_any_depth(source)
+    seeded = source + (
+        "\ndef _seeded() -> None:\n"
+        "    from intergrax.tools.registry.runtime import RegisteredTool\n"
+        "    from intergrax.tools import providers\n"
+    )
+    assert _concrete_tool_imports_at_any_depth(seeded) == [
+        "intergrax.tools.registry.runtime.RegisteredTool",
+        "intergrax.tools.providers",
+    ]

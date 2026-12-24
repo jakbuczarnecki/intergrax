@@ -17,7 +17,6 @@ from intergrax.contracts.external_operation_redrive_effect_binding import (
     assert_supplied_contract_matches_bound_identity,
 )
 from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
-    assert_sanctioned_class_b_catalog_tool_provenance,
     resolve_sanctioned_trusted_redrive_effect_binding_for_catalog_tool,
 )
 from intergrax.runtime.external_operations.certified_owner_loss_composition import (
@@ -31,6 +30,9 @@ from intergrax.runtime.external_operations.redrive_external_operation_authority 
     _registry_contract_matching_binding,
 )
 from intergrax.runtime.tools.operation_identity import compute_invocation_operation_identity
+from intergrax.tools.providers.http.class_b_qualification_provenance import (
+    assert_sanctioned_class_b_catalog_tool_provenance,
+)
 from intergrax.tools.registry.runtime import RegisteredTool
 
 
