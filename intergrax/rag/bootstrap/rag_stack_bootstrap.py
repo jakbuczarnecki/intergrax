@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from intergrax.core.plugin_env import discover_plugins_enabled
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.base import IntegrationCategory, LabSelectorOptIn
 from intergrax.integrations.contracts.graph_store import GraphStore as IntegrationGraphStore
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
@@ -68,6 +69,8 @@ def create_default_rag_stack(
     embedding_lab_opt_in: LabSelectorOptIn | None = None,
     vectorstore_lab_opt_in: LabSelectorOptIn | None = None,
     composition_fails_closed: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> RagStack:
     profile = profile or rag_profile_from_env()
     graph_slug: str | None = None
@@ -133,21 +136,29 @@ def create_default_rag_stack(
         llm_for_query_expansion=llm_for_contextual,
         toc_vector_store=toc_vectorstore_manager,
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     registry, reranker_load_report = create_default_reranker_registry(
         embedding_manager=embedding_manager,
         integration_profile=integration_profile,
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     reranker_manager = ReRankerManager(
         engine=create_default_reranker_engine(
             embedding_manager=embedding_manager,
             registry=registry,
             discover_entry_points=False,
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=require_plugin_provenance,
         )
     )
     chunker_load_report = bootstrap_rag_chunker_plugin_load_report(
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     plugin_load_evidence = (
         compose_rag_plugin_load_evidence(

@@ -100,6 +100,7 @@ def test_rag_chunker_report_rejects_invalid_sibling_without_crashing(
     report = register_rag_chunker_entry_points(
         ChunkingStrategyRegistry(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
 
     assert report.group == EP_RAG_CHUNKERS
@@ -129,12 +130,14 @@ def test_rag_chunker_report_ordering_is_deterministic_across_input_order(
     first = register_rag_chunker_entry_points(
         ChunkingStrategyRegistry(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     reset_entry_point_spec_cache_for_tests()
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: run_b)
     second = register_rag_chunker_entry_points(
         ChunkingStrategyRegistry(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
 
     assert first.rejected == second.rejected
@@ -159,6 +162,7 @@ def test_rag_load_failure_isolated_in_failed_bucket(
     report = register_rag_chunker_entry_points(
         ChunkingStrategyRegistry(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
 
     assert report.rejected == ()
@@ -195,6 +199,7 @@ def test_rag_chunker_constructor_failure_is_failed_not_rejected(
     report = register_rag_chunker_entry_points(
         ChunkingStrategyRegistry(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
 
     assert report.rejected == ()
@@ -266,6 +271,7 @@ def _retriever_bootstrap_report(
         profile=None,
         llm_for_query_expansion=None,
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
 
 
@@ -372,6 +378,7 @@ def test_rag_reranker_factory_exception_is_failed(
         RerankerRegistry(),
         embedding_manager=create_default_embedding_manager(lab_opt_in=_LAB_EMBEDDING_OPT_IN),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
 
     assert report.rejected == ()

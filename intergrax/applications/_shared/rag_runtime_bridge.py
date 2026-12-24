@@ -12,6 +12,7 @@ from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
@@ -89,6 +90,7 @@ def resolve_rag_stack_for_environment(
     tenant_id: str | None,
     integration_profile: IntegrationProfile | None = None,
     llm_adapter: LLMAdapter | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> RagStack | None:
     """Build default RAG stack when context profile enables RAG."""
     if not env.context_profile.enable_rag:
@@ -104,6 +106,8 @@ def resolve_rag_stack_for_environment(
         embedding_lab_opt_in=embedding_opt,
         vectorstore_lab_opt_in=vector_opt,
         composition_fails_closed=wiring_fails_closed(env),
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
 
 
@@ -112,6 +116,7 @@ def apply_rag_for_environment(
     env: ApplicationEnvironmentProfile,
     *,
     tool_wiring_context: ToolWiringContext | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> RuntimeConfig:
     """
     Apply RAG managers to ``RuntimeConfig`` when RAG is enabled.
@@ -127,6 +132,7 @@ def apply_rag_for_environment(
         tenant_id=config.tenant_id,
         integration_profile=config.integration_profile,
         llm_adapter=config.llm_adapter,
+        plugin_provenance=plugin_provenance,
     )
     if stack is None:
         return config

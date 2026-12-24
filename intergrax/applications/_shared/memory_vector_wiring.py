@@ -13,10 +13,12 @@ from intergrax.applications._shared.memory_provider_admission import (
 from intergrax.applications._shared.session_turn_index_rag_adapters import (
     build_session_turn_index_creation_context,
 )
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
 )
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.memory.contracts.provider_identity import (
@@ -140,6 +142,8 @@ def _discover_classified_session_turn_index_plugins(
     *,
     discover_entry_points: bool,
     memory_store_plugin_catalog: MemoryStorePluginCatalog | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None,
+    require_plugin_provenance: bool,
 ) -> tuple[ClassifiedMemoryStorePlugin, ...]:
     if memory_store_plugin_catalog is not None:
         return _session_turn_index_plugins_from_catalog(memory_store_plugin_catalog)
@@ -150,6 +154,8 @@ def _discover_classified_session_turn_index_plugins(
 
     discovery = discover_classified_memory_store_plugins(
         discover_entry_points=discover_entry_points,
+        provenance=plugin_provenance,
+        require_provenance=require_plugin_provenance,
     )
     records = [item for item in discovery.plugins if item.kind is MemoryStorePluginKind.SESSION_TURN_INDEX]
     if records:
@@ -173,6 +179,7 @@ def resolve_rag_stack_for_memory_wiring(
     tenant_id: str | None = None,
     integration_profile: IntegrationProfile | None = None,
     llm_adapter: LLMAdapter | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> RagStack | None:
     """Resolve RAG stack for memory vector indexes — independent of ``enable_rag``."""
     from intergrax.applications._shared.rag_runtime_bridge import (
@@ -188,9 +195,9 @@ def resolve_rag_stack_for_memory_wiring(
             tenant_id=tenant_id,
             integration_profile=integration_profile,
             llm_adapter=llm_adapter,
+            plugin_provenance=plugin_provenance,
         )
     from intergrax.applications._shared.rag_lab_opt_in import resolve_rag_bootstrap_lab_opt_ins
-    from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 
     profile = integration_profile or env.integration_profile
     resolved_tenant_id = _require_runtime_tenant(tenant_id)
@@ -202,6 +209,8 @@ def resolve_rag_stack_for_memory_wiring(
         embedding_lab_opt_in=embedding_opt,
         vectorstore_lab_opt_in=vector_opt,
         composition_fails_closed=wiring_fails_closed(env),
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
 
 
@@ -294,6 +303,7 @@ def build_session_turn_index_store(
     memory_store_plugin_catalog: MemoryStorePluginCatalog | None = None,
     qualification_evidence_registry: MemoryProviderQualificationEvidenceRegistry | None = None,
     admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> SessionTurnIndexStore | None:
     """Construct episodic index when ``enable_session_vector_index`` is true."""
     profile = env.memory_profile
@@ -329,6 +339,8 @@ def build_session_turn_index_store(
         discovered = _discover_classified_session_turn_index_plugins(
             discover_entry_points=discover_entry_points,
             memory_store_plugin_catalog=memory_store_plugin_catalog,
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=wiring_fails_closed(env),
         )
         selected_plugin = _select_session_turn_index_plugin(
             tuple(record.plugin_type for record in discovered),
