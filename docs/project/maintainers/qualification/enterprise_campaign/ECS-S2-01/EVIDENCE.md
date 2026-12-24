@@ -244,3 +244,21 @@ Moved by line, same call by syntax tree (1); old id (module::scope:line:ordinal)
 | Old id | New line | Pinned |
 |---|---|---|
 | `intergrax.runtime.human.pause.py::module_level.model_dump:721:1` | 772 | yes |
+
+## AFS-W7-05-P126: one shim heuristic hit and counter re-pin (PENDING OPERATOR DECISION)
+
+Status of the path: **PENDING OPERATOR DECISION (not accepted by the Operator)**. It is recorded only so that the gates stay id-exact.
+Negative controls and the classifier are unchanged. Measured at `fca028eaa196ae85e531a765109afaaebdbe738c`.
+
+| Path | Trigger | Introduced by |
+|---|---|---|
+| `intergrax/integrations/contracts/document_parser.py` | `source.contains:translate` (method name `translate_audio` of `MediaTranscriber`) | `725e71e123` |
+
+Read by the author of the re-pin (not an independent review): the file is a new protocol contract. `translate_audio` names
+the speech translation operation. The public function of the same name in `intergrax/multimedia/audio_loader.py` existed
+before and now delegates to this contract; the contract keeps no old name, parameter or path alive. No semantic analysis
+and no independent TRANSLATION_ONLY confirmation exists for this path.
+
+Records: `accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_additions_p126`), `COMPAT_EXACT_DELTA.json`
+(`later_membership`, `AFS-W7-05-P126`), `repin_pdc_x_p7_delta.json` (`shim_heuristic_hits` 32); the p7 test counts
++30 and 32 hits. `compat.shim` candidates 527 to 528.

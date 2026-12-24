@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "8f22371805743e10135795d5af66ca9ab1a62fc6"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "fca028eaa196ae85e531a765109afaaebdbe738c"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -84,11 +84,14 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "8f22371805743e10135795d5af66ca9ab1a62fc6"
 # exclusions 5510; 1 exclusion ids moved by line.
 # AFS-W7-05 re-pin at 8f2237180 (P21) against 11cd4d3eb: raw 7642, surfaces 2132,
 # exclusions 5510; 1 exclusion ids moved by line.
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7641
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "43c50d400450a8c2cdfff7e4edfc7b709b87f89c98e2a415781c27a5217300dc"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7642
-ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2132
-ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2035
+# AFS-W7-05-P126 re-pin at fca028eaa for the final repair package (from 1b75241d5): +1 compat.shim heuristic
+# hit (document_parser.py, MediaTranscriber.translate_audio), raw 7643, surfaces 2133, legacy-projected 2036,
+# exclusions 5510 unchanged, 4 exclusion ids moved by line (tool_loop.py, policy_wiring.py).
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7642
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "d8c5c8a55664eb3ea72283440c60acf8680223b3da19dff4bb4805ed2bf4d8d4"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7643
+ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2133
+ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2036
 ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5510
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA
