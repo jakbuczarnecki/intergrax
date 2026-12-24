@@ -11,5 +11,6 @@ Every independent audit of the ARCH-FREEZE program, one row per audit, with its 
 | AFS-W4-01 delta re-audit | `35fbfa7ff..bcb445293` | PASS-WITH-F5-PENDING: F1 and N1 closed; F5 and N3 closed by this PR (register created, pins moved to `bcb445293`); no weakened test or gate | `audits/PT_Q02_W4_01_DELTA_REAUDIT_35fbfa7ff_bcb445293.md` |
 | AFS-W4-01 closure confirmation | bcb445293 (G2''), checked at b22aec1d8 | PASS | F1, N1 closed earlier; F5 closed (register and both W4-01 reports committed); N3 closed (G2 and EBH-7 pins = bcb445293, old pins kept as history only); #2125 is docs only, no held path changed; EBH-7 pin tests at b22aec1d8: 153 passed, 1 skipped |
 | AFS-W4-02 IIAC-GOV-1 Session B (RB-2) | bcb445293 (G2) | PASS | 0 findings; auditor a0262fe2c163adf02, certifier a2389111d356b3535; manifest RB-2/g2/iiac_audit_session_manifest.ARCH-FREEZE-RB-2.G2.json |
+| AFS-W4-01 PT-Q02 audit | `a73d15ab3..ac333eac8` (G2) | PASS | `audits/PT_Q02_W4_01_AUDIT_a73d15ab3_ac333eac8.md` (sha256 `937c9c1dfad657d4a78d34f7a9b6edb1ca633cdda8b3b28306ecfa69a067d01a`; auditor session `a6a2e5eaa43e89142`) |
 
 The effective W4-01 delta verdict is PASS (#2125 merged as b22aec1d8).
