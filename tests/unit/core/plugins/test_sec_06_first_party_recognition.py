@@ -110,6 +110,55 @@ def test_target_outside_the_platform_modules_is_not_first_party(value: str) -> N
     assert not is_first_party_entry_point(_platform_named(value))
 
 
+_FIRST_PARTY_MODULE = "intergrax.core.plugins.first_party"
+
+
+@pytest.mark.parametrize("imported", ["Path", "PathFinder", "ast", "intergrax"])
+def test_name_a_platform_module_imports_is_not_first_party(imported: str) -> None:
+    assert not is_first_party_entry_point(_platform_named(f"{_FIRST_PARTY_MODULE}:{imported}"))
+
+
+def test_imported_name_is_refused_when_provenance_is_required() -> None:
+    spec = _platform_named(f"{_FIRST_PARTY_MODULE}:Path")
+
+    with pytest.raises(SecurityConfigurationError) as refused:
+        admit_entry_point_specs((spec,), group=EP_TOOLS, provenance=None, require_provenance=True)
+
+    assert refused.value.reason_code == PLUGIN_TRUST_POLICY_MISSING
+
+
+def test_dotted_attribute_of_a_defined_name_is_not_first_party() -> None:
+    value = "intergrax.context.providers.builtin:BuiltinContextPlugin.__init__"
+
+    assert not is_first_party_entry_point(_platform_named(value))
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "intergrax.context.providers.builtin:BuiltinContextPlugin",
+        f"{_FIRST_PARTY_MODULE}:load_first_party_binding",
+        "intergrax.applications.cli.command_set:APPLICATION_CLI_COMMANDS",
+    ],
+    ids=["class", "function", "assignment"],
+)
+def test_name_a_platform_module_defines_is_first_party(value: str) -> None:
+    assert is_first_party_entry_point(_platform_named(value))
+
+
+def test_platform_module_without_attribute_is_first_party() -> None:
+    assert is_first_party_entry_point(_platform_named(_FIRST_PARTY_MODULE))
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["", "intergrax.context:", "intergrax.context:a b", "intergrax context", ":Plugin"],
+    ids=["empty", "no_attribute_after_colon", "space_in_attribute", "space_in_module", "no_module"],
+)
+def test_malformed_value_is_not_first_party(value: str) -> None:
+    assert not is_first_party_entry_point(_platform_named(value))
+
+
 def test_module_found_outside_the_running_package_directory_is_not_first_party(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
