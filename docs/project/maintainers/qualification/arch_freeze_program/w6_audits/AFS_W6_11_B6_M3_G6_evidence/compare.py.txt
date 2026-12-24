@@ -1,0 +1,58 @@
+import collections
+import xml.etree.ElementTree as ET
+
+BASE = ".tmp/proof/b6-m3-g6/run2/"
+REGISTER = "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+
+
+def load(path):
+    result, duplicates = {}, 0
+    for case in ET.parse(path).getroot().iter("testcase"):
+        key = case.get("classname") + "::" + case.get("name")
+        outcome, message = "passed", ""
+        for child in case:
+            if child.tag in ("failure", "error", "skipped"):
+                outcome, message = child.tag, child.get("message", "")
+                break
+        duplicates += key in result
+        result[key] = (outcome, message)
+    return result, duplicates
+
+
+local, local_dup = load(BASE + "junit.xml")
+remote, remote_dup = load(BASE + "ci_artifact/junit.xml")
+for name, data, dup in (("local", local, local_dup), ("github", remote, remote_dup)):
+    print(name, "testcases", len(data), "duplicates", dup, dict(collections.Counter(v[0] for v in data.values())))
+print("only local", sorted(set(local) - set(remote)))
+print("only github", sorted(set(remote) - set(local)))
+common = set(local) & set(remote)
+print("outcome differences", [k for k in common if local[k][0] != remote[k][0]])
+print("skip message differences", [k for k in common if local[k][0] == "skipped" and local[k][1] != remote[k][1]])
+
+lines = open(REGISTER, encoding="utf-8").read().splitlines()
+registered = [line.split("`")[1] for line in lines if line.startswith("| ") and line.split("|")[1].strip().isdigit()]
+
+
+def junit_key(node):
+    path, test = node.split("::", 1)
+    return path[:-3].replace("/", ".") + "::" + test
+
+
+expected = {junit_key(n) for n in registered}
+skipped = {k for k, v in local.items() if v[0] == "skipped"}
+print("register rows", len(registered), "skips", len(skipped), "unregistered", sorted(skipped - expected), "stale", sorted(expected - skipped))
+for key in sorted(skipped):
+    print("skip", key, "|", local[key][1])
+
+print("--- evidence nodes named by the register")
+section = None
+evidence = False
+for line in lines:
+    if line.startswith("## "):
+        section = line
+    if line.startswith("- **"):
+        evidence = line.startswith("- **EVIDENCE (")
+        continue
+    if evidence and line.strip().startswith("- `tests/"):
+        node = line.split("`")[1]
+        print(section, "|", node, "|", local.get(junit_key(node), ("ABSENT", ""))[0])

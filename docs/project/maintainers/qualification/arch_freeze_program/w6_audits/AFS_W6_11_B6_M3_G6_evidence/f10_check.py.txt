@@ -1,0 +1,26 @@
+import json,re,collections,subprocess,pathlib,os
+M='docs/project/maintainers/qualification/EBH_7_B6_F10_ECAP_NORMATIVE_MATRIX.md'
+text=open(M,encoding='utf-8').read().splitlines()
+args=open('.tmp/proof/b6-m3-g6/run2/pytest_profile_args.txt').read().split()
+files=[a.split('::')[0] for a in args]
+sec=None; counts={}; rows=[]; missing=[]; outside=[]; trunc=0; paths=set()
+for l in text:
+    if l.startswith('## '): sec=l[3:].strip(); continue
+    if sec and re.match(r'^C[1-5]',sec) and l.startswith('|') and not l.startswith('| Obligation') and not l.startswith('| ---'):
+        cells=[c.strip() for c in l.strip().strip('|').split(' | ')]
+        st=[c for c in cells if re.fullmatch(r'(PASS|FAIL|N/A_WITH_EVIDENCE)',c)]
+        key=sec[:2]; counts.setdefault(key,collections.Counter())[st[-1] if st else 'NOSTATUS']+=1
+        rows.append({'gate':key,'cells':cells})
+        for c in cells:
+            trunc+=c.count('…')
+            for m in re.finditer(r'tests/[A-Za-z0-9_./-]+',c):
+                after=c[m.end():m.end()+1]
+                if after=='…': continue
+                p=m.group(0).rstrip('.')
+                paths.add(p)
+for p in sorted(paths):
+    if not os.path.exists(p): missing.append(p)
+    elif not any(p==f or p.startswith(f.rstrip('/')+'/') for f in files): outside.append(p)
+print({k:dict(v) for k,v in counts.items()})
+print('evidence test paths',len(paths),'missing',missing,'outside profile',outside,'truncation marks',trunc)
+json.dump(rows,open('.tmp/proof/b6-m3-g6/run2/f10_rows.json','w',encoding='utf-8'),ensure_ascii=False,indent=1)

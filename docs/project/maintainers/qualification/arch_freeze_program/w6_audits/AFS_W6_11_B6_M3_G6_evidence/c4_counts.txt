@@ -1,0 +1,7 @@
+accepted ancestor of authorized exit 0
+authorized ancestor of F exit 0
+diff paths accepted..F: 11200
+diff paths accepted..F (no renames): 11223
+sum of class counts: 11368
+intergrax/contracts changed: 77
+intergrax/integrations changed: 142

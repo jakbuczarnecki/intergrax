@@ -1,0 +1,221 @@
+{
+  "junit_skipped": 9,
+  "junit_tests": 766,
+  "problems": [],
+  "protocol": "EBH-7-L3-SKIP-DISPOSITION",
+  "records": [
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Registered proof `test_ebh7_ten_e2e_04_exec_tool_tenant_boundary_tool_runtime` is `async` and cannot run via synchronous `execute_proof`; it is executed natively (pytest-asyncio) in the tenant_platform_e2e module. The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-04]",
+      "REQUIREMENT": "EBH7-TEN-E2E-04 (Exec\u2192Tool, DENY cross-tenant tool scope) \u2014 tenant E2E matrix 26/26 EXACT",
+      "SKIP_REASON": "async/governed_execution proofs run in tenant_platform_e2e module",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py:27 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_scenario_07_durable_cross_tenant"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Proof `test_tx_r3_q07_adversarial_durable_load_cross_tenant` needs `tmp_path`. The dedicated fixture test `test_ebh7_w6_tenant_e2e_scenario_07_durable_cross_tenant` runs the same registered callable with a real `tmp_path` (also recorded as `executed_equivalent_node_id` in the semantic disposition SSOT). The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-07]",
+      "REQUIREMENT": "EBH7-TEN-E2E-07 (Persistence\u2192Cache, DENY cross-tenant durable load) \u2014 tenant E2E matrix 26/26 EXACT",
+      "SKIP_REASON": "proof requires tmp_path \u2014 run in dedicated fixture test",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py:29 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_11_trace_attribution_cross_tenant_rejected"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Proof requires the `governed_execution` pytest fixture; it is executed natively with that fixture in the tenant_platform_e2e module (also recorded as `executed_equivalent_node_id`). The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-11]",
+      "REQUIREMENT": "EBH7-TEN-E2E-11 (Trace\u2192Evidence, REJECT cross export) \u2014 tenant E2E matrix 26/26 EXACT",
+      "SKIP_REASON": "async/governed_execution proofs run in tenant_platform_e2e module",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py:27 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/tenant_platform_e2e/test_ebh7_platform_tenant_boundary_proofs.py::test_ebh7_ten_e2e_14_backend_switch_preserves_tenant"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Proof `test_ebh7_ten_e2e_14_backend_switch_preserves_tenant(tmp_path)` is executed natively by pytest with a real `tmp_path` (sqlite/duckdb dual slug, distinct tenant binding). The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py::test_ebh7_w6_tenant_e2e_executes_registered_proof[EBH7-TEN-E2E-14]",
+      "REQUIREMENT": "EBH7-TEN-E2E-14 (Provider\u2192Persistence, PRESERVE tenant on backend switch) \u2014 tenant E2E matrix 26/26 EXACT",
+      "SKIP_REASON": "proof requires tmp_path \u2014 run in dedicated fixture test",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w6_tenant_e2e_behavioral_gates.py:29 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_010_sqlite_behavioral"
+        },
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_010_backend_persistence_sqlite_behavioral"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Proof needs `tmp_path`; executed natively in the cross-domain platform module and again by the dedicated W7 fixture test (also `executed_equivalent_node_id`). The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-010]",
+      "REQUIREMENT": "EBH7-XDM-010 (Backend x Persistence, REJECT sqlite bleed) \u2014 cross-domain matrix 34/34 EXACT",
+      "SKIP_REASON": "proof requires tmp_path",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py:25 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_016_vbn_composition_factory_behavioral"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Proof `test_ebh7_xdm_016_vbn_composition_factory_behavioral(tmp_path)` is executed natively by pytest with a real `tmp_path` (Package C v2 relational dual slug + unregistered fail-closed). The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-016]",
+      "REQUIREMENT": "EBH7-XDM-016 (VBN x Composition, REJECT hardcoded slug) \u2014 cross-domain matrix 34/34 EXACT",
+      "SKIP_REASON": "proof requires tmp_path",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py:25 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_017_failure_diagnostics_tenant_leak"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Proof `test_ebh7_xdm_017_failure_diagnostics_tenant_leak` (Trace P5 configuration/profile tenant mismatch fail-closed) is executed natively by pytest in the cross-domain platform module. The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-017]",
+      "REQUIREMENT": "EBH7-XDM-017 (Failure x Diagnostics, REJECT tenant leak) \u2014 cross-domain matrix 34/34 EXACT",
+      "SKIP_REASON": "proof requires tmp_path",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py:25 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_xdm_029_integration_external_di_boundary"
+        },
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/cross_domain_e2e/test_ebh7_cross_domain_platform_proofs.py::test_ebh7_xdm_029_integration_external_di_boundary"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/EBH_7_SKIP_DISPOSITION_REGISTER.md"
+      ],
+      "JUSTIFICATION": "Proof needs `tmp_path`; executed natively in the cross-domain platform module and again by the dedicated W7 fixture test. The skipped parametrization would call the registered proof callable through `execute_proof()` (plain function call, no pytest fixture/async support). The identical callable is collected and executed natively by pytest in the evidence node(s), which must be PASS in the same JUnit. No obligation is dropped; the skipped parameter is a duplicate, fixture-incapable route.",
+      "MANDATORY": "YES",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py::test_ebh7_w7_cross_domain_executes_registered_proof[EBH7-XDM-029]",
+      "REQUIREMENT": "EBH7-XDM-029 (Integration x External, DENY DI bypass) \u2014 cross-domain matrix 34/34 EXACT",
+      "SKIP_REASON": "proof requires tmp_path",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w7_cross_domain_behavioral_gates.py:25 pytest.skip (SKIP_ROUTED_TO_EQUIVALENT)",
+      "SOURCE_SHA": "8bbda35dd1686b15bd6959b732ade3ba0f268632",
+      "problems": [],
+      "skipped_in_junit": true
+    },
+    {
+      "AUDIT_STATUS": "READY",
+      "DISPOSITION": "ACCEPTED_NA",
+      "EVIDENCE": [
+        {
+          "junit_outcome": "passed",
+          "node_id": "tests/qualification/ebh_7/test_ebh_7_w9_dossier_gates.py::test_ebh7_w9_dossier_index_present"
+        }
+      ],
+      "EVIDENCE_DOCUMENTS": [
+        "docs/project/maintainers/qualification/EBH_7_EVIDENCE_DOSSIER_INDEX.md",
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/ARTIFACT_DIGESTS.json",
+        "docs/project/maintainers/qualification/ebh_7_p03_independent_replay/MANIFEST.json"
+      ],
+      "JUSTIFICATION": "The gate inspects an operator-local, gitignored staging directory that by definition does not exist in a clean checkout and is not replayable evidence. Replayable W9 evidence is the committed dossier index (node `test_ebh7_w9_dossier_index_present`, PASS) plus B5 immutable digest verification of the committed dossier artifacts and MANIFEST (git objects @ replay HEAD). Skipping does not hide an environment or dependency defect: it is an explicit, message-bearing `pytest.skip` on a path-existence check, and the staging directory is never required by any other gate. Path B: no live-provider test is implied.",
+      "MANDATORY": "NO",
+      "NODE_ID": "tests/qualification/ebh_7/test_ebh_7_w9_dossier_gates.py::test_ebh7_w9_proof_staging_dir_exists",
+      "REQUIREMENT": "EBH-7 W9 evidence dossier index lists `.tmp/proof/ebh-7-materialization/MANIFEST.md` as a staged, gitignored local artifact (EBH_7_EVIDENCE_DOSSIER_INDEX.md) \u2014 not a replay-time obligation",
+      "SKIP_REASON": "gitignored local proof staging (.tmp/) \u2014 absent in a clean checkout; not replayable evidence",
+      "SKIP_SOURCE": "tests/qualification/ebh_7/test_ebh_7_w9_dossier_gates.py:26 pytest.skip (SKIP_LOCAL_STAGING_ONLY)",
+      "SOURCE_SHA": "496016c0cf6cc5cf1f9a29d885677605dd0415d3",
+      "problems": [],
+      "skipped_in_junit": true
+    }
+  ],
+  "register_records": 9,
+  "skipped_in_junit": 9,
+  "stale_records": [],
+  "status": "PASS",
+  "unregistered_skips": []
+}

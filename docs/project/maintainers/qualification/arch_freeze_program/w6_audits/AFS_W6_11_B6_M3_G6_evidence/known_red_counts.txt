@@ -1,0 +1,26 @@
+top keys ['schema', 'ticket', 'node', 'baseline_sha', 'dispositions', 'env_proof_values', 'status', 'm3_rule_proposed', 'rows', 'status_values', 'status_field', 'red_classes', 'afs_fix_task', 'afs_classification']
+rows 57
+row keys ['id', 'name', 'disposition', 'source', 'evidence', 'owner_node', 'how_to_prove_env', 'env_proof', 'nodes', 'nodes_enumerated', 'note', 'nodes_kind', 'status', 'evidence_delta', 'red_class', 'class_basis']
+disposition {'ENV': 14, 'FIX': 38, 'OUT': 5}
+status {'PROVEN-ENV': 8, 'FIXED': 38, None: 11}
+red_class {'PROVEN-ENV': 8, 'FIXED': 38, 'OUT': 6, 'PENDING-ENV': 5}
+disposition x red_class {('ENV', 'PROVEN-ENV'): 8, ('FIX', 'FIXED'): 38, ('ENV', 'OUT'): 1, ('OUT', 'OUT'): 5, ('ENV', 'PENDING-ENV'): 5}
+{'id': 'KR-01', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-02', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-05', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-12', 'disposition': 'ENV', 'red_class': 'OUT'}
+{'id': 'KR-21', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-22', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-25', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-29', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-30', 'disposition': 'ENV', 'red_class': 'PROVEN-ENV'}
+{'id': 'KR-47', 'disposition': 'OUT', 'red_class': 'OUT'}
+{'id': 'KR-48', 'disposition': 'OUT', 'red_class': 'OUT'}
+{'id': 'KR-49', 'disposition': 'OUT', 'red_class': 'OUT'}
+{'id': 'KR-50', 'disposition': 'OUT', 'red_class': 'OUT'}
+{'id': 'KR-51', 'disposition': 'OUT', 'red_class': 'OUT'}
+{'id': 'KR-52', 'disposition': 'ENV', 'red_class': 'PENDING-ENV'}
+{'id': 'KR-53', 'disposition': 'ENV', 'red_class': 'PENDING-ENV'}
+{'id': 'KR-54', 'disposition': 'ENV', 'red_class': 'PENDING-ENV'}
+{'id': 'KR-55', 'disposition': 'ENV', 'red_class': 'PENDING-ENV'}
+{'id': 'KR-56', 'disposition': 'ENV', 'red_class': 'PENDING-ENV'}
