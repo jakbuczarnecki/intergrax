@@ -43,12 +43,15 @@ def clean(text):
     text = text.replace("\r\n", "\n")
     for form in (ROOT.replace("\\", "\\\\"), ROOT, ROOT.replace("\\", "/")):
         text = text.replace(form, "<repo>")
-    return re.sub(r'hostname="redacted"]*"', 'hostname="redacted"', text)
+    return re.sub(r'hostname="[^"]*"', 'hostname="redacted"', text)
 
 
 OUT.mkdir(parents=True, exist_ok=True)
 for source, target in FILES.items():
-    (OUT / target).write_bytes(clean((SRC / source).read_bytes().decode("utf-8", "replace")).encode("utf-8"))
+    text = clean((SRC / source).read_bytes().decode("utf-8", "replace"))
+    if target.endswith(".xml"):
+        text = text.replace("<repo>", "&lt;repo&gt;")
+    (OUT / target).write_bytes(text.encode("utf-8"))
 sums = [
     f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}"
     for p in sorted(OUT.iterdir())

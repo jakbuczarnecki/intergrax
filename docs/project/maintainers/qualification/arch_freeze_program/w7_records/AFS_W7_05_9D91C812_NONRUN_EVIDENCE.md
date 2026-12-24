@@ -86,6 +86,8 @@ Commands (all exit 0):
 - `PYTHONPATH=. uv run --no-sync python .tmp/p71/compat_count.py`: the repository `build_closed_world_report` (not independent of the discovery method). The legacy-projected value and the remainder fingerprint are computed here directly; the previous review covered them by test only.
 - Pinning files the previous review names, one area per run, `-q -rs -p no:randomly`: COMPAT-X four files, **95 passed**; TENANT-X three files, **41 passed**; STATE-X three files, **60 passed, 1 skipped** (`test_state_x_final_r1_r1_soundness.py:168`, baseline worktree `4ed4c01d` not present, as at OLD). The previous TENANT-X command is abbreviated with `...`; only the three files it names were run.
 
+`junit_state.xml` (the STATE-X pinning run) was republished (AFS-W7-05-P84): the path placeholder put in by the publishing step was not escaped, so the file was not well-formed XML. The one occurrence is now `&lt;repo&gt;`; no test was re-run and the rest of the file is byte-identical. SHA-256 old `0215e4365f0221c897d49120140316558907c1d80d45b2a0162b709f78ec52a8`, new `73e60d0882067c04ec3a882e1fa07c2cfcf427091b39c1144182834925ffbfd9`. It parses with 61 tests, 0 failures, 0 errors, 1 skipped. `publish.py.txt` was corrected in two places: it now escapes the placeholder in XML files, and its `hostname` pattern, which the publishing step had rewritten in its own published copy, is shown as it ran.
+
 Pin changes between OLD and NEW come from `0d59e480a2`, `d00a209a9f`, `822d9c81be`, `b79d612bbd`. The attribution of the added COMPAT-X ids was not examined. CONFIG-X is named in the scope item but the previous counter review did not count it; it is not counted here.
 
 ## D. Repository rulesets, live read (EV-0270; FRZ-AUD-10)
