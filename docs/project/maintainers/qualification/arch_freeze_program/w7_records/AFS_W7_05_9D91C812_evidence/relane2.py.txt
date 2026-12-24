@@ -1,0 +1,62 @@
+"""Split the scopes of cancelled lanes 1 and 5 that have no result row into lanes 8 to 11."""
+import json
+import os
+import shutil
+
+OUT = '.tmp/p70/out'
+PRESERVE = 'D:/Projekty/intergrax/.tmp/proof/w7-05-p70'
+
+
+def rows(lane):
+    path = f'{OUT}/lane{lane}.jsonl'
+    return [json.loads(line) for line in open(path, encoding='utf-8')] if os.path.exists(path) else []
+
+
+pending = []
+interrupted = []
+for lane in (1, 5):
+    scopes = json.load(open(f'.tmp/p70/lane{lane}.json'))
+    done = {r['name'] for r in rows(lane)}
+    left = [(i, s) for i, s in enumerate(scopes, 1) if s['name'] not in done]
+    pending += [s for _, s in left]
+    index, first = left[0]
+    name = first['name']
+    log = f'{OUT}/{name}.log'
+    started = os.path.exists(log)
+    print(f'lane{lane}: done {len(done)} pending {len(left)} interrupted {name} (log present: {started})')
+    if started:
+        os.makedirs(f'{PRESERVE}/cancelled', exist_ok=True)
+        shutil.copy2(log, f'{PRESERVE}/cancelled/{name}.log')
+        interrupted.append(name)
+        os.remove(log)
+    tag = f'{lane}_{index}'
+    base = f'D:/Projekty/_wt/intergrax/_scratch/p70/{tag}' if lane >= 5 else f'.tmp/pt/{tag}'
+    for directory in (base, f'.tmp/pt/c{tag}'):
+        shutil.rmtree(directory, ignore_errors=True)
+        print('  removed', directory, 'still present:', os.path.exists(directory))
+
+
+def large(name):
+    return name in ('x_unit_runtime', 'x_integration_rag', 'x_unit_platform_proofs',
+                    'x_qualification_enterprise_campaign', 'prod_q_1') or name.startswith(('llmad_', 'pdcx_'))
+
+
+lanes = [[], [], [], []]
+load = [0] * 4
+count_large = [0] * 4
+for scope in sorted(pending, key=lambda s: (not large(s['name']), -len(s['files']))):
+    if large(scope['name']):
+        i = min(range(4), key=lambda k: (count_large[k], load[k]))
+        count_large[i] += 1
+    else:
+        i = load.index(min(load))
+    lanes[i].append(scope)
+    load[i] += len(scope['files'])
+for i, lane in enumerate(lanes):
+    json.dump(lane, open(f'.tmp/p70/lane{i + 8}.json', 'w'), indent=1)
+    print(f'lane{i + 8}: scopes {len(lane)} files {load[i]} large {count_large[i]}',
+          [s['name'] for s in lane if s['name'] in ('eder_0', 'eder_1')])
+all_done = [r['name'] for n in range(1, 8) for r in rows(n)]
+print('finished', len(all_done), 'distinct', len(set(all_done)), 'pending', len(pending),
+      'overlap', sorted(set(all_done) & {s['name'] for s in pending}))
+json.dump(interrupted, open('.tmp/p70/interrupted.json', 'w'))

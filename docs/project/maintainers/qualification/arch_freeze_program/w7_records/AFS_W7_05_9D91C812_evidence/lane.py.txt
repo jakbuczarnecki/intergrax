@@ -1,0 +1,55 @@
+"""Run one lane of P70 scopes, one pytest process per scope, one after another."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+NEW = "9d91c8120c83b6de36e1d7f164f78e351ee97002"
+PRESERVE = "D:/Projekty/intergrax/.tmp/proof/w7-05-p70"
+lane = sys.argv[1]
+
+
+def git(*args):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
+
+
+if git("rev-parse", "HEAD") != NEW or git("status", "--porcelain"):
+    sys.exit("ABORT: HEAD differs from NEW or the tree is not clean")
+os.makedirs(".tmp/p70/out", exist_ok=True)
+os.makedirs(PRESERVE, exist_ok=True)
+with open(f".tmp/p70/lane{lane}.json", encoding="utf-8") as handle:
+    scopes = json.load(handle)
+for index, scope in enumerate(scopes, 1):
+    name = scope["name"]
+    tag = f"{lane}_{index}"
+    if git("rev-parse", "HEAD") != NEW:
+        sys.exit("ABORT: HEAD moved")
+    cmd = ["uv", "run", "--no-sync", "python", "-m", "pytest", *scope["files"], "-q", "-rs",
+           "-p", "no:randomly", "-o", f"cache_dir=.tmp/pt/c{tag}",
+           f"--junitxml=.tmp/p70/out/{name}.xml"]
+    basetemp = f"D:/Projekty/_wt/intergrax/_scratch/p70/{tag}" if int(lane) >= 5 else f".tmp/pt/{tag}"
+    if int(lane) >= 8 and name in ("eder_0", "eder_1"):
+        basetemp = f".tmp/bt/{tag}"
+        os.makedirs(".tmp/bt", exist_ok=True)
+    cmd.append(f"--basetemp={basetemp}")
+    started = time.time()
+    with open(f".tmp/p70/out/{name}.log", "wb") as log:
+        code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
+    seconds = round(time.time() - started)
+    with open(f".tmp/p70/out/{name}.log", encoding="utf-8", errors="replace") as log:
+        lines = [line.strip() for line in log if line.strip()]
+    result = dict(name=name, ev=scope["ev"], exit=code, seconds=seconds, lane=lane,
+                  covered=scope["covered"], entries=len(scope["files"]), basetemp=basetemp,
+                  result=lines[-1] if lines else "", dirty=git("status", "--porcelain"), started=started)
+    with open(f".tmp/p70/out/lane{lane}.jsonl", "a", encoding="utf-8") as out:
+        out.write(json.dumps(result) + "\n")
+    print(index, len(scopes), name, code, seconds, result["result"], flush=True)
+    for suffix in ("log", "xml"):
+        source = f".tmp/p70/out/{name}.{suffix}"
+        if os.path.exists(source):
+            shutil.copy2(source, PRESERVE)
+    shutil.copy2(f".tmp/p70/out/lane{lane}.jsonl", PRESERVE)
+    shutil.rmtree(basetemp, ignore_errors=True)
+print("LANE COMPLETE", lane, flush=True)
