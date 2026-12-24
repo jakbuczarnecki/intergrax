@@ -1,0 +1,5 @@
+..................................................s..........            [100%]
+- generated xml file: <repo>\.tmp\p71\junit_state.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\qualification\state_x\test_state_x_final_r1_r1_soundness.py:168: baseline worktree not present; operator may add at 4ed4c01d3ce5417fc902ace213d3a4f53c9064bc
+60 passed, 1 skipped in 148.38s (0:02:28)

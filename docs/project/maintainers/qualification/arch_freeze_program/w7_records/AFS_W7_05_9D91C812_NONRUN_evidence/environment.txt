@@ -1,0 +1,8 @@
+OS: Microsoft Windows 11 Home | 10.0.26300 | build 26300 | 64-bit
+CPython: 3.12.11 (main, Sep  2 2025, 14:18:04) [MSC v.1944 64 bit (AMD64)]
+uv: 0.13.4 (7456b60bc 2026-10-20 x86_64-pc-windows-msvc)
+sha256 uv.lock (working file): 9a266804689b3bafe5ce16cab4184bb48dc5f6b7663539097135883d95877541
+sha256 uv.lock (blob at 9d91c8120c83b6de36e1d7f164f78e351ee97002): 9a266804689b3bafe5ce16cab4184bb48dc5f6b7663539097135883d95877541
+git rev-parse HEAD: a804d6593af265adb1da876f7bfa9343d6b3f91d
+git status --porcelain (tracked changes): none
+git config core.autocrlf: false
