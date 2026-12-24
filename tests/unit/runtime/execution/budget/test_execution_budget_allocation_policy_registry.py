@@ -8,7 +8,6 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.core.plugins.discovery import (
     EP_EXECUTION_BUDGET_ALLOCATION_POLICIES,
     reset_entry_point_spec_cache_for_tests,
@@ -20,7 +19,6 @@ from intergrax.runtime.execution.budget.models import (
 )
 from intergrax.runtime.execution.budget.policy import (
     DefaultSharedPoolBudgetPolicy,
-    ExecutionBudgetAllocationPolicy,
 )
 from intergrax.runtime.execution.budget.registry import (
     ExecutionBudgetAllocationPolicyConfigurationError,
@@ -100,7 +98,9 @@ def test_resolve_without_configuration_returns_default() -> None:
 
 def test_resolve_loads_valid_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_policy_ep("custom", "_CustomBudgetPolicy")])
-    resolved = resolve_execution_budget_allocation_policy(entry_point_policy_id="custom")
+    resolved = resolve_execution_budget_allocation_policy(
+        entry_point_policy_id="custom", require_plugin_provenance=False
+    )
     assert isinstance(resolved, _CustomBudgetPolicy)
 
 
@@ -108,13 +108,13 @@ def test_load_execution_budget_allocation_policy_instantiates_class_entry_point(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_eps(monkeypatch, [_policy_ep("custom", "_CustomBudgetPolicy")])
-    loaded = load_execution_budget_allocation_policy("custom")
+    loaded = load_execution_budget_allocation_policy("custom", require_plugin_provenance=False)
     assert isinstance(loaded, _CustomBudgetPolicy)
 
 
 def test_load_instance_entry_point_returns_instance(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_policy_ep("custom", "_CUSTOM_BUDGET_POLICY_INSTANCE")])
-    loaded = load_execution_budget_allocation_policy("custom")
+    loaded = load_execution_budget_allocation_policy("custom", require_plugin_provenance=False)
     assert loaded is _CUSTOM_BUDGET_POLICY_INSTANCE
 
 
@@ -132,7 +132,7 @@ def test_load_invalid_entry_point_object_fails_closed(
 ) -> None:
     _install_eps(monkeypatch, [_policy_ep("bad", "_InvalidBudgetPolicy")])
     with pytest.raises(TypeError, match="ExecutionBudgetAllocationPolicy"):
-        load_execution_budget_allocation_policy("bad")
+        load_execution_budget_allocation_policy("bad", require_plugin_provenance=False)
 
 
 def test_list_execution_budget_allocation_policy_ids_sorted(

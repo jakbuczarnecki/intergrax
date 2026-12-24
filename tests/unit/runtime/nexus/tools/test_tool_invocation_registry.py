@@ -8,20 +8,19 @@ import importlib.metadata
 from collections.abc import Sequence
 
 import pytest
-
 from intergrax.core.plugins.discovery import reset_entry_point_spec_cache_for_tests
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import resolve_invocation_pattern
+from intergrax.runtime.nexus.tools.tool_invocation_registry import (
+    list_tool_invocation_pattern_ids,
+    load_tool_invocation_pattern,
+)
 from intergrax.tools.core.tool_plan import ToolCallPlan
 from intergrax.tools.invocation_pattern.contracts import (
     ToolInvocationInvokerPort,
     ToolInvocationPatternContext,
     ToolInvocationPatternResult,
     ToolInvocationPlannerPort,
-)
-from intergrax.runtime.nexus.tools.tool_invocation_registry import (
-    list_tool_invocation_pattern_ids,
-    load_tool_invocation_pattern,
 )
 
 pytestmark = pytest.mark.unit
@@ -87,7 +86,7 @@ def _patch_entry_points(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_entry_point_pattern_load(monkeypatch: pytest.MonkeyPatch) -> None:
     _patch_entry_points(monkeypatch)
-    loaded = load_tool_invocation_pattern("custom_pattern")
+    loaded = load_tool_invocation_pattern("custom_pattern", require_plugin_provenance=False)
     assert loaded is not None
     assert loaded.pattern_id == "custom_pattern"
 
@@ -98,6 +97,7 @@ def test_resolve_invocation_pattern_prefers_entry_point(monkeypatch: pytest.Monk
         mode=ToolInvocationMode.SINGLE_PASS,
         max_iterations=1,
         entry_point_pattern_id="custom_pattern",
+        require_plugin_provenance=False,
     )
     assert resolved.pattern_id == "custom_pattern"
 
@@ -133,7 +133,7 @@ def test_load_tool_invocation_pattern_lazy_lookup_skips_unrelated_entry_points(
         _tracking_load,
     )
 
-    loaded = load_tool_invocation_pattern("z_pattern")
+    loaded = load_tool_invocation_pattern("z_pattern", require_plugin_provenance=False)
 
     assert loaded is not None
     assert loaded.pattern_id == "custom_pattern"
@@ -167,8 +167,8 @@ def test_load_tool_invocation_pattern_reuses_cached_entry_point_specs(
 
     monkeypatch.setattr(importlib.metadata, "entry_points", _entry_points)
 
-    load_tool_invocation_pattern("a_pattern")
-    load_tool_invocation_pattern("z_pattern")
+    load_tool_invocation_pattern("a_pattern", require_plugin_provenance=False)
+    load_tool_invocation_pattern("z_pattern", require_plugin_provenance=False)
     list_tool_invocation_pattern_ids()
 
     assert scan_calls == 1

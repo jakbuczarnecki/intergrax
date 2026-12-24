@@ -423,6 +423,8 @@ async def run_tools_context(state: RuntimeState) -> None:
                 selection_ctx,
                 strategy_override=state.context.config.tool_selection_strategy,
                 entry_point_strategy_id=state.context.config.tool_selection_strategy_id,
+                plugin_provenance=state.context.config.plugin_provenance,
+                require_plugin_provenance=state.context.config.require_plugin_provenance,
             )
             allowed_tool_ids = await resolve_planner_allowed_tool_ids_async(
                 tool_selection_mode,

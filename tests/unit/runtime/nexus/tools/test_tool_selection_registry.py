@@ -8,8 +8,6 @@ import importlib.metadata
 from collections.abc import Sequence
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.core.plugins.discovery import (
     EP_TOOL_SELECTION_STRATEGIES,
     reset_entry_point_spec_cache_for_tests,
@@ -26,6 +24,7 @@ from intergrax.runtime.nexus.tools.tool_selection_registry import (
 )
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
 from testing_support.builder import tools_agent_make_contract
 
 pytestmark = pytest.mark.unit
@@ -110,7 +109,7 @@ def test_instance_override_wins_over_mode() -> None:
 
 def test_entry_point_strategy_load(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("custom", "_PinnedStrategy")])
-    loaded = load_tool_selection_strategy("custom")
+    loaded = load_tool_selection_strategy("custom", require_plugin_provenance=False)
     assert loaded is not None
     registry = _registry_with("alpha.tool", "beta.tool")
     ctx = ToolSelectionContext(registry=registry, query="beta")
@@ -118,6 +117,7 @@ def test_entry_point_strategy_load(monkeypatch: pytest.MonkeyPatch) -> None:
         ToolSelectionMode.STATIC,
         ctx,
         entry_point_strategy_id="custom",
+        require_plugin_provenance=False,
     )
     assert strategy.select_tool_ids(ctx) == ("alpha.tool",)
 
@@ -128,13 +128,13 @@ def test_load_missing_strategy_returns_none() -> None:
 
 def test_load_class_entry_point_instantiates(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("custom", "_PinnedStrategy")])
-    loaded = load_tool_selection_strategy("custom")
+    loaded = load_tool_selection_strategy("custom", require_plugin_provenance=False)
     assert isinstance(loaded, _PinnedStrategy)
 
 
 def test_load_instance_entry_point_returns_instance(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("custom", "_PINNED_STRATEGY_INSTANCE")])
-    loaded = load_tool_selection_strategy("custom")
+    loaded = load_tool_selection_strategy("custom", require_plugin_provenance=False)
     assert loaded is _PINNED_STRATEGY_INSTANCE
 
 
@@ -152,4 +152,4 @@ def test_list_tool_selection_strategy_ids_sorted(monkeypatch: pytest.MonkeyPatch
 def test_load_invalid_target_raises_type_error(monkeypatch: pytest.MonkeyPatch) -> None:
     _install_eps(monkeypatch, [_strategy_ep("bad", "_NotAStrategy")])
     with pytest.raises(TypeError, match="tool selection entry point 'bad' must return ToolSelectionStrategy"):
-        load_tool_selection_strategy("bad")
+        load_tool_selection_strategy("bad", require_plugin_provenance=False)
