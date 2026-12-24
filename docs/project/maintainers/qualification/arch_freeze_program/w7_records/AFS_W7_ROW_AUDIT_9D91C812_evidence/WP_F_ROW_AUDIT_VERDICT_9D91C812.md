@@ -108,3 +108,25 @@ Notes:
 - Line-by-line review of the manifests; only counts, open items and the cited entries were read.
 - OPEN-BP-01 (development branch protection) was not re-assessed.
 - Live GitHub ruleset state was taken from the non-run record, not re-read; only the two trial PRs were read.
+
+## Leg 2 (2026-12-24): rows re-rated on the addendum 2 runs
+
+Item AFS-W7-05-P92. One row is re-rated, FRZ-AUD-07, at NEW `9d91c8120c83b6de36e1d7f164f78e351ee97002`; all other leg 1 verdicts stand. Evidence read: branch `afs-w7-05-p87-class-e-runs` at `05df2017122cacf8b35ad1418960d745bddbc27a`, `AFS_W7_05_9D91C812_RUN_INDEX_ADDENDUM_2.md` and in its evidence directory `p87_probe_apply_drift.py.txt` (sha256 `af33332e206aaa4aa88837a9a3b15eb99d2dd3e4c07d8601f795b48c6119d073`) and `p87_probe_apply_drift.log.txt` (sha256 `6511d0c84baacb3f227221fd16e3e6150e0c83cb692f74323383274d400b86d0`), both equal to `SHA256SUMS.txt`. I did not produce this evidence and did not re-run it. This section changes no row status.
+
+| row | leg 1 verdict | leg 2 verdict | evidence file and node | reason |
+| --- | --- | --- | --- | --- |
+| FRZ-AUD-07 | NOT DETERMINABLE (E) | PASS | NEW and UNCHANGED: `p87_probe_apply_drift` (probe, not a repository test; exit 0, `PROBE-ADDED: NEW`, `PROBE-KNOWN: UNCHANGED`). REGRESSED and RESOLVED: my leg 1 run, `test_drift_regressed.py::test_drift_regressed_severity`, `::test_drift_regressed_on_schema_bump`, `::test_drift_resolved_when_finding_absent`. Code: `baseline.py:322-332` and the resolved branch after it, called by `runner.py:232`, emitted by `report.py:23-26` | all four classes are now observed at NEW |
+
+Why the probe is enough for this row:
+
+- The row asks that the four classes are distinguished. It is not a fail-closed requirement and it asks for no standing regression guard. The verdict holds for NEW only.
+- The probe calls the product `apply_drift`, not a copy. It builds the baseline with the product `findings_to_baseline_rows`, expects the two classes by enum value, also requires exactly two results, and exits 1 on any mismatch. The function under test is pure, so the single local Windows run does not limit what it shows.
+- The addendum records `HEAD` = NEW and a clean tree around the run, with the script outside the tracked tree. Command, exit code, source and output are committed with digests.
+
+What this does not show, and the difference from leg 1:
+
+- Leg 1 named a repository test node as the closing action. No such node exists. The verdict is PASS because the criterion can now be confirmed, not because that action was carried out.
+- FOLLOW-UP (LOW, does not condition the row): no repository test would catch a later regression of the NEW or UNCHANGED branch. Add one before the next change to `baseline.py`. Any new candidate SHA that changes that file needs this evidence again.
+- The probe does not cover a schema version other than the default or the case without a baseline. FULL and FREEZE have 0 findings, so no NEW or UNCHANGED entry appears in a real report.
+
+Package counts after leg 2: 33 rows; PASS 27; FAIL 0; NOT DETERMINABLE 1 (FRZ-FRZ-04, unchanged, closes with the M3 pin); 5 W8-set rows without verdict.
