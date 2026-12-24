@@ -20,7 +20,7 @@ TRIAGE = QUAL / "arch_freeze_program/eder_triage"
 EDITS = TRIAGE / "EDER_REGISTER_EDITS_AFS_W2_03_P30_B.jsonl"
 REGISTER = QUAL / "enterprise_debt_register/register.jsonl"
 OPEN = {"INGESTED", "TRIAGED", "PLANNED", "IN_PROGRESS", "VERIFYING", "REOPENED"}
-DISPOSED_LATER_MARKERS = ("w2_03_final", "OD-AF-40-W7-EDER-ROW-RULINGS-OPTION-A")
+DISPOSED_LATER_MARKERS = ("w2_03_final", "OD-AF-40-W7-EDER-ROW-RULINGS-OPTION-A", "OD-AF-56-EDER-RESIDUALS-AND-DF-040")
 
 
 def _open_or_disposed_final(row: dict[str, Any]) -> bool:
