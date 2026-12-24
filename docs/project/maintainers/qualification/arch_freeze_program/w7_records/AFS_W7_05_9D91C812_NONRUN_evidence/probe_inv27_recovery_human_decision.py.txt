@@ -1,0 +1,110 @@
+# Stand-alone INV-27 probe: autonomous-work recovery, REQUEST_HUMAN_DECISION (path 3).
+# Real WorkerRecoveryOrchestrationService and repositories; helpers reused from the repository unit test
+# module (read-only import). The dispatch port counts effects; the human port is an external-port fake.
+from __future__ import annotations
+
+import pytest
+from intergrax.autonomous_work.recovery_orchestration_ports import (
+    HumanDecisionRequest,
+    HumanDecisionRequestResult,
+    PortAvailabilityDisposition,
+)
+from intergrax.contracts.autonomous_work.obstacle_recovery import (
+    RecoveryDecisionReasonCode,
+    RecoveryStrategy,
+    WorkerObstacleKind,
+)
+from intergrax.contracts.autonomous_work.recovery_orchestration import (
+    RecoveryEpisodeStatus,
+    WorkerRecoveryOrchestrationDisposition as D,
+)
+from intergrax.contracts.autonomous_work.references import HumanPendingReference
+from tests.unit.autonomous_work import test_worker_recovery_orchestration as h
+
+
+class UnavailablePort:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def request_human_decision(self, request: HumanDecisionRequest) -> HumanDecisionRequestResult:
+        self.calls += 1
+        return HumanDecisionRequestResult(
+            disposition=PortAvailabilityDisposition.UNAVAILABLE, correlation_ref=None
+        )
+
+
+def _human_request(**kw):
+    return h._orchestration_request(
+        decision=h._decision(
+            strategy=RecoveryStrategy.REQUEST_HUMAN_DECISION,
+            decision_reason_code=RecoveryDecisionReasonCode.HUMAN_DECISION_REQUIRED,
+            max_attempts=None,
+            obstacle_kind=WorkerObstacleKind.HUMAN_DECISION_REQUIRED,
+            human_decision_ref=HumanPendingReference("human/pending/1"),
+            **kw,
+        ),
+    )
+
+
+async def test_control_plain_retry_dispatches_once() -> None:
+    service, ctx = h._harness()
+    result = await service.orchestrate(h._orchestration_request(), dispatch_request=h._dispatch_request())
+    assert result.disposition is D.RESUMED
+    assert len(ctx["dispatch"].calls) == 1
+
+
+async def test_path1_human_decision_never_answered_waits_and_never_dispatches() -> None:
+    service, ctx = h._harness()
+    request = _human_request()
+    for _ in range(5):  # repeated re-entry with no human answer (no timeout exists in this surface)
+        result = await service.orchestrate(request, dispatch_request=h._dispatch_request())
+        assert result.disposition is D.WAITING_FOR_HUMAN
+    assert len(ctx["human"].calls) == 1
+    assert ctx["dispatch"].calls == []
+    assert result.episode.status is not RecoveryEpisodeStatus.SUCCEEDED
+
+
+async def test_path2_unavailable_human_port_escalates_never_dispatches() -> None:
+    port = UnavailablePort()
+    service, ctx = h._harness(human_port=port)
+    result = await service.orchestrate(_human_request(), dispatch_request=h._dispatch_request())
+    print("OUTCOME unavailable_port:", result.disposition, result.episode.status, "port_calls=", port.calls)
+    assert result.disposition is not D.RESUMED
+    assert result.episode.status is not RecoveryEpisodeStatus.SUCCEEDED
+    assert ctx["dispatch"].calls == []
+
+
+async def test_path2_missing_human_reference_escalates_never_dispatches() -> None:
+    service, ctx = h._harness()
+    request = h._orchestration_request(
+        decision=h._decision(
+            strategy=RecoveryStrategy.REQUEST_HUMAN_DECISION,
+            decision_reason_code=RecoveryDecisionReasonCode.HUMAN_DECISION_REQUIRED,
+            max_attempts=None,
+            obstacle_kind=WorkerObstacleKind.HUMAN_DECISION_REQUIRED,
+            human_decision_ref=None,
+        ),
+    )
+    result = await service.orchestrate(request, dispatch_request=h._dispatch_request())
+    assert result.disposition is D.ESCALATED
+    assert ctx["dispatch"].calls == []
+
+
+async def test_path3_waiting_episode_reentered_with_retry_strategy_same_decision_id() -> None:
+    """Episode is WAITING_FOR_HUMAN (no human answer). The same decision_id is re-submitted with a RETRY
+    strategy. Absence of the human answer must not turn into a dispatch."""
+    service, ctx = h._harness()
+    waiting = await service.orchestrate(_human_request(), dispatch_request=h._dispatch_request())
+    assert waiting.disposition is D.WAITING_FOR_HUMAN
+    retry_same_id = h._orchestration_request(
+        decision=h._decision(
+            decision_id=_human_request().decision.decision_id,
+            obstacle_id=_human_request().decision.obstacle_id,
+        )
+    )
+    try:
+        again = await service.orchestrate(retry_same_id, dispatch_request=h._dispatch_request())
+        print("OUTCOME retry_on_waiting_episode:", again.disposition, again.episode.status)
+    except Exception as exc:
+        print("OUTCOME retry_on_waiting_episode:", type(exc).__name__, str(exc)[:160])
+    assert ctx["dispatch"].calls == [], "RETRY re-entry dispatched while the episode waited for a human"

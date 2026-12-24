@@ -1,0 +1,33 @@
+"""COMPAT-X counters from the repository closed-world builder, and the pinned constants, at the checked-out tree."""
+
+from tests.qualification.compat_x import _compat_x_semantic_identity_reconciliation as pins
+from tests.qualification.compat_x._compat_x_closed_world import build_closed_world_report
+from tests.qualification.state_x._state_x_explicit_mechanism_classifications import EXPLICIT_MECHANISM_CLASSIFICATIONS
+from tests.qualification.tenant_x import _replay_x_carrier_reconciliation as ten
+
+report = build_closed_world_report()
+closure = pins.build_semantic_identity_reconciliation_closure(report)
+remainder = pins._remainder_candidates_minus_r3(report)
+values = [
+    ("raw_candidates", len(report.raw_candidates), pins.ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES),
+    ("raw_candidate_ids_unique", len({c.candidate_id for c in report.raw_candidates}), "-"),
+    ("remainder_raw_candidates", len(remainder), pins.REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES),
+    (
+        "remainder_fingerprint",
+        pins._remainder_stable_inventory_fingerprint(report),
+        pins.REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256,
+    ),
+    ("semantic_surfaces", len(report.semantic_surfaces), pins.ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES),
+    (
+        "legacy_projected_semantic_surfaces",
+        closure.legacy_projected_semantic_count,
+        pins.ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES,
+    ),
+    ("exclusions", len(report.exclusions), pins.ACCEPTED_CURRENT_HEAD_EXCLUSIONS),
+    ("unclassified", len(report.unclassified_candidate_ids), "-"),
+    ("state_x_classifications_loaded", len(EXPLICIT_MECHANISM_CLASSIFICATIONS), "-"),
+    ("tenant_x_head_pin", "-", ten.TENANT_X_REPLAY_HEAD_CARRIER_TOTAL),
+    ("tenant_x_final_immutable_pin", "-", ten.TENANT_X_FINAL_IMMUTABLE_CARRIER_TOTAL),
+]
+for name, value, pinned in values:
+    print(f"{name}\tcomputed={value}\tpinned={pinned}")

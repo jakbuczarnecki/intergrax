@@ -1,0 +1,42 @@
+"""Compare live ruleset JSON with the previous snapshot, ignoring key order; then write the publishable copies.
+
+The repository owner login is replaced by `<owner>` in the published copies, after the comparison.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+PREV = Path("docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_M3_evidence")
+LIVE = Path(".tmp/p71/rs")
+OUT = Path(sys.argv[1])
+
+
+def diff(a, b, at=""):
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in sorted(set(a) | set(b)):
+            if key not in a or key not in b:
+                yield f"{at}.{key}: {'added' if key not in a else 'removed'}"
+            else:
+                yield from diff(a[key], b[key], f"{at}.{key}")
+    elif a != b:
+        yield f"{at}: {json.dumps(a)} -> {json.dumps(b)}"
+
+
+listed = json.loads((LIVE / "list.json").read_text(encoding="utf-8"))
+live_ids = {str(item["id"]) for item in listed}
+prev_ids = {p.stem.split("_")[1] for p in PREV.glob("ruleset_*.json")}
+print(f"listed={sorted(live_ids)} previous={sorted(prev_ids)} same_set={live_ids == prev_ids}")
+owner = listed[0]["source"].split("/")[0]
+for rid in sorted(live_ids):
+    text = (LIVE / f"ruleset_{rid}.json").read_text(encoding="utf-8")
+    previous = PREV / f"ruleset_{rid}.json"
+    if previous.exists():
+        changes = list(diff(json.loads(previous.read_text(encoding="utf-8-sig")), json.loads(text)))
+        print(f"{rid}: {'changed' if changes else 'unchanged'}")
+        for change in changes:
+            print(f"  {change}")
+    else:
+        print(f"{rid}: no previous snapshot")
+    published = json.dumps(json.loads(text), indent=2).replace(owner, "<owner>")
+    (OUT / f"ruleset_{rid}.json").write_text(published + "\n", encoding="utf-8", newline="\n")

@@ -1,0 +1,58 @@
+"""Copy the run outputs into the evidence directory: LF endings, no local paths, no host name, digests."""
+
+import hashlib
+import re
+from pathlib import Path
+
+SRC = Path(".tmp/p71")
+OUT = Path("docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_9D91C812_NONRUN_evidence")
+ROOT = str(Path.cwd().resolve())
+
+PROBES = ("nexus_hitl", "external_operation_gate", "recovery_human_decision")
+FILES = {}
+for name in PROBES:
+    FILES[f"probe_inv27_{name}.py"] = f"probe_inv27_{name}.py.txt"
+    for pattern in ("{}.log", "{}.exit", "junit_{}.xml"):
+        FILES[pattern.format(name)] = pattern.format(name)
+for area in ("compat", "tenant", "state"):
+    for pattern in ("pytest_{}.log", "pytest_{}.exit", "junit_{}.xml"):
+        FILES[pattern.format(area)] = pattern.format(area)
+for script in ("ten_count.py", "state_count.py", "compat_count.py", "inventory_lines.py", "ruleset_compare.py"):
+    FILES[script] = script + ".txt"
+for script in ("register_rows.py", "publish.py"):
+    FILES[script] = script + ".txt"
+FILES["plg04_sweep.sh"] = "plg04_sweep.sh.txt"
+for output in (
+    "tenant_old.txt",
+    "tenant_new.txt",
+    "state_old.txt",
+    "state_new.txt",
+    "compat_counts.txt",
+    "plg01_single.txt",
+    "plg04_old.txt",
+    "plg04_new.txt",
+    "inventory_lines.txt",
+    "ruleset_compare.txt",
+    "register_rows.txt",
+    "environment.txt",
+):
+    FILES[output] = output
+
+
+def clean(text):
+    text = text.replace("\r\n", "\n")
+    for form in (ROOT.replace("\\", "\\\\"), ROOT, ROOT.replace("\\", "/")):
+        text = text.replace(form, "<repo>")
+    return re.sub(r'hostname="redacted"]*"', 'hostname="redacted"', text)
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+for source, target in FILES.items():
+    (OUT / target).write_bytes(clean((SRC / source).read_bytes().decode("utf-8", "replace")).encode("utf-8"))
+sums = [
+    f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}"
+    for p in sorted(OUT.iterdir())
+    if p.name != "SHA256SUMS.txt"
+]
+(OUT / "SHA256SUMS.txt").write_bytes(("\n".join(sums) + "\n").encode("utf-8"))
+print(f"files={len(sums)}")

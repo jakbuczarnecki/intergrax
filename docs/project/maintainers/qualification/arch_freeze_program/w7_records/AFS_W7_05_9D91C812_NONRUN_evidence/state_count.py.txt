@@ -1,0 +1,14 @@
+"""STATE-X explicit mechanism classification keys by regex over the dict literal. Argument: commit SHA."""
+
+import re
+import subprocess
+import sys
+
+PATH = "tests/qualification/state_x/_state_x_explicit_mechanism_classifications.py"
+run = subprocess.run(["git", "show", f"{sys.argv[1]}:{PATH}"], capture_output=True, check=True)
+text = run.stdout.decode("utf-8")
+body = text[text.index("EXPLICIT_MECHANISM_CLASSIFICATIONS: dict") :]
+keys = re.findall(r"^    [\"']([^\"']+)[\"']\s*:\s*ExplicitMechanismClassification\(", body, re.M)
+print(f"sha={sys.argv[1]} keys={len(keys)} unique={len(set(keys))}")
+for key in sorted(keys):
+    print(key)

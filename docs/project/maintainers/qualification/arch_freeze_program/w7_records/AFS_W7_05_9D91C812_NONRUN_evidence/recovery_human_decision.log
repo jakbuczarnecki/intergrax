@@ -1,0 +1,5 @@
+..OUTCOME unavailable_port: UNAVAILABLE ESCALATED port_calls= 1
+..OUTCOME retry_on_waiting_episode: CONFLICT WAITING_FOR_HUMAN
+.
+- generated xml file: <repo>\.tmp\p71\junit_recovery_human_decision.xml -
+5 passed in 2.18s

@@ -1,0 +1,108 @@
+# AFS_W7_14_PLG01_EVALUATOR_PROTOCOL_INVENTORY.md
+unchanged intergrax/autonomous_work/goal_evaluation_ports.py:79 | class WorkerGoalEvaluator(Protocol):
+unchanged intergrax/capability_catalog/governance.py:50 | class CapabilityGovernanceEvaluator(Protocol):
+unchanged intergrax/contracts/control_plane_mutation.py:334 | class ControlPlaneMutationPolicyEvaluator(Protocol):
+unchanged intergrax/contracts/decision_authorization.py:469 | class DecisionAuthorizationEvaluator(Protocol):
+unchanged intergrax/contracts/decision_revision.py:260 | class DecisionRevisionPolicyEvaluator(Protocol):
+unchanged intergrax/contracts/enterprise_reliability/plugin_spi.py:254 | class EvidenceEvaluatorStrategy(Protocol):
+unchanged intergrax/contracts/execution_capacity/admission_decision.py:45 | class ExecutionCapacityEvaluator(Protocol):
+unchanged intergrax/contracts/meaningful_side_effect_policy.py:51 | class MeaningfulSideEffectPolicyEvaluator(Protocol):
+unchanged intergrax/contracts/multi_agent_coordination_governance.py:261 | class MultiAgentCoordinationGovernanceEvaluator(Protocol):
+unchanged intergrax/contracts/physical_delegation_governance.py:239 | class PhysicalDelegationGovernanceEvaluator(Protocol):
+unchanged intergrax/contracts/rule_based_strategy.py:44 | class RuleBasedEvaluator(Protocol[InputT_contra, OutputT_co]):
+unchanged intergrax/contracts/self_healing/adaptive/registry.py:51 | class SelfHealingConfidenceEvaluatorRegistry(Protocol):
+unchanged intergrax/contracts/self_healing/adaptive/spi.py:28 | class SelfHealingConfidenceEvaluator(Protocol):
+unchanged intergrax/contracts/self_healing/autonomy/approval_evaluation.py:50 | class HumanApprovalEvaluator(Protocol):
+unchanged intergrax/contracts/self_healing/autonomy/decision_evaluator.py:15 | class AutonomyDecisionEvaluator(Protocol):
+unchanged intergrax/contracts/self_healing/autonomy/policy_evaluation.py:45 | class AutonomyPolicyEvaluator(Protocol):
+unchanged intergrax/contracts/self_healing/autonomy/risk.py:71 | class AutonomyRiskEvaluator(Protocol):
+unchanged intergrax/contracts/self_healing/quality_evaluation/evaluator.py:16 | class StrategyQualityEvaluator(Protocol):
+unchanged intergrax/contracts/trajectory_verification.py:45 | class TrajectoryEvaluator(Protocol):
+unchanged intergrax/eval/evaluators.py:45 | class Evaluator(Protocol):
+unchanged intergrax/integrations/contracts/external_contract_compatibility.py:536 | class ExternalContractCompatibilityEvaluator(Protocol):
+unchanged intergrax/llm_adapters/contracts/routing_evaluator.py:17 | class RoutingEvaluator(Protocol):
+unchanged intergrax/runtime/governance/multi_agent_coordination_governance.py:36 | class MultiAgentCoordinationPolicyEvaluatorPort(Protocol):
+unchanged intergrax/runtime/governance/physical_delegation_governance.py:22 | class PhysicalDelegationPolicyEvaluatorPort(Protocol):
+unchanged intergrax/runtime/policy/meaningful_side_effect.py:19 | class MeaningfulSideEffectEvaluator(Protocol):
+{'unchanged': 25, 'moved': 0, 'changed': 0, 'absent': 0}
+# AFS_W7_14_PLG04_PROVIDER_SWITCH_INVENTORY.md
+unchanged intergrax/integrations/_shared/p4/factories.py:200 | if provider == "pagerduty":
+unchanged intergrax/integrations/_shared/p6/factories.py:43 | if provider == "gitlab_ci":
+unchanged intergrax/integrations/_shared/p6/factories.py:45 | elif provider == "circleci":
+unchanged intergrax/integrations/_shared/p6/factories.py:47 | elif provider == "azure_pipelines":
+unchanged intergrax/integrations/_shared/p6/factories.py:52 | elif provider == "codecov":
+unchanged intergrax/integrations/_shared/p6/factories.py:61 | if provider == "gitlab_ci":
+unchanged intergrax/integrations/_shared/p6/factories.py:66 | elif provider == "circleci":
+unchanged intergrax/integrations/_shared/p6/factories.py:71 | elif provider == "azure_pipelines":
+unchanged intergrax/integrations/_shared/p6/factories.py:76 | elif provider == "codecov":
+unchanged intergrax/integrations/_shared/p7/factories.py:255 | if provider == "argocd":
+unchanged intergrax/integrations/_shared/p7/factories.py:257 | elif provider == "buildkite":
+unchanged intergrax/integrations/_shared/p7/factories.py:259 | elif provider == "jenkins":
+unchanged intergrax/integrations/_shared/p7/factories.py:268 | if provider == "argocd":
+unchanged intergrax/integrations/_shared/p7/factories.py:270 | elif provider == "buildkite":
+unchanged intergrax/integrations/_shared/p7/factories.py:275 | elif provider == "jenkins":
+unchanged intergrax/integrations/_shared/p7/factories.py:322 | if provider == "prefect":
+unchanged intergrax/integrations/_shared/p7/factories.py:331 | if provider == "prefect":
+unchanged intergrax/integrations/_shared/p7/factories.py:340 | if provider == "prefect":
+unchanged intergrax/integrations/_shared/p7/factories.py:351 | if provider == "prefect":
+unchanged intergrax/integrations/_shared/p7/factories.py:370 | if provider == "prefect":
+unchanged intergrax/integrations/_shared/p7/factories.py:546 | if provider == "salesforce":
+unchanged intergrax/integrations/_shared/p7/factories.py:555 | if provider == "salesforce":
+unchanged intergrax/integrations/_shared/p7/factories.py:575 | if provider == "salesforce":
+unchanged intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:233 | if slug == "llm_guard":
+unchanged intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:239 | if slug == "presidio":
+unchanged intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:245 | if slug == "guardrails_ai":
+unchanged intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:251 | if slug == "bedrock_guardrails":
+unchanged intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:253 | if slug == "nemo_guardrails":
+unchanged intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:255 | if slug == "llama_guard":
+unchanged intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:257 | if slug in {"openguardrails", "lakera", "azure_content_safety"}:
+unchanged intergrax/integrations/providers/llm_guardrail/_factory.py:27 | _GUARD_FACTORIES: dict[str, Callable[..., LlmGuardrailBackend]] = {
+unchanged intergrax/integrations/providers/llm_guardrail/_factory.py:41 | _VENDOR_PROBE_SLUGS = frozenset(_GUARD_FACTORIES.keys())
+unchanged intergrax/integrations/providers/llm_guardrail/_factory.py:75 | factory = _GUARD_FACTORIES.get(slug)
+unchanged intergrax/runtime/persistence/integration_profile_wiring.py:41 | if slug != "sqlite":
+unchanged intergrax/runtime/persistence/integration_profile_wiring.py:101 | if doc_slug == "cassandra":
+unchanged intergrax/runtime/persistence/integration_profile_wiring.py:123 | if obs_slug == "elasticsearch":
+unchanged intergrax/applications/_shared/async_task_index_resolver.py:37 | or integration_slug in ("sqlite", "sql", "redis")
+unchanged intergrax/runtime/transport/bootstrap.py:36 | if config.backend == "kafka":
+unchanged intergrax/runtime/transport/bootstrap.py:52 | if config.backend == "rabbitmq":
+unchanged intergrax/runtime/observability/operator_wiring.py:119 | if config.backend_id != "otlp":
+unchanged intergrax/runtime/observability/elasticsearch_export_wiring.py:34 | if config.backend_id != "elasticsearch":
+unchanged intergrax/runtime/observability/sentry_export_wiring.py:31 | if config.backend_id != "sentry":
+unchanged intergrax/runtime/capacity/production_adapters.py:190 | if adapters.kubernetes_backend == "in_memory":
+unchanged intergrax/applications/_shared/production_capacity_wiring.py:107 | live = adapters.kubernetes_backend == "live"
+unchanged intergrax/applications/_shared/queue_worker_wiring.py:166 | if backend in (ProductionQueueBackend.RABBITMQ, ProductionQueueBackend.KAFKA):
+unchanged intergrax/llm_adapters/_shared/openai_completion_mapping.py:179 | if provider == "vllm":
+unchanged intergrax/runtime/token_optimization/cache_signal_normalization.py:46 | if provider == "vllm":
+unchanged intergrax/model_inference/registry/vision_profile.py:74 | if self.provider is VisionProvider.STUB and (
+unchanged intergrax/model_inference/registry/vision_adapter_registry.py:92 | if key == VisionProvider.STUB.value and (lab_opt_in is None or lab_opt_in.selector != key):
+unchanged applications/local_workspace_application/model_runtime_proof/stages.py:223 | if getattr(adapter, "provider", None) is LLMProvider.OLLAMA:
+unchanged applications/local_workspace_application/model_runtime_proof/health.py:261 | if provider == "ollama":
+unchanged applications/local_workspace_application/model_runtime_proof/config.py:106 | if provider == "ollama":
+unchanged applications/local_workspace_application/model_runtime_proof/runner.py:292 | configured_model = self._config.ollama_model if provider == "ollama" else self._config.vllm_model
+unchanged applications/local_workspace_application/model_runtime_proof/runner.py:159 | for provider in ("ollama", "vllm"):
+unchanged applications/local_workspace_application/model_runtime_proof/report.py:52 | for provider_name in ("ollama", "vllm"):
+unchanged applications/local_workspace_application/model_runtime_proof/report.py:276 | for provider_name in ("ollama", "vllm"):
+unchanged applications/local_workspace_application/model_runtime_proof/aggregation.py:23 | if result.provider == "ollama" and not result.server_model_digest:
+unchanged applications/local_workspace_application/model_runtime_proof/index_identity.py:147 | if identity.embedding.provider == "unknown":
+unchanged applications/local_workspace_application/scripts/lkw_ollama_embedding_bootstrap.py:130 | if provider != "ollama":
+unchanged applications/local_workspace_application/scripts/lkw_ollama_embedding_bootstrap.py:185 | if provider != "ollama":
+unchanged applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:291 | if llm_provider == "ollama":
+unchanged intergrax/llm_adapters/registry/profile.py:126 | if slug not in {"ollama", "vllm", "llama_cpp"}:
+unchanged intergrax/speech_adapters/registry/profile.py:91 | if slug == "elevenlabs" and not kwargs.get("api_key"):
+unchanged intergrax/runtime/persistence/integration_profile_wiring.py:41 | if slug != "sqlite":
+unchanged applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:293 | if embedding_provider == "ollama":
+unchanged applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:606 | if vector_store_provider != "qdrant":
+unchanged applications/local_workspace_application/scripts/run-lkw-background-task-proof.py:502 | if provider != "kafka":
+unchanged applications/local_workspace_application/workspaces/document_store_factory.py:26 | if backend == "auto":
+unchanged applications/local_workspace_application/workspaces/document_store_factory.py:41 | if configured_backend not in {"auto", "mongodb", "inmemory"}:
+unchanged applications/local_workspace_application/workspaces/document_store_factory.py:45 | if configured_backend == "mongodb" or (configured_backend == "auto" and mongo_uri):
+unchanged applications/local_workspace_application/workspaces/document_store_factory.py:57 | if configured_backend == "mongodb":
+unchanged applications/local_workspace_application/host/settings.py:238 | if self.document_store_backend not in {"auto", "mongodb", "inmemory"}:
+unchanged applications/local_workspace_application/host/settings.py:240 | if self.document_store_backend == "inmemory":
+unchanged applications/local_workspace_application/host/settings.py:712 | if document_store_backend not in {"auto", "mongodb", "inmemory"}:
+unchanged applications/local_workspace_application/host/settings.py:292 | if backend_id == "otlp":
+unchanged applications/local_workspace_application/host/settings.py:308 | elif backend_id == "elasticsearch":
+unchanged applications/local_workspace_application/host/settings.py:334 | elif backend_id == "sentry":
+unchanged applications/local_workspace_application/serving/workspace_routes.py:542 | if settings.document_store_backend == "auto"
+unchanged applications/local_workspace_application/serving/sentry_proof_routes.py:80 | if config.backend_id != "sentry":
+{'unchanged': 79, 'moved': 0, 'changed': 0, 'absent': 0}
