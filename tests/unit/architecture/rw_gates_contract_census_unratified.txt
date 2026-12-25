@@ -57,7 +57,6 @@ intergrax/integrations/contracts/crm.py::CrmAccount | intergrax/tools/providers/
 intergrax/integrations/contracts/existing_capability_configuration.py::ExistingCapabilityIntegrationTarget | intergrax/integrations/contracts/scoped_integration_adaptation.py::ScopedIntegrationAdaptationTarget
 intergrax/integrations/contracts/feature_flag.py::FeatureFlagEvaluation | intergrax/tools/providers/platform/contracts.py::PlatformFeatureFlagOutput
 intergrax/integrations/contracts/identity_provider.py::IdentityTenant | intergrax/tools/providers/identity/contracts.py::IdentityTenantOutput
-intergrax/integrations/contracts/issue_tracker.py::IssueRecord | intergrax/tools/providers/jira/contracts.py::JiraIssueOutput
 intergrax/integrations/contracts/notification_message.py::NotificationMessage | intergrax/tools/providers/notify/contracts.py::NotifySendInput
 intergrax/integrations/contracts/security_scanner.py::ScanFinding | intergrax/tools/providers/security/contracts.py::SecurityFindingOutput
 intergrax/integrations/contracts/wiki_knowledge.py::WikiPageRecord | intergrax/tools/providers/confluence/contracts.py::ConfluencePageOutput

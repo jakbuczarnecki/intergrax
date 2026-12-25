@@ -1,5 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
+import inspect
+
 import pytest
 from intergrax.runtime.capacity.action_gate import CapacityActionGate
 from intergrax.runtime.capacity.collector import CapacitySignalCollector
@@ -12,7 +14,10 @@ from intergrax.runtime.capacity.contracts import (
     ScalingTarget,
 )
 from intergrax.runtime.capacity.evaluator import ScalingEvaluator
+from intergrax.runtime.capacity.events import publish_capacity_signal_collected
+from intergrax.runtime.capacity.metrics import export_capacity_metrics, record_scale_action
 from intergrax.runtime.capacity.provisioner import ScalingProvisioner
+from intergrax.runtime.capacity.queue_depth import make_queue_depth_provider, pending_queue_depth
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.hooks.hook_point import HookPoint
 
@@ -101,3 +106,20 @@ def test_scale_failed_event_on_denied_action() -> None:
         for event in events
     )
     assert HookPoint.BEFORE_CAPACITY_ACTION.value == "before_capacity_action"
+
+
+def test_capacity_signal_and_scale_label_name_the_neutral_worker_pool() -> None:
+    events: list = []
+    publish_capacity_signal_collected(
+        events.append,
+        CapacitySignal(target=ScalingTarget.WORKER_POOL, metric_name="queue_depth", value=1.0),
+        tenant_id="t1",
+    )
+    assert events[0].payload["target"] == "worker_pool"
+    record_scale_action(target=ScalingTarget.WORKER_POOL.value)
+    assert "harness_replica_count_worker_pool" in export_capacity_metrics()
+
+
+def test_queue_depth_requires_an_explicit_provider() -> None:
+    for function in (pending_queue_depth, make_queue_depth_provider):
+        assert inspect.signature(function).parameters["provider"].default is inspect.Parameter.empty

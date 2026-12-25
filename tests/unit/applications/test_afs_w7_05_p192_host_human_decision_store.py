@@ -5,8 +5,10 @@
 from __future__ import annotations
 
 import ast
-import importlib
+import base64
+from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -16,10 +18,15 @@ from intergrax.integrations.providers.relational_store.sqlite.paths import (
     ENV_HUMAN_DECISIONS_DB,
     HUMAN_DECISIONS_DB_NAME,
 )
+from intergrax.runtime.attestation.host_attestation import HOST_SIGNING_KEY_ENV
 from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.scaffold import new_application
 from intergrax.scaffold.application_names import ScaffoldApplicationNames
 from intergrax.scaffold.new_application_product import factory_py
+
+from attestation_demo.host import factory as attestation_factory
+from intergrax_assistant_application.host import factory as assistant_factory
+from poc_template_application.host import factory as poc_factory
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -80,27 +87,36 @@ class _HostRuntimeRequested(RuntimeError):
 
 
 @pytest.mark.parametrize(
-    ("application", "factory_name", "manifest_builder"),
+    ("factory", "create_application", "build_manifest"),
     [
-        ("attestation_demo", "create_attestation_demo_application", "build_attestation_demo_manifest"),
         (
-            "intergrax_assistant_application",
-            "create_intergrax_assistant_application",
-            "build_intergrax_assistant_manifest",
+            attestation_factory,
+            attestation_factory.create_attestation_demo_application,
+            attestation_factory.build_attestation_demo_manifest,
         ),
-        ("poc_template_application", "create_poc_template_application", "build_poc_template_manifest"),
+        (
+            assistant_factory,
+            assistant_factory.create_intergrax_assistant_application,
+            assistant_factory.build_intergrax_assistant_manifest,
+        ),
+        (
+            poc_factory,
+            poc_factory.create_poc_template_application,
+            poc_factory.build_poc_template_manifest,
+        ),
     ],
+    ids=["attestation_demo", "intergrax_assistant_application", "poc_template_application"],
 )
 def test_strict_posture_host_hands_runtime_a_durable_store(
-    application: str,
-    factory_name: str,
-    manifest_builder: str,
+    factory: ModuleType,
+    create_application: Callable[..., object],
+    build_manifest: Callable[..., ApplicationManifest],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     monkeypatch.delenv(ENV_HUMAN_DECISIONS_DB, raising=False)
-    factory = importlib.import_module(f"{application}.host.factory")
-    build_manifest = getattr(factory, manifest_builder)
+    # The attestation host refuses to start without a signing key; this is a synthetic test seed.
+    monkeypatch.setenv(HOST_SIGNING_KEY_ENV, base64.b64encode(bytes(32)).decode("ascii"))
 
     def _strict_manifest(*args: Any) -> ApplicationManifest:
         manifest = build_manifest(*args)
@@ -114,13 +130,13 @@ def test_strict_posture_host_hands_runtime_a_durable_store(
         captured.update(kwargs, env=env)
         raise _HostRuntimeRequested()
 
-    monkeypatch.setattr(factory, manifest_builder, _strict_manifest)
+    monkeypatch.setattr(factory, build_manifest.__name__, _strict_manifest)
     monkeypatch.setattr(factory, "build_harness_host_runtime", _record)
     # Notification binding is a separate strict requirement, resolved before the runtime is built.
     monkeypatch.setattr(factory, "resolve_host_notification_adapter", lambda *_a, **_k: None, raising=False)
 
     with pytest.raises(_HostRuntimeRequested):
-        getattr(factory, factory_name)(checkpoints_db_path=tmp_path / "checkpoints.db")
+        create_application(checkpoints_db_path=tmp_path / "checkpoints.db")
 
     assert captured["env"].execution_mode is ExecutionMode.STRICT
     assert "disable_human_decision_persistence" not in captured

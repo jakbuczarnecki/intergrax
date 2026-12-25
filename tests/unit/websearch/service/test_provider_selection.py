@@ -190,3 +190,31 @@ def test_selection_modules_choose_no_vendor_and_swallow_nothing(module: ModuleTy
 )
 def test_selection_guard_detects_seeded_violation(source: str) -> None:
     assert _selection_violations(source)
+
+
+@pytest.mark.parametrize(
+    ("slug", "environment"),
+    [
+        ("bing", {"INTERGRAX_BING_API_KEY": "k", "INTERGRAX_BING_TIMEOUT_SECONDS": "7"}),
+        (
+            "google_cse",
+            {
+                "INTERGRAX_GOOGLE_CSE_API_KEY": "k",
+                "INTERGRAX_GOOGLE_CSE_CX": "c",
+                "INTERGRAX_GOOGLE_CSE_TIMEOUT_SECONDS": "7",
+            },
+        ),
+    ],
+)
+def test_catalog_selection_reads_the_intergrax_environment(
+    monkeypatch: pytest.MonkeyPatch, slug: str, environment: dict[str, str]
+) -> None:
+    for legacy in ("BING_SEARCH_V7_API_KEY", "GOOGLE_CSE_API_KEY", "GOOGLE_CSE_CX"):
+        monkeypatch.delenv(legacy, raising=False)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+
+    provider = web_search_resolution.resolve_web_search_provider(slug)
+
+    assert provider.api_key == "k"
+    assert provider.timeout == 7

@@ -196,7 +196,9 @@ PRODUCTION_COMPOSITION_SITE_REGISTRY: Final[tuple[RegisteredProductionCompositio
     RegisteredProductionCompositionSite(
         path="intergrax/runtime/nexus/context/uaep_assemble.py",
         site_kind=ProductionCompositionSiteKind.RUNTIME_CONFIG_LLM_ADAPTER_KW,
-        line_number=66,
+        line_number=anchored_call_line(
+            "intergrax/runtime/nexus/context/uaep_assemble.py", "assemble_uaep_session_messages", "RuntimeConfig"
+        ),
         classification=ProductionCompositionSiteClassification.DEVELOPMENT_LAB_OR_NON_STRICT_RUNTIME,
         composition_anchor="UAEP assemble RuntimeConfig production_mode=False",
         inference_executor_supplied=False,

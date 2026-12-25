@@ -95,3 +95,10 @@ def test_seeded_query_language_names_are_detected() -> None:
         "module text names an API path",
         "query_instant parameter promql",
     ]
+
+
+def test_generic_metrics_tools_carry_no_vendor_tag() -> None:
+    registry = ToolRegistry()
+    register_observability_tools(registry, ToolWiringContext())
+    for tool_id in (METRICS_QUERY_INSTANT_TOOL_ID, METRICS_QUERY_RANGE_TOOL_ID):
+        assert registry.get(tool_id).contract.tags == ("metrics", "observability")
