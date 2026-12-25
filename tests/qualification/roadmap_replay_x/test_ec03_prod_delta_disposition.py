@@ -19,6 +19,11 @@ from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import (
     AFS_W7_SETTLED_LAB_ROUTER_PATH,
 )
 from tests.qualification.roadmap_replay_x._afs_w7_05_final_pkg_prod_delta import AFS_W7_FINAL_PKG_QUALIFICATION_HEADS
+from tests.qualification.roadmap_replay_x._afs_w7_05_p233_prod_delta import (
+    AFS_W7_P233_QUALIFICATION_HEADS,
+    AFS_W7_SETTLED_DEBT03_HEAD,
+    AFS_W7_SETTLED_DEBT03_PATHS,
+)
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
@@ -457,6 +462,49 @@ def test_afs_w7_05_settled_lab_router_head_is_path_and_head_exact(
 ) -> None:
     """AFS-W7-05: the one later head of a settled path admits exactly that path at exactly that commit."""
     assert AFS_W7_SETTLED_LAB_ROUTER_PATH in EC03_SETTLED_RESIDUAL_PATHS
+    repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
+    row = disp.ProdDeltaDisposition(residual_path, "later change", residual_path, additional_head)
+    monkeypatch.setattr(disp, "_DUP_X_PIN", pin)
+    monkeypatch.setattr(disp, "ec03_residual_scoped_paths", lambda: frozenset())
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA", (row,))
+    monkeypatch.setattr(disp, "REPLAY_X_L2_SCOPED_PROD_DELTA_PATHS", frozenset({residual_path}))
+    monkeypatch.setattr(disp, "scoped_regression_evidence_violations", lambda *_args: ())
+    expected = (f"wrong_qualification_head:{residual_path}",) if wrong else ()
+    assert disp.scoped_prod_delta_disposition_violations(repo) == expected
+
+
+@pytest.mark.parametrize(
+    ("residual_path", "additional_head", "wrong"),
+    [
+        *(
+            pytest.param(path, AFS_W7_SETTLED_DEBT03_HEAD, False, id=f"exact-path-and-head:{path}")
+            for path in sorted(AFS_W7_SETTLED_DEBT03_PATHS)
+        ),
+        *(
+            pytest.param(path, AFS_W7_SETTLED_DEBT03_HEAD, True, id=f"other-settled-path:{path}")
+            for path in sorted(EC03_SETTLED_RESIDUAL_PATHS - AFS_W7_SETTLED_DEBT03_PATHS)
+        ),
+        *(
+            pytest.param(path, head, True, id=f"other-head:{head[:10]}:{path}")
+            for path in sorted(AFS_W7_SETTLED_DEBT03_PATHS)
+            for head in sorted(
+                (
+                    AFS_W7_CLOSURE_QUALIFICATION_HEADS
+                    | AFS_W7_P233_QUALIFICATION_HEADS
+                    | AFS_W7_FINAL_PKG_QUALIFICATION_HEADS
+                    | {ECS_S2_01_RP6_QUALIFICATION_HEAD, ECS_S2_01_RP7_QUALIFICATION_HEAD, "0" * 40}
+                )
+                - {AFS_W7_SETTLED_DEBT03_HEAD, ECS_S2_01_RP5_QUALIFICATION_HEAD}
+            )
+        ),
+    ],
+)
+def test_afs_w7_05_settled_debt03_head_is_path_and_head_exact(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, residual_path: str, additional_head: str, wrong: bool
+) -> None:
+    """AFS-W7-05: the DEBT03 head admits exactly the two settled paths it changed, at exactly that commit."""
+    assert AFS_W7_SETTLED_DEBT03_PATHS <= EC03_SETTLED_RESIDUAL_PATHS
+    assert len(AFS_W7_SETTLED_DEBT03_PATHS) == 2
     repo, pin = _synthetic_delta_repo(tmp_path, residual_path)
     row = disp.ProdDeltaDisposition(residual_path, "later change", residual_path, additional_head)
     monkeypatch.setattr(disp, "_DUP_X_PIN", pin)

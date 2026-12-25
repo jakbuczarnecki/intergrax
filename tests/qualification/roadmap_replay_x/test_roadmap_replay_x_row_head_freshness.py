@@ -317,3 +317,23 @@ def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
     latest = fresh.latest_change_commits(repo_root)
     found = fresh.row_head_freshness_violations(repo_root, rows, latest)
     assert tuple(v for v in found if v not in KNOWN_PENDING_RP4_VIOLATIONS) == (f"stale_row_head:{victim}",)
+
+
+def test_real_ledger_without_the_settled_debt03_later_rows_is_stale_for_exactly_their_paths() -> None:
+    """Seeded negative on the real repository: the older settlement rows do not cover the DEBT03 change."""
+    from tests.qualification.roadmap_replay_x._afs_w7_05_p233_prod_delta import (
+        AFS_W7_SETTLED_DEBT03_HEAD,
+        AFS_W7_SETTLED_DEBT03_PATHS,
+    )
+    from tests.qualification.roadmap_replay_x._prod_delta_disposition import REPLAY_X_L2_SCOPED_PROD_DELTA
+
+    repo_root = Path(__file__).resolve().parents[3]
+    rows = tuple(
+        r
+        for r in REPLAY_X_L2_SCOPED_PROD_DELTA
+        if not (r.path in AFS_W7_SETTLED_DEBT03_PATHS and r.qualification_head_sha == AFS_W7_SETTLED_DEBT03_HEAD)
+    )
+    assert len(REPLAY_X_L2_SCOPED_PROD_DELTA) - len(rows) == len(AFS_W7_SETTLED_DEBT03_PATHS) == 2
+    latest = fresh.latest_change_commits(repo_root)
+    found = frozenset(fresh.row_head_freshness_violations(repo_root, rows, latest)) - KNOWN_PENDING_RP4_VIOLATIONS
+    assert found == {f"stale_row_head:{path}" for path in AFS_W7_SETTLED_DEBT03_PATHS}

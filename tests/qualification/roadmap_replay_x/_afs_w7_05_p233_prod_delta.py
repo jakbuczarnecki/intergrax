@@ -38,6 +38,16 @@ _H_8D58ED04C7: Final[str] = "8d58ed04c7b7b08a38a58a1ccbe5cd6600ae452d"  # P235
 _H_6D2D9A0893: Final[str] = "6d2d9a0893ddb29028e42c010791e3d55149f69c"  # P239
 _H_7587937793: Final[str] = "75879377930b61c29c420ae3ab7aad2db47abc4e"  # P240
 
+# Two paths settled by EC03 changed again in DEBT03, after the settlement and RP5 heads: exactly these paths may
+# carry one more row at exactly this commit (see scoped_prod_delta_disposition_violations).
+AFS_W7_SETTLED_DEBT03_PATHS: Final[frozenset[str]] = frozenset(
+    {
+        "applications/governed_contractor_application/host/environment_profile.py",
+        "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+    }
+)
+AFS_W7_SETTLED_DEBT03_HEAD: Final[str] = _H_088C969DDF
+
 AFS_W7_P233_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
         _H_088C969DDF,
