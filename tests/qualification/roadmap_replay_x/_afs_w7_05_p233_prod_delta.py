@@ -5,7 +5,8 @@
 IMPLEMENTED — PENDING VERIFICATION: no evidence file named here was run for these rows, and they are not an
 independent replay or audit. Each row states, from a comparison of syntax trees, what the latest commit of the path
 did and how its evidence file relates to the module; where no test exercises a path the row says so. The head of a
-row is that latest commit. Rows are grouped by the unit of work that made it.
+row is that latest commit. Rows are grouped by the unit of work that made it. The last group was added by
+AFS-W7-05-P238 for the product paths of the P235 change, on the same terms.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ _H_B38523C687: Final[str] = "b38523c68747ff30e4070c466c911c4110fd4069"  # P167
 _H_C279941DD2: Final[str] = "c279941dd2b29ff097163220c41a5571b943fbf8"  # P175
 _H_E0239FB82D: Final[str] = "e0239fb82de02f788719bf5eb707a28b27a26d54"  # FEDERATION
 _H_E9E59974F2: Final[str] = "e9e59974f2f6845c4c16d83e694590a9ee65d4e6"  # P145
+_H_8D58ED04C7: Final[str] = "8d58ed04c7b7b08a38a58a1ccbe5cd6600ae452d"  # P235
 
 AFS_W7_P233_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -57,6 +59,7 @@ AFS_W7_P233_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_C279941DD2,
         _H_E0239FB82D,
         _H_E9E59974F2,
+        _H_8D58ED04C7,
     }
 )
 
@@ -2152,5 +2155,34 @@ AFS_W7_P233_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AFS-W7-05-P233 P215_WEB 8a2cf05771: changes WebSearchNode.run; the evidence file imports the module; "
         "earlier commits of the path in the window: c279941dd2",
         "tests/unit/websearch/service/test_langgraph_web_search_node.py",
+    ),
+    # P235 hands strict hosts a durable human decision store
+    (
+        _H_8D58ED04C7,
+        "applications/attestation_demo/host/factory.py",
+        "AFS-W7-05-P238 P235 8d58ed04c7: hands the strict runtime a SQLite human decision store (DF-222); "
+        "the evidence file imports the module",
+        "tests/unit/applications/test_afs_w7_05_p192_host_human_decision_store.py",
+    ),
+    (
+        _H_8D58ED04C7,
+        "applications/intergrax_assistant_application/host/factory.py",
+        "AFS-W7-05-P238 P235 8d58ed04c7: hands the strict runtime a SQLite human decision store (DF-222); "
+        "the evidence file imports the module",
+        "tests/unit/applications/test_afs_w7_05_p192_host_human_decision_store.py",
+    ),
+    (
+        _H_8D58ED04C7,
+        "applications/poc_template_application/host/factory.py",
+        "AFS-W7-05-P238 P235 8d58ed04c7: hands the strict runtime a SQLite human decision store (DF-222); "
+        "the evidence file imports the module",
+        "tests/unit/applications/test_afs_w7_05_p192_host_human_decision_store.py",
+    ),
+    (
+        _H_8D58ED04C7,
+        "intergrax/scaffold/new_application.py",
+        "AFS-W7-05-P238 P235 8d58ed04c7: both lab factory templates pass a SQLite human decision store (DF-222); "
+        "the evidence file imports the module",
+        "tests/unit/applications/test_afs_w7_05_p192_host_human_decision_store.py",
     ),
 )
