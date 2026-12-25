@@ -78,8 +78,8 @@ files in each context. No generated copy was edited.
   creates a synthetic import fixture. The extension guide documents the
   direct `build_langgraph_from_plan` compatibility entry point.
 - **Websearch:** no direct production or application caller was found.
-  `WebSearchNode`, `websearch_node`, and `websearch_node_async` are
-  self-contained in the adapter module. The compatibility installation gate
+  `WebSearchNode` is self-contained in the adapter module and takes a
+  caller-supplied `WebSearchExecutor`. The compatibility installation gate
   imports the module as a tooling check.
 - **Generated:** the four runtime-context files are copied artifacts, never
   independent callers.
@@ -102,8 +102,8 @@ fallback; its search behavior itself delegates to native `WebSearchExecutor`.
 
 The supervisor is not package-exported, but its direct module path is
 documented as an optional compatibility entry point. The websearch module
-has no package-level public re-export, but its module and functional wrappers
-explicitly preserve backward compatibility and are used by the 7C boundary
+has no package-level public re-export, but its module and node class are a
+direct-import compatibility path, and the module is imported by the 7C boundary
 probe. These facts create compatibility risk even without repository-local
 callers. The skill-pack importer is actively profile-gated and publicly
 re-exported.

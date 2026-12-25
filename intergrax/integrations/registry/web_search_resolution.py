@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.search_provider import (
     SearchClientIntegration,
@@ -14,9 +16,6 @@ from intergrax.integrations.core.slug import SlugInput
 from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.registry.factory import resolve
 from intergrax.websearch.providers.base import WebSearchProvider
-
-_DEFAULT_PRIMARY_SLUG = "google_cse"
-_DEFAULT_SECONDARY_SLUG = "bing"
 
 
 def resolve_web_search_provider(slug: SlugInput) -> WebSearchProvider:
@@ -32,22 +31,8 @@ def resolve_web_search_provider(slug: SlugInput) -> WebSearchProvider:
     return provider
 
 
-def resolve_default_web_search_providers(
-    *,
-    enable_google_cse: bool,
-    enable_bing_web: bool,
-) -> list[WebSearchProvider]:
-    """Resolve the enabled default providers in order, leaving out those that cannot be built."""
-    providers: list[WebSearchProvider] = []
-    for enabled, slug in (
-        (enable_google_cse, _DEFAULT_PRIMARY_SLUG),
-        (enable_bing_web, _DEFAULT_SECONDARY_SLUG),
-    ):
-        if not enabled:
-            continue
-        try:
-            providers.append(resolve_web_search_provider(slug))
-        except Exception:
-            # Missing configuration or init error; skip.
-            pass
-    return providers
+def resolve_web_search_providers(slugs: Sequence[SlugInput]) -> list[WebSearchProvider]:
+    """Resolve an explicit, ordered selection of catalog slugs; every selected provider must build."""
+    if not slugs:
+        raise ValueError("No web search provider selection: pass at least one catalog slug.")
+    return [resolve_web_search_provider(slug) for slug in slugs]
