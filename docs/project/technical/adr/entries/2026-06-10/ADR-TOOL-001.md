@@ -49,6 +49,6 @@ Agents and engine plans need two equivalent paths to catalog tools:
 
 - `intergrax/runtime/nexus/tools/catalog_dispatch.py`
 - `tool_runtime.py`, `tool_gateway.py`, `tool_access_policy.py`
-- `IdempotentToolInvoker.registry` property for protocol parity
+- `IdempotentToolInvoker.registry` property for protocol parity (the wrapper class was later removed; dedup runs in `IdempotencyPreEffectCoordinator` inside `RuntimeToolInvoker.invoke`)
 - Tests: `test_tool_runtime_catalog_dispatch.py`, extend `test_tool_gateway.py`
 - Verify: `uv run pytest tests/unit/runtime/nexus/tools/ tests/unit/runtime/tools/ -m gate -q`

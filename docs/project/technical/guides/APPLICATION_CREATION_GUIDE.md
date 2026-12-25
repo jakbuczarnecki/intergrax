@@ -34,10 +34,12 @@ Tier-3 **wires** the Harness; Tier-2 **thinks**. Pick one recipe:
 
 ```python
 # applications/<app>/host/factory.py - opt-in when ORCH-MAINT-01 applies
-from intergrax.queueing.nexus_task_worker import QueuedNexusExecutionAdapter
+from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 ```
 
-See [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) §6.1av ORCH-MAINT-01/04 and [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) T3-MAINT-02.
+Pass the setting `include_queue_worker` (`{ENV_PREFIX}INCLUDE_QUEUE_WORKER`) as `enabled`.
+
+See [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) §6.1av ORCH-MAINT-01/04 and [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) T3-MAINT-02.
 
 ### 1.1 Profile bundles (architecture §22.6 · P1-ARCH-01)
 
@@ -48,7 +50,7 @@ See [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) §6.1av 
 | `HostMeta` | `profile_id`, `execution_mode`, lab vs product `features` |
 | `SecurityEnvelope` | identity, V-SEC, guardrails, compliance, `OrganizationalPolicyEnvelope` |
 | `CapabilityBundle` | tools, skills, integrations, LLM, context, memory, prompt |
-| `CognitionBundle` | reasoning, orchestration, critic, adaptive, evaluation, codecraft |
+| `CognitionBundle` | reasoning, orchestration, decision, adaptive, evaluation, codecraft |
 | `GovernanceBundle` | reliability, observability, cost, scaling, deploy, EBE |
 | `TopologyBundle` | `ApplicationGraphSpec` |
 | `IsolationBundle` | shadow workspace, sandbox |
@@ -162,7 +164,7 @@ python scripts/maintenance/check_harness_no_getattr.py
 | Scenario matrix / UC-A* | architecture §35 · §44 |
 | Evolution (snapshot, migrations, package) | architecture §49 |
 | Ops (health, registry, capability graph) | architecture §50 |
-| Domain audit | [`../../../audit_results/TIER3_APPLICATION_ENVIRONMENT.md`](../../../audit_results/TIER3_APPLICATION_ENVIRONMENT.md) |
+| Domain audit | [`../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md) |
 
 ---
 
@@ -202,7 +204,7 @@ When a domain signal must trigger **platform** behaviour (HITL, policy), impleme
 
 ```text
 agents.dispute_sim.risk_threshold_exceeded
-    → (host adapter in applications/dispute_sim/host/wiring.py)
+    → (host adapter in applications/dispute_sim_application/host/wiring.py)
     → HUMAN_APPROVAL_REQUESTED   # existing spine
 ```
 

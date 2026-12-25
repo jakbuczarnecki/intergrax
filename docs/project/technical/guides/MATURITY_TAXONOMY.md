@@ -3,7 +3,7 @@
 **Status:** Canonical (2026-06-20)  
 **Audience:** Architects, reviewers, implementation agents, external auditors  
 **Audit ID:** P2-ARCH-02  
-**Related:** [`SYSTEM_INVARIANTS.md`](SYSTEM_INVARIANTS.md) · [`LAYER_COMPLETION_MODE.md`](LAYER_COMPLETION_MODE.md) · [`INTERGRAX_DEVELOPMENT_STRATEGY.md`](INTERGRAX_DEVELOPMENT_STRATEGY.md) · [`INTEGRAX_HARNESS_AUDIT_MAP.md`](INTEGRAX_HARNESS_AUDIT_MAP.md)
+**Related:** [`SYSTEM_INVARIANTS.md`](SYSTEM_INVARIANTS.md) · [`LAYER_COMPLETION_MODE.md`](LAYER_COMPLETION_MODE.md) · [`INTERGRAX_DEVELOPMENT_STRATEGY.md`](INTERGRAX_DEVELOPMENT_STRATEGY.md) · `INTEGRAX_HARNESS_AUDIT_MAP.md` (no longer in the tree)
 
 ---
 
@@ -41,7 +41,7 @@ This document is the **single cross-layer maturity vocabulary**. It defines **fo
 | [CODE_CRAFT.md](../../architecture/CODE_CRAFT.md#codecraft-safety-boundary) | CodeCraft safety boundary, execution modes, sandbox and promotion rules |
 | [EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md](../../architecture/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md#architecture-vs-implementation-rules-boundary) | Experimentation/DX architecture vs Cursor/workflow rules placement |
 | [LAYER_COMPLETION_MODE.md](LAYER_COMPLETION_MODE.md) | Workflow for closing a domain layer; convergence scores must map to four axes |
-| [INTEGRAX_HARNESS_AUDIT_MAP.md](INTEGRAX_HARNESS_AUDIT_MAP.md) | Audit layers and evidence expectations |
+| `INTEGRAX_HARNESS_AUDIT_MAP.md` (no longer in the tree) | Audit layers and evidence expectations |
 
 ---
 
@@ -230,7 +230,7 @@ Common **safe** combinations readers should understand:
 
 ## Finding- and evidence-driven maturity impact (2026-08-18)
 
-Accepted Protocol v2 audit layer [`CROSS_LAYER_ARCHITECTURE`](../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md) (**FAIL**, CLA-05). **Target state only** - **not implemented** by audit persistence.
+Accepted Protocol v2 audit layer [`CROSS_LAYER_ARCHITECTURE`](../../../audit_results/2026-08-18/CROSS_LAYER_ARCHITECTURE.md) (**FAIL**, CLA-05). **Target state only** - **not implemented** by audit persistence.
 
 When a finding is **ACCEPTED**, domain and composition owners MUST record an explicit maturity impact decision. **Severity alone MUST NOT automatically downgrade maturity.** Production/evidence-safety findings MUST trigger an explicit requalification review.
 

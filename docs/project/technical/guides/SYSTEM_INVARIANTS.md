@@ -3,7 +3,7 @@
 **Status:** Canonical index (2026-06-20)  
 **Audience:** Architects, reviewers, implementation agents, external auditors  
 **Audit ID:** P2-ARCH-01  
-**Related:** [`intergrax_runtime_architecture.md`](../../architecture/intergrax_runtime_architecture.md) · [`architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](../../architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md) · [`MATURITY_TAXONOMY.md`](MATURITY_TAXONOMY.md) · [`AGENT_AUTHOR_MINIMAL_PATH.md`](AGENT_AUTHOR_MINIMAL_PATH.md) · [`TIER3_PRODUCT_HYPOTHESIS_CONTRACT.md`](TIER3_PRODUCT_HYPOTHESIS_CONTRACT.md) · [`INTERGRAX_DEVELOPMENT_STRATEGY.md`](INTERGRAX_DEVELOPMENT_STRATEGY.md) · [`INTEGRAX_HARNESS_AUDIT_MAP.md`](INTEGRAX_HARNESS_AUDIT_MAP.md)
+**Related:** [`intergrax_runtime_architecture.md`](../../architecture/intergrax_runtime_architecture.md) · [`architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md`](../../architecture/INTERGRAX_ARCHITECTURE_PRINCIPLES.md) · [`MATURITY_TAXONOMY.md`](MATURITY_TAXONOMY.md) · [`AGENT_AUTHOR_MINIMAL_PATH.md`](AGENT_AUTHOR_MINIMAL_PATH.md) · [`TIER3_PRODUCT_HYPOTHESIS_CONTRACT.md`](TIER3_PRODUCT_HYPOTHESIS_CONTRACT.md) · [`INTERGRAX_DEVELOPMENT_STRATEGY.md`](INTERGRAX_DEVELOPMENT_STRATEGY.md) · `INTEGRAX_HARNESS_AUDIT_MAP.md` (no longer in the tree)
 
 ---
 
@@ -63,7 +63,7 @@ Normative rules that **MUST** hold across Tier-0..3, Nexus, agents, tools, conte
 - Nexus **MUST NOT** encode business conclusions, domain rubrics or product-specific decisions.
 - Nexus **MAY** select agents and execution topology through typed plans.
 - Nexus **MUST** delegate domain reasoning to Tier-2 agents.
-- Nexus **MUST** delegate verification to CVL / validation mechanisms.
+- Nexus **MUST** delegate verification to Decision Verification / validation mechanisms.
 - Nexus **MUST** delegate side effects to ToolRuntime.
 - All application surfaces **MUST** converge on `UnifiedTaskRunner.run_task()` and `NexusLoop.handle_task()`.
 
@@ -124,7 +124,7 @@ Normative rules that **MUST** hold across Tier-0..3, Nexus, agents, tools, conte
 - Agents **MUST NOT** import provider SDKs directly.
 - LLM responses **MUST** use typed envelopes, not bare strings.
 - Structured outputs **MUST** be validated before being consumed by executors.
-- Planner, critic and producer profiles **SHOULD** be separable when risk or policy requires judge separation.
+- Planner, verifier and producer profiles **SHOULD** be separable when risk or policy requires judge separation.
 
 **Canon:** [`LLM_ADAPTERS.md`](../../architecture/LLM_ADAPTERS.md) · [`REASONING_AND_COGNITION.md`](../../architecture/REASONING_AND_COGNITION.md)
 
@@ -157,7 +157,7 @@ Normative rules that **MUST** hold across Tier-0..3, Nexus, agents, tools, conte
 - Every retry must have an identifiable retry layer (R0–R4).
 - Terminal outcomes should expose explicit stop reasons.
 
-**Canon:** [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md#verification-safety-boundaries)
+**Canon:** [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md)
 
 ## 9. Adaptive and scaling invariants
 
@@ -222,9 +222,9 @@ Compact index of durable cross-layer concerns added or reinforced by Protocol v2
 | **Control-plane mutation governance** | State-changing control-plane mutations require a shared authority context (principal, scope, resource/revision, risk, approval evidence, mutation identity) - domain executors remain specialized | [GOVERNED_EXECUTION.md](../../architecture/GOVERNED_EXECUTION.md#protocol-v2-control-plane-mutation-target-invariants-2026-08-18) |
 | **Persistence topology / concurrency** | STRICT/multi-host composition must declare required persistence capability per mechanism; domain ports own CAS/lease/transaction semantics | [PLATFORM_FOUNDATION.md](../../architecture/PLATFORM_FOUNDATION.md#protocol-v2-persistence-topology-target-invariants-2026-08-18) |
 | **Proof / evidence provenance** | Structured proof outcomes are authoritative via platform receipt/store contracts - reviewer markdown is not source of truth | [PROOF_RECEIPTS.md](../../architecture/PROOF_RECEIPTS.md) |
-| **Security fail-closed authority** | One authentication authority; security toggles and critical actions fail closed when enforcement is required but unproven | [SECURITY_BOUNDARIES](../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md) target invariants · [TIER3_APPLICATION_ENVIRONMENT.md](../../architecture/TIER3_APPLICATION_ENVIRONMENT.md) |
+| **Security fail-closed authority** | One authentication authority; security toggles and critical actions fail closed when enforcement is required but unproven | [SECURITY_BOUNDARIES](../../../audit_results/2026-08-18/SECURITY_BOUNDARIES.md) target invariants · [TIER3_APPLICATION_ENVIRONMENT.md](../../architecture/TIER3_APPLICATION_ENVIRONMENT.md) |
 | **Hosting lifecycle / evidence ownership** | Application Hosting owns lifecycle; canonical observability export owns execution evidence - not ad-hoc host logs | [APPLICATION_HOSTING.md](../../architecture/APPLICATION_HOSTING.md) |
-| **Plugin qualification / admission** | Plugin admission and activation mutate active state under governed qualification - not generic runtime bypass | [PLATFORM_PLUGINS.md](../../architecture/PLATFORM_PLUGINS.md) · [PLATFORM_EXTENSIBILITY](../../audit_results/2026-08-18/PLATFORM_EXTENSIBILITY.md) |
+| **Plugin qualification / admission** | Plugin admission and activation mutate active state under governed qualification - not generic runtime bypass | [PLATFORM_PLUGINS.md](../../architecture/PLATFORM_PLUGINS.md) · [PLATFORM_EXTENSIBILITY](../../../audit_results/2026-08-18/PLATFORM_EXTENSIBILITY.md) |
 | **Execution-context convergence** | Supported surfaces share one configured runner; routing/control identity derives from Task/Run - not surface-local defaults | [NEXUS_EXECUTION_FLOW.md](../../architecture/NEXUS_EXECUTION_FLOW.md) · [TIER3_APPLICATION_ENVIRONMENT.md](../../architecture/TIER3_APPLICATION_ENVIRONMENT.md) |
 | **Maturity requalification** | Accepted findings affecting production/evidence safety require explicit maturity impact decision - severity alone does not auto-downgrade | [MATURITY_TAXONOMY.md](MATURITY_TAXONOMY.md#finding-and-evidence-driven-maturity-impact-2026-08-18) |
 
@@ -248,7 +248,7 @@ Responsibility split - **who decides vs who executes vs who orchestrates**:
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ each iteration
 ┌───────────────────────────────▼─────────────────────────────────────────┐
-│ L2  Agent.on_next_step() - author domain hook                             │
+│ L2  IntergraxAgent.on_next_step() - author domain hook                    │
 │     READ typed state · UPDATE state_delta · DECIDE StepOutcome            │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ StepOutcome
@@ -363,7 +363,7 @@ Use these for **full tables**, rationale, and rejected-architecture history. §5
 | **Orchestration platform invariants** | [`ORCHESTRATION.md`](../../architecture/ORCHESTRATION.md) §56.2 | 7 numbered rules |
 | **Hub strategic summaries** | [`intergrax_runtime_architecture.md`](../../architecture/intergrax_runtime_architecture.md) Agent + Application sections | ADR-AGENT-001..003 · APP-CON §28.1 |
 | **Tier import matrix** | [`PLATFORM_FOUNDATION.md`](../../architecture/PLATFORM_FOUNDATION.md) §5.3 | FAUDIT-TIER |
-| **Governance naming** | [`GOVERNANCE_CONSISTENCY_AUDIT.md`](GOVERNANCE_CONSISTENCY_AUDIT.md) | overlap risks |
+| **Governance naming** | [`GOVERNANCE_CONSISTENCY_AUDIT.md`](../../../audit_results/legacy/GOVERNANCE_CONSISTENCY_AUDIT.md) | overlap risks |
 
 **ID mapping:** `SYS-INV-*` rows **summarize** domain IDs (e.g. SYS-INV-11 ↔ ACP-INV-11). Prefer domain IDs in plan rows and ADRs; use `SYS-INV-*` in reviews and audit checklists.
 
@@ -398,7 +398,7 @@ Do not reintroduce - full rationale in domain §21.3 / §28.2:
 ```text
 REJECTED: NexusLoop responsibilities inside IntergraxAgent base class
 REJECTED: Agent owns PolicyEngine, GraphExecutor, or AgentRegistry
-REJECTED: Application.on_next_orchestration_step() mirroring Agent.on_next_step
+REJECTED: Application.on_next_orchestration_step() mirroring IntergraxAgent.on_next_step
 REJECTED: Tier-3 multi-agent pipelines in factory.py while-loops
 REJECTED: Private while-True agent loops without UAEP step boundaries
 REJECTED: nexus.run() / NexusLoop as agent plan brain
