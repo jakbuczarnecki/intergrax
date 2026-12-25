@@ -10,7 +10,7 @@
 
 ## Status
 
-PROPOSED. The Operator's own merge of the pull request that adds this record is the ratification. Until then nothing in this record or in the specification change it accompanies takes effect. Publication of this record is not evidence.
+Ratified by the Operator's own merge of pull request 2327 on 2026-12-25 (merge commit f9100c509983f00da4fe3afe0bdb12fc488d43ec). Publication of this record is not evidence.
 
 ## Operator text
 
