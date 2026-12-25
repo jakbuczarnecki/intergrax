@@ -13,6 +13,8 @@ from urllib.parse import quote
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.observability_backend import (
+    LogSearchRequest,
+    LogSearchResult,
     MetricPoint,
     MetricQueryResult,
     MetricSeries,
@@ -23,6 +25,10 @@ from intergrax.integrations.providers.observability_backend._http_contract impor
     ObservabilityHttpClient,
     ProviderJsonMapping,
     ProviderJsonObject,
+)
+from intergrax.integrations.providers.observability_backend._log_search_wire import (
+    build_log_search_body,
+    parse_log_search_response,
 )
 from intergrax.integrations.providers.observability_backend.elasticsearch.config import ElasticsearchIntegrationConfig
 from intergrax.utils import attribute_access
@@ -269,6 +275,10 @@ class ElasticsearchRestClient:
         )
         payload = self._search(body)
         return _parse_range(payload)
+
+    def search_logs(self, request: LogSearchRequest) -> LogSearchResult:
+        body = build_log_search_body(request, timestamp_field=self._config.timestamp_field)
+        return parse_log_search_response(self._search(body), limit=request.limit)
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         _ = limit, name

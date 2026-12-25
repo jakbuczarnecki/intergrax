@@ -11,7 +11,13 @@ from typing import Protocol, runtime_checkable
 from pydantic import PrivateAttr
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
+from intergrax.integrations.contracts.observability_backend import (
+    LogSearchBackend,
+    LogSearchRequest,
+    LogSearchResult,
+    MetricQueryResult,
+    TraceQueryResult,
+)
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
@@ -129,6 +135,14 @@ class OpensearchObservabilityIntegration(
         name: str | None = None,
     ) -> TraceQueryResult:
         return self._require_client().query_traces(limit=limit, name=name)
+
+    def search_logs(self, request: LogSearchRequest) -> LogSearchResult:
+        client = self._require_client()
+        if not isinstance(client, LogSearchBackend):
+            raise IntegrationConfigurationError(
+                f"{type(self).__name__} catalog client does not support search_logs",
+            )
+        return client.search_logs(request)
 
     @property
     def rest_client(self) -> ObservabilityCatalogClient:

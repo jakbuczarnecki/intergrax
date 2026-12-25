@@ -51,6 +51,36 @@ class TraceQueryResult(BaseModel):
     traces: Sequence[TraceRecord] = Field(default_factory=list)
 
 
+class LogSearchRequest(BaseModel):
+    """Search of log records, with the query written in the query language of the backend itself."""
+
+    query: str
+    limit: int = Field(default=20, ge=1)
+
+
+class LogRecord(BaseModel):
+    record_id: str = ""
+    message: str = ""
+    timestamp: str | None = None
+    attributes: dict[str, ObservabilityAttributeValue] = Field(default_factory=dict)
+
+
+class LogSearchResult(BaseModel):
+    """Newest records first; ``total`` counts all matches, not only the returned records."""
+
+    records: Sequence[LogRecord] = Field(default_factory=list)
+    total: int = 0
+
+
+@runtime_checkable
+class LogSearchBackend(Protocol):
+    """Log search capability; a backend that does not implement it has no log search."""
+
+    def search_logs(self, request: LogSearchRequest) -> LogSearchResult:
+        """Return the records that match the request."""
+        ...
+
+
 @runtime_checkable
 class ObservabilityBackend(Protocol):
     """

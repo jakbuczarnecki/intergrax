@@ -37,7 +37,7 @@ When `IntegrationProfile.harness_lab()` sets `observability_backend=sentry` and 
 |------|------|----------------|
 | `errors` | `errors.capture` | `sentry` |
 | `traces` | `observability.query_traces` | `langsmith`, `langfuse`, … |
-| `logs` | `logs.search` | `elasticsearch`, `opensearch` |
+| `logs` | `logs.search`, `logs.tail` | `elasticsearch`, `opensearch` |
 | `eval` | `braintrust.log_eval` | `braintrust` |
 
 ```python
@@ -53,7 +53,8 @@ Implementation: `intergrax/tools/providers/observability/resolve.py`.
 ## Notes
 
 - `metrics.query_instant` and `metrics.query_range` take a query written in the query language of the configured backend.
-- `logs.search` uses Elasticsearch `_search` via the backend's `rest_client` when available.
+- `logs.search` and `logs.tail` call `LogSearchBackend.search_logs()`; the query is written in the query language of the configured log backend. A backend without this capability is refused with `observability_backend_does_not_support_log_search`.
+- Fields of a log hit's `source` that are nested in the stored record are named by dotted path (`service.name`).
 - `observability.query_traces` calls `ObservabilityBackend.query_traces()` (Langfuse/LangSmith REST when configured).
 - `errors.capture` reports an error event via `ObservabilityBackend.capture_message()` (Sentry when role resolves to `sentry`).
 

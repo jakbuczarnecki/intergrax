@@ -387,7 +387,9 @@ def _redrive_binding_leaks(source: str, concrete_ids: frozenset[str]) -> list[st
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in concrete_ids:
             leaks.append(node.value)
-        elif isinstance(node, ast.Call) and getattr(node.func, "id", None) == "ExternalEffectContract":
+        elif (
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "ExternalEffectContract"
+        ):
             leaks.append("ExternalEffectContract")
     return sorted(leaks)
 

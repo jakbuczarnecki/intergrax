@@ -11,12 +11,18 @@ from urllib.parse import quote
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.observability_backend import (
+    LogSearchRequest,
+    LogSearchResult,
     MetricPoint,
     MetricQueryResult,
     MetricSeries,
     TraceQueryResult,
 )
 from intergrax.integrations.providers.observability_backend._http_contract import ObservabilityHttpClient
+from intergrax.integrations.providers.observability_backend._log_search_wire import (
+    build_log_search_body,
+    parse_log_search_response,
+)
 from intergrax.integrations.providers.observability_backend.opensearch.config import OpenSearchIntegrationConfig
 
 
@@ -99,6 +105,15 @@ class OpenSearchRestClient:
             result_type="matrix",
             series=[MetricSeries(metric={"provider": "opensearch"}, points=points)],
         )
+
+    def search_logs(self, request: LogSearchRequest) -> LogSearchResult:
+        body = build_log_search_body(request, timestamp_field=self._config.timestamp_field)
+        response = self._http.post(f"{self._index_path()}/_search", json=body)
+        response.raise_for_status()
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise IntegrationConfigurationError("Unexpected OpenSearch search response")
+        return parse_log_search_response(payload, limit=request.limit)
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         _ = limit, name

@@ -89,7 +89,7 @@ def register_observability_tools(registry: ToolRegistry, ctx: ToolWiringContext)
         ToolContract(
             tool_id=LOGS_SEARCH_TOOL_ID,
             name=LOGS_SEARCH_TOOL_ID,
-            description="Search log entries using the configured observability backend (Elasticsearch).",
+            description="Search log entries using the configured log backend.",
             description_short="Search logs.",
             input_schema=LogsSearchInput,
             output_schema=LogsSearchOutput,
@@ -98,7 +98,7 @@ def register_observability_tools(registry: ToolRegistry, ctx: ToolWiringContext)
             injects_context=True,
             category="observability",
             risk_level=ToolRiskLevel.LOW,
-            tags=("logs", "elasticsearch", "observability"),
+            tags=("logs", "observability"),
         ),
         LogsSearchHandler(ctx),
     )
@@ -106,7 +106,7 @@ def register_observability_tools(registry: ToolRegistry, ctx: ToolWiringContext)
         ToolContract(
             tool_id=LOGS_TAIL_TOOL_ID,
             name=LOGS_TAIL_TOOL_ID,
-            description="Tail recent log entries using the configured observability backend (Elasticsearch).",
+            description="Tail recent log entries using the configured log backend.",
             description_short="Tail recent logs.",
             input_schema=LogsTailInput,
             output_schema=LogsTailOutput,
@@ -115,7 +115,7 @@ def register_observability_tools(registry: ToolRegistry, ctx: ToolWiringContext)
             injects_context=True,
             category="observability",
             risk_level=ToolRiskLevel.LOW,
-            tags=("logs", "elasticsearch", "observability"),
+            tags=("logs", "observability"),
         ),
         LogsTailHandler(ctx),
     )
