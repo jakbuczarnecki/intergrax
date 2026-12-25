@@ -76,7 +76,7 @@ def build_embedding_execution_port(
     provider_batch_size: int,
     device: str | None,
 ) -> IntergraxEmbeddingBootstrapAdapter:
-    from ...application.config.embedding_execution_configuration import (
+    from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (  # noqa: E501
         VpiEmbeddingProviderExecutionConfiguration,
     )
 

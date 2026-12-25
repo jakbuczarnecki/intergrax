@@ -461,6 +461,7 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
             wire_harness_host_long_running_scheduler,
         )
         from intergrax.runtime.interactions.router import create_interaction_intake_router
+        from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
         from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
         from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -502,6 +503,9 @@ def _factory_py(names: ScaffoldApplicationNames) -> str:
                 runtime_events_db_path=runtime_events_db_path,
                 use_in_memory_trace=db_path is None,
                 checkpoint_store=checkpoint_store,
+                human_decision_store=create_sqlite_human_decision_store(
+                    data_dir=checkpoints_db_path.parent if checkpoints_db_path is not None else None,
+                ),
             )
             host_execution = runtime.execution
             resolved_registry = registry or runtime.registry
@@ -623,6 +627,7 @@ def _factory_minimal_py(names: ScaffoldApplicationNames) -> str:
         from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
         from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
         from intergrax.applications.harness.lab_fastapi import create_lab_fastapi_from_runtime
+        from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
         from intergrax.runtime.registry.agent_registry import AgentRegistry
         from {pkg}.host.agent_builders import {names.builders_const}
         from {pkg}.host.settings import {pascal}ApplicationSettings
@@ -646,6 +651,7 @@ def _factory_minimal_py(names: ScaffoldApplicationNames) -> str:
                 registry=registry,
                 builders={names.builders_const},
                 use_in_memory_trace=True,
+                human_decision_store=create_sqlite_human_decision_store(),
             )
             app = create_lab_fastapi_from_runtime(
                 runtime,

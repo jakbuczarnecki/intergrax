@@ -29,6 +29,7 @@ from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 
 from attestation_demo.host.agent_builders import build_attestation_demo_agent_builders
 from attestation_demo.host.integration_wiring import wire_attestation_demo_integrations
@@ -95,6 +96,9 @@ def create_attestation_demo_application(
         document_store=resolved_document_store,
         boundary_event_buffer=resolved_buffer,
         checkpoint_store=checkpoint_store,
+        human_decision_store=create_sqlite_human_decision_store(
+            data_dir=checkpoints_db_path.parent if checkpoints_db_path is not None else None,
+        ),
     )
     host_execution = runtime.execution
     resolved_registry = runtime.registry
