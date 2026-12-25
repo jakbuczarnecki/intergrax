@@ -32,6 +32,7 @@ from intergrax.core.qualification.persistence import DocumentStoreProviderQualif
 from intergrax.core.qualification.provider import ProviderQualificationSubject
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL
 from intergrax.integrations.providers.relational_store.postgresql.config import (
     PostgreSQLIntegrationConfig,
 )
@@ -40,7 +41,6 @@ from intergrax.integrations.providers.relational_store.postgresql.register impor
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = [pytest.mark.integration, pytest.mark.network]

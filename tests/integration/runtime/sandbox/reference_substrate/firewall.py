@@ -12,8 +12,8 @@ from intergrax.contracts.sandbox_network_egress import (
     NetworkEgressAllowlist,
     NetworkEgressHost,
     NetworkEgressScopeError,
+    canonicalize_network_egress_allowlist,
 )
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 
 from .constants import (
     ALLOWED_ADDR,

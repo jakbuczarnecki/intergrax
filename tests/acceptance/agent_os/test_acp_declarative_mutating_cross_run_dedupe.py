@@ -27,6 +27,7 @@ from intergrax.contracts.agent_run import AgentExecutionOptions, AgentRunRequest
 from intergrax.contracts.agent_run_enums import AgentRunStatus, SideEffectMode, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.execution_identity import mint_run_id
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
@@ -34,7 +35,6 @@ from intergrax.runtime.governance.active_execution_governance_identity import (
 )
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore

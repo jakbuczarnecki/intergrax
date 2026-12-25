@@ -5,12 +5,12 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.applications._shared.graph_spec_to_plan import application_graph_spec_to_nexus_plan
 from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec, GraphNode
-from intergrax.runtime.task.task import Task, TaskContext
-from echo.echo_agent import EchoAgent
 from intergrax.applications.contracts.manifest import AgentBinding
+from intergrax.runtime.execution.application_graph_spec_to_plan import application_graph_spec_to_nexus_plan
+from intergrax.runtime.task.task import Task, TaskContext
+
+from echo.echo_agent import EchoAgent
 from lab_application.manifest import build_lab_manifest_default
 
 pytestmark = [pytest.mark.integration, pytest.mark.gate]

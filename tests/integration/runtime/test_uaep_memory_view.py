@@ -1,11 +1,9 @@
 # © Artur Czarnecki. All rights reserved.
 
-import pytest
-
 from dataclasses import replace
 
+import pytest
 from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
-from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_run import RequestIdentity
@@ -15,9 +13,10 @@ from intergrax.contracts.memory_write_policy import MemoryWritePolicy
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.task_memory import InMemoryTaskMemoryStore
 from testing_support.builder import (
     FakeLLMAdapter,
@@ -27,9 +26,7 @@ from testing_support.builder import (
 )
 
 
-def _verified_canonical_identity(
-    *, tenant_id: str = "t1", user_id: str = "u1"
-) -> RequestIdentity:
+def _verified_canonical_identity(*, tenant_id: str = "t1", user_id: str = "u1") -> RequestIdentity:
     return RequestIdentity(
         tenant_id=tenant_id,
         user_id=user_id,
@@ -64,9 +61,7 @@ class _MemoryUaepAgent(HarnessReferenceAgent):
     def get_steps(self) -> list[AgentStep]:
         return [AgentStep(step_id="persist", step_name="persist", step_index=0)]
 
-    async def run_step(
-        self, step: AgentStep, ctx: RuntimeExecutionContext
-    ) -> StepOutput:
+    async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
         _ = step
         assert ctx.memory_view is not None
         await ctx.memory_view.write(
@@ -142,9 +137,7 @@ async def test_uaep_executor_without_store_leaves_memory_view_none():
     executor = UAEPExecutor(event_bus=bus)
 
     class _NoMemoryAgent(_MemoryUaepAgent):
-        async def run_step(
-            self, step: AgentStep, ctx: RuntimeExecutionContext
-        ) -> StepOutput:
+        async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
             assert ctx.memory_view is None
             return StepOutput(step_id=step.step_id, summary="no memory")
 
@@ -161,8 +154,6 @@ async def test_uaep_executor_without_store_leaves_memory_view_none():
     )
 
     with canonical_execution_identity_scope(str(request.run_id)):
-        answer, validation, _governance = await executor.execute(
-            _NoMemoryAgent(), request
-        )
+        answer, validation, _governance = await executor.execute(_NoMemoryAgent(), request)
     assert validation.valid
     assert answer.answer == "no memory"

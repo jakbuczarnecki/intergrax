@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import subprocess
 from dataclasses import dataclass
+
+from intergrax.contracts.sandbox_network_egress import NetworkEgressAllowlist
 from intergrax.integrations.contracts.sandbox_host import (
     SandboxArtifact,
     SandboxExecResult,
@@ -16,7 +18,6 @@ from intergrax.runtime.sandbox.contracts import (
     SandboxSecurityRequirements,
 )
 from intergrax.runtime.sandbox.execution_environment import FilesystemAccess, ProcessExecution
-from intergrax.runtime.sandbox.network_egress import NetworkEgressAllowlist
 
 from .constants import REFERENCE_PROVIDER_ID
 from .endpoints import ReferenceEndpointServers
@@ -181,8 +182,7 @@ class ReferenceSandboxBackend:
             cleanup_errors.append(str(exc))
         if cleanup_errors:
             raise ReferenceSubstrateLifecycleError(
-                "reference backend qualification cleanup incomplete: "
-                + "; ".join(cleanup_errors),
+                "reference backend qualification cleanup incomplete: " + "; ".join(cleanup_errors),
             )
         self._lifecycle_closed = True
 

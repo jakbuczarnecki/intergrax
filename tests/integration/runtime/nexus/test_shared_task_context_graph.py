@@ -1,15 +1,19 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.context_manager import ContextManager
+from intergrax.runtime.nexus.context.shared_context_bridge import (
+    hydrate_shared_context_memory,
+)
 from intergrax.runtime.nexus.context.shared_task_context import (
     load_shared_task_context_from_metadata,
 )
@@ -19,17 +23,12 @@ from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionNode,
 )
 from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task_memory import InMemoryTaskMemoryStore
-from intergrax.runtime.nexus.uaep import UAEPExecutor
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
 from testing_support.graph_execution_context import bound_graph_execution_context
-from intergrax.runtime.nexus.context.shared_context_bridge import (
-    hydrate_shared_context_memory,
-)
 
 
 class _ProducerAgent(HarnessReferenceAgent):
@@ -57,9 +56,7 @@ class _ProducerAgent(HarnessReferenceAgent):
     def get_steps(self) -> list[AgentStep]:
         return [AgentStep(step_id="produce", step_name="produce", step_index=0)]
 
-    async def run_step(
-        self, step: AgentStep, ctx: RuntimeExecutionContext
-    ) -> StepOutput:
+    async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
         _ = step
         return StepOutput(step_id=step.step_id, summary="producer summary")
 
@@ -89,9 +86,7 @@ class _ConsumerAgent(HarnessReferenceAgent):
     def get_steps(self) -> list[AgentStep]:
         return [AgentStep(step_id="consume", step_name="consume", step_index=0)]
 
-    async def run_step(
-        self, step: AgentStep, ctx: RuntimeExecutionContext
-    ) -> StepOutput:
+    async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
         _ = step
         shared = load_shared_task_context_from_metadata(ctx.metadata)
         assert shared is not None
@@ -149,9 +144,7 @@ async def test_graph_executor_populates_shared_task_context():
     memory = InMemoryTaskMemoryStore()
     engine = AgentEngine(
         registry,
-        uaep_executor=UAEPExecutor(
-            event_bus=RuntimeEventBus(), task_memory_store=memory
-        ),
+        uaep_executor=UAEPExecutor(event_bus=RuntimeEventBus(), task_memory_store=memory),
     )
     executor = GraphExecutor(registry, engine=engine, context_manager=ContextManager())
     with bound_graph_execution_context():

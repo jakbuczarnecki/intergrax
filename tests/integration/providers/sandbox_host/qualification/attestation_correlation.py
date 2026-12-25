@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from intergrax.runtime.sandbox.network_egress import (
+from intergrax.contracts.sandbox_network_egress import (
     NetworkEgressAllowlist,
     canonicalize_network_egress_allowlist,
 )
@@ -55,12 +55,8 @@ class ProviderAttestationCorrelation:
             denied_target=denied_probe.target,
             denied_reachable=denied_probe.result.reachable,
         )
-        execution_verified = (
-            observed_scope.allowed_reachable and not observed_scope.denied_reachable
-        )
-        correlation_result = (
-            "PASS" if attestation_verified and execution_verified else "DENIED"
-        )
+        execution_verified = observed_scope.allowed_reachable and not observed_scope.denied_reachable
+        correlation_result = "PASS" if attestation_verified and execution_verified else "DENIED"
 
         return ProviderAttestationCorrelationEvidence(
             requested_scope=requested_scope,

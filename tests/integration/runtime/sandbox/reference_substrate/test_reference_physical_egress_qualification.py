@@ -11,10 +11,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.runtime.sandbox.contracts import SandboxSecurityRequirements
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from tests.integration.providers.sandbox_host.qualification import (
     NetworkProbeResult,
     QualificationRunner,

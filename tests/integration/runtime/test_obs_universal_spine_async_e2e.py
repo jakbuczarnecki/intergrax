@@ -311,9 +311,9 @@ def test_async_worker_natural_failure_creates_problem_and_terminal_event() -> No
     from intergrax.contracts.agent_step import AgentStep, StepOutput
     from intergrax.contracts.capability import CapabilityMatchResult
     from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
     from intergrax.runtime.nexus.config import RuntimeConfig
     from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-    from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
     from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
 
     class _FailingAgent(HarnessReferenceAgent):
