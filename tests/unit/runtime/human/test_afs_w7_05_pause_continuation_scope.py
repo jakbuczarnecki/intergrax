@@ -29,6 +29,7 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.continuation.composition import (
     wire_execution_engine_continuation_dependencies,
 )
@@ -51,7 +52,6 @@ from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration i
     establish_canonical_hitl_pause,
     execution_continuation_identity_for_task,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_contract import TaskExecutionOptions, TaskLongRunningOptions

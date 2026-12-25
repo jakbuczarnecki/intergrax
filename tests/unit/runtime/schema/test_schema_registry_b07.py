@@ -1,8 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
-from intergrax.runtime.events.phase_coverage import (
+from intergrax.runtime.events.event_catalog import (
     list_unmapped_event_types,
     list_unmapped_ops_filter_hints,
 )

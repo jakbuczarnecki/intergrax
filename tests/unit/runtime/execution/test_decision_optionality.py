@@ -41,6 +41,7 @@ from intergrax.runtime.execution import (
     ExecutionResult,
     ExecutionStatus,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.agentic import AgentExecutor
 from intergrax.runtime.execution.facade import Execution
 from intergrax.runtime.execution.orchestration import (
@@ -62,7 +63,6 @@ from intergrax.runtime.execution.task_adapter import (
     execution_request_from_task,
 )
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (

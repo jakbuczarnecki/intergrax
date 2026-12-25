@@ -5,23 +5,25 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.context.bootstrap import bootstrap_context_catalog, materialize_context_plugin_registry, reset_context_catalog_bootstrap_for_tests
+from intergrax.context.bootstrap import (
+    bootstrap_context_catalog,
+    materialize_context_plugin_registry,
+    reset_context_catalog_bootstrap_for_tests,
+)
 from intergrax.context.session_history import (
     SESSION_HISTORY_SNAPSHOT_REQUIRED_REASON,
     SessionHistorySnapshotRequiredError,
 )
 from intergrax.llm.messages import ChatMessage, StructuredModelInputRequiredError
-from intergrax.runtime.nexus.context.graph_assembly import text_from_assembled_messages
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.context.codebase_engine import CodebaseContextEngine
+from intergrax.runtime.nexus.context.graph_assembly import text_from_assembled_messages
 from intergrax.runtime.nexus.context.uaep_assemble import (
     assemble_uaep_session_messages,
     assemble_uaep_session_prompt,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import build_runtime_request_for_tests, canonical_task_id_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.asyncio]
@@ -220,9 +222,7 @@ async def test_uaep_prompt_projection_keeps_simple_context_compatibility() -> No
 
 
 def test_text_from_assembled_messages_rejects_system_context_only() -> None:
-    messages = (
-        ChatMessage(role="system", content="[context:task_message:t1] objective"),
-    )
+    messages = (ChatMessage(role="system", content="[context:task_message:t1] objective"),)
     with pytest.raises(StructuredModelInputRequiredError):
         text_from_assembled_messages(messages)
 

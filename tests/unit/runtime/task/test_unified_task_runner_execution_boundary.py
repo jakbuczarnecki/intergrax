@@ -8,33 +8,29 @@ from typing import cast
 from unittest.mock import AsyncMock
 
 import pytest
-
-from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from testing_support.builder import build_stub_nexus_loop_for_unified_task_runner
-
 from intergrax.contracts.execution_identity import (
     AttemptId,
-    ExecutionId,
     RunId,
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
     mint_task_id,
     validate_attempt_id,
-    validate_execution_id,
 )
-from intergrax.runtime.long_running.execution_tree_checkpoint import minimal_runtime_checkpoint
-from intergrax.runtime.long_running.models import TaskCheckpoint
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
-from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
-    terminal_task_result_exposure_no_decision_gate,
-)
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.harness_task_execution_port import (
     build_harness_root_task_execution_port,
 )
+from intergrax.runtime.long_running.execution_tree_checkpoint import minimal_runtime_checkpoint
+from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+from testing_support.builder import build_stub_nexus_loop_for_unified_task_runner
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -308,16 +304,18 @@ async def test_concurrent_run_task_calls_use_isolated_delegate_identity() -> Non
         seen.append((task.message, run_id, attempt_id))
         await gate.wait()
         return TaskResult(
-            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),task_id=task.task_id, run_id=run_id, state=TaskState.COMPLETED)
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+            task_id=task.task_id,
+            run_id=run_id,
+            state=TaskState.COMPLETED,
+        )
 
     loop = cast(NexusLoop, build_stub_nexus_loop_for_unified_task_runner())
     loop.handle_task = _handle  # type: ignore[attr-defined]
     runner = UnifiedTaskRunner(build_harness_root_task_execution_port(loop))
 
     first = asyncio.create_task(runner.run_task(task_a, run_id=run_id_a))
-    second = asyncio.create_task(
-        runner.run_task(task_b, run_id=run_id_b, attempt_id=attempt_id_b)
-    )
+    second = asyncio.create_task(runner.run_task(task_b, run_id=run_id_b, attempt_id=attempt_id_b))
     await asyncio.sleep(0)
     assert ("a", run_id_a, None) not in seen
     assert any(entry[0] == "a" and entry[1] == run_id_a and entry[2] is not None for entry in seen)

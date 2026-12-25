@@ -14,13 +14,13 @@ from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.human_approver import local_development_approver_evidence
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.human.declarative_hitl_grant import DeclarativeHitlGrantCoordinator
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyHitlRequiredError,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     DeclarativeHitlCandidateStatus,
     DeclarativeHitlScopeAssignmentState,

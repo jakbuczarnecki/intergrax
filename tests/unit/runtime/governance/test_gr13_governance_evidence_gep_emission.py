@@ -50,6 +50,7 @@ from intergrax.contracts.runtime_policy_context import (
 )
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.active_execution_governance_identity import (
     ActiveExecutionGovernanceIdentity,
     bind_active_execution_governance_identity,
@@ -73,7 +74,6 @@ from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
 )
 from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.planning_runner import NexusPlanningRunner
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.task_classifier import TaskClassification
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker

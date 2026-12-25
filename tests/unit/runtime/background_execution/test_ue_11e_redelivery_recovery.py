@@ -40,6 +40,7 @@ from intergrax.runtime.execution.active_execution_budget import (
     peek_active_execution_budget,
     require_active_execution_budget,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.consumption import consume_llm_call
 from intergrax.runtime.execution.budget.persistence import (
     KvRunBudgetPersistence,
@@ -51,7 +52,6 @@ from intergrax.runtime.execution.durable_execution_wiring import (
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.nexus_worker_execution import NexusWorkerRuntime
 from intergrax.runtime.task.task import Task, TaskContext

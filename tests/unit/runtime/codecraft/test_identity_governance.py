@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import bind_active_execution_identity, mint_attempt_id, mint_run_id
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.ownership import codecraft_exec_hitl_notes

@@ -10,8 +10,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
-
 from intergrax.llm.messages import ChatMessage
+from intergrax.runtime.execution.agent_runtime_io import (
+    HistoryCompressionStrategy,
+    RuntimeRequest,
+)
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.engine_history_layer import (
     LEGACY_HISTORY_COMPRESSION_DISABLED_REASON,
@@ -19,10 +22,6 @@ from intergrax.runtime.nexus.context.engine_history_layer import (
     LegacyHistoryCompressionDisabledError,
 )
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import (
-    HistoryCompressionStrategy,
-    RuntimeRequest,
-)
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests, canonical_run_id_for_tests
@@ -30,12 +29,7 @@ from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_te
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
 _HISTORY_LAYER_SOURCE = (
-    Path(__file__).resolve().parents[5]
-    / "intergrax"
-    / "runtime"
-    / "nexus"
-    / "context"
-    / "engine_history_layer.py"
+    Path(__file__).resolve().parents[5] / "intergrax" / "runtime" / "nexus" / "context" / "engine_history_layer.py"
 )
 
 
@@ -191,11 +185,7 @@ async def test_off_loads_full_history_without_transformation() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "strategy",
-    [
-        strategy
-        for strategy in HistoryCompressionStrategy
-        if strategy is not HistoryCompressionStrategy.OFF
-    ],
+    [strategy for strategy in HistoryCompressionStrategy if strategy is not HistoryCompressionStrategy.OFF],
 )
 async def test_legacy_reduction_strategies_fail_before_side_effects(
     strategy: HistoryCompressionStrategy,

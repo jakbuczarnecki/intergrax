@@ -25,6 +25,7 @@ from intergrax.contracts.runtime_policy_context import (
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.post_run_governance_bridge import (
     invoke_post_run_governance,
 )
@@ -35,7 +36,6 @@ from intergrax.runtime.interrupts.handler import (
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.policy.agent_decision_enforcement import (
     agent_decision_failure_from_resolution,

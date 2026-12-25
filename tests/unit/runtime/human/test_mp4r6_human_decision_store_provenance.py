@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import pytest
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.human_approver import (
     HumanApproverAuthMode,
     HumanApproverEvidence,

@@ -7,13 +7,13 @@ from __future__ import annotations
 import json
 
 import pytest
-
-from intergrax.applications.contracts.intent_route import IntentRoute
+from intergrax.contracts.intent_route import IntentRoute
 from intergrax.runtime.nexus.llm_task_classifier import LlmTaskClassifier
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
-from echo.echo_agent import EchoAgent
 from testing_support.builder import FakeLLMAdapter
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

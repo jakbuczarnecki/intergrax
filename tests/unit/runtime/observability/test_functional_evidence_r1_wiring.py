@@ -7,7 +7,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import pytest
-
 from intergrax.contracts.functional_evidence import PlatformFunctionalEvidence
 from intergrax.contracts.functional_evidence.persistence import (
     FunctionalEvidencePersistence,
@@ -20,7 +19,6 @@ from intergrax.runtime.observability.functional_evidence.functional_evidence_per
 )
 from intergrax.runtime.observability.functional_evidence_recorder import recorder_from_exec_ctx
 from intergrax.runtime.observability.functional_evidence_runtime_wiring import (
-    FunctionalEvidenceRuntimeWiring,
     attach_functional_evidence_recorder_from_tool_wiring,
     functional_evidence_wiring_extra_key,
     wire_functional_evidence_runtime,
@@ -82,7 +80,7 @@ def test_explicit_tool_wiring_attaches_recorder_without_runtime_state_traversal(
 
 def _minimal_exec_ctx(scope) -> RuntimeExecutionContext:
     from intergrax.contracts.agent_contract_meta import AgentContract
-    from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 
     contract = AgentContract(
         id="agent.test",

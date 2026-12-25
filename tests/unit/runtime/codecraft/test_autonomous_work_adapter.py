@@ -4,17 +4,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
-from datetime import UTC, datetime
-
 import pytest
-
 from intergrax.autonomous_work.ephemeral_capability_execution import (
     WorkerEphemeralCapabilityExecutionService,
 )
 from intergrax.codecraft.codegen_adapter import CodeGenerationAdapter
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.autonomous_work.capability_acquisition import (
     ACQUISITION_DECISION_POLICY_VERSION,
     CapabilityAcquisitionDisposition,
@@ -39,13 +36,14 @@ from intergrax.contracts.autonomous_work.profile_reference import (
     initial_profile_version,
 )
 from intergrax.contracts.autonomous_work.references import ProblemReference
-from intergrax.contracts.human_approver import local_development_approver_evidence
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
     mint_run_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.autonomous_work_adapter import (
     CodeCraftEphemeralCapabilityExecutionAdapter,
 )

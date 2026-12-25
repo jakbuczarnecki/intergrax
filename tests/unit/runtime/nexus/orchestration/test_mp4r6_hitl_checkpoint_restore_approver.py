@@ -5,14 +5,14 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.contracts.human_approver import (
     HumanApproverAuthMode,
     HumanApproverEvidence,
     local_development_approver_evidence,
 )
+from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.nexus.orchestration.human_response import (
     HitlCheckpointRestoreError,
@@ -21,7 +21,6 @@ from intergrax.runtime.nexus.orchestration.human_response import (
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_contract import HumanApprovalResolution, TaskPauseRecord
 from intergrax.runtime.task.task_metadata_bridge import promote_legacy_human_verdict_from_metadata
-from intergrax.runtime.task.task_metadata_keys import TaskMetadataKey
 
 pytestmark = pytest.mark.unit
 

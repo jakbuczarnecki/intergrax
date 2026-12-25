@@ -5,8 +5,7 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.runtime.architecture.context_engineering import ContextChunkSignal
+from intergrax.context.quality import ContextChunkSignal
 from intergrax.runtime.architecture.context_regression_benchmark import (
     ContextRegressionCase,
     build_context_regression_benchmark_report,

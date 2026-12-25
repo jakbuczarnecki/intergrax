@@ -26,11 +26,10 @@ from intergrax.contracts.policy_action import PolicyAction
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.llm_adapters.contracts.llm_usage_report import LLMUsageReport
 from intergrax.llm_adapters.contracts.llm_usage_stats import LLMRunStats
-from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer, RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.uaep.uaep_executor import UAEPExecutor
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
 

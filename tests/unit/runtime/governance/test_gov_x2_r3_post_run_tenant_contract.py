@@ -20,6 +20,7 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.execution_guard import ExecutionGuard, GovernanceEvaluation
 from intergrax.runtime.governance.post_run_governance_bridge import (
     PostRunGovernanceService,
@@ -29,7 +30,6 @@ from intergrax.runtime.governance.service import GovernanceService
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.registry.agent_registry import AgentRegistry

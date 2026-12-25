@@ -12,7 +12,7 @@ from intergrax.applications._shared.codecraft_wiring import (
     wire_application_codecraft,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import bind_active_execution_identity, mint_attempt_id, mint_run_id
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.adaptive_trigger import evaluate_craft_trigger

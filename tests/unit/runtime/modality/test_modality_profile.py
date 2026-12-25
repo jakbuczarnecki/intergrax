@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from intergrax.runtime.modality.modality_profile import (
+from intergrax.contracts.modality_profile import (
     ModalityPlane,
     ModalityProfile,
     filter_tool_ids_by_modality_profile,

@@ -13,10 +13,10 @@ from intergrax.runtime.events.event_catalog import (
     category_for_spine_type,
     get_catalog_entry,
     list_unmapped_event_types,
+    phase_for_event,
     sample_rate_for_spine_type,
 )
 from intergrax.runtime.events.payload_registry import EVENT_TYPE_PREFERRED_SCHEMA
-from intergrax.runtime.events.phase_coverage import phase_for_event
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.spine_consolidation import PLATFORM_KIND_CATALOG
 

@@ -8,18 +8,16 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist, parse_network_egress_host
 from intergrax.integrations.contracts.sandbox_host import SandboxArtifact, SandboxHostBackend
 from intergrax.runtime.codecraft.substrate import resolve_craft_sandbox
 from intergrax.runtime.sandbox.contracts import (
     SandboxSecurityCapabilities,
     SandboxSecurityCapable,
-    SandboxSecurityConfigurable,
     SandboxSecurityRequirements,
 )
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist, parse_network_egress_host
 from intergrax.runtime.sandbox.session import SandboxSession
 from intergrax.tools.registry.wiring import ToolWiringContext
 
@@ -58,7 +56,7 @@ class _HostedSecurityBackend:
         provider_id: str = "fake-hosted",
         network_egress_deny_enforced: bool | None = None,
         network_egress_allowlist_enforced: bool | None = None,
-        enforced_network_hosts= None,
+        enforced_network_hosts=None,
     ) -> None:
         self._provider_id = provider_id
         self._network_egress_deny_enforced = network_egress_deny_enforced
