@@ -10,7 +10,6 @@ from typing import TypeVar
 
 from intergrax.memory.contracts.entity_temporal_memory import EntityTemporalMemoryStore
 from intergrax.memory.contracts.long_horizon_memory import LongHorizonMemoryStore
-from intergrax.memory.contracts.procedural_memory import ProcedureMemoryStore
 from intergrax.memory.contracts.memory_observability import (
     MemoryDiagnosticComponent,
     MemoryDiagnosticCounts,
@@ -19,6 +18,7 @@ from intergrax.memory.contracts.memory_observability import (
     MemoryDiagnosticOutcome,
     MemoryDiagnosticPhase,
 )
+from intergrax.memory.contracts.procedural_memory import ProcedureMemoryStore
 from intergrax.memory.contracts.provider_qualification import (
     EntityTemporalMemoryStoreQualificationCheck,
     LongHorizonMemoryStoreQualificationCheck,
@@ -38,6 +38,8 @@ from intergrax.memory.contracts.provider_qualification import (
     validate_memory_provider_descriptor,
     validate_memory_provider_qualification_request,
 )
+from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStore
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.memory_diagnostic_emitter import (
     MemoryDiagnosticEmitter,
     default_memory_diagnostic_emitter,
@@ -51,9 +53,8 @@ from intergrax.memory.provider_qualification.checks import (
     default_user_profile_checks,
 )
 from intergrax.memory.provider_qualification.checks._suite import merge_canonical_and_extra_checks
-from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStore
 from intergrax.memory.provider_qualification.factory import MemoryProviderInstanceFactory
-from intergrax.memory.user_profile_store import UserProfileStore
+
 __all__ = ["MemoryProviderQualificationRunner"]
 
 T = TypeVar("T")
@@ -96,8 +97,7 @@ def _capability_status(
     checks_failed = checks_executed - checks_passed
     coverage_reasons: tuple[MemoryProviderQualificationFailureReason, ...] = ()
     required_failures = any(
-        not item.passed and item.severity is MemoryProviderCheckSeverity.REQUIRED
-        for item in check_results
+        not item.passed and item.severity is MemoryProviderCheckSeverity.REQUIRED for item in check_results
     )
     if materialization_blocked:
         status = MemoryProviderQualificationStatus.BLOCKED
@@ -120,11 +120,7 @@ def _capability_status(
         sorted(
             {
                 *coverage_reasons,
-                *{
-                    item.reason_code
-                    for item in check_results
-                    if not item.passed and item.reason_code is not None
-                },
+                *{item.reason_code for item in check_results if not item.passed and item.reason_code is not None},
             },
             key=lambda code: code.value,
         )
@@ -146,8 +142,7 @@ def _aggregate_status(
 ) -> MemoryProviderQualificationStatus:
     required = set(request.required_capabilities)
     if any(
-        item.capability in required
-        and item.status is MemoryProviderQualificationStatus.BLOCKED
+        item.capability in required and item.status is MemoryProviderQualificationStatus.BLOCKED
         for item in capability_results
     ):
         return MemoryProviderQualificationStatus.BLOCKED
@@ -177,7 +172,7 @@ def _aggregate_status(
     return MemoryProviderQualificationStatus.QUALIFIED
 
 
-async def _qualify_typed_capability(
+async def _qualify_typed_capability(  # noqa: UP047
     *,
     capability: MemoryProviderCapabilityKind,
     factory: MemoryProviderInstanceFactory[T],
@@ -232,9 +227,7 @@ class MemoryProviderQualificationRunner:
     extra_procedure_checks: tuple[ProcedureMemoryStoreQualificationCheck, ...] = ()
     extra_long_horizon_checks: tuple[LongHorizonMemoryStoreQualificationCheck, ...] = ()
     extra_session_turn_index_checks: tuple[SessionTurnIndexStoreQualificationCheck, ...] = ()
-    observability: MemoryDiagnosticEmitter = field(
-        default_factory=default_memory_diagnostic_emitter
-    )
+    observability: MemoryDiagnosticEmitter = field(default_factory=default_memory_diagnostic_emitter)
 
     async def qualify(
         self,
@@ -247,9 +240,7 @@ class MemoryProviderQualificationRunner:
         validate_memory_provider_descriptor(descriptor)
         validate_memory_provider_qualification_request(request)
 
-        capabilities = _sorted_capabilities(
-            request.required_capabilities + request.optional_capabilities
-        )
+        capabilities = _sorted_capabilities(request.required_capabilities + request.optional_capabilities)
         required_set = set(request.required_capabilities)
         declared = set(descriptor.capabilities)
         capability_results: list[MemoryProviderCapabilityQualification] = []
@@ -301,9 +292,7 @@ class MemoryProviderQualificationRunner:
                 capability_result=capability_results[-1],
             )
 
-        ordered_results = tuple(
-            sorted(capability_results, key=lambda item: item.capability.value)
-        )
+        ordered_results = tuple(sorted(capability_results, key=lambda item: item.capability.value))
         reason_codes = tuple(
             sorted(
                 {code for item in ordered_results for code in item.reason_codes},

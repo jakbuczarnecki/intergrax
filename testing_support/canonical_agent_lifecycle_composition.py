@@ -596,7 +596,7 @@ class _LifecycleVenvBundleMaterializer:
                     )
                     from testing_support.builder import MeteringFakeLLMAdapter
                     from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-                    from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+                    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
                     from intergrax.runtime.task.task import TaskContext
 
                     _CONTRACT_ID = "canonical-ping-agent"

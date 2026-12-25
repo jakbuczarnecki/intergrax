@@ -23,11 +23,11 @@ from intergrax.contracts.human_approver import (
 )
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.task_envelope import TaskEnvelope
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_contract import HumanApprovalResolution
 from intergrax.utils import attribute_access

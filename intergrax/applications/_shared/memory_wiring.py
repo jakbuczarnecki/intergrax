@@ -82,6 +82,7 @@ from intergrax.memory.contracts.provider_qualification_evidence import (
     MemoryProviderQualificationEvidenceRegistry,
 )
 from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStore
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.memory_diagnostic_emitter import MemoryDiagnosticEmitter
 from intergrax.memory.memory_security_governance_service import (
     MemorySecurityGovernanceService,
@@ -112,7 +113,6 @@ from intergrax.memory.stores.in_memory_user_profile_store import (
     InMemoryUserProfileStore,
 )
 from intergrax.memory.user_profile_manager import UserProfileManager
-from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.rag.bootstrap.rag_stack_bootstrap import RagStack
 from intergrax.runtime.execution.session_host_composition import (
     DocumentStoreSessionStorage,

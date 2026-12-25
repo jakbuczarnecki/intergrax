@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId,
+    FunctionalDiagnosticSpecificationId,
+)
 from intergrax.contracts.execution_identity import (
     AttemptId,
     mint_attempt_id,
@@ -14,16 +17,20 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
 )
+from intergrax.contracts.functional_evidence import (
+    PipelineEvidenceKind,
+    PipelineEvidenceProvenance,
+    PipelineEvidenceScope,
+    PipelineOperationOutcomeFact,
+    PipelineOperationStatus,
+    PlatformFunctionalEvidence,
+)
 from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
     FunctionalDiagnosticAnalysisIntegrityError,
     FunctionalDiagnosticCheckStatus,
 )
 from intergrax.runtime.diagnostics.functional_diagnostic_analyzer import (
     FunctionalDiagnosticAnalyzer,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId,
-    FunctionalDiagnosticSpecificationId,
 )
 from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     CandidateExistsRequirement,
@@ -37,14 +44,6 @@ from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     SelectionExistsRequirement,
     ValidationOutcomeRequirement,
     validate_functional_diagnostic_specification,
-)
-from intergrax.contracts.functional_evidence import (
-    PipelineEvidenceKind,
-    PipelineEvidenceProvenance,
-    PipelineEvidenceScope,
-    PipelineOperationOutcomeFact,
-    PipelineOperationStatus,
-    PlatformFunctionalEvidence,
 )
 from intergrax.runtime.diagnostics.functional_validation import (
     DiagnosticExecutionCorrelation,
@@ -65,7 +64,7 @@ from intergrax.runtime.observability.functional_evidence.in_memory_functional_ev
 pytestmark = pytest.mark.unit
 
 _TEST_CURSOR_SECRET = b"x" * 32
-_BASE_TIME = datetime(2026, 8, 31, 12, 0, tzinfo=timezone.utc)
+_BASE_TIME = datetime(2026, 8, 31, 12, 0, tzinfo=UTC)
 _SPEC_ID = FunctionalDiagnosticSpecificationId("fdspec_a0000000000000000000000000000001")
 _CHECK_A = FunctionalDiagnosticCheckId("fdcheck_a0000000000000000000000000000001")
 _CHECK_B = FunctionalDiagnosticCheckId("fdcheck_a0000000000000000000000000000002")

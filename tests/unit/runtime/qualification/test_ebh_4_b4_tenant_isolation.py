@@ -791,7 +791,7 @@ def test_b4_r4_resolve_request_scope_single_semantic_implementation() -> None:
     authoring = repo / "intergrax" / "agents" / "authoring" / "runtime_tool_helpers.py"
     nexus = repo / "intergrax" / "runtime" / "nexus" / "agents" / "runtime_tool_helpers.py"
     assert "def resolve_request_scope" in authoring.read_text(encoding="utf-8")
-    assert "def resolve_request_scope" not in nexus.read_text(encoding="utf-8")
+    assert not nexus.is_file()
 
 
 def test_b4_r4_production_step_modules_importable() -> None:

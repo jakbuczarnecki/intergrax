@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import os
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -12,8 +11,7 @@ from typing import Any
 
 from intergrax.applications._shared.memory_wiring import MemoryPlatformWiring, resolve_memory_platform_wiring
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile, MemoryProfile
-from intergrax.integrations.core.binding import IntegrationBinding
-from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.providers.document_store.mongodb.adapter import _MongoDBDocumentStore
 from intergrax.integrations.providers.document_store.mongodb.bundle import create_mongodb_document_store
 from intergrax.integrations.providers.document_store.mongodb.manifest import MANIFEST
@@ -21,8 +19,8 @@ from intergrax.integrations.providers.document_store.mongodb.opens import (
     DOCUMENT_KEY_INDEX_NAME,
 )
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.stores.document_store_user_profile_store import DocumentStoreUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 
 _COLLECTION_PREFIX = "mem_audit_5c_"
 _DEFAULT_DATABASE = "intergrax_mem_audit_5c"

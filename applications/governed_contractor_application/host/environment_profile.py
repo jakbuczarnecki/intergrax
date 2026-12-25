@@ -7,8 +7,8 @@ from __future__ import annotations
 from intergrax.applications._shared.reference_capability_bundle import harness_platform_tool_profile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.fastapi_core.config import ApiEnvironment
-from intergrax.integrations.core.binding import IntegrationBinding
-from intergrax.integrations.registry.catalog_manifests import LOG, OTEL
+from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.contracts.shipped_manifests import LOG, OTEL
 
 from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 

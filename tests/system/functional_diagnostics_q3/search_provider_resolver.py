@@ -16,7 +16,7 @@ from intergrax.integrations._shared.p3.factories import (
     create_tavily_search_provider,
 )
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
-from intergrax.websearch.schemas.search_hit import SearchHit
+from intergrax.integrations.contracts.search_hit import SearchHit
 
 from web_search_qualifier.steps.web_search_job import ResolvedSearchProvider
 

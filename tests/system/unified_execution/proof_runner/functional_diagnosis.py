@@ -10,18 +10,17 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Literal
 
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import FunctionalDiagnosticCheckId
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, validate_run_id, validate_task_id
-from intergrax.runtime.diagnostics.functional_diagnostic_analyzer import FunctionalDiagnosticAnalyzer
-from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
-    FunctionalDiagnosticAnalysis,
-    FunctionalDiagnosticCheckStatus,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import FunctionalDiagnosticCheckId
 from intergrax.contracts.functional_evidence import (
     PipelineEvidenceKind,
     PipelineEvidenceScope,
     PlatformFunctionalEvidence,
 )
+from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
+    FunctionalDiagnosticAnalysis,
+)
+from intergrax.runtime.diagnostics.functional_diagnostic_analyzer import FunctionalDiagnosticAnalyzer
 from intergrax.runtime.diagnostics.functional_validation_lookup import FunctionalValidationEvidenceLookup
 from intergrax.runtime.diagnostics.specifications.c1_rag_functional_diagnostic_specification import (
     CHECK_C1_CANDIDATES,
@@ -148,9 +147,7 @@ def run_functional_diagnosis(
             evidence_texts=evidence_texts,
             idempotency_key=_DIAGNOSTIC_IDEMPOTENCY_KEY,
         )
-        include_output_relation = PipelineEvidenceKind.OUTPUT_RELATION in {
-            item.kind for item in remote_items
-        }
+        include_output_relation = PipelineEvidenceKind.OUTPUT_RELATION in {item.kind for item in remote_items}
         spec = build_c1_rag_functional_diagnostic_specification(
             validation_id=validation.validation_id,
             include_output_relation=include_output_relation,
@@ -220,10 +217,7 @@ def fetch_functional_evidence(
     items = payload.get("items")
     if not isinstance(items, list):
         raise LkwClientError("functional_evidence_items_missing")
-    return tuple(
-        PlatformFunctionalEvidence.model_validate(_normalize_remote_evidence_item(item))
-        for item in items
-    )
+    return tuple(PlatformFunctionalEvidence.model_validate(_normalize_remote_evidence_item(item)) for item in items)
 
 
 def _analysis_to_report(
@@ -235,9 +229,7 @@ def _analysis_to_report(
     functional_actual: str,
 ) -> FunctionalDiagnosisReport:
     first_failure = analysis.first_proven_failure
-    confidence: Literal["PROVEN", "INSUFFICIENT"] = (
-        "PROVEN" if first_failure is not None else "INSUFFICIENT"
-    )
+    confidence: Literal["PROVEN", "INSUFFICIENT"] = "PROVEN" if first_failure is not None else "INSUFFICIENT"
     supporting_refs: list[str] = []
     limitations: list[str] = list(analysis.limitations)
     check_projections: list[DiagnosticCheckProjection] = []
@@ -266,9 +258,7 @@ def _analysis_to_report(
         functional_actual_bounded=functional_actual,
         diagnostic_specification_id=str(analysis.specification_id),
         diagnostic_specification_version=analysis.specification_version,
-        diagnostic_first_proven_failure=(
-            str(first_failure) if first_failure is not None else None
-        ),
+        diagnostic_first_proven_failure=(str(first_failure) if first_failure is not None else None),
         diagnostic_check_results=tuple(check_projections),
         diagnostic_supporting_evidence_refs=tuple(supporting_refs),
         diagnostic_limitations=tuple(limitations[:20]),

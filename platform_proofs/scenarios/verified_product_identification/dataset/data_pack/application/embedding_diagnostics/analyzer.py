@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Embedding diagnostic execution and controlled experiment orchestration."""
 
 from __future__ import annotations
@@ -7,8 +8,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
-
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from platform_proofs.scenarios.verified_product_identification.application.catalog.derive_search_representation import (
     build_source_record_ref,
     derive_search_representation,
@@ -42,7 +42,6 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
     build_embedding_performance_metrics,
     build_token_distribution_report,
     classify_embedding_bottleneck,
-    experiment_kind_for_batch_size,
     resolve_requested_experiments,
     validate_record_limit,
 )
@@ -214,11 +213,7 @@ def derive_record_identifiers(
         record_ids.append(row.offer_id)
         source_refs.append(
             f"{source_ref.catalog_id}:{source_ref.offer_id.value}"
-            + (
-                f":{source_ref.source_revision}"
-                if source_ref.source_revision is not None
-                else ""
-            )
+            + (f":{source_ref.source_revision}" if source_ref.source_revision is not None else "")
         )
     return tuple(record_ids), tuple(source_refs)
 
@@ -236,10 +231,7 @@ def measure_record_representations(
         try:
             token_count = token_counter.count_tokens(semantic_text)
         except Exception as exc:
-            msg = (
-                f"token counting failed for row {row.global_row_index} "
-                f"(offer_id={row.offer_id})"
-            )
+            msg = f"token counting failed for row {row.global_row_index} (offer_id={row.offer_id})"
             raise RuntimeError(msg) from exc
         measurements.append(
             RecordRepresentationMeasurement(
@@ -350,9 +342,7 @@ def run_embedding_diagnostics(
 ) -> EmbeddingDiagnosticReport:
     validated_limit = validate_record_limit(record_limit)
     requested_experiments = resolve_requested_experiments(experiment)
-    representation_only = (
-        requested_experiments == (DiagnosticExperimentKind.REPRESENTATION_ONLY,)
-    )
+    representation_only = requested_experiments == (DiagnosticExperimentKind.REPRESENTATION_ONLY,)
     ensure_embedding_provider_integrations_registered()
     profile = resolve_data_pack_build_execution_profile(PRODUCTION_LOCAL_GPU_PROFILE_ID)
     apply_data_pack_build_execution_profile(profile)

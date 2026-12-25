@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from intergrax.runtime.modality.modality_profile import ModalityProfile, filter_tool_ids_by_modality_profile
+from intergrax.contracts.modality_profile import ModalityProfile, filter_tool_ids_by_modality_profile
 from intergrax.runtime.nexus.tools.tool_runtime import (
     ToolInvocationPlan,
     plan_includes_rag,

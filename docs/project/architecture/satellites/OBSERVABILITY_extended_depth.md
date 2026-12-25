@@ -320,7 +320,7 @@ Disable export: `INTERGRAX_EXPORT_JOURNAL=0`. Parser vendor export remains `INTE
 | Retry storms | `RETRY_STARTED` rate per tenant |
 | Graph pressure | `GRAPH_BACKPRESSURE` |
 
-**Ops filter hints:** `intergrax/runtime/events/phase_coverage.py` → `EVENT_OPS_FILTER_HINTS`.
+**Ops filter hints:** `intergrax/runtime/events/event_catalog.py` → `EVENT_OPS_FILTER_HINTS`.
 
 External: wire `RuntimeEventBus.subscribe()` to PagerDuty/Slack via `notify` tools or custom handler.
 

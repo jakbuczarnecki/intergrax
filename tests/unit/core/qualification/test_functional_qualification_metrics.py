@@ -5,7 +5,11 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId,
+    FunctionalDiagnosticSpecificationId,
+)
+from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.core.qualification.functional_diagnostic_comparator import compare_qualification_case
 from intergrax.core.qualification.functional_diagnostic_expectation import (
     QualificationCaseExpectation,
@@ -23,12 +27,7 @@ from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
     FunctionalDiagnosticCheckResult,
     FunctionalDiagnosticCheckStatus,
 )
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId,
-    FunctionalDiagnosticSpecificationId,
-)
 from intergrax.runtime.diagnostics.functional_operator_projection import FunctionalOperatorOutcomeStatus
-from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 
 pytestmark = pytest.mark.unit
 
@@ -51,9 +50,7 @@ def _case(
         expected_functional_outcome=(
             QualificationFunctionalOutcome.FAILED if expects_failure else QualificationFunctionalOutcome.PASSED
         ),
-        expected_check_results=(
-            QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_PASS),
-        ),
+        expected_check_results=(QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_PASS),),
         expected_operator_outcome=None,
     )
     analysis = FunctionalDiagnosticAnalysis(
@@ -66,7 +63,9 @@ def _case(
         check_results=(
             FunctionalDiagnosticCheckResult(
                 check_id=_CHECK,
-                status=FunctionalDiagnosticCheckStatus.PROVEN_FAIL if not match else FunctionalDiagnosticCheckStatus.PROVEN_PASS,
+                status=FunctionalDiagnosticCheckStatus.PROVEN_FAIL
+                if not match
+                else FunctionalDiagnosticCheckStatus.PROVEN_PASS,
                 factual_claim="claim",
                 supporting_evidence_refs=(),
                 limitations=(),
@@ -79,7 +78,9 @@ def _case(
         expectation,
         actual_execution_outcome=QualificationExecutionOutcome.COMPLETED,
         actual_functional_outcome=(
-            QualificationFunctionalOutcome.FAILED if not healthy and not expects_inconclusive else QualificationFunctionalOutcome.PASSED
+            QualificationFunctionalOutcome.FAILED
+            if not healthy and not expects_inconclusive
+            else QualificationFunctionalOutcome.PASSED
         ),
         analysis=analysis,
         operator_assessment=None,
@@ -91,7 +92,9 @@ def _case(
         attempt_id=None,
         tenant_id="tenant-a",
         comparison=comparison,
-        functional_outcome=QualificationFunctionalOutcome.FAILED if not healthy else QualificationFunctionalOutcome.PASSED,
+        functional_outcome=QualificationFunctionalOutcome.FAILED
+        if not healthy
+        else QualificationFunctionalOutcome.PASSED,
         diag_first_failed_check=str(_CHECK) if not match else None,
         operator_outcome=operator.value,
         repeat_group=None,

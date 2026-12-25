@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 
 
 @dataclass(frozen=True)

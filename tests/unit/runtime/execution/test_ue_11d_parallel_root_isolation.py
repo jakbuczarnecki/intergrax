@@ -9,7 +9,6 @@ import threading
 from dataclasses import dataclass, field
 
 import pytest
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
@@ -27,6 +26,7 @@ from intergrax.runtime.execution.active_execution_budget import (
     peek_active_execution_budget,
     require_active_execution_budget,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.agentic import AgentExecutor
 from intergrax.runtime.execution.budget.consumption import consume_llm_call
 from intergrax.runtime.execution.budget.ledger import (
@@ -46,7 +46,6 @@ from intergrax.runtime.governance.active_execution_authority import (
     require_active_execution_authority,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 
 pytestmark = pytest.mark.unit
 

@@ -3,10 +3,10 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import pytest
-
 from intergrax.integrations._shared.conformance import (
     assert_cloud_platform,
     assert_interaction_surface,
@@ -18,16 +18,12 @@ from intergrax.integrations._shared.conformance import (
     assert_search_provider,
 )
 from intergrax.integrations.contracts.base import HealthStatus
-from intergrax.integrations.contracts.cloud_platform import CloudPlatform
-from intergrax.integrations.contracts.interaction_surface import InteractionAdapter, InteractionSurface
-from intergrax.integrations.contracts.key_value_cache import KeyValueCache
+from intergrax.integrations.contracts.interaction_surface import InteractionAdapter
 from intergrax.integrations.contracts.message_bus import MessageBus, TaskHandle, TaskRequest, TaskResult, TaskStatus
 from intergrax.integrations.contracts.notification_channel import NotificationChannel
-from intergrax.integrations.contracts.relational_store import RelationalStore
-from intergrax.integrations.contracts.search_provider import SearchProvider
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.runtime.interactions.models import InboundInteraction
 from intergrax.runtime.notifications.models import NotificationMessage
-from intergrax.websearch.schemas.search_hit import SearchHit
 
 pytestmark = pytest.mark.unit
 
@@ -50,7 +46,7 @@ class _FakeKeyValueCache:
     def __init__(self) -> None:
         self._data: dict[tuple[str, str], bytes] = {}
 
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         return self._data.get((tenant_id, key))
 
     def set(
@@ -59,7 +55,7 @@ class _FakeKeyValueCache:
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         self._data[(tenant_id, key)] = value
 
@@ -72,7 +68,7 @@ class _FakeKeyValueCache:
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         composite = (tenant_id, key)
         if composite in self._data:
@@ -88,7 +84,7 @@ class _FakeMessageBus(MessageBus):
     def get_status(self, handle: TaskHandle) -> TaskStatus:
         return TaskStatus.SUCCEEDED
 
-    def get_result(self, handle: TaskHandle) -> Optional[TaskResult]:
+    def get_result(self, handle: TaskHandle) -> TaskResult | None:
         return TaskResult(status=TaskStatus.SUCCEEDED, output=b"ok")
 
 
@@ -143,7 +139,7 @@ class _FakeObjectStorage:
         body: bytes,
         *,
         content_type: str = "application/octet-stream",
-        metadata: Optional[Mapping[str, str]] = None,
+        metadata: Mapping[str, str] | None = None,
     ) -> None:
         return None
 
@@ -172,10 +168,10 @@ class _FakeCloudPlatform:
         return "aws"
 
     @property
-    def default_region(self) -> Optional[str]:
+    def default_region(self) -> str | None:
         return "eu-central-1"
 
-    def resolve(self, category: str) -> Optional[str]:
+    def resolve(self, category: str) -> str | None:
         return "s3" if category == "object_storage" else None
 
     def health(self) -> HealthStatus:
@@ -194,9 +190,7 @@ def test_key_value_cache_conformance() -> None:
 
 def test_message_bus_conformance() -> None:
     bus = assert_message_bus(_FakeMessageBus())
-    handle = bus.enqueue(
-        TaskRequest(tenant_id="t1", run_id="r1", task_name="demo", payload=b"{}")
-    )
+    handle = bus.enqueue(TaskRequest(tenant_id="t1", run_id="r1", task_name="demo", payload=b"{}"))
     assert bus.get_status(handle) == TaskStatus.SUCCEEDED
 
 
@@ -242,8 +236,9 @@ def test_runtime_interaction_adapter_is_interaction_surface() -> None:
 
 
 def test_queueing_task_queue_is_message_bus() -> None:
-    from intergrax.queueing.providers.celery.celery_task_queue import CeleryTaskQueue
     from unittest.mock import MagicMock
+
+    from intergrax.queueing.providers.celery.celery_task_queue import CeleryTaskQueue
 
     bus = CeleryTaskQueue(app=MagicMock())
     assert_message_bus(bus)

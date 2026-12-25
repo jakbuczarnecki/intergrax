@@ -8,9 +8,9 @@ import os
 
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.message_bus import MessageBus
+from intergrax.integrations.contracts.shipped_manifests import KAFKA, REDIS
 from intergrax.integrations.providers.key_value_cache.redis.bundle import create_redis_kv_store
 from intergrax.integrations.providers.message_bus.kafka.bundle import create_kafka_message_bus
-from intergrax.integrations.registry.catalog_manifests import KAFKA, REDIS
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 

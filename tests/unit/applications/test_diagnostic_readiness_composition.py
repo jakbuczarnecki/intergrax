@@ -34,7 +34,7 @@ from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.applications.contracts.profile_resolution.errors import EffectiveProfileRevisionError
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.integrations.registry.catalog_manifests import QDRANT
+from intergrax.integrations.contracts.shipped_manifests import QDRANT
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from testing_support.application_harness_test_support import build_harness_host_runtime_for_tests
 from testing_support.uca6c_process_restart_durable_document_store import ProcessRestartQualificationDocumentStore

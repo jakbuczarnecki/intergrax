@@ -10,8 +10,8 @@ from intergrax.contracts.agent_execution_result import AgentExecutionResult, Age
 from intergrax.contracts.agent_run_enums import AgentRunStatus
 from intergrax.contracts.run_artifact_bundle import RUN_ARTIFACT_BUNDLE_METADATA_KEY
 from intergrax.contracts.task_artifacts import RunArtifactBundle, WorkspaceArtifactRef
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.runtime.task.task import TaskResult, TaskState
-from intergrax.runtime.task.task_metadata_keys import TaskResultMetadataKey
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )

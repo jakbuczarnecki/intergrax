@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.runtime.codecraft.substrate import CraftSandboxResolution, resolve_craft_sandbox
 from intergrax.runtime.sandbox.contracts import SandboxExecCapable
 from intergrax.tools.registry.wiring import ToolWiringContext

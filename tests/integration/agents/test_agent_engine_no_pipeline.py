@@ -3,16 +3,13 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 import pytest
-
 from intergrax.agents.agent_contract import Agent
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
-
-from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
-
+from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from testing_support.builder import (
     FakeLLMAdapter,
     build_fake_embedding_manager,
@@ -36,9 +33,7 @@ class NoPipelineAgent(Agent):
 
     async def run(self, request: AgentRunRequest) -> AgentRunResult:
         _ = request
-        raise NotImplementedError(
-            "NoPipelineAgent is exercised via AgentEngine/UAEP only"
-        )
+        raise NotImplementedError("NoPipelineAgent is exercised via AgentEngine/UAEP only")
 
     def build_context(self, request: RuntimeRequest) -> RuntimeContext:
         config = RuntimeConfig(
@@ -51,9 +46,7 @@ class NoPipelineAgent(Agent):
 
         # intentionally NO config.pipeline
 
-        return RuntimeContext.build(
-            config=config, session_manager=build_in_memory_session_manager()
-        )
+        return RuntimeContext.build(config=config, session_manager=build_in_memory_session_manager())
 
 
 # ----------------------------------------

@@ -8,7 +8,7 @@ from __future__ import annotations
 import sys
 
 from intergrax.applications._shared.evaluator_loop_graph_templates import evaluator_loop_graph_template
-from intergrax.applications._shared.graph_spec_to_plan import application_graph_spec_to_nexus_plan
+from intergrax.runtime.execution.application_graph_spec_to_plan import application_graph_spec_to_nexus_plan
 from intergrax.runtime.task.task import Task, TaskContext
 
 

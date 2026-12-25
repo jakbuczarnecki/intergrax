@@ -18,6 +18,7 @@ from intergrax.contracts.recovery_admission import (
     RecoveryKind,
 )
 from intergrax.contracts.runtime_policy import PolicyDecision
+from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.runtime.cancellation.resume_admission import assert_checkpoint_resumable
 from intergrax.runtime.execution.checkpoint_execution_graph_bridge import ExecutionGraph, NexusPlan
@@ -50,7 +51,6 @@ from intergrax.runtime.resilience.task_resume_recovery_handoff import (
     handoff_task_resume_recovery_start,
 )
 from intergrax.runtime.task.task import Task, TaskState
-from intergrax.runtime.task.task_metadata_keys import TaskMetadataKey
 
 
 def _resolve_long_running_notifier(

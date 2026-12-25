@@ -2059,6 +2059,4 @@ def _ask_response(run: WorkspaceAskRun) -> WorkspaceAskResponseV1:
     )
 
 
-# Backward-compatible aliases for existing hardening tests.
-_map_search_hits = map_search_hits
 __all__ = ("SearchEvidenceIncompleteError", "mount_managed_workspace_routes", "resolve_tenant_id")

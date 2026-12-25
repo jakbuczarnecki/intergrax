@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.modality_profile import MODALITY_PROFILE_EXTRA_KEY, ModalityProfile
 from intergrax.model_inference.contracts import (
     AuthorizedLocalMedia,
     ExtendedVisionInferenceAdapter,
@@ -23,7 +24,6 @@ from intergrax.model_inference.media_boundary import (
     resolve_authorized_local_media,
 )
 from intergrax.model_inference.registry import ModelInferenceRegistry
-from intergrax.runtime.modality.modality_profile import MODALITY_PROFILE_EXTRA_KEY, ModalityProfile
 from intergrax.tools.providers.speech.backends import MODEL_INFERENCE_REGISTRY_EXTRA_KEY
 from intergrax.tools.registry.wiring import ToolWiringContext
 

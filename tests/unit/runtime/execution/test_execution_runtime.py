@@ -32,6 +32,7 @@ from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.execution.active_execution_budget import (
     peek_active_execution_budget,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.agentic import AgentExecutor
 from intergrax.runtime.execution.facade import Execution
 from intergrax.runtime.execution.identity_authority import RootTaskIdentity
@@ -53,7 +54,6 @@ from intergrax.runtime.governance.active_execution_authority import (
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (

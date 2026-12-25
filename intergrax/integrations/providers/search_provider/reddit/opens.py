@@ -3,12 +3,12 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.providers.search_provider.reddit.config import RedditIntegrationConfig
 from intergrax.integrations.providers.search_provider.reddit.web_client import RedditAPIProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
-from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class RedditSearchProvider:
@@ -27,8 +27,8 @@ class RedditSearchProvider:
 def open_reddit_web_search_provider(
     config: RedditIntegrationConfig,
     *,
-    provider: Optional[RedditAPIProvider] = None,
-    session: Optional[object] = None,
+    provider: RedditAPIProvider | None = None,
+    session: object | None = None,
 ) -> RedditAPIProvider:
     if provider is not None:
         return provider
@@ -47,9 +47,7 @@ def open_reddit_web_search_provider(
 def open_reddit_search_provider(
     config: RedditIntegrationConfig,
     *,
-    provider: Optional[RedditAPIProvider] = None,
-    session: Optional[object] = None,
+    provider: RedditAPIProvider | None = None,
+    session: object | None = None,
 ) -> RedditSearchProvider:
-    return RedditSearchProvider(
-        open_reddit_web_search_provider(config, provider=provider, session=session)
-    )
+    return RedditSearchProvider(open_reddit_web_search_provider(config, provider=provider, session=session))

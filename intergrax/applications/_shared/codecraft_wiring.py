@@ -7,9 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications._shared.codegen_llm_resolver import resolve_codegen_llm_adapter
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.tools.providers.codecraft.service import CODECRAFT_TOOL_IDS
 from intergrax.tools.registry.profile import ToolProfile, is_tool_enabled
 from intergrax.tools.registry.wiring import ToolWiringContext

@@ -5,19 +5,17 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 import pytest
-
 from intergrax.applications._shared.codegen_llm_resolver import resolve_codegen_llm_adapter
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.codecraft.codegen_adapter import TemplateCodeGenerationAdapter
 from intergrax.codecraft.llm_codegen_adapter import LLMCodeGenerationAdapter
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.llm.messages import ChatMessage
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
 from intergrax.llm_adapters.registry.profile import LLMProfile
 from intergrax.runtime.codecraft.orchestrator import resolve_codegen_adapter
@@ -36,9 +34,9 @@ class _StubLLM(BaseLLMAdapter):
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         del temperature, max_tokens, run_id
         user = next((m.content for m in messages if m.role == "user"), "")

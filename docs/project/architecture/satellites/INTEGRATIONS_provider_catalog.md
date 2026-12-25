@@ -253,7 +253,7 @@ Agents consume integrations **through catalog tools** ([architecture/TOOLS.md](.
 ```python
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.bootstrap import register_default_integrations
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, QDRANT
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 register_default_integrations()

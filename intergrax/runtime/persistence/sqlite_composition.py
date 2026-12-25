@@ -29,7 +29,7 @@ from intergrax.integrations.providers.relational_store.sqlite.paths import (
     resolve_sqlite_store_paths,
 )
 from intergrax.memory.contracts.session_storage import SessionStorage
-from intergrax.memory.user_profile_store import UserProfileStore
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.human.persistence_contract import HumanDecisionPersistence
 from intergrax.runtime.long_running.persistence_contract import (

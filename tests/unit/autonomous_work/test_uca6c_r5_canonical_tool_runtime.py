@@ -141,7 +141,7 @@ class _CountingExecutor:
 
 
 def test_scope_deny_blocks_before_backend(tmp_path: Path) -> None:
-    from intergrax.codecraft.profile import CodeCraftProfile
+    from intergrax.contracts.codecraft_profile import CodeCraftProfile
     from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
     from intergrax.tools.registry.wiring import ToolWiringContext
     from testing_support.codecraft_execution_environment import (
@@ -226,7 +226,7 @@ def test_scope_deny_blocks_before_backend(tmp_path: Path) -> None:
 
 
 def test_runtime_success_via_production_composition(tmp_path: Path) -> None:
-    from intergrax.codecraft.profile import CodeCraftProfile
+    from intergrax.contracts.codecraft_profile import CodeCraftProfile
     from intergrax.tools.registry.wiring import ToolWiringContext
     from testing_support.codecraft_execution_environment import (
         codecraft_sandbox_execution_profile,
@@ -315,7 +315,7 @@ def test_runtime_success_via_production_composition(tmp_path: Path) -> None:
 
 
 def test_missing_tool_invocation_binding_unavailable(tmp_path: Path) -> None:
-    from intergrax.codecraft.profile import CodeCraftProfile
+    from intergrax.contracts.codecraft_profile import CodeCraftProfile
     from intergrax.tools.registry.wiring import ToolWiringContext
     from testing_support.codecraft_execution_environment import (
         codecraft_sandbox_execution_profile,

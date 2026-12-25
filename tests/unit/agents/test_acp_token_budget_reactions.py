@@ -30,10 +30,10 @@ from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.runtime.events.runtime_event import RuntimeEventType
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.kernel.step_kernel import StepKernelContext
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.notifications.models import NotificationMessage
 from testing_support.builder import (
     FakeLLMAdapter,

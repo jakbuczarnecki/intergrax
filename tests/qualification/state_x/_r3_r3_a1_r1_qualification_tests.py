@@ -10,16 +10,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from pydantic import BaseModel
-
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.codecraft.bound_capability_execution import (
     CodeCraftBoundCapabilityExecutionOutcome,
     CodeCraftBoundCapabilityExecutionRequest,
 )
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvokeRequest,
-    ExecutionBoundCatalogToolInvoker,
 )
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
@@ -28,12 +25,11 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     reset_active_execution_identity,
 )
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.ephemeral_registry import EphemeralToolRegistryStore
-from intergrax.tools.providers.codecraft.service import codecraft_iterate
 from intergrax.runtime.codecraft.ownership import (
     CodeCraftSessionOwnership,
     codecraft_exec_hitl_notes,
-    resolve_codecraft_exec_authorization,
 )
 from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
 from intergrax.runtime.codecraft.wiring_bound_capability_execution import (
@@ -43,15 +39,15 @@ from intergrax.runtime.human.models import HumanResponseVerdict, build_human_dec
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceValidationError
 from intergrax.runtime.human.store import SQLiteHumanDecisionStore
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.nexus.orchestration.human_response import persist_human_decision
 from intergrax.tools.execution_models import ToolExecutionResult
 from intergrax.tools.providers.codecraft.contracts import (
     CodeCraftIterateToolInput,
     CodeCraftRunToolInput,
 )
-from intergrax.tools.providers.codecraft.service import codecraft_run
+from intergrax.tools.providers.codecraft.service import codecraft_iterate, codecraft_run
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
 from testing_support.codecraft_execution_environment import codecraft_sandbox_execution_profile
 from tests.qualification.state_x._r3_r3_support import (
     SHARED_TASK,
@@ -61,6 +57,19 @@ from tests.qualification.state_x._r3_r3_support import (
     sample_record,
 )
 from tests.unit.autonomous_work.uca6c_r5_tool_runtime_fixtures import build_sandbox_session
+from tests.unit.runtime.codecraft.test_identity_governance import (
+    RUN_A,
+    TASK_X,
+    _approve,
+    _bind_run,
+    _ctx,
+    _open_session,
+    _reset_run,
+    _sandbox,
+)
+from tests.unit.runtime.codecraft.test_identity_governance import (
+    TENANT_A as GOV_TENANT_A,
+)
 from tests.unit.runtime.human.test_gr5_r3_r1_canonical_first_atomic_projection import (
     _ATTEMPT,
     _EXECUTION,
@@ -68,17 +77,6 @@ from tests.unit.runtime.human.test_gr5_r3_r1_canonical_first_atomic_projection i
     _PAUSE,
     _RUN,
     _waiting_setup,
-)
-from tests.unit.runtime.codecraft.test_identity_governance import (
-    RUN_A,
-    TASK_X,
-    TENANT_A as GOV_TENANT_A,
-    _approve,
-    _bind_run,
-    _ctx,
-    _open_session,
-    _reset_run,
-    _sandbox,
 )
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -372,9 +370,7 @@ def test_r3_r3_a1_r1_q10_resolve_has_no_human_decision_reads() -> None:
         if isinstance(node, ast.FunctionDef) and node.name == "resolve_codecraft_exec_authorization"
     )
     source_segment = ast.get_source_segment(_OWNERSHIP.read_text(encoding="utf-8"), resolve_fn) or ""
-    lowered = "\n".join(
-        line for line in source_segment.splitlines() if not line.strip().startswith('"""')
-    )
+    lowered = "\n".join(line for line in source_segment.splitlines() if not line.strip().startswith('"""'))
     assert "HumanDecisionRecord" not in lowered
     assert "HumanResponseVerdict" not in lowered
     assert "human_decision_store" not in lowered
@@ -389,12 +385,8 @@ def test_r3_r3_a1_r1_q11_codecraft_exec_hitl_notes_not_authority() -> None:
 
 
 def test_r3_r3_a1_r1_q12_no_session_hitl_approved_bypass() -> None:
-    orchestrator = (_REPO_ROOT / "intergrax/runtime/codecraft/orchestrator.py").read_text(
-        encoding="utf-8"
-    )
-    service = (_REPO_ROOT / "intergrax/tools/providers/codecraft/service.py").read_text(
-        encoding="utf-8"
-    )
+    orchestrator = (_REPO_ROOT / "intergrax/runtime/codecraft/orchestrator.py").read_text(encoding="utf-8")
+    service = (_REPO_ROOT / "intergrax/tools/providers/codecraft/service.py").read_text(encoding="utf-8")
     ownership = _OWNERSHIP.read_text(encoding="utf-8")
     assert "if session.hitl_approved" not in orchestrator
     assert "if params.hitl_approved" not in service
@@ -447,7 +439,6 @@ def test_r3_r3_a1_r1_q16_persistence_failure_observable() -> None:
     task, port, _waiting = _waiting_setup()
     store = InMemoryHumanDecisionPersistence()
     approver = local_development_approver_evidence(tenant_id=task.tenant_id, actor_id="op")
-    from intergrax.runtime.nexus.orchestration.human_response import HumanDecisionPersistenceError
     from intergrax.runtime.human.pause import HumanPauseCoordinator
 
     HumanPauseCoordinator.resolve_human_response_and_apply_canonical(
@@ -499,9 +490,7 @@ def test_r3_r3_a1_r1_static_no_caller_bool_authorize_branch() -> None:
         for node in tree.body
         if isinstance(node, ast.FunctionDef) and node.name == "resolve_codecraft_exec_authorization"
     )
-    param_names = [arg.arg for arg in resolve_fn.args.args] + [
-        arg.arg for arg in resolve_fn.args.kwonlyargs
-    ]
+    param_names = [arg.arg for arg in resolve_fn.args.args] + [arg.arg for arg in resolve_fn.args.kwonlyargs]
     assert "upstream_canonical_hitl_satisfied" not in param_names
     allow_returns = 0
     deny_returns = 0

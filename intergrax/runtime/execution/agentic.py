@@ -14,12 +14,12 @@ from typing import Protocol
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_identity import (
-    require_active_execution_identity,
     require_active_execution_id,
+    require_active_execution_identity,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.result import ExecutionResult, ExecutionStatus
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 
 
 class AgentEnginePort(Protocol):
@@ -28,8 +28,7 @@ class AgentEnginePort(Protocol):
     async def run_with_result(
         self,
         request: RuntimeRequest,
-    ) -> AgentExecutionResult:
-        ...
+    ) -> AgentExecutionResult: ...
 
 
 class AgentExecutor:
@@ -55,9 +54,7 @@ class AgentExecutor:
             raise RuntimeError("AgentExecutor requires AgentExecutionResult output_type")
 
         if request.input.run_id != run_id:
-            raise RuntimeError(
-                "agentic RuntimeRequest run_id does not match active execution"
-            )
+            raise RuntimeError("agentic RuntimeRequest run_id does not match active execution")
 
         agent_result = await self._engine.run_with_result(request.input)
 

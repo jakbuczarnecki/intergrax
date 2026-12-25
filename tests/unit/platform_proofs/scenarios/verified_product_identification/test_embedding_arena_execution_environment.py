@@ -1,10 +1,10 @@
+# ruff: noqa: E501
 """GPU gate tests for embedding arena execution environment validation."""
 
 from __future__ import annotations
 
 import pytest
-
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
     VpiEmbeddingProviderExecutionConfiguration,
 )
@@ -59,9 +59,7 @@ def _fake_hardware(
 
 
 def _configuration(device: str | None) -> VpiEmbeddingProviderExecutionConfiguration:
-    return VpiEmbeddingProviderExecutionConfiguration(
-        execution=EmbeddingProviderExecutionConfig(device=device)
-    )
+    return VpiEmbeddingProviderExecutionConfiguration(execution=EmbeddingProviderExecutionConfig(device=device))
 
 
 def _patch_hardware(
@@ -97,10 +95,7 @@ def test_safe_local_gpu_cuda_unavailable_fails_before_runner_work(
             execution_configuration=configuration,
         )
 
-    assert (
-        exc_info.value.snapshot.status
-        is ArenaExecutionEnvironmentStatus.BLOCKED_CUDA_RUNTIME_ENVIRONMENT
-    )
+    assert exc_info.value.snapshot.status is ArenaExecutionEnvironmentStatus.BLOCKED_CUDA_RUNTIME_ENVIRONMENT
 
     with pytest.raises(ArenaExecutionEnvironmentError):
         run_embedding_arena(
@@ -122,10 +117,7 @@ def test_safe_local_gpu_resolved_cpu_fails(monkeypatch: pytest.MonkeyPatch) -> N
             execution_configuration=configuration,
         )
 
-    assert (
-        exc_info.value.snapshot.status
-        is ArenaExecutionEnvironmentStatus.FAILED_EXECUTION_ENVIRONMENT
-    )
+    assert exc_info.value.snapshot.status is ArenaExecutionEnvironmentStatus.FAILED_EXECUTION_ENVIRONMENT
     assert exc_info.value.snapshot.resolved_device == "cpu"
 
 

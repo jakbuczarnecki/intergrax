@@ -7,6 +7,7 @@ from __future__ import annotations
 import traceback
 
 import pytest
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.credential import (
     CredentialNotFoundError,
     CredentialProviderUnavailableError,
@@ -14,7 +15,6 @@ from intergrax.integrations.contracts.credential import (
     CredentialResolutionContext,
 )
 from intergrax.integrations.credentials.secrets_store_resolver import SecretsStoreCredentialResolver
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

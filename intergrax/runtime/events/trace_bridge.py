@@ -31,6 +31,7 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.structured_json_value import JsonObject
 from intergrax.contracts.tracing import TraceEvent, TraceLevel
+from intergrax.runtime.events.event_catalog import phase_for_event
 from intergrax.runtime.events.payload_registry import merge_payload_envelope
 from intergrax.runtime.events.payloads import (
     GraphNodePayloadV1,
@@ -39,7 +40,6 @@ from intergrax.runtime.events.payloads import (
     ValidationPayloadV1,
 )
 from intergrax.runtime.events.payloads.spine_families import RetryLifecyclePayloadV1
-from intergrax.runtime.events.phase_coverage import phase_for_event
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.spine_payload_codec import legacy_spine_payload_to_typed
 from intergrax.runtime.task.task import Task, TaskState

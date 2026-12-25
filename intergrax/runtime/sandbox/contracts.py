@@ -8,9 +8,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
+from intergrax.contracts.sandbox_network_egress import NetworkEgressAllowlist
 from intergrax.runtime.sandbox.execution_environment import FilesystemAccess, ProcessExecution
 from intergrax.runtime.sandbox.models import SandboxExecutionResult
-from intergrax.runtime.sandbox.network_egress import NetworkEgressAllowlist
 
 if TYPE_CHECKING:
     from intergrax.integrations.contracts.sandbox_host import SandboxSession

@@ -5,12 +5,12 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.applications.contracts.intent_route import IntentRoute
+from intergrax.contracts.intent_route import IntentRoute
 from intergrax.runtime.nexus.intent_routing import apply_intent_routes
 from intergrax.runtime.nexus.rules_task_classifier import RulesTaskClassifier
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
+
 from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]

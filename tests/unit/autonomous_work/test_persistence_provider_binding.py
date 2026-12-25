@@ -16,6 +16,7 @@ from intergrax.integrations.contracts.base import (
     IntegrationConfigurationError,
     IntegrationEntry,
 )
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL
 from intergrax.integrations.providers.relational_store.postgresql.bundle import (
     create_postgresql_relational_store,
 )
@@ -24,7 +25,6 @@ from intergrax.integrations.providers.relational_store.postgresql.register impor
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, register_integration
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = pytest.mark.unit

@@ -284,7 +284,7 @@ def test_custom_binding_handler_without_aw_changes() -> None:
 
 
 def test_production_wiring_port_requires_active_execution_id(tmp_path: Path) -> None:
-    from intergrax.codecraft.profile import CodeCraftProfile
+    from intergrax.contracts.codecraft_profile import CodeCraftProfile
     from intergrax.contracts.execution_identity import (
         bind_active_execution_identity,
         mint_attempt_id,

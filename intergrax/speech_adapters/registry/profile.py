@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.contracts.speech_provider import SpeechProviderBackend
-from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.speech_adapters.contracts.speech_adapter import SpeechAdapter
 from intergrax.speech_adapters.registry.resolver import resolve_speech_provider_backend
@@ -89,9 +90,7 @@ class SpeechProfile(BaseModel):
         if self.voice_id:
             kwargs.setdefault("default_voice_id", self.voice_id)
         if slug == "elevenlabs" and not kwargs.get("api_key"):
-            raise ValueError(
-                "ElevenLabs speech requires api_key in options, secrets=, or ELEVENLABS_API_KEY"
-            )
+            raise ValueError("ElevenLabs speech requires api_key in options, secrets=, or ELEVENLABS_API_KEY")
 
         if SpeechAdapterRegistry.is_registered(slug):
             return SpeechAdapterRegistry.create(slug, **kwargs)
@@ -101,9 +100,7 @@ class SpeechProfile(BaseModel):
 
     def with_secrets(self, secrets: Mapping[str, str]) -> SpeechProfile:
         slug = self.resolved_provider_slug()
-        return self.model_copy(
-            update={"options": merge_secrets_into_options(slug, dict(self.options), secrets)}
-        )
+        return self.model_copy(update={"options": merge_secrets_into_options(slug, dict(self.options), secrets)})
 
     @classmethod
     def from_binding(

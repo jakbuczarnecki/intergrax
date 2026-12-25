@@ -8,8 +8,8 @@ import inspect
 from dataclasses import dataclass, fields
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
+from intergrax.integrations.contracts.runtime_binding import IntegrationRuntimeBindingSpec
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.providers.embedding_provider.register_all import (
     EMBEDDING_PROVIDER_SLUGS,
@@ -25,12 +25,11 @@ from intergrax.integrations.registry.contract_spec import (
 )
 from intergrax.integrations.registry.plugin_register import register_from_manifest
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.integrations.registry.runtime_binding import IntegrationRuntimeBindingSpec
 from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
 from intergrax.rag.embedding.contracts.runtime_binding import (
+    EmbeddingProviderRuntimeBinder,
     EmbeddingProviderRuntimeBindingContext,
     EmbeddingProviderRuntimeBindingError,
-    EmbeddingProviderRuntimeBinder,
 )
 from intergrax.rag.embedding.contracts.runtime_binding_spec import (
     EmbeddingProviderRuntimeBindingSpec,

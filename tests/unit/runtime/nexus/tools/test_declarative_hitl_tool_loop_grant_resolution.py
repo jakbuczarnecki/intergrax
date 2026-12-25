@@ -4,17 +4,15 @@
 
 from __future__ import annotations
 
-import pytest
-from pydantic import BaseModel
-
 from unittest.mock import MagicMock
 
+import pytest
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
 from intergrax.contracts.execution_identity import TaskId
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.declarative_policy_hitl_bridge import (
     DeclarativeHitlCandidateStatus,
     DeclarativeHitlGrantCandidateMismatch,
@@ -26,8 +24,13 @@ from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.core.tool_plan import PlannedToolCall
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
-from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager, canonical_execution_identity_scope, canonical_run_id_for_tests
-from tests.unit.runtime.nexus.tools.conftest import FakeRegistry
+from pydantic import BaseModel
+from testing_support.builder import (
+    FakeLLMAdapter,
+    build_in_memory_session_manager,
+    canonical_execution_identity_scope,
+    canonical_run_id_for_tests,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

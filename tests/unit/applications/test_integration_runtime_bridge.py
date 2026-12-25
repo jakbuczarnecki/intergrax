@@ -5,28 +5,28 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.agents.reference_harness import default_reference_harness
 from intergrax.applications._shared.application_composition_context import (
     composition_for_factory_context,
 )
+from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.integration_runtime_bridge import (
     apply_integration_profile_to_runtime_config,
     apply_integration_profiles_from_composition,
     apply_integration_profiles_from_environment,
 )
-from intergrax.applications._shared.environment_wiring import wire_application_environment
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
-from intergrax.integrations.registry.catalog_manifests import SQLITE
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 
@@ -58,9 +58,7 @@ def test_apply_integration_profiles_from_composition_overrides_environment() -> 
     config = RuntimeConfig(llm_adapter=FakeLLMAdapter(), production_mode=False)
     apply_integration_profiles_from_environment(
         config,
-        ApplicationEnvironmentProfile.lab_defaults().model_copy(
-            update={"integration_profile": env_profile}
-        ),
+        ApplicationEnvironmentProfile.lab_defaults().model_copy(update={"integration_profile": env_profile}),
     )
 
     settings = LabApplicationSettings(include_echo=True, include_mock_agents=False)

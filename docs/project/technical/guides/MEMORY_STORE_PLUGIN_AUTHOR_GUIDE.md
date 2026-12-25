@@ -180,7 +180,7 @@ from intergrax.memory.contracts.memory_store_creation_context import (
     UserProfileStoreCreationContext,
 )
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 
 
 class ExternalInMemoryUserProfileStorePlugin:

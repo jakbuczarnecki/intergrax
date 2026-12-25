@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialScopeAdmissionDecision,
@@ -43,7 +44,6 @@ from intergrax.runtime.background_execution.admission_wiring import (
 from intergrax.runtime.observability.document_store_causal_evidence_persistence import (
     wire_causal_evidence_persistence,
 )
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
 from testing_support.uca6c_process_restart_durable_document_store import (

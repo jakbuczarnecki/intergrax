@@ -9,8 +9,8 @@ from typing import Any, Dict, Optional  # noqa: F401, UP035
 
 from pydantic import BaseModel, Field
 
+from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
-from intergrax.runtime.task.task_metadata_keys import TaskMetadataKey
 
 DEFAULT_SHARED_MEMORY_NAMESPACE = "shared"
 

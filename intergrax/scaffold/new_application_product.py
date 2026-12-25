@@ -308,8 +308,8 @@ def environment_profile_py(names: ScaffoldApplicationNames) -> str:
 
         from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
         from intergrax.fastapi_core.config import ApiEnvironment
-        from intergrax.integrations.core.binding import IntegrationBinding
-        from intergrax.integrations.registry.catalog_manifests import OTEL
+        from intergrax.integrations.contracts.binding import IntegrationBinding
+        from intergrax.integrations.contracts.shipped_manifests import OTEL
         from {pkg}.host.settings import {pascal}BackendSettings
 
 

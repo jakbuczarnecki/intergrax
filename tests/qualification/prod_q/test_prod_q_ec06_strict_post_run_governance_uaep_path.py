@@ -22,8 +22,8 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.post_run_governance_binding import PostRunGovernanceBinding
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.task.task import TaskState

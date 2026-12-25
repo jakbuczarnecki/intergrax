@@ -383,7 +383,7 @@ Without `INTERGRAX_TRITON_URL` or `HUGGINGFACE_API_KEY`, adapters return stub de
 
 ### ModalityProfile
 
-**Module:** `intergrax/runtime/modality/modality_profile.py`
+**Module:** `intergrax/contracts/modality_profile.py`
 
 **Mental model:**
 

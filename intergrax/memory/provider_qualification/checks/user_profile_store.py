@@ -8,14 +8,14 @@ from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderCapabilityKind,
     MemoryProviderCheckResult,
     MemoryProviderCheckSeverity,
-    UserProfileStoreQualificationCheck,
     MemoryProviderQualificationContext,
     MemoryProviderQualificationFailureReason,
+    UserProfileStoreQualificationCheck,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.provider_qualification.checks._helpers import failed, passed
 from intergrax.memory.provider_qualification.checks._suite import validate_canonical_check_suite
 from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
-from intergrax.memory.user_profile_store import UserProfileStore
 
 _CAPABILITY = MemoryProviderCapabilityKind.USER_PROFILE_STORE
 _REQUIRED = MemoryProviderCheckSeverity.REQUIRED

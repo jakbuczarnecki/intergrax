@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.diagnostics.functional_diagnostic_check_status import (
     FunctionalDiagnosticCheckStatus as ContractCheckStatus,
 )
@@ -16,7 +15,13 @@ from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
     FunctionalDiagnosticCheckId as ContractCheckId,
 )
 from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId as RuntimeCheckId,
+)
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
     FunctionalDiagnosticSpecificationId as ContractSpecId,
+)
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticSpecificationId as RuntimeSpecId,
 )
 from intergrax.contracts.diagnostics.functional_operator_projection import (
     FunctionalDiagnosticOperatorProjection as ContractProjection,
@@ -26,12 +31,6 @@ from intergrax.contracts.diagnostics.functional_operator_projection import (
 )
 from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
     FunctionalDiagnosticCheckStatus as RuntimeCheckStatus,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId as RuntimeCheckId,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticSpecificationId as RuntimeSpecId,
 )
 from intergrax.runtime.diagnostics.functional_operator_projection import (
     FunctionalDiagnosticOperatorProjection as RuntimeProjection,
@@ -86,29 +85,14 @@ def _iter_production_python(root: Path) -> list[Path]:
 
 
 def test_operator_projection_canonical_module_is_contracts() -> None:
-    assert (
-        ContractProjection.__module__
-        == "intergrax.contracts.diagnostics.functional_operator_projection"
-    )
-    assert (
-        ContractOutcomeStatus.__module__
-        == "intergrax.contracts.diagnostics.functional_operator_projection"
-    )
+    assert ContractProjection.__module__ == "intergrax.contracts.diagnostics.functional_operator_projection"
+    assert ContractOutcomeStatus.__module__ == "intergrax.contracts.diagnostics.functional_operator_projection"
 
 
 def test_identity_and_status_canonical_modules_are_contracts() -> None:
-    assert (
-        ContractCheckId.__module__
-        == "intergrax.contracts.diagnostics.functional_diagnostic_identity"
-    )
-    assert (
-        ContractSpecId.__module__
-        == "intergrax.contracts.diagnostics.functional_diagnostic_identity"
-    )
-    assert (
-        ContractCheckStatus.__module__
-        == "intergrax.contracts.diagnostics.functional_diagnostic_check_status"
-    )
+    assert ContractCheckId.__module__ == "intergrax.contracts.diagnostics.functional_diagnostic_identity"
+    assert ContractSpecId.__module__ == "intergrax.contracts.diagnostics.functional_diagnostic_identity"
+    assert ContractCheckStatus.__module__ == "intergrax.contracts.diagnostics.functional_diagnostic_check_status"
 
 
 def test_runtime_reexports_are_same_objects_not_duplicates() -> None:
@@ -157,13 +141,7 @@ def test_operator_contract_modules_do_not_import_runtime_or_applications() -> No
 
 
 def test_runtime_projector_imports_operator_dtos_from_contracts() -> None:
-    projector_path = (
-        _REPO_ROOT
-        / "intergrax"
-        / "runtime"
-        / "diagnostics"
-        / "functional_operator_projection.py"
-    )
+    projector_path = _REPO_ROOT / "intergrax" / "runtime" / "diagnostics" / "functional_operator_projection.py"
     modules = _import_modules(projector_path)
     assert "intergrax.contracts.diagnostics.functional_operator_projection" in modules
     assert "FunctionalOperatorProjector" in _class_defs(projector_path)
@@ -172,9 +150,7 @@ def test_runtime_projector_imports_operator_dtos_from_contracts() -> None:
 
 
 def test_projector_remains_runtime_implementation() -> None:
-    assert FunctionalOperatorProjector.__module__ == (
-        "intergrax.runtime.diagnostics.functional_operator_projection"
-    )
+    assert FunctionalOperatorProjector.__module__ == ("intergrax.runtime.diagnostics.functional_operator_projection")
 
 
 def test_e2e_consumer_imports_outcome_from_contracts_not_runtime_dto_ownership() -> None:

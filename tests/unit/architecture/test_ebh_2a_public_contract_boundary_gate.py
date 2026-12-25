@@ -68,7 +68,7 @@ def test_illegal_runtime_import_fails(tmp_path: Path) -> None:
     _write_contract(
         tmp_path,
         "intergrax/memory/contracts/sample_illegal.py",
-        "from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer\n",
+        "from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer\n",
     )
     result = evaluate_public_contract_dependency_boundary(
         tmp_path,
@@ -84,13 +84,13 @@ def test_registered_debt_suppresses_known_violation(tmp_path: Path) -> None:
     _write_contract(
         tmp_path,
         "intergrax/contracts/sample_debt.py",
-        "from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer\n",
+        "from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer\n",
     )
     debt = (
         ContractDependencyDebtEntry(
             finding_id="EBH2A-T-001",
             source_module="intergrax.contracts.sample_debt",
-            forbidden_import_module="intergrax.runtime.nexus.responses.response_schema",
+            forbidden_import_module="intergrax.runtime.execution.agent_runtime_io",
             rule_id=DependencyRuleId.FORBIDDEN_RUNTIME_NAMESPACE,
             removal_stage=RemovalStage.EBH_2B,
         ),

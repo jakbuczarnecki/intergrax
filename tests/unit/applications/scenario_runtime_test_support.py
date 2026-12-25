@@ -21,8 +21,8 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.contracts.shipped_manifests import QDRANT
 from intergrax.integrations.contracts.vector_store import VectorStore as IntegrationVectorStore
-from intergrax.integrations.registry.catalog_manifests import QDRANT
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from testing_support.dependency_concurrency_admission_config import (
     tool_dependency_concurrency_admission_configuration,

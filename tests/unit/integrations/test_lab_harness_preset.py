@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.integrations.registry.catalog_manifests import LOG, OTEL, QDRANT, REDIS, SQLITE
+from intergrax.integrations.contracts.shipped_manifests import LOG, OTEL, QDRANT, REDIS, SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
-from lab_application.host.integration_wiring import build_lab_integration_profile
 
+from lab_application.host.integration_wiring import build_lab_integration_profile
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
-from intergrax.websearch.schemas.search_hit import SearchHit
+from intergrax.integrations.contracts.search_hit import SearchHit
 
 
 def hits_from_brave_payload(query: str, payload: Mapping[str, Any], *, limit: int) -> Sequence[SearchHit]:

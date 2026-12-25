@@ -5,11 +5,11 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
-from intergrax.websearch.providers.bing_provider import BingWebProvider
+from intergrax.integrations.contracts.search_hit import SearchHit
+from intergrax.integrations.providers.search_provider.bing.web_client import BingWebProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
-from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class _BingSearchProvider:

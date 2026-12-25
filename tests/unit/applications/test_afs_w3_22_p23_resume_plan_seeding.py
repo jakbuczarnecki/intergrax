@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 import pytest
-from intergrax.applications._shared.graph_spec_to_plan import (
-    application_graph_spec_to_nexus_plan,
-    should_seed_plan_from_graph_spec,
-)
 from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec, GraphEdge, GraphEdgeKind, GraphNode
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
     mint_run_id,
     mint_task_id,
+)
+from intergrax.runtime.execution.application_graph_spec_to_plan import (
+    application_graph_spec_to_nexus_plan,
+    should_seed_plan_from_graph_spec,
 )
 from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionCheckpointEntry,

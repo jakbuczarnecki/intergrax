@@ -9,10 +9,10 @@ from intergrax.applications._shared.integration_tool_wiring import wire_integrat
 from intergrax.applications._shared.modality_wiring import wire_modality_extras
 from intergrax.applications._shared.sandbox_host_wiring import resolve_hosted_sandbox_session
 from intergrax.applications._shared.tool_wiring import ApplicationToolWiring, build_application_tool_wiring
+from intergrax.contracts.modality_profile import ModalityProfile, lab_default_modality_profile
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.model_inference.registry import VisionProfile
-from intergrax.runtime.modality.modality_profile import ModalityProfile, lab_default_modality_profile
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxTenantRequiredError
 from intergrax.speech_adapters.registry.profile import SpeechProfile
 from intergrax.tools.registry.profile import ToolProfile

@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 from intergrax.runtime.nexus.context.context_builder import BuiltContext  # noqa: I001
 from intergrax.runtime.nexus.ingestion.ingestion_service import IngestionResult
-from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer, RuntimeRequest
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.tracing.adapters.llm_usage_finalize import LLMUsageFinalizeDiag
 from intergrax.runtime.nexus.tracing.adapters.llm_usage_snapshot import LLMUsageSnapshotDiag

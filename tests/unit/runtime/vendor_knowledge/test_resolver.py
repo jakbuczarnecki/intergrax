@@ -11,7 +11,7 @@ from intergrax.integrations.contracts.base import (
     IntegrationCategoryMismatchError,
     IntegrationDependencyError,
 )
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.integrations.categories.collaboration import IssueTrackerIntegrationContract
 from intergrax.runtime.vendor_knowledge.errors import (

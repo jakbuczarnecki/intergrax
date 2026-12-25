@@ -13,10 +13,10 @@ from intergrax.applications._shared.memory_wiring import build_session_manager_f
 from intergrax.applications._shared.runtime_config_bridge import (
     build_runtime_context_from_environment,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.context.memory_context_invocation import (
     memory_control_plane_from_config,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 from testing_support.memory_control_plane_test_stub import MemoryControlPlaneTestStub
 

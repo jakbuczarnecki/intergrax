@@ -114,8 +114,8 @@ def test_workflow_tools_enabled_for_orchestrator_slug() -> None:
 
 @pytest.mark.no_ci
 def test_notify_batch_enabled_for_notification_channel() -> None:
+    from intergrax.integrations.contracts.shipped_manifests import LOG
     from intergrax.integrations.registry.bootstrap import register_default_integrations
-    from intergrax.integrations.registry.catalog_manifests import LOG
 
     register_default_integrations(override=True)
     profile = IntegrationProfile(notification_channel=LOG)

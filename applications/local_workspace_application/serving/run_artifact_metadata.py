@@ -8,8 +8,8 @@ from typing import Any
 
 from intergrax.contracts.run_artifact_bundle import RUN_ARTIFACT_BUNDLE_METADATA_KEY
 from intergrax.contracts.task_artifacts import RunArtifactBundle, WorkspaceArtifactRef
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.runtime.task.task import TaskResult
-from intergrax.runtime.task.task_metadata_keys import TaskResultMetadataKey
 
 _UNSAFE_BUNDLE_KEYS: frozenset[str] = frozenset(
     {

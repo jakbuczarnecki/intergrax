@@ -579,7 +579,7 @@ profile = ApplicationEnvironmentProfile(
 | `intergrax/runtime/policy/context_assembly_policy.py` | 1 | `run_pre_context_policy_gate()` |
 | `intergrax/runtime/observability/context_counters.py` | 1 | Opt-in assembly metrics |
 | `intergrax/runtime/nexus/tools/plan_context_invocation.py` | 1 | ACP catalog context injection |
-| `intergrax/runtime/architecture/context_engineering.py` | 1 | Quality scoring shim |
+| `intergrax/context/quality` | 1 | Quality scoring |
 | `intergrax/runtime/architecture/context_regression_benchmark.py` | 1 | Regression harness |
 | `intergrax/memory/workspace_index_spike.py` | 0 | Legacy RFC - superseded by `context/providers/workspace_index.py` |
 | `intergrax/contracts/context_assembly.py` | 0 | `TaskContextAssemblyOptions` |

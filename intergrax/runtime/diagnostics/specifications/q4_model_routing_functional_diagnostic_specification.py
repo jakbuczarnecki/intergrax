@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.execution_identity import EventId
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
     FunctionalDiagnosticCheckId,
     FunctionalDiagnosticSpecificationId,
 )
+from intergrax.contracts.execution_identity import EventId
+from intergrax.contracts.functional_evidence import PipelineOperationStatus
+from intergrax.contracts.functional_validation_evidence import FunctionalValidationOutcome
 from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     CandidateExistsRequirement,
     FunctionalDiagnosticCheck,
@@ -22,8 +24,6 @@ from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     ValidationOutcomeRequirement,
     validate_functional_diagnostic_specification,
 )
-from intergrax.contracts.functional_evidence import PipelineOperationStatus
-from intergrax.contracts.functional_validation_evidence import FunctionalValidationOutcome
 
 Q4_MODEL_SPECIFICATION_ID = FunctionalDiagnosticSpecificationId(
     "fdspec_000000000000000000000000a4b40001",

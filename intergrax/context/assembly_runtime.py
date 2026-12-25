@@ -12,10 +12,10 @@ from intergrax.contracts.runtime_event_recording import RuntimeEventRecorderPort
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.context_lifecycle.contracts import ContextOptimizationPolicy
-from intergrax.runtime.context_lifecycle.repository import OptimizationArtifactRepository
-from intergrax.runtime.context_lifecycle.message_sequence_execution_port import (
+from intergrax.runtime.context_lifecycle.message_sequence_execution_contract import (
     MessageSequenceArtifactExecutionPort,
 )
+from intergrax.runtime.context_lifecycle.repository import OptimizationArtifactRepository
 
 
 @runtime_checkable

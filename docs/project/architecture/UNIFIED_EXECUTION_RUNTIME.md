@@ -817,7 +817,7 @@ TASK_COMPLETED | TASK_FAILED
 
 ### 42.1.5 Runtime event catalog (ops filters)
 
-**Phase DX-5.7.** Canonical mapping: `intergrax.runtime.events.phase_coverage`. Gate: `test_all_runtime_event_types_have_execution_phase` and `test_all_runtime_event_types_have_ops_filter_hint`.
+**Phase DX-5.7.** Canonical mapping: `intergrax.runtime.events.event_catalog`. Gate: `test_all_runtime_event_types_have_execution_phase` and `test_all_runtime_event_types_have_ops_filter_hint`.
 
 In the subscriber column, `TraceStore` means the run trace store (`RunTraceStore`).
 

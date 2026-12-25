@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.core.catalog_bootstrap import (
     bootstrap_catalogs,
     reset_tier0_catalog_bootstrap_for_tests,
@@ -12,12 +11,11 @@ from intergrax.core.catalog_conflict import (
     catalog_registration_override,
     entry_point_conflict_policy,
 )
-from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.examples.custom_memory_kv import CustomMemoryKvPlugin
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry
-from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.contract_spec import IntegrationContractSpec
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog

@@ -5,13 +5,12 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.providers.sandbox_host.e2b.errors import E2bSandboxSecurityError
 from intergrax.integrations.providers.sandbox_host.e2b.network_policy import (
     E2bProviderNetworkState,
     provider_state_to_enforced_allowlist,
 )
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 
 pytestmark = pytest.mark.unit
 

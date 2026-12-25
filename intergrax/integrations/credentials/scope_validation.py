@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.sandbox_network_egress import NetworkEgressAllowlist
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialScopeMismatchError,
@@ -12,7 +13,6 @@ from intergrax.integrations.contracts.credential import (
     CredentialUseGrantExpiredError,
     CredentialUseScope,
 )
-from intergrax.runtime.sandbox.network_egress import NetworkEgressAllowlist
 from intergrax.utils.time_provider import TimeProvider
 
 

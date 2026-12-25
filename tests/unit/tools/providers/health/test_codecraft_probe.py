@@ -5,8 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.runtime.sandbox.session import SandboxSession
 from intergrax.tools.providers.health.category_probes import health_check_codecraft
 from intergrax.tools.registry.wiring import ToolWiringContext

@@ -5,9 +5,6 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
-from pydantic import BaseModel
-
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -20,12 +17,12 @@ from intergrax.runtime.execution.active_execution_budget import (
     bind_active_execution_budget,
     reset_active_execution_budget,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.budget.models import ExecutionBudgetAllocationMode
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.runtime.nexus.tools.tool_gateway import (
@@ -38,6 +35,7 @@ from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.tool_executor import ToolHandler
 from intergrax.tools.unified.constants import RAG_RETRIEVE_TOOL_ID, WEBSEARCH_QUERY_TOOL_ID
+from pydantic import BaseModel
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager, tools_agent_make_contract
 
 _GATEWAY_TASK_ID = "task_00000000000000000000000000000001"
@@ -126,9 +124,7 @@ async def test_tool_gateway_single_rag_capability():
         return_value=ToolRuntimeResult(True, False, False, 0),
     ) as invoke_mock:
         gateway = RuntimeToolGateway.for_state(state)
-        response = await gateway.invoke(
-            ToolRequest(tool_name=NEXUS_RAG, agent_id="a1", step_id="s1")
-        )
+        response = await gateway.invoke(ToolRequest(tool_name=NEXUS_RAG, agent_id="a1", step_id="s1"))
 
     assert response.status == ToolResponseStatus.SUCCESS
     plan = invoke_mock.await_args.kwargs["plan"]

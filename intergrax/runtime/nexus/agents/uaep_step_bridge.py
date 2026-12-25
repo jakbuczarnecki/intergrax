@@ -28,12 +28,11 @@ from intergrax.contracts.request_identity_spine import (
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.step_execution import StepExecutionRecord
 from intergrax.contracts.uaep_bridge_keys import UaepStateDeltaKey
-from intergrax.runtime.execution.agent_runtime_io import canonical_runtime_request_tenant_id
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest, canonical_runtime_request_tenant_id
 from intergrax.runtime.governance.active_execution_governance_identity import (
     peek_active_execution_governance_identity,
 )
 from intergrax.runtime.kernel.step_kernel import HarnessKernel, StepKernelContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.policy.pre_model_principal import (
     principal_id_from_request_identity,

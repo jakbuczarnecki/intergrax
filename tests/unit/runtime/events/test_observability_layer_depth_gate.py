@@ -7,15 +7,13 @@ from __future__ import annotations
 import inspect
 
 import pytest
-
-from intergrax.runtime.events.phase_coverage import phase_for_event
+from intergrax.runtime.events.event_catalog import phase_for_event
+from intergrax.runtime.events.payload_registry import list_registered_payload_schema_ids
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.trace_bridge import (
     _TASK_STATE_TO_EVENT,
     _TOOL_STEP_TO_EVENT,
-    trace_event_to_runtime_event,
 )
-from intergrax.runtime.events.payload_registry import list_registered_payload_schema_ids
 from intergrax.runtime.events.unified_run_journal import build_unified_run_journal
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.orchestration.task_events import NexusRuntimeEventPublisher
@@ -74,12 +72,6 @@ def test_observability_l4_journal_export_and_terminal_ref_wired() -> None:
 def test_observability_l4_platform_bootstrap_registers_journal_export() -> None:
     from pathlib import Path
 
-    source_path = (
-        Path(__file__).resolve().parents[4]
-        / "intergrax"
-        / "applications"
-        / "_shared"
-        / "platform_wiring.py"
-    )
+    source_path = Path(__file__).resolve().parents[4] / "intergrax" / "applications" / "_shared" / "platform_wiring.py"
     source = source_path.read_text(encoding="utf-8")
     assert "register_journal_export_plugin" in source

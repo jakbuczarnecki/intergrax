@@ -15,7 +15,7 @@ from intergrax.integrations.contracts.base import (
     IntegrationStatus,
     UnknownIntegrationError,
 )
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import (
     clear_catalog,
@@ -186,7 +186,7 @@ def test_build_profile_from_env_overrides_defaults(monkeypatch: pytest.MonkeyPat
 
 
 def test_cloud_platform_defaults_when_category_unset() -> None:
-    from intergrax.integrations.registry.catalog_manifests import AWS
+    from intergrax.integrations.contracts.shipped_manifests import AWS
 
     profile = IntegrationProfile.with_cloud_platform(AWS)
 

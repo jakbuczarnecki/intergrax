@@ -41,7 +41,6 @@ from intergrax.capability_acquisition.acquisition_service import (
 from intergrax.capability_acquisition.permit_acquisition_authorization import (
     PermitCapabilityAcquisitionAuthorizationPort,
 )
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.autonomous_work.capability_acquisition import (
     ACQUISITION_DECISION_POLICY_VERSION,
     CapabilityAcquisitionDisposition,
@@ -84,6 +83,7 @@ from intergrax.contracts.capability_acquisition.acquisition_outcome import (
 from intergrax.contracts.capability_catalog.discovery_completion import (
     DiscoveryCompletionOutcome,
 )
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,

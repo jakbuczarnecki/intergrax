@@ -4,11 +4,10 @@
 """
 Google CSE integration — single public entry for Google Custom Search.
 
-Implementation lives under ``intergrax.websearch.providers.google_cse_provider``;
+Implementation lives under ``intergrax.integrations.providers.search_provider.google_cse.web_client``;
 compose only through this package.
 """
 
-from intergrax.utils.lazy_export import export_from_bundle
 from intergrax.integrations.providers.search_provider.google_cse.config import (
     DEFAULT_TIMEOUT_SECONDS,
     ENV_GOOGLE_CSE_API_KEY,
@@ -17,6 +16,7 @@ from intergrax.integrations.providers.search_provider.google_cse.config import (
     LEGACY_ENV_CX,
     GoogleCSEIntegrationConfig,
 )
+from intergrax.utils.lazy_export import export_from_bundle
 
 __all__ = [
     "DEFAULT_TIMEOUT_SECONDS",
@@ -55,15 +55,18 @@ _CONTRACT_INTEGRATION_EXPORTS = frozenset(
     }
 )
 
+
 def __getattr__(name: str):
     if name == "register_google_cse_integration":
         from intergrax.integrations.providers.search_provider.google_cse.register import register_google_cse_integration
 
         return register_google_cse_integration
     if name == "GoogleCSESearchProvider":
-        from intergrax.integrations.providers.search_provider.google_cse.adapter import _GoogleCSESearchProvider
+        from intergrax.integrations.providers.search_provider.google_cse.adapter import (
+            _GoogleCSESearchProvider,  # noqa: F401
+        )
 
-        return GoogleCSESearchProvider
+        return GoogleCSESearchProvider  # noqa: F821
     if name in _BUNDLE_EXPORTS:
         from intergrax.integrations.providers.search_provider.google_cse import bundle as _bundle
 

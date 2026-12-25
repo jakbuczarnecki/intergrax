@@ -366,7 +366,7 @@ Tier-0 contracts and gate (ECC-1+):
 | Module | Responsibility |
 |--------|----------------|
 | `intergrax/codecraft/contracts.py` | `CraftResult`, `StaticGateResult`, session I/O models |
-| `intergrax/codecraft/profile.py` | `CodeCraftProfile`, `CraftMode` |
+| `intergrax/contracts/codecraft_profile.py` | `CodeCraftProfile`, `CraftMode` |
 | `intergrax/codecraft/static_gate.py` | `StaticCodeGate` - AST, imports, size, forbidden patterns |
 | `intergrax/codecraft/codegen_adapter.py` | LLM code generation (ECC-2) |
 | `intergrax/codecraft/test_runner.py` | `CraftTestRunner` (ECC-2) |

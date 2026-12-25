@@ -43,11 +43,11 @@ from intergrax.applications.contracts.graph_spec import (
     GraphNode,
 )
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
-from intergrax.integrations.registry.catalog_manifests import LOG
+from intergrax.integrations.contracts.shipped_manifests import LOG
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tracing.persistence_models import RunTraceReader
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.skills.registry.profile import SkillProfile

@@ -7,11 +7,11 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Iterable, Sequence
 
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.websearch.fetcher.extractor import extract_advanced, extract_basic
 from intergrax.websearch.fetcher.http_fetcher import fetch_page
 from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
-from intergrax.websearch.schemas.search_hit import SearchHit
 from intergrax.websearch.schemas.web_document import WebDocument
 from intergrax.websearch.utils.dedupe import simple_dedupe_key
 from intergrax.websearch.utils.rate_limit import TokenBucket

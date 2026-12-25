@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 from intergrax.contracts.delegation import DelegationSpec
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.delegation.explore_runner import ExploreDelegationRunner
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 
 
 def apply_explore_delegation_context(

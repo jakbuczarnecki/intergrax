@@ -6,14 +6,13 @@ from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
-
+from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.context_builder import ContextBuilder
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from testing_support.builder import build_runtime_request_for_tests
 from intergrax.runtime.nexus.session.chat_session import ChatSession
-from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.tools.unified.constants import RAG_RETRIEVE_TOOL_ID
+from testing_support.builder import build_runtime_request_for_tests
 
 
 @pytest.mark.gate

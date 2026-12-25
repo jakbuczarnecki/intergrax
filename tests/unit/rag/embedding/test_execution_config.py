@@ -7,8 +7,7 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 
 pytestmark = pytest.mark.unit
 

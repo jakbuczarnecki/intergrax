@@ -29,7 +29,7 @@ from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionCla
 from intergrax.contracts.persistence_topology import PersistenceTopology
 from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.fastapi_core.config import ApiEnvironment
-from intergrax.integrations.registry.catalog_manifests import LOG
+from intergrax.integrations.contracts.shipped_manifests import LOG
 from intergrax.runtime.agent_governance.document_store_audit_sink import GOVERNANCE_AUDIT_PARTITION_PREFIX
 from intergrax.runtime.nexus.artifacts.models import Artifact
 from intergrax.runtime.nexus.artifacts.retention import SWEEP_EVIDENCE_KIND

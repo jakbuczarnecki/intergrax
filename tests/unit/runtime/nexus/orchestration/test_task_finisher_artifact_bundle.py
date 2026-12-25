@@ -5,15 +5,16 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.run_artifact_bundle_builder import stage_application_artifact
 from intergrax.applications.contracts.application_artifacts import (
-    ApplicationArtifactRef,
     RUN_ARTIFACT_BUNDLE_METADATA_KEY,
+    ApplicationArtifactRef,
 )
 from intergrax.applications.contracts.environment_state import seed_application_environment_state
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.execution_identity import mint_attempt_id
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.nexus.orchestration.task_finisher import build_nexus_task_result
@@ -23,11 +24,9 @@ from intergrax.runtime.task.task import TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task_metadata_keys import TaskResultMetadataKey
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
-from intergrax.contracts.execution_identity import mint_attempt_id
-from testing_support.builder import build_task_for_tests, canonical_run_id_for_tests, canonical_task_id_for_tests
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
+from testing_support.builder import build_task_for_tests, canonical_run_id_for_tests, canonical_task_id_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

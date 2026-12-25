@@ -3,15 +3,17 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
+
 import os
-import requests
-from typing import List, Optional, Dict, Any
 from datetime import datetime
+from typing import Any
 from urllib.parse import urlparse
 
-from intergrax.websearch.schemas.query_spec import QuerySpec
-from intergrax.websearch.schemas.search_hit import SearchHit
+import requests
+
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.websearch.providers.base import WebSearchProvider
+from intergrax.websearch.schemas.query_spec import QuerySpec
 
 
 class GoogleCSEProvider(WebSearchProvider):
@@ -35,10 +37,10 @@ class GoogleCSEProvider(WebSearchProvider):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        cx: Optional[str] = None,
-        session: Optional[requests.Session] = None,
-        timeout: Optional[int] = None,
+        api_key: str | None = None,
+        cx: str | None = None,
+        session: requests.Session | None = None,
+        timeout: int | None = None,
     ) -> None:
         self.api_key = api_key or os.getenv("GOOGLE_CSE_API_KEY", "")
         self.cx = cx or os.getenv("GOOGLE_CSE_CX", "")
@@ -50,15 +52,15 @@ class GoogleCSEProvider(WebSearchProvider):
         if not self.cx:
             raise ValueError("GoogleCSEProvider: missing CX (GOOGLE_CSE_CX).")
 
-    def capabilities(self) -> Dict[str, Any]:
+    def capabilities(self) -> dict[str, Any]:
         return {
-            "supports_language": True,    # via 'lr' and 'hl'
+            "supports_language": True,  # via 'lr' and 'hl'
             "supports_freshness": False,  # not exposed in CSE
             "max_page_size": self._PAGE_CAP,
         }
 
-    def _build_params(self, spec: QuerySpec) -> Dict[str, Any]:
-        params: Dict[str, Any] = {
+    def _build_params(self, spec: QuerySpec) -> dict[str, Any]:
+        params: dict[str, Any] = {
             "key": self.api_key,
             "cx": self.cx,
             "q": spec.normalized_query(),
@@ -80,7 +82,7 @@ class GoogleCSEProvider(WebSearchProvider):
 
         return params
 
-    def _to_hit(self, item: Dict[str, Any], spec: QuerySpec, rank: int) -> Optional[SearchHit]:
+    def _to_hit(self, item: dict[str, Any], spec: QuerySpec, rank: int) -> SearchHit | None:
         # Validate URL early; drop entries without a valid absolute URL.
         url = item.get("link", "") or ""
         parsed = urlparse(url)
@@ -92,9 +94,9 @@ class GoogleCSEProvider(WebSearchProvider):
         display_link = item.get("displayLink", "") or None
 
         # Published time is rarely present in CSE items; attempt best-effort extraction from pagemap.
-        published_at: Optional[datetime] = None
+        published_at: datetime | None = None
         pagemap = item.get("pagemap") or {}
-        metatags = (pagemap.get("metatags") or [])
+        metatags = pagemap.get("metatags") or []
         # Try common keys
         for meta in metatags:
             dt = meta.get("article:published_time") or meta.get("og:updated_time") or meta.get("og:published_time")
@@ -127,18 +129,18 @@ class GoogleCSEProvider(WebSearchProvider):
             extra={"mime": mime} if mime else {},
         )
 
-    def search(self, spec: QuerySpec) -> List[SearchHit]:
+    def search(self, spec: QuerySpec) -> list[SearchHit]:
         params = self._build_params(spec)
         try:
             r = self.session.get(self._ENDPOINT, params=params, timeout=self.timeout)
             r.raise_for_status()
             data = r.json()
-        except requests.RequestException as e:
+        except requests.RequestException:
             # Fail fast with empty results; upstream pipeline can log/handle.
             return []
 
         items = data.get("items") or []
-        hits: List[SearchHit] = []
+        hits: list[SearchHit] = []
         for i, it in enumerate(items, start=1):
             hit = self._to_hit(it, spec, i)
             if hit:

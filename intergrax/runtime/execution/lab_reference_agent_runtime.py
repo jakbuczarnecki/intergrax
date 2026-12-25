@@ -15,6 +15,11 @@ from intergrax.contracts.dependency_concurrency_admission import (
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
 )
+from intergrax.contracts.modality_profile import (
+    MODALITY_PROFILE_EXTRA_KEY,
+    ModalityProfile,
+    lab_default_modality_profile,
+)
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.attestation.settings import ExecutionBoundaryExportRuntimeSettings
@@ -22,11 +27,6 @@ from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 from intergrax.runtime.governance.service import GovernanceService
-from intergrax.runtime.modality.modality_profile import (
-    MODALITY_PROFILE_EXTRA_KEY,
-    ModalityProfile,
-    lab_default_modality_profile,
-)
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle

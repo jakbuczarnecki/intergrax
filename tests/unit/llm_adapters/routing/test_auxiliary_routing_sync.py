@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import pytest
-
 from intergrax.llm_adapters.routing.context_bridge import LLMRoutingRuntimeSnapshot
 from intergrax.llm_adapters.routing.contracts import RoutingContext
 from intergrax.runtime.nexus.config import RuntimeConfig
@@ -15,8 +14,9 @@ from intergrax.runtime.nexus.planning.nexus_plan_bridge import build_nexus_plan_
 from intergrax.runtime.nexus.planning.task_planner import TaskPlanner
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
-from echo.echo_agent import EchoAgent
 from testing_support.builder import FakeLLMAdapter
+
+from echo.echo_agent import EchoAgent
 
 
 @pytest.mark.unit
@@ -45,9 +45,7 @@ def test_plan_bridge_refreshes_routing_snapshot_before_llm(monkeypatch: pytest.M
     registry.register(EchoAgent())
     agent_id = registry.list_agent_ids()[0]
     llm = FakeLLMAdapter(
-        fixed_text=json.dumps(
-            {"steps": [{"agent_id": agent_id, "description": "step", "depends_on": []}]}
-        )
+        fixed_text=json.dumps({"steps": [{"agent_id": agent_id, "description": "step", "depends_on": []}]})
     )
     task = Task(
         tenant_id="t",
@@ -91,15 +89,11 @@ def test_task_classifier_refreshes_routing_snapshot_before_llm(monkeypatch: pyte
 
     registry = AgentRegistry()
     registry.register(EchoAgent())
-    from intergrax.applications.contracts.intent_route import IntentRoute
+    from intergrax.contracts.intent_route import IntentRoute
 
     classifier = LlmTaskClassifier(
         registry,
-        FakeLLMAdapter(
-            fixed_text=json.dumps(
-                {"capability": "echo.basic", "confidence": 0.9, "rationale": "test"}
-            )
-        ),
+        FakeLLMAdapter(fixed_text=json.dumps({"capability": "echo.basic", "confidence": 0.9, "rationale": "test"})),
         intent_routes=[IntentRoute(capability="echo.basic", keywords=["hi"])],
     )
     task = Task(

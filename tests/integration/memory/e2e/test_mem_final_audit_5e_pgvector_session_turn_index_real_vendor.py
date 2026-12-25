@@ -8,20 +8,19 @@ import ast
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.memory_wiring import (
     MemoryPlatformWiring,
     build_session_manager_from_environment,
 )
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications.contracts.environment_profile import MemoryProfile
+from intergrax.integrations.contracts.shipped_manifests import PGVECTOR
 from intergrax.integrations.providers.vector_store.pgvector.integration import (
     PGVECTOR_VECTOR_STORE_PROVIDER_ID,
 )
 from intergrax.integrations.providers.vector_store.qdrant.integration import (
     QDRANT_VECTOR_STORE_PROVIDER_ID,
 )
-from intergrax.integrations.registry.catalog_manifests import PGVECTOR
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm.messages import ChatMessage
 from intergrax.memory.contracts.provider_admission import (
@@ -56,7 +55,6 @@ from intergrax.memory.provider_qualification import (
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
-from lab_application.host.settings import LabApplicationSettings
 from tests.integration.memory.e2e.pgvector_session_turn_index_real_vendor_support import (
     DSN_ENV,
     PgvectorSessionTurnIndexQualificationEnv,
@@ -75,6 +73,8 @@ from tests.integration.memory.e2e.pgvector_session_turn_index_real_vendor_suppor
     unique_qualification_run_id,
 )
 from tests.unit.memory.test_mem_ent13_provider_qualification import _context
+
+from lab_application.host.settings import LabApplicationSettings
 
 pytestmark = [
     pytest.mark.integration,
@@ -466,10 +466,7 @@ def test_product_session_manager_requires_trusted_pgvector_sti_evidence(
                 rag_stack=stack,
                 integration_profile=IntegrationProfile(vector_store=PGVECTOR),
             )
-        assert (
-            exc_info.value.reason_code
-            is MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING
-        )
+        assert exc_info.value.reason_code is MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING
     finally:
         close_pgvector_integration(integration)
 
@@ -544,8 +541,8 @@ async def test_product_episodic_recall_with_trusted_pgvector_sti_evidence(
 def test_product_pgvector_runtime_with_qdrant_sti_evidence_fails(
     pgvector_sti_env: PgvectorSessionTurnIndexQualificationEnv,
 ) -> None:
-    from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
     from intergrax.applications._shared.memory_vector_wiring import build_session_turn_index_store
+    from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.5e.qdrant.evidence")
     env.memory_profile = MemoryProfile(enable_session_vector_index=True)
@@ -575,8 +572,8 @@ def test_product_pgvector_runtime_with_qdrant_sti_evidence_fails(
 def test_product_pgvector_runtime_with_adapter_only_evidence_fails(
     pgvector_sti_env: PgvectorSessionTurnIndexQualificationEnv,
 ) -> None:
-    from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
     from intergrax.applications._shared.memory_vector_wiring import build_session_turn_index_store
+    from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.5e.adapter.evidence")
     env.memory_profile = MemoryProfile(enable_session_vector_index=True)

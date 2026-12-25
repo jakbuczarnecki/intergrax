@@ -13,6 +13,10 @@ from intergrax.contracts.decision_authoritative_exposure import (
 )
 from intergrax.contracts.run_artifact_bundle import RUN_ARTIFACT_BUNDLE_METADATA_KEY
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
+from intergrax.contracts.task_metadata_keys import (
+    TaskMetadataKey,
+    TaskResultMetadataKey,
+)
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.human.pause import HumanPauseCoordinator
@@ -43,10 +47,6 @@ from intergrax.runtime.task.task_contract import (
     TaskResultSummary,
     TaskRetryRecord,
     TaskValidationSummary,
-)
-from intergrax.runtime.task.task_metadata_keys import (
-    TaskMetadataKey,
-    TaskResultMetadataKey,
 )
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager

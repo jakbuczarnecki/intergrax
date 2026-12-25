@@ -8,7 +8,6 @@ from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.request_identity_spine import verified_request_identity_for_memory_recall
@@ -16,17 +15,17 @@ from intergrax.memory.contracts.memory_control import (
     MemoryControlPlaneScope,
     MemoryControlRecallResult,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.memory_context_invocation import (
     populate_request_memory_recall_metadata,
     run_longterm_memory_context,
     run_session_semantic_recall_context,
 )
-from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.session_manager import SessionManager
+from intergrax.tools.registry.wiring import ToolWiringContext
 from testing_support.builder import (
     FakeLLMAdapter,
     build_runtime_request_for_tests,

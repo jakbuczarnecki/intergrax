@@ -1,31 +1,30 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.agents.authoring.acp_runtime_session_ports import AcpRuntimeSessionHooks
 from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY, ACPSessionHostContext
 from intergrax.agents.authoring.base import IntergraxAgent
-from intergrax.agents.authoring.shared_context_access import neutral_shared_context_access_for_run
 from intergrax.agents.authoring.decorators import step
+from intergrax.agents.authoring.shared_context_access import neutral_shared_context_access_for_run
 from intergrax.agents.authoring.step_outcome import StepOutcome
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunStatus, PrincipalType, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.agents.acp_uaep_shim import (
     attach_acp_catalog_exec_ctx,
     close_acp_catalog_exec_ctx,
 )
+from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from testing_support.builder import (
     FakeLLMAdapter,
     build_in_memory_session_manager,
     canonical_governed_execution_scope,
     canonical_run_id_for_tests,
 )
-from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 
 
 def _stub_build_context(_agent: IntergraxAgent, _request: RuntimeRequest) -> RuntimeContext:

@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
-from intergrax.integrations.core.binding import IntegrationBinding
-from intergrax.integrations.core.defaults import CLOUD_PLATFORM_DEFAULTS
+from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.contracts.cloud_platform_defaults import CLOUD_PLATFORM_DEFAULTS
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.core.plugin import IntegrationPlugin, integration_manifest_for_plugin
 from intergrax.integrations.core.ref import IntegrationRef, normalize_integration_binding, resolve_ref_to_slug

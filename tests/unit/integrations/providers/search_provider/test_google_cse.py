@@ -5,13 +5,12 @@
 
 from __future__ import annotations
 
-from typing import List
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations._shared.conformance import assert_search_provider
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.providers.search_provider.google_cse.adapter import _GoogleCSESearchProvider
 from intergrax.integrations.providers.search_provider.google_cse.bundle import (
     GoogleCSEIntegrationBundle,
@@ -20,13 +19,12 @@ from intergrax.integrations.providers.search_provider.google_cse.bundle import (
 )
 from intergrax.integrations.providers.search_provider.google_cse.integration import GoogleCseSearchProviderIntegration
 from intergrax.integrations.providers.search_provider.google_cse.register import register_google_cse_integration
+from intergrax.integrations.providers.search_provider.google_cse.web_client import GoogleCSEProvider
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.websearch.providers.google_cse_provider import GoogleCSEProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
-from intergrax.websearch.schemas.search_hit import SearchHit
 
 pytestmark = pytest.mark.unit
 
@@ -119,5 +117,5 @@ def test_adapter_exposes_web_search_provider(mock_web_provider: MagicMock) -> No
     adapter = _GoogleCSESearchProvider(mock_web_provider)
 
     assert adapter.web_search_provider is mock_web_provider
-    results: List[SearchHit] = list(adapter.search("q", limit=3))
+    results: list[SearchHit] = list(adapter.search("q", limit=3))
     assert results[0].provider == "google_cse"

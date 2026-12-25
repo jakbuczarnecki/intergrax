@@ -35,6 +35,7 @@ from intergrax.integrations.contracts.base import (
     IntegrationConfigurationError,
     IntegrationEntry,
 )
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL, SQLITE
 from intergrax.integrations.providers.relational_store.postgresql.adapter import (
     _PostgreSQLRelationalStore,
 )
@@ -66,7 +67,6 @@ from intergrax.integrations.providers.relational_store.sqlite.register import (
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, get_entry, register_integration
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = pytest.mark.unit

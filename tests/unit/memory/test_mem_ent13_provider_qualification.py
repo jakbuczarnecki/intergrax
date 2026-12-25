@@ -11,13 +11,9 @@ from pathlib import Path
 from typing import TypeVar
 
 import pytest
-
 from intergrax.memory.contracts.entity_temporal_memory import (
     EntityMemoryScope,
     EntityRecord,
-    EntityTemporalMemoryStore,
-    EntityTypeRef,
-    entity_memory_entity_id_for_entry,
 )
 from intergrax.memory.contracts.memory_observability import (
     MemoryDiagnosticOperation,
@@ -34,8 +30,8 @@ from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderQualificationRequest,
     MemoryProviderQualificationStatus,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.memory_diagnostic_emitter import (
-    MemoryDiagnosticEmitter,
     default_memory_diagnostic_emitter,
 )
 from intergrax.memory.provider_qualification import (
@@ -54,8 +50,7 @@ from intergrax.memory.stores.in_memory_procedural_memory_store import (
 )
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
-from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
-from intergrax.memory.user_profile_store import UserProfileStore
+from intergrax.memory.user_profile_memory import UserProfile
 
 pytestmark = pytest.mark.unit
 
@@ -213,9 +208,7 @@ async def test_tenant_leak_fails_qualification() -> None:
         ),
     )
     assert result.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
-    assert (
-        MemoryProviderQualificationFailureReason.TENANT_ISOLATION_FAILURE in result.reason_codes
-    )
+    assert MemoryProviderQualificationFailureReason.TENANT_ISOLATION_FAILURE in result.reason_codes
 
 
 @pytest.mark.asyncio
@@ -235,9 +228,7 @@ async def test_stale_revision_overwrite_fails() -> None:
         ),
     )
     assert result.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
-    assert (
-        MemoryProviderQualificationFailureReason.REVISION_SEMANTICS_FAILURE in result.reason_codes
-    )
+    assert MemoryProviderQualificationFailureReason.REVISION_SEMANTICS_FAILURE in result.reason_codes
 
 
 @pytest.mark.asyncio
@@ -257,9 +248,7 @@ async def test_delete_leak_fails() -> None:
         ),
     )
     assert result.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
-    assert (
-        MemoryProviderQualificationFailureReason.DELETE_ISOLATION_FAILURE in result.reason_codes
-    )
+    assert MemoryProviderQualificationFailureReason.DELETE_ISOLATION_FAILURE in result.reason_codes
 
 
 @pytest.mark.asyncio
@@ -301,9 +290,7 @@ async def test_optional_capability_unsupported_without_crash() -> None:
     )
     assert result.status is MemoryProviderQualificationStatus.QUALIFIED
     session_cap = next(
-        item
-        for item in result.capability_results
-        if item.capability is MemoryProviderCapabilityKind.SESSION_STORAGE
+        item for item in result.capability_results if item.capability is MemoryProviderCapabilityKind.SESSION_STORAGE
     )
     assert session_cap.status is MemoryProviderQualificationStatus.NOT_SUPPORTED
 
@@ -487,11 +474,7 @@ async def test_qualification_emits_terminal_provider_event() -> None:
             user_profile_store=_in_memory_user_profile_factory(),
         ),
     )
-    terminal = [
-        event
-        for event in sink.events
-        if event.operation is MemoryDiagnosticOperation.PROVIDER_QUALIFICATION
-    ]
+    terminal = [event for event in sink.events if event.operation is MemoryDiagnosticOperation.PROVIDER_QUALIFICATION]
     assert terminal
     assert terminal[-1].outcome is MemoryDiagnosticOutcome.SUCCESS
     assert terminal[-1].provider_id == "in_memory.user_profile"
@@ -551,9 +534,7 @@ async def test_multi_capability_partial_matrix() -> None:
     )
     assert result.status is MemoryProviderQualificationStatus.QUALIFIED
     statuses = {item.capability: item.status for item in result.capability_results}
-    assert statuses[MemoryProviderCapabilityKind.USER_PROFILE_STORE] is (
-        MemoryProviderQualificationStatus.QUALIFIED
-    )
+    assert statuses[MemoryProviderCapabilityKind.USER_PROFILE_STORE] is (MemoryProviderQualificationStatus.QUALIFIED)
     assert statuses[MemoryProviderCapabilityKind.ENTITY_TEMPORAL_MEMORY_STORE] is (
         MemoryProviderQualificationStatus.QUALIFIED
     )

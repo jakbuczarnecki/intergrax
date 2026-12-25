@@ -6,9 +6,9 @@ from intergrax.memory.contracts.memory_store_creation_context import (
     SessionStorageCreationContext,
     UserProfileStoreCreationContext,
 )
-from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.memory.contracts.session_storage import SessionStorage
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
+from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 
 from .fixture_session_storage import FixtureExternalSessionStorage
 

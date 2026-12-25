@@ -8,12 +8,11 @@ import ast
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.memory_wiring import (
     MemoryPlatformWiring,
     build_session_manager_from_environment,
 )
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications.contracts.environment_profile import MemoryProfile
 from intergrax.integrations.providers.vector_store.qdrant.integration import (
     QDRANT_VECTOR_STORE_PROVIDER_ID,
@@ -47,12 +46,11 @@ from intergrax.memory.provider_qualification import (
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
-from lab_application.host.settings import LabApplicationSettings
 from tests.integration.memory.e2e.qdrant_session_turn_index_real_vendor_support import (
     QdrantSessionTurnIndexQualificationEnv,
     assert_qdrant_backend_unavailable,
-    build_qualification_env,
     build_qdrant_memory_rag_stack,
+    build_qualification_env,
     build_vector_session_turn_index_store,
     close_qdrant_integration,
     drop_qualification_collection,
@@ -63,6 +61,8 @@ from tests.integration.memory.e2e.qdrant_session_turn_index_real_vendor_support 
     unique_qualification_run_id,
 )
 from tests.unit.memory.test_mem_ent13_provider_qualification import _context
+
+from lab_application.host.settings import LabApplicationSettings
 
 pytestmark = [
     pytest.mark.integration,
@@ -100,7 +100,7 @@ def qdrant_sti_env() -> QdrantSessionTurnIndexQualificationEnv:
 
 
 def test_memory_core_has_no_qdrant_sdk_imports() -> None:
-    forbidden = ("qdrant_client", "qdrant")
+    forbidden = ("qdrant_client", "qdrant")  # noqa: F841
     for path in _MEMORY_ROOT.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -339,7 +339,7 @@ async def test_qdrant_backend_unavailable_fails_explicitly() -> None:
 @pytest.mark.asyncio
 def _sti_qualification_registry(
     run_id: str,
-) -> InMemoryMemoryProviderQualificationEvidenceRegistry:
+) -> InMemoryMemoryProviderQualificationEvidenceRegistry:  # noqa: F821
     from intergrax.memory.provider_qualification.in_memory_evidence_registry import (
         InMemoryMemoryProviderQualificationEvidenceRegistry,
     )
@@ -363,7 +363,7 @@ def test_product_session_manager_requires_trusted_sti_evidence(
     qdrant_sti_env: QdrantSessionTurnIndexQualificationEnv,
 ) -> None:
     from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-    from intergrax.integrations.registry.catalog_manifests import QDRANT
+    from intergrax.integrations.contracts.shipped_manifests import QDRANT
     from intergrax.integrations.registry.profile import IntegrationProfile
     from intergrax.memory.contracts.provider_admission import (
         MemoryProviderAdmissionError,
@@ -392,10 +392,7 @@ def test_product_session_manager_requires_trusted_sti_evidence(
                 rag_stack=stack,
                 integration_profile=IntegrationProfile(vector_store=QDRANT),
             )
-        assert (
-            exc_info.value.reason_code
-            is MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING
-        )
+        assert exc_info.value.reason_code is MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING
     finally:
         close_qdrant_integration(integration)
 
@@ -405,7 +402,7 @@ async def test_product_episodic_recall_with_trusted_sti_evidence(
     qdrant_sti_env: QdrantSessionTurnIndexQualificationEnv,
 ) -> None:
     from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-    from intergrax.integrations.registry.catalog_manifests import QDRANT
+    from intergrax.integrations.contracts.shipped_manifests import QDRANT
     from intergrax.integrations.registry.profile import IntegrationProfile
 
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.5dr.product.e2e")

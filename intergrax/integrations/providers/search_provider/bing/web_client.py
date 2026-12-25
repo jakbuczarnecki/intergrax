@@ -3,15 +3,17 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
+
 import os
-import requests
-from typing import List, Optional, Dict, Any
 from datetime import datetime
+from typing import Any
 from urllib.parse import urlparse
 
-from intergrax.websearch.schemas.query_spec import QuerySpec
-from intergrax.websearch.schemas.search_hit import SearchHit
+import requests
+
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.websearch.providers.base import WebSearchProvider
+from intergrax.websearch.schemas.query_spec import QuerySpec
 
 
 class BingWebProvider(WebSearchProvider):
@@ -34,9 +36,9 @@ class BingWebProvider(WebSearchProvider):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        session: Optional[requests.Session] = None,
-        timeout: Optional[int] = None,
+        api_key: str | None = None,
+        session: requests.Session | None = None,
+        timeout: int | None = None,
     ) -> None:
         self.api_key = api_key or os.getenv("BING_SEARCH_V7_API_KEY", "")
         self.session = session or requests.Session()
@@ -45,18 +47,18 @@ class BingWebProvider(WebSearchProvider):
         if not self.api_key:
             raise ValueError("BingWebProvider: missing API key (BING_SEARCH_V7_API_KEY).")
 
-    def capabilities(self) -> Dict[str, Any]:
+    def capabilities(self) -> dict[str, Any]:
         return {
             "supports_language": True,
             "supports_freshness": True,
             "max_page_size": self._PAGE_CAP,
         }
 
-    def _build_headers(self) -> Dict[str, str]:
+    def _build_headers(self) -> dict[str, str]:
         return {"Ocp-Apim-Subscription-Key": self.api_key}
 
-    def _build_params(self, spec: QuerySpec) -> Dict[str, Any]:
-        params: Dict[str, Any] = {
+    def _build_params(self, spec: QuerySpec) -> dict[str, Any]:
+        params: dict[str, Any] = {
             "q": spec.normalized_query(),
             "count": spec.capped_top_k(self._PAGE_CAP),
             "safeSearch": "Strict" if spec.safe_search else "Off",
@@ -76,7 +78,7 @@ class BingWebProvider(WebSearchProvider):
 
         return params
 
-    def _to_hit(self, item: Dict[str, Any], spec: QuerySpec, rank: int) -> Optional[SearchHit]:
+    def _to_hit(self, item: dict[str, Any], spec: QuerySpec, rank: int) -> SearchHit | None:
         url = item.get("url") or ""
         parsed = urlparse(url)
         if not (parsed.scheme and parsed.netloc):
@@ -86,7 +88,7 @@ class BingWebProvider(WebSearchProvider):
         snippet = item.get("snippet", "") or None
         display_link = item.get("displayUrl", "") or None
 
-        published_at: Optional[datetime] = None
+        published_at: datetime | None = None
         date_str = item.get("dateLastCrawled")
         if date_str:
             try:
@@ -109,7 +111,7 @@ class BingWebProvider(WebSearchProvider):
             extra={"language": language} if language else {},
         )
 
-    def search(self, spec: QuerySpec) -> List[SearchHit]:
+    def search(self, spec: QuerySpec) -> list[SearchHit]:
         headers = self._build_headers()
         params = self._build_params(spec)
 
@@ -121,7 +123,7 @@ class BingWebProvider(WebSearchProvider):
             return []
 
         web_pages = (data.get("webPages") or {}).get("value", []) or []
-        hits: List[SearchHit] = []
+        hits: list[SearchHit] = []
         for i, it in enumerate(web_pages, start=1):
             hit = self._to_hit(it, spec, i)
             if hit:

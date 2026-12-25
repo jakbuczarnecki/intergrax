@@ -1,15 +1,8 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
+from intergrax.agents.authoring.step_outcome import StepOutcome
 from intergrax.agents.authoring.uaep_kernel_step_execution import UaepKernelStepExecution
-from intergrax.runtime.nexus.agents.uaep_step_bridge import (
-    agent_decision_to_step_outcome,
-    build_kernel_session,
-    execute_uaep_step_via_kernel,
-    merge_last_outcome_diagnostics,
-    trace_summary_from_kernel,
-)
 from intergrax.contracts.acp_metadata_keys import AcpRunContextKey, AcpStructuredDataKey
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
@@ -17,14 +10,24 @@ from intergrax.contracts.agent_run_enums import StepNextAction, TerminalReason
 from intergrax.contracts.agent_step import AgentStep, StepExecutionResult, StepOutput
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.tool_request import ToolRequest, ToolResponse, ToolResponseStatus
-from intergrax.agents.authoring.step_outcome import StepOutcome
-from local_indexer.diagnostics import IndexSummaryDiagnostic
+from intergrax.runtime.nexus.agents.uaep_step_bridge import (
+    agent_decision_to_step_outcome,
+    build_kernel_session,
+    execute_uaep_step_via_kernel,
+    merge_last_outcome_diagnostics,
+    trace_summary_from_kernel,
+)
 from intergrax.runtime.nexus.orchestration.application_run_summary_builder import (
     build_application_run_summary,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.policy.policy_engine import PolicyEngine
-from testing_support.builder import build_runtime_execution_context_for_tests, build_runtime_request_for_tests, canonical_governed_execution_scope
+from testing_support.builder import (
+    build_runtime_execution_context_for_tests,
+    build_runtime_request_for_tests,
+    canonical_governed_execution_scope,
+)
+
+from local_indexer.diagnostics import IndexSummaryDiagnostic
 
 
 @pytest.mark.unit
@@ -291,9 +294,7 @@ async def test_execute_uaep_step_via_kernel_returns_typed_carrier_without_public
     )
 
     with canonical_governed_execution_scope(seed):
-        execution = await execute_uaep_step_via_kernel(
-            _CatalogToolUAEPAgent(), step, exec_ctx, kernel_ctx
-        )
+        execution = await execute_uaep_step_via_kernel(_CatalogToolUAEPAgent(), step, exec_ctx, kernel_ctx)
 
     assert isinstance(execution, UaepKernelStepExecution)
     assert execution.kernel_record is not None

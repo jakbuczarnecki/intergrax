@@ -68,7 +68,12 @@ from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventTyp
 from intergrax.runtime.execution.agent_runtime_context_materializer import (
     AgentRuntimeContextMaterializer,
 )
-from intergrax.runtime.execution.agent_runtime_io import canonical_runtime_request_tenant_id
+from intergrax.runtime.execution.agent_runtime_io import (
+    RouteInfo,
+    RuntimeAnswer,
+    RuntimeRequest,
+    canonical_runtime_request_tenant_id,
+)
 from intergrax.runtime.governance.kernel_step_governance_resolution import (
     governance_resolution_from_kernel_step_record,
 )
@@ -117,11 +122,6 @@ from intergrax.runtime.nexus.context.shared_task_context import (
     load_shared_task_context_from_metadata,
 )
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import (
-    RouteInfo,
-    RuntimeAnswer,
-    RuntimeRequest,
-)
 from intergrax.runtime.nexus.tools.uaep_tool_gateway import BoundToolGateway
 from intergrax.runtime.policy.agent_decision_enforcement import (
     agent_decision_failure_from_resolution,

@@ -9,7 +9,7 @@ import inspect
 from pathlib import Path
 
 import pytest
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.ownership import (
     CodeCraftSessionOwnership,

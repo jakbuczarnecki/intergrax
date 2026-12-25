@@ -61,8 +61,8 @@ from intergrax.runtime.context.context_drift_monitor import (
     ContextDriftSignal,
     evaluate_context_drift,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.interrupts.handler import ExecutionInterruptHandler
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.policy.pre_output_policy_bridge import apply_pre_output_policy
 from intergrax.runtime.task.task import Task

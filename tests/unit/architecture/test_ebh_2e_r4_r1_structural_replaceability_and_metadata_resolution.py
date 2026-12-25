@@ -59,7 +59,7 @@ def test_ebh_2e_r4_r1_external_adapter_does_not_use_base_llm_adapter() -> None:
 )
 def test_ebh_2e_r4_r1_qualifier_accepts_structural_adapter(agent_cls: type) -> None:
     from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
-    from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 
     adapter = ExternalStructuralAdapter()
     assert isinstance(adapter, LLMAdapter)

@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from typing import List, Sequence
+from collections.abc import Sequence
 
 import pytest
-
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.retrieval.retrieval_errors import RetrievalError, RetrievalErrorKind
 from intergrax.rag.retrieval.retrieval_request import RetrievalRequest
@@ -14,9 +13,9 @@ from intergrax.rag.retrievers.contracts.base_retriever import (
     RetrievalHit,
     RetrieverQuery,
 )
-from tests.unit.rag.retrieval.retrieval_hit_fixtures import stub_retrieval_hit
 from intergrax.rag.retrievers.contracts.base_retriever_manager import BaseRetrieverManager
-from intergrax.rag.retrievers.engine.retriever_execution import RetrieverExecutionMetadata
+from intergrax.rag.retrievers.contracts.retriever_execution_metadata import RetrieverExecutionMetadata
+from tests.unit.rag.retrieval.retrieval_hit_fixtures import stub_retrieval_hit
 
 pytestmark = pytest.mark.gate
 
@@ -43,7 +42,7 @@ class _FallbackAwareManager(BaseRetrieverManager):
         top_k: int = 5,
         metadata_filter=None,
         include_embeddings: bool = False,
-    ) -> List[RetrievalHit]:
+    ) -> list[RetrievalHit]:
         return [
             stub_retrieval_hit(
                 content=f"answer for {query_text}",
@@ -51,12 +50,12 @@ class _FallbackAwareManager(BaseRetrieverManager):
             )
         ]
 
-    def retrieve_query(self, query: RetrieverQuery, retriever_id: str) -> List[RetrievalHit]:
+    def retrieve_query(self, query: RetrieverQuery, retriever_id: str) -> list[RetrievalHit]:
         return self.retrieve(query.query_text, retriever_id=retriever_id, top_k=query.top_k)
 
 
 class _FailingManager(BaseRetrieverManager):
-    def retrieve(self, query_text: str, **kwargs: object) -> List[RetrievalHit]:
+    def retrieve(self, query_text: str, **kwargs: object) -> list[RetrievalHit]:
         raise RetrievalError(
             kind=RetrievalErrorKind.RETRIEVER_EXHAUSTED,
             message="all retrievers failed",
@@ -65,7 +64,7 @@ class _FailingManager(BaseRetrieverManager):
             retryable=False,
         )
 
-    def retrieve_query(self, query: RetrieverQuery, retriever_id: str) -> List[RetrievalHit]:
+    def retrieve_query(self, query: RetrieverQuery, retriever_id: str) -> list[RetrievalHit]:
         return self.retrieve(query.query_text, retriever_id=retriever_id)
 
 

@@ -5,15 +5,14 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from intergrax.integrations._shared.health import probe_client_health
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
-from intergrax.integrations.contracts.browser_automation import BrowserAutomation, PageContent
-from intergrax.integrations.contracts.document_parser import DocumentParser, ParsedDocumentFragment
-from intergrax.integrations.contracts.key_value_cache import KeyValueCache
-from intergrax.integrations.contracts.relational_store import RelationalStore
-from intergrax.websearch.schemas.search_hit import SearchHit
+from intergrax.integrations.contracts.browser_automation import PageContent
+from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
+from intergrax.integrations.contracts.search_hit import SearchHit
 
 
 def hits_from_generic_results(
@@ -143,7 +142,7 @@ class UpstashKeyValueCache:
         self._client = client
         self._closed = False
 
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         self._require_open()
         value = self._client.get(f"{tenant_id}:{key}")
         if value is None:
@@ -158,7 +157,7 @@ class UpstashKeyValueCache:
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         self._require_open()
         self._client.set(f"{tenant_id}:{key}", value, ttl_seconds=ttl_seconds)
@@ -173,7 +172,7 @@ class UpstashKeyValueCache:
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         self._require_open()
         return bool(self._client.setnx(f"{tenant_id}:{key}", value, ttl_seconds=ttl_seconds))
@@ -201,11 +200,11 @@ class HttpBigQueryRelationalStore:
     def connect(self) -> None:
         return None
 
-    def execute(self, statement: str, parameters: Optional[Mapping[str, Any]] = None) -> None:
+    def execute(self, statement: str, parameters: Mapping[str, Any] | None = None) -> None:
         self._require_open()
         self._client.execute(statement, dict(parameters or {}))
 
-    def fetch_all(self, statement: str, parameters: Optional[Mapping[str, Any]] = None) -> list[dict[str, Any]]:
+    def fetch_all(self, statement: str, parameters: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
         self._require_open()
         rows = self._client.fetch_all(statement, dict(parameters or {}))
         return [dict(row) for row in rows if isinstance(row, dict)]

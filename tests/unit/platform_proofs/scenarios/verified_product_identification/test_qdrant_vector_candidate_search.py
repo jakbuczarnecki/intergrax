@@ -14,7 +14,7 @@ from intergrax.integrations.contracts.vector_index_administration import VectorI
 from intergrax.integrations.contracts.vector_store import MetadataFilter, VectorStoreScope
 from intergrax.knowledge.contracts.document import KnowledgeDocument
 from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from intergrax.rag.vectorstore.contracts.native_vectorstore import (
     VectorStoreContractError,

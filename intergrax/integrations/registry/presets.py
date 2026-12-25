@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from intergrax.integrations.registry.catalog_manifests import (
+from intergrax.integrations.contracts.integration_profile import IntegrationProfile
+from intergrax.integrations.contracts.shipped_manifests import (
     DOCLING,
-    DOPPLER,
     DUCKDB,
     GITHUB,
     GITHUB_ACTIONS,
@@ -27,10 +27,8 @@ from intergrax.integrations.registry.catalog_manifests import (
     SQLITE,
     TEMPO,
     UNLEASH,
-    VAULT,
 )
 from intergrax.integrations.core.manifest import IntegrationManifest
-from intergrax.integrations.contracts.integration_profile import IntegrationProfile
 
 
 def lab_stack(*, enable_otel: bool = True) -> IntegrationProfile:

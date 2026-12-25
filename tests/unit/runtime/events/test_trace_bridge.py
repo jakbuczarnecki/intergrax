@@ -12,9 +12,9 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.runtime.events.event_catalog import phase_for_event
 from intergrax.runtime.events.payload_registry import assert_canonical_production_runtime_event_payload
 from intergrax.runtime.events.payloads import GraphNodePayloadV1, TraceBridgePayloadV1
-from intergrax.runtime.events.phase_coverage import phase_for_event
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.schema_guard import assert_runtime_event_schema
 from intergrax.runtime.events.trace_bridge import (

@@ -7,14 +7,12 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel, Field
-
 from intergrax.contracts.execution_identity import TaskId
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.config_types import ToolInvocationMode
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.patterns.deterministic_chain import DeterministicChainPattern
 from intergrax.runtime.nexus.tools.tool_chain_spec import (
     USER_QUERY_SOURCE,
@@ -26,7 +24,13 @@ from intergrax.runtime.nexus.tools.tool_invocation_pattern import pattern_for_mo
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry import ToolRegistry
-from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager, canonical_execution_identity_scope, canonical_run_id_for_tests
+from pydantic import BaseModel, Field
+from testing_support.builder import (
+    FakeLLMAdapter,
+    build_in_memory_session_manager,
+    canonical_execution_identity_scope,
+    canonical_run_id_for_tests,
+)
 
 pytestmark = pytest.mark.unit
 

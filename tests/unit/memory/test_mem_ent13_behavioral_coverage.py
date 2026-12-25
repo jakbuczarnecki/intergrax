@@ -7,7 +7,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
-
 from intergrax.memory.contracts.entity_temporal_memory import EntityRelationResult
 from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderCapabilityKind,
@@ -18,8 +17,8 @@ from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderQualificationFailureReason,
     MemoryProviderQualificationRequest,
     MemoryProviderQualificationStatus,
-
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.provider_qualification import (
     MemoryProviderCapabilityFactories,
     MemoryProviderInstanceFactory,
@@ -41,11 +40,10 @@ from intergrax.memory.stores.in_memory_session_turn_index_store import (
     InMemorySessionTurnIndexStore,
 )
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 from tests.unit.memory.test_mem_ent13_provider_qualification import (
-    _StaticFactory,
-    _StaleOverwriteEntityStore,
     _context,
+    _StaleOverwriteEntityStore,
+    _StaticFactory,
 )
 
 pytestmark = pytest.mark.unit
@@ -70,8 +68,6 @@ class _ProcedureStaleOverwriteStore(InMemoryProceduralMemoryStore):
 class _LongHorizonSourceLossStore(InMemoryLongHorizonMemoryStore):
     def get_summary(self, scope, summary_id):  # type: ignore[no-untyped-def]
         from dataclasses import replace
-
-        from intergrax.memory.contracts.long_horizon_memory import MemorySourceRef
 
         stored = super().get_summary(scope, summary_id)
         if stored is None or not stored.source_memory_refs:
@@ -155,9 +151,7 @@ async def test_required_zero_canonical_checks_not_qualified() -> None:
     cap = result.capability_results[0]
     assert cap.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
     assert cap.checks_executed == 0
-    assert (
-        MemoryProviderQualificationFailureReason.QUALIFICATION_COVERAGE_MISSING in cap.reason_codes
-    )
+    assert MemoryProviderQualificationFailureReason.QUALIFICATION_COVERAGE_MISSING in cap.reason_codes
 
 
 @pytest.mark.asyncio
@@ -198,9 +192,7 @@ async def test_temporal_blind_entity_store_fails() -> None:
         ),
     )
     assert result.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
-    assert (
-        MemoryProviderQualificationFailureReason.TEMPORAL_SEMANTICS_FAILURE in result.reason_codes
-    )
+    assert MemoryProviderQualificationFailureReason.TEMPORAL_SEMANTICS_FAILURE in result.reason_codes
 
 
 @pytest.mark.asyncio
@@ -220,9 +212,7 @@ async def test_procedure_stale_overwrite_fails() -> None:
         ),
     )
     assert result.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
-    assert (
-        MemoryProviderQualificationFailureReason.REVISION_SEMANTICS_FAILURE in result.reason_codes
-    )
+    assert MemoryProviderQualificationFailureReason.REVISION_SEMANTICS_FAILURE in result.reason_codes
 
 
 @pytest.mark.asyncio

@@ -12,7 +12,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
     MeaningfulSideEffectAuthorizationResult,
@@ -21,28 +20,18 @@ from intergrax.runtime.policy.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationBoundary,
 )
 from tests.qualification.governance.strategy.catalog import (
-    GR10_ORCHESTRATION_MSE_NON_TOOL_INVENTORY,
     GR10_ORCHESTRATION_CAPABILITY_SEMANTICS,
+    GR10_ORCHESTRATION_MSE_NON_TOOL_INVENTORY,
     Gr10CoverageStatus,
     gr10_matrix_orchestration_status,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 CONTRACT_PATH = REPO_ROOT / "intergrax/contracts/meaningful_side_effect_authorization.py"
-NEXUS_PORT_PATH = (
-    REPO_ROOT / "intergrax/runtime/nexus/tools/meaningful_side_effect_authorization_port.py"
-)
-ORCH_COMPOSITION_PATH = (
-    REPO_ROOT
-    / "intergrax/runtime/governance/orchestration_meaningful_side_effect_composition.py"
-)
-INVOKER_COMPOSITION_PATH = (
-    REPO_ROOT / "intergrax/runtime/nexus/tools/runtime_tool_invoker_composition.py"
-)
-OLD_ORCH_NEXUS_PATH = (
-    REPO_ROOT
-    / "intergrax/runtime/nexus/tools/orchestration_meaningful_side_effect_composition.py"
-)
+NEXUS_PORT_PATH = REPO_ROOT / "intergrax/runtime/nexus/tools/meaningful_side_effect_authorization_port.py"
+ORCH_COMPOSITION_PATH = REPO_ROOT / "intergrax/runtime/governance/orchestration_meaningful_side_effect_composition.py"
+INVOKER_COMPOSITION_PATH = REPO_ROOT / "intergrax/runtime/nexus/tools/runtime_tool_invoker_composition.py"
+OLD_ORCH_NEXUS_PATH = REPO_ROOT / "intergrax/runtime/nexus/tools/orchestration_meaningful_side_effect_composition.py"
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -88,10 +77,8 @@ def test_gr10_r9_r1_boundary_structurally_satisfies_port() -> None:
     assert "MeaningfulSideEffectAuthorizationResult" in str(sig.return_annotation)
 
 
-def test_gr10_r9_r1_nexus_port_is_reexport_only() -> None:
-    source = _read(NEXUS_PORT_PATH)
-    assert "class MeaningfulSideEffectAuthorizationPort" not in source
-    assert "intergrax.contracts.meaningful_side_effect_authorization" in source
+def test_gr10_r9_r1_nexus_port_reexport_is_removed() -> None:
+    assert not NEXUS_PORT_PATH.is_file()
 
 
 def test_gr10_r9_r1_no_nexus_owned_orchestration_production_composition() -> None:
@@ -116,8 +103,6 @@ def test_gr10_r9_r1_production_invoker_missing_mse_port_fail_closed() -> None:
 def test_gr10_r9_r1_contract_single_owner() -> None:
     contract_source = _read(CONTRACT_PATH)
     assert "class MeaningfulSideEffectAuthorizationPort" in contract_source
-    nexus_source = _read(NEXUS_PORT_PATH)
-    assert "class MeaningfulSideEffectAuthorizationPort" not in nexus_source
 
 
 def test_gr10_r9_r1_graph_non_tool_inventory_no_tbd() -> None:

@@ -10,10 +10,10 @@ from intergrax.integrations.contracts.ref import normalize_integration_binding
 from intergrax.integrations.registry.catalog import list_slugs
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.embedding_manager import EmbeddingManager
 from intergrax.rag.embedding.engine.embedding_engine import EmbeddingEngine
 from intergrax.rag.embedding.pipeline.embedding_pipeline import EmbeddingPipeline
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile, embedding_profile_from_env
 from intergrax.rag.embedding.runtime.resolver import (
     bind_embedding_provider,

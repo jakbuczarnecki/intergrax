@@ -1,4 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
+# ruff: noqa: E501
 """Redistribute PLATFORM §53 hardening into domain architecture docs (1:1 model)."""
 
 from __future__ import annotations
@@ -503,7 +504,7 @@ Context engineering MUST include explicit quality controls (not only token budge
 | Regression benchmarks | `context_regression_benchmark.py` |
 | Lineage | Traceable chain from output evidence → source |
 
-**Code:** `runtime/architecture/context_engineering.py`, `retrieval_effectiveness.py`, `runtime/nexus/context/`.
+**Code:** `context/quality`, `retrieval_effectiveness.py`, `runtime/nexus/context/`.
 
 **Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix L](../guides/AGENT_CREATION_GUIDE.md).
 

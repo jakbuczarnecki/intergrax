@@ -25,10 +25,10 @@ from intergrax.integrations.contracts.observability_backend import (
     MetricSeries,
     TraceQueryResult,
 )
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.contracts.search_provider import SearchProvider
 from intergrax.integrations.contracts.vector_store import VectorStore
 from intergrax.utils import attribute_access
-from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class TraceQueryClient(Protocol):

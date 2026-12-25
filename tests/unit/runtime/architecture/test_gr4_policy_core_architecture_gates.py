@@ -18,7 +18,6 @@ POLICY_ROOT = REPO_ROOT / "intergrax" / "runtime" / "policy"
 NEXUS_COUPLING_ALLOWLIST = frozenset(
     {
         "compliance_profiles.py",
-        "execution_mode_defaults.py",
         "policy_trace_diagnostics.py",
         "declarative_enforcer.py",
     }

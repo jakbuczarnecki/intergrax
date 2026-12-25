@@ -4,10 +4,13 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 import pytest
-
+from intergrax.contracts.sandbox_network_egress import (
+    NetworkEgressAllowlist,
+    parse_network_egress_host,
+)
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialResolutionContext,
@@ -24,13 +27,9 @@ from intergrax.integrations.qualification.reference_scoped_adaptive_integration_
     ReferenceScopedAdaptedIntegrationEffectExecutor,
     ReferenceScopedAdaptiveIntegrationSandboxSession,
 )
-from intergrax.runtime.sandbox.contracts import SandboxSecurityCapabilities
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.providers.native_provider_boundary import validate_scope
-from intergrax.runtime.sandbox.network_egress import (
-    NetworkEgressAllowlist,
-    parse_network_egress_host,
-)
+from intergrax.runtime.sandbox.contracts import SandboxSecurityCapabilities
 
 
 def _hosts() -> NetworkEgressAllowlist:

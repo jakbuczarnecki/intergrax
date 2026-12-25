@@ -1,4 +1,5 @@
 """IA-D6 probes, part 3 (auditor-owned, read-only)."""
+
 from __future__ import annotations
 
 import json
@@ -29,9 +30,9 @@ def _():
 
 @probe("CR1_provider_exception_chain_keeps_secret_text")
 def _():
+    from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
     from intergrax.integrations.contracts.credential import CredentialRef, CredentialResolutionContext
     from intergrax.integrations.credentials.secrets_store_resolver import SecretsStoreCredentialResolver
-    from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 
     class Boom:
         def get_secret(self, path, *, version=None):
@@ -72,7 +73,11 @@ def _():
     from intergrax.core.catalog_bootstrap import bootstrap_catalogs
 
     sig = inspect.signature(bootstrap_catalogs)
-    return {k: repr(v.default) for k, v in sig.parameters.items() if k in ("require_plugin_provenance", "plugin_provenance", "discover_entry_points")}
+    return {
+        k: repr(v.default)
+        for k, v in sig.parameters.items()
+        if k in ("require_plugin_provenance", "plugin_provenance", "discover_entry_points")
+    }
 
 
 @probe("ENV1_product_defaults_security_toggles")

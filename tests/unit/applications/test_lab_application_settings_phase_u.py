@@ -34,8 +34,8 @@ def test_wire_lab_tools_includes_sandbox_when_session_wired() -> None:
 
 @pytest.mark.no_ci
 def test_wire_lab_tools_harness_enables_modality_tools_and_profile() -> None:
+    from intergrax.contracts.modality_profile import MODALITY_PROFILE_EXTRA_KEY
     from intergrax.model_inference.registry.vision_profile import VISION_PROFILE_EXTRA_KEY
-    from intergrax.runtime.modality.modality_profile import MODALITY_PROFILE_EXTRA_KEY
     from intergrax.speech_adapters.registry.profile import SPEECH_PROFILE_EXTRA_KEY
     from intergrax.tools.providers.speech.backends import (
         MODEL_INFERENCE_REGISTRY_EXTRA_KEY,

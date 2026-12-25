@@ -188,7 +188,7 @@ Closest capability: `local.workspace.synthesize` → `LocalSynthesizerAgent` →
 | Layer | Type | Role for Ask |
 |-------|------|--------------|
 | RAG engine | `intergrax.rag.retrieval.citation.Citation` | Retrieval provenance (`chunk_id`, `source_id`, `source_label`, `page`, `score`, `excerpt`, `metadata`) |
-| Nexus response | `intergrax.runtime.nexus.responses.response_schema.Citation` | Generic runtime citation (`source_id`, `source_type`, `source_label`, …) |
+| Nexus response | `intergrax.runtime.execution.agent_runtime_io.Citation` | Generic runtime citation (`source_id`, `source_type`, `source_label`, …) |
 | Search job | dict citations from `rag.retrieve`, folded into evidence | Intermediate |
 | Product HTTP search | no citation type - hits are `WorkspaceSearchHitV1` | Closest product source reference |
 | Ask Workspace | **absent** | Must be projected in MVP-2 |
@@ -750,6 +750,6 @@ Agents / skills:
 Shared (directly referenced):
 
 - `intergrax/rag/retrieval/citation.py`
-- `intergrax/runtime/nexus/responses/response_schema.py` (`Citation`)
+- `intergrax/runtime/execution/agent_runtime_io.py` (`Citation`)
 - `intergrax/fastapi_core/runs` (presence; not mounted by LKW sync Ask path)
 - `intergrax/runtime/task/task_run_bridge.py` (`new_run_id`)

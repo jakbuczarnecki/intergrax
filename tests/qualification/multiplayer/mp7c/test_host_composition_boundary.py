@@ -7,15 +7,14 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
-
+from intergrax.collaborative_work.persistence import CollaborativeWorkRepositories
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
 )
 from intergrax.contracts.runtime_policy import PolicyAction
-from intergrax.integrations.core.binding import IntegrationBinding
-from intergrax.integrations.registry.catalog_manifests import SQLITE
+from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.collaborative_work.persistence import CollaborativeWorkRepositories
 from intergrax.runtime.governance.orchestration_decision_bound_effect_composition import (
     OrchestrationDecisionBoundCompositionError,
 )

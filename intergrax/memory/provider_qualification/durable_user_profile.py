@@ -20,10 +20,10 @@ from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderQualificationResult,
     MemoryProviderQualificationStatus,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.provider_qualification.bindings import MemoryProviderCapabilityFactories
 from intergrax.memory.provider_qualification.runner import MemoryProviderQualificationRunner
 from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
-from intergrax.memory.user_profile_store import UserProfileStore
 
 CreateStore = Callable[[], UserProfileStore]
 DisposeStore = Callable[[UserProfileStore], Awaitable[None]]

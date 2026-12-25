@@ -11,7 +11,7 @@ from testing_support.architecture.public_contract_boundary.models import Depende
 
 _SHARED_SEMANTIC_CONTRACT_PREFIXES: tuple[str, ...] = (
     "intergrax.llm.messages",
-    "intergrax.websearch.schemas.search_hit",
+    "intergrax.integrations.contracts.search_hit",
 )
 
 _PUBLIC_CONTRACT_COMPAT_REEXPORTS: dict[str, frozenset[str]] = {
@@ -41,10 +41,7 @@ def classify_intergrax_dependency(imported_module: str) -> DependencyRuleId | No
     if imported_module.startswith("intergrax.runtime."):
         return DependencyRuleId.FORBIDDEN_RUNTIME_NAMESPACE
     body = imported_module.removeprefix("intergrax.")
-    if (
-        not is_public_contract_module(imported_module)
-        and (".registry." in f".{body}." or body.startswith("registry."))
-    ):
+    if not is_public_contract_module(imported_module) and (".registry." in f".{body}." or body.startswith("registry.")):
         return DependencyRuleId.FORBIDDEN_REGISTRY_NAMESPACE
     if ".bootstrap." in f".{body}." or body.startswith("bootstrap."):
         return DependencyRuleId.FORBIDDEN_BOOTSTRAP_NAMESPACE

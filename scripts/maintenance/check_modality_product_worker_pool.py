@@ -12,8 +12,8 @@ from intergrax.applications._shared.modality_product_worker_wiring import (
     resolve_product_modality_execution_profile,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.modality_profile import ModalityPlane
 from intergrax.model_inference.execution.profile import ModalityExecutionMode
-from intergrax.runtime.modality.modality_profile import ModalityPlane
 
 
 def main() -> int:

@@ -77,9 +77,9 @@ from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.routing.context_bridge import build_routing_context_from_runtime
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.execution.execution_mode_runtime_policies import runtime_policies_for_execution_mode
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
 from intergrax.runtime.governance.service import GovernanceService
-from intergrax.runtime.policy.execution_mode_defaults import runtime_policies_for_execution_mode
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     default_lab_capability_grants,

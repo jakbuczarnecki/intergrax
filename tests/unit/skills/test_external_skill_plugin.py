@@ -3,20 +3,17 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.agents.agent_contract import Agent
 from intergrax.agents.harness_reference_agent import HarnessReferenceAgent
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_step import AgentStep, StepOutput
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.contracts.capability import CapabilityMatchResult
-from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import TaskContext
 from intergrax.skills.examples.custom_pack import CustomPackSkillPlugin
-from intergrax.skills.examples.custom_pack.plugin import CUSTOM_PACK_SKILL_ID
 from intergrax.skills.registry.bootstrap import reset_default_skills_for_tests
 from intergrax.skills.registry.catalog import clear_skill_catalog
 from intergrax.skills.registry.factory import build_registry_from_profile as build_skill_registry_from_profile

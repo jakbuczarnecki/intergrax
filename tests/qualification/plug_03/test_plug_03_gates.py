@@ -316,9 +316,9 @@ from intergrax.contracts.agent_contract_meta import AgentContract  # noqa: E402
 from intergrax.contracts.agent_step import AgentStep, StepOutput  # noqa: E402
 from intergrax.contracts.capability import CapabilityMatchResult  # noqa: E402
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext  # noqa: E402
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest  # noqa: E402
 from intergrax.runtime.nexus.config import RuntimeConfig  # noqa: E402
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext  # noqa: E402
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest  # noqa: E402
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext  # noqa: E402
 from intergrax.runtime.policy.rules.schema import PolicyRuleAction  # noqa: E402
 from intergrax.runtime.task.task import TaskContext  # noqa: E402
@@ -371,10 +371,10 @@ def _plug03_skill_gateway_fixture(
     *,
     include_skill: bool,
 ) -> tuple[AgentContract, object, object]:
+    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
     from intergrax.runtime.nexus.config import RuntimeConfig
     from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-    from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
     from intergrax.runtime.registry.agent_registry import AgentRegistry
     from intergrax.skills.registry.factory import build_registry_from_profile as build_skill_registry
     from intergrax.skills.registry.plugin_register import register_skill_plugin

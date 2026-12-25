@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.websearch.schemas.search_hit import SearchHit
+from intergrax.integrations.contracts.search_hit import SearchHit
 
 
 @dataclass(frozen=True, slots=True)

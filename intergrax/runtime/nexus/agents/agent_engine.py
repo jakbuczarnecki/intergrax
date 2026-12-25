@@ -15,6 +15,7 @@ from intergrax.contracts.agent_run import AgentRunResult
 from intergrax.contracts.tier2_agent import Tier2Agent
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer, RuntimeRequest
 from intergrax.runtime.interrupts.handler import GovernanceResolution
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.agents.runtime_answer_mapping import runtime_answer_to_agent_result
@@ -24,7 +25,6 @@ from intergrax.runtime.nexus.agents.runtime_request_bridge import (
     runtime_request_to_agent_run,
 )
 from intergrax.runtime.nexus.posture_contract import declared_production_mode
-from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeRequest
 from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
 from intergrax.runtime.policy.policy_engine import PolicyEngine, coerce_policy_engine
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine

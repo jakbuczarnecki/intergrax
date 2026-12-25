@@ -10,12 +10,12 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
+from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.registry import web_search_resolution
 from intergrax.websearch.integration import langgraph_nodes
 from intergrax.websearch.integration.langgraph_nodes import WebSearchNode
 from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
-from intergrax.websearch.schemas.search_hit import SearchHit
 from intergrax.websearch.service import websearch_executor
 from intergrax.websearch.service.websearch_executor import WebSearchExecutor
 
@@ -70,10 +70,10 @@ def test_websearch_binds_no_concrete_search_provider() -> None:
 @pytest.mark.parametrize(
     "statement",
     [
-        "from intergrax.websearch.providers.bing_provider import BingWebProvider",
-        "import intergrax.websearch.providers.google_cse_provider",
-        "from intergrax.websearch.providers import reddit_search_provider",
-        "from ..providers.google_places_provider import GooglePlacesProvider",
+        "from intergrax.integrations.providers.search_provider.bing.web_client import BingWebProvider",
+        "import intergrax.integrations.providers.search_provider.google_cse.web_client",
+        "from intergrax.integrations.providers.search_provider import reddit",
+        "from ...integrations.providers.search_provider.google_places.web_client import GooglePlacesProvider",
         "from intergrax.integrations.providers.search_provider.bing.web_client import BingWebProvider",
     ],
 )

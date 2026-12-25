@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId,
+    FunctionalDiagnosticSpecificationId,
+)
 from intergrax.contracts.execution_identity import (
     AttemptId,
     mint_attempt_id,
@@ -26,15 +29,10 @@ from intergrax.runtime.diagnostics.diagnostic_assessment import (
 from intergrax.runtime.diagnostics.diagnostic_assessment_composer import (
     DiagnosticAssessmentComposer,
 )
-from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
 from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
     FunctionalDiagnosticAnalysis,
     FunctionalDiagnosticCheckResult,
     FunctionalDiagnosticCheckStatus,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId,
-    FunctionalDiagnosticSpecificationId,
 )
 from intergrax.runtime.diagnostics.functional_operator_projection import (
     FunctionalOperatorOutcomeStatus,
@@ -49,6 +47,7 @@ from intergrax.runtime.observability.memory_causal_evidence_persistence import (
     InMemoryCausalEvidencePersistence,
 )
 from intergrax.runtime.observability.persistence_conformance import sample_runtime_event
+from intergrax.runtime.observability.reconstruction import ExecutionReconstructor
 
 pytestmark = pytest.mark.unit
 
@@ -72,6 +71,8 @@ _LIFECYCLE_ANALYZER = LifecycleAnomalyAnalyzer()
 _ASSESSMENT_BUILDER = DiagnosticAssessmentBuilder()
 _COMPOSER = DiagnosticAssessmentComposer()
 _PROJECTOR = FunctionalOperatorProjector()
+
+
 def _check_result(
     check_id: FunctionalDiagnosticCheckId,
     status: FunctionalDiagnosticCheckStatus,
@@ -271,9 +272,7 @@ def test_o6_first_proven_failed_check_not_root_cause() -> None:
 def test_o7_spec_id_and_version_retained() -> None:
     analysis = _analysis(
         specification_version=3,
-        check_results=(
-            _check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),
-        ),
+        check_results=(_check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),),
     )
     projection = _PROJECTOR.project(analysis)
     assert projection.specification_id == _SPEC_ID
@@ -284,9 +283,7 @@ def test_o8_attempt_id_retained() -> None:
     attempt = mint_attempt_id()
     analysis = _analysis(
         attempt_id=attempt,
-        check_results=(
-            _check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),
-        ),
+        check_results=(_check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),),
     )
     projection = _PROJECTOR.project(analysis)
     assert projection.attempt_id == attempt
@@ -320,9 +317,7 @@ def test_o10_lifecycle_findings_remain_unchanged() -> None:
             tenant_id=lifecycle_assessment.tenant_id,
             task_id=lifecycle_assessment.task_id,
             run_id=lifecycle_assessment.run_id,
-            check_results=(
-                _check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_FAIL, claim="failed"),
-            ),
+            check_results=(_check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_FAIL, claim="failed"),),
             first_proven_failure=_CHECK_SEARCH,
         ),
     )
@@ -421,19 +416,14 @@ def test_completed_execution_with_functional_failure_are_independent() -> None:
     )
     assert not composed.has_lifecycle_findings
     assert composed.functional_projection is not None
-    assert (
-        composed.functional_projection.outcome_status
-        is FunctionalOperatorOutcomeStatus.PROVEN_FUNCTIONAL_FAILURE
-    )
+    assert composed.functional_projection.outcome_status is FunctionalOperatorOutcomeStatus.PROVEN_FUNCTIONAL_FAILURE
 
 
 def test_scope_mismatch_fail_closed() -> None:
     lifecycle_assessment = _empty_lifecycle_assessment()
     mismatched_analysis = _analysis(
         tenant_id="other-tenant",
-        check_results=(
-            _check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),
-        ),
+        check_results=(_check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),),
     )
     with pytest.raises(DiagnosticAssessmentIntegrityError):
         _COMPOSER.compose(lifecycle_assessment, mismatched_analysis)
@@ -457,9 +447,7 @@ def test_not_evaluated_safely_represented() -> None:
 def test_claim_length_bounded() -> None:
     long_claim = "x" * (MAX_FUNCTIONAL_DIAGNOSTIC_CLAIM_LENGTH + 20)
     analysis = _analysis(
-        check_results=(
-            _check_result(_CHECK_SELECTION, FunctionalDiagnosticCheckStatus.PROVEN_FAIL, claim=long_claim),
-        ),
+        check_results=(_check_result(_CHECK_SELECTION, FunctionalDiagnosticCheckStatus.PROVEN_FAIL, claim=long_claim),),
         first_proven_failure=_CHECK_SELECTION,
     )
     projection = _PROJECTOR.project(analysis)
@@ -488,9 +476,7 @@ def test_lifecycle_finding_certainty_unchanged() -> None:
             tenant_id=lifecycle_assessment.tenant_id,
             task_id=lifecycle_assessment.task_id,
             run_id=lifecycle_assessment.run_id,
-            check_results=(
-                _check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),
-            ),
+            check_results=(_check_result(_CHECK_SEARCH, FunctionalDiagnosticCheckStatus.PROVEN_PASS, claim="ok"),),
         ),
     )
     assert composed.lifecycle_assessment.findings[0].certainty is DiagnosticCertainty.PROVEN

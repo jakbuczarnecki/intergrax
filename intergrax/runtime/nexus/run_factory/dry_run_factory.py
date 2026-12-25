@@ -7,9 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from intergrax.logging import IntergraxLogging
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.run_factory.contracts import (
     RuntimeRunFactory,
     RuntimeRunHandle,

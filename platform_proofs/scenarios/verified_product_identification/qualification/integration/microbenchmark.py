@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Provider batch microbenchmark — integration-side torch usage allowed."""
 
 from __future__ import annotations
@@ -6,11 +7,10 @@ import gc
 import time
 from collections.abc import Sequence
 
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.registry.execution_diagnostics import (
     EmbeddingProviderExecutionSnapshotResult,
 )
-
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     VpiEmbeddingConfiguration,
 )
@@ -162,9 +162,7 @@ def run_provider_batch_candidate(
                 peak_vram_bytes=_peak_vram_bytes(),
                 detail="dimension mismatch",
             )
-        records_per_second = (
-            record_count / embed_elapsed_seconds if embed_elapsed_seconds > 0 else 0.0
-        )
+        records_per_second = record_count / embed_elapsed_seconds if embed_elapsed_seconds > 0 else 0.0
         return MicrobenchmarkCandidateResult(
             provider_batch_size=provider_batch_size,
             record_count=record_count,
@@ -175,11 +173,7 @@ def run_provider_batch_candidate(
             detail=None,
         )
     except BaseException as exc:
-        status = (
-            MicrobenchmarkCandidateStatus.FAILED_OOM
-            if _is_cuda_oom(exc)
-            else MicrobenchmarkCandidateStatus.FAILED
-        )
+        status = MicrobenchmarkCandidateStatus.FAILED_OOM if _is_cuda_oom(exc) else MicrobenchmarkCandidateStatus.FAILED
         return MicrobenchmarkCandidateResult(
             provider_batch_size=provider_batch_size,
             record_count=record_count,

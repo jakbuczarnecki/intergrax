@@ -31,6 +31,7 @@ from intergrax.memory.contracts.session_turn_index import (
     SessionTurnIndexStore,
     SessionTurnIndexStorePlugin,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.memory_vector_errors import MemoryVectorBackendUnavailableError
 from intergrax.memory.resolver.classifier import (
     ClassifiedMemoryStorePlugin,
@@ -45,7 +46,6 @@ from intergrax.memory.resolver.errors import MemoryStorePluginResolutionError
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
 from intergrax.memory.user_profile_ltm_vector_projection import UserProfileLtmVectorProjection
 from intergrax.memory.user_profile_manager import UserProfileManager
-from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.retrieval.retrieval_service import RetrievalService

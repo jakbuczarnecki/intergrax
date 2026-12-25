@@ -10,6 +10,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, TypeVar, cast
 
+from intergrax.integrations.contracts.document_store import (
+    ConditionalDocumentStore,
+    DocumentQueryPageV1,
+    DocumentRecord,
+    DocumentStore,
+    validate_document_query_limit,
+)
+from pydantic import BaseModel, ValidationError
+
 from local_workspace_application.workspaces.connected_source_models import (
     ConnectedSourceDeliveryReceipt,
     ConnectedSourceDeliverySequenceAssignment,
@@ -79,15 +88,6 @@ from local_workspace_application.workspaces.models import (
     WorkspaceSource,
     WorkspaceStatus,
 )
-from pydantic import BaseModel, ValidationError
-
-from intergrax.integrations.contracts.document_store import (
-    ConditionalDocumentStore,
-    DocumentQueryPageV1,
-    DocumentRecord,
-    DocumentStore,
-    validate_document_query_limit,
-)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -101,9 +101,7 @@ _KNOWLEDGE_CONFIGURATION_MUTATION_SCAN_PROBE_LIMIT = 2001
 
 _ENTITY_KNOWLEDGE_CONFIGURATION_HEAD = "knowledge_configuration_head"
 _ENTITY_KNOWLEDGE_CONFIGURATION_MUTATION = "knowledge_configuration_mutation"
-_ENTITY_KNOWLEDGE_CONFIGURATION_CONNECTION_ATTACHMENT = (
-    "knowledge_configuration_connection_attachment"
-)
+_ENTITY_KNOWLEDGE_CONFIGURATION_CONNECTION_ATTACHMENT = "knowledge_configuration_connection_attachment"
 _ENTITY_KNOWLEDGE_CONFIGURATION_INDEXED_SOURCE = "knowledge_configuration_indexed_source"
 _ENTITY_KNOWLEDGE_CONFIGURATION_LIVE_ACCESS = "knowledge_configuration_live_access"
 _ENTITY_KNOWLEDGE_CONFIGURATION_QUERY_POLICY = "knowledge_configuration_query_policy"
@@ -111,9 +109,7 @@ _ENTITY_CONNECTED_SOURCE_DELIVERY = "connected_source_delivery"
 _ENTITY_CONNECTED_SOURCE_SYNC_ENQUEUE = "connected_source_sync_enqueue"
 _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_LEGACY = "connected_source_delivery_sequence"
 _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_HEAD = "connected_source_delivery_sequence_head"
-_ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_ASSIGNMENT = (
-    "connected_source_delivery_sequence_assignment"
-)
+_ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_ASSIGNMENT = "connected_source_delivery_sequence_assignment"
 
 
 class WorkspaceKnowledgeConfigurationRepositoryError(RuntimeError):
@@ -127,6 +123,7 @@ class ActiveKnowledgeIngestionLocatorScan:
     locators: tuple[ActiveKnowledgeIngestionLocator, ...]
     malformed_seen: int
     malformed_removed: int
+
 
 _ENTITY_WORKSPACE = "workspace"
 _ENTITY_SOURCE = "source"
@@ -235,9 +232,7 @@ def _assert_record_identity(
 
 def _validate_idempotency_key_hash(idempotency_key_hash: str) -> None:
     if _IDEMPOTENCY_HASH_RE.fullmatch(idempotency_key_hash) is None:
-        raise WorkspaceKnowledgeConfigurationRepositoryError(
-            "knowledge_configuration_idempotency_hash_invalid"
-        )
+        raise WorkspaceKnowledgeConfigurationRepositoryError("knowledge_configuration_idempotency_hash_invalid")
 
 
 def _to_document_record(
@@ -280,10 +275,7 @@ class ManagedWorkspaceRepository:
 
     def _list(self, partition_key: str, model_type: type[T], *, limit: int = 500) -> list[T]:
         result = self._store.query(partition_key, limit=limit)
-        return [
-            model_type.model_validate(dict(doc.data), strict=False)
-            for doc in result.documents
-        ]
+        return [model_type.model_validate(dict(doc.data), strict=False) for doc in result.documents]
 
     # --- Workspace ---
 
@@ -415,9 +407,7 @@ class ManagedWorkspaceRepository:
         receipt: ConnectedSourceDeliveryReceipt,
     ) -> ConnectedSourceDeliveryReceipt:
         partition_key = _partition(receipt.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_RECEIPT)
-        row_key = (
-            f"{receipt.workspace_id}:{receipt.source_id}:{receipt.delivery_id}"
-        )
+        row_key = f"{receipt.workspace_id}:{receipt.source_id}:{receipt.delivery_id}"
         self._put(partition_key, row_key, receipt)
         self.put_connected_source_delivery_receipt_ownership_index_entry(
             ConnectedSourceDeliveryReceiptOwnershipIndexEntryV1.for_receipt(receipt)
@@ -429,12 +419,8 @@ class ManagedWorkspaceRepository:
         receipt: ConnectedSourceDeliveryReceipt,
     ) -> bool:
         partition_key = _partition(receipt.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_RECEIPT)
-        row_key = (
-            f"{receipt.workspace_id}:{receipt.source_id}:{receipt.delivery_id}"
-        )
-        created = self._put_if_absent(
-            receipt, partition_key=partition_key, row_key=row_key
-        )
+        row_key = f"{receipt.workspace_id}:{receipt.source_id}:{receipt.delivery_id}"
+        created = self._put_if_absent(receipt, partition_key=partition_key, row_key=row_key)
         stored = (
             receipt
             if created
@@ -467,9 +453,7 @@ class ManagedWorkspaceRepository:
         )
         if replaced:
             self.put_connected_source_delivery_receipt_ownership_index_entry(
-                ConnectedSourceDeliveryReceiptOwnershipIndexEntryV1.for_receipt(
-                    replacement
-                )
+                ConnectedSourceDeliveryReceiptOwnershipIndexEntryV1.for_receipt(replacement)
             )
         return replaced
 
@@ -500,9 +484,7 @@ class ManagedWorkspaceRepository:
             source_id=source_id,
             indexed_source_binding_id=indexed_source_binding_id,
         )
-        partition_key = _partition(
-            tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_HEAD
-        )
+        partition_key = _partition(tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_HEAD)
         record = self._store.get(partition_key, row_key)
         if record is None:
             legacy_record = self._store.get(
@@ -524,31 +506,13 @@ class ManagedWorkspaceRepository:
             raise ValueError("connected_source_delivery_sequence_identity_mismatch")
         return head
 
-    def get_connected_source_delivery_sequence_ledger(
-        self,
-        *,
-        tenant_id: str,
-        workspace_id: str,
-        source_id: str,
-        indexed_source_binding_id: str,
-    ) -> ConnectedSourceDeliverySequenceHead | None:
-        """Deprecated compatibility name for the bounded sequence head."""
-        return self.get_connected_source_delivery_sequence_head(
-            tenant_id=tenant_id,
-            workspace_id=workspace_id,
-            source_id=source_id,
-            indexed_source_binding_id=indexed_source_binding_id,
-        )
-
     def put_connected_source_delivery_sequence_head_if_absent(
         self,
         head: ConnectedSourceDeliverySequenceHead,
     ) -> bool:
         return self._put_if_absent(
             head,
-            partition_key=_partition(
-                head.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_HEAD
-            ),
+            partition_key=_partition(head.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_HEAD),
             row_key=self._delivery_sequence_head_key(
                 workspace_id=head.workspace_id,
                 source_id=head.source_id,
@@ -572,9 +536,7 @@ class ManagedWorkspaceRepository:
         return self._replace_if_match(
             expected=expected,
             replacement=replacement,
-            partition_key=_partition(
-                expected.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_HEAD
-            ),
+            partition_key=_partition(expected.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_HEAD),
             row_key=self._delivery_sequence_head_key(
                 workspace_id=expected.workspace_id,
                 source_id=expected.source_id,
@@ -605,9 +567,7 @@ class ManagedWorkspaceRepository:
         )
         if record is None:
             return None
-        assignment = ConnectedSourceDeliverySequenceAssignment.model_validate(
-            dict(record.data)
-        )
+        assignment = ConnectedSourceDeliverySequenceAssignment.model_validate(dict(record.data))
         if (
             assignment.tenant_id != tenant_id
             or assignment.workspace_id != workspace_id
@@ -624,9 +584,7 @@ class ManagedWorkspaceRepository:
     ) -> bool:
         return self._put_if_absent(
             assignment,
-            partition_key=_partition(
-                assignment.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_ASSIGNMENT
-            ),
+            partition_key=_partition(assignment.tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_ASSIGNMENT),
             row_key=self._delivery_sequence_assignment_key(
                 workspace_id=assignment.workspace_id,
                 source_id=assignment.source_id,
@@ -643,11 +601,14 @@ class ManagedWorkspaceRepository:
         source_id: str,
         indexed_source_binding_id: str,
     ) -> list[ConnectedSourceDeliverySequenceAssignment]:
-        prefix = self._delivery_sequence_head_key(
-            workspace_id=workspace_id,
-            source_id=source_id,
-            indexed_source_binding_id=indexed_source_binding_id,
-        ) + ":"
+        prefix = (
+            self._delivery_sequence_head_key(
+                workspace_id=workspace_id,
+                source_id=source_id,
+                indexed_source_binding_id=indexed_source_binding_id,
+            )
+            + ":"
+        )
         result = self._store.query(
             _partition(tenant_id, _ENTITY_CONNECTED_SOURCE_DELIVERY_SEQUENCE_ASSIGNMENT),
             limit=5000,
@@ -655,9 +616,7 @@ class ManagedWorkspaceRepository:
         )
         assignments: list[ConnectedSourceDeliverySequenceAssignment] = []
         for record in result.documents:
-            assignment = ConnectedSourceDeliverySequenceAssignment.model_validate(
-                dict(record.data)
-            )
+            assignment = ConnectedSourceDeliverySequenceAssignment.model_validate(dict(record.data))
             if (
                 assignment.tenant_id != tenant_id
                 or assignment.workspace_id != workspace_id
@@ -732,9 +691,7 @@ class ManagedWorkspaceRepository:
                 materialization_sequence=sequence,
                 assigned_at=datetime.now(UTC),
             )
-            if self.put_connected_source_delivery_sequence_assignment_if_absent(
-                assignment
-            ):
+            if self.put_connected_source_delivery_sequence_assignment_if_absent(assignment):
                 return sequence
             winner = self.get_connected_source_delivery_sequence_assignment(
                 tenant_id=tenant_id,
@@ -763,10 +720,7 @@ class ManagedWorkspaceRepository:
         indexed_source_binding_id: str,
         delivery_id: str,
     ) -> str:
-        return (
-            f"{workspace_id}:{source_id}:{indexed_source_binding_id}:"
-            f"{delivery_id}"
-        )
+        return f"{workspace_id}:{source_id}:{indexed_source_binding_id}:{delivery_id}"
 
     def put_active_materialization_pointer_if_absent(
         self,
@@ -774,9 +728,7 @@ class ManagedWorkspaceRepository:
     ) -> bool:
         return self._put_if_absent(
             pointer,
-            partition_key=_partition(
-                pointer.tenant_id, _ENTITY_MATERIALIZATION_ACTIVE_POINTER
-            ),
+            partition_key=_partition(pointer.tenant_id, _ENTITY_MATERIALIZATION_ACTIVE_POINTER),
             row_key=self._active_materialization_pointer_key(
                 workspace_id=pointer.workspace_id,
                 source_id=pointer.source_id,
@@ -811,28 +763,22 @@ class ManagedWorkspaceRepository:
         expected: KnowledgeMaterializationActivePointerV1,
         replacement: KnowledgeMaterializationActivePointerV1,
     ) -> bool:
-        if (
-            expected.tenant_id != replacement.tenant_id
-            or self._active_materialization_pointer_key(
-                workspace_id=expected.workspace_id,
-                source_id=expected.source_id,
-                indexed_source_binding_id=expected.indexed_source_binding_id,
-                remote_id=expected.remote_id,
-            )
-            != self._active_materialization_pointer_key(
-                workspace_id=replacement.workspace_id,
-                source_id=replacement.source_id,
-                indexed_source_binding_id=replacement.indexed_source_binding_id,
-                remote_id=replacement.remote_id,
-            )
+        if expected.tenant_id != replacement.tenant_id or self._active_materialization_pointer_key(
+            workspace_id=expected.workspace_id,
+            source_id=expected.source_id,
+            indexed_source_binding_id=expected.indexed_source_binding_id,
+            remote_id=expected.remote_id,
+        ) != self._active_materialization_pointer_key(
+            workspace_id=replacement.workspace_id,
+            source_id=replacement.source_id,
+            indexed_source_binding_id=replacement.indexed_source_binding_id,
+            remote_id=replacement.remote_id,
         ):
             raise ValueError("active_materialization_pointer_identity_mismatch")
         return self._replace_if_match(
             expected=expected,
             replacement=replacement,
-            partition_key=_partition(
-                expected.tenant_id, _ENTITY_MATERIALIZATION_ACTIVE_POINTER
-            ),
+            partition_key=_partition(expected.tenant_id, _ENTITY_MATERIALIZATION_ACTIVE_POINTER),
             row_key=self._active_materialization_pointer_key(
                 workspace_id=expected.workspace_id,
                 source_id=expected.source_id,
@@ -849,10 +795,7 @@ class ManagedWorkspaceRepository:
         indexed_source_binding_id: str,
         remote_id: str,
     ) -> str:
-        return (
-            f"{workspace_id}:{source_id}:"
-            f"{indexed_source_binding_id}:{remote_id}"
-        )
+        return f"{workspace_id}:{source_id}:{indexed_source_binding_id}:{remote_id}"
 
     def delete_connected_source_delivery_receipt(
         self,
@@ -902,12 +845,8 @@ class ManagedWorkspaceRepository:
         existing = self._store.get(record.partition_key, record.row_key)
         if existing is not None:
             parsed = parse_delivery_receipt_ownership_index_entry(existing)
-            if parsed.ownership_scope != entry.ownership_scope or (
-                parsed.delivery_id != entry.delivery_id
-            ):
-                raise ConnectedSourceDeliveryReceiptOwnershipIndexError(
-                    "delivery_receipt_ownership_index_conflict"
-                )
+            if parsed.ownership_scope != entry.ownership_scope or (parsed.delivery_id != entry.delivery_id):
+                raise ConnectedSourceDeliveryReceiptOwnershipIndexError("delivery_receipt_ownership_index_conflict")
             if parsed != entry:
                 if not isinstance(self._store, ConditionalDocumentStore):
                     raise ConnectedSourceDeliveryReceiptOwnershipIndexError(
@@ -918,10 +857,7 @@ class ManagedWorkspaceRepository:
                     replacement=record,
                 ):
                     retry = self._store.get(record.partition_key, record.row_key)
-                    if (
-                        retry is None
-                        or parse_delivery_receipt_ownership_index_entry(retry) != entry
-                    ):
+                    if retry is None or parse_delivery_receipt_ownership_index_entry(retry) != entry:
                         raise ConnectedSourceDeliveryReceiptOwnershipIndexError(
                             "delivery_receipt_ownership_index_conflict"
                         )
@@ -932,13 +868,8 @@ class ManagedWorkspaceRepository:
             )
         if not self._store.put_if_absent(record):
             retry = self._store.get(record.partition_key, record.row_key)
-            if (
-                retry is None
-                or parse_delivery_receipt_ownership_index_entry(retry) != entry
-            ):
-                raise ConnectedSourceDeliveryReceiptOwnershipIndexError(
-                    "delivery_receipt_ownership_index_conflict"
-                )
+            if retry is None or parse_delivery_receipt_ownership_index_entry(retry) != entry:
+                raise ConnectedSourceDeliveryReceiptOwnershipIndexError("delivery_receipt_ownership_index_conflict")
         return entry
 
     def delete_connected_source_delivery_receipt_ownership_index_entry(
@@ -952,9 +883,7 @@ class ManagedWorkspaceRepository:
         if record is None:
             return False
         if parse_delivery_receipt_ownership_index_entry(record) != entry:
-            raise ConnectedSourceDeliveryReceiptOwnershipIndexError(
-                "delivery_receipt_ownership_index_delete_conflict"
-            )
+            raise ConnectedSourceDeliveryReceiptOwnershipIndexError("delivery_receipt_ownership_index_delete_conflict")
         self._store.delete(record.partition_key, record.row_key)
         return True
 
@@ -1007,9 +936,7 @@ class ManagedWorkspaceRepository:
                 orphan_entries.append(entry)
                 continue
             try:
-                receipt = ConnectedSourceDeliveryReceipt.model_validate(
-                    dict(canonical.data), strict=False
-                )
+                receipt = ConnectedSourceDeliveryReceipt.model_validate(dict(canonical.data), strict=False)
             except (TypeError, ValueError):
                 raise ConnectedSourceDeliveryReceiptOwnershipIndexError(
                     "delivery_receipt_ownership_index_reference_mismatch"
@@ -1019,8 +946,7 @@ class ManagedWorkspaceRepository:
                 or receipt.workspace_id != workspace_id
                 or receipt.source_id != source_id
                 or receipt.indexed_source_binding_id != indexed_source_binding_id
-                or receipt.knowledge_source_binding_ref
-                != knowledge_source_binding_ref
+                or receipt.knowledge_source_binding_ref != knowledge_source_binding_ref
                 or receipt.delivery_id != entry.delivery_id
                 or canonical.partition_key != entry.canonical_partition_key
                 or canonical.row_key != entry.canonical_row_key
@@ -1044,34 +970,24 @@ class ManagedWorkspaceRepository:
         if existing is not None:
             parsed = parse_recovery_migration_gate(existing)
             if parsed.ownership_scope != gate.ownership_scope:
-                raise ConnectedSourceRecoveryMigrationGateError(
-                    "migration_gate_conflict"
-                )
+                raise ConnectedSourceRecoveryMigrationGateError("migration_gate_conflict")
             if parsed != gate:
                 if not isinstance(self._store, ConditionalDocumentStore):
-                    raise ConnectedSourceRecoveryMigrationGateError(
-                        "migration_gate_store_unavailable"
-                    )
+                    raise ConnectedSourceRecoveryMigrationGateError("migration_gate_store_unavailable")
                 if not self._store.replace_if_match(
                     expected=existing,
                     replacement=record,
                 ):
                     retry = self._store.get(record.partition_key, record.row_key)
                     if retry is None or parse_recovery_migration_gate(retry) != gate:
-                        raise ConnectedSourceRecoveryMigrationGateError(
-                            "migration_gate_conflict"
-                        )
+                        raise ConnectedSourceRecoveryMigrationGateError("migration_gate_conflict")
             return gate
         if not isinstance(self._store, ConditionalDocumentStore):
-            raise ConnectedSourceRecoveryMigrationGateError(
-                "migration_gate_store_unavailable"
-            )
+            raise ConnectedSourceRecoveryMigrationGateError("migration_gate_store_unavailable")
         if not self._store.put_if_absent(record):
             retry = self._store.get(record.partition_key, record.row_key)
             if retry is None or parse_recovery_migration_gate(retry) != gate:
-                raise ConnectedSourceRecoveryMigrationGateError(
-                    "migration_gate_conflict"
-                )
+                raise ConnectedSourceRecoveryMigrationGateError("migration_gate_conflict")
         return gate
 
     def get_connected_source_recovery_migration_gate(
@@ -1106,9 +1022,7 @@ class ManagedWorkspaceRepository:
             indexed_source_binding_id,
             knowledge_source_binding_ref,
         ):
-            raise ConnectedSourceRecoveryMigrationGateError(
-                "migration_gate_identity_mismatch"
-            )
+            raise ConnectedSourceRecoveryMigrationGateError("migration_gate_identity_mismatch")
         return gate
 
     # --- Connected source delivery accounting ---
@@ -1133,10 +1047,7 @@ class ManagedWorkspaceRepository:
                 delivery_id=accounting.delivery_id,
             )
         )
-        if (
-            stored is not None
-            and stored.ownership_classification == "COMPLETE_OWNERSHIP"
-        ):
+        if stored is not None and stored.ownership_classification == "COMPLETE_OWNERSHIP":
             self.put_connected_source_recovery_ownership_index_entry(
                 index_entry_for_delivery_accounting(
                     stored,
@@ -1182,10 +1093,7 @@ class ManagedWorkspaceRepository:
             limit=500,
             row_key_prefix=f"{operation_id}:",
         )
-        items = [
-            ConnectedSourceOperationDeliveryAccounting.model_validate(dict(doc.data))
-            for doc in result.documents
-        ]
+        items = [ConnectedSourceOperationDeliveryAccounting.model_validate(dict(doc.data)) for doc in result.documents]
         return sorted(items, key=lambda item: (item.accounted_at, item.delivery_id))
 
     def list_connected_source_delivery_accounting_page(
@@ -1238,10 +1146,7 @@ class ManagedWorkspaceRepository:
                 operation_id=intent.operation_id,
             )
         )
-        if (
-            stored is not None
-            and stored.ownership_classification == "COMPLETE_OWNERSHIP"
-        ):
+        if stored is not None and stored.ownership_classification == "COMPLETE_OWNERSHIP":
             self.put_connected_source_recovery_ownership_index_entry(
                 index_entry_for_enqueue_intent(
                     stored,
@@ -1272,10 +1177,7 @@ class ManagedWorkspaceRepository:
             )
             now = datetime.now(UTC)
             if existing is None:
-                complete_ownership = (
-                    indexed_source_binding_id is not None
-                    and knowledge_source_binding_ref is not None
-                )
+                complete_ownership = indexed_source_binding_id is not None and knowledge_source_binding_ref is not None
                 intent = ConnectedSourceSyncEnqueueIntent(
                     tenant_id=tenant_id,
                     workspace_id=workspace_id,
@@ -1287,25 +1189,16 @@ class ManagedWorkspaceRepository:
                     last_enqueued_generation=0,
                     updated_at=now,
                     ownership_classification=(
-                        "COMPLETE_OWNERSHIP"
-                        if complete_ownership
-                        else "LEGACY_MIGRATION_REQUIRED"
+                        "COMPLETE_OWNERSHIP" if complete_ownership else "LEGACY_MIGRATION_REQUIRED"
                     ),
                 )
                 if self.put_connected_source_sync_enqueue_intent_if_absent(intent):
                     return intent
                 continue
-            if (
-                (
-                    indexed_source_binding_id is not None
-                    or knowledge_source_binding_ref is not None
-                )
-                and (
-                    existing.ownership_classification != "COMPLETE_OWNERSHIP"
-                    or existing.indexed_source_binding_id != indexed_source_binding_id
-                    or existing.knowledge_source_binding_ref
-                    != knowledge_source_binding_ref
-                )
+            if (indexed_source_binding_id is not None or knowledge_source_binding_ref is not None) and (
+                existing.ownership_classification != "COMPLETE_OWNERSHIP"
+                or existing.indexed_source_binding_id != indexed_source_binding_id
+                or existing.knowledge_source_binding_ref != knowledge_source_binding_ref
             ):
                 raise ValueError("connected_source_enqueue_migration_required")
             updated = existing.model_copy(
@@ -1342,11 +1235,7 @@ class ManagedWorkspaceRepository:
             tenant_id=tenant_id,
             workspace_id=workspace_id,
         )
-        matches = [
-            item
-            for item in versions
-            if item.source_id == source_id
-        ]
+        matches = [item for item in versions if item.source_id == source_id]
         if not matches:
             return None
         binding_ids = {
@@ -1474,10 +1363,7 @@ class ManagedWorkspaceRepository:
         existing: WorkspaceOperation | None,
     ) -> datetime:
         if existing is not None:
-            if (
-                existing.tenant_id != operation.tenant_id
-                or existing.workspace_id != operation.workspace_id
-            ):
+            if existing.tenant_id != operation.tenant_id or existing.workspace_id != operation.workspace_id:
                 raise RuntimeError("workspace_operation_identity_conflict")
             if existing.created_at is not None:
                 canonical = self._normalize_operation_created_at(existing.created_at)
@@ -1624,8 +1510,7 @@ class ManagedWorkspaceRepository:
                     str(existing_data.get("sort_operation_id") or ""),
                 )
                 should_replace = (
-                    sort_timestamp != existing_sort_key[0]
-                    and (sort_timestamp, sort_operation_id) > existing_sort_key
+                    sort_timestamp != existing_sort_key[0] and (sort_timestamp, sort_operation_id) > existing_sort_key
                 )
             if not should_replace:
                 return
@@ -1760,12 +1645,9 @@ class ManagedWorkspaceRepository:
         )
         if (
             ref.materialization_ownership is not None
-            and ref.materialization_ownership.ownership_mode
-            is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+            and ref.materialization_ownership.ownership_mode is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
         ):
-            self.put_document_ownership_index_entry(
-                WorkspaceDocumentOwnershipIndexEntryV1.for_reference(ref)
-            )
+            self.put_document_ownership_index_entry(WorkspaceDocumentOwnershipIndexEntryV1.for_reference(ref))
         return ref
 
     def put_document_ownership_index_entry(
@@ -1781,37 +1663,28 @@ class ManagedWorkspaceRepository:
                 and parsed.workspace_id == entry.workspace_id
                 and parsed.source_id == entry.source_id
                 and parsed.indexed_source_binding_id == entry.indexed_source_binding_id
-                and parsed.knowledge_source_binding_ref
-                == entry.knowledge_source_binding_ref
+                and parsed.knowledge_source_binding_ref == entry.knowledge_source_binding_ref
                 and parsed.document_id == entry.document_id
             )
             if not same_identity:
-                raise DocumentOwnershipIndexError(
-                    "document_ownership_index_conflict"
-                )
+                raise DocumentOwnershipIndexError("document_ownership_index_conflict")
             if parsed != entry:
                 if not isinstance(self._store, ConditionalDocumentStore):
-                    raise DocumentOwnershipIndexError(
-                        "document_ownership_index_store_unavailable"
-                    )
+                    raise DocumentOwnershipIndexError("document_ownership_index_store_unavailable")
                 if not self._store.replace_if_match(
                     expected=existing,
                     replacement=record,
                 ):
                     retry = self._store.get(record.partition_key, record.row_key)
                     if retry is None or parse_index_entry(retry) != entry:
-                        raise DocumentOwnershipIndexError(
-                            "document_ownership_index_conflict"
-                        )
+                        raise DocumentOwnershipIndexError("document_ownership_index_conflict")
             return entry
         if not isinstance(self._store, ConditionalDocumentStore):
             raise DocumentOwnershipIndexError("document_ownership_index_store_unavailable")
         if not self._store.put_if_absent(record):
             retry = self._store.get(record.partition_key, record.row_key)
             if retry is None or parse_index_entry(retry) != entry:
-                raise DocumentOwnershipIndexError(
-                    "document_ownership_index_conflict"
-                )
+                raise DocumentOwnershipIndexError("document_ownership_index_conflict")
         return entry
 
     def repair_document_ownership_index_entry(
@@ -1836,9 +1709,7 @@ class ManagedWorkspaceRepository:
         if record is None:
             return False
         if parse_index_entry(record) != entry:
-            raise DocumentOwnershipIndexError(
-                "document_ownership_index_delete_conflict"
-            )
+            raise DocumentOwnershipIndexError("document_ownership_index_delete_conflict")
         self._store.delete(record.partition_key, record.row_key)
         return True
 
@@ -1880,13 +1751,8 @@ class ManagedWorkspaceRepository:
         orphan_entries: list[WorkspaceDocumentOwnershipIndexEntryV1] = []
         for record in page.documents:
             entry = parse_index_entry(record)
-            if any(
-                getattr(entry, key) != value
-                for key, value in scope.items()
-            ):
-                raise DocumentOwnershipIndexError(
-                    "document_ownership_index_scope_mismatch"
-                )
+            if any(getattr(entry, key) != value for key, value in scope.items()):
+                raise DocumentOwnershipIndexError("document_ownership_index_scope_mismatch")
             reference = self.get_document_ref(
                 tenant_id=tenant_id,
                 workspace_id=workspace_id,
@@ -1898,8 +1764,7 @@ class ManagedWorkspaceRepository:
             ownership = reference.materialization_ownership
             if (
                 ownership is None
-                or ownership.ownership_mode
-                is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+                or ownership.ownership_mode is not KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
                 or (
                     ownership.tenant_id,
                     ownership.workspace_id,
@@ -1916,9 +1781,7 @@ class ManagedWorkspaceRepository:
                 )
                 or reference_fingerprint(reference) != entry.reference_fingerprint
             ):
-                raise DocumentOwnershipIndexError(
-                    "document_ownership_index_reference_mismatch"
-                )
+                raise DocumentOwnershipIndexError("document_ownership_index_reference_mismatch")
             references.append(reference)
         return DocumentReferenceOwnershipPageV1(
             references=tuple(references),
@@ -1938,10 +1801,8 @@ class ManagedWorkspaceRepository:
                 parsed.tenant_id == entry.tenant_id
                 and parsed.workspace_id == entry.workspace_id
                 and parsed.source_id == entry.source_id
-                and parsed.indexed_source_binding_id
-                == entry.indexed_source_binding_id
-                and parsed.knowledge_source_binding_ref
-                == entry.knowledge_source_binding_ref
+                and parsed.indexed_source_binding_id == entry.indexed_source_binding_id
+                and parsed.knowledge_source_binding_ref == entry.knowledge_source_binding_ref
                 and parsed.record_kind == entry.record_kind
                 and parsed.operation_id == entry.operation_id
                 and parsed.delivery_id == entry.delivery_id
@@ -1950,38 +1811,25 @@ class ManagedWorkspaceRepository:
                 and parsed.canonical_row_key == entry.canonical_row_key
             )
             if not same_identity:
-                raise ConnectedSourceRecoveryOwnershipIndexError(
-                    "recovery_ownership_index_conflict"
-                )
+                raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_conflict")
             if parsed == entry:
                 return entry
             if not isinstance(self._store, ConditionalDocumentStore):
-                raise ConnectedSourceRecoveryOwnershipIndexError(
-                    "recovery_ownership_index_store_unavailable"
-                )
+                raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_store_unavailable")
             if not self._store.replace_if_match(
                 expected=existing,
                 replacement=record,
             ):
                 retry = self._store.get(record.partition_key, record.row_key)
-                if (
-                    retry is None
-                    or parse_recovery_ownership_index_entry(retry) != entry
-                ):
-                    raise ConnectedSourceRecoveryOwnershipIndexError(
-                        "recovery_ownership_index_conflict"
-                    )
+                if retry is None or parse_recovery_ownership_index_entry(retry) != entry:
+                    raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_conflict")
             return entry
         if not isinstance(self._store, ConditionalDocumentStore):
-            raise ConnectedSourceRecoveryOwnershipIndexError(
-                "recovery_ownership_index_store_unavailable"
-            )
+            raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_store_unavailable")
         if not self._store.put_if_absent(record):
             retry = self._store.get(record.partition_key, record.row_key)
             if retry is None or parse_recovery_ownership_index_entry(retry) != entry:
-                raise ConnectedSourceRecoveryOwnershipIndexError(
-                    "recovery_ownership_index_conflict"
-                )
+                raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_conflict")
         return entry
 
     def repair_connected_source_recovery_ownership_index_entry(
@@ -2002,9 +1850,7 @@ class ManagedWorkspaceRepository:
         if record is None:
             return False
         if parse_recovery_ownership_index_entry(record) != entry:
-            raise ConnectedSourceRecoveryOwnershipIndexError(
-                "recovery_ownership_index_delete_conflict"
-            )
+            raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_delete_conflict")
         self._store.delete(record.partition_key, record.row_key)
         return True
 
@@ -2047,9 +1893,7 @@ class ManagedWorkspaceRepository:
         for record in page.documents:
             entry = parse_recovery_ownership_index_entry(record)
             if entry.ownership_scope != scope or entry.record_kind != record_kind:
-                raise ConnectedSourceRecoveryOwnershipIndexError(
-                    "recovery_ownership_index_scope_mismatch"
-                )
+                raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_scope_mismatch")
             canonical = self._store.get(
                 entry.canonical_partition_key,
                 entry.canonical_row_key,
@@ -2058,9 +1902,7 @@ class ManagedWorkspaceRepository:
                 orphan_entries.append(entry)
                 continue
             if not self._recovery_canonical_matches_index(entry, canonical):
-                raise ConnectedSourceRecoveryOwnershipIndexError(
-                    "recovery_ownership_index_reference_mismatch"
-                )
+                raise ConnectedSourceRecoveryOwnershipIndexError("recovery_ownership_index_reference_mismatch")
             index_entries.append(entry)
         return ConnectedSourceRecoveryOwnershipPageV1(
             index_entries=tuple(index_entries),
@@ -2073,16 +1915,11 @@ class ManagedWorkspaceRepository:
         entry: ConnectedSourceRecoveryOwnershipIndexEntryV1,
         canonical: DocumentRecord,
     ) -> bool:
-        if (
-            canonical.partition_key != entry.canonical_partition_key
-            or canonical.row_key != entry.canonical_row_key
-        ):
+        if canonical.partition_key != entry.canonical_partition_key or canonical.row_key != entry.canonical_row_key:
             return False
         if entry.record_kind is RecoveryRecordKindV1.ENQUEUE_INTENT:
             try:
-                item = ConnectedSourceSyncEnqueueIntent.model_validate(
-                    dict(canonical.data), strict=False
-                )
+                item = ConnectedSourceSyncEnqueueIntent.model_validate(dict(canonical.data), strict=False)
             except (TypeError, ValueError):
                 return False
             return (
@@ -2100,9 +1937,7 @@ class ManagedWorkspaceRepository:
             )
         if entry.record_kind is RecoveryRecordKindV1.DELIVERY_ACCOUNTING:
             try:
-                item = ConnectedSourceOperationDeliveryAccounting.model_validate(
-                    dict(canonical.data), strict=False
-                )
+                item = ConnectedSourceOperationDeliveryAccounting.model_validate(dict(canonical.data), strict=False)
             except (TypeError, ValueError):
                 return False
             return (
@@ -2125,17 +1960,14 @@ class ManagedWorkspaceRepository:
             )
 
             try:
-                item = _WorkspaceDocumentIndexReceipt.model_validate(
-                    dict(canonical.data), strict=False
-                )
+                item = _WorkspaceDocumentIndexReceipt.model_validate(dict(canonical.data), strict=False)
             except (TypeError, ValueError):
                 return False
             ownership = item.materialization_ownership
             if ownership is None:
                 return False
             return (
-                ownership.ownership_mode
-                is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
+                ownership.ownership_mode is KnowledgeMaterializationOwnershipModeV1.CONNECTED_SOURCE
                 and (
                     ownership.tenant_id,
                     ownership.workspace_id,
@@ -2646,9 +2478,7 @@ class ManagedWorkspaceRepository:
         malformed_removed = 0
         for doc in result.documents:
             try:
-                locators.append(
-                    ActiveKnowledgeIngestionLocator.model_validate(dict(doc.data))
-                )
+                locators.append(ActiveKnowledgeIngestionLocator.model_validate(dict(doc.data)))
             except Exception:  # noqa: BLE001 - isolate malformed locator rows
                 malformed_seen += 1
                 try:
@@ -2677,16 +2507,12 @@ class ManagedWorkspaceRepository:
 
     def _require_conditional_store(self) -> ConditionalDocumentStore:
         if not isinstance(self._store, ConditionalDocumentStore):
-            raise WorkspaceKnowledgeConfigurationRepositoryError(
-                "configuration_conditional_store_required"
-            )
+            raise WorkspaceKnowledgeConfigurationRepositoryError("configuration_conditional_store_required")
         return self._store
 
     def _put_if_absent(self, model: BaseModel, *, partition_key: str, row_key: str) -> bool:
         store = self._require_conditional_store()
-        return store.put_if_absent(
-            _to_document_record(model, partition_key=partition_key, row_key=row_key)
-        )
+        return store.put_if_absent(_to_document_record(model, partition_key=partition_key, row_key=row_key))
 
     def _replace_if_match(
         self,
@@ -2708,9 +2534,7 @@ class ManagedWorkspaceRepository:
 
     def _delete_if_match(self, model: BaseModel, *, partition_key: str, row_key: str) -> bool:
         store = self._require_conditional_store()
-        return store.delete_if_match(
-            expected=_to_document_record(model, partition_key=partition_key, row_key=row_key)
-        )
+        return store.delete_if_match(expected=_to_document_record(model, partition_key=partition_key, row_key=row_key))
 
     def _list_revision_versions(
         self,
@@ -2729,9 +2553,7 @@ class ManagedWorkspaceRepository:
             row_key_prefix=f"{workspace_id}:",
         )
         if len(result.documents) > _KNOWLEDGE_CONFIGURATION_REVISION_SCAN_LIMIT:
-            raise WorkspaceKnowledgeConfigurationRepositoryError(
-                "knowledge_configuration_revision_scan_limit_exceeded"
-            )
+            raise WorkspaceKnowledgeConfigurationRepositoryError("knowledge_configuration_revision_scan_limit_exceeded")
         items: list[T] = []
         for doc in result.documents:
             model = cast(T, model_type.model_validate(dict(doc.data)))
@@ -2791,10 +2613,7 @@ class ManagedWorkspaceRepository:
         expected: WorkspaceKnowledgeConfigurationHead,
         replacement: WorkspaceKnowledgeConfigurationHead,
     ) -> bool:
-        if (
-            expected.tenant_id != replacement.tenant_id
-            or expected.workspace_id != replacement.workspace_id
-        ):
+        if expected.tenant_id != replacement.tenant_id or expected.workspace_id != replacement.workspace_id:
             raise ValueError("knowledge_configuration_conditional_key_mismatch")
         partition_key = _partition(expected.tenant_id, _ENTITY_KNOWLEDGE_CONFIGURATION_HEAD)
         row_key = expected.workspace_id
@@ -2891,9 +2710,7 @@ class ManagedWorkspaceRepository:
             row_key_prefix=f"{workspace_id}:",
         )
         if len(result.documents) > _KNOWLEDGE_CONFIGURATION_MUTATION_SCAN_LIMIT:
-            raise WorkspaceKnowledgeConfigurationRepositoryError(
-                "knowledge_configuration_mutation_scan_limit_exceeded"
-            )
+            raise WorkspaceKnowledgeConfigurationRepositoryError("knowledge_configuration_mutation_scan_limit_exceeded")
         items: list[WorkspaceKnowledgeMutationRecord] = []
         for doc in result.documents:
             row_workspace_id, row_operation, row_hash = _parse_mutation_row_key(doc.row_key)
@@ -2939,9 +2756,7 @@ class ManagedWorkspaceRepository:
         if not matches:
             return None
         if len(matches) > 1:
-            raise WorkspaceKnowledgeConfigurationRepositoryError(
-                "knowledge_configuration_mutation_id_not_unique"
-            )
+            raise WorkspaceKnowledgeConfigurationRepositoryError("knowledge_configuration_mutation_id_not_unique")
         return matches[0]
 
     def put_knowledge_connection_attachment_version_if_absent(
@@ -3224,9 +3039,7 @@ class ManagedWorkspaceRepository:
         try:
             policy = parse_workspace_query_policy(dict(record.data))
         except ValueError as exc:
-            raise WorkspaceKnowledgeConfigurationRepositoryError(
-                "query_policy_schema_version_unknown"
-            ) from exc
+            raise WorkspaceKnowledgeConfigurationRepositoryError("query_policy_schema_version_unknown") from exc
         _assert_record_identity(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -3253,17 +3066,13 @@ class ManagedWorkspaceRepository:
             row_key_prefix=f"{workspace_id}:",
         )
         if len(result.documents) > _KNOWLEDGE_CONFIGURATION_REVISION_SCAN_LIMIT:
-            raise WorkspaceKnowledgeConfigurationRepositoryError(
-                "knowledge_configuration_revision_scan_limit_exceeded"
-            )
+            raise WorkspaceKnowledgeConfigurationRepositoryError("knowledge_configuration_revision_scan_limit_exceeded")
         items: list[WorkspaceCommittedQueryPolicy] = []
         for doc in result.documents:
             try:
                 policy = parse_workspace_query_policy(dict(doc.data))
             except ValueError as exc:
-                raise WorkspaceKnowledgeConfigurationRepositoryError(
-                    "query_policy_schema_version_unknown"
-                ) from exc
+                raise WorkspaceKnowledgeConfigurationRepositoryError("query_policy_schema_version_unknown") from exc
             row_workspace_id, row_entity_id, row_revision = _parse_revision_row_key(doc.row_key)
             if row_workspace_id != workspace_id:
                 raise ValueError("knowledge_configuration_record_identity_mismatch")

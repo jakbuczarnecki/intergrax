@@ -45,8 +45,8 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
 )
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
-from intergrax.integrations.core.binding import IntegrationBinding
-from intergrax.integrations.registry.catalog_manifests import LOG
+from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.contracts.shipped_manifests import LOG
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,

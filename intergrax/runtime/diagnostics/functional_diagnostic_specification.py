@@ -8,19 +8,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId,
+    FunctionalDiagnosticSpecificationId,
+    validate_functional_diagnostic_check_id,
+    validate_functional_diagnostic_specification_id,
+    validate_functional_diagnostic_specification_version,
+)
 from intergrax.contracts.execution_identity import EventId, validate_event_id
 from intergrax.contracts.functional_diagnostic_bounds import (
     MAX_FUNCTIONAL_DIAGNOSTIC_CHECKS,
     MAX_FUNCTIONAL_DIAGNOSTIC_CLAIM_LENGTH,
     MAX_FUNCTIONAL_DIAGNOSTIC_DEPENDENCIES,
     MAX_FUNCTIONAL_DIAGNOSTIC_REQUIREMENT_TEXT_LENGTH,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId,
-    FunctionalDiagnosticSpecificationId,
-    validate_functional_diagnostic_check_id,
-    validate_functional_diagnostic_specification_id,
-    validate_functional_diagnostic_specification_version,
 )
 from intergrax.contracts.functional_evidence import PipelineOperationStatus
 from intergrax.contracts.functional_validation_evidence import FunctionalValidationOutcome
@@ -62,8 +62,8 @@ class SelectionExistsRequirement:
 @dataclass(frozen=True, slots=True)
 class SelectionArtifactMatchRequirement:
     """
-    PASS when selection matches ``expected_artifact_ref``; FAIL when selection
-  exists but references a different artifact.
+      PASS when selection matches ``expected_artifact_ref``; FAIL when selection
+    exists but references a different artifact.
     """
 
     query_id: str
@@ -162,8 +162,7 @@ def _validate_check(check: FunctionalDiagnosticCheck, *, index: int) -> Function
         )
     if len(check.dependencies) > MAX_FUNCTIONAL_DIAGNOSTIC_DEPENDENCIES:
         raise FunctionalDiagnosticSpecificationIntegrityError(
-            f"checks[{index}].dependencies must contain <= "
-            f"{MAX_FUNCTIONAL_DIAGNOSTIC_DEPENDENCIES} items",
+            f"checks[{index}].dependencies must contain <= {MAX_FUNCTIONAL_DIAGNOSTIC_DEPENDENCIES} items",
         )
     for dep_index, dependency in enumerate(check.dependencies):
         validate_functional_diagnostic_check_id(dependency)

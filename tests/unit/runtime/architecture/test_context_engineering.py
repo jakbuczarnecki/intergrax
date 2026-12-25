@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from intergrax.runtime.architecture.context_engineering import (
+from intergrax.context.quality import (
     ContextChunkSignal,
     ContextQualityThresholds,
     deduplicate_context_chunks,

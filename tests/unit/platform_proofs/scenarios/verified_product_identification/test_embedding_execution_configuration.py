@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.providers.device_availability import CudaAvailability
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (  # noqa: E501
     VpiEmbeddingDeviceUnavailableError,
     VpiEmbeddingProviderExecutionConfiguration,

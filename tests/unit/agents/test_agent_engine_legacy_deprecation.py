@@ -1,14 +1,13 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.agents.agent_contract import Agent
-from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.contracts.agent_contract_meta import AgentContract
+from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager, build_runtime_request_for_tests
 
 

@@ -1,5 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 # Generator for intergrax/integrations/providers/*/USAGE.md (English only).
+# ruff: noqa: E501
 
 from __future__ import annotations
 
@@ -979,7 +980,7 @@ browser.close()
         "factory": "create_inmemory_vector_store",
         "env": "Optional `INTERGRAX_INMEMORY_TENANT_ID` (default ``default``)",
         "example": 'store = create_inmemory_vector_store(tenant_id="lab")',
-        "notes": "Delegates to ``intergrax.rag.vectorstore.providers.inmemory_vectorstore`` — lab / unit tests.",
+        "notes": "Delegates to ``intergrax.integrations.providers.vector_store.inmemory.rag_store`` — lab / unit tests.",
     },
     {
         "slug": "vault",

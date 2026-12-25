@@ -8,13 +8,13 @@ import ast
 from pathlib import Path
 
 import pytest
-
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.memory_wiring import (
     MemoryPlatformWiring,
     build_session_manager_from_environment,
 )
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications.contracts.environment_profile import MemoryProfile
+from intergrax.integrations.contracts.shipped_manifests import CHROMA, PGVECTOR, QDRANT
 from intergrax.integrations.providers.vector_store.chroma.integration import (
     CHROMA_VECTOR_STORE_PROVIDER_ID,
 )
@@ -24,7 +24,6 @@ from intergrax.integrations.providers.vector_store.pgvector.integration import (
 from intergrax.integrations.providers.vector_store.qdrant.integration import (
     QDRANT_VECTOR_STORE_PROVIDER_ID,
 )
-from intergrax.integrations.registry.catalog_manifests import CHROMA, PGVECTOR, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm.messages import ChatMessage
 from intergrax.memory.contracts.provider_admission import (
@@ -59,7 +58,6 @@ from intergrax.memory.provider_qualification import (
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
-from lab_application.host.settings import LabApplicationSettings
 from tests.integration.memory.e2e.chroma_session_turn_index_real_vendor_support import (
     ChromaSessionTurnIndexQualificationEnv,
     assert_chroma_backend_unavailable,
@@ -76,6 +74,8 @@ from tests.integration.memory.e2e.chroma_session_turn_index_real_vendor_support 
     unique_qualification_run_id,
 )
 from tests.unit.memory.test_mem_ent13_provider_qualification import _context
+
+from lab_application.host.settings import LabApplicationSettings
 
 pytestmark = [
     pytest.mark.integration,
@@ -466,10 +466,7 @@ def test_product_session_manager_requires_trusted_chroma_sti_evidence(
                 rag_stack=stack,
                 integration_profile=IntegrationProfile(vector_store=CHROMA),
             )
-        assert (
-            exc_info.value.reason_code
-            is MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING
-        )
+        assert exc_info.value.reason_code is MemoryProviderAdmissionReasonCode.QUALIFICATION_EVIDENCE_MISSING
     finally:
         close_chroma_integration(integration)
 

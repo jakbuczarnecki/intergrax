@@ -8,21 +8,20 @@ from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.memory_vector_wiring import (
     build_session_turn_index_store,
     resolve_session_turn_index_provider_identity,
     vector_store_backing_provider_id,
 )
-from intergrax.applications._shared.memory_wiring import build_session_manager_from_environment
+from intergrax.applications._shared.memory_wiring import MemoryPlatformWiring, build_session_manager_from_environment
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     MemoryProfile,
 )
+from intergrax.integrations.contracts.shipped_manifests import QDRANT
 from intergrax.integrations.providers.vector_store.qdrant.integration import (
     QDRANT_VECTOR_STORE_PROVIDER_ID,
 )
-from intergrax.integrations.registry.catalog_manifests import QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.provider_admission import (
     MemoryProviderAdmissionError,
@@ -47,11 +46,10 @@ from intergrax.memory.provider_qualification.in_memory_evidence_registry import 
     InMemoryMemoryProviderQualificationEvidenceRegistry,
 )
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
+from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.rag.bootstrap.rag_stack_bootstrap import RagStack
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
-from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
-from intergrax.applications._shared.memory_wiring import MemoryPlatformWiring
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -75,7 +73,9 @@ def _qdrant_qualified_evidence(run_id: str = "run-qdrant") -> MemoryProviderQual
     )
 
 
-def _registry_with(*evidence: MemoryProviderQualificationEvidence) -> InMemoryMemoryProviderQualificationEvidenceRegistry:
+def _registry_with(
+    *evidence: MemoryProviderQualificationEvidence,
+) -> InMemoryMemoryProviderQualificationEvidenceRegistry:
     registry = InMemoryMemoryProviderQualificationEvidenceRegistry()
     for item in evidence:
         registry.register(item)

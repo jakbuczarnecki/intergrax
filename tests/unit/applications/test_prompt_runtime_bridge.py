@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.prompt_runtime_bridge import (
     apply_prompt_profile_to_runtime_config,
     apply_prompt_profiles_from_environment,
@@ -17,8 +16,8 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PromptProfile,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
@@ -59,6 +58,7 @@ def test_apply_prompt_profiles_from_environment() -> None:
 
 def test_materialize_runtime_config_wires_prompt_catalog_from_environment() -> None:
     from intergrax.applications._shared.environment_wiring import wire_application_environment
+
     from lab_application.host.settings import LabApplicationSettings
     from lab_application.manifest import build_lab_manifest
 

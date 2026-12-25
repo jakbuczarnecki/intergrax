@@ -11,10 +11,10 @@ from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
 from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.contracts.task_routing import TaskRoutingViolationError, validate_task_routing_payload
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.agent_router import AgentRouter
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.capability_routing import select_best_capability_match
 from intergrax.runtime.task.task import Task, TaskContext

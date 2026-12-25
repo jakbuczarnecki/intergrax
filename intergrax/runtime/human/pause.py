@@ -48,6 +48,20 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_interrupt import ExecutionInterrupt
 from intergrax.contracts.human_approver import HumanApproverEvidence
+from intergrax.contracts.task_metadata_keys import (
+    ESCALATION_CHAIN_KEY,
+    ESCALATION_LEVEL_KEY,
+    ESCALATION_TARGET_KEY,
+    GOVERNANCE_HUMAN_REQUEST_KEY,
+    GOVERNANCE_INTERRUPT_KEY,
+    GOVERNANCE_PAUSE_KEY,
+    HUMAN_APPROVED_KEY,
+    HUMAN_DECISION_KEY,
+    HUMAN_ESCALATED_KEY,
+    HUMAN_REJECTED_KEY,
+    HUMAN_RESPONSE_KEY,
+    TaskMetadataKey,
+)
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.request_contract import HumanTimeoutCoordinator
 from intergrax.runtime.human.response_parser import parse_human_response
@@ -62,20 +76,6 @@ from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_contract import (
     HumanApprovalResolution,
     TaskPauseRecord,
-)
-from intergrax.runtime.task.task_metadata_keys import (
-    ESCALATION_CHAIN_KEY,
-    ESCALATION_LEVEL_KEY,
-    ESCALATION_TARGET_KEY,
-    GOVERNANCE_HUMAN_REQUEST_KEY,
-    GOVERNANCE_INTERRUPT_KEY,
-    GOVERNANCE_PAUSE_KEY,
-    HUMAN_APPROVED_KEY,
-    HUMAN_DECISION_KEY,
-    HUMAN_ESCALATED_KEY,
-    HUMAN_REJECTED_KEY,
-    HUMAN_RESPONSE_KEY,
-    TaskMetadataKey,
 )
 
 __all__ = [

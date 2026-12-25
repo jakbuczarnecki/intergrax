@@ -22,7 +22,7 @@ from intergrax.applications.contracts.business_outcome_webhook import (
 from intergrax.applications.contracts.capability_alias import (
     CapabilityGovernanceProfile,  # noqa: F401
 )
-from intergrax.applications.contracts.intent_route import IntentRoute
+from intergrax.contracts.intent_route import IntentRoute
 from intergrax.contracts.agent_budget import BudgetReactionProfile
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.sandbox_profile import SandboxProfile  # noqa: F401

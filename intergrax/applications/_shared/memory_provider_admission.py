@@ -56,7 +56,7 @@ from intergrax.memory.contracts.provider_qualification_evidence import (
     MemoryProviderQualificationEvidenceRegistry,
     MemoryProviderQualificationEvidenceResolveStatus,
 )
-from intergrax.memory.user_profile_store import UserProfileStore
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 
 if TYPE_CHECKING:
     from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStore

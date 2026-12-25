@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from intergrax.runtime.context_lifecycle.contracts import ModelCallExecutionScope
+from intergrax.runtime.events.event_catalog import phase_for_event
 from intergrax.runtime.events.payload_registry import (
     RuntimeEventPayloadError,
     assert_canonical_production_runtime_event_payload,
@@ -13,7 +14,6 @@ from intergrax.runtime.events.payload_registry import (
     validate_payload_envelope,
 )
 from intergrax.runtime.events.payloads.canonical import LlmCallPayloadV3
-from intergrax.runtime.events.phase_coverage import phase_for_event
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.schema.registry import validate_schema_version
 

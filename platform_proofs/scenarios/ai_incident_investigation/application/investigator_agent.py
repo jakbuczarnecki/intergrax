@@ -14,10 +14,10 @@ from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.contracts.evidence_claims import ClaimResolution
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.diagnostics.investigation_contracts import IncidentInvestigationInput
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.context.metadata_keys import PRIOR_AGENT_OUTPUTS_KEY
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 from platform_proofs.scenarios.ai_incident_investigation.application.completion_alignment import (
     CompletionAlignmentState,

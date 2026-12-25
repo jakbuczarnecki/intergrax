@@ -17,7 +17,7 @@ from intergrax.contracts.dependency_concurrency_admission import (
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
 )
-from intergrax.runtime.modality.modality_profile import ModalityProfile
+from intergrax.contracts.modality_profile import ModalityProfile
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.tools.registry.read import ToolRegistryRead
 from intergrax.tools.registry.wiring import ToolWiringContext

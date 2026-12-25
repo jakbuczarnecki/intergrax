@@ -6,11 +6,10 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
-
+from intergrax.contracts.modality_profile import ModalityProfile
 from intergrax.model_inference.adapters.huggingface_inference_vision import HuggingFaceInferenceVisionAdapter
 from intergrax.model_inference.adapters.triton_vision import TritonVisionServingAdapter
 from intergrax.model_inference.bootstrap import build_harness_model_inference_registry
-from intergrax.model_inference.opencv_availability import opencv_runtime_available
 from intergrax.model_inference.contracts import (
     AuthorizedLocalMedia,
     MediaAuthorizationError,
@@ -19,8 +18,8 @@ from intergrax.model_inference.contracts import (
     VisionInferenceRequest,
 )
 from intergrax.model_inference.media_boundary import RemoteMediaEgressPolicy, resolve_authorized_local_media
+from intergrax.model_inference.opencv_availability import opencv_runtime_available
 from intergrax.model_inference.registry.core import ModelInferenceRegistry
-from intergrax.runtime.modality.modality_profile import ModalityProfile
 from intergrax.tools.providers.speech.backends import MODEL_INFERENCE_REGISTRY_EXTRA_KEY
 from intergrax.tools.providers.vision.contracts import VisionDetectInput
 from intergrax.tools.providers.vision.inference_support import (
@@ -43,9 +42,7 @@ def media_root(tmp_path: Path) -> Path:
 @pytest.fixture()
 def remote_capable_registry() -> ModelInferenceRegistry:
     registry = build_harness_model_inference_registry()
-    registry.register_vision_adapter(
-        TritonVisionServingAdapter(base_url="http://triton.local", model_name="yolo")
-    )
+    registry.register_vision_adapter(TritonVisionServingAdapter(base_url="http://triton.local", model_name="yolo"))
     registry.register_vision_adapter(HuggingFaceInferenceVisionAdapter(api_key="test-key"))
     registry.register_artifact(
         ModelArtifact(
@@ -189,7 +186,9 @@ def test_authorized_local_file_remote_inference(
     mock_response = MagicMock()
     mock_response.raise_for_status = MagicMock()
     mock_response.json.return_value = {
-        "outputs": [{"label": "person", "confidence": 0.9, "bbox": {"x_min": 0.0, "y_min": 0.0, "x_max": 1.0, "y_max": 1.0}}]
+        "outputs": [
+            {"label": "person", "confidence": 0.9, "bbox": {"x_min": 0.0, "y_min": 0.0, "x_max": 1.0, "y_max": 1.0}}
+        ]
     }
     mock_client = MagicMock()
     mock_client.__enter__.return_value = mock_client
@@ -367,7 +366,9 @@ def test_trusted_egress_permitted_triton_sends_bytes(
     mock_response = MagicMock()
     mock_response.raise_for_status = MagicMock()
     mock_response.json.return_value = {
-        "outputs": [{"label": "person", "confidence": 0.9, "bbox": {"x_min": 0.0, "y_min": 0.0, "x_max": 1.0, "y_max": 1.0}}]
+        "outputs": [
+            {"label": "person", "confidence": 0.9, "bbox": {"x_min": 0.0, "y_min": 0.0, "x_max": 1.0, "y_max": 1.0}}
+        ]
     }
     mock_client = MagicMock()
     mock_client.__enter__.return_value = mock_client
@@ -403,7 +404,9 @@ def test_trusted_egress_permitted_hf_sends_bytes(
     mock_client.__enter__.return_value = mock_client
     mock_client.__exit__.return_value = None
     mock_client.post.return_value = mock_response
-    with patch("intergrax.model_inference.adapters.huggingface_inference_vision.httpx.Client", return_value=mock_client):
+    with patch(
+        "intergrax.model_inference.adapters.huggingface_inference_vision.httpx.Client", return_value=mock_client
+    ):
         output = vision_detect(
             egress_permitted_ctx,
             VisionDetectInput(

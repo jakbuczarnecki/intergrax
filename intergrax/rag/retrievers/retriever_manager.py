@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import List, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -14,7 +14,7 @@ from intergrax.rag.retrievers.contracts.base_retriever import (
     RetrieverQuery,
 )
 from intergrax.rag.retrievers.contracts.base_retriever_manager import BaseRetrieverManager
-from intergrax.rag.retrievers.engine.retriever_execution import RetrieverExecutionMetadata
+from intergrax.rag.retrievers.contracts.retriever_execution_metadata import RetrieverExecutionMetadata
 from intergrax.rag.retrievers.pipeline.retriever_pipeline import RetrieverPipeline
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.contracts.vector_store import MetadataFilter
@@ -55,7 +55,7 @@ class RetrieverManager(BaseRetrieverManager):
         metadata_filter: MetadataFilter | None = None,
         scope: VectorStoreScope | None = None,
         include_embeddings: bool = False,
-    ) -> List[RetrievalHit]:
+    ) -> list[RetrievalHit]:
         """
         Retrieve candidates for query text.
         """
@@ -74,7 +74,7 @@ class RetrieverManager(BaseRetrieverManager):
         self,
         query: RetrieverQuery,
         retriever_id: str,
-    ) -> List[RetrievalHit]:
+    ) -> list[RetrievalHit]:
         """
         Retrieve using preconstructed RetrieverQuery.
         """
