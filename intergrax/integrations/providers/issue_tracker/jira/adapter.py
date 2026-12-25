@@ -33,8 +33,8 @@ class _JiraIssueTracker:
     def add_comment(self, issue_key: str, body: str) -> IssueComment:
         return self._client.add_comment(issue_key, body)
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
-        return self._client.search_issues(jql, limit=limit)
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
+        return self._client.search_issues(query, limit=limit)
 
     def search_knowledge_issues(
         self,

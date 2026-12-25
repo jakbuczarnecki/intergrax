@@ -59,11 +59,11 @@ class _FakeGitlabClient:
 
         return IssueComment(id="c1", body=body, author="bot")
 
-    def search_issues(self, jql: str, *, limit: int) -> Any:
+    def search_issues(self, query: str, *, limit: int) -> Any:
         from intergrax.integrations.contracts.issue_tracker import IssueRecord, IssueSearchResult
 
         return IssueSearchResult(
-            issues=[IssueRecord(key="1", summary=jql, status="open")],
+            issues=[IssueRecord(key="1", summary=query, status="open")],
             total=1,
         )
 

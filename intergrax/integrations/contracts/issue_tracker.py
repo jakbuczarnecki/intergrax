@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Optional, Protocol, Sequence, runtime_checkable
+from collections.abc import Sequence
+from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
 
@@ -17,14 +18,14 @@ class IssueRecord(BaseModel):
     summary: str
     description: str = ""
     status: str = ""
-    assignee: Optional[str] = None
+    assignee: str | None = None
     url: str = ""
 
 
 class IssueComment(BaseModel):
     id: str
     body: str
-    author: Optional[str] = None
+    author: str | None = None
 
 
 class IssueSearchResult(BaseModel):
@@ -46,8 +47,8 @@ class IssueTracker(Protocol):
     def add_comment(self, issue_key: str, body: str) -> IssueComment:
         """Append a comment to an issue."""
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
-        """Search issues using provider-native query language (JQL for Jira)."""
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
+        """Search issues using provider-native query language."""
 
 
 @runtime_checkable
@@ -59,7 +60,7 @@ class IssueCreator(Protocol):
         *,
         title: str,
         description: str = "",
-        labels: Optional[Sequence[str]] = None,
+        labels: Sequence[str] | None = None,
     ) -> IssueRecord:
         """Create a new issue and return the normalized record."""
 
@@ -72,8 +73,8 @@ class IssueUpdater(Protocol):
         self,
         issue_key: str,
         *,
-        status: Optional[str] = None,
-        assignee: Optional[str] = None,
-        summary: Optional[str] = None,
+        status: str | None = None,
+        assignee: str | None = None,
+        summary: str | None = None,
     ) -> IssueRecord:
         """Update issue fields and return the normalized record."""

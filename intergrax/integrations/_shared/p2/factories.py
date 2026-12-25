@@ -681,8 +681,8 @@ def _open_http_issue_client(config: HttpIntegrationConfig, *, base_path: str) ->
             response.raise_for_status()
             return response.json()
 
-        def search_issues(self, jql: str, *, limit: int) -> list[dict[str, Any]]:
-            response = http.get(f"{base_path}/search", params={"q": jql, "limit": limit})
+        def search_issues(self, query: str, *, limit: int) -> list[dict[str, Any]]:
+            response = http.get(f"{base_path}/search", params={"q": query, "limit": limit})
             response.raise_for_status()
             payload = response.json()
             if isinstance(payload, list):

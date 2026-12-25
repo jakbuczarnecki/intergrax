@@ -9,12 +9,11 @@ import base64
 import hashlib
 import json
 import re
-from datetime import datetime, timezone, tzinfo
+from datetime import UTC, datetime, tzinfo
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.issue_tracker import IssueRecord, IssueSearchResult
 from intergrax.integrations.providers.issue_tracker.jira.adapter import _JiraIssueTracker
@@ -87,7 +86,7 @@ def _issue(
     project_id: str = "10000",
     updated: datetime | None = None,
 ) -> JiraKnowledgeIssue:
-    stamp = updated or datetime(2024, 1, 2, 11, 0, tzinfo=timezone.utc)
+    stamp = updated or datetime(2024, 1, 2, 11, 0, tzinfo=UTC)
     return JiraKnowledgeIssue(
         remote_id=remote_id,
         key=key,
@@ -106,7 +105,7 @@ def _issue(
         assignee=None,
         reporter=None,
         resolution_name=None,
-        created_at=datetime(2024, 1, 1, 10, 0, tzinfo=timezone.utc),
+        created_at=datetime(2024, 1, 1, 10, 0, tzinfo=UTC),
         updated_at=stamp,
         web_url=f"https://example.atlassian.net/browse/{key}",
     )
@@ -134,7 +133,7 @@ class _FakeKnowledgeTracker:
     def add_comment(self, issue_key: str, body: str):
         raise NotImplementedError
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
         return IssueSearchResult(issues=[], total=0)
 
     def search_knowledge_issues(
@@ -397,7 +396,7 @@ async def test_descriptor_identity_mapping() -> None:
 
 async def test_revision_from_updated_and_provenance_safe() -> None:
     adapter = JiraIssuesKnowledgeAdapter()
-    updated = datetime(2024, 3, 4, 12, 30, tzinfo=timezone.utc)
+    updated = datetime(2024, 3, 4, 12, 30, tzinfo=UTC)
     integration = _integration_with_tracker(
         _FakeKnowledgeTracker(
             pages=[
@@ -479,9 +478,7 @@ async def test_structured_record_shape_and_hash() -> None:
     assert "attachment" not in record
     assert "customfield" not in json.dumps(record)
     assert first.content_hash == second.content_hash
-    expected = hashlib.sha256(
-        json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
+    expected = hashlib.sha256(json.dumps(record, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
     assert first.content_hash == expected
 
 
@@ -706,9 +703,7 @@ async def test_cursor_valid_version_works() -> None:
         }
     )
     integration = _integration_with_tracker(
-        _FakeKnowledgeTracker(
-            pages=[JiraKnowledgeIssuePage(issues=(_issue(),), is_last=True)]
-        )
+        _FakeKnowledgeTracker(pages=[JiraKnowledgeIssuePage(issues=(_issue(),), is_last=True)])
     )
     page = await adapter.read_page(
         integration=integration,
@@ -785,8 +780,8 @@ def _constructed_issue(**overrides: object) -> JiraKnowledgeIssue:
         "project_id": "10000",
         "project_key": "PROJ",
         "project_name": "Project",
-        "created_at": datetime(2024, 1, 1, 10, 0, tzinfo=timezone.utc),
-        "updated_at": datetime(2024, 1, 2, 11, 0, tzinfo=timezone.utc),
+        "created_at": datetime(2024, 1, 1, 10, 0, tzinfo=UTC),
+        "updated_at": datetime(2024, 1, 2, 11, 0, tzinfo=UTC),
         "web_url": "https://example.atlassian.net/browse/PROJ-1",
     }
     base.update(overrides)
