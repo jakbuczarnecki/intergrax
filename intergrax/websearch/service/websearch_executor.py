@@ -4,16 +4,13 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 from intergrax.globals.settings import GLOBAL_SETTINGS
+from intergrax.integrations.registry.web_search_resolution import resolve_default_web_search_providers
 from intergrax.websearch.cache.query_cache import InMemoryQueryCache, QueryCacheKey
+from intergrax.websearch.pipeline.search_and_read import SearchAndReadPipeline
+from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
 from intergrax.websearch.schemas.web_document import WebDocument
-from intergrax.websearch.providers.base import WebSearchProvider
-from intergrax.websearch.providers.google_cse_provider import GoogleCSEProvider
-from intergrax.websearch.providers.bing_provider import BingWebProvider
-from intergrax.websearch.pipeline.search_and_read import SearchAndReadPipeline
 from intergrax.websearch.schemas.web_search_result import WebSearchResult
 
 
@@ -34,7 +31,7 @@ class WebSearchExecutor:
 
     def __init__(
         self,
-        providers: Optional[List[WebSearchProvider]] = None,
+        providers: list[WebSearchProvider] | None = None,
         enable_google_cse: bool = True,
         enable_bing_web: bool = True,
         http_rate_per_sec: float = 2.0,
@@ -45,7 +42,7 @@ class WebSearchExecutor:
         default_language=GLOBAL_SETTINGS.default_language,
         default_safe_search: bool = True,
         max_text_chars: int = 4000,
-        query_cache: Optional[InMemoryQueryCache] = None,
+        query_cache: InMemoryQueryCache | None = None,
     ) -> None:
         """
         Parameters:
@@ -71,15 +68,14 @@ class WebSearchExecutor:
         self._query_cache = query_cache
 
         if providers is None:
-            providers = self._build_default_providers(
+            providers = resolve_default_web_search_providers(
                 enable_google_cse=enable_google_cse,
                 enable_bing_web=enable_bing_web,
             )
 
         if not providers:
             raise ValueError(
-                "WebSearchExecutor: no providers configured. "
-                "Check API key configuration or pass providers explicitly."
+                "WebSearchExecutor: no providers configured. Check API key configuration or pass providers explicitly."
             )
 
         self.pipeline = SearchAndReadPipeline(
@@ -90,30 +86,7 @@ class WebSearchExecutor:
         self._provider_signature = self._build_provider_signature(providers)
 
     @staticmethod
-    def _build_default_providers(
-        enable_google_cse: bool,
-        enable_bing_web: bool,
-    ) -> List[WebSearchProvider]:
-        providers: List[WebSearchProvider] = []
-
-        if enable_google_cse:
-            try:
-                providers.append(GoogleCSEProvider())
-            except Exception:
-                # Missing configuration or init error; skip.
-                pass
-
-        if enable_bing_web:
-            try:
-                providers.append(BingWebProvider())
-            except Exception:
-                # Missing configuration or init error; skip.
-                pass
-
-        return providers
-
-    @staticmethod
-    def _build_provider_signature(providers: List[WebSearchProvider]) -> str:
+    def _build_provider_signature(providers: list[WebSearchProvider]) -> str:
         """
         Builds a simple, deterministic signature of the provider configuration.
 
@@ -122,7 +95,6 @@ class WebSearchExecutor:
         """
         names = sorted(p.__class__.__name__ for p in providers)
         return "+".join(names)
-
 
     def _serialize_web_document(self, doc: WebDocument) -> WebSearchResult:
         """
@@ -154,15 +126,14 @@ class WebSearchExecutor:
             document=doc,
         )
 
-
     def build_query_spec(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        locale: Optional[str] = None,
-        region: Optional[str] = None,
-        language: Optional[str] = None,
-        safe_search: Optional[bool] = None,
+        top_k: int | None = None,
+        locale: str | None = None,
+        region: str | None = None,
+        language: str | None = None,
+        safe_search: bool | None = None,
     ) -> QuerySpec:
         """
         Builds a QuerySpec using executor defaults and optional overrides.
@@ -179,13 +150,13 @@ class WebSearchExecutor:
     async def search_async(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        locale: Optional[str] = None,
-        region: Optional[str] = None,
-        language: Optional[str] = None,
-        safe_search: Optional[bool] = None,
-        top_n_fetch: Optional[int] = None,
-    ) -> List[WebSearchResult]:
+        top_k: int | None = None,
+        locale: str | None = None,
+        region: str | None = None,
+        language: str | None = None,
+        safe_search: bool | None = None,
+        top_n_fetch: int | None = None,
+    ) -> list[WebSearchResult]:
         """
         Executes the full web search pipeline asynchronously.
 
@@ -206,7 +177,7 @@ class WebSearchExecutor:
 
         final_top_n = top_n_fetch if top_n_fetch is not None else spec.top_k
 
-        cache_key: Optional[QueryCacheKey] = None
+        cache_key: QueryCacheKey | None = None
         if self._query_cache is not None:
             cache_key = QueryCacheKey(
                 query=spec.query,
@@ -236,13 +207,13 @@ class WebSearchExecutor:
     def search_sync(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        locale: Optional[str] = None,
-        region: Optional[str] = None,
-        language: Optional[str] = None,
-        safe_search: Optional[bool] = None,
-        top_n_fetch: Optional[int] = None,
-    ) -> List[WebSearchResult]:
+        top_k: int | None = None,
+        locale: str | None = None,
+        region: str | None = None,
+        language: str | None = None,
+        safe_search: bool | None = None,
+        top_n_fetch: int | None = None,
+    ) -> list[WebSearchResult]:
         """
         Synchronous wrapper for environments without an existing event loop.
         """
