@@ -2323,7 +2323,7 @@ Intergrax observability deliberately separates three planes (pattern: event sour
 | `payload` | Structured facts (**today:** `dict`; **target:** typed `RuntimeEventPayload`) |
 | `schema_version` | Envelope version (`runtime_event.v1`) |
 
-**Code:** `intergrax/runtime/events/runtime_event.py`, `phase_coverage.py`, `event_bus.py`
+**Code:** `intergrax/runtime/events/runtime_event.py`, `event_catalog.py`, `event_bus.py`
 
 **Catalog:** **60** `RuntimeEventType` spine members (publication budget; OBS-EVOL-9.7). Platform adaptive/capacity/hook/recovery signals emit on `DOMAIN_SIGNAL` + `platform.*` `event_kind` - see §4.4.13.
 
@@ -2447,7 +2447,7 @@ Each spine type is described by a single **`EventCatalogEntry`** in `event_catal
 | `retention_class` | `operational` \| `audit` \| `debug` - ties to data classification retention (IDEAL-23.5) |
 | `consolidation_kind` | Target `platform.*` kind when spine member moves to `DOMAIN_SIGNAL` (OBS-EVOL-9.7) |
 
-`phase_coverage.py` is a **deprecated view** - import catalog helpers instead.
+`event_catalog.py` is the single source of phase coverage; import the catalog helpers from it.
 
 #### 4.4.8 `EmitContext` (OBS-EVOL-9.3)
 
