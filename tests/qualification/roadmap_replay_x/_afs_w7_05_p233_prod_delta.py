@@ -6,7 +6,7 @@ IMPLEMENTED — PENDING VERIFICATION: no evidence file named here was run for th
 independent replay or audit. Each row states, from a comparison of syntax trees, what the latest commit of the path
 did and how its evidence file relates to the module; where no test exercises a path the row says so. The head of a
 row is that latest commit. Rows are grouped by the unit of work that made it. The last group was added by
-AFS-W7-05-P238 for the product paths of the P235 change, on the same terms.
+AFS-W7-05-P238 for the product paths of the P235 change, on the same terms, and one more for the P239 change.
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ _H_C279941DD2: Final[str] = "c279941dd2b29ff097163220c41a5571b943fbf8"  # P175
 _H_E0239FB82D: Final[str] = "e0239fb82de02f788719bf5eb707a28b27a26d54"  # FEDERATION
 _H_E9E59974F2: Final[str] = "e9e59974f2f6845c4c16d83e694590a9ee65d4e6"  # P145
 _H_8D58ED04C7: Final[str] = "8d58ed04c7b7b08a38a58a1ccbe5cd6600ae452d"  # P235
+_H_6D2D9A0893: Final[str] = "6d2d9a0893ddb29028e42c010791e3d55149f69c"  # P239
 
 AFS_W7_P233_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -60,6 +61,7 @@ AFS_W7_P233_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_E0239FB82D,
         _H_E9E59974F2,
         _H_8D58ED04C7,
+        _H_6D2D9A0893,
     }
 )
 
@@ -2184,5 +2186,62 @@ AFS_W7_P233_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AFS-W7-05-P238 P235 8d58ed04c7: both lab factory templates pass a SQLite human decision store (DF-222); "
         "the evidence file imports the module",
         "tests/unit/applications/test_afs_w7_05_p192_host_human_decision_store.py",
+    ),
+    # P239 renames the neutral issue tracker search keyword from jql to query (DF-225)
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/contracts/issue_tracker.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the module",
+        "tests/unit/integrations/providers/issue_tracker/test_issue_tracker_port.py",
+    ),
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/_shared/p2/clients.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the module",
+        "tests/unit/integrations/providers/test_p8_m7_p7_providers.py",
+    ),
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/_shared/p2/factories.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the github bundle, which imports the module",
+        "tests/unit/integrations/providers/test_p2_providers.py",
+    ),
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/_shared/p5/factories.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the module",
+        "tests/unit/integrations/providers/test_p5_m6_p4_providers.py",
+    ),
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/providers/issue_tracker/gitlab/adapter.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the module",
+        "tests/unit/integrations/providers/test_p4_harness_providers.py",
+    ),
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/providers/issue_tracker/gitlab/client.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the gitlab adapter, which imports the module",
+        "tests/unit/integrations/providers/test_p4_harness_providers.py",
+    ),
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/providers/issue_tracker/jira/adapter.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the module",
+        "tests/unit/integrations/providers/issue_tracker/test_jira_knowledge_read.py",
+    ),
+    (
+        _H_6D2D9A0893,
+        "intergrax/integrations/providers/issue_tracker/jira/client.py",
+        "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
+        "the evidence file imports the module",
+        "tests/unit/integrations/providers/issue_tracker/test_jira_knowledge_read.py",
     ),
 )
