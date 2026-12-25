@@ -23,6 +23,7 @@ _H_97A22094CE: Final[str] = "97a22094ce5d5313679e941540c272ee9af4eee2"  # AFS-W7
 _H_F8085E40F4: Final[str] = "f8085e40f474460bf00fa8cc0357d539f4cecd53"  # fix(sec-06): recognise only the platfor...
 _H_725E71E123: Final[str] = "725e71e123ad8122e7f38d4a8e73af0aa636e7a8"  # AFS-W7-05-P108: resolve media download...
 _H_F054C5AB25: Final[str] = "f054c5ab25299d83c973f9b00c45a4037e4badcb"  # AFS-W7-05-P114: require provenance for...
+_H_E9E59974F2: Final[str] = "e9e59974f2f6845c4c16d83e694590a9ee65d4e6"  # AFS-W7-05-P145: move sanctioned redrive...
 
 AFS_W7_FINAL_PKG_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -37,6 +38,7 @@ AFS_W7_FINAL_PKG_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_F8085E40F4,
         _H_725E71E123,
         _H_F054C5AB25,
+        _H_E9E59974F2,
     }
 )
 
@@ -346,10 +348,12 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         "tests/unit/runtime/policy/rules/test_policy_plugin_production_admission.py",
     ),
     (
-        _H_97A22094CE,
-        "intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py",
-        "AFS-W7-05 final package 97a22094ce: the Class B catalog tool provenance assertion and its set moved out "
-        "to the HTTP provider module, so the contracts no longer import tools",
+        _H_E9E59974F2,
+        "intergrax/runtime/external_operations/redrive_trusted_effect_bindings.py",
+        "AFS-W7-05 repair package 2 e9e59974f2: renamed from intergrax/contracts/"
+        "external_operation_redrive_trusted_effect_contracts.py, the sanctioned redrive effect declarations and "
+        "bindings moved out of contracts (the old name had at 97a22094ce lost the Class B catalog tool provenance "
+        "assertion to the HTTP provider module)",
         _T_REDRIVE,
     ),
     (
