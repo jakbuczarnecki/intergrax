@@ -1002,7 +1002,7 @@ browser.close()
         "factory": "create_langfuse_observability_backend",
         "env": "`INTERGRAX_LANGFUSE_URL`, `INTERGRAX_LANGFUSE_API_KEY`",
         "example": 'obs = create_langfuse_observability_backend(base_url="https://cloud.langfuse.com", api_key="...")',
-        "notes": "LLM/agent trace metrics via HTTP (PromQL-shaped facade).",
+        "notes": "LLM/agent trace metrics via HTTP (metrics query facade).",
     },
     {
         "slug": "datadog",

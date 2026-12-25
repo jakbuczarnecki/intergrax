@@ -52,7 +52,7 @@ Implementation: `intergrax/tools/providers/observability/resolve.py`.
 
 ## Notes
 
-- `metrics.query_instant` accepts PromQL (Prometheus backend).
+- `metrics.query_instant` and `metrics.query_range` take a query written in the query language of the configured backend.
 - `logs.search` uses Elasticsearch `_search` via the backend's `rest_client` when available.
 - `observability.query_traces` calls `ObservabilityBackend.query_traces()` (Langfuse/LangSmith REST when configured).
 - `errors.capture` reports an error event via `ObservabilityBackend.capture_message()` (Sentry when role resolves to `sentry`).

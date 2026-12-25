@@ -1,7 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""The neutral ``ObservabilityBackend`` port names no query language and no vendor API path."""
+"""The neutral ``ObservabilityBackend`` port and its generic metrics tools name no query language."""
 
 from __future__ import annotations
 
@@ -11,6 +11,13 @@ import re
 
 import pytest
 from intergrax.integrations.contracts import observability_backend
+from intergrax.tools.providers.observability.bundle import register_observability_tools
+from intergrax.tools.providers.observability.service import (
+    METRICS_QUERY_INSTANT_TOOL_ID,
+    METRICS_QUERY_RANGE_TOOL_ID,
+)
+from intergrax.tools.registry.runtime import ToolRegistry
+from intergrax.tools.registry.wiring import ToolWiringContext
 
 pytestmark = pytest.mark.unit
 
@@ -38,6 +45,38 @@ def _violations(source: str) -> list[str]:
             if set(argument.arg.lower().split("_")) & _QUERY_LANGUAGES:
                 found.append(f"{method.name} parameter {argument.arg}")
     return found
+
+
+def _named_languages(texts: dict[str, str]) -> list[str]:
+    return [
+        f"{where} names {language}"
+        for where, text in texts.items()
+        for language in sorted({word.lower() for word in re.findall(r"[A-Za-z]+", text)} & _QUERY_LANGUAGES)
+    ]
+
+
+def _generic_metrics_tool_texts() -> dict[str, str]:
+    registry = ToolRegistry()
+    register_observability_tools(registry, ToolWiringContext())
+    texts: dict[str, str] = {}
+    for tool_id in (METRICS_QUERY_INSTANT_TOOL_ID, METRICS_QUERY_RANGE_TOOL_ID):
+        contract = registry.get(tool_id).contract
+        texts[f"{tool_id} description"] = contract.description
+        texts[f"{tool_id} description_short"] = contract.description_short
+        for name, field in contract.input_schema.model_fields.items():
+            texts[f"{tool_id} field {name}"] = field.description or ""
+    return texts
+
+
+def test_generic_metrics_tools_name_no_query_language() -> None:
+    assert _named_languages(_generic_metrics_tool_texts()) == []
+
+
+def test_seeded_tool_description_naming_a_language_is_detected() -> None:
+    seeded = _generic_metrics_tool_texts()
+    seeded[f"{METRICS_QUERY_INSTANT_TOOL_ID} field query"] = "PromQL instant query."
+
+    assert _named_languages(seeded) == ["metrics.query_instant field query names promql"]
 
 
 def test_port_names_no_query_language() -> None:
