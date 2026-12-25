@@ -1536,7 +1536,7 @@ await reporter.report(
 - Do **not** map LKW or domain code directly to Sentry, Elastic, or OTLP - use the platform export envelope and policy.
 - Do **not** emit the same failure from tool internals, agent helper, **and** endpoint (pick one owning boundary).
 - Do **not** serialize raw exception objects, raw context dicts, or query/content into problem fields.
-- Do **not** turn every `RuntimeEvent` (or every `ObservabilityEmitter.emit_step`) into a `PlatformProblemSignal`.
+- Do **not** turn every `RuntimeEvent` (or every `ObservabilityEmitter.emit_runtime`) into a `PlatformProblemSignal`.
 - Do **not** add `ObservabilityEmitter.emit_problem`, automatic global exception hooks, or `RuntimeEventBus` subscribers that auto-emit problems (deferred / out of scope for OBS-PROBLEM-3).
 
 **Code references:** Canonical contracts — `intergrax/contracts/platform_problem_signal.py` · `intergrax/contracts/functional_validation_evidence.py`. Runtime export/safety — `problem_export.py` · `problem_reporter.py` · `export_boundary.py` · `export_policy.py`. **Plan:** OBS-PROBLEM-3 in [`plan/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md).
@@ -2015,7 +2015,7 @@ business execution completes
   ↓
 terminal RuntimeEvent persisted (canonical)
   ↓
-TerminalExecutionDiagnosticPort.dispatch (neutral contract)
+TerminalExecutionDiagnosticPort.dispatch_terminal_execution (neutral contract)
   ↓
 Central diagnostic adapter → DiagnosticOrchestrator (derived)
   ↓
@@ -2477,7 +2477,7 @@ Optional `traceparent` / `tracestate` on `RuntimeEvent` for external APM correla
 
 #### 4.4.13 Spine consolidation shim (OBS-EVOL-9.7)
 
-Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. Persisted journals with legacy `event_type` values are coerced on read via `migrate_legacy_spine_payload()` (payload retains `legacy_spine_type`). Publication gate: `assert_publication_spine_budget()` (max 60; OBS-EVOL-9.7 set 56, later additions are recorded in ADR-OBS-003, the 59th being `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, TRACE-X P5-R2-P4, and the 60th `POLICY_ENFORCEMENT_AUDIT`, M-002). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
+Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. A persisted `event_type` that is no longer a `RuntimeEventType` member is not coerced on read: `parse_runtime_event_payload` validates it and fails closed. Publication gate: `assert_publication_spine_budget()` (max 60; OBS-EVOL-9.7 set 56, later additions are recorded in ADR-OBS-003, the 59th being `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, TRACE-X P5-R2-P4, and the 60th `POLICY_ENFORCEMENT_AUDIT`, M-002). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
 
 ### 4.2 Plane B - Diagnostic trace (`TraceEvent` + `DiagnosticPayload`)
 

@@ -461,7 +461,7 @@ Phase H-APP (**Done**) delivered unified `ApplicationEnvironmentProfile` and `wi
 
 | Gap ID | Symptom | Affected hosts | Plan |
 |--------|---------|----------------|------|
-| T3-GAP-01 | No `mount_harness_task_routes` | LKW, dispute_sim, assistant (opt-in) | **Closed** on lab/legal/research/poc · H-APP-WIRING.1 **Done** |
+| T3-GAP-01 | No `mount_canonical_harness_task_routes` | LKW, dispute_sim, assistant (opt-in) | **Closed** on lab/legal/research/poc · H-APP-WIRING.1 **Done** |
 | T3-GAP-02 | Reliability task enricher not in factory | LKW, dispute_sim, assistant | **Closed** on reference hosts · runner `task_enricher` |
 | T3-GAP-03 | Long-running scheduler not wired | LKW (opt-in) | **Closed** on reference hosts (legal/research/poc/dispute_sim/lab default on) |
 | T3-GAP-04 | Interaction intake not enabled | LKW (opt-in) | **Closed** on reference hosts incl. dispute_sim (`INCLUDE_INTERACTIONS` default on) |
@@ -474,7 +474,7 @@ Phase H-APP (**Done**) delivered unified `ApplicationEnvironmentProfile` and `wi
 
 | Topic | Architecture says | Current code | Debt |
 |-------|-------------------|--------------|------|
-| Unified task control API | ORCH §57, FLOW §28, REL §35 | `mount_harness_task_routes` on reference hosts + scaffold | LKW opt-in only |
+| Unified task control API | ORCH §57, FLOW §28, REL §35 | `mount_canonical_harness_task_routes` on reference hosts + scaffold | Per host `INCLUDE_TASK_CONTROL` (default on) |
 | Async batch | ORCH-6 `run_async` | Reference hosts mount `/v1/tasks/run-async` | Durable queue opt-in (`INCLUDE_QUEUE_WORKER`) |
 | Strict multi-agent | `with_reference_host_platform_defaults()` | legal/research/poc/dispute_sim presets | Product E1+E3 demo **Deferred** §6.3 |
 | Free-text routing | `classifier_kind=rules` | Reference host presets enable rules classifier | LKW/assistant per-host opt-in |
@@ -530,7 +530,7 @@ AgentBinding:
     config: dict                       # lightweight factory options - not secrets
 ```
 
-**Routing invariant (normative - §37.4):** Nexus selects agents by **`capabilities[]`** match on `Task.required_capability` - **not** by Python class name in the task payload. Class name appears **only** in `AgentBinding` for wiring.
+**Routing invariant (normative - §37.4):** Nexus selects agents by **`capabilities[]`** match on `Task.context.capability` - **not** by Python class name in the task payload. Class name appears **only** in `AgentBinding` for wiring.
 
 ## 24.3 Application vs product vs agent
 
@@ -575,7 +575,7 @@ result = await task_runner.run_task(task: Task) -> TaskResult
 app = (
     HarnessApplication("my_lab")
     .agents(EchoAgent, ResearchAgent)
-    .integrations(IntegrationProfile.lab_stack())
+    .integrations(lab_stack())
     .environment(ApplicationEnvironmentProfile.lab_defaults())
     .graph(AgentGraph()...)
     .mode(ExecutionMode.BALANCED)
@@ -628,7 +628,7 @@ A future author facade may expose hosting through `HarnessApplication.hosting(..
 
 ### 25.3.1 Hooks are event reactions - not a cognitive loop (normative)
 
-Tier-3 applications **do not** receive `on_next_orchestration_step()` or any session step loop analogous to `Agent.on_next_step()`. That would duplicate **NexusLoop** (L3/L4 confusion) and bypass graph policy, parallel caps, and Plane A trace.
+Tier-3 applications **do not** receive `on_next_orchestration_step()` or any session step loop analogous to `IntergraxAgent.on_next_step()`. That would duplicate **NexusLoop** (L3/L4 confusion) and bypass graph policy, parallel caps, and Plane A trace.
 
 | Mechanism | What it controls | Loop? |
 |-----------|------------------|-------|
@@ -637,7 +637,7 @@ Tier-3 applications **do not** receive `on_next_orchestration_step()` or any ses
 | **`OrganizationalPolicyEnvelope`** | Org-wide **rules** and channels | No - declarative + policy engine |
 | **`AgentBinding`** | Per-agent runtime **slices** at merge | No - declarative |
 | **`ApplicationHost.on_hook`** | **Event reactions** at Nexus boundaries | No - callback per `HookPoint` |
-| **`Agent.on_next_step`** | Domain **cognition** per agent iteration | Yes - agent-only (ACP §32) |
+| **`IntergraxAgent.on_next_step`** | Domain **cognition** per agent iteration | Yes - agent-only (ACP §32) |
 
 **Full environment customization** combines: profile + graph spec + policy envelope + roster + hooks + shadow/sandbox - **never** a private orchestration `while` loop in Tier-3.
 

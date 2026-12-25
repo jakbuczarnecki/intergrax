@@ -140,7 +140,7 @@ Historical contract-leak rows retained for traceability; current audit reports 0
 
 | Leaked type | Contract signature / location | Producers | Consumers | Future native contract | Architecture prerequisite | Implementation migration | Migration risk |
 |-------------|------------------------------|-----------|-----------|------------------------|----------------|----------------|
-| `langchain_core.documents.Document` | `BaseDocumentParser.parse` | RAG parsers | Ingest/chunk/embed/index | Native knowledge document | LCI-1A | LCI-2A | High |
+| `langchain_core.documents.Document` | `BaseDocumentParser.load` | RAG parsers | Ingest/chunk/embed/index | Native knowledge document | LCI-1A | LCI-2A | High |
 | `langchain_core.documents.Document` | `BaseDocumentLoader` / handler contracts | Loaders/handlers | Parser pipelines | Native loader contract | LCI-1A | LCI-2B | High |
 | `langchain_core.documents.Document` | Normalizer/metadata contracts | Normalizers | Parser/metadata pipelines | Native normalization contract | LCI-1A | LCI-2C | High |
 | `langchain_core.documents.Document` | `BaseChunkingStrategy` / splitter contracts | Chunking strategies | Indexing | Native chunking contract | LCI-1A | LCI-2D | High |

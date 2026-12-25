@@ -803,12 +803,11 @@ Register multiple agents through **Agent Distribution** and manifest `AgentBindi
 ```python
 # Tier-3 application host (conceptual)
 result = await host_execution.execute(
-    execution_request_for(
+    Task(
         tenant_id="t1",
         user_id="u1",
         message="AI logistics partners in Poland",
-        capability="research.pipeline",
-        intent="research_summarize",
+        context=TaskContext(capability="research.pipeline", intent="research_summarize"),
     )
 )
 ```
@@ -960,8 +959,7 @@ integrations = wire_lab_integrations(settings=settings, db_path=trace_db_path)
 # Tier-3 host factory composes Execution + internal Nexus from environment profile.
 # Authors pass integration adapters via ApplicationEnvironmentProfile / host wiring —
 # do not construct NexusLoop in application routes or agent packages.
-host_bundle = build_lab_application_host(...)  # see lab_application/host/factory.py
-await host_bundle.host_execution.execute(execution_request)
+app = create_lab_application(settings=settings, db_path=trace_db_path)  # FastAPI; lab_application/host/factory.py
 ```
 
 **Custom product profile** - pick slugs per category:
@@ -1359,11 +1357,11 @@ Canonical operator checklist: architecture [§42.11.5](../../architecture/UNIFIE
 
 | Step | Inspect | Location |
 |------|---------|----------|
-| 1 | Composed bundle | `ApplicationBuildContext.policy_bundle` |
-| 2 | Agent + skills | `AgentContract.skill_ids` → `SKILL_RESOLVED` event |
+| 1 | Composed bundle | `ApplicationEnvironmentWiring.policy_bundle` |
+| 2 | Agent + skills | `AgentContract.skills` → `SKILL_RESOLVED` event |
 | 3 | Tool enforcement | `ToolRuntime` + `resolve_allowed_tools_from_runtime_config` |
 | 4 | Domain overlays | `domain_fragments` / `policy_rules` YAML |
-| 5 | Human gates | `PolicyDecision.REQUIRE_HUMAN` → HITL queue |
+| 5 | Human gates | `PolicyAction.REQUIRE_HUMAN` → HITL queue |
 
 Lab example: `applications/lab_application/policy/rules/harness_lab.yaml` referenced from `build_lab_environment_profile()`.
 
@@ -1738,7 +1736,7 @@ Integrations are **backend/provider adapters** (Tier-0). RAG is a **full retriev
 |-----------|----------------------|
 | Category contracts | Every integration slot maps to `IntegrationCategory` + stable contract |
 | Vendor isolation | SDK imports only in `integrations/providers` boundary modules |
-| Profile-first wiring | Tier-3 resolves providers via `IntegrationProfile.resolve(category)` |
+| Profile-first wiring | Tier-3 resolves providers via `resolve_from_profile(profile, category)` |
 | Single retrieval path | `RetrievalService` + `rag.retrieve` tool - no agent `vectorstore.query` |
 | Health at bootstrap | `probe_integration_profile_health` on environment wire |
 | Typed bridges | `integration_runtime_bridge`, `rag_runtime_bridge` - no dynamic attribute access |
@@ -1805,7 +1803,7 @@ Agent execution (Tier-1)
 | RAG → RuntimeConfig | `rag_runtime_bridge.py` | managers + `RetrievalService` + `RagProfile` |
 | Memory backends | `memory_wiring.py` | sqlite/mongo session + LTM from `integration_profile` |
 
-Wired `ApplicationBuildContext.integration_profile` **overrides** raw environment defaults.
+An `integration_profile` passed to `wire_application_environment()` **overrides** `ApplicationEnvironmentProfile.integration_profile` and the manifest default.
 
 ### K.6 What agents (Tier-2) must not do
 
@@ -1952,7 +1950,7 @@ materialize_runtime_config()
 
 wire_application_environment() / build_runtime_context_from_environment()
   └── prompt_wiring.py            resolve_prompt_registry()
-        ├── ApplicationBuildContext.prompt_registry
+        ├── ApplicationEnvironmentWiring.prompt_registry
         └── RuntimeContext.build(prompt_registry=…)
 
 Nexus prompt builders (Tier-1)
@@ -1984,7 +1982,7 @@ Nexus prompt builders (Tier-1)
 |--------|--------|------|
 | Prompt → RuntimeConfig | `prompt_runtime_bridge.py` | `catalog_path` → `prompt_catalog_path` |
 | Prompt → registry | `prompt_wiring.py` | `PromptProfile` → `YamlPromptRegistry` |
-| Environment wire | `environment_wiring.py` | `ApplicationBuildContext.prompt_registry` |
+| Environment wire | `environment_wiring.py` | `ApplicationEnvironmentWiring.prompt_registry` |
 
 ### M.6 Verification (audit evidence)
 
@@ -2458,7 +2456,7 @@ Audit procedure (historical; these audit guides are no longer in the tree): `HAR
 ## Appendix T - Cost governance control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, FinOps.  
-**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §24; V-COST **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize) (`RuntimePolicyBundle.budget`).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §24; V-COST **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize) (`RuntimeConfig.budget_policy`).
 
 Tier-3 hosts must materialize `BudgetPolicy`, `RunBudget`, and quota domain fragments from typed `CostProfile` - not ad-hoc budget objects in host factories.
 
@@ -3011,7 +3009,6 @@ Run before opening a harness PR (see `scripts`):
 | `check_agents_vendor_imports.py` | Agents do not import `integrations/providers` |
 | `check_integration_vendor_imports.py` | Tier-0 does not import application/agent trees incorrectly |
 | `check_production_chat_agent_imports.py` | No `ChatAgent` on production paths |
-| `check_legacy_package_boundaries.py` | Supervisor not pulled into runtime/applications |
 
 ---
 

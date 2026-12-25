@@ -204,7 +204,7 @@ When a domain signal must trigger **platform** behaviour (HITL, policy), impleme
 
 ```text
 agents.dispute_sim.risk_threshold_exceeded
-    → (host adapter in applications/dispute_sim/host/wiring.py)
+    → (host adapter in applications/dispute_sim_application/host/wiring.py)
     → HUMAN_APPROVAL_REQUESTED   # existing spine
 ```
 

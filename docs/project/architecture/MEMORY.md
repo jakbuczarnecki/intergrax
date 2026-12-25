@@ -460,7 +460,7 @@ flowchart LR
 
     subgraph tier1 [Tier-1 Nexus]
         MV[PolicyScopedMemoryView]
-        SM[SessionManager.append]
+        SM[SessionManager.append_message]
         CS[SessionMemoryConsolidationService]
         UPM[UserProfileManager]
     end

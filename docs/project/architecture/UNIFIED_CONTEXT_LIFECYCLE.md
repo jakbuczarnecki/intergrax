@@ -302,7 +302,7 @@ None cited for the UCL domain - do not claim **P4** or **E5**.
 | Task | **CTX-UCL-CLOSEOUT-1** - **ACCEPTED / CLOSED** |
 | Implemented phases | **CTX-UCL-1** through **CTX-UCL-6D** **ACCEPTED / CLOSED** |
 | Runtime implementation | **EPHEMERAL_ASSEMBLY** integrated - `ContextEngine` → `resolve_ucl_context_plan()` → repository lookup/reservation → `MessageSequenceArtifactExecutor` on `CREATE_ARTIFACT` only |
-| Legacy migration | **Complete** for model-facing conversation history - `HistoryLayer.OFF` raw-only; non-OFF strategies fail-closed; legacy provider slicing/flattening disabled; legacy compression profiles canonical or fail-closed; history summary prompt builder/YAML removed; no application-local summary caches; no direct conversation-summary bypass |
+| Legacy migration | **Complete** for model-facing conversation history - `HistoryCompressionStrategy.OFF` raw-only; non-OFF strategies fail-closed; legacy provider slicing/flattening disabled; legacy compression profiles canonical or fail-closed; history summary prompt builder/YAML removed; no application-local summary caches; no direct conversation-summary bypass |
 | TOKEN-10E | **ACCEPTED / CLOSED** - durable compaction runtime over UCL contracts (**TOKEN-10E-1…4** closed; **TOKEN-10E-CLOSEOUT-1** ready for review) |
 | TOKEN-10E-1 | **ACCEPTED / CLOSED** - durable policy, source identity, eligibility, and activation safety contracts |
 | TOKEN-10E-2 | **ACCEPTED / CLOSED** - durable candidate flow with reuse-before-create |
@@ -413,7 +413,7 @@ Surfaces discovered during UCL migration that are **not** part of the 19-mechani
 
 ```text
 PRIMARY_MODEL_CALL
-→ ContextEngine.resolve_ucl_context_plan()
+→ resolve_ucl_context_plan()
 → OptimizationArtifactRepository.lookup()
 → REUSE_ARTIFACT | CREATE_ARTIFACT (ArtifactCreationReservation)
 → MessageSequenceArtifactExecutor (CREATE + ACQUIRED only)

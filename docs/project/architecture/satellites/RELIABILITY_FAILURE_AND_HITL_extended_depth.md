@@ -82,7 +82,7 @@ Policies are **orthogonal modules** composed through profiles - authors enable o
 | **Redundancy (infra)** | Host availability | Nexus replicas, queue workers | [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) |
 | **Recovery reboot** | Corrupted / stuck run | `RUNTIME_RECOVERY_REQUIRED` interrupt → policy: retry graph, cold restart node, or escalate | UAEP §42.8, §34.4 |
 
-**Rule:** agents emit **intent** (`AgentDecision.RETRY`, `INTERRUPT`); Nexus + PolicyEngine **execute** policy - no agent-internal unbounded retry against adapters.
+**Rule:** agents emit **intent** (`AgentDecisionType.RETRY`, `INTERRUPT`); Nexus + PolicyEngine **execute** policy - no agent-internal unbounded retry against adapters.
 
 ## 34.3 ResiliencePolicy contract (target)
 
@@ -122,7 +122,7 @@ Reboot MUST preserve: `task_id`, trace lineage, idempotency keys for external si
 ## 34.5 Wiring map
 
 ```text
-ApplicationEnvironmentProfile.reliability
+ApplicationEnvironmentProfile.reliability_profile
     → reliability_wiring.py
     → ReliabilityProfile (circuit breaker, idempotency store)
     → runtime_config_bridge (max_run_retries)

@@ -73,7 +73,7 @@ Long-running and asynchronous work uses the Tier-0 queueing plane - not ad-hoc t
 
 ## 49.2 Orchestration integration
 
-- `OrchestrationProfile.long_running` enables checkpointed schedules.
+- `OrchestrationProfile.long_running_enabled` enables checkpointed schedules.
 - Graph batch concurrency caps prevent provider overload.
 - Backpressure and semaphore limits are policy-aware (see [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §9).
 
@@ -95,7 +95,7 @@ Canonical enum: `CoordinationPattern` in `intergrax/runtime/architecture/multi_a
 |---------|-------------|-----------------|---------------|
 | **Hierarchical** | Top-down plan; planner delegates to specialized executors | `graph_spec` + `DELEGATES_TO` ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md)) | [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §13 |
 | **Orchestrator–worker** | Central Nexus plan; workers are graph nodes with capabilities | `TaskPlanner` / `graph_spec` → sequential or batched nodes | §12 UC-4, §42.43 |
-| **Supervisor–worker** | Quality/policy supervision over workers; re-plan on failure | HITL + `AgentDecision.INTERRUPT` + policy hooks | UAEP §42.8, FLOW §11 |
+| **Supervisor–worker** | Quality/policy supervision over workers; re-plan on failure | HITL + `AgentDecisionType.INTERRUPT` + policy hooks | UAEP §42.8, FLOW §11 |
 | **Peer-to-peer** | Independent subtasks; parallel decomposition | Topological **batches** + `MergeStrategy` | §51 below |
 | **Swarm** | Many lightweight explorers; aggregate under budget | Parallel batch + cost/step caps (catalog + selection matrix) | **Done** - ORCH-5.1 + CFG-17 sim |
 | **Evaluator-loop** | Critique–revise before finalize | `CoordinationPattern.EVALUATOR_LOOP` + `EvaluatorLoopSpec` | [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) |
@@ -206,7 +206,7 @@ Orchestration resilience spans **three retry layers**, **checkpoints**, **altern
 | Layer | Component | Scope | Default |
 |-------|-----------|-------|---------|
 | **A - Graph node** | `RetryEngine` | Same node; may switch `agent_id` | `max_retries` per factory profile |
-| **B - ACP agent run** | `AgentEngine`, `StepOutcome.retry` | Inside one graph node | Per host `max_run_retries` |
+| **B - ACP agent run** | `AgentEngine`, `AgentDecisionType.RETRY` | Inside one graph node | Per host `max_run_retries` |
 | **C - Whole run** | `RetryCoordinator` | Re-execute full graph | `max_run_retries=0` (opt-in) |
 
 **Failover (agent level):** closest harness primitive is **alternate agent** on node retry (Layer A) - not active-active duplicate nodes.
@@ -250,7 +250,7 @@ Not orchestration scheduling - but required for resilient orchestration at scale
 ## 53.1 Capability-based specialization
 
 ```text
-Task.capability  →  TaskClassifier  →  CAPABILITY_ROUTED | MULTI_AGENT
+Task.context.capability  →  TaskClassifier  →  CAPABILITY_ROUTED | MULTI_AGENT
                          ↓
               AgentRegistry.find_by_capability()
                          ↓
@@ -267,7 +267,7 @@ Planning depth: [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) §
 |-----------|----------|----------------|---------|
 | `DEPENDS_ON` | `graph_spec` / plan | Separate node; topological order | `ContextManager` |
 | `DELEGATES_TO` | `graph_spec` | Child node + `DelegationSpec` on child | Isolated delegation namespace |
-| `AgentDecision.HANDOFF` | Runtime | `HandoffCoordinator` inserts node | Handoff payload in shared context |
+| `AgentDecision.handoff` | Runtime | `HandoffCoordinator` inserts node | Handoff payload in shared context |
 
 **Semantic detail:** [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §13.
 
@@ -370,7 +370,7 @@ Both dimensions apply to the **same** `NexusLoop.handle_task()` path.
 | `DEPENDS_ON` | Target after source | `ContextManager.record_node_output` → next node context | B needs A's summary/artifacts |
 | `DELEGATES_TO` | Child after parent | `DelegationSpec` + isolated tool policy on child | Subagent with bounded objective |
 | No edge between nodes | Same topological batch (parallel) | Merge via `FinalResponseComposer` | Independent shards |
-| `AgentDecision.HANDOFF` | Dynamic node inserted | `HandoffCoordinator` | Runtime-discovered next specialist |
+| `AgentDecision.handoff` | Dynamic node inserted | `HandoffCoordinator` | Runtime-discovered next specialist |
 | UAEP multiple steps | Inside one graph node | `RuntimeExecutionContext` | Domain micro-loop (not graph replacement) |
 
 ## 55.5 Anti-patterns (platform)
@@ -489,7 +489,7 @@ Authors combine **one value per dimension** (where applicable). Dimensions are o
 | `C3` | Declarative graph | `ApplicationGraphSpec` | Distinct agents, edges define order |
 | `C4` | Registered pipeline | `TaskPlanner` rule for `*.pipeline` | Product-specific sequential steps |
 | `C5` | Engine-planned | `planner_kind=engine` | LLM emits steps from registry |
-| `C6` | Dynamic handoff | `AgentDecision.HANDOFF` | Runtime inserts graph node |
+| `C6` | Dynamic handoff | `AgentDecision.handoff` | Runtime inserts graph node |
 
 ### Dimension D - Coordination pattern (how nodes cooperate)
 
@@ -624,7 +624,7 @@ Request (B1):
 Nexus path:
   Classify → CAPABILITY_ROUTED (orchestration token; not MULTI_AGENT ensemble)
   GraphSpecSeedingPlanner → 2 PlanSteps with depends_on
-  GraphExecutor: node docs → ContextManager.record → node legal_web
+  GraphExecutor: node docs → ContextManager.record_node_output → node legal_web
   FinalResponseComposer → merged answer
 
 Orchestration capabilities (``trigger_capabilities`` / ``*.pipeline`` suffix) are routing tokens -
@@ -854,7 +854,7 @@ Nexus MUST NOT block the global event loop on agent-internal polling - async age
 
 ## 57.5 Implementation coverage note (sync/async)
 
-§57 catalog is **architecturally complete**. **Exposure:** `mount_harness_task_routes` (`run-async`, cancel, autonomy, resume) is mounted on lab and reference product hosts when `INCLUDE_TASK_CONTROL` is on (default on most shipped hosts) - see §59.2 matrix. **Durable async** uses `QueuedHostTaskExecutionAdapter` + broker plus `resolve_async_task_index()` for profile-backed SQLite/Redis index - see §59.2.
+§57 catalog is **architecturally complete**. **Exposure:** `mount_canonical_harness_task_routes` (`run-async`, cancel, autonomy, resume) is mounted on the lab host, and on reference product hosts when `INCLUDE_TASK_CONTROL` is on (default on) - see §59.2 matrix. **Durable async** uses `QueuedHostTaskExecutionAdapter` + broker plus `resolve_async_task_index()` for profile-backed SQLite/Redis index - see §59.2.
 
 **Plan:** [Phase ORCH-6](../../maintainers/plans/ORCHESTRATION.md) (runtime Done) · [Phase H-APP-WIRING](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) (product surfaces).
 
@@ -894,13 +894,13 @@ Cross-cutting platform capabilities span multiple domain pairs. Use this index w
 | **S4** Parallel multi-agent | §3.1 | ✅ | acceptance 03, CFG-08 | ✅; cap `max_parallel_nodes` |
 | **S5** Background batch | §3.1 | ✅ | queue J3, scheduler J4 | ✅ scheduler default on reference hosts |
 | **S6** Hybrid daemon | §3.1 | ✅ partial | no product E2E | ⚠️ LKW §6.3 incomplete |
-| **S7** HITL pause/resume | §3.1 | ✅ | acceptance 04, 05, 05b | ✅ runtime; resume HTTP lab-only |
+| **S7** HITL pause/resume | §3.1 | ✅ | acceptance 04, 05, 05b | ✅ runtime; resume HTTP on hosts with task control |
 
 ## 59.2 Tier-3 host wiring matrix (as-built 2026-06-19)
 
 Honest surface parity across shipped `applications/<app>/host/factory.py`. ✅ = wired when flag/default on · ⚠️ = optional/off · ❌ = not mounted.
 
-| Host | Sync `/run` | `mount_harness_task_routes` (async/cancel/autonomy/resume) | Scheduler | Interactions | MCP | `apply_reliability_task_defaults` |
+| Host | Sync `/run` | `mount_canonical_harness_task_routes` (async/cancel/autonomy/resume) | Scheduler | Interactions | MCP | `apply_reliability_task_defaults` |
 |------|-------------|--------------------------------------------------------------|-----------|--------------|-----|-----------------------------------|
 | `lab_application` | ✅ | ✅ | ✅ default | ✅ default | ⚠️ | ✅ |
 | `legal_application` | ✅ | ✅ `INCLUDE_TASK_CONTROL` | ✅ default | ✅ default | ⚠️ | ✅ runner enricher |
@@ -910,7 +910,7 @@ Honest surface parity across shipped `applications/<app>/host/factory.py`. ✅ =
 | `local_workspace_application` | ✅ | ✅ `INCLUDE_TASK_CONTROL` | ⚠️ opt-in | ⚠️ opt-in | ⚠️ | ✅ runner enricher |
 | `dispute_sim_application` | ✅ | ✅ `INCLUDE_TASK_CONTROL` | ✅ default | ✅ default | ⚠️ | ✅ runner enricher |
 
-**Note:** `mount_harness_task_routes` (async/cancel/autonomy/resume) is opt-in per host via `INCLUDE_TASK_CONTROL` (default **on** on reference product hosts). Lab remains the full debug surface; product hosts may still use sync `/run` when task control is disabled.
+**Note:** `mount_canonical_harness_task_routes` (async/cancel/autonomy/resume) is opt-in per host via `INCLUDE_TASK_CONTROL` (default **on** on reference product hosts). Lab remains the full debug surface; product hosts may still use sync `/run` when task control is disabled.
 
 **Async queue:** `QueuedHostTaskExecutionAdapter` + Celery path is integration-tested (`test_unified_execution_entry_j3.py`). **Lab scaffold** (`new-application` lab preset) defaults `INCLUDE_QUEUE_WORKER=true`; **product hosts** keep queue worker **opt-in** (`{ENV_PREFIX}INCLUDE_QUEUE_WORKER`, default off). `run_async` task status is resolved via `resolve_async_task_index()` (`async_task_index_resolver.py`): **SQLite** (or Redis slug) for `ApplicationProfile.PRODUCT`, strict execution mode, or `features.durable_async_index_default`; **in-memory** for lab/dev unless `INTERGRAX_DURABLE_QUEUE=memory` override or integration profile sets `async_task_index_slug`.
 

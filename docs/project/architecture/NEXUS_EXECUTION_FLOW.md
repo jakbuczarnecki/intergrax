@@ -719,7 +719,7 @@ flowchart TB
     end
 
     subgraph T2["Tier-2 - Agents"]
-        AG["Agent.get_steps / run_step / decide_after_step"]
+        AG["IntergraxAgent.get_steps / run_step / decide_after_step"]
         UAEP --> AG
     end
 

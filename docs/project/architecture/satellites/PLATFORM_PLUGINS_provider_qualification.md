@@ -575,7 +575,7 @@ CW qualification suite
 ProviderQualificationRun
 ```
 
-`IntegrationProfile.resolve(...)` alone is **not** equivalent qualification binding. `open_postgresql_collaborative_work_repositories(...)` alone is **not** equivalent qualification binding.
+`resolve_from_profile(...)` alone is **not** equivalent qualification binding. `open_postgresql_collaborative_work_repositories(...)` alone is **not** equivalent qualification binding.
 
 ### 15.8 RelationalStore boundary (do not misuse)
 

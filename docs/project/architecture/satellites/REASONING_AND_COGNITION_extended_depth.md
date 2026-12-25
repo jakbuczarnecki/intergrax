@@ -251,7 +251,7 @@ The Tier-1 **agent session** pipeline (`RuntimeEngine`, `RuntimePipeline`, `runt
 |------|-------|--------|-------------|
 | Nexus task planning | `NexusPlanningRunner` / `TaskPlanner` | `NexusPlan` | Multi-agent task orchestration |
 | Nexus engine kind | `planner_kind=engine` → `EngineBackedNexusPlanner` | `NexusPlan` via `nexus_llm_plan_builder.py` | LLM JSON plan for graph nodes |
-| Agent cognition | `Agent.on_next_step` | `StepOutcome` | Tool loops, sub-goals, HITL, termination |
+| Agent cognition | `IntergraxAgent.on_next_step` | `StepOutcome` | Tool loops, sub-goals, HITL, termination |
 
 ---
 

@@ -348,7 +348,7 @@ Compact catalog optimization is **not** active by default.
 
 ## Runtime-bound tools and legacy aliases
 
-Some tools are platform/runtime-bound (`workspace.*`, `memory.*`, `harness.*`, `sandbox.exec`) via `runtime_bound_catalog` and `BoundToolGateway`. Standard catalog execution should prefer explicit `tool_id`s. Legacy capability aliases are compatibility surfaces - not the public mental model.
+Some tools are platform/runtime-bound (`workspace.*`, `memory.*`, `harness.*`, `sandbox.exec`) (classified in `runtime_bound_catalog`) and are dispatched like other catalog tools. Standard catalog execution should prefer explicit `tool_id`s. Legacy capability aliases are compatibility surfaces - not the public mental model.
 
 ## Observability and sandbox
 
@@ -652,7 +652,7 @@ Skills are **not** tools - see [`SKILLS.md`](SKILLS.md). **Agents declare tool_i
 ```text
 Tier-3 application (tool_wiring.py)
         │
-        ├── IntegrationProfile.resolve()  ──►  ToolWiringContext.from_integration_profile()
+        ├── resolve_from_profile()  ──►  ToolWiringContext.from_integration_profile()
         │
         ▼
 ToolProfile(enabled=[...], enabled_bundles=[...])
@@ -735,7 +735,7 @@ flowchart TD
         TP[ToolProfile bootstrap → ToolRegistry]
         SK[SkillResolver → AgentContract.allowed_tools]
         PB[RuntimePolicyBundle.tool_access]
-        CTP[CatalogToolPlanner / EnginePlan tool_ids]
+        CTP[CatalogToolPlanner / ToolInvocationPlan tool_ids]
         LLM[LLM adapter tool_calls or text plan]
         TAP[ToolAccessPolicy.apply]
     end
@@ -831,7 +831,7 @@ ToolExecutionRequest(run_id, step_id, tool_id, input, idempotency_key)
 
 **Retry ownership:** tool retries are **R1 - ToolRuntime** layer only - [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#retry-layers). Attempt metadata must be reconstructable via the observability spine ([`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine)).
 
-`ToolRuntime.invoke_request(ToolRequest)` is the UAEP §42.12 surface; routes **sandbox**, **runtime-bound** ids, **capability aliases**, and **catalog `tool_id`s** via `BoundToolGateway` → `RuntimeToolGateway` (TOOL-ENG-2 **Done** · ADR-TOOL-001).
+`ToolRuntime.invoke_request(ToolRequest)` is the UAEP §42.12 surface; routes **capability aliases** and **catalog `tool_id`s** (sandbox and runtime-bound ids included) via `RuntimeToolGateway` (TOOL-ENG-2 **Done** · ADR-TOOL-001).
 
 #### Logging detail
 
@@ -950,7 +950,7 @@ Layout whitespace is ignored before parsing. Non-native and legacy paths may sti
 | **Semantic tool index** | **Done** | `ToolCatalogEmbedder` + `SEMANTIC` mode (TOOL-ENG-13) |
 | **Hierarchical tool selection** | **Done** | Deterministic category→tool passes; optional LLM category pass opt-in (`tool_selection_hierarchical_llm_pass`, TOOL-MAINT-01b) |
 | **`tool_ids` plan dispatch** | **Done** | `catalog_dispatch.invoke_catalog_tool_ids` (TOOL-ENG-1) |
-| **§42.12 gateway** | **Done** | Catalog `tool_id` → invoker (TOOL-ENG-2); runtime-bound + sandbox unchanged |
+| **§42.12 gateway** | **Done** | Catalog `tool_id` → invoker (TOOL-ENG-2); runtime-bound and sandbox ids take the same path |
 | **`tool_scope_policy` wiring** | **Done** | `RuntimeToolInvoker` in `RuntimeContext.build()` (TOOL-ENG-3) |
 | **Post-tool verification** | **Done** | `run_post_tool_verify` trace + enforce block (TOOL-ENG-7) - safety boundaries [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 | **Optional L1 critic on tool output** | **Planned** / **Deferred** (default **OFF**) | Post-invoke verification hook on high-risk tools only - not part of post-tool verification ship; see [Deferred runtime features](#deferred-runtime-features-not-new-tools) |

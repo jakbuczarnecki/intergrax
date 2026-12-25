@@ -664,7 +664,7 @@ credential_ref  (stored on connection; not the secret itself)
 SecretsStore.get_secret(credential_ref)
         |
         v
-TenantConnectionIntegrationFactory.create_integration(...)
+TenantConnectionIntegrationFactory.create_late_bound_integration(...)
         |
         v
 provider integration instance

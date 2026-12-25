@@ -920,7 +920,7 @@ AgentInstallationRecord:
 
 ```text
 Operator: Install package P for environment E
-  1. CatalogSourceProvider.resolve → AgentCatalogEntry + AgentPackageIdentity candidate
+  1. CatalogSourceProvider.resolve_package → AgentCatalogEntry + AgentPackageIdentity candidate
   2. Fetch artifact; confirm package_digest
   3. AgentPackageTrustCoordinator.evaluate
   4. Stage artifact → environment artifact store
@@ -1678,7 +1678,7 @@ Normative invariant from §16 and Execution Engine canon ([`EXECUTION_ENGINE.md`
 Distribution plane MUST NOT add marketplace-specific routing branches or a second public execution surface.
 
 ```text
-Task.required_capability
+Task.context.capability
   → Execution Engine public admission (registry-backed capability match)
   → AgentRegistry.find_by_capability
   → evaluate_agent_routing(contract)
@@ -1947,7 +1947,7 @@ ProductionProcessComposition                    ← canonical owner (process lif
 
 | Store | Writer (AP) | Module / service |
 |-------|-------------|-------------------|
-| `ApplicationEnvironmentServingStore.traffic_serving_revision_id` | AP-9 | `ActivationService.commit_activation()` → `ApplicationEnvironmentActivationStore.atomic_commit_activation()` (shared `AgentDistributionStoreState` with serving adapter) |
+| `ApplicationEnvironmentServingRecord.traffic_serving_revision_id` | AP-9 | `ActivationService.commit_activation()` → `ApplicationEnvironmentActivationStore.atomic_commit_activation()` (shared `AgentDistributionStoreState` with serving adapter) |
 | `RuntimeRegistryProjectionStore` | AP-10 | `ApplicationRegistryProjectionCoordinator.prepare_projection()` → `put(MaterializedRegistryProjection)` |
 
 The process composition root injects the **same** store instances into activation/projection services and into host serving resolution. No duplicate coordinator per application host.

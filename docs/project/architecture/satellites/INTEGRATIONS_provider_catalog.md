@@ -234,7 +234,7 @@ Scaffold a new provider tree: `python -m intergrax.scaffold new-integration <slu
 Tier-3 application (integration_wiring.py)
         │
         ▼
-IntegrationProfile  ──►  IntegrationRegistry.resolve(category)
+IntegrationProfile  ──►  resolve_from_profile(profile, category)
         │                        │
         │                        ▼
         │                 providers/<slug>/bundle.py

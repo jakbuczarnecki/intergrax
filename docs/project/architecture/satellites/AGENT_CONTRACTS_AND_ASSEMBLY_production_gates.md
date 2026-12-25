@@ -111,7 +111,7 @@ Authors MAY supply explicit keys for business-level dedupe (e.g. `email:{case_id
 | **Mutating idempotent** | **Effective exactly-once** via key + store | Dedupe on retry/resume |
 | **Mutating non-idempotent** | **Blocked in STRICT prod** unless tool declares idempotency support | Register gate ACP-PROD-2 |
 
-**Dedupe policy:** `ReliabilityProfile.idempotency_store` (see [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md)) - TTL ≥ max task duration.
+**Dedupe policy:** `ReliabilityProfile.idempotency_enabled` with the wired `IdempotencyStore` (see [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md)) - TTL ≥ max task duration.
 
 ### 40.2.3 Retry policy (side effects)
 
@@ -327,8 +327,8 @@ Host **`ObservabilityProfile`** + **`MemoryProfile`** declare default classifica
 ### 40.8.3 Redaction
 
 - Intake redaction before `AgentRunRequest.metadata` persisted.
-- `AgentStepRecord.state_snapshot` - redacted view of `acp.state.v1`.
-- `PolicyVerdictRecord.message` - no raw user content.
+- A redacted `acp.state.v1` view on the step record is not implemented (`AgentStepRecord` has no snapshot field).
+- `PolicyVerdictRecord.reason` - no raw user content.
 
 **Plan:** ACP-PROD-8 (**Done** - `privacy_redaction.py` on policy verdict reasons).
 

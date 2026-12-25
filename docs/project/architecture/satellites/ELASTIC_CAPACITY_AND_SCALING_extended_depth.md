@@ -260,7 +260,7 @@ class ScalingProfile(BaseModel):
 
 **Policy hooks (target):** `BEFORE_CAPACITY_ACTION`, `AFTER_CAPACITY_ACTION` - analogous to FLOW-11 planning hooks.
 
-**Cost:** integrate `RuntimePolicyBundle.budget` - block scale-up when budget exhausted ([`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) cost section).
+**Cost:** integrate `RuntimeConfig.budget_policy` - block scale-up when budget exhausted ([`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) cost section).
 
 ---
 

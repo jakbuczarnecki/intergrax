@@ -492,7 +492,7 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 ### Layer map
 
 ```text
-Tier-3  ApplicationEnvironmentProfile.llm_profile  →  LLMProfile.create_adapter()
+Tier-3  ApplicationEnvironmentProfile.llm_profile  →  create_adapter(profile)
         LLMRoutingProfile.rules (M-LLM-X.9)          →  custom/built-in LLMRoutingRule classes
         ReasoningProfile.planner_llm_profile         →  separate planner adapter (COG-PROD)
         resolve_llm_adapter() precedence             →  agent > env > INTERGRAX_LLM_*
@@ -715,7 +715,7 @@ retriable provider failure? (e.g. 429, 502, 503, timeout)
 fallback profile (ordered chain)
 ```
 
-`FailoverLLMAdapter` + `LLMProfile.create_adapter_with_failover()` (**Done** - AUDIT-IDEAL-6.5 / LC-3). Failover applies to **retriable provider errors** on the profile chain - not every failure type. Non-retriable errors must not be masked. Policy/order is deterministic and profile-driven.
+`FailoverLLMAdapter` + `create_adapter_with_failover()` (**Done** - AUDIT-IDEAL-6.5 / LC-3). Failover applies to **retriable provider errors** on the profile chain - not every failure type. Non-retriable errors must not be masked. Policy/order is deterministic and profile-driven.
 
 **Separate layers:** per-call resilience (`LLMCallConfig` retry/timeout/circuit breaker) vs profile failover chain - do not merge.
 
@@ -797,7 +797,7 @@ These read `adapter.context_window_tokens` - they **automatically benefit** from
 ### Per-call (source of truth)
 
 - `LLMAdapterResponse.usage` → `LLMTokenUsage` (prefer SDK counts; `provider_extensions.usage_source` when estimated)
-- `LLMAdapter.count_messages_tokens()` → tiktoken with `model_name_for_token_estimation` hint
+- `BaseLLMAdapter.count_messages_tokens()` → tiktoken with `model_name_for_token_estimation` hint
 
 ### Run / tenant aggregation
 
