@@ -33,7 +33,7 @@ A **single run** materializes:
 ```text
 ApplicationEnvironmentProfile (Tier-3)
     + AgentRegistry entry (Tier-2 class + contract)
-    + Resolved LLMProfile, ToolProfile, MemoryProfile, PolicyRules
+    + Resolved LLMProfile, ToolProfile, MemoryProfile, PolicyRulesProfile
     + Task (capability, metadata, tenant_id)
         → UnifiedTaskRunner → NexusLoop → AgentEngine → acp_run
             → agent.run(AgentRunRequest) → on_next_step loop (§29 · §38)
@@ -206,9 +206,7 @@ Canonical type: `intergrax/contracts/runtime_execution_context.py`
 | `metadata` | **Incremental run state** (checkpoints, ACP state, governance) |
 | `tool_gateway` | Bound `ToolRuntime` facade |
 | `memory_view` | Policy-scoped memory read/write |
-| `trace` | `TraceWriter` for structured diagnostics |
 | `request` | `RuntimeRequest` carrier (metadata bridge) |
-| `domain_context` | Optional typed domain object (agent-local) |
 
 ## 25.2 ACP state envelope (`acp.state.v1`)
 
@@ -517,7 +515,7 @@ decide_after_step: COMPLETE | FAIL | REQUEST_HUMAN per evaluate
 
 **Integration:** Plane 3 `CatalogToolPlanner` may assist tool selection; `ReActAgent` MAY call `ctx.invoke_tool` directly with schemas from `contract.allowed_tools`.
 
-**Cross-plan:** [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) **TOOL-ENG-6** (bounded ReAct tool loop) - `ReActAgent` MUST use shared budget keys in `acp.state.v1.budget`.
+**Cross-plan:** [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) **TOOL-ENG-6** (bounded ReAct tool loop) - `ReActAgent` MUST use shared budget keys in `acp.state.v1.budget`.
 
 **Stop conditions:**
 
@@ -575,18 +573,18 @@ run_step:
 
 ## 26.6 ReflectionAgent
 
-**Intent:** ReAct + critic verification loop ([`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md)).
+**Intent:** ReAct + verification loop ([`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md)).
 
 ```text
 run_step:
     draft = await act_after_reasoning(...)     # ReAct or PlanExecute inner
-    verdict = await critic_verify(draft, ctx)  # CVL hooks / CriticProfile
+    verdict = await decision_verify(draft, ctx)  # Decision flow gate, UAEP_STEP scope
     if verdict.pass: return draft
     if verdict.revise: revise and loop (max_reflection_rounds)
     if verdict.escalate: REQUEST_HUMAN / INTERRUPT
 ```
 
-**Integration:** `critic_gateway.verify_reflection_draft` - reads `CriticGraphHooks` from `step_ctx.metadata` (`AcpRunContextKey.CRITIC_HOOKS`). Tier-3 attaches hooks via `build_acp_session_host_from_harness` / `ACPSessionHostContext.critic_graph_hooks`. ReflectionAgent MUST NOT import critic orchestrator SDKs directly.
+**Integration:** `verify_reflection_draft_with_decision` (`intergrax/agents/authoring/decision_gateway.py`) - reads the Decision flow gate from `step_ctx.metadata` (`AcpRunContextKey.DECISION_FLOW_GATE`) and evaluates the `UAEP_STEP` scope. Tier-3 attaches the gate via `build_acp_session_host_from_harness` / `decision_flow_gate`. ReflectionAgent does not import verification stages directly.
 
 **Use cases:** legal/clinical/financial outputs, contract generation, compliance summaries.
 
@@ -720,7 +718,7 @@ Developer code path:
 | Legacy path removal | L2 (dual path) | **L3** (ACP-CLOSE-LEG-5 - pipeline stack deleted) | L3 |
 | ReAct + tool loop unity | L1 | **L3** (TOOL-ENG-6 · PAT-1 Done) | L3 |
 | Decomposition agent DX | L0 | **L3** | L3 |
-| Reflection + CVL wiring | L2 | **L3** (ACP-CLOSE-PAT-2 Done) | L3 |
+| Reflection + verification wiring | L2 | **L3** (ACP-CLOSE-PAT-2 Done) | L3 |
 
 ## 28.3 Gap register (ACP)
 
@@ -801,8 +799,8 @@ Developer code path:
 | [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §22–§23 · §22.6 | Application shell + profile injection §30 · hierarchical bundles (ADR-APP-003) |
 | [`MEMORY.md`](../MEMORY.md) · [`RAG.md`](../RAG.md) · [`TOOLS.md`](../TOOLS.md) | Per-agent resource planes §30 |
 | [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) | **Appendix AC** - author `run()` + patterns |
-| [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) TOOL-ENG-6 | Tool loop for ReActAgent |
-| [`plan/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) | ReflectionAgent critic hooks |
+| [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) TOOL-ENG-6 | Tool loop for ReActAgent |
+| [`maintainers/plans/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) | ReflectionAgent critic hooks |
 
 **Implementation:** Phase **ACP** **Done** (2026-06-11). **ACP-CLOSE** + **ACP-FINISH** **Done** (2026-06-13) - mutating platform gates green (`check_agent_acp_close_ci.py`). ADR-AGENT-001/002/003 accepted.
 
@@ -914,7 +912,7 @@ AgentRunResult:
 | `identity.user_id` | `str /| null` | End-user when `principal_type=user`; required for default user-scoped memory |
 | `identity.principal_type` | enum | `user` (interactive), `service` (daemon), `org_system` (org-wide background agent) |
 | `input` | `str /| dict` | Domain payload after application normalization; immutable for session |
-| `metadata` | `dict[str, JSONValue]` | External params; read-only for agent; host-owned schema per product |
+| `metadata` | `dict[str, Any]` | External params; read-only for agent; host-owned schema per product |
 | `state` | `dict /| null` | Wire/checkpoint blob of `acp.state.v1` on resume; authors use `AcpSessionState` §32.0 - not raw dict in Tier-2 |
 | `environment_overrides` | `AgentEnvironmentOverrides /| null` | Per-run narrow of tools/memory/RAG/LLM slices §30; policy-bound |
 | `execution_options` | `AgentExecutionOptions /| null` | See below |
@@ -1127,7 +1125,7 @@ Implementation: at `run()` merge → `RuntimeExecutionContext.memory_view` scope
 
 ## 30.4 `EffectiveAgentRunEnvironment` (runtime materialized)
 
-Single object built once per `run()` and passed through `RuntimeExecutionContext.domain_context` or metadata key `agent_run_env.v1`:
+Single object built once per `run()` and passed through the metadata key `agent_run_env.v1` (target key, not in code):
 
 ```text
 EffectiveAgentRunEnvironment:
@@ -1181,7 +1179,7 @@ Factory MUST NOT import `applications.*` from `agents` package.
 
 ### Pattern D - Multi-database / multi-knowledge
 
-Agent uses **multiple tools** bound to different integration slugs (`postgres.legal`, `qdrant.research`) - all via `ctx.invoke_tool`; contract declares `required_integration_slugs`; host `IntegrationProfile` maps slugs to backends.
+Agent uses **multiple tools** bound to different integration slugs (`postgres.legal`, `qdrant.research`) - all via `ctx.invoke_tool`; contract declares `required_integration_slugs` (target field, not in code); host `IntegrationProfile` maps slugs to backends.
 
 ## 30.6 STRICT vs BALANCED enforcement
 
@@ -1221,7 +1219,7 @@ Agent uses **multiple tools** bound to different integration slugs (`postgres.le
 4. Register `BudgetReactionHook` on `HarnessHostRuntime` when `custom_hook` is used.
 5. Leave limits **unset** for lab agents that should only use advisory metering - authors implement reactions in code.
 
-**Cross-plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) COST-1 extension · ACP-TOK-2.
+**Cross-plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) COST-1 extension · ACP-TOK-2.
 | ENV-AP-07 | Compliance checked only post-hoc in app code | `PolicyVerdictRecord` on every step §39.5 |
 
 ## 30.8 Code map (target)
@@ -1301,7 +1299,7 @@ effective_scope =
     request.environment_overrides.memory_scope
     ?? AgentBinding.memory_scope_override
     ?? AgentContract.memory_scope
-    ?? host MemoryProfile.default_scope
+    ?? org, when host memory_profile has enable_user_memory off and enable_org_memory on
     ?? user
 
 resolved_memory_namespace = render(template, identity, metadata)
@@ -1534,9 +1532,8 @@ Agent-specific (recommended):
 **Rules:**
 
 - Authors define **one Pydantic state model per agent** (subclass of `AcpSessionState`) with `extra=forbid`.
-- **READ** via `Agent.load_session_state(step_ctx) -> AcpSessionState` (framework helper - ACP-DX-6) or `ResearchAgentState.model_validate(step_ctx.state_snapshot)`.
+- **READ** via `IntergraxAgent.load_session_state(step_ctx) -> AcpSessionState` (framework helper - ACP-DX-6) or `ResearchAgentState.model_validate(step_ctx.state_snapshot)`.
 - Authors MUST NOT use `state.get("plan_cursor")` or similar in production agent code - CI: `check_agent_typed_state.py` (ACP-DX-6).
-- Optional `domain_context` on internal bridge types remains agent-local typed object - not a substitute for session state.
 
 ### 32.0.3 UPDATE - state_delta only, never in-place
 
@@ -1560,7 +1557,7 @@ step_ctx.state["plan_cursor"] += 1          # ACP-AP-12
 state.plan_cursor += 1; return StepOutcome()  # in-place + implicit continue - ACP-AP-12/13
 ```
 
-Delta keys MUST correspond to fields on the agent state model. Harness validates unknown keys against registered state schema when `AgentContract.state_schema` is set (ACP-0).
+Delta keys MUST correspond to fields on the agent state model. Harness validation of unknown keys against a registered state schema is target (ACP-0): `AgentContract` has no state schema field.
 
 ### 32.0.4 DECIDE - StepOutcome factories (control flow vocabulary)
 
@@ -1618,7 +1615,7 @@ Scaffold (`new-agent`) MUST emit: typed state subclass stub, `on_next_step` skel
 | `StepOutcome.continue_with(...)` | Next iteration; updated `acp.state.v1` in checkpoint |
 | `StepOutcome.replan(...)` | Session ends `terminal_reason=replanned`; graph may MODIFY_PLAN |
 
-Domain narrative belongs in `diagnostics` (typed `StepDiagnostics` model) - optional, redacted in prod traces.
+Domain narrative belongs in `diagnostics` (a typed model you define, e.g. `StepDiagnostics`) - optional, redacted in prod traces.
 
 ### 32.0.7 Implementation modules (target)
 
@@ -1664,7 +1661,7 @@ AgentStepContext:
 
 Authors receive **views and gateways** - not raw `RuntimeExecutionContext` in public API (advanced tests may use internal types).
 
-**Author state access (normative - §32.0):** use `Agent.load_session_state(step_ctx) -> AcpSessionState` (or agent subclass). Do **not** treat `state_snapshot` as the authoring API - it exists for harness checkpoint serialization only.
+**Author state access (normative - §32.0):** use `IntergraxAgent.load_session_state(step_ctx) -> AcpSessionState` (or agent subclass). Do **not** treat `state_snapshot` as the authoring API - it exists for harness checkpoint serialization only.
 
 ## 32.3 `StepOutcome` (target - ACP-STEP-1)
 
@@ -1768,8 +1765,8 @@ Authors MUST use **one mode per step** - never mix for the same tool/RAG/LLM cal
 
 | Mode | Author API | Harness timing |
 |------|------------|------------------|
-| **`immediate`** (default) | Call `tool_gateway.invoke`, `rag_gateway.retrieve`, `llm_router.complete` **inside** `on_next_step` | Trace records calls as they occur; policy enforced at invoke |
-| **`declarative`** | Return `StepOutcome.requested_actions: list[StepActionRequest]` | Harness executes actions **after** `on_next_step` returns, before next step |
+| **`immediate`** (default) | Call `tool_gateway.invoke`, `rag_gateway.retrieve` (target, not in code), `llm_router.complete` **inside** `on_next_step` | Trace records calls as they occur; policy enforced at invoke |
+| **`declarative`** | Return `StepOutcome.requested_actions` (`list[dict[str, Any]]` in code; the typed `StepActionRequest` is target) | Harness executes actions **after** `on_next_step` returns, before next step |
 
 ```text
 StepActionRequest:
@@ -1804,7 +1801,7 @@ StepLLMRouter:
 
 **Rules:**
 
-- `model_hint` from author MUST be in merged `LLMProfile.allowed_models` unless BALANCED/EXPLORATORY policy widens.
+- `model_hint` from author MUST be in merged `EffectiveAgentRunEnvironment.allowed_llm_models` unless BALANCED/EXPLORATORY policy widens.
 - STRICT production hosts: unknown hint → policy deny or default model + warning in trace.
 - All LLM calls recorded in `AgentStepRecord.llm_calls`.
 - No direct `openai` / vendor imports in Tier-2 - router uses Tier-0 adapters via Nexus policy.
@@ -1814,10 +1811,10 @@ StepLLMRouter:
 ```text
 async def on_next_step(self, ctx):
     if ctx.step_index == 0:
-        ctx.llm_router.set_hint("local.fast")      # classify / extract
+        model_hint = "local.fast"              # classify / extract
     else:
-        ctx.llm_router.set_hint("frontier.reasoning")
-    ...
+        model_hint = "frontier.reasoning"
+    await ctx.llm_router.complete(prompt, model_hint=model_hint)
 ```
 
 ## 33.3 Environment merge interaction §30
@@ -1825,7 +1822,7 @@ async def on_next_step(self, ctx):
 Merge order resolves default model; per-step hint overrides for **that step only**:
 
 ```text
-host LLMProfile → AgentBinding.llm_slice → configure_run → StepLLMRouter.set_hint
+host llm_profile → request environment_overrides → configure_run → StepLLMRouter.complete(model_hint=...)
 ```
 
 ## 33.4 Token-aware model selection (adaptive downgrade)
@@ -1855,7 +1852,7 @@ async def on_next_step(self, step_ctx: AgentStepContext) -> StepOutcome:
 
 **Rules:**
 
-- Downgrade MUST stay within `LLMProfile.allowed_models` - router resolves hints; policy denies unknown models on STRICT hosts.
+- Downgrade MUST stay within `EffectiveAgentRunEnvironment.allowed_llm_models` - router resolves hints; policy denies unknown models on STRICT hosts.
 - Agents MUST NOT maintain parallel token counters in agent state subclasses - use harness rollups only (ACP-AP-13).
 - `AgentRunResult.cost` remains the **final** agent-run rollup; `invocation_usage` is the **in-flight** decision surface.
 
@@ -1916,7 +1913,7 @@ Canonical scenarios - all supported by **same** agent class + environment merge 
 | **UC-4** | Notebook / pytest iteration | Direct `run()` | Any | `LabHarnessContext` merge |
 | **UC-5** | HITL approval mid-run | `Task` + HITL runner | `StepOutcome.pause_hitl` | Policy profile STRICT |
 | **UC-6** | Per-step local vs frontier LLM | Direct or Nexus | `StepLLMRouter` hints §33 | `LLMProfile` with multiple allowed models |
-| **UC-7** | Per-agent memory + RAG isolation | Any | Namespace in `memory_view` / `rag_gateway` | `AgentBinding` slices §30 |
+| **UC-7** | Per-agent memory + RAG isolation | Any | Namespace in `memory_view` (`rag_gateway` is target, not in code) | `AgentBinding` slices §30 |
 | **UC-8** | Resume after checkpoint | Nexus checkpoint | Same agent; `request.state` blob | Task store + agent state |
 | **UC-9** | Legal / research prod host | `Task` | Contract-declared capabilities | Tier-3 manifest roster |
 | **UC-10** | Eval harness on traces | Batch direct `run()` | Any | Fixture profiles; assert on `result.trace` |
@@ -1988,7 +1985,7 @@ Canonical scenarios - all supported by **same** agent class + environment merge 
 | [ADR-AGENT-001](../../technical/adr/entries/2026-06-11/ADR-AGENT-001.md) | ACP patterns; Nexus stays |
 | [ADR-AGENT-002](../../technical/adr/entries/2026-06-11/ADR-AGENT-002.md) | `run()` facade |
 | [ADR-AGENT-003](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md) | Step loop + dual observability |
-| [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) | ACP-DX, ACP-STEP, ACP-OBS, ACP-LLM, ACP-STATE, ACP-CON |
+| [`maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) | ACP-DX, ACP-STEP, ACP-OBS, ACP-LLM, ACP-STATE, ACP-CON |
 
 ---
 
@@ -2014,7 +2011,7 @@ Full field matrix: §29.2.1. Implementation MUST use **Pydantic models** with `e
 |------|-----------|
 | **Merge model** | `state_delta` is a **JSON Merge Patch** (RFC 7396): shallow merge into current `acp.state.v1` |
 | **Delete** | Key present with JSON `null` in delta ⇒ remove key from state |
-| **Replace subtree** | Replace entire sub-object by supplying new object at key (no deep merge below first level unless `state_patch_depth=deep` in options - default **shallow**) |
+| **Replace subtree** | Replace entire sub-object by supplying new object at key (no deep merge below first level unless `state_patch_depth=deep` in options, a target option that is not implemented - default **shallow**) |
 | **No full replace via delta** | `state_delta` MUST NOT replace entire state root in one step unless `is_terminal` and explicit migration hook |
 | **Version** | Harness maintains `acp.state.v1._version: int`, incremented after each successful apply |
 | **Checkpoint** | When `checkpoint_every_step=true` (default), persist `{state, step_index, run_id}` after each step for resume |
@@ -2024,7 +2021,7 @@ Full field matrix: §29.2.1. Implementation MUST use **Pydantic models** with `e
 | **Author write** | `StepOutcome.*(state_delta=…)` only - merge patch keys from typed `model_dump` subset |
 
 ```text
-StateDelta = dict[str, JSONValue]   # wire format for merge engine - authors build via session_state_delta() §32.0
+StateDelta = dict[str, Any]   # wire format for merge engine - authors build via session_state_delta() §32.0
 ```
 
 ## 37.3 Side-effect boundary
@@ -2071,7 +2068,7 @@ Free-text reasons MUST NOT appear in production paths - map to enum + put detail
 ## 37.6 Capability-based routing (enforcement)
 
 ```text
-Task.required_capability  →  AgentRegistry.query(capabilities contains token)
+Task.context.capability  →  AgentRegistry.find_by_capability(token)
                          →  AgentBinding in manifest selects implementation class
                          →  NOT: import agents.foo.BarAgent in NexusLoop
 ```
@@ -2130,7 +2127,7 @@ Acceptance: integration test routes by `research.web_search` with two implementa
                                 │ each iteration
                                 ▼
 ┌─────────────────────────────────────────────────────────────────────────┐
-│ L2  Agent.on_next_step()  - author domain hook                          │
+│ L2  IntergraxAgent.on_next_step()  - author domain hook                 │
 │     • READ typed state • UPDATE state_delta • DECIDE StepOutcome §32.0  │
 │     DOES NOT: bypass policy, mutate state in-place, return untyped dict │
 └───────────────────────────────┬─────────────────────────────────────────┘
@@ -2153,7 +2150,7 @@ Acceptance: integration test routes by `research.web_search` with two implementa
 |-----------|-------|------|---------------------|
 | **`NexusLoop.handle_task`** | L4 | Multi-agent Task OS | - |
 | **`Agent.run`** | L3 | Agent session decision loop | `nexus.run()`, repeated `run()` per micro-step |
-| **`Agent.on_next_step`** | L2 | Domain decision hook | `run_step` author override |
+| **`IntergraxAgent.on_next_step`** | L2 | Domain decision hook | `run_step` author override |
 | **`AgentRuntime.advance_step`** | L3 glue | One iteration orchestration | Nexus planning |
 | **`HarnessKernel.execute_step`** | L1 | Deterministic harness cycle | *Removed (historical):* `planning/StepExecutor` (ExecutionPlan) |
 | `execute_next_step` | - | **Deprecated alias** of `advance_step` | - |
@@ -2331,7 +2328,7 @@ Intake (Tier-3)
 merge_environment (ACP-DX-2)
   → merge envelope + role → OrganizationalPolicyContext
 
-Agent.on_next_step (Tier-2)
+IntergraxAgent.on_next_step (Tier-2)
   → domain intent only; optional playbook-aware reasoning
 
 HarnessKernel.execute_step (Tier-0/1) - §38
@@ -2419,7 +2416,7 @@ See [`OBSERVABILITY.md`](../OBSERVABILITY.md) - extend spine with `policy.verdic
 | [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §22 · §22.6 | `PolicyRulesProfile`, `GuardrailProfile`, profile wiring · bundle grouping (ADR-APP-003) |
 | [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.11 | `RuntimePolicyBundle`, guardrails |
 | [`OBSERVABILITY.md`](../OBSERVABILITY.md) | Trace spine + compliance metrics |
-| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Scenario/playbook validation via critic |
+| [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) | Scenario/playbook validation via Decision Verification |
 
 | Plan ID | Deliverable |
 |---------|-------------|

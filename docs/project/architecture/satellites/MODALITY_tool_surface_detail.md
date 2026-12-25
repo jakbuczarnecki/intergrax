@@ -146,8 +146,8 @@ Registries: `VisionAdapterRegistry` (vision slugs). Speech SaaS vendors use **In
 
 ```text
 [ ] 1. ADR: plane C vs A vs B for the use case
-[ ] 2. VisionInferenceAdapter implementation under model_inference/providers/<slug>/
-[ ] 3. Register in VisionInferenceRegistry + VisionModelProfile defaults
+[ ] 2. VisionInferenceAdapter implementation under model_inference/adapters/
+[ ] 3. Register in VisionAdapterRegistry + VisionProfile defaults
 [ ] 4. Optional: integration slug if remote-only (vision_serving / ml_inference_host)
 [ ] 5. ToolContract(s) with JSON schema I/O - one atomic operation per tool_id
 [ ] 6. Policy: risk_tier, max_batch, allowed MIME types, tenant allowlist

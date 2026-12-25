@@ -151,6 +151,8 @@ SkillRegistry
 | **SkillProfile** | Host policy - `enabled_bundles`, `enabled`, `register_all_catalog_bundles` |
 | **SkillRegistry** | Runtime lookup used by `SkillResolver` and validation |
 
+`SkillCatalog` is a name for the module-level bundle catalog in `intergrax/skills/registry/catalog.py` (`register_skill_bundle`, `iter_bundles`); it is not a class.
+
 Enterprise-private Skill catalog discovery (Capability Catalog Stage 7) lists skills from non-public sources with versioned provenance. **Private Skill discovery ≠ `SkillRegistry` availability** — registry materialization still requires `SkillPlugin` bootstrap, `SkillProfile` enablement, and `wire_application_environment()`.
 
 ## AgentContract.skills and allowed_tools
@@ -416,7 +418,7 @@ In production mode (STRICT or PRODUCT composition) the skill execution pin store
 
 | Field | Meaning |
 |-------|---------|
-| `mechanism` | A `KVDurabilityMechanism` member: `REDIS_AOF_FSYNC_ALWAYS` or `REDIS_AOF_FSYNC_EVERYSEC`. The `everysec` mode can lose up to about one second of acknowledged writes on a crash; that loss window is accepted for pin state only when the attester states this mechanism explicitly. |
+| `mechanism` | A `KVDurabilityMechanism` member: `APPEND_ONLY_LOG_SYNC_EVERY_WRITE` (Redis: `appendonly yes` with `appendfsync always`) or `APPEND_ONLY_LOG_SYNC_EVERY_SECOND` (Redis: `appendonly yes` with `appendfsync everysec`). The every-second mode can lose up to about one second of acknowledged writes on a crash; that loss window is accepted for pin state only when the attester states this mechanism explicitly. |
 | `attested_by` | Non-empty reference of the party that states persistence is configured on the Redis deployment. |
 | `procedure_ref` | Non-empty repository path or ticket id of the evidence the attester relies on (for example the deployment configuration record showing append-only persistence enabled). |
 
@@ -504,7 +506,7 @@ Agent        →  UAEP module with skills[] on AgentContract
 
 Skills may compose `codecraft.*` tools (e.g. `codecraft.ephemeral_builder`) - skills **compose** bundles; CodeCraft **orchestrates** ephemeral codegen under Harness governance ([`CODE_CRAFT.md`](CODE_CRAFT.md#codecraft-safety-boundary)). Skills **MUST NOT** implement agent-local craft loops or bypass ToolRuntime for generated code execution.
 
-**Unified RAG path (R-Context.4 - Done):** Prefer catalog tool `rag.retrieve` in resolved `allowed_tools` / `tool_ids`. `RuntimeToolGateway` capability plans use `tool_ids` first; legal bridge passes `tool_ids` only. `LegalToolPlan.use_rag` remains for LLM structured output and syncs to `tool_ids` via Pydantic validator - not passed to Nexus. Legacy metadata `use_rag` still honored in `ContextBuilder` for older callers.
+**Unified RAG path (R-Context.4 - Done):** Prefer catalog tool `rag.retrieve` in resolved `allowed_tools` / `tool_ids`. `RuntimeToolGateway` capability plans use `tool_ids` first; legal bridge passes `tool_ids` only. No `LegalToolPlan` class exists; a plan's `use_rag` flag (`ToolPlanLike`) adds `rag.retrieve` to `tool_ids` in `ToolRuntime.plan_from_like`. Legacy metadata `use_rag` still honored in `ContextBuilder` for older callers.
 
 ### Skill engine - two registry layers
 

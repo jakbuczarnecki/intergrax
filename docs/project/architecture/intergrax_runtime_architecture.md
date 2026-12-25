@@ -185,7 +185,7 @@ Intergrax is **not** “one Python class that is also the OS.” The **agent** i
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ each iteration
 ┌───────────────────────────────▼─────────────────────────────────────────┐
-│ L2  Agent.on_next_step() - author domain hook                             │
+│ L2  IntergraxAgent.on_next_step() - author domain hook                    │
 │     READ typed state · UPDATE state_delta · DECIDE StepOutcome §32.0      │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ StepOutcome

@@ -205,7 +205,7 @@ plan: research step → summarize step (depends_on)
 
 ### UC-7 - Runtime handoff
 
-**Config:** agent returns `AgentDecision.HANDOFF` with `AgentHandoff` payload.
+**Config:** agent returns an `AgentDecision` whose `handoff` field carries the `AgentHandoff` payload.
 
 ```text
 GraphExecutor._maybe_execute_handoff → new node appended → executed before batch ends
@@ -244,7 +244,7 @@ resume restores plan/graph/UAEP cursor from SQLite
 | UC-8 HITL before run | **Yes** | Partial | `test_acceptance_04_human_approval_flow` | `HUMAN_APPROVAL_REQUESTED`, `WAITING_FOR_HUMAN` |
 | UC-9 Long-running | **Yes** | Partial (scheduler optional) | `test_acceptance_05_checkpoint_recovery`, `05b_mid_step_uaep_resume` | checkpoint events, `TASK_PROGRESS` |
 
-**Why Production-ready = Partial (2026-06-09 audit, synced):** harness runtime proves semantics; production claims additionally require (a) `execution_mode=strict` + critic profile on the deployment host, (b) operational SLO evidence (W-OPS), (c) product-specific validation beyond reference host presets. Reference hosts mount task control + async APIs (H-APP-WIRING **Done**); LKW hybrid daemon remains **Deferred** §6.3. UC-6 remains **No** until product research agents replace stubs (§6.3).
+**Why Production-ready = Partial (2026-06-09 audit, synced):** harness runtime proves semantics; production claims additionally require (a) `execution_mode=strict` + decision profile on the deployment host, (b) operational SLO evidence (W-OPS), (c) product-specific validation beyond reference host presets. Reference hosts mount task control + async APIs (H-APP-WIRING **Done**); LKW hybrid daemon remains **Deferred** §6.3. UC-6 remains **No** until product research agents replace stubs (§6.3).
 
 **Additional cross-cutting acceptance:** `test_acceptance_03_parallel_multi_agent`, `06_retry_flow`, `07_partial_results`, `09_sandbox_tool_execution`, `10_shadow_workspace` - `tests/acceptance/agent_os/test_agent_os_scenarios.py`.
 
@@ -267,13 +267,13 @@ resume restores plan/graph/UAEP cursor from SQLite
 
 | Scenario | Intended use | Current status | Architecture maturity | Implementation maturity | Production readiness | Evidence maturity | Required evidence / remaining gaps | Notes |
 |----------|--------------|----------------|----------------------|----------------------|---------------------|-------------------|-------------------------------------|-------|
-| **S1 - Single task through UnifiedTaskRunner** | Tier-3 host sends one `Task` through `UnifiedTaskRunner.run_task()` → `NexusLoop.handle_task()` to one selected agent (canonical happy path) | **Current supported path** (lab + reference hosts) | **A5** - normative entry in §3–§4; tier boundaries enforced | **I4** - all listed entry points converge on UTR (`NexusTaskExecutionAdapter`, MCP, eval runner, long-running resume) | **P2** - harness-proven; **P3** only with `execution_mode=strict` + reference host preset (§1.4) | **E3** - `test_acceptance_01_single_agent_execution`; `test_nexus_task_execution_adapter.py`; J1 unified entry integration | W-OPS SLO persistence; product-host ops window before **P4** | Maps to UC-1/UC-2/UC-3 single-node plans. Legacy §12.1: Lab-ready **Yes**, Production-ready **Partial**. |
-| **S2 - Single agent bounded local loop** | `AgentEngine` runs one Tier-2 agent through bounded UAEP step loop under policy / budget / context / observability controls | **Current supported path** | **A5** - §10, §11; canon UAEP contract | **I4** - `UAEPExecutor` + `AgentEngine.run_agent_with_result()` on graph path; bounded `decide_after_step` loop | **P2** - lab default; strict profile + critic wiring for **P3** | **E3** - `test_acceptance_01_*`; ACP checkpoint/resume acceptance family | Step-budget and run-budget enforcement proof on product agents; must be verified against deployment profile | Not unbounded ReAct - agent emits `AgentDecision`, runtime owns retry (§14.1 layer B). |
+| **S1 - Single task through UnifiedTaskRunner** | Tier-3 host sends one `Task` through `UnifiedTaskRunner.run_task()` → `NexusLoop.handle_task()` to one selected agent (canonical happy path) | **Current supported path** (lab + reference hosts) | **A5** - normative entry in §3–§4; tier boundaries enforced | **I4** - all listed entry points converge on UTR (MCP, eval runner, long-running resume); the RunService adapter `HostTaskExecutionRunAdapter` goes to `HostTaskExecutionPort` | **P2** - harness-proven; **P3** only with `execution_mode=strict` + reference host preset (§1.4) | **E3** - `test_acceptance_01_single_agent_execution`; `test_host_task_execution_run_adapter.py`; J1 unified entry integration | W-OPS SLO persistence; product-host ops window before **P4** | Maps to UC-1/UC-2/UC-3 single-node plans. Legacy §12.1: Lab-ready **Yes**, Production-ready **Partial**. |
+| **S2 - Single agent bounded local loop** | `AgentEngine` runs one Tier-2 agent through bounded UAEP step loop under policy / budget / context / observability controls | **Current supported path** | **A5** - §10, §11; canon UAEP contract | **I4** - `UAEPExecutor` + `AgentEngine.run_agent_with_result()` on graph path; bounded `decide_after_step` loop | **P2** - lab default; strict profile + Decision wiring for **P3** | **E3** - `test_acceptance_01_*`; ACP checkpoint/resume acceptance family | Step-budget and run-budget enforcement proof on product agents; must be verified against deployment profile | Not unbounded ReAct - agent emits `AgentDecision`, runtime owns retry (§14.1 layer B). |
 | **S3 - Tool execution through ToolRuntime** | Agent requests tool action; side effects go through `ToolRuntime` / policy / observability (no direct SDK) | **Current supported path** | **A5** - §15–§17; [`TOOLS.md`](../TOOLS.md) pipeline | **I4** - `RuntimeToolInvoker`, `BoundToolGateway`, policy middleware L0–L7 | **P2** - sandbox path proven; **P3** with full `RuntimePolicyBundle` + V-SEC on strict host | **E3** - `test_acceptance_09_sandbox_tool_execution`; tool gate tests | Semantic/hierarchical selection modes (TOOL-ENG-13/14) before **P4** on broad catalogs; idempotency evidence per tool class | Legacy §12.1 cross-cutting acceptance includes `10_shadow_workspace`. |
 | **S4 - Context-compiled LLM step** | LLM context assembled through `ContextCompiler` / ContextEngine degradation ladder, not unbounded prompt concatenation | **Current supported path** (lab); hot-path wiring complete | **A4** - [`CONTEXT_ENGINEERING.md`](../CONTEXT_ENGINEERING.md) §10; MEM/CE canon | **I4** - CE-EXT + CE-3.9 hot-path compiler on Nexus agent context build | **P2** - lab/dev; long-session and token-budget proof thin for **P3+** | **E3** - `test_context_compiler.py`, `test_compile_service.py`, `test_acceptance_context_compiler_long_session.py` | Product-scale context profiles + degradation telemetry under strict host; must be verified against target app roster | `ContextManager.build_agent_context()` → compiled bundle before UAEP LLM step. |
-| **S5 - Multi-agent graph execution** | Nexus / graph runtime selects and executes multiple agents as an `ExecutionGraph` (sequential, parallel, declarative `graph_spec`) | **Current supported path** (lab); product graphs **controlled** | **A5** - §8–§9, §12 UC-4/UC-5; ORCH canon | **I4** - `GraphExecutor`, `GraphSpecSeedingPlanner`, merge composer (FLOW-7) | **P2** - harness CFG + acceptance; **P3** partial - ordering/merge limits (§12.1 UC-4 **Partial**) | **E3** - `test_acceptance_02/03_*`, `test_orchestration_cfg_simulation.py`, `test_graph_spec_to_plan.py` | FLOW-8 product host (§6.3); W-OPS multi-node traces; `MergePolicy` beyond concat for product **P4** | Legacy §12.1: UC-4/UC-5 Lab-ready **Yes**, Production-ready **Partial**. |
+| **S5 - Multi-agent graph execution** | Nexus / graph runtime selects and executes multiple agents as an `ExecutionGraph` (sequential, parallel, declarative `graph_spec`) | **Current supported path** (lab); product graphs **controlled** | **A5** - §8–§9, §12 UC-4/UC-5; ORCH canon | **I4** - `GraphExecutor`, `GraphSpecSeedingPlanner`, merge composer (FLOW-7) | **P2** - harness CFG + acceptance; **P3** partial - ordering/merge limits (§12.1 UC-4 **Partial**) | **E3** - `test_acceptance_02/03_*`, `test_orchestration_cfg_simulation.py`, `test_graph_spec_to_plan.py` | FLOW-8 product host (§6.3); W-OPS multi-node traces; `MergeStrategy` beyond concat for product **P4** | Legacy §12.1: UC-4/UC-5 Lab-ready **Yes**, Production-ready **Partial**. |
 | **S6 - Retry / failure / degradation path** | Runtime handles validation failure, tool failure, timeout, retry, partial result, degradation or stop | **Current supported path** (lab) | **A4** - §14; [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) | **I4** - three retry layers wired (§14.1); `ResiliencePolicy.allow_partial_result` (FLOW-MAINT-01/05) | **P2** - lab resilience proven; whole-run retry (layer C) **disabled by default** | **E3** - `test_acceptance_06_retry_flow`, `07_partial_results`, `test_graph_runner_resilience.py` | Layer C (`RetryCoordinator`) opt-in proof; budget-exceeded → HITL wiring; ops runbooks for degradation | Agents **MUST NOT** unbounded retry loops ([`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8). |
-| **S7 - HITL approval path** | Agent requests human input or approval; Nexus / HITL mechanism manages approval boundary | **Controlled / lab**; production queue posture profile-driven | **A4** - §6 lifecycle, §12 UC-8; REL + CVL canon | **I3** - planning gate + UAEP `REQUEST_HUMAN` / interrupt handler; debug + harness APIs | **P2** - acceptance + lab HITL service; **P3** with operator queue + audit on strict host | **E3** - `test_acceptance_04_human_approval_flow`; CRIT-V-FOLLOWUP L2 HITL tests | Production operator queue SLA; `EXPIRED` lifecycle reserved (ADR-FLOW-002); semantic critic-only gates insufficient for irreversible actions (SYS-INV §8) | Distinct from ad-hoc agent messages - runtime owns `WAITING_FOR_HUMAN`. |
+| **S7 - HITL approval path** | Agent requests human input or approval; Nexus / HITL mechanism manages approval boundary | **Controlled / lab**; production queue posture profile-driven | **A4** - §6 lifecycle, §12 UC-8; REL + CVL canon | **I3** - planning gate + UAEP `REQUEST_HUMAN` / interrupt handler; debug + harness APIs | **P2** - acceptance + lab HITL service; **P3** with operator queue + audit on strict host | **E3** - `test_acceptance_04_human_approval_flow`; CRIT-V-FOLLOWUP L2 HITL tests | Production operator queue SLA; `EXPIRED` lifecycle reserved (ADR-FLOW-002); semantic-judge-only gates insufficient for irreversible actions (SYS-INV §8) | Distinct from ad-hoc agent messages - runtime owns `WAITING_FOR_HUMAN`. |
 | **S8 - Advanced adaptive / scaling / autonomous optimization** | AHIA observes/proposes/evaluates; Elastic Capacity Plane scales infra - may propose routing, policy or profile changes | **Target / restricted** - observe-only default; **not auto-applied in production** unless governance explicitly enables | **A4** - [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary); target architecture documented | **I2** - observation/mining modules; closed-loop auto-apply **not** production default | **P0–P1** - **MUST NOT** silently mutate prompts, routing, policies or profiles ([`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §9) | **E1–E2** - ADRs, AHIA plan closeout; limited harness observation tests | Explicit product/governance enablement + **E4+** before any auto-apply **P3+**; ECP must not decide agent topology | Legacy **L4** AHIA modes ≠ production-ready - map per [`MATURITY_TAXONOMY.md`](../../technical/guides/MATURITY_TAXONOMY.md) legacy table. See [AHI governance boundary](../ADAPTIVE_HARNESS_INTELLIGENCE.md#governance-boundary) · [ECP production boundary](../ELASTIC_CAPACITY_AND_SCALING.md#production-boundary). |
 
 #### Status legend
@@ -296,7 +296,7 @@ resume restores plan/graph/UAEP cursor from SQLite
 |-----------|------|---------------------|--------------|
 | `DEPENDS_ON` | Declarative graph | Plan → separate graph node | Shared context via `ContextManager` |
 | `DELEGATES_TO` | Declarative graph | Plan expansion → child node ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md)) | Child node + `DelegationSpec` via `SubtaskContract` |
-| `AgentDecision.HANDOFF` | Runtime | `HandoffCoordinator` inserts node | Handoff payload in shared context |
+| `AgentDecision.handoff` | Runtime | `HandoffCoordinator` inserts node | Handoff payload in shared context |
 | UAEP steps | Inside one node | Same agent | Agent-local + shared read |
 
 ### 13.2 Runtime semantics (post FLOW-2/14)
@@ -332,7 +332,7 @@ Accepted and implemented: [`adr/entries/2026-06-07/ADR-FLOW-001.md`](../../techn
 | Layer | Component | Trigger | Scope | Who decides | Default |
 |-------|-----------|---------|-------|-------------|---------|
 | **A - Graph node** | `RetryEngine` | `NexusValidationEngine` fails node result | Same graph node; may switch agent | Runtime (`decide()` alternate agent) | `max_retries=1`; factory sets 3 or 1 (`strict`) |
-| **B - ACP / agent run** | `AgentEngine`, `HarnessKernel`, `AgentDecision.RETRY` | LLM/tool transient, agent requests retry via `StepOutcome` | **Inside one node** - `on_next_step` loop | Runtime policy (`max_run_retries` on `RuntimeConfig`) | Per agent host |
+| **B - ACP / agent run** | `AgentEngine`, `HarnessKernel`, `AgentDecisionType.RETRY` | LLM/tool transient, agent requests retry via `AgentDecision` | **Inside one node** - `on_next_step` loop | Runtime policy (`max_run_retries` on `RuntimeConfig`) | Per agent host |
 | **C - Whole run** | `RetryCoordinator` in `NexusGraphRunner` | Re-execute entire graph after failure | Full plan / all nodes | Runtime coordinator | **`max_run_retries=0` - disabled** |
 
 ```mermaid
@@ -343,7 +343,7 @@ flowchart TD
         RE -->|max exceeded| F1[Node FAILED]
     end
     subgraph LayerB["Layer B - ACP agent run retry"]
-        AD[StepOutcome.retry or AgentDecision.RETRY] --> AE[AgentEngine / HarnessKernel policy]
+        AD[AgentDecisionType.RETRY] --> AE[AgentEngine / HarnessKernel policy]
         AE --> STEP[Re-run on_next_step iteration]
     end
     subgraph LayerC["Layer C - Whole run retry"]
@@ -353,7 +353,7 @@ flowchart TD
     F1 --> G[Graph may stop]
 ```
 
-**Agent rule:** agents emit `AgentDecision.RETRY` - they do **not** loop `for attempt in range(n)` over adapters (canon §31, §42.34).
+**Agent rule:** agents emit `AgentDecisionType.RETRY` - they do **not** loop `for attempt in range(n)` over adapters (canon §31, §42.34).
 
 ### 14.2 Abandonment triggers
 
@@ -555,7 +555,7 @@ Quality and benchmarking are **not** a separate pipeline - they attach to the sa
 flowchart TD
     RUN[Nexus run completes] --> FIN[_finish_task]
     FIN --> EVAL_HOOKS{Evaluation profile enabled?}
-    EVAL_HOOKS -->|shadow_eval| SHADOW[RuntimeArchitectureGovernanceBridge.record_shadow_observation]
+    EVAL_HOOKS -->|shadow_eval| SHADOW[RuntimeArchitectureGovernanceBridge.record_shadow_run_evaluation]
     EVAL_HOOKS -->|online_registry| REG[OnlineEvaluationRegistry observations]
     EVAL_HOOKS -->|adaptive observe+| SIG[SignalCollector / HarnessOutcomeSignal]
     FIN --> OFFLINE[Offline EvalRunner / benchmarks - optional host]
@@ -566,15 +566,15 @@ flowchart TD
 | Hook | Where | When | Module |
 |------|-------|------|--------|
 | **Node validation** | `NexusValidationEngine` | After each graph node | `validation_engine.py` - criteria from `NexusPlan.validation_criteria` |
-| **CVL partial verify** | `CriticOrchestrator.verify_partial` | When `CriticProfile.scopes.node_partial` | `critic_wiring.py` → `GraphExecutor` (CRIT-V-3.4) |
-| **CVL final verify** | `CriticOrchestrator.verify_final` | Before terminal `COMPLETED` | `graph_runner.py` (CRIT-V-3.5) |
-| **Evaluator-loop** | `EvaluatorLoopExecutor` | `CoordinationPattern.EVALUATOR_LOOP` nodes | `evaluator_loop_executor.py` → `graph_executor.py` (CRIT-V-4) |
-| **Critic trace** | `CriticTraceEmitter` | Each CVL invocation | `critic.*` steps in lab trace API (CRIT-V-3.6) |
+| **Partial (per-node) verify** | *Retired* with the Critic runtime | `DecisionFlowScope` has no node-partial scope (`GRAPH_FINAL`, `UAEP_STEP`) | UAEP step verify: `UAEPExecutor` when `DecisionProfile.flow.verify_uaep_step` |
+| **Decision final verify** | `CanonicalDecisionFlowGate` via `evaluate_agent_execution_flow` | When the gate supports `GRAPH_FINAL` | `graph_runner.py` |
+| **Evaluator-loop** | Evaluator loop (`EvaluatorLoopSpec`) | `CoordinationPattern.EVALUATOR_LOOP` nodes | `graph_executor.py` (CRIT-V-4) |
+| **Verification trace** | `intergrax.decision.verification.*` event kinds | Decision Verification observability | `decision_verification_observability.py` |
 | **Validator agents** | Graph node (UC-5 / §42.43) | Scheduled like any agent | Agent contract + `ValidationResult` |
 | **Shadow evaluation** | Post-step / governance bridge | When `EvaluationProfile.shadow_eval_enabled` | `runtime_governance_bridge.py` |
 | **Online evaluation registry** | Post-run observation | `evaluation_wiring.py` → `NexusLoop.evaluation_registry` | `online_evaluation_registry.py` |
 | **Outcome signals** | After `_finish_task` | `record_task_outcome_signal()` | `adaptive/signal_emission.py` |
-| **LLM-as-judge** | Not universal - opt-in | `eval.judge` via `L1Gateway` or offline semantic `NexusEvalRunner` | `tools/providers/eval/judge.py`, `eval/nexus_eval_runner.py` (CRIT-V-2 / CRIT-V-5) |
+| **LLM-as-judge** | Not universal - opt-in | `eval.judge` tool (in decision verification via `ToolWiringSemanticJudge`) or offline semantic `NexusEvalRunner` | `tools/providers/eval/judge.py`, `eval/nexus_eval_runner.py` (CRIT-V-2 / CRIT-V-5) |
 | **Baseline / release gate** | CI / ops | `require_baseline_for_release` | `phase_v_closeout_gate.py`, `maturity_gate_evidence.py` |
 | **Quality regression** | Compare runs | Evaluation registry trends | `evaluation_registry_trends.py` |
 

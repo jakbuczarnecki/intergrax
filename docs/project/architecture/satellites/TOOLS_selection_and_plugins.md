@@ -114,7 +114,7 @@ Reuse Tier-0 `embedding_manager` - distinct from `rag.retrieve` document index.
 3. **Agent `allowed_tools`** - `ToolAccessPolicy` on capability plan; invoker scope via `tool_scope_policy` (TOOL-ENG-3 **Done**).
 4. **Skill packs** - `SkillResolver` at bind; optional `skill_pack` selection mode.
 5. **RAG/web shims** - `rag.retrieve` / `websearch.query` when enabled.
-6. **Plan constraints** - `EnginePlan.tool_ids` intersected with strategy (TOOL-ENG-4 **Done**).
+6. **Plan constraints** - plan tool ids (`ToolSelectionContext.plan_allowed_tool_ids`) intersected with strategy (TOOL-ENG-4 **Done**).
 7. **Reasoning prompts** - `tool_planner_prompt_id` via catalog bridge (TOOL-ENG-0 **Done**).
 
 ### Scale roadmap (200-tool catalog)
@@ -177,7 +177,7 @@ flowchart TD
     IDS --> TPS --> TC
 ```
 
-**Call site:** `ToolsStep.run` → `resolve_selection_strategy(config)` → `strategy.select_tool_ids(ctx)` → intersect with plan ids (TOOL-ENG-26/31).
+**Call site:** `run_tools_context` (`plan_context_invocation.py`) → `resolve_selection_strategy` → `strategy.select_tool_ids(ctx)` → intersect with plan ids (TOOL-ENG-26/31).
 
 ### Base contract
 
@@ -186,7 +186,7 @@ ToolSelectionContext (dataclass):
     registry: ToolRegistry          # L0 runtime catalog
     query: str                      # user / planner input text for retrieval modes
     skill_profile: SkillProfile | None
-    plan_allowed_tool_ids: Sequence[str] | None   # EnginePlan / step constraint
+    plan_allowed_tool_ids: Sequence[str] | None   # NexusPlan / step constraint
     top_k: int                      # semantic / keyword cap
 
 ToolSelectionStrategy (Protocol):
@@ -225,20 +225,20 @@ Vector index of tool metadata - **not** document RAG.
 
 ```text
 # Index lifecycle (TOOL-ENG-13)
-catalog bootstrap / ToolPlugin register / unregister
-    → ToolCatalogEmbedder.embed(contracts)
-    → vector collection __harness_tool_catalog__
+first request for a set of registry tool ids
+    → ToolCatalogEmbedder.index_for_registry(registry)
+    → in-memory ToolCatalogIndex, cached per set of tool ids
 
 # Per request
-query text → embed → similarity_search(top_k) → tool_ids
+ToolCatalogEmbedder.search_registry(registry, query, top_k=...) → tool_ids
     → ToolPlanningService on subset only
 ```
 
 | Component | Reuse from Tier-0 |
 |-----------|-------------------|
 | Embeddings | `embedding_manager` from `ToolWiringContext` |
-| Vector store | dedicated collection - **not** `rag.retrieve` index |
-| Reindex hook | `register_tool_plugin()` / profile rebuild |
+| Vector store | in-memory catalog index - **not** `rag.retrieve` index |
+| Reindex | a changed set of tool ids builds a new index |
 
 **Trace payload:** `strategy_id=semantic`, `candidates=[{tool_id, score}]`, `ops:tool_selection` (TOOL-ENG-32).
 
@@ -254,7 +254,7 @@ Final pass: ToolPlanningService on leaf tool_ids only
 
 | Input | Source |
 |-------|--------|
-| Tree nodes | `ToolContract.category`, bundle membership, optional host `ToolCategoryTaxonomy` |
+| Tree nodes | `ToolContract.category`, bundle membership, optional host category taxonomy (target, not in code) |
 | Pass budget | `RuntimeConfig.tool_selection_max_hierarchy_passes` |
 
 ### Custom strategy - three extension surfaces
@@ -319,25 +319,27 @@ Contracts: `intergrax/contracts/tool_request.py` - `ToolRequest`, `ToolResponse`
 ### `BoundToolGateway` routing (`uaep_tool_gateway.py`)
 
 ```text
-ToolRequest.tool_name
-    ├── sandbox.exec          → sandbox_session.execute (metadata)
-    ├── runtime-bound ids     → invoke_runtime_bound_tool (see table below)
-    └── else                  → RuntimeToolGateway.for_state(...)
+BoundToolGateway.invoke(request)
+    → RuntimeToolGateway.for_state(state).invoke(request)
+        ├── catalog tool_id        → ToolAccessPolicy → invoke_catalog_tool_request → RuntimeToolInvoker
+        └── known capability names → ToolInvocationPlan → ToolRuntime.invoke (see table below)
 ```
+
+`BoundToolGateway` denies with `runtime_state_not_bound` when `exec_ctx.metadata["runtime_state"]` is missing. A name that is neither a registered catalog tool nor a known capability name fails with `unknown_capability_tool`.
 
 ### `RuntimeToolGateway` - known capability tools
 
 | `tool_name` | Maps to |
 |-------------|---------|
-| `nexus.capability_plan`, `capability_plan` | `ToolInvocationPlan` from payload `tool_ids` / legacy flags |
-| `nexus.rag`, `rag`, `rag.retrieve` | `use_rag` → `rag.retrieve` (catalog) |
-| `nexus.websearch`, `websearch`, `websearch.query` | `use_websearch` → `websearch.query` (catalog) |
+| `nexus.capability_plan` | `ToolInvocationPlan` from the capability payload |
+| `nexus.rag`, `rag` | `ToolInvocationPlan(tool_ids=("rag.retrieve",))` |
+| `nexus.websearch`, `websearch` | `ToolInvocationPlan(tool_ids=("websearch.query",))` |
 | `nexus.tools`, `tools` | `use_tools` → `run_bounded_tool_loop` / `ctx.invoke_tool` |
-| **Any other catalog `tool_id`** | `catalog_dispatch` → `RuntimeToolInvoker` (TOOL-ENG-2 **Done**) |
+| **Any other catalog `tool_id`** (including `rag.retrieve`, `websearch.query`) | `catalog_dispatch` → `RuntimeToolInvoker` (TOOL-ENG-2 **Done**) |
 
 ### Runtime-bound catalog (`RUNTIME_BOUND_TOOL_IDS`) - **18 tools**
 
-Dispatched via `invoke_runtime_bound_tool` (no `RuntimeToolInvoker`, no pipeline):
+A classification of tool ids only: they are dispatched like every other catalog tool, through `RuntimeToolInvoker`.
 
 | Bundle | `tool_id` |
 |--------|-----------|
@@ -346,16 +348,16 @@ Dispatched via `invoke_runtime_bound_tool` (no `RuntimeToolInvoker`, no pipeline
 | harness (6) | `harness.get_run`, `list_runs`, `get_run_cost`, `get_run_events`, `compare_runs`, `export_run_bundle` |
 | cost (3) | `cost.get_run_budget`, `cost.check_quota`, `cost.forecast_spend` |
 
-**Not runtime-bound** (require invoker / ToolsStep / TOOL-ENG-2): `workspace.export_artifact`, `workspace.import_artifact`, all `hitl.*`, `code.exec`, `script.run`, `jira.*`, `database.*`, etc.
+**Not in `RUNTIME_BOUND_TOOL_IDS`:** `workspace.export_artifact`, `workspace.import_artifact`, all `hitl.*`, `code.exec`, `script.run`, `jira.*`, `database.*`, etc.
 
-### Sandbox dual path
+### Sandbox tools
 
 | `tool_name` | Path | Notes |
 |-------------|------|-------|
-| `sandbox.exec` (`SANDBOX_TOOL_NAME`) | `BoundToolGateway._invoke_sandbox` | `exec_ctx.metadata["sandbox_session"]`; not `RuntimeToolInvoker` |
+| `sandbox.exec` (`SANDBOX_TOOL_NAME`) | `sandbox_exec` catalog handler via `RuntimeToolInvoker` | session from `exec_ctx.metadata["sandbox_session"]` |
 | `code.exec`, `script.run`, `browser.run` | Catalog handlers → `SandboxSession` via registry invoker | `SANDBOX_REQUIRED_TOOLS` policy set |
 
-All other **172+** catalog tools require **ToolsStep** (with wired planner), **catalog gateway** path, or direct invoker.
+Every registered catalog tool takes the same gateway path or a direct invoker call; `use_tools` also needs a wired tool planner.
 
 ---
 
@@ -367,15 +369,15 @@ All other **172+** catalog tools require **ToolsStep** (with wired planner), **c
 
 | `tool_id` in plan | `ToolInvocationPlan.normalized()` | Executed by |
 |-------------------|-----------------------------------|-------------|
-| `rag.retrieve` | sets `use_rag=True` | `rag.retrieve` (catalog) → `catalog_context` |
-| `websearch.query` | sets `use_websearch=True` | `websearch.query` (catalog) → `catalog_context` |
+| `rag.retrieve` | only removes duplicate ids | `rag.retrieve` (catalog) → `catalog_context`, when `RuntimeConfig.enable_rag` |
+| `websearch.query` | only removes duplicate ids | `websearch.query` (catalog) → `catalog_context`, when `RuntimeConfig.enable_websearch` |
 | Any other id (e.g. `jira.search_tasks`) | stored in `tool_ids` | **`catalog_dispatch`** → `RuntimeToolInvoker` (TOOL-ENG-1) |
 | `use_tools=True` | runs `run_bounded_tool_loop` / `ctx.invoke_tool` | LLM planner schema ⊆ plan `tool_ids` when non-empty (**TOOL-ENG-4**) |
 
 ```text
-EnginePlan.tool_ids=["jira.search_tasks"]     # catalog dispatch (optional tool_inputs)
-EnginePlan.tool_ids=["rag.retrieve"]          # use_rag → RagStep
-ToolInvocationPlan(use_tools=True)            # ToolsStep → fresh LLM plan
+ToolInvocationPlan(tool_ids=("jira.search_tasks",))  # catalog dispatch (optional tool_inputs)
+ToolInvocationPlan(tool_ids=("rag.retrieve",))
+ToolInvocationPlan(use_tools=True)                   # run_bounded_tool_loop → fresh LLM plan
 ```
 
 **TOOL-ENG-6 Done:** `run_bounded_tool_loop` - multi-iteration native tool messages when `max_tool_iterations > 1`.
@@ -388,10 +390,10 @@ ToolInvocationPlan(use_tools=True)            # ToolsStep → fresh LLM plan
 
 | Control | Module | Coverage |
 |---------|--------|----------|
-| Plan allow-list | `ToolAccessPolicy` | `ToolInvocationPlan` only |
+| Plan allow-list | `ToolAccessPolicy` | `ToolInvocationPlan` and gateway catalog requests |
 | Modality filter | `ToolAccessPolicy.apply_modality_profile` | `tool_ids` in plan |
 | Invoker scope | `ToolScopePolicy` | Per `tool_id` (TOOL-ENG-3 **Done**) |
-| Guardrails | `LlmGuardrailMiddleware` `BEFORE_TOOL_CALL` | `ApplicationSecurityProfile.scan_tool_calls` |
+| Guardrails | `LlmGuardrailMiddleware` `BEFORE_TOOL_CALL` | `GuardrailProfile.scan_tool_calls` |
 | Hooks | `run_tool_call_hooks` | Gateway path |
 | Budget | `BudgetEnforcer` | `max_tool_calls`, wall time, tokens |
 
@@ -403,19 +405,19 @@ ToolInvocationPlan(use_tools=True)            # ToolsStep → fresh LLM plan
 | Trace + preview | `ToolInvocationEndDiagV1` | 300-char output preview |
 | Middleware after | `AFTER_TOOL_CALL` | Gateway |
 | HIGH+ verify gate | `run_post_tool_verify` | **Done** - trace + optional enforce block (**TOOL-ENG-7**) |
-| Semantic verify (L1 critic) | `eval.judge`, `eval.trajectory` | Adjacent CVL path - optional via `CriticProfile` |
+| Semantic verify (L1 critic) | `eval.judge`, `eval.trajectory` | Adjacent Decision Verification path - optional via `DecisionProfile.verification` |
 
 ### Per-tool L1 critic trace contract (TOOL-MAINT-02)
 
 High-risk tool verification emits **`ToolVerifyRequiredDiagV1`** on trace step
 ``tool_verify_required`` (`intergrax/runtime/nexus/tools/tool_verify_hooks.py`).
 Payload fields: ``tool_id``, ``risk_level``. This is the **L0/L1 boundary signal**
-before optional CVL semantic judges run on tool output.
+before optional semantic judges run on tool output.
 
-Cross-ref: [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) ·
-``CriticProfile.semantic_judge_enabled`` · ``eval.judge`` / ``eval.trajectory``.
-Gate scripts: ``check_tool_injection_defense.py`` · CVL gates in
-``check_reasoning_gates.py`` when critic hooks are enabled on the host.
+Cross-ref: [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) ·
+``DecisionProfile.verification.semantic_enabled`` · ``eval.judge`` / ``eval.trajectory``.
+Gate scripts: ``check_tool_injection_defense.py`` · reasoning gates in
+``check_reasoning_gates.py``.
 
 | Agent validate | `agent.validate` | UAEP final answer - not per-tool |
 
@@ -427,14 +429,14 @@ Raises `ToolsRequiredError` when no tool traces (**TOOL-ENG-8** **Done**).
 
 ## Engine gap register (canon)
 
-Tracked in [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG**. Summary (updated 2026-06-12 - invocation-pattern audit):
+Tracked in [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG**. Summary (updated 2026-06-12 - invocation-pattern audit):
 
 ### Selection & planning (L6–L6b)
 
 | ID | Gap | Priority |
 |----|-----|----------|
 | TOOL-ENG-0 | Wire `CatalogToolPlanner` in `RuntimeContext.build` / catalog bridge | **Done** |
-| TOOL-ENG-4 | Pass `EnginePlan.tool_ids` / plan constraints into `run_bounded_tool_loop` / `ctx.invoke_tool` planner | **Done** |
+| TOOL-ENG-4 | Pass plan `tool_ids` / plan constraints into `run_bounded_tool_loop` / `ctx.invoke_tool` planner | **Done** |
 | TOOL-ENG-5 | `ToolSelectionStrategy` / keyword + skill pre-filter before `generate_with_tools` | **Done** |
 | TOOL-ENG-11 | Implement `tools_context_scope` in `run_bounded_tool_loop` / `ctx.invoke_tool` / planner message assembly | **Done** |
 | TOOL-ENG-13 | Semantic tool index (`ToolCatalogEmbedder`, vector top-k) | **Done** |
@@ -557,7 +559,7 @@ Status legend: **Done** = registered handler in catalog. **Beta** = bundle statu
 |---------|--------|-------------|----------|
 | `sandbox.exec` | **Done** | Execute allowlisted operation in runtime sandbox | `sandbox_session` via `ToolWiringContext`; optional `sandbox_host` integration → `HostedSandboxSession` bridge (M.6 P6) |
 
-**Orchestrated ephemeral codegen** (`codecraft.*`) is **not** owned by this catalog - see [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md). Low-level primitives (`code.exec`, `script.run`, `sandbox.exec`) remain substrate for ECC and direct agent use.
+**Orchestrated ephemeral codegen** (`codecraft.*`) is **not** owned by this catalog - see [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`maintainers/plans/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md). Low-level primitives (`code.exec`, `script.run`, `sandbox.exec`) remain substrate for ECC and direct agent use.
 
 ### Security (M.6 P6)
 
@@ -612,7 +614,7 @@ Status legend: **Done** = registered handler in catalog. **Beta** = bundle statu
 | tool_id | Status | Description | Composes |
 |---------|--------|-------------|----------|
 | `metrics.query_instant` | **Done** | Instant metrics query | `ObservabilityBackend` (`prometheus`) |
-| `logs.search` | **Done** | Search log index | `ObservabilityBackend` (`elasticsearch`, `opensearch`) |
+| `logs.search` | **Done** | Search log index | `LogSearchBackend` (`elasticsearch`, `opensearch`) |
 | `observability.query_traces` | **Done** | Query LLM/agent traces | `ObservabilityBackend` (`langfuse`, `langsmith`, …) |
 | `errors.capture` | **Done** | Report error events | `ObservabilityBackend` (`sentry`) |
 
@@ -736,7 +738,7 @@ UAEP agents invoke `workspace.*` / `memory.*` via `BoundToolGateway` → `runtim
 | `ToolInvocationPlan.use_rag` | `tool_ids=["rag.retrieve"]` |
 | `ToolInvocationPlan.use_websearch` | `tool_ids=["websearch.query"]` |
 | `ToolInvocationPlan.use_tools` | `use_tools=True` (`CatalogToolPlanner` over registry) |
-| `LegalToolPlan.use_rag` / `use_websearch` | `tool_ids` + legacy booleans (auto-synced) |
+| Plan `use_rag` / `use_websearch` (`ToolPlanLike`) | `tool_ids` + legacy booleans (auto-synced) |
 
 **Rule:** No new platform capability flags - ship as catalog tools. Legacy booleans emit deprecation trace when used without explicit `tool_ids`. See §7.1.7 and Phase O.5 (**Done**).
 
@@ -802,7 +804,7 @@ Alphabetical reference - all **150** first-party catalog tools (Phase O + M.6 P6
 | `eval.record_observation` | eval | eval | **Done** | `OnlineEvaluationRegistry` (V-EVAL) |
 | `eval.summarize_release` | eval | eval | **Done** | `OnlineEvaluationRegistry` (V-EVAL) |
 | `eval.export_observations` | eval | eval | **Done** (T10) | `OnlineEvaluationRegistry` (V-EVAL) |
-| `eval.judge` | eval | eval | **Done** (T13 / CRIT-V) | LLM-as-judge semantic scoring - `CriticProfile` |
+| `eval.judge` | eval | eval | **Done** (T13 / CRIT-V) | LLM-as-judge semantic scoring - `DecisionProfile.verification` |
 | `eval.trajectory` | eval | eval | **Done** (T13 / CRIT-V) | Trajectory/process scoring from run trace |
 | `confluence.search` | confluence | wiki | **Done** | `confluence` (alias) - [USAGE](../../../../intergrax/tools/providers/confluence/USAGE.md) |
 | `confluence.search_pages` | confluence | wiki | **Done** | `confluence` - [USAGE](../../../../intergrax/tools/providers/confluence/USAGE.md) |
@@ -971,7 +973,7 @@ Alphabetical reference - all **150** first-party catalog tools (Phase O + M.6 P6
 6. Update this catalog and Phase O tracker in the implementation plan.
 7. Wire in one Tier-3 application via `ToolProfile` + `ToolWiringContext`.
 
-Delivery checklist: [plan/TOOLS.md) - Phase O.4 workflow.
+Delivery checklist: [maintainers/plans/TOOLS.md) - Phase O.4 workflow.
 
 ---
 

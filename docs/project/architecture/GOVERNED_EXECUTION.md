@@ -35,7 +35,7 @@ Read this section before the historical G-stage narrative. **Target architecture
 
 ### GOV-FINAL-2 runtime blockers (GR-3 / GR-4 architecture gates)
 
-- **GR-3:** `authorize_and_execute` production adapters are allowlist-gated; `DecisionGovernedSideEffectCoordinator` (`decision_governed_side_effect.py`) validates Decision provenance then delegates to `MeaningfulSideEffectAuthorizationBoundary` only (no alternate governance semantics).
+- **GR-3:** `authorize_and_execute` production adapters are allowlist-gated; `authorize_and_execute_decision_bound_side_effect` (`decision_governed_side_effect.py`) validates Decision provenance then delegates to `MeaningfulSideEffectAuthorizationBoundary` only (no alternate governance semantics).
 - **GR-4:** `MeaningfulSideEffectAuthorizationBoundary` policy core has no Nexus import; HITL pause wiring uses `apply_governed_continuation_pause` (Execution continuation composition / active store), not `InternalOrchestrationContinuation` in the policy module.
 - **Not closed by this slice:** GR-8 evaluation-point adoption (GR-10/GR-13), **GR-12** residual control-plane qualification (overall **IN PROGRESS**), full GR-13 enterprise qualification.
 
@@ -237,7 +237,7 @@ Provider / domain dispatch occurs **only** after **ALLOW** (GR-3 / GR-6 composit
 ```mermaid
 sequenceDiagram
   participant DS as Decision System
-  participant DG as DecisionGovernedSideEffectCoordinator
+  participant DG as authorize_and_execute_decision_bound_side_effect
   participant GB as Governance Boundary<br/>MeaningfulSideEffectAuthorizationBoundary
   participant EX as Execution Runtime
   participant PD as Provider / Domain
@@ -715,7 +715,7 @@ Governance **authorizes** consequential effects; Decision System supplies **mate
 
 - **`DecisionRequirementPolicy`** classifies whether Decision provenance is required per action/kind.
 - **`DecisionGovernanceMaterialRef`** binds decision subject, canonical action identity, and resource scope (GR-6-ARCH / GR-6-RS1).
-- **`DecisionGovernedSideEffectCoordinator`** (Execution Engine) sequences decision material with **`authorize_and_execute`** — Governance evaluation remains in the boundary; provider invocation runs only after authorization (fail-closed).
+- **`authorize_and_execute_decision_bound_side_effect`** (Execution Engine) sequences decision material with **`authorize_and_execute`** — Governance evaluation remains in the boundary; provider invocation runs only after authorization (fail-closed).
 - Production composition: governed contractor host wires policy + collaborative governance (`GR-6-WIRE`, `GR-6-CW1`, `GR-6-R2`); dynamic clock (GR-6-T1).
 - **GR-10-R10-R2 (orchestration MSE):** each strict production Tier-3 host owns `DecisionRequirementPolicy` semantics in `host/orchestration_decision_requirement_policy.py` (or equivalent) and injects it into `build_harness_host_runtime(..., orchestration_decision_requirement_policy=...)`. Generic harness runtime does not invent domain rules; missing policy with `execution_mode=strict` fails closed at production MSE composition (GR-10-R10-R1). Product scaffolds emit the same seam.
 

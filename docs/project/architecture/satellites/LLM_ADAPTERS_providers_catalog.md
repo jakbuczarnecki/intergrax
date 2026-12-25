@@ -26,7 +26,7 @@ OpenAI-compatible slugs share `openai_compat_factory.py`. ABC defaults: streamin
 | `cohere` | `openai_compat` | `COHERE_API_KEY` | compat | compat | Chat Completions shim |
 | `cohere_native` | `cohere_native_adapter` | `COHERE_API_KEY` | yes | partial | Prefer when native tools needed |
 | `vertex_gemini` | `vertex_gemini_adapter` | `GOOGLE_APPLICATION_CREDENTIALS` | yes | yes | |
-| `azure_ai_inference` | `azure_ai_inference_adapter` | `AZURE_AI_*` | yes | partial | |
+| `azure_ai_inference` | `openai_compat` | `AZURE_AI_*` | yes | partial | |
 
 Per-provider model env vars: `INTERGRAX_DEFAULT_<PROVIDER>_MODEL` (see [`USAGE.md`](../../../../intergrax/llm_adapters/USAGE.md)).
 

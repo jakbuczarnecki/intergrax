@@ -527,7 +527,7 @@ Where Collaborative Work MP-2+ semantics are not implemented yet, Autonomous Wor
 **AW-4C bridge (implemented):**
 
 ```text
-GoalEvaluationDecision.ACTION_REQUIRED
+GoalEvaluationDisposition.ACTION_REQUIRED
         ↓
 WorkerCollaborativeWorkBridge
         ↓
@@ -659,7 +659,7 @@ CodeCraft cannot be selected merely because one registry adapter found nothing. 
 
 | Domain | Owner | Canonical surface (as-built on `development`) | AW consumption |
 |---|---|---|---|
-| **Agent** | Agent Distribution | `AgentDiscoveryRequest` / `AgentDiscoveryCandidate` / `AgentDiscoveryResult`; `AgentDiscoveryStrategy`; `FederatedAgentDiscovery`; `delegated_subtasks` | Thin projection adapter → `WorkerCapabilityCandidate` (planned); reuse public discovery only — never `AgentRegistry` lifecycle state |
+| **Agent** | Agent Distribution | `AgentDiscoveryRequest` / `AgentDiscoveryCandidate` / `AgentDiscoveryResult`; `AgentDiscoveryStrategy`; `FederatedAgentDiscoveryStrategy`; `delegated_subtasks` | Thin projection adapter → `WorkerCapabilityCandidate` (planned); reuse public discovery only — never `AgentRegistry` lifecycle state |
 | **Tool** | Capability Catalog (Stage 3–5) | `CapabilityDiscoveryQuery` → discovery → ranking → governance → `HOST_AVAILABLE` narrowing | AW-7A production composition uses `CapabilityCatalogToolDiscoveryAdapter` (thin projection); `ToolRegistryCapabilityDiscoveryAdapter` retained only as explicit legacy/test wiring — not canonical production discovery |
 | **Skill** | Capability Catalog (Stage 3–5) | Same governed pipeline; skill manifest supplies operation evidence at projection | AW-7A production composition uses `CapabilityCatalogSkillDiscoveryAdapter`; `SkillRegistryCapabilityDiscoveryAdapter` retained only as explicit legacy/test wiring |
 | **Integration** | Integrations | `integrations.registry.catalog.iter_entries()` | `IntegrationCatalogCapabilityDiscoveryAdapter` (projection only) |
@@ -732,7 +732,7 @@ Generated executable code uses:
 
 ```text
 CodeCraft → generation → static gate → governance/HITL
-  → approved sandbox → execution/tests → CVL/Critic → bounded result
+  → approved sandbox → execution/tests → Decision Verification → bounded result
 ```
 
 Known current CodeCraft/sandbox limitations remain release blockers for production-style autonomous workers. If a worker risk profile requires hardened container/cloud isolation and that substrate cannot be proven, execution must fail closed.
@@ -789,7 +789,7 @@ persist state
 
 Autonomous Work does **not** create WorkerMemoryEngine, WorkerContextEngine, worker-private RAG, or an alternate UCL.
 
-A worker may reference a profile describing permitted continuity:
+A worker may reference a profile describing permitted continuity (target concept; no `WorkerMemoryProfile` class exists):
 
 ```text
 WorkerMemoryProfile

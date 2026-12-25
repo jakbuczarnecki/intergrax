@@ -165,7 +165,7 @@ If the normalized ABI exposes complete `tool_calls` only on FINAL, that is a val
 ### Streaming + iterative tool loop
 
 ```text
-model invocation #1 stream → complete turn → ToolRuntime → ToolResult → CE → model invocation #2 stream → …
+model invocation #1 stream → complete turn → ToolRuntime → ToolExecutionResult → CE → model invocation #2 stream → …
 ```
 
 Each model invocation remains in the same parent Execution unless UEA child criterion is crossed. Final user-visible answer may itself stream.
@@ -361,7 +361,7 @@ Model roles are separable:
 
 - Primary producer → `RuntimeConfig.llm_adapter`
 - Planner → optional `ReasoningProfile.planner_llm_profile` → `resolve_planner_llm_adapter()`
-- Critic/judge → separate `LLMProfile` on critic paths ([`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md))
+- Verifier/judge → separate `LLMProfile` on verification paths ([`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md))
 
 Reasoning owns **which role** and **which profile hint**; LLM Adapters own **provider-neutral execution**.
 
@@ -451,7 +451,7 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 | Reasoning | [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) |
 | Context Engineering | [`CONTEXT_ENGINEERING.md`](CONTEXT_ENGINEERING.md) |
 | Token Optimization | [`TOKEN_OPTIMIZATION.md`](../capabilities/architecture/TOKEN_OPTIMIZATION.md) |
-| Critic | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| Decision Verification | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 | ADR | [ADR-LLM-001](../technical/adr/entries/2026-06-06/ADR-LLM-001.md) · [ADR-LLM-002](../technical/adr/entries/2026-06-14/ADR-LLM-002.md) · [ADR-LLM-003](../technical/adr/entries/2026-06-19/ADR-LLM-003.md) |
 
 ---
@@ -492,7 +492,7 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 ### Layer map
 
 ```text
-Tier-3  ApplicationEnvironmentProfile.llm_profile  →  LLMProfile.create_adapter()
+Tier-3  ApplicationEnvironmentProfile.llm_profile  →  create_adapter(profile)
         LLMRoutingProfile.rules (M-LLM-X.9)          →  custom/built-in LLMRoutingRule classes
         ReasoningProfile.planner_llm_profile         →  separate planner adapter (COG-PROD)
         resolve_llm_adapter() precedence             →  agent > env > INTERGRAX_LLM_*
@@ -675,7 +675,7 @@ Provider catalog satellite may lag native cutover - hub and plan LCI-6 rows are 
 ```text
 1. RuntimeConfig.llm_adapter          - primary producer (one instance today)
 2. resolve_planner_llm_adapter()      - optional separate planner adapter
-3. CriticProfile / EvaluationProfile  - separate LLMProfile for judge paths (CRITIC_VERIFICATION)
+3. DecisionProfile.verification / EvaluationProfile  - separate LLMProfile for judge paths (DECISION_VERIFICATION)
 4. ModelRouter + fallback_profiles    - runtime selection before adapter create (Done - M-LLM-X.4)
 ```
 
@@ -715,7 +715,7 @@ retriable provider failure? (e.g. 429, 502, 503, timeout)
 fallback profile (ordered chain)
 ```
 
-`FailoverLLMAdapter` + `LLMProfile.create_adapter_with_failover()` (**Done** - AUDIT-IDEAL-6.5 / LC-3). Failover applies to **retriable provider errors** on the profile chain - not every failure type. Non-retriable errors must not be masked. Policy/order is deterministic and profile-driven.
+`FailoverLLMAdapter` + `create_adapter_with_failover()` (**Done** - AUDIT-IDEAL-6.5 / LC-3). Failover applies to **retriable provider errors** on the profile chain - not every failure type. Non-retriable errors must not be masked. Policy/order is deterministic and profile-driven.
 
 **Separate layers:** per-call resilience (`LLMCallConfig` retry/timeout/circuit breaker) vs profile failover chain - do not merge.
 
@@ -797,7 +797,7 @@ These read `adapter.context_window_tokens` - they **automatically benefit** from
 ### Per-call (source of truth)
 
 - `LLMAdapterResponse.usage` → `LLMTokenUsage` (prefer SDK counts; `provider_extensions.usage_source` when estimated)
-- `LLMAdapter.count_messages_tokens()` → tiktoken with `model_name_for_token_estimation` hint
+- `BaseLLMAdapter.count_messages_tokens()` → tiktoken with `model_name_for_token_estimation` hint
 
 ### Run / tenant aggregation
 

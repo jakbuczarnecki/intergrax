@@ -104,7 +104,7 @@ process lifecycle / readiness / restart / shutdown
 5. Resolve nested bundle fields / flat wire shims (`spec_version` 1.x compat).
 6. Materialize `EnvironmentSnapshot` on deploy or task intake when wired.
 7. Call `wire_application_environment(manifest, env, …)` - single domain wiring entry.
-8. Build host facade via `build_harness_host_runtime()` or `HarnessApplication.build_*()`.
+8. Build host facade via `build_harness_host_runtime()` or `HarnessApplication.build_runtime()` / `build_fastapi()`.
 9. Route supported intake through host adapters that delegate to `HostTaskExecutionPort.execute(Task)` (HTTP harness, FastAPI Core, MCP, queue worker, interaction intake).
 10. Execute through the Execution Engine (private Nexus orchestration) and platform domains.
 11. Emit `ApplicationRunSummary` (Plane A) into Observability path when orchestration completes.
@@ -503,7 +503,7 @@ TaskResult (canonical) → host-specific serialization
 
 | Layer | Owner |
 | ----- | ----- |
-| Transport envelope (HTTP status, MCP tool schema, run store payload) | Host adapter (`applications/_shared`, `fastapi_core`, Tier-3 `host/`) |
+| Transport envelope (HTTP status, MCP tool schema, run store payload) | Host adapter (`intergrax/applications/_shared`, `fastapi_core`, Tier-3 `host/`) |
 | Task semantics + identity mint/resume | Platform (`Task`, `resolve_root_execution_context`) |
 | Governance admission | Platform (`DefaultRootExecutionLauncher`, `RootExecutionAuthorityAdmissionPort`) |
 | Execution engine | Platform (`Execution` → `ExecutionRuntime` → strategy router) |

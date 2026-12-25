@@ -365,7 +365,7 @@ Execution Strategy
 
 Execution System owns hosting execution lifecycle and strategy routing. Decision System owns semantic decision progression. Nexus owns orchestration runtime only when ORCHESTRATION is selected. Governed Execution answers whether an **exact Decision Version** may execute - separate from decision correctness.
 
-**Canonical:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md). **CURRENT production:** [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md).
+**Canonical:** [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) · [`DECISION_DELIBERATION.md`](DECISION_DELIBERATION.md). **HISTORICAL** (Critic runtime retired): [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md).
 
 ---
 

@@ -1,5 +1,7 @@
 # Critic Verification Stack
 
+> **Historical** diagram of the retired Critic runtime. Current: [`DECISION_VERIFICATION.md`](../../DECISION_VERIFICATION.md).
+
 <picture>
   <source
     media="(prefers-color-scheme: dark)"

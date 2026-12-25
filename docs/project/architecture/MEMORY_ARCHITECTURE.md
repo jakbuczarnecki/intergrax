@@ -333,7 +333,7 @@ Enabled when `MemoryProfile.enable_entity_graph_memory` and indexer + capability
 ## Procedural memory
 
 - **Canonical source:** user-profile memory entries (promotion/indexing from source id + revision).
-- **Store:** `ProceduralMemoryStore` (in-memory default + plugin).
+- **Store:** `ProcedureMemoryStore` (in-memory default + plugin).
 - **Service:** `procedural_memory_service.py` — `remember_procedure`, `recall_procedures`, `apply_supersession` when store supports it.
 - Steps and temporal/lifecycle invariants are enforced in service + store contracts (`intergrax/memory/contracts/procedural_memory.py`).
 
@@ -553,7 +553,7 @@ LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane 
 | Projections | `UserProfileMemoryProjection` | entity + LTM vector | YES | `memory_vector_wiring` |
 | Qualification checks | per-store check modules | bundled suite | YES (plugins) | host runner |
 | Long-horizon | `LongHorizonMemoryStore` | in-memory plugin (NON-DURABLE REFERENCE) | YES | `specialized_memory_wiring` + `memory_wiring` |
-| Procedural | `ProceduralMemoryStore` | in-memory plugin (NON-DURABLE REFERENCE) | YES | `specialized_memory_wiring` + `memory_wiring` |
+| Procedural | `ProcedureMemoryStore` | in-memory plugin (NON-DURABLE REFERENCE) | YES | `specialized_memory_wiring` + `memory_wiring` |
 | SessionTurnIndex | `SessionTurnIndexStore` | vector adapter | YES | `memory_vector_wiring` |
 | Observability sink | `MemoryObservabilitySink` | default emitter | YES | `memory_observability_wiring` |
 | Recall strategies | `MemoryRecallStrategySet` | defaults bundle | YES | control plane injection |
@@ -594,7 +594,7 @@ LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane 
 | `EntityTemporalMemoryStore` | Entity persistence | specialized | YES |
 | `EntityTemporalMemoryCapability` | Governed entity read | NO (view) | YES |
 | `EntityMemoryIndexer` | Entity write path | NO | YES |
-| `ProceduralMemoryStore` | Procedure storage | specialized | YES |
+| `ProcedureMemoryStore` | Procedure storage | specialized | YES |
 | `LongHorizonMemoryStore` | Compacted derived | derived | YES |
 | `MemorySecurityGovernanceService` | Policy | n/a | YES |
 | `MemoryDiagnosticEmitter` | Diagnostics | n/a | YES |
@@ -607,7 +607,7 @@ LTM tool: `ltm.write_fact` requires trusted `RequestIdentity` via control plane 
 | ----- | ----- | ---------------------- | --------------- | ------------- |
 | UserProfileStore | user/tenant | **canonical** | SQLite, Mongo doc, in-memory, plugin | user_profile_store checks |
 | EntityTemporalMemoryStore | entity/temporal | specialized + **derived from profile** when projected | in-memory, plugin | entity_temporal checks |
-| ProceduralMemoryStore | procedural | specialized | in-memory, plugin | procedural checks |
+| ProcedureMemoryStore | procedural | specialized | in-memory, plugin | procedural checks |
 | LongHorizonMemoryStore | long-horizon | **derived** summary | in-memory, plugin | long_horizon checks |
 | SessionTurnIndexStore | session episodic | **projection/index** | vector-backed | session_turn_index checks |
 | LTM vector index | user LTM | **projection** | integration vector | behavioral + wiring |

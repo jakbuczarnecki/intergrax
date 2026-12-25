@@ -774,7 +774,7 @@ UAEPAgent (framework-wired, not author boilerplate):
 
 ```text
 Agent.run()                    = agent decision loop (many iterations)
-Agent.on_next_step()           = agent decides: plan? tool? model? terminal? HITL?
+IntergraxAgent.on_next_step()           = agent decides: plan? tool? model? terminal? HITL?
 AgentRuntime.advance_step()    = one iteration glue (calls on_next_step + kernel)
 HarnessKernel.execute_step()   = deterministic harness cycle (NO domain planning)
 NexusLoop.handle_task()        = application / multi-agent orchestration ONLY
@@ -977,7 +977,7 @@ Registries are versioned, snapshot-capable catalogs - not mutable globals.
 
 Tier-3 `wire_application_environment()` materializes registries from `ApplicationEnvironmentProfile` tool/skill/integration/prompt profiles → `RuntimeConfig` via `runtime_config_bridge.py` and domain `*_assembly_resolver.py` modules.
 
-Snapshots and conformance CI validate registry shape before release (`scripts/maintenance/check_agents_lifecycle_metadata.py`, harness registry guards). **Durable cross-host snapshots:** `applications/_shared/registry_snapshot_store.py` (AUDIT-IDEAL-19.1) + `check_registry_snapshot_diff.py`.
+Snapshots and conformance CI validate registry shape before release (`scripts/maintenance/check_agents_lifecycle_metadata.py`, harness registry guards). **Durable cross-host snapshots:** `intergrax/applications/_shared/registry_snapshot_store.py` (AUDIT-IDEAL-19.1) + `check_registry_snapshot_diff.py`.
 
 **Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) Phase REG.
 
@@ -1079,7 +1079,7 @@ REJECTED: Move NexusLoop responsibilities into IntergraxAgent base class
 REJECTED: Agent owns PolicyEngine, GraphExecutor, or AgentRegistry
 REJECTED: All RuntimeConfig / ApplicationEnvironmentProfile fields hardcoded in agent source
 REJECTED: Private while-True agent loops without UAEP step boundaries
-REJECTED: nexus.run() / NexusLoop as agent plan brain - planning lives in Agent.on_next_step (§38)
+REJECTED: nexus.run() / NexusLoop as agent plan brain - planning lives in IntergraxAgent.on_next_step (§38)
 REJECTED: Nexus "run" naming for agent session step executor - blurs Agent OS vs step kernel
 ```
 

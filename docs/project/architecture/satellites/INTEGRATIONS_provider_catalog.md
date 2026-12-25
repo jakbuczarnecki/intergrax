@@ -22,7 +22,7 @@ The **Integration Library** (`intergrax/integrations`) is Intergrax’s modular 
 | [`architecture/UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) | UnifiedTaskRunner execution spine |
 | [`architecture/TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) | Application profile and intake wiring |
 | [intergrax_runtime_architecture.md](../intergrax_runtime_architecture.md) §7.1 | Architecture canon - tiers, contracts, registry rules |
-| [plan/INTEGRATIONS.md](../../maintainers/plans/INTEGRATIONS.md) | Phase status, backlog, delivery workflow |
+| [maintainers/plans/INTEGRATIONS.md](../../maintainers/plans/INTEGRATIONS.md) | Phase status, backlog, delivery workflow |
 | [guides/AGENT_CREATION_GUIDE.md](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix E | How agents vs applications use integrations |
 | [architecture/RAG.md](../RAG.md) | RAG retrieval engine (consumes integration slugs) |
 | Per-provider guides | `intergrax/integrations/providers/<category>/<slug>/USAGE.md` |
@@ -101,7 +101,7 @@ Speech SaaS vendors follow the **open catalog** rules (§Open catalog below) - s
 | Tier-3 | `IntegrationProfile.speech_provider = <manifest /| plugin /| slug /| instance>` |
 | Tools | `wire_integration_tool_context()` → `IntegrationSpeechAdapter(provider_slug=…)` → `speech.synthesize` / `speech.transcribe` |
 
-**Do not** extend a platform `SpeechProvider` enum. **Do not** add vendor-specific branches in `wire_modality_extras()` when the integration slot is configured. Implementation paydown: [`plan/MODALITY.md`](../../maintainers/plans/MODALITY.md) MOD-SPEECH-ARCH.*.
+**Do not** extend a platform `SpeechProvider` enum. **Do not** add vendor-specific branches in `wire_modality_extras()` when the integration slot is configured. Implementation paydown: [`maintainers/plans/MODALITY.md`](../../maintainers/plans/MODALITY.md) MOD-SPEECH-ARCH.*.
 
 **Delivered:** 32 STABLE slugs (`_shared/p7`) · 9 category contracts · 4 Tier-3 presets · `HARNESS_M6_P6_PROBE_SLUGS` · debug API `GET /debug/integrations/health?stack=m6_p6`.
 
@@ -109,7 +109,7 @@ Speech SaaS vendors follow the **open catalog** rules (§Open catalog below) - s
 
 ### M.7 P7 - Agent-developer integration expansion (Done - 18/18)
 
-**Register:** [plan/INTEGRATIONS.md - M.7 P7](../../maintainers/plans/INTEGRATIONS.md#m7-p7--agent-developer-integration-expansion-done--1818) · Band **2ad**
+**Register:** [maintainers/plans/INTEGRATIONS.md - M.7 P7](../../maintainers/plans/INTEGRATIONS.md#m7-p7--agent-developer-integration-expansion-done--1818) · Band **2ad**
 
 | Wave | Focus | Slugs | Status |
 |------|--------|-------|--------|
@@ -234,7 +234,7 @@ Scaffold a new provider tree: `python -m intergrax.scaffold new-integration <slu
 Tier-3 application (integration_wiring.py)
         │
         ▼
-IntegrationProfile  ──►  IntegrationRegistry.resolve(category)
+IntegrationProfile  ──►  resolve_from_profile(profile, category)
         │                        │
         │                        ▼
         │                 providers/<slug>/bundle.py
@@ -253,7 +253,7 @@ Agents consume integrations **through catalog tools** ([architecture/TOOLS.md](.
 ```python
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.bootstrap import register_default_integrations
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, QDRANT
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 register_default_integrations()
@@ -379,7 +379,7 @@ All providers below are registered in `register_default_integrations()`.
 | `rerank_provider` | 2 | `cohere_rerank`, `jina_rerank` |
 | `browser_automation` | 5 | `playwright`, `firecrawl`, `selenium`, `browserbase`, `apify` |
 | `secrets_store` | 5 | `vault`, `aws_secrets_manager`, `azure_key_vault`, `gcp_secret_manager`, `doppler` |
-| `graph_store` | 3 (+3 planned) | **Shipped:** `neo4j`, `memgraph`, `falkordb` · **Planned (M-RAG.49–51 / H-INT-GRAPH):** `neptune`, `orientdb`, `arangodb` - see [`plan/RAG.md`](../../maintainers/plans/RAG.md) Phase M-RAG-GRAPH |
+| `graph_store` | 3 (+3 planned) | **Shipped:** `neo4j`, `memgraph`, `falkordb` · **Planned (M-RAG.49–51 / H-INT-GRAPH):** `neptune`, `orientdb`, `arangodb` - see [`maintainers/plans/RAG.md`](../../maintainers/plans/RAG.md) Phase M-RAG-GRAPH |
 | `cloud_platform` | 4 | `aws`, `azure`, `gcp`, `kubernetes` |
 | `feature_flag` | 2 | `unleash`, `launchdarkly` |
 | `ci_cd` | 1 | `github_actions` |
@@ -506,7 +506,7 @@ None - all enum slugs in `FIELD_SLUGS` are registered except cloud-platform-only
 
 ## RAG engine (cross-reference)
 
-**Canonical domain pair:** [`architecture/RAG.md`](../RAG.md) ↔ [`plan/RAG.md`](../../maintainers/plans/RAG.md) - retrieval orchestration, ingest, eval, M-RAG register.
+**Canonical domain pair:** [`architecture/RAG.md`](../RAG.md) ↔ [`maintainers/plans/RAG.md`](../../maintainers/plans/RAG.md) - retrieval orchestration, ingest, eval, M-RAG register.
 
 This catalog doc covers **integration slugs** consumed by RAG (`vector_store`, `document_parser`, `rerank_provider`, `graph_store`). Do not duplicate engine canon here.
 
@@ -837,9 +837,9 @@ uv run python scripts/docs/generate_integration_usage_docs.py
 
 ## 47. LLM guardrail integrations
 
-**Canon cross-refs:** UAEP guardrail catalog §42.11.6 · Policy bundle §42.11.4 · Middleware hooks §42.42 · Security defenses §42.45 · CVL [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md).
+**Canon cross-refs:** UAEP guardrail catalog §42.11.6 · Policy bundle §42.11.4 · Middleware hooks §42.42 · Security defenses §42.45 · Verification [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md).
 
-Third-party **guardrail engines** belong in the **Integration Library** - not in Tier-2 agents and not as parallel Nexus modules. Intergrax composes **native harness defenses** (`prompt_security`, `tool_security`, `PolicyEngine`, CVL L0) with **optional vendor backends** selected per Tier-3 host.
+Third-party **guardrail engines** belong in the **Integration Library** - not in Tier-2 agents and not as parallel Nexus modules. Intergrax composes **native harness defenses** (`prompt_security`, `tool_security`, `PolicyEngine`, Decision Verification) with **optional vendor backends** selected per Tier-3 host.
 
 ### 47.1 Design rules
 
@@ -905,7 +905,7 @@ Use this matrix to **pick engines by problem shape**, then register the matching
                               Producer LLM (llm_adapters)
                                       ▼
                     ┌─────────────────────────────────────┐
-                    │ L3: Guardrails AI / L0 CVL          │ schema + validators
+                    │ L3: Guardrails AI / L0 verification │ schema + validators
                     └─────────────────┬───────────────────┘
                                       ▼
                     ┌─────────────────────────────────────┐
@@ -958,7 +958,7 @@ uv run pytest tests/unit/applications/test_guardrail_output_hooks.py -m gate -q
 python scripts/maintenance/check_harness_guardrail_wiring.py
 ```
 
-**Implementation tracker:** [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) Phase **M.12** · UAEP doc Phase **GR-DOC**.
+**Implementation tracker:** [`maintainers/plans/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) Phase **M.12** · UAEP doc Phase **GR-DOC**.
 
 ---
 
@@ -981,7 +981,7 @@ Integrations cross-ref only. Host authors enable ingress via ECP profiles and
 **Status:** **Planned** - architecture and plan only (2026-06-23)  
 **Shipped catalog unchanged:** **194** slugs in `layout.py` / 
 egister_default_integrations()  
-**Plan:** [plan/INTEGRATIONS.md](../../maintainers/plans/INTEGRATIONS.md) Phase INT-P8
+**Plan:** [maintainers/plans/INTEGRATIONS.md](../../maintainers/plans/INTEGRATIONS.md) Phase INT-P8
 **Architecture:** [INTEGRATIONS.md](../INTEGRATIONS.md) §Phase INT-P8
 
 INT-P8 adds **gateway and workspace mechanisms** for harness/agent-OS value - not catalog padding. Planned entries below are **not** registered, **not** counted in the 185 shipped total, and **must not** appear in runtime bootstrap until their implementation task PR lands.
@@ -1097,7 +1097,7 @@ Do **not** add under INT-P8: new LLM/vector/observability/browser vendors; PM Sa
 4. Add an entry to `scripts/docs/generate_integration_usage_docs.py` and run the generator (English `USAGE.md`).
 5. Update this catalog and the implementation plan tracker.
 
-Delivery checklist: [plan/INTEGRATIONS.md) - Phase M.4 workflow.
+Delivery checklist: [maintainers/plans/INTEGRATIONS.md) - Phase M.4 workflow.
 
 ---
 

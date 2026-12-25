@@ -144,7 +144,7 @@ Scenarios are **code fixtures and runtime objects**, not a platform-wide golden-
 | Run harness CFG integration tests with stub agents | Provide infrastructure digital twin or arbitrary fault injection |
 | Cover sequential, parallel, swarm, strict multi-agent, routing CFG cases | Replace product-specific acceptance suites |
 
-Supported harness CFG scenarios (shipped in code): **CFG-04** rules routing, **CFG-06** two-agent sequential pipeline, **CFG-07** three-agent sequential, **CFG-08** three-agent parallel, **CFG-17** swarm parallel, **CFG-18** single-route vs graph seed, **CFG-20** strict multi-agent with critic profile.
+Supported harness CFG scenarios (shipped in code): **CFG-04** rules routing, **CFG-06** two-agent sequential pipeline, **CFG-07** three-agent sequential, **CFG-08** three-agent parallel, **CFG-17** swarm parallel, **CFG-18** single-route vs graph seed, **CFG-20** strict multi-agent with decision verification.
 
 ## Replay
 
@@ -246,7 +246,7 @@ Lab routes mount from `applications/lab_application/host/factory.py` only when `
 | Domain | Owns |
 | ------ | ---- |
 | **Experimentation / DX** | Lab workflow, simulate/replay/compare, promotion qualification tooling, developer ergonomics |
-| **CVL** | Correctness of the **current active run** - not offline candidate comparison |
+| **Decision Verification** | Correctness of the **current active run** - not offline candidate comparison |
 | **Observability** | Execution evidence authority (trace store, journal, HOS) |
 | **OECP** | Cross-run eval/control-plane target capability per Observability maturity - not a DX duplicate runtime |
 | **AHI** | Adaptive proposals; may consume experiment evidence - does **not** auto-apply from DX |
@@ -257,7 +257,7 @@ Lab routes mount from `applications/lab_application/host/factory.py` only when `
 ### Boundary invariants
 
 ```text
-CVL              → correctness of current active run
+Decision Verification → correctness of current active run
 Experimentation  → compare candidates across controlled scenarios
 
 Observability    → evidence authority
@@ -343,7 +343,7 @@ The experiment registry is a SQLite store (`SQLiteExperimentStore` in `intergrax
 | Production / promotion gates | [`satellites/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE_production_gates.md`](satellites/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE_production_gates.md) |
 | Implementation plan | [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
 | Observability / eval evidence | [`OBSERVABILITY.md`](OBSERVABILITY.md) |
-| Active-run critic | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| Active-run verification | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 | Adaptive proposals | [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](ADAPTIVE_HARNESS_INTELLIGENCE.md) |
 | Governance / HITL | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) |
 | Orchestration CFG simulation | [`ORCHESTRATION.md`](ORCHESTRATION.md) |
@@ -487,7 +487,7 @@ Before modifying Experimentation / DX documentation, Cursor **must** verify:
 - If it is layer-completion process, should it be in [`LAYER_COMPLETION_MODE.md`](../technical/guides/LAYER_COMPLETION_MODE.md)?
 - If it is a subsystem rule, should it stay in the subsystem architecture document?
 - Does this document redefine rules already owned by [`SYSTEM_INVARIANTS.md`](../technical/guides/SYSTEM_INVARIANTS.md)?
-- Does this document accidentally override Nexus, ToolRuntime, Context, Memory, RAG, CVL, CodeCraft, AHI, or ECP boundaries?
+- Does this document accidentally override Nexus, ToolRuntime, Context, Memory, RAG, Decision Verification, CodeCraft, AHI, or ECP boundaries?
 - Are maturity claims expressed through [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md)?
 - Are implementation examples clearly marked as examples, not architecture mandates?
 

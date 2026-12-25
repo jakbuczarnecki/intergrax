@@ -42,7 +42,7 @@ Additional signals on top of §5.1:
 | Delegation | `GraphExecutor` | `HANDOFF_INITIATED/COMPLETED` |
 | Retry | `RetryCoordinator`, graph callbacks | `RETRY_SCHEDULED`, `RETRY_STARTED` |
 | Backpressure | `GraphExecutor` | `GRAPH_BACKPRESSURE` |
-| Critic | `CriticTraceEmitter` | `critic.*` steps → validation/LLM events |
+| Critic | *Retired:* `CriticTraceEmitter` | `trace_bridge.py` still maps `critic.*` step names → validation events |
 | HITL pause | `hitl_runner`, `graph_runner` | `HUMAN_APPROVAL_*`, `PAUSED/RESUMED` |
 
 ### 5.3 Extension flow (agent / application custom steps)
@@ -76,7 +76,7 @@ Developers **never** write to SQLite or invent parallel buses.
 | Owner | `schema_id` prefix | Location |
 |-------|-------------------|----------|
 | Harness platform | `intergrax.diag.*` | `intergrax/runtime/nexus/tracing` |
-| Critic / adaptive | `intergrax.diag.critic.*`, `intergrax.diag.adaptive.*` | `intergrax/runtime/critic`, `adaptive` |
+| Adaptive (Critic retired) | `intergrax.diag.adaptive.*` | `intergrax/runtime/adaptive`; verification events: `intergrax.decision.verification.*` |
 | Tier-2 agent | `agents.<slug>.diag.*` | `agents/<slug>/tracing` |
 | Tier-3 product | `applications.<slug>.diag.*` | `applications/<slug>/tracing` |
 
@@ -130,7 +130,7 @@ with TraceScope(emitter, run_id=..., task_id=..., tenant_id=...) as scope:
 | Memory | MEMORY | `user_longterm_memory_summary` | MEMORY_* |
 | Budget | POLICY | budget diagnostics | - |
 | Policy | POLICY | policy enforcer | POLICY_DECISION |
-| Critic | CRITIC | `critic.l0_failed`, `critic.final_verdict` | VALIDATION_* / LLM_CALL |
+| Critic (retired emitter; names still mapped) | CRITIC | `critic.l0_failed`, `critic.final_verdict` | VALIDATION_* / LLM_CALL |
 | Graph | PLANNER | `graph node start/complete` (string today) | STEP_* |
 | Adaptive L4 | RUNTIME | adaptive signals | ADAPTIVE_* |
 
@@ -191,7 +191,7 @@ Canonical payload families (canon §42.23.1):
 |---------------|----------|
 | `decision.v1` | Agent decisions |
 | `tool.v1` | Tool invocations |
-| `validation.v1` | Critic / schema validation |
+| `validation.v1` | Verification / schema validation |
 | `interrupt.v1` | Policy interrupts |
 | `human.v1` | HITL responses |
 | `handoff.v1` | Graph delegation |
@@ -210,7 +210,7 @@ Canonical payload families (canon §42.23.1):
 1. `uv run python scripts/maintenance/check_observability_gates.py` green  
 2. Payload registry includes all `RuntimeEventType` mappings  
 3. Tenant propagation on hot-path events (`check_runtime_event_tenant_propagation.py`)  
-4. Product dashboards deferred to [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.3a (Phase K) - **OBS-MAINT-02**
+4. Product dashboards deferred to [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.3a (Phase K) - **OBS-MAINT-02**
 
 ### 8.3 Extension rules for developers
 
@@ -320,7 +320,7 @@ Disable export: `INTERGRAX_EXPORT_JOURNAL=0`. Parser vendor export remains `INTE
 | Retry storms | `RETRY_STARTED` rate per tenant |
 | Graph pressure | `GRAPH_BACKPRESSURE` |
 
-**Ops filter hints:** `intergrax/runtime/events/phase_coverage.py` → `EVENT_OPS_FILTER_HINTS`.
+**Ops filter hints:** `intergrax/runtime/events/event_catalog.py` → `EVENT_OPS_FILTER_HINTS`.
 
 External: wire `RuntimeEventBus.subscribe()` to PagerDuty/Slack via `notify` tools or custom handler.
 
@@ -355,7 +355,7 @@ External: wire `RuntimeEventBus.subscribe()` to PagerDuty/Slack via `notify` too
 |----------|--------------|
 | [intergrax_runtime_architecture.md](../intergrax_runtime_architecture.md) §33, §42.1, §42.24 | Normative summary; this doc is the deep dive |
 | [architecture/NEXUS_EXECUTION_FLOW.md](../NEXUS_EXECUTION_FLOW.md) | Execution narrative; cross-links execution phases |
-| [architecture/CRITIC_VERIFICATION.md](../CRITIC_VERIFICATION.md) | Critic trace steps on the spine |
+| [architecture/DECISION_VERIFICATION.md](../DECISION_VERIFICATION.md) | Verification events on the spine |
 | [architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md](../ADAPTIVE_HARNESS_INTELLIGENCE.md) | `ADAPTIVE_*` events |
 | [guides/HARNESS_ENVIRONMENT.md](../../technical/guides/HARNESS_ENVIRONMENT.md) | Lab OTLP, env vars, local backends |
 | [architecture/LLM_ADAPTERS.md](../LLM_ADAPTERS.md) | LLM metrics plane |
@@ -495,9 +495,9 @@ Unsigned v2 remains available when signing is disabled. Golden vector: `applicat
 
 ## Observability & Evaluation Control Plane
 
-**Status:** Target architecture (canonical decision) · **2026-06-24**  
-**Audit source:** [`audit/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md`](../../../audit_results/legacy/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md)
-**Plan:** [`plan/satellites/OBSERVABILITY_eval_control_plane.md`](../../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md)
+**Status:** Target architecture (canonical decision) · **2026-06-24. This status covers every section from here to the end of this document: names in these sections that have no counterpart in code (classes, profile fields, event and mode values) are target, not implemented.**  
+**Audit source:** [`audit_results/legacy/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md`](../../../audit_results/legacy/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md)
+**Plan:** [`maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md`](../../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md)
 
 OECP sits **above** the Harness Observability Spine (HOS). It **consumes** `RuntimeEvent`, `TraceEvent`, unified journal, and evidence refs. It **must not** introduce a parallel trace system, private eval database, or vendor-owned semantics.
 
@@ -530,7 +530,7 @@ run -> trace -> evidence ledger -> eval snapshot -> metric results -> regression
 | Evidence before judgment | No metric/regression result without evidence refs |
 | Typed extension | Custom data via `DiagnosticPayload`, `RuntimeEventPayload`, and OECP contracts - not raw dicts |
 | External tools | Langfuse, LangSmith, OTLP, Sentry, Phoenix, Braintrust, Datadog, … are optional sinks/workbenches |
-| CVL boundary | CVL emits verdicts; OECP stores, compares, gates ([`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#boundary-with-observability--evaluation-control-plane-oecp)) |
+| Verification boundary | Decision Verification emits verdicts; OECP stores, compares, gates ([`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md)) |
 
 ---
 
@@ -552,7 +552,7 @@ Each record points back to canonical spine data via `source_event_id` and/or `so
 | `intergrax.rag.query.built.v1` / `intergrax.rag.retrieval.completed.v1` | RAG path |
 | `intergrax.context.pack.built.v1` / `intergrax.memory.context.used.v1` | Context assembly |
 | `intergrax.policy.decision.recorded.v1` | Policy gate |
-| `intergrax.critic.verdict.recorded.v1` | CVL verdict (reference only - CVL owns semantics) |
+| `intergrax.critic.verdict.recorded.v1` | Verification verdict (reference only - Decision Verification owns semantics) |
 | `intergrax.custom.telemetry.recorded.v1` | Typed custom telemetry |
 
 ### Evidence record contract
@@ -569,7 +569,7 @@ Defines what a run must contain to be **eval-grade**. A run may succeed operatio
 
 ### Completeness dimensions (profile-configurable)
 
-Input captured · prompt assembly · model input/output (or safe redaction) · tool catalog snapshot · tool selection decision · RAG query/retrieval when RAG used · context pack · policy decision when gates active · critic verdict when critic enabled · custom telemetry providers executed when configured · cost/latency · stop reason · failure/retry path.
+Input captured · prompt assembly · model input/output (or safe redaction) · tool catalog snapshot · tool selection decision · RAG query/retrieval when RAG used · context pack · policy decision when gates active · verification verdict when verification is enabled · custom telemetry providers executed when configured · cost/latency · stop reason · failure/retry path.
 
 ### Components (target)
 
@@ -641,7 +641,7 @@ TelemetryProvider -> DiagnosticPayload/RuntimeEventPayload -> HOS -> Journal -> 
 
 ---
 
-## TelemetryProvider and TelemetryEnricher contracts
+## TelemetryProvider and TelemetryEnricher contracts (target, not implemented)
 
 ```python
 class TelemetryProvider(Protocol):
@@ -698,7 +698,7 @@ Tier-3 enables suites via `counterfactual_profiles`.
 
 ## External Observability Workbench Sync
 
-Deep integration with external tools while Intergrax retains canonical semantics for run lineage, evidence meaning, eval results, regression decisions, and policy/critic vocabulary.
+Deep integration with external tools while Intergrax retains canonical semantics for run lineage, evidence meaning, eval results, regression decisions, and policy/verification vocabulary.
 
 Target exporters: `HOSJournalToOTLPExporter`, Langfuse/LangSmith journal adapters, eval score/feedback exporters, `VendorDeepLinkStore`, `ExportRetryQueue`, `ExportDeadLetterQueue`.
 
@@ -708,7 +708,7 @@ Requirements: non-blocking export · retry + DLQ · redaction before export · v
 
 ## Eval-grade maturity model L5–L7
 
-Complements CVL L0–L2 (per-run verification) and Adaptive L4 (profile promotion). OECP maturity describes **continuous eval-grade observability**:
+Complements Decision Verification (per-run verification) and Adaptive L4 (profile promotion). OECP maturity describes **continuous eval-grade observability**:
 
 | Level | Name | Capability |
 |-------|------|------------|

@@ -196,7 +196,7 @@ admit_background_execution_reentry → active AttemptId + terminal gate
        ↓
 admit_background_execution_handler (required causal evidence)
        ↓
-execute_logical_task / NexusWorkerRuntime.run_task
+execute_logical_task / NexusWorkerRuntime.execute_payload
 ```
 
 | Field | Owner at worker boundary (CURRENT) |

@@ -58,11 +58,11 @@ IMPLEMENTATION ORDER
 |---------|--------------|---------|----------------------|---------------------|-------------|----------------|
 | `UnifiedTaskRunner.run_task` / `run_runtime_request` | De facto public harness entry; always routes to `NexusLoop` | `applications/*/serving/*`, `harness_task_routes`, `task_control`, MCP servers, LKW host | Yes (compat shim during migration) | Internal adapter behind `execution.execute` for orchestration-capable workloads only | **KEEP_AND_REWIRE** | High - universal Nexus coupling |
 | `NexusLoop.handle_task` | Full classify→plan→graph→agent pipeline | `UnifiedTaskRunner` | Yes (orchestration strategy internals) | Orchestration strategy executor only | **KEEP_AND_REWIRE** | High - mistaken as universal entry |
-| `AgentEngine.execute` / `_execute_agent_impl` | Direct agent execution (UAEP/ACP) | `GraphExecutor`, tests, some tooling | Yes (agentic strategy) | Agentic strategy executor behind boundary | **KEEP_AND_REWIRE** | Medium - bypass if not behind boundary |
+| `AgentEngine.run_agent` / `_execute_agent_impl` | Direct agent execution (UAEP/ACP) | `GraphExecutor`, tests, some tooling | Yes (agentic strategy) | Agentic strategy executor behind boundary | **KEEP_AND_REWIRE** | Medium - bypass if not behind boundary |
 | `HarnessKernel.execute_step` | ACP session step boundary | ACP agents via `on_next_step` bridge | Yes (ACP path) | ACP-specific; not universal entry | **KEEP** | Low if scoped to ACP |
 | Application HTTP `/v1/*/run` routes | Product-shaped task submission | Tier-3 apps | Yes | Project `Task`/`TaskResult` → neutral execution request | **TRANSFORM** | Medium - product result leakage (SHM-FIX-C) |
 | `WorkerRuntime` + `execute_logical_task` | Background task dispatch | Queue workers | Yes | Re-enter boundary with transport envelope | **KEEP_AND_REWIRE** | High - identity drift on redelivery |
-| `ExecutionMode` (`STRICT`/`BALANCED`) on harness env | Host posture, not strategy | `applications/harness/app.py`, wiring | Yes (governance posture) | **Not** strategy resolution signal | **KEEP** | Low - do not conflate with strategy |
+| `ExecutionMode` (`STRICT`/`BALANCED`) on harness env | Host posture, not strategy | `intergrax/applications/harness/app.py`, wiring | Yes (governance posture) | **Not** strategy resolution signal | **KEEP** | Low - do not conflate with strategy |
 
 **Evidence:** `intergrax/runtime/task/unified_task_runner.py`, `intergrax/runtime/nexus/nexus_loop.py:382`, `intergrax/runtime/nexus/agents/agent_engine.py:220`, `intergrax/runtime/kernel/step_kernel.py`, `intergrax/background_tasks/worker_runtime.py`, `intergrax/applications/_shared/harness_task_routes.py`, `tests/integration/applications/test_unified_execution_entry_j1.py`.
 
@@ -169,7 +169,7 @@ Deterministic `StrategyResolver`: reads explicit requirements/capabilities; does
 | Signal | Source | Reusable? | Notes |
 |--------|--------|-----------|-------|
 | Task capability / `agent_id` | `Task.context` | Partial | Agent selection ≠ strategy |
-| `NexusTaskClassifier` + planner | `NexusLoop` intake/planning | Orchestration hints only | Currently drives graph creation |
+| `NexusTaskClassifierProtocol` + planner | `NexusLoop` intake/planning | Orchestration hints only | Currently drives graph creation |
 | `use_nexus_loop` app settings | Tier-3 settings | **Legacy coupling** | e.g. `ResearchBackendSettings` - not target |
 | `ExecutionMode` | Harness env | Governance posture only | Not strategy |
 | `ToolInvocationPlan.use_tools` | Tool runtime | Agentic/inference capability | Valid capability signal |
@@ -192,9 +192,9 @@ Boundary → model invocation → canonical result; **no Nexus, no AgentEngine**
 | Path | Viable? | Evidence |
 |------|---------|----------|
 | LLM adapters `generate` / `generate_structured` / `stream_messages` | **Yes** - core invocation | `intergrax/llm_adapters/contracts/llm_adapter.py` |
-| `RoutingEvaluatingAdapter` | Partial - routing wrapper | `applications/_shared/routing_evaluating_adapter.py` |
+| `RoutingEvaluatingLLMAdapter` | Partial - routing wrapper | `intergrax/applications/_shared/routing_evaluating_adapter.py` |
 | Nexus planner/model calls | **No** - coupled to orchestration | Nexus planning runners |
-| UAEP | **No** - agent contract | `uaep.py` |
+| UAEP | **No** - agent contract | `uaep_protocol.py` |
 
 **Smallest proof path:** New `InferenceExecutor` behind boundary calling adapter registry with governance/budget/event hooks; reuse adapter streaming ABI.
 
@@ -216,12 +216,12 @@ Boundary → AgentExecutor → AgentEngine → UAEP.
 |-------|------|------|-------------|
 | `GraphExecutor` | `graph_executor.py` | Outer facade calling `AgentEngine` per node | **SPLIT_RESPONSIBILITY** - orchestration node runner vs agentic executor |
 | `AgentEngine` | `agent_engine.py` | Routes UAEP/ACP/legacy | **KEEP** |
-| `UAEPExecutor` | `uaep.py` | Step loop, governance, checkpoint | **KEEP** |
-| `AgentRuntime` | `agents/authoring/step_loop.py` | Authoring helper | **KEEP** (Tier-2) |
+| `UAEPExecutor` | `uaep_executor.py` | Step loop, governance, checkpoint | **KEEP** |
+| `AgentRuntime` | `intergrax/agents/authoring/step_loop.py` | Authoring helper | **KEEP** (Tier-2) |
 | `HarnessKernel` | `step_kernel.py` | ACP `on_next_step` boundary | **KEEP** (ACP only) |
 | Nexus→agent bridge | `graph_executor.py` `_execute_node` path | Direct engine invoke | **KEEP_AND_REWIRE** → child Execution |
 
-**Duplicate session loops:** UAEP step loop (`uaep.py`) vs ACP `HarnessKernel`/`on_next_step` vs `run_bounded_tool_loop` - **not duplicates of same responsibility** but overlapping iteration surfaces. Target: UAEP owns agent progression; ToolInvocationPattern owns tool mechanics; ACP remains parallel session protocol.
+**Duplicate session loops:** UAEP step loop (`uaep_executor.py`) vs ACP `HarnessKernel`/`on_next_step` vs `run_bounded_tool_loop` - **not duplicates of same responsibility** but overlapping iteration surfaces. Target: UAEP owns agent progression; ToolInvocationPattern owns tool mechanics; ACP remains parallel session protocol.
 
 ---
 
@@ -229,14 +229,14 @@ Boundary → AgentExecutor → AgentEngine → UAEP.
 
 ### TARGET
 
-One `ExecutionId`; LLM → ToolRuntime → ToolResult → CE → LLM.
+One `ExecutionId`; LLM → ToolRuntime → ToolExecutionResult → CE → LLM.
 
 ### CURRENT paths
 
 | Path | Mechanism | Evidence |
 |------|-----------|----------|
 | Bounded ReAct | `run_bounded_tool_loop` + `ToolInvocationPattern` | `tool_loop.py:361`, `tool_invocation_pattern.py` |
-| UAEP tool steps | Agent step tools via `RuntimeExecutionContext` gateway | `uaep.py`, `runtime_execution_context.py` |
+| UAEP tool steps | Agent step tools via `RuntimeExecutionContext` gateway | `uaep_executor.py`, `runtime_execution_context.py` |
 | Nexus `ToolRuntime` | Capability invocation / plan context | `tool_runtime.py` |
 | Planner integration | `ToolPlannerProtocol` inside tool loop | `tool_loop.py` |
 
@@ -269,7 +269,7 @@ One `ExecutionId`; LLM → ToolRuntime → ToolResult → CE → LLM.
 
 ### TARGET
 
-ToolResult → typed context fragment → Context Engineering → bounded next model input.
+ToolExecutionResult → typed context fragment → Context Engineering → bounded next model input.
 
 ### CURRENT
 
@@ -282,7 +282,7 @@ ToolResult → typed context fragment → Context Engineering → bounded next m
 | `AgentStepContext` | ACP step context | **KEEP** (ACP) |
 | Direct prompt concat | Legacy heuristics in compiler | **DEPRECATE** paths using string heuristics over CE fragments |
 
-**Note:** `ToolOutputContextProvider` is a **target CE role**; closest current implementation is `fragment_bridge` + `ContextCompiler.classify_candidates` (`context_compiler.py:53-76`).
+**Note:** `ToolOutputContextProvider` is a **target CE role**; closest current implementation is `fragment_bridge` + `classify_candidates` (`context_compiler.py:48`).
 
 **Gap:** Tool results not consistently routed through CE fragments on all paths.
 
@@ -348,7 +348,7 @@ Nexus owns **what executes next**; requests child Executions through canonical b
 | `AgentExecutionResult` per node | **Local step identity** (agent run) | `agent_execution_result.py` |
 | `graph_node_id` in metadata/checkpoint | Bridge field | `runtime_checkpoint.py` |
 | `HANDOFF_*` / delegation metadata | **Future Execution relation** | `graph_executor.py`, delegation contracts |
-| `Task.run_id` | Run scope | `task.py` |
+| `Task.to_runtime_request(run_id=...)` | Run scope | `task.py` |
 | Broker `TaskRequest` ids | **Transport** - not RunId | `bootstrap.py` docstring |
 
 **Transformation:** Single canonical tree from `ExecutionId` + `parent_execution_id`. No competing trees in DIAG or Nexus private ledgers.
@@ -559,7 +559,7 @@ Validated against repository evidence at HEAD pin.
 | **1 - Boundary skeleton** | Coordination | Execution coordinator; guarantee interfaces; compat shims | Wave 0 |
 | **2 - Direct inference** | Proof A | Inference executor; adapter path without Nexus | Wave 1 |
 | **3 - Agentic executor** | Proof B | AgentEngine/UAEP behind boundary; loop ownership | Wave 1 |
-| **4 - Tools/context/stream** | Proof B detail | ToolResult→CE; streaming FINAL gate; tool-call completion | Waves 2–3 |
+| **4 - Tools/context/stream** | Proof B detail | ToolExecutionResult→CE; streaming FINAL gate; tool-call completion | Waves 2–3 |
 | **5 - Nexus child Execution** | Proof C | GraphExecutor requests child Executions; remove direct engine | Waves 0–1, 3 |
 | **6 - Governance/budget hierarchy** | Proofs D/E | Child authority; reservations; parallel admission | Waves 0–1, 5 |
 | **7 - Checkpoint/reliability** | Proofs F–H | Tree-aware recovery; retry taxonomy | Waves 0, 5–6 |
@@ -596,7 +596,7 @@ Boundary
    ├→ Governance (PolicyEngine admission)
    ├→ Budget (RunBudget reservations)
    ├→ Observability (event contract)
-   ├→ Cancellation / InterruptHandler
+   ├→ Cancellation / ExecutionInterruptHandler
    └→ Checkpoint handoff
 
 Independent tracks (can follow early):

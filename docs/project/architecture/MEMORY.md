@@ -100,7 +100,7 @@ Consolidation (`SessionMemoryConsolidationService`) extracts durable facts from 
 
 - Explicit memory stores, scopes, and write paths (session, task KV, user LTM, org profile, shared handoff).
 - Memory lifecycle semantics: consolidation triggers, dedup, retention, forget/TTL, logical delete + vector tombstones.
-- Storage and index abstractions where canonical (`UserProfileStore`, `SessionStorage`, `SessionTurnIndexService`, pluggable store entry points).
+- Storage and index abstractions where canonical (`UserProfileStore`, `SessionStorage`, `VectorSessionTurnIndexStore`, pluggable store entry points).
 - Recall/retrieval semantics for memory domains (`ltm`, `episodic`) and `MemoryView` agent access contracts.
 - Immutable execution trace as read-only audit - not agent-mutable memory.
 
@@ -160,7 +160,7 @@ Frozen alignment with [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_AR
 | **Durable memory** | Memory | Write/consolidation remains **explicit, governed, attributable** |
 | **Recall into CE** | Memory → CE | CE consumes Memory recall as fragments under budget |
 
-Not every `ToolResult` becomes durable memory. Iterative tool feedback can live in Execution/session/context state without automatic long-term persistence.
+Not every `ToolExecutionResult` becomes durable memory. Iterative tool feedback can live in Execution/session/context state without automatic long-term persistence.
 
 ### Domain invariants (MEM-INV)
 
@@ -278,7 +278,7 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 **Audit layer:** 15 (Memory)
 **Platform audit:** [`docs/audit_results/AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md)
 **Context assembly (Layer C):** [`architecture/CONTEXT_ENGINEERING.md`](CONTEXT_ENGINEERING.md) · [`plan/CONTEXT_ENGINEERING.md`](../maintainers/plans/CONTEXT_ENGINEERING.md)
-**Unified lifecycle:** [`architecture/UNIFIED_CONTEXT_LIFECYCLE.md`](UNIFIED_CONTEXT_LIFECYCLE.md) · [`plan/UNIFIED_CONTEXT_LIFECYCLE.md`](../maintainers/plans/UNIFIED_CONTEXT_LIFECYCLE.md) · [`ADR-UCL-001`](../technical/adr/entries/2026-08-01/ADR-UCL-001.md) - `ConversationLedger`, `SessionContextRevision`, `OptimizationArtifactRepository`, `InMemoryOptimizationArtifactRepository` (CTX-UCL-2 reference), single-flight `ArtifactCreationReservation`, CAS activation; separates retention from model-facing compaction; reuse-before-create
+**Unified lifecycle:** [`architecture/UNIFIED_CONTEXT_LIFECYCLE.md`](UNIFIED_CONTEXT_LIFECYCLE.md) · [`plan/UNIFIED_CONTEXT_LIFECYCLE.md`](../maintainers/plans/UNIFIED_CONTEXT_LIFECYCLE.md) · [`ADR-UCL-001`](../technical/adr/entries/2026-08-01/ADR-UCL-001.md) - `ConversationLedger` (target concept, no class), `SessionContextRevision`, `OptimizationArtifactRepository`, `InMemoryOptimizationArtifactRepository` (CTX-UCL-2 reference), single-flight `ArtifactCreationReservation`, CAS activation; separates retention from model-facing compaction; reuse-before-create
 **Related:** [`architecture/RAG.md`](RAG.md) - Tier-0 retrieval engine; this doc covers **memory stores, lifecycle**, and the **Knowledge vs LTM** boundary.
 **Third-party extension / developer guide:** [`guides/MEMORY_STORE_PLUGIN_AUTHOR_GUIDE.md`](../technical/guides/MEMORY_STORE_PLUGIN_AUTHOR_GUIDE.md) (factory protocols, bootstrap semantics, wiring) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) §9 (routing)
 **ADR:** [ADR-MEM-001](../technical/adr/entries/2026-06-08/ADR-MEM-001.md) (Context Compiler) · [ADR-MEM-002](../technical/adr/entries/2026-06-14/ADR-MEM-002.md) (vector catalog)
@@ -408,11 +408,11 @@ Canon §27 type              Runtime implementation
 |-------|-----------|--------|--------------|---------------------|
 | **Session (STM)** | `session_id` | `runtime/nexus/session` | Via Nexus history steps only | SQLite bundle, in-memory fallback, or Mongo `DocumentStoreSessionStorage` (MEM-DEPTH-2.1) |
 | **Task KV** | `tenant_id` + `task_id` + namespace | `runtime/task_memory` | `memory.*` tools via `MemoryView` | SQLite (`INTERGRAX_TASK_MEMORY_DB`; LAB only: with `production_mode=True` the variable is never read and a missing store needs `disable_task_memory_persistence=True`, otherwise `TaskMemoryPersistenceNotConfiguredError`) |
-| **User LTM** | `tenant_id` + `user_id` | `intergrax/memory` | Nexus `UserLongtermMemoryStep` | SQLite bundle / Mongo document_store |
+| **User LTM** | `tenant_id` + `user_id` | `intergrax/memory` | Nexus `run_longterm_memory_context` | SQLite bundle / Mongo document_store |
 | **Org profile** | `org_id` | `runtime/organization` | Nexus profile steps | SQLite bundle |
 | **Shared handoff** | `task_id` | `SharedTaskContext` | `ContextManager` | Task metadata + KV bridge |
 | **Knowledge (RAG)** | collection + metadata filters | `intergrax/rag` | `rag.retrieve` tool / `rag.retrieve` (catalog) | Vector store per integration profile |
-| **Session episodic index** | `tenant_id` + `session_id` (+ `user_id`) | `intergrax/memory` (`SessionTurnIndexService`) | Nexus `run_session_semantic_recall_context` + CE `SessionSemanticRecallProvider` | Vector store - index over session turns, not a replacement for `SessionStorage` |
+| **Session episodic index** | `tenant_id` + `session_id` (+ `user_id`) | `intergrax/memory` (`VectorSessionTurnIndexStore`) | Nexus `run_session_semantic_recall_context` + CE `SessionSemanticRecallProvider` | Vector store - index over session turns, not a replacement for `SessionStorage` |
 | **Trace** | `run_id` | `runtime/nexus/tracing` | Read-only debug APIs | SQLite |
 
 ### 5.2 Session vs checkpoint vs task KV
@@ -460,7 +460,7 @@ flowchart LR
 
     subgraph tier1 [Tier-1 Nexus]
         MV[PolicyScopedMemoryView]
-        SM[SessionManager.append]
+        SM[SessionManager.append_message]
         CS[SessionMemoryConsolidationService]
         UPM[UserProfileManager]
     end
@@ -518,7 +518,7 @@ When `UserProfileManager.is_longterm_rag_enabled()` is true, every durable LTM m
 ```text
 add_memory_entry / update_memory_entry / remove_memory_entry
   → UserProfileStore (source of truth)
-  → UserProfileManager._index_upsert_entry | _index_delete_entry
+  → UserProfileMemoryLifecycleCoordinator.apply_after_primary_upsert | apply_after_primary_deletes
   → VectorstoreManager (metadata: user_id, entry_id, kind, deleted)
 ```
 
@@ -543,7 +543,7 @@ Session messages remain in `SessionStorage`. When `MemoryProfile.enable_session_
 flowchart LR
     SM[SessionManager.append_message]
     SS[(SessionStorage)]
-  IDX[SessionTurnIndexService]
+  IDX[VectorSessionTurnIndexStore]
     VS[(Vector store episodic)]
 
     SM --> SS
@@ -597,7 +597,7 @@ sequenceDiagram
 | `run_longterm_memory_context` | `UserProfileManager.search_longterm_memory` - **`ltm`** index | LTM block via prompt builder; CE `LONGTERM_MEMORY` fragments |
 | `run_session_semantic_recall_context` | `SessionManager.search_session_semantic_recall` - **`episodic`** index | Populates `session_vector_hits` for CE `SessionSemanticRecallProvider` |
 | `rag.retrieve` (catalog) | `RetrievalService` - **`knowledge`** index | Evidence chunks |
-| `HistoryStep` / `HistoryLayer` | `state.base_history` - chronological session store | Conversation turns (recent tail) |
+| `HistoryLayer` | `state.base_history` - chronological session store | Conversation turns (recent tail) |
 | Websearch | `websearch.query` | Evidence (when enabled) |
 
 Legacy doc names `UserLongtermMemoryStep` / `SessionSemanticRecallStep` map to the runtime functions above plus CE providers (CE-VEC-1).
@@ -613,7 +613,7 @@ Legacy doc names `UserLongtermMemoryStep` / `SessionSemanticRecallStep` map to t
 
 **Context Engineering contract:** semantic recall hits MUST enter assembly as attributable fragments (`ContextFragmentSource.SESSION_HISTORY_SEMANTIC` or `LONGTERM_MEMORY`) with `source_id` = `entry_id` - see [`CONTEXT_ENGINEERING.md`](CONTEXT_ENGINEERING.md) §7.2, §14.2. `HistoryLayer` remains the chronological fallback; CE degradation ladder drops lowest-scored optional fragments before mandatory user turn.
 
-**Pipeline order (as-built):** `run_longterm_memory_context` → `run_session_semantic_recall_context` → `rag.retrieve` (catalog) → `HistoryStep` → `CompileContextStep` / CE collect.
+**Pipeline order (as-built):** `run_longterm_memory_context` → `run_session_semantic_recall_context` → `rag.retrieve` (catalog) → `HistoryLayer` → `ContextCompiler` / CE collect.
 
 ### 7.2 Graph node context (`ContextManager`)
 

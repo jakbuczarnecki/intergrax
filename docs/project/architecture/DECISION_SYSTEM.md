@@ -359,7 +359,7 @@ existing DecisionCheckpointState contracts
 | --------- | ------- |
 | **Persistence presence ≠ lifecycle entered** | Configuring persistence does not create lifecycle state |
 | **Persistence presence ≠ automatic checkpoint** | No save/load on `ExecutionRuntime.execute()` unless decision-aware code invokes helpers |
-| **Decision-aware flow explicitly invokes persistence** | `require_active_decision_checkpoint_persistence()` inside governed delegate work |
+| **Decision-aware flow explicitly invokes persistence** | `ActiveDecisionCheckpointPersistenceBinding.require_active()` inside governed delegate work |
 
 | Layer | Owns |
 | ----- | ---- |
@@ -380,7 +380,7 @@ Decision Strategy implementations may require physical work (INFERENCE, AGENTIC,
 ExecutionRuntime
       ↓ optional execution-scoped work port binding
 Decision-aware delegate
-      ↓ require_active_execution_work_port()
+      ↓ ActiveExecutionWorkPortBinding.require_active()
 ExecutionWorkPort
       ↓ ChildExecutionRunner (child ExecutionId under active parent)
 StrategyExecutionRouter

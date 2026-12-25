@@ -184,7 +184,7 @@ Engineering detail uses L0–L7 in [Selection detail](#selection-detail-layers);
 4. **Modality / plan narrowing** - modality profile, `ToolAccessPolicy`, selection strategy
 5. **Final per-call invoker check** - `ToolScopePolicy` on `RuntimeToolInvoker`
 
-**Invariant:** each layer may **narrow** access; no downstream layer may expand an upstream allowlist. Explicit per-call or invoker-supplied allow-lists MUST intersect with - not replace - `RuntimePolicyBundle.tool_access` and other stricter policy authorities (`resolve_allowed_tools_from_config` and canonical policy/tool-scope owners).
+**Invariant:** each layer may **narrow** access; no downstream layer may expand an upstream allowlist. Explicit per-call or invoker-supplied allow-lists MUST intersect with - not replace - `RuntimePolicyBundle.tool_access` and other stricter policy authorities (`resolve_allowed_tools` and canonical policy/tool-scope owners).
 
 ## AgentContract vs ToolProfile vs policy
 
@@ -348,7 +348,7 @@ Compact catalog optimization is **not** active by default.
 
 ## Runtime-bound tools and legacy aliases
 
-Some tools are platform/runtime-bound (`workspace.*`, `memory.*`, `harness.*`, `sandbox.exec`) via `runtime_bound_catalog` and `BoundToolGateway`. Standard catalog execution should prefer explicit `tool_id`s. Legacy capability aliases are compatibility surfaces - not the public mental model.
+Some tools are platform/runtime-bound (`workspace.*`, `memory.*`, `harness.*`, `sandbox.exec`) (classified in `runtime_bound_catalog`) and are dispatched like other catalog tools. Standard catalog execution should prefer explicit `tool_id`s. Legacy capability aliases are compatibility surfaces - not the public mental model.
 
 ## Observability and sandbox
 
@@ -442,7 +442,7 @@ Semantic retrieval may rank/select only within effective allowed scope. A semant
 | ----- | ------ | ----------- |
 | **Selection** | Visible schemas | Narrows authority only - monotonic |
 | **Planning** | `ToolPlanDecision` / `LLMToolCall` | Intent only - not permission |
-| **Execution** | `ToolResult` via `ToolRuntime` | Governed invocation only |
+| **Execution** | `ToolExecutionResult` via `ToolRuntime` | Governed invocation only |
 
 Every actual call crosses: tool intent → `ToolRuntime` → effective permissions → governance/side-effect policy → budget reservation/check → schema validation → `RuntimeToolInvoker` → handler. No agent/model/Nexus direct handler/vendor calls.
 
@@ -652,7 +652,7 @@ Skills are **not** tools - see [`SKILLS.md`](SKILLS.md). **Agents declare tool_i
 ```text
 Tier-3 application (tool_wiring.py)
         │
-        ├── IntegrationProfile.resolve()  ──►  ToolWiringContext.from_integration_profile()
+        ├── resolve_from_profile()  ──►  ToolWiringContext.from_integration_profile()
         │
         ▼
 ToolProfile(enabled=[...], enabled_bundles=[...])
@@ -697,7 +697,7 @@ Runtime tool engine (Phase O **Done** · **T-EXPAND Done** · **T14–T17 Done**
 | `ToolHandler` / `ToolExecutor` | `intergrax/tools/tool_executor.py` | **Done** |
 | `ToolExecutionRequest` / `ToolExecutionResult` | `intergrax/tools/execution_models.py` | **Done** |
 | `ToolProvider` protocol | `intergrax/tools/core/provider.py` | **Done** - accepts optional `ToolWiringContext` |
-| `ToolCatalog` / `ToolProfile` / `ToolWiringContext` | `intergrax/tools/registry/catalog.py`, `intergrax/tools/contracts/tool_profile.py`, `intergrax/tools/registry/wiring.py` | **Done** - Phase O.2; typed integration slots + `TaskMemoryViewBinding` / `shadow_workspace` (T-EXPAND) |
+| Tool bundle catalog (`register_tool_bundle`, `iter_bundles`) / `ToolProfile` / `ToolWiringContext` | `intergrax/tools/registry/catalog.py`, `intergrax/tools/contracts/tool_profile.py`, `intergrax/tools/registry/wiring.py` | **Done** - Phase O.2; typed integration slots + `TaskMemoryViewBinding` / `shadow_workspace` (T-EXPAND) |
 | `ToolInvocationWiringResolver` | `intergrax/tools/invocation_wiring.py` | **Done** (TOOL-ENG-RX) - per-call overlay merged at invoker; static registration wiring preserved |
 | `runtime_bound_catalog` | `intergrax/runtime/nexus/tools/runtime_bound_catalog.py` | **Done** - runtime-bound **tool id** classification only (physical dispatch via invoker) |
 | `register_default_tools()` / `build_registry_from_profile()` | `intergrax/tools/registry/bootstrap.py`, `factory.py` | **Done** |
@@ -718,7 +718,7 @@ Runtime tool engine (Phase O **Done** · **T-EXPAND Done** · **T14–T17 Done**
 | `catalog_context` | `intergrax/runtime/nexus/tools/catalog_context.py` | **Done** - `rag.retrieve` / `websearch.query` dispatch via `plan_context_invocation` |
 | `ToolAccessPolicy` | `intergrax/runtime/nexus/tools/tool_access_policy.py` | **Done** - plan-level filter (`ToolInvocationPlan`); modality intersect |
 | `StaticToolScopePolicy` | `intergrax/runtime/tools/scope_policy.py` | **Done** - wired via `config.tool_scope_policy` in `RuntimeContext.build()` (TOOL-ENG-3) |
-| `resolve_allowed_tools_from_config` | `intergrax/runtime/policy/tool_policy_resolution.py` | **Done** - merges `RuntimePolicyBundle.tool_access` into `ToolRuntime` / gateway |
+| `resolve_allowed_tools` | `intergrax/runtime/policy/tool_policy_resolution.py` | **Done** - merges `RuntimePolicyBundle.tool_access` into `ToolRuntime` / gateway |
 | Legacy `ToolBase` | `intergrax/tools/tools_base.py` | **Deprecated** - use `ToolContract` (Phase O.7 Done) |
 
 **Naming:** docs use **Tool engine** for the Tier-1 runtime stack below; **`ToolRuntime`** is the enforcement facade agents and Nexus MUST call (§42.12). Catalog types live in Tier-0 `intergrax/tools`.
@@ -735,7 +735,7 @@ flowchart TD
         TP[ToolProfile bootstrap → ToolRegistry]
         SK[SkillResolver → AgentContract.allowed_tools]
         PB[RuntimePolicyBundle.tool_access]
-        CTP[CatalogToolPlanner / EnginePlan tool_ids]
+        CTP[CatalogToolPlanner / ToolInvocationPlan tool_ids]
         LLM[LLM adapter tool_calls or text plan]
         TAP[ToolAccessPolicy.apply]
     end
@@ -778,7 +778,7 @@ flowchart TD
 
 | Phase | Question answered | Primary components | Tier |
 |-------|-------------------|-------------------|------|
-| **1 - Selection** | Which tools exist and which may this run use? | `ToolProfile`, `SkillResolver`, `resolve_allowed_tools_from_config`, `ToolSelectionStrategy`, `CatalogToolPlanner`, `ToolPlanningService`, `ToolAccessPolicy` | Tier-3 bootstrap + Tier-1 |
+| **1 - Selection** | Which tools exist and which may this run use? | `ToolProfile`, `SkillResolver`, `resolve_allowed_tools`, `ToolSelectionStrategy`, `CatalogToolPlanner`, `ToolPlanningService`, `ToolAccessPolicy` | Tier-3 bootstrap + Tier-1 |
 | **2a - Orchestration** | How is a **plan batch** executed (single / parallel / chain / ReAct)? | `ToolInvocationPattern` **Done** (TOOL-ENG-16) via `run_bounded_tool_loop` / `resolve_invocation_pattern()` | Tier-1 |
 | **2b - Atomic invoke** | How is **one** tool call executed safely? | `ToolRuntime`, `RuntimeToolGateway`, `RuntimeToolInvoker`, `ToolExecutor`, `runtime_bound_catalog` | Tier-1 |
 | **3 - Logging** | What happened, for audit and debug? | `trace_event`, `RuntimeEvent` (`TOOL_*`), security middleware, `RunTraceWriter`, agent/tool trace metadata - **must** use spine ([`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine); no private tool trace stores) | Tier-1 + observability |
@@ -805,7 +805,7 @@ Multi-call batches route through **`run_bounded_tool_loop`** / **`ctx.invoke_too
 | **L0 Host catalog** | `ToolProfile` + `build_registry_from_profile()` | Which tools exist in runtime `ToolRegistry` | `RuntimeContext.build()` |
 | **L1 Agent contract** | `AgentContract.allowed_tools` | Declared agent capability | Graph / UAEP bind |
 | **L2 Skill packs** | `SkillResolver` → `tool_ids` on contract | Composed allow-list | Agent registration |
-| **L3 Policy bundle** | `RuntimePolicyBundle.tool_access` (`StaticToolScopePolicy`) | Tier-3 static scope | `resolve_allowed_tools_from_config` |
+| **L3 Policy bundle** | `RuntimePolicyBundle.tool_access` (`StaticToolScopePolicy`) | Tier-3 static scope | `resolve_allowed_tools` |
 | **L4 Modality** | `ModalityProfile` → `filter_tool_ids_by_modality_profile` | Media/ML plane tools | `ToolAccessPolicy.apply_modality_profile` |
 | **L5 Plan filter** | `ToolAccessPolicy.apply` on `ToolInvocationPlan` | `use_rag` / `use_websearch` / `tool_ids` / `use_tools` | `ToolRuntime.invoke` |
 | **L6 Schema narrowing** | `ToolSelectionStrategy` → `resolve_planner_allowed_tool_ids` | Subset passed to `ToolPlanningService` / `to_openai_tools` (see [`satellites/TOOLS_selection_and_plugins.md`](satellites/TOOLS_selection_and_plugins.md)) | `run_bounded_tool_loop` / `ctx.invoke_tool` (TOOL-ENG-5) |
@@ -831,7 +831,7 @@ ToolExecutionRequest(run_id, step_id, tool_id, input, idempotency_key)
 
 **Retry ownership:** tool retries are **R1 - ToolRuntime** layer only - [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md#retry-layers). Attempt metadata must be reconstructable via the observability spine ([`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine)).
 
-`ToolRuntime.invoke_request(ToolRequest)` is the UAEP §42.12 surface; routes **sandbox**, **runtime-bound** ids, **capability aliases**, and **catalog `tool_id`s** via `BoundToolGateway` → `RuntimeToolGateway` (TOOL-ENG-2 **Done** · ADR-TOOL-001).
+`ToolRuntime.invoke_request(ToolRequest)` is the UAEP §42.12 surface; routes **capability aliases** and **catalog `tool_id`s** (sandbox and runtime-bound ids included) via `RuntimeToolGateway` (TOOL-ENG-2 **Done** · ADR-TOOL-001).
 
 #### Logging detail
 
@@ -950,10 +950,10 @@ Layout whitespace is ignored before parsing. Non-native and legacy paths may sti
 | **Semantic tool index** | **Done** | `ToolCatalogEmbedder` + `SEMANTIC` mode (TOOL-ENG-13) |
 | **Hierarchical tool selection** | **Done** | Deterministic category→tool passes; optional LLM category pass opt-in (`tool_selection_hierarchical_llm_pass`, TOOL-MAINT-01b) |
 | **`tool_ids` plan dispatch** | **Done** | `catalog_dispatch.invoke_catalog_tool_ids` (TOOL-ENG-1) |
-| **§42.12 gateway** | **Done** | Catalog `tool_id` → invoker (TOOL-ENG-2); runtime-bound + sandbox unchanged |
+| **§42.12 gateway** | **Done** | Catalog `tool_id` → invoker (TOOL-ENG-2); runtime-bound and sandbox ids take the same path |
 | **`tool_scope_policy` wiring** | **Done** | `RuntimeToolInvoker` in `RuntimeContext.build()` (TOOL-ENG-3) |
-| **Post-tool verification** | **Done** | `run_post_tool_verify` trace + enforce block (TOOL-ENG-7) - safety boundaries [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md#verification-safety-boundaries) |
-| **Optional L1 critic on tool output** | **Planned** / **Deferred** (default **OFF**) | Post-invoke hook via CVL on high-risk tools only - not part of post-tool verification ship; see [Deferred runtime features](#deferred-runtime-features-not-new-tools) |
+| **Post-tool verification** | **Done** | `run_post_tool_verify` trace + enforce block (TOOL-ENG-7) - safety boundaries [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
+| **Optional L1 critic on tool output** | **Planned** / **Deferred** (default **OFF**) | Post-invoke verification hook on high-risk tools only - not part of post-tool verification ship; see [Deferred runtime features](#deferred-runtime-features-not-new-tools) |
 | **AHI dynamic tool modes** | **Done** | `ToolEngineHook` + `recommend_tool_modes` (TOOL-ENG-10) |
 | **Observability** | **Production** | Selection + pattern diag, budget ticks, `tool_traces` (TOOL-ENG-27/32) |
 
@@ -1043,7 +1043,7 @@ These extend existing engine paths; **default OFF**.
 | Feature | Config / hook | Purpose |
 |---------|---------------|---------|
 | **Hierarchical LLM category pass** | `RuntimeConfig.tool_selection_hierarchical_llm_pass = false` | Optional LLM step when deterministic hierarchical selection picks wrong category on large catalogs; **must not** expand permissions or select outside policy allow-list (ADR-TOOL-005) |
-| **Optional L1 critic on tool output** | Post-invoke hook on `RuntimeToolInvoker`: execution → output validation → optional L1 critic → allow / suspicious / block / require_hitl | High-risk tools only (e.g. `database.execute`, `filesystem.write_text`, `storage.delete`, `rag.purge_collection`, `platform.put_secret`, `collaboration.send_mail`, `patch.apply_safe`); see [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| **Optional L1 critic on tool output** | Post-invoke hook on `RuntimeToolInvoker`: execution → output validation → optional L1 critic → allow / suspicious / block / require_hitl | High-risk tools only (e.g. `database.execute`, `filesystem.write_text`, `storage.delete`, `rag.purge_collection`, `platform.put_secret`, `collaboration.send_mail`, `patch.apply_safe`); see [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 
 #### Architectural boundaries (unchanged)
 
