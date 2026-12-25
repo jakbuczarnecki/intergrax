@@ -75,19 +75,30 @@ def test_real_specification_is_read_deterministically() -> None:
     assert sorted(i for i, t in tasks.items() if t["withdrawn"]) == ["AFS-W3G-03", "AFS-W4E-02"]
     assert sum(1 for i in tasks if i.startswith("AFS-W7-") and 8 <= int(i[-2:]) <= 20) == 13  # parametric: 13 units
     assert tasks["AFS-W2-02"]["after"] == [] and "closed hunks" in tasks["AFS-W2-02"]["acceptance"]
-    assert tasks["AFS-W2-03"]["after"] == ["AFS-W3-14", "AFS-W3-15"]
-    assert tasks["AFS-W7-21"]["after"] == [f"AFS-W7-{n:02d}" for n in range(5, 21)]  # a range names every id
-    assert tasks["AFS-W7-11"]["after"] == ["AFS-W7-04", "AFS-W2-02", *(f"AFS-W5-0{n}" for n in (3, 4, 5, 6, 8))]
+    # ``soft:``: ordering only, never a hard predecessor
+    soft_only = ("AFS-W2-03", "AFS-W7-21", "AFS-W7-11", "AFS-G2-01", "AFS-W6-11")
+    assert {i: tasks[i]["after"] for i in soft_only} == {i: [] for i in soft_only}
+    assert tasks["AFS-W2-03"]["soft"] == ["AFS-W3-14", "AFS-W3-15"]
+    assert tasks["AFS-W7-21"]["soft"] == [f"AFS-W7-{n:02d}" for n in range(5, 21)]
+    # the parametric block's own dependency, then the unit's table row
+    assert tasks["AFS-W7-11"]["soft"] == ["AFS-W7-04", "AFS-W2-02", *(f"AFS-W5-0{n}" for n in (3, 4, 5, 6, 8))]
+    # the hard edges the specification still states are read as such
+    assert {i: t["after"] for i, t in tasks.items() if t["after"]} == {
+        "AFS-W8-06": ["AFS-W8-05", "AFS-W7-22"],
+        "AFS-W8-07": ["AFS-W8-06"],
+        "AFS-W8-08": ["AFS-W8-06", "AFS-W8-07"],
+    }
     assert all(t["acceptance"] for t in active)  # never the title instead
     # nothing silently dropped: a prerequisite the grammar cannot read would be reported; the specification has none
     assert {i: t["unreadable"] for i, t in tasks.items() if t["unreadable"]} == {}
     stage = {i for i in tasks if i.startswith(("AFS-W3-", "AFS-W3G-")) and not tasks[i]["withdrawn"]}
-    assert stage <= set(tasks["AFS-G2-01"]["after"])  # ``Depends: W3, W3G``: every active task of both stages
-    assert "AFS-W3G-03" not in tasks["AFS-G2-01"]["after"]  # a withdrawn task is never a dependency
-    assert {"AFS-W2-10", "AFS-W2-12"} <= set(tasks["AFS-G2-01"]["after"])  # ``none; before AFS-G2-01``
-    assert "AFS-W5-12" in tasks["AFS-W6-11"]["after"]  # ``before AFS-W6-11``
-    assert tasks["AFS-W6-11"]["soft"] == ["AFS-W6-05", "AFS-W6-06", "AFS-W6-01"]  # ``soft:``: ordering, not blocking
-    assert not set(tasks["AFS-W6-11"]["soft"]) & set(tasks["AFS-W6-11"]["after"])
+    assert stage <= set(tasks["AFS-G2-01"]["soft"])  # every active task of both stages
+    assert "AFS-W3G-03" not in tasks["AFS-G2-01"]["soft"]  # a withdrawn task is never a dependency
+    assert {"AFS-W2-10", "AFS-W2-12"} <= set(tasks["AFS-G2-01"]["soft"])
+    assert tasks["AFS-W6-11"]["soft"] == [
+        f"AFS-{n}"
+        for n in "W6-04 W5-01 W5-03 W5-04 W5-06 W2-02 W6-02 W6-10 W6-09 W5-12 W2-03 W6-05 W6-06 W6-01".split()
+    ]
 
 
 GRAMMAR = """# S
