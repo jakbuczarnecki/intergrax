@@ -348,7 +348,8 @@ def test_occurred_trigger_is_stated_instead_of_not_composed(repo: _Repo, tmp_pat
     repo.write(_RESIDUAL_REL, _residual("yes"))
     repo.commit()
     manifest = _composition(repo, tmp_path / "one")
-    assert [e["id"] for e in manifest["not_composed"]] == ["EX-T-02"]
+    assert manifest["not_composed"] == []
+    assert [e["id"] for e in manifest["non_composition_not_proven"]] == ["EX-T-02"]
     (entry,) = manifest["reopen_trigger_occurred"]
     assert entry["id"] == "EX-T-01"
     assert entry["later_fact"]["fact_quoted"] == "Composed opt-in."
@@ -357,15 +358,21 @@ def test_occurred_trigger_is_stated_instead_of_not_composed(repo: _Repo, tmp_pat
 
 
 @pytest.mark.parametrize("trigger", [None, "no"])
-def test_scoped_row_without_occurred_trigger_stays_not_composed(
-    repo: _Repo, tmp_path: Path, trigger: str | None
-) -> None:
+def test_scoped_row_without_declared_gate_is_not_marked(repo: _Repo, tmp_path: Path, trigger: str | None) -> None:
     repo.write(_RESIDUAL_REL, _residual(trigger))
     repo.commit()
     manifest = _composition(repo, tmp_path / "out")
-    assert [e["id"] for e in manifest["not_composed"]] == ["EX-T-01", "EX-T-02"]
-    assert all(e["non_composition_gate"].startswith("PENDING") for e in manifest["not_composed"])
+    assert manifest["not_composed"] == []
+    assert [e["id"] for e in manifest["non_composition_not_proven"]] == ["EX-T-01", "EX-T-02"]
+    for entry in manifest["non_composition_not_proven"]:
+        assert entry["mark"] == "NONE (non-composition not proven)"
+        assert entry["non_composition_gate"].startswith("PENDING")
+        assert f"Table A row {entry['id']}" in entry["source"]
+        assert "mark_covers" not in entry
     assert manifest["reopen_trigger_occurred"] == []
+    summary = (tmp_path / "out" / "FINAL_SUMMARY.md").read_text(encoding="utf-8")
+    assert "NOT_COMPOSED entries (each with a declared non-composition gate): 0" in summary
+    assert "non-composition not proven (no declared gate): 2" in summary
 
 
 def test_gated_row_states_the_symbols_its_mark_covers(repo: _Repo, tmp_path: Path) -> None:
@@ -380,7 +387,12 @@ def test_gated_row_states_the_symbols_its_mark_covers(repo: _Repo, tmp_path: Pat
     )
     repo.commit()
     manifest = _composition(repo, tmp_path / "out")
-    first = manifest["not_composed"][0]
+    (first,) = manifest["not_composed"]
+    assert first["mark"] == "NOT_COMPOSED"
+    assert [e["id"] for e in manifest["non_composition_not_proven"]] == ["EX-T-02"]
+    summary = (tmp_path / "out" / "FINAL_SUMMARY.md").read_text(encoding="utf-8")
+    assert "NOT_COMPOSED entries (each with a declared non-composition gate): 1" in summary
+    assert "non-composition not proven (no declared gate): 1" in summary
     assert first["mark_covers"] == ["Engine.stop"]
     assert first["later_fact"]["fact_quoted"] == "Spill (EX-T-01, R1): inert."
     assert "check_not_composed_reachability.py" in first["non_composition_gate"]

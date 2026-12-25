@@ -601,17 +601,12 @@ def declared_not_composed(ctx: Ctx) -> dict[str, list[str]]:
     raise GateError(f"{NOT_COMPOSED_DECLARATIONS_FILE} has no DECLARATIONS dict")
 
 
-def non_composition_gate(row_id: str, gated: dict[str, list[str]], pending: str) -> str:
-    if row_id in gated:
-        return f"{NOT_COMPOSED_GATE} (entry symbols declared in {NOT_COMPOSED_DECLARATIONS_FILE})"
-    return pending
-
-
 def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
     gated = declared_not_composed(ctx)
     facts = later_facts(ctx)
     out = {
         "NOT_COMPOSED": [],
+        "NON_COMPOSITION_NOT_PROVEN": [],
         "REOPEN_TRIGGER_OCCURRED": [],
         "NOT_CLAIMED": [],
         "OUTSIDE_FROZEN_SCOPE": [],
@@ -664,14 +659,20 @@ def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
         if reopen_trigger_occurred(row_id, fact, row_id in gated):
             out["REOPEN_TRIGGER_OCCURRED"].append({**base, **later, "mark": "NONE (reopen trigger occurred)"})
             continue
-        covers = {"mark_covers": gated[row_id]} if row_id in gated else {}
+        if row_id not in gated:
+            out["NON_COMPOSITION_NOT_PROVEN"].append(
+                {**base, **later, "mark": "NONE (non-composition not proven)", "non_composition_gate": pending}
+            )
+            continue
         out["NOT_COMPOSED"].append(
             {
                 **base,
                 **later,
-                **covers,
+                "mark_covers": gated[row_id],
                 "mark": "NOT_COMPOSED",
-                "non_composition_gate": non_composition_gate(row_id, gated, pending),
+                "non_composition_gate": (
+                    f"{NOT_COMPOSED_GATE} (entry symbols declared in {NOT_COMPOSED_DECLARATIONS_FILE})"
+                ),
             }
         )
     return out
@@ -1006,8 +1007,10 @@ def build_composition(ctx: Ctx, files: dict[str, dict], marks: dict[str, list[di
             "Composition manifest = the strict production roots, the composition/wiring/resolver modules of the "
             "Tier-3 shared layer and the per-application host entry points found by file pattern, plus the items "
             "that are deliberately NOT_COMPOSED. A `NOT_COMPOSED` mark is valid only together with a fail-closed "
-            "non-composition gate (plan section E policy); each entry names its gate or states PENDING. A gated "
-            "entry's mark covers only the symbols in `mark_covers`, not everything under `affected_paths`. "
+            "non-composition gate (plan section E policy); each marked entry names its declared gate. The mark "
+            "covers only the symbols in `mark_covers`, not everything under `affected_paths`. An item the policy "
+            "requires such a gate for and that declares none is listed in `non_composition_not_proven`: it is not "
+            "marked, and this manifest states neither that it is composed nor that it is not. "
             "`later_fact` quotes the residual document. An item whose reopen trigger it records as occurred is "
             "listed in `reopen_trigger_occurred` and is not marked."
         ),
@@ -1022,6 +1025,7 @@ def build_composition(ctx: Ctx, files: dict[str, dict], marks: dict[str, list[di
         "module_kind_counts": dict(sorted(kinds.items())),
         "composition_modules": modules,
         "not_composed": nc,
+        "non_composition_not_proven": marks["NON_COMPOSITION_NOT_PROVEN"],
         "reopen_trigger_occurred": marks["REOPEN_TRIGGER_OCCURRED"],
         "open_composition_questions_quoted": {
             "text": open_q,
@@ -1058,7 +1062,6 @@ def dumps(obj: dict) -> str:
 
 def summary(ctx: Ctx, layer: dict, contract: dict, ownership: dict, composition: dict, gen_sha: str) -> str:
     vc = layer["violation_counts"]
-    pending = sum(1 for e in composition["not_composed"] if e["non_composition_gate"].startswith("PENDING"))
     lines = [
         "# Manifests (FINAL): generated summary",
         "",
@@ -1097,7 +1100,9 @@ def summary(ctx: Ctx, layer: dict, contract: dict, ownership: dict, composition:
         "",
         f"- Strict production roots: {len(composition['strict_production_roots'])}; composition modules by "
         f"pattern: {len(composition['composition_modules'])}",
-        f"- NOT_COMPOSED entries: {len(composition['not_composed'])} (non-composition gate PENDING: {pending})",
+        f"- NOT_COMPOSED entries (each with a declared non-composition gate): {len(composition['not_composed'])}",
+        "- Not marked, non-composition not proven (no declared gate): "
+        f"{len(composition['non_composition_not_proven'])}",
         f"- Not marked because the reopen trigger occurred: {len(composition['reopen_trigger_occurred'])}",
         "",
     ]
