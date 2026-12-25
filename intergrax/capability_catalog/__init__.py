@@ -9,14 +9,14 @@ from intergrax.capability_catalog.candidate import (
     SCHEMA_CAPABILITY_DISCOVERY_CANDIDATE_V1,
     CapabilityDiscoveryCandidate,
 )
+from intergrax.capability_catalog.default_text_search import (
+    CATALOG_ENTRY_TEXT_SEARCH_STRATEGY_ID,
+    DefaultCatalogEntryTextSearchStrategy,
+)
 from intergrax.capability_catalog.discovery import discover_capability_candidates
 from intergrax.capability_catalog.entry import (
     SCHEMA_CAPABILITY_CATALOG_ENTRY_V1,
     CapabilityCatalogEntry,
-)
-from intergrax.capability_catalog.default_text_search import (
-    CATALOG_ENTRY_TEXT_SEARCH_STRATEGY_ID,
-    DefaultCatalogEntryTextSearchStrategy,
 )
 from intergrax.capability_catalog.errors import (
     CapabilityCatalogConfigurationError,
@@ -35,6 +35,13 @@ from intergrax.capability_catalog.federation import (
     FederatedCapabilityCatalog,
     merge_capability_catalog_entries,
 )
+from intergrax.capability_catalog.governance import (
+    AVAILABILITY_PRESERVING_GOVERNANCE_EVALUATOR_ID,
+    AvailabilityPreservingGovernanceEvaluator,
+    CapabilityGovernanceDecision,
+    CapabilityGovernanceEvaluator,
+    govern_capability_candidates,
+)
 from intergrax.capability_catalog.governed_candidate import (
     SCHEMA_BLOCKED_CAPABILITY_CANDIDATE_V1,
     SCHEMA_GOVERNED_CAPABILITY_CANDIDATE_V1,
@@ -44,13 +51,6 @@ from intergrax.capability_catalog.governed_candidate import (
 from intergrax.capability_catalog.governed_result import (
     SCHEMA_GOVERNED_DISCOVERY_RESULT_V1,
     GovernedDiscoveryResult,
-)
-from intergrax.capability_catalog.governance import (
-    AVAILABILITY_PRESERVING_GOVERNANCE_EVALUATOR_ID,
-    AvailabilityPreservingGovernanceEvaluator,
-    CapabilityGovernanceDecision,
-    CapabilityGovernanceEvaluator,
-    govern_capability_candidates,
 )
 from intergrax.capability_catalog.ranked_candidate import (
     SCHEMA_RANKED_CAPABILITY_CANDIDATE_V1,
@@ -82,7 +82,6 @@ from intergrax.capability_catalog.searched_candidate import (
 )
 from intergrax.capability_catalog.snapshot import (
     SCHEMA_CAPABILITY_CATALOG_SNAPSHOT_V1,
-    CapabilityCatalogFederationCompleteness,
     CapabilityCatalogSnapshot,
 )
 from intergrax.capability_catalog.snapshot_cache import (
@@ -108,6 +107,7 @@ from intergrax.capability_catalog.work_stage_effective import (
     WorkStageCapabilityTransitionEvidence,
     compare_work_stage_effective_capabilities,
 )
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 
 __all__ = [
     "AvailabilityPreservingGovernanceEvaluator",

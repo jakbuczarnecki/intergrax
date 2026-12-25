@@ -30,7 +30,6 @@ from intergrax.capability_catalog import (
 from intergrax.capability_catalog.errors import CapabilityGovernanceEvaluatorUnavailableError
 from intergrax.capability_catalog.federation import CapabilityCatalogFederationPolicy
 from intergrax.capability_catalog.governance import CapabilityGovernanceDecision
-from intergrax.capability_catalog.snapshot import CapabilityCatalogFederationCompleteness
 from intergrax.capability_catalog.snapshot_cache import BoundedInMemoryCapabilityCatalogSnapshotCache
 from intergrax.contracts.capability_catalog import (
     AvailabilityDisposition,
@@ -61,6 +60,7 @@ from intergrax.contracts.capability_catalog import (
 from intergrax.contracts.capability_catalog import (
     CapabilityCatalogEntry as ContractCatalogEntry,
 )
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.capability_metering import CapabilityUsageEvent, CapabilityUsageKind
 from intergrax.contracts.marketplace import (

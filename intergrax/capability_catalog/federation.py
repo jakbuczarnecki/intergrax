@@ -12,9 +12,9 @@ from intergrax.capability_catalog.errors import (
     CapabilityCatalogSourceFailure,
 )
 from intergrax.capability_catalog.snapshot import (
-    CapabilityCatalogFederationCompleteness,
     CapabilityCatalogSnapshot,
 )
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.capability_catalog.federation_policy import (
     CapabilityCatalogFederationPolicy,
 )
@@ -84,9 +84,7 @@ class FederatedCapabilityCatalog:
     def snapshot(
         self,
         *,
-        federation_policy: CapabilityCatalogFederationPolicy = (
-            CapabilityCatalogFederationPolicy.STRICT_COMPLETE
-        ),
+        federation_policy: CapabilityCatalogFederationPolicy = (CapabilityCatalogFederationPolicy.STRICT_COMPLETE),
     ) -> CapabilityCatalogSnapshot:
         ordered_sources = tuple(
             sorted(self._sources, key=lambda source: _source_id_sort_key(source.source_id)),
@@ -123,9 +121,7 @@ class FederatedCapabilityCatalog:
             else CapabilityCatalogFederationCompleteness.COMPLETE
         )
         return CapabilityCatalogSnapshot(
-            source_ids=tuple(
-                _source_id_sort_key(source.source_id) for source in ordered_sources
-            ),
+            source_ids=tuple(_source_id_sort_key(source.source_id) for source in ordered_sources),
             entries=ordered_entries,
             federation_completeness=completeness,
             unavailable_source_ids=unavailable,

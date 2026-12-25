@@ -128,3 +128,22 @@ def test_removed_compatibility_module_does_not_exist(module: str) -> None:
 @pytest.mark.parametrize(("relative_path", "name"), _REMOVED_NAMES)
 def test_removed_compatibility_name_does_not_exist(relative_path: str, name: str) -> None:
     assert name not in _defined_names(_REPO_ROOT / relative_path)
+
+
+_REMOVED_REEXPORTS = (
+    ("intergrax/capability_catalog/snapshot.py", "CapabilityCatalogFederationCompleteness"),
+    ("intergrax/hosting/engine/ports.py", "HostedApplicationInstanceAcquisitionResult"),
+)
+
+
+@pytest.mark.parametrize(("relative_path", "name"), _REMOVED_REEXPORTS)
+def test_removed_compatibility_reexport_is_not_exported(relative_path: str, name: str) -> None:
+    tree = ast.parse((_REPO_ROOT / relative_path).read_text(encoding="utf-8"))
+    exported = {
+        element.value
+        for node in tree.body
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets)
+        for element in ast.walk(node.value)
+        if isinstance(element, ast.Constant)
+    }
+    assert name not in exported

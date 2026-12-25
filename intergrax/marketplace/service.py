@@ -10,12 +10,13 @@ from dataclasses import dataclass
 from intergrax.capability_catalog.candidate import CapabilityDiscoveryCandidate
 from intergrax.capability_catalog.discovery import discover_capability_candidates
 from intergrax.capability_catalog.entry import CapabilityCatalogEntry
-from intergrax.capability_catalog.search import search_capability_candidates
-from intergrax.capability_catalog.snapshot_provider import CapabilityCatalogSnapshotProvider
+from intergrax.capability_catalog.search import CapabilitySearchStrategy, search_capability_candidates
 from intergrax.capability_catalog.snapshot import CapabilityCatalogSnapshot
+from intergrax.capability_catalog.snapshot_provider import CapabilityCatalogSnapshotProvider
 from intergrax.contracts.capability_catalog.evidence import (
     CapabilityDiscoveryAvailabilityEvidence,
 )
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.capability_catalog.query import CapabilityDiscoveryQuery
 from intergrax.contracts.capability_catalog.search import (
@@ -26,26 +27,24 @@ from intergrax.contracts.marketplace import (
     MarketplaceCommercialMetadata,
     MarketplacePublisherMetadata,
 )
-from intergrax.marketplace.errors import MarketplaceCatalogConfigurationError
-from intergrax.contracts.marketplace.metadata_source import MarketplaceMetadataSource
-from intergrax.capability_catalog.search import CapabilitySearchStrategy
-from intergrax.marketplace.listing import (
-    MarketplaceCapabilityListing,
-    MarketplaceCapabilityListingView,
-)
-from intergrax.contracts.marketplace.query_context import MarketplaceQueryContext
-from intergrax.contracts.marketplace.visibility import MarketplaceVisibility
-from intergrax.marketplace.search import DefaultMarketplaceListingTextSearchStrategy
-from intergrax.marketplace.visibility import MarketplaceVisibilityEvaluator
 from intergrax.contracts.marketplace.diagnostics import (
     MarketplaceDiagnosticEvent,
     MarketplaceDiagnosticEventKind,
     MarketplaceDiagnosticOutcome,
     MarketplacePipelineStage,
 )
+from intergrax.contracts.marketplace.metadata_source import MarketplaceMetadataSource
+from intergrax.contracts.marketplace.query_context import MarketplaceQueryContext
+from intergrax.contracts.marketplace.visibility import MarketplaceVisibility
 from intergrax.marketplace.diagnostics import emit_marketplace_diagnostic
 from intergrax.marketplace.diagnostics.session import MarketplacePipelineObservationSession
-from intergrax.capability_catalog.snapshot import CapabilityCatalogFederationCompleteness
+from intergrax.marketplace.errors import MarketplaceCatalogConfigurationError
+from intergrax.marketplace.listing import (
+    MarketplaceCapabilityListing,
+    MarketplaceCapabilityListingView,
+)
+from intergrax.marketplace.search import DefaultMarketplaceListingTextSearchStrategy
+from intergrax.marketplace.visibility import MarketplaceVisibilityEvaluator
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,12 +81,8 @@ class MarketplaceCatalogService:
         visibility_evaluator: MarketplaceVisibilityEvaluator | None = None,
     ) -> None:
         self._catalog = catalog
-        self._listing_text_search = (
-            listing_text_search or DefaultMarketplaceListingTextSearchStrategy()
-        )
-        self._visibility_evaluator = (
-            visibility_evaluator or MarketplaceVisibilityEvaluator()
-        )
+        self._listing_text_search = listing_text_search or DefaultMarketplaceListingTextSearchStrategy()
+        self._visibility_evaluator = visibility_evaluator or MarketplaceVisibilityEvaluator()
         self._marketplace_sources = marketplace_sources
         _validate_marketplace_sources_in_catalog(catalog, marketplace_sources)
         _validate_marketplace_metadata_source_configuration(marketplace_sources)
@@ -177,9 +172,7 @@ class MarketplaceCatalogService:
                     input_count=pre_search_count,
                     output_count=len(searched),
                     outcome=(
-                        MarketplaceDiagnosticOutcome.EMPTY
-                        if not searched
-                        else MarketplaceDiagnosticOutcome.SUCCESS
+                        MarketplaceDiagnosticOutcome.EMPTY if not searched else MarketplaceDiagnosticOutcome.SUCCESS
                     ),
                 ),
             )
@@ -235,8 +228,7 @@ def _validate_marketplace_sources_in_catalog(
     for source in marketplace_sources:
         if source.source_id not in catalog_source_ids:
             raise MarketplaceCatalogConfigurationError(
-                "marketplace catalog source must be present in federated catalog: "
-                f"{source.source_id!r}",
+                f"marketplace catalog source must be present in federated catalog: {source.source_id!r}",
             )
 
 
