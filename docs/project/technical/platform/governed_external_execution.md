@@ -209,7 +209,7 @@ Outside GEC-0…GEC-6.1 closure. Documented as boundaries only - no contracts or
 | **DocumentStore Proof Receipt** | Persistence / queryable LKW receipt product; does not replace `GovernedProofProfile` or governed attested export |
 | **Persistent Audit** | Durable audit store for governed executions; complementary to descriptive proof and HOS trace |
 | **Harness Execution Boundary Events** | Tool/step BoundaryAttest export (`execution_boundary_event.v1`) - sibling of governed EBE |
-| **Verification (critic)** | Critic / verification engines that judge outcomes; distinct from descriptive proof and receipt signature verify |
+| **Verification** | Decision Verification / verification engines that judge outcomes; distinct from descriptive proof and receipt signature verify |
 | **Replay** | Reconstruct or re-drive runs from trace; does not authorize side effects |
 | **Provider transport & catalog** | A2A/REST mappers, partner stubs, catalog slugs - behind Protocol; not governance |
 | **Product HITL UX / policy packs** | Host product surfaces and business rule packs - consumers of continuation + policy, not new runtimes |

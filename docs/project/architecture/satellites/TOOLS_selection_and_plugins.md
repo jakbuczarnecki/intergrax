@@ -403,19 +403,19 @@ ToolInvocationPlan(use_tools=True)            # ToolsStep → fresh LLM plan
 | Trace + preview | `ToolInvocationEndDiagV1` | 300-char output preview |
 | Middleware after | `AFTER_TOOL_CALL` | Gateway |
 | HIGH+ verify gate | `run_post_tool_verify` | **Done** - trace + optional enforce block (**TOOL-ENG-7**) |
-| Semantic verify (L1 critic) | `eval.judge`, `eval.trajectory` | Adjacent CVL path - optional via `CriticProfile` |
+| Semantic verify (L1 critic) | `eval.judge`, `eval.trajectory` | Adjacent Decision Verification path - optional via `DecisionProfile.verification` |
 
 ### Per-tool L1 critic trace contract (TOOL-MAINT-02)
 
 High-risk tool verification emits **`ToolVerifyRequiredDiagV1`** on trace step
 ``tool_verify_required`` (`intergrax/runtime/nexus/tools/tool_verify_hooks.py`).
 Payload fields: ``tool_id``, ``risk_level``. This is the **L0/L1 boundary signal**
-before optional CVL semantic judges run on tool output.
+before optional semantic judges run on tool output.
 
-Cross-ref: [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) ·
-``CriticProfile.semantic_judge_enabled`` · ``eval.judge`` / ``eval.trajectory``.
-Gate scripts: ``check_tool_injection_defense.py`` · CVL gates in
-``check_reasoning_gates.py`` when critic hooks are enabled on the host.
+Cross-ref: [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) ·
+``DecisionProfile.verification.semantic_enabled`` · ``eval.judge`` / ``eval.trajectory``.
+Gate scripts: ``check_tool_injection_defense.py`` · reasoning gates in
+``check_reasoning_gates.py``.
 
 | Agent validate | `agent.validate` | UAEP final answer - not per-tool |
 
@@ -802,7 +802,7 @@ Alphabetical reference - all **150** first-party catalog tools (Phase O + M.6 P6
 | `eval.record_observation` | eval | eval | **Done** | `OnlineEvaluationRegistry` (V-EVAL) |
 | `eval.summarize_release` | eval | eval | **Done** | `OnlineEvaluationRegistry` (V-EVAL) |
 | `eval.export_observations` | eval | eval | **Done** (T10) | `OnlineEvaluationRegistry` (V-EVAL) |
-| `eval.judge` | eval | eval | **Done** (T13 / CRIT-V) | LLM-as-judge semantic scoring - `CriticProfile` |
+| `eval.judge` | eval | eval | **Done** (T13 / CRIT-V) | LLM-as-judge semantic scoring - `DecisionProfile.verification` |
 | `eval.trajectory` | eval | eval | **Done** (T13 / CRIT-V) | Trajectory/process scoring from run trace |
 | `confluence.search` | confluence | wiki | **Done** | `confluence` (alias) - [USAGE](../../../../intergrax/tools/providers/confluence/USAGE.md) |
 | `confluence.search_pages` | confluence | wiki | **Done** | `confluence` - [USAGE](../../../../intergrax/tools/providers/confluence/USAGE.md) |

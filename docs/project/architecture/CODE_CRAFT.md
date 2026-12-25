@@ -78,7 +78,7 @@ CodeCraft addresses this through `CodeCraftOrchestrator`, typed `CodeCraftProfil
                     ↓
               Execute + test
                     ↓
-             Critic / CVL verdict
+                 CVL verdict
                     ↓
              ┌──────┴──────┐
              ↓             ↓
@@ -293,9 +293,9 @@ Budget controls (profile):
 | Owner | Responsibility |
 | ----- | -------------- |
 | **CodeCraft** | Orchestrates verification steps in the craft loop |
-| **Critic / CVL** | Owns evaluation contracts and verdict semantics |
+| **Decision System / Decision Verification** | Owns evaluation contracts and verdict semantics |
 
-ECC uses `CriticOrchestrator` / L0Gateway - not a parallel critic stack. Optional L1 semantic pass via configured judge profile.
+The ECC iteration verdict comes from `iteration_cvl_verdict` (`intergrax/runtime/codecraft/cv_bridge.py`) - not a parallel verification stack. The `CriticOrchestrator` / L0Gateway runtime is retired. Optional L1 semantic pass via configured judge profile.
 
 **Judge separation:** `codegen_llm_profile_ref` MUST differ from the producer agent profile (same invariant as CVL). A second LLM does **not** guarantee correctness.
 
@@ -532,7 +532,7 @@ CodeCraft / Sandbox / Tools / Governance / CVL ownership unchanged. `CodeCraftOr
 | **Skills** | [`SKILLS.md`](SKILLS.md) - composition vs orchestration |
 | **Sandbox / platform** | [`PLATFORM_FOUNDATION.md`](PLATFORM_FOUNDATION.md) §7.4.9 |
 | **Governed Execution** | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) |
-| **Critic / CVL** | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| **Decision System / Verification** | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 | **UER** | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) |
 | **Maturity taxonomy** | [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) |
 | **Target architecture** | [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.6 |

@@ -54,7 +54,7 @@ sequenceDiagram
     ECC-->>Agent: structured output + craft transcript ref
 ```
 
-**CVL integration:** ECC uses `CriticOrchestrator` / L0Gateway for structural verdicts - not a parallel critic stack. Semantic pass optional via `eval.judge` when profile enables L1.
+**CVL integration:** the ECC iteration verdict comes from `iteration_cvl_verdict` (`intergrax/runtime/codecraft/cv_bridge.py`) - not a parallel verification stack. The `CriticOrchestrator` / L0Gateway runtime is retired.
 
 ---
 
@@ -281,7 +281,7 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 | **INTEGRATIONS** | `sandbox_host`, `security_scanner` |
 | **LLM_ADAPTERS** | Separate codegen profile |
 | **UNIFIED_EXECUTION_RUNTIME** | Policy bundle, UAEP hooks, §42.12 ToolRuntime |
-| **CRITIC_VERIFICATION** | L0/L1 verdicts, evaluator-loop pattern reuse |
+| **DECISION_VERIFICATION** | Verification stages and verdict semantics |
 | **RELIABILITY_FAILURE_AND_HITL** | Sandbox/shadow substrate, cleanup, HITL |
 | **OBSERVABILITY** | Event spine |
 | **NEXUS_EXECUTION_FLOW** | Optional `CodeCraftNode` in graph specs |
@@ -335,7 +335,7 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 | [`TOOLS.md`](../TOOLS.md) | Catalog primitives `code.exec`, `sandbox.exec` |
 | [`SKILLS.md`](../SKILLS.md) | `sandbox.code_exec`, `sandbox.refactor_loop` compositions |
 | [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) | Sandbox/shadow isolation |
-| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Verification loop reuse |
+| [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) | Verification stages and verdict semantics |
 | [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix B | Shadow workspace + sandbox task flags |
 
 ---

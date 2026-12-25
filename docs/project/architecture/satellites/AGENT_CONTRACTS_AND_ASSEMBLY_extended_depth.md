@@ -575,18 +575,18 @@ run_step:
 
 ## 26.6 ReflectionAgent
 
-**Intent:** ReAct + critic verification loop ([`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md)).
+**Intent:** ReAct + verification loop ([`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md)).
 
 ```text
 run_step:
     draft = await act_after_reasoning(...)     # ReAct or PlanExecute inner
-    verdict = await critic_verify(draft, ctx)  # CVL hooks / CriticProfile
+    verdict = await decision_verify(draft, ctx)  # Decision flow gate, UAEP_STEP scope
     if verdict.pass: return draft
     if verdict.revise: revise and loop (max_reflection_rounds)
     if verdict.escalate: REQUEST_HUMAN / INTERRUPT
 ```
 
-**Integration:** `critic_gateway.verify_reflection_draft` - reads `CriticGraphHooks` from `step_ctx.metadata` (`AcpRunContextKey.CRITIC_HOOKS`). Tier-3 attaches hooks via `build_acp_session_host_from_harness` / `ACPSessionHostContext.critic_graph_hooks`. ReflectionAgent MUST NOT import critic orchestrator SDKs directly.
+**Integration:** `verify_reflection_draft_with_decision` (`intergrax/agents/authoring/decision_gateway.py`) - reads the Decision flow gate from `step_ctx.metadata` (`AcpRunContextKey.DECISION_FLOW_GATE`) and evaluates the `UAEP_STEP` scope. Tier-3 attaches the gate via `build_acp_session_host_from_harness` / `decision_flow_gate`. ReflectionAgent does not import verification stages directly.
 
 **Use cases:** legal/clinical/financial outputs, contract generation, compliance summaries.
 
@@ -720,7 +720,7 @@ Developer code path:
 | Legacy path removal | L2 (dual path) | **L3** (ACP-CLOSE-LEG-5 - pipeline stack deleted) | L3 |
 | ReAct + tool loop unity | L1 | **L3** (TOOL-ENG-6 · PAT-1 Done) | L3 |
 | Decomposition agent DX | L0 | **L3** | L3 |
-| Reflection + CVL wiring | L2 | **L3** (ACP-CLOSE-PAT-2 Done) | L3 |
+| Reflection + verification wiring | L2 | **L3** (ACP-CLOSE-PAT-2 Done) | L3 |
 
 ## 28.3 Gap register (ACP)
 
@@ -2419,7 +2419,7 @@ See [`OBSERVABILITY.md`](../OBSERVABILITY.md) - extend spine with `policy.verdic
 | [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §22 · §22.6 | `PolicyRulesProfile`, `GuardrailProfile`, profile wiring · bundle grouping (ADR-APP-003) |
 | [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.11 | `RuntimePolicyBundle`, guardrails |
 | [`OBSERVABILITY.md`](../OBSERVABILITY.md) | Trace spine + compliance metrics |
-| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Scenario/playbook validation via critic |
+| [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) | Scenario/playbook validation via Decision Verification |
 
 | Plan ID | Deliverable |
 |---------|-------------|

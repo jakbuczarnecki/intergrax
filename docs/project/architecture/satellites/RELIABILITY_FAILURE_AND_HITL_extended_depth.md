@@ -35,7 +35,7 @@ Reliability is enforced at **graph**, **run**, and **integration** layers.
 | `PolicyError` | Guardrail violation | DENY / REQUIRE_HUMAN |
 | `DependencyError` | Provider down | Retry + circuit breaker |
 | `RuntimeError` | Timeout, state corruption | Retry run or escalate |
-| `QualityError` | Schema / rubric failure | Retry alternate agent or critic loop |
+| `QualityError` | Schema / rubric failure | Retry alternate agent or verification revision loop |
 
 ## 33.5 Code map
 

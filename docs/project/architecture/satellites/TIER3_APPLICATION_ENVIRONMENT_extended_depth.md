@@ -117,7 +117,7 @@ Tier-3 hosts are configured through **`ApplicationEnvironmentProfile`** - a type
 | `ReliabilityProfile` | Idempotency, circuit breaker, checkpoint |
 | `ObservabilityProfile` | Trace, OTEL, metrics plugins |
 | `CostProfile` / `ComplianceProfile` | Budgets, reactions, compliance domain class |
-| `EvaluationProfile` / `CriticProfile` / `AdaptiveProfile` | Eval, PEV, L4 adaptive loop (when enabled) |
+| `EvaluationProfile` / `DecisionProfile` / `AdaptiveProfile` | Eval, PEV, L4 adaptive loop (when enabled) |
 | `ReasoningProfile` | Planner/classifier LLM ids, denied models |
 | `OrchestrationProfile` | Planner/classifier kinds, delegation depth, long-running |
 | `ScalingProfile` / `HostDeploymentProfile` | ECP cross-ref, deploy posture |
@@ -222,7 +222,7 @@ ApplicationEnvironmentProfile                    # composition root (unchanged n
 ├── meta: HostMeta                               # host identity posture
 ├── security: SecurityEnvelope                   # trust boundary + org rules
 ├── capabilities: CapabilityBundle               # Tier-0 catalogs (tools/skills/LLM/…)
-├── cognition: CognitionBundle                   # reasoning, orchestration, critic, eval
+├── cognition: CognitionBundle                   # reasoning, orchestration, decision, eval
 ├── governance: GovernanceBundle                 # reliability, observability, cost, ops
 ├── topology: TopologyBundle                     # declarative multi-agent graph
 ├── isolation: IsolationBundle                   # shadow workspace + sandbox
@@ -234,7 +234,7 @@ ApplicationEnvironmentProfile                    # composition root (unchanged n
 | **`HostMeta`** | `profile_id`, `spec_version`, `application_profile`, `execution_mode`, `features` | *What kind of host is this?* |
 | **`SecurityEnvelope`** | `identity_profile` → `identity`; `security_profile` → `application_security`; `guardrail_profile` → `guardrails`; `policy_rules`; `compliance_profile` → `compliance`; `organizational_policy` | *Who may run, under which rules?* |
 | **`CapabilityBundle`** | `integration_profile` → `integrations`; `tool_profile` → `tools`; `skill_profile` → `skills`; `llm_profile` → `llm`; `modality_profile` → `modality`; `prompt_profile` → `prompt`; `context_profile` → `context`; `memory_profile` → `memory`; `tool_selection_*` + `tool_invocation_*` + `max_parallel_tool_calls` → `tool_selection` / `tool_invocation` | *What catalogs and context planes are enabled?* |
-| **`CognitionBundle`** | `reasoning_profile` → `reasoning`; `orchestration_profile` → `orchestration`; `critic_profile` → `critic`; `adaptive_profile` → `adaptive`; `evaluation_profile` → `evaluation`; `codecraft_profile` → `codecraft` | *How does the harness plan, verify, and adapt?* |
+| **`CognitionBundle`** | `reasoning_profile` → `reasoning`; `orchestration_profile` → `orchestration`; `decision_profile` → `decision`; `adaptive_profile` → `adaptive`; `evaluation_profile` → `evaluation`; `codecraft_profile` → `codecraft` | *How does the harness plan, verify, and adapt?* |
 | **`GovernanceBundle`** | `reliability_profile` → `reliability`; `observability_profile` → `observability`; `cost_profile` → `cost`; `scaling_profile` → `scaling`; `governance_profile` → `platform`; `capability_governance_profile` → `capability`; `agent_governance_profile` → `agent`; `integration_governance_profile` → `integration_marketplace`; `host_deployment_profile` → `deployment`; `execution_boundary_export_profile` → `boundary_export` | *SRE, budget, deploy, platform ops* |
 | **`TopologyBundle`** | `graph_spec` | *Declarative agent topology (§41 primitive)* |
 | **`IsolationBundle`** | `shadow_workspace`; `sandbox` | *Safe experiment / code-exec isolation (§20–§21)* |
@@ -436,11 +436,11 @@ Copy a row when designing a new Tier-3 host. Adjust profile fields; do not fork 
 | Dispute prep: intake → analyze → strategy → scenario | Reactive / hybrid | 4 | Sequential graph | `graph_spec` + `*.pipeline` token · product example §6.3 (DSW) · harness: CFG-06 sim |
 | Parallel doc review shards | Background + reactive | N | Peer-to-peer (parallel batch) | `graph_spec` without inter-node `depends_on`; `max_parallel_nodes` |
 | PM delegates to specialists | Reactive | 3+ | Hierarchical | `DELEGATES_TO` edges + `max_delegation_depth` |
-| Quality gate before answer | Reactive | 2+ | Evaluator-loop | CVL hooks + `CoordinationPattern.EVALUATOR_LOOP` |
+| Quality gate before answer | Reactive | 2+ | Evaluator-loop | Decision flow gate + `CoordinationPattern.EVALUATOR_LOOP` |
 | Index corpus continuously | Hybrid daemon | 1 | Scheduled single-agent | Queue + `dispute.intake`; notify on batch complete |
-| Legal draft review + HITL | Reactive | 1–2 | Supervisor–worker | `require_human_approval`, shadow workspace, L2 critic |
+| Legal draft review + HITL | Reactive | 1–2 | Supervisor–worker | `require_human_approval`, shadow workspace, Decision human review |
 
-**Cross-ref:** pattern names and parallelism rules - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§51; completion policy - [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md).
+**Cross-ref:** pattern names and parallelism rules - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§51; completion policy - [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md).
 
 ## 23.6 Host checklist (every Tier-3 application)
 
@@ -448,7 +448,7 @@ Copy a row when designing a new Tier-3 host. Adjust profile fields; do not fork 
 2. Wire **all** chosen surfaces to `UnifiedTaskRunner` (HTTP, MCP, interaction intake if needed).
 3. For multi-agent: set `graph_spec` **or** document `*.pipeline` capability **or** enable `planner_kind=engine`.
 4. Set `merge_strategy` for multi-node UX (`concat` vs `last_wins` vs `structured_json`).
-5. Set `execution_mode=strict` in production; wire critic profile for high-risk capabilities.
+5. Set `execution_mode=strict` in production; configure `DecisionProfile` for high-risk capabilities.
 6. Do not implement business orchestration loops in Tier-2 - use Nexus graph + UAEP steps.
 
 **Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP-DOC · platform cases **ORCH-CONFIG** in [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md).

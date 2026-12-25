@@ -361,7 +361,7 @@ Model roles are separable:
 
 - Primary producer → `RuntimeConfig.llm_adapter`
 - Planner → optional `ReasoningProfile.planner_llm_profile` → `resolve_planner_llm_adapter()`
-- Critic/judge → separate `LLMProfile` on critic paths ([`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md))
+- Verifier/judge → separate `LLMProfile` on verification paths ([`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md))
 
 Reasoning owns **which role** and **which profile hint**; LLM Adapters own **provider-neutral execution**.
 
@@ -451,7 +451,7 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 | Reasoning | [`REASONING_AND_COGNITION.md`](REASONING_AND_COGNITION.md) |
 | Context Engineering | [`CONTEXT_ENGINEERING.md`](CONTEXT_ENGINEERING.md) |
 | Token Optimization | [`TOKEN_OPTIMIZATION.md`](../capabilities/architecture/TOKEN_OPTIMIZATION.md) |
-| Critic | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| Decision Verification | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 | ADR | [ADR-LLM-001](../technical/adr/entries/2026-06-06/ADR-LLM-001.md) · [ADR-LLM-002](../technical/adr/entries/2026-06-14/ADR-LLM-002.md) · [ADR-LLM-003](../technical/adr/entries/2026-06-19/ADR-LLM-003.md) |
 
 ---
@@ -675,7 +675,7 @@ Provider catalog satellite may lag native cutover - hub and plan LCI-6 rows are 
 ```text
 1. RuntimeConfig.llm_adapter          - primary producer (one instance today)
 2. resolve_planner_llm_adapter()      - optional separate planner adapter
-3. CriticProfile / EvaluationProfile  - separate LLMProfile for judge paths (CRITIC_VERIFICATION)
+3. DecisionProfile.verification / EvaluationProfile  - separate LLMProfile for judge paths (DECISION_VERIFICATION)
 4. ModelRouter + fallback_profiles    - runtime selection before adapter create (Done - M-LLM-X.4)
 ```
 

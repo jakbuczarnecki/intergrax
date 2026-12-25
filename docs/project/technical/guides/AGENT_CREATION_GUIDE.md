@@ -61,7 +61,7 @@ Canon: [APPLICATION_RUNTIME_GRAPH_MODEL.md](../../architecture/APPLICATION_RUNTI
 31. [Appendix S - Security control plane closeout](#appendix-s--security-control-plane-closeout)
 32. [Appendix T - Cost governance control plane closeout](#appendix-t--cost-governance-control-plane-closeout)
 33. [Appendix U - Evaluation control plane closeout](#appendix-u--evaluation-control-plane-closeout)
-34. [Appendix W - Critic & Verification control plane closeout](#appendix-w--critic--verification-control-plane-closeout)
+34. [Appendix W - Decision Verification control plane closeout](#appendix-w--decision-verification-control-plane-closeout)
 35. [Appendix V - Adaptive Harness control plane closeout](#appendix-v--adaptive-harness-control-plane-closeout)
 36. [Appendix X - MVP-to-product evolution playbook](#appendix-x--mvp-to-product-evolution-playbook)
 37. [Appendix AC - Agent `run()`, patterns, environment (ACP)](#appendix-ac--agent-run-cognitive-patterns-and-environment-acp)
@@ -1240,7 +1240,7 @@ ApplicationEnvironmentProfile (Tier-3 umbrella - single root)
   ├── meta (HostMeta)             → profile_id, execution_mode, features  [§22.6 target]
   ├── security (SecurityEnvelope) → identity, security_profile, guardrails, org envelope
   ├── capabilities (CapabilityBundle) → tools, skills, integrations, LLM, context, memory, prompt
-  ├── cognition (CognitionBundle) → reasoning, orchestration, critic, adaptive, evaluation, codecraft
+  ├── cognition (CognitionBundle) → reasoning, orchestration, decision, adaptive, evaluation, codecraft
   ├── governance (GovernanceBundle) → reliability, observability, cost, scaling, deploy, EBE
   ├── topology (TopologyBundle)   → ApplicationGraphSpec
   └── isolation (IsolationBundle) → shadow workspace, sandbox
@@ -2590,58 +2590,48 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 ---
 
-## Appendix W - Critic & Verification control plane closeout
+## Appendix W - Decision Verification control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, quality engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §25; Phase CRIT-V **Done**; canon [§55](../../architecture/CRITIC_VERIFICATION.md#55-critic--verification-layer-cvl--pev-verify-addendum); architecture [`architecture/CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md).
+**Current authority:** [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md). The Critic runtime (Phase CRIT-V) is retired; [`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md) is a historical stub.
 
-Tier-3 hosts materialize critic graph hooks, policy fragments, and assembly validation from typed `CriticProfile` - not ad-hoc `CriticOrchestrator` construction in host factories.
+Tier-3 hosts configure verification through the typed `DecisionProfile` (`ApplicationEnvironmentProfile.decision_profile`) and attach one Decision flow gate to the host.
 
 ### W.1 Design principles
 
 | Principle | Meaning in Intergrax |
 |-----------|------------------------|
-| Profile-driven | `CriticProfile` on `ApplicationEnvironmentProfile` |
-| Wire-time validation | `critic_assembly_resolver` at `build_harness_host_runtime` |
-| Typed bridge | `CriticWiringOptions` maps profile → `CriticHookConfig` |
-| Policy bundle merge | `wire_policy_bundle` attaches `critic_governance` fragment |
-| Opt-in L1 | `semantic_judge_enabled` requires `default_rubric_ref` + `CriticEvalToolClient` at wire time |
-| PEV separation | Tier-1 orchestrates; Tier-2 supplies rubrics; Tier-3 selects scopes |
+| Profile-driven | `DecisionProfile` on `ApplicationEnvironmentProfile` |
+| Composition | `compose_application_decision` builds the Decision flow gate |
+| Typed bridge | `application_decision_wiring_spec_from_profile` maps profile → `ApplicationDecisionWiringSpec` |
+| Flow scopes | `flow.verify_graph_final`, `flow.verify_uaep_step`, `flow.max_revisions` |
+| Opt-in semantic | `verification.semantic_enabled` (default `False`) |
+| PEV separation | Tier-1 verifies; Tier-2 supplies rubrics; Tier-3 selects scopes |
 
-### W.2 Critic wiring map
+### W.2 Decision wiring map
 
 ```text
 ApplicationEnvironmentProfile (Tier-3)
-  └── critic_profile
-        ├── scopes.node_partial / graph_final   → CriticHookConfig
-        ├── semantic_judge_enabled              → L1Gateway via eval.judge
-        └── evaluator_loop_max_iterations       → EvaluatorLoopSpec budget
+  └── decision_profile
+        ├── flow.verify_graph_final / verify_uaep_step  → DecisionFlowScope GRAPH_FINAL / UAEP_STEP
+        ├── verification.semantic_enabled               → SemanticVerificationStage
+        └── verification.trajectory_enabled             → TrajectoryVerificationStage
 
-wire_application_critic() (Tier-3)
-  └── critic_runtime_bridge.py + critic_wiring.py
-        ├── resolve_critic_wiring_options()
-        └── build_critic_graph_hooks() → NexusLoop.apply_critic_graph_hooks()
-
-wire_policy_bundle() (Tier-3)
-  └── critic_governance domain fragment
-
-build_harness_host_runtime() (Tier-3)
-  └── critic_assembly_resolver.py
-
-Release / CI
-  └── check_harness_critic_wiring.py
-  └── phase_v_closeout_gate.py (includes critic wiring audit)
+wire_application_decision() (Tier-3)
+  └── decision_wiring.py + application_decision_composition.py
+        ├── compose_application_decision()
+        └── apply_application_decision_wiring() → host apply_decision_flow_gate()
 ```
 
 ### W.3 Verification (audit evidence)
 
 | Concern | Command / test |
 |---------|----------------|
-| CVL contracts + orchestrator | `pytest tests/unit/runtime/critic/ -m gate` |
-| Evaluator-loop graph | `pytest tests/unit/runtime/critic/test_critic_evaluator_loop_graph.py -m gate` |
-| Tier-3 assembly | `pytest tests/unit/applications/test_critic_assembly_resolver.py -m gate` |
+| Verification pipeline | `pytest tests/unit/runtime/decision_verification_stages/test_full_pipeline_integration.py` |
+| Evaluator-loop graph | `pytest tests/unit/runtime/nexus/execution/test_graph_builder_evaluator_loop_metadata.py` |
+| Tier-3 composition | `pytest tests/unit/applications/test_application_decision_composition.py` |
 | Semantic offline eval | `pytest tests/unit/eval/test_nexus_eval_runner_semantic.py -m gate` |
-| Harness critic wiring | `python scripts/maintenance/check_harness_critic_wiring.py` |
+| Tier-3 wiring | `pytest tests/unit/applications/test_application_decision_wiring.py` |
 | Full gate | `uv run pytest -m gate -q` |
 
 ---
@@ -2850,7 +2840,7 @@ Do **not** override `run()`, **`AgentRuntime.advance_step`**, or **`HarnessKerne
 | **ReAct** | `--pattern react` | reason → `ctx.invoke_tool` loop with budget |
 | **Plan-execute** | `--pattern plan_execute` | `@step` chain or phased plan in typed state |
 | **Decomposition** | `--pattern decomposition` | sub-question queue in `acp.state.v1` |
-| **Reflection** | `--pattern reflection` | draft → CVL critic → revise |
+| **Reflection** | `--pattern reflection` | draft → Decision Verification → revise |
 
 For custom agents without `--pattern`: inherit a base from `intergrax/agents/authoring/patterns` or use `IntergraxAgent` + `@step` for linear pipelines.
 
@@ -3018,7 +3008,6 @@ Run before opening a harness PR (see `scripts`):
 | `check_p6_infra_health.py` | Optional P6 Docker stack probe (Keycloak :8088, Typesense :8108, Airflow :8086) when `INTERGRAX_P6_INFRA_E2E=true` |
 | `check_harness_cost_wiring.py` | Hosts wire budget policy from `CostProfile` |
 | `check_harness_evaluation_wiring.py` | Hosts wire evaluation registry from `EvaluationProfile` |
-| `check_harness_critic_wiring.py` | Hosts wire critic hooks from `CriticProfile` (CRIT-V-6.2) |
 | `check_agents_vendor_imports.py` | Agents do not import `integrations/providers` |
 | `check_integration_vendor_imports.py` | Tier-0 does not import application/agent trees incorrectly |
 | `check_production_chat_agent_imports.py` | No `ChatAgent` on production paths |
@@ -3052,6 +3041,6 @@ When asked to create a new Intergrax agent:
 19. For security wiring and V-SEC middleware assembly, read [Appendix S](#appendix-s--security-control-plane-closeout) - configure `ApplicationSecurityProfile`, not direct middleware in host factories.
 20. For cost governance wiring and budget assembly, read [Appendix T](#appendix-t--cost-governance-control-plane-closeout) - configure `CostProfile`, not ad-hoc `BudgetPolicy` in hosts.
 21. For evaluation wiring and shadow/online registry assembly, read [Appendix U](#appendix-u--evaluation-control-plane-closeout) - configure `EvaluationProfile`, not ad-hoc `OnlineEvaluationRegistry` in hosts.
-22. For critic / PEV verify wiring, read [Appendix W](#appendix-w--critic--verification-control-plane-closeout) - configure `CriticProfile`, not ad-hoc `CriticOrchestrator` in hosts.
+22. For verification wiring, read [Appendix W](#appendix-w--decision-verification-control-plane-closeout) - configure `DecisionProfile`, not ad-hoc verification construction in hosts.
 23. For `agent.run()`, **`on_next_step`**, cognitive patterns, trace, and per-agent environment binding, read [Appendix AC](#appendix-ac--agent-run-cognitive-patterns-and-environment-acp) - hooks only; Nexus stays for `Task` orchestration.
 24. Do **not** create duplicate workflow documentation - update this file if the process changes.

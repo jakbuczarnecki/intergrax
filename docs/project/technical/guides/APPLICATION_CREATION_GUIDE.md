@@ -48,7 +48,7 @@ See [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) §6.1av 
 | `HostMeta` | `profile_id`, `execution_mode`, lab vs product `features` |
 | `SecurityEnvelope` | identity, V-SEC, guardrails, compliance, `OrganizationalPolicyEnvelope` |
 | `CapabilityBundle` | tools, skills, integrations, LLM, context, memory, prompt |
-| `CognitionBundle` | reasoning, orchestration, critic, adaptive, evaluation, codecraft |
+| `CognitionBundle` | reasoning, orchestration, decision, adaptive, evaluation, codecraft |
 | `GovernanceBundle` | reliability, observability, cost, scaling, deploy, EBE |
 | `TopologyBundle` | `ApplicationGraphSpec` |
 | `IsolationBundle` | shadow workspace, sandbox |

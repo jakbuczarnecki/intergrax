@@ -85,7 +85,7 @@ Long-running and asynchronous work uses the Tier-0 queueing plane - not ad-hoc t
 
 # 50. Orchestration Strategies Catalog
 
-Multi-agent and multi-step execution MUST use an **explicit coordination pattern** (IDEAL §6.4, AUDIT_MAP §10). Intergrax implements patterns through **declarative graphs**, **runtime handoff**, and **CVL evaluator loops** - not ad-hoc agent-to-agent calls.
+Multi-agent and multi-step execution MUST use an **explicit coordination pattern** (IDEAL §6.4, AUDIT_MAP §10). Intergrax implements patterns through **declarative graphs**, **runtime handoff**, and **evaluator loops** - not ad-hoc agent-to-agent calls.
 
 ## 50.1 Pattern catalog
 
@@ -98,7 +98,7 @@ Canonical enum: `CoordinationPattern` in `intergrax/runtime/architecture/multi_a
 | **Supervisor–worker** | Quality/policy supervision over workers; re-plan on failure | HITL + `AgentDecision.INTERRUPT` + policy hooks | UAEP §42.8, FLOW §11 |
 | **Peer-to-peer** | Independent subtasks; parallel decomposition | Topological **batches** + `MergePolicy` | §51 below |
 | **Swarm** | Many lightweight explorers; aggregate under budget | Parallel batch + cost/step caps (catalog + selection matrix) | **Done** - ORCH-5.1 + CFG-17 sim |
-| **Evaluator-loop** | Critique–revise before finalize | `CoordinationPattern.EVALUATOR_LOOP` + `EvaluatorLoopExecutor` | [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) |
+| **Evaluator-loop** | Critique–revise before finalize | `CoordinationPattern.EVALUATOR_LOOP` + `EvaluatorLoopSpec` | [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) |
 
 ```text
 Pattern selection (helper): select_coordination_pattern(constraints)
@@ -240,7 +240,7 @@ Not orchestration scheduling - but required for resilient orchestration at scale
 | Gate | When |
 |------|------|
 | `NexusValidationEngine` | After each graph node |
-| CVL partial / final verify | [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) |
+| Decision final / UAEP step verify | [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) |
 | Evaluator-loop | Revise until budget exhausted |
 
 ---
@@ -341,11 +341,11 @@ Both dimensions apply to the **same** `NexusLoop.handle_task()` path.
 | Agents | Output dependency | Risk / HITL | Recommended pattern | Harness mapping |
 |--------|---------------------|-------------|---------------------|-----------------|
 | 1 | N/A | Low | Orchestrator–worker (single node) | `CAPABILITY_ROUTED`, 1 `PlanStep` |
-| 1 | N/A | High | Supervisor–worker | HITL hooks + critic before `COMPLETED` |
+| 1 | N/A | High | Supervisor–worker | HITL hooks + verification before `COMPLETED` |
 | 2+ | **Yes** - B needs A's artifacts | Any | **Sequential** orchestrator–worker | `graph_spec` `DEPENDS_ON` chain or `*.pipeline` |
 | 2+ | **No** - independent subtasks | Low–medium | **Peer-to-peer** parallel | Same batch in `ExecutionGraph`; set `max_parallel_nodes` |
 | 2+ | Mixed | Medium | **Hierarchical** | Hub node + `DELEGATES_TO` children |
-| 2+ | Quality-sensitive output | High | **Evaluator-loop** | CVL + optional extra graph node |
+| 2+ | Quality-sensitive output | High | **Evaluator-loop** | Verification + optional extra graph node |
 | N | Explore under budget | Medium | **Swarm** (partial runtime) | Parallel cap + cost envelope; ORCH-5.1 depth |
 
 **Rule:** sequential **cooperation** (different capabilities, handoff of context) MUST use `depends_on` or pipeline plan - **not** `MULTI_AGENT` classification alone.
@@ -499,8 +499,8 @@ Authors combine **one value per dimension** (where applicable). Dimensions are o
 | `D2` | Sequential cooperation | `DEPENDS_ON` chain A→B→…→N | ORCHESTRATOR_WORKER chain |
 | `D3` | Peer-to-peer parallel | N nodes, no inter-node `depends_on` | PEER_TO_PEER |
 | `D4` | Hierarchical delegate | `DELEGATES_TO` parent→child | HIERARCHICAL |
-| `D5` | Supervisor–worker | HITL + policy/critic gates | SUPERVISOR_WORKER |
-| `D6` | Evaluator-loop | CVL revise before finalize | EVALUATOR_LOOP |
+| `D5` | Supervisor–worker | HITL + policy/verification gates | SUPERVISOR_WORKER |
+| `D6` | Evaluator-loop | Revise before finalize | EVALUATOR_LOOP |
 | `D7` | Swarm | Parallel under budget envelope | SWARM (**partial runtime**) |
 
 ### Dimension E - Governance / completion (optional overlay)
@@ -508,9 +508,9 @@ Authors combine **one value per dimension** (where applicable). Dimensions are o
 | Code | Policy | Profile / task flags |
 |------|--------|----------------------|
 | `E0` | Structural only | Default - `non_empty_summary` |
-| `E1` | Critic L1 on graph | `CriticProfile` node_partial / graph_final |
+| `E1` | Semantic verify on graph | `DecisionProfile.verification.semantic_enabled` + `flow.verify_graph_final` |
 | `E2` | HITL required | `require_human_approval`, agent `REQUEST_HUMAN` |
-| `E3` | Semantic completion required | `require_critic_on_completion=true` (**strict products**) |
+| `E3` | Semantic completion required | `DecisionProfile.flow.verify_graph_final=true` (**strict products**) |
 
 ## 56.4 Decision tree - pick configuration in 60 seconds
 
@@ -560,8 +560,8 @@ Cells describe **valid** platform configuration. ✅ = harness-proven · ⚠️ 
 
 | Agents | D1 single | D2 sequential | D3 parallel | D4 hierarchical | D5 supervisor | D6 evaluator | D7 swarm |
 |--------|-----------|---------------|-------------|-----------------|---------------|--------------|----------|
-| **1** | ✅ `C1+B1` | - (use UAEP steps inside node) | - | - | ⚠️ `E2` HITL | ⚠️ CVL on node | - |
-| **2** | - | ✅ `C3` chain or `C4` research.pipeline | ✅ `C3` no edge | ✅ `DELEGATES_TO` | ⚠️ +HITL | ⚠️ CVL loop | ❌ ORCH-5.1 |
+| **1** | ✅ `C1+B1` | - (use UAEP steps inside node) | - | - | ⚠️ `E2` HITL | ⚠️ Verify on node | - |
+| **2** | - | ✅ `C3` chain or `C4` research.pipeline | ✅ `C3` no edge | ✅ `DELEGATES_TO` | ⚠️ +HITL | ⚠️ Verify loop | ❌ ORCH-5.1 |
 | **3** | - | ✅ `C3` chain | ✅ batch of 3 | ✅ hub + 2 children | ⚠️ | ⚠️ | ❌ |
 | **N** | - | ✅ `C3` or `C5` | ✅ `C3` + `max_parallel_nodes` | ✅ tree | ⚠️ | ⚠️ | ❌ partial |
 
@@ -658,14 +658,14 @@ Harness proof: ``tests/integration/runtime/test_orchestration_cfg_simulation.py`
 
 | Phase | Module | Decision owner | CFG-sensitive behaviour |
 |-------|--------|----------------|-------------------------|
-| Bootstrap | `build_harness_host_runtime` | Tier-3 author | Profile selects planner, graph, critic |
+| Bootstrap | `build_harness_host_runtime` | Tier-3 author | Profile selects planner, graph, decision |
 | Intake | `NexusIntakeRunner` | Nexus | Resume/checkpoint; same all CFG |
 | Classify | `TaskClassifier` | Nexus | `C2` vs `C1` - **not** pipeline topology |
 | Plan | `GraphSpecSeedingPlanner` / `TaskPlanner` / engine | Nexus | `C3`/`C4`/`C5` divergence |
 | Graph build | `plan_to_execution_graph` | Nexus | `D2`/`D3`/`D4` topology |
 | Execute | `GraphExecutor` | Nexus | Parallel batch vs sequential batches |
 | Per-node | `AgentEngine` + UAEP | Tier-2 agent | Tools/skills from profile |
-| Validate | `NexusValidationEngine` + CVL | Nexus | `E0`–`E3` |
+| Validate | `NexusValidationEngine` + Decision Verification | Nexus | `E0`–`E3` |
 | Complete | `NexusGraphRunner` + lifecycle | Nexus | `COMPLETED` vs HITL pause |
 | Respond | `FinalResponseComposer` | Nexus | `merge_strategy` |
 
@@ -673,9 +673,9 @@ Harness proof: ``tests/integration/runtime/test_orchestration_cfg_simulation.py`
 
 | CFG | Default terminal state | Upgrade to semantic done |
 |-----|------------------------|---------------------------|
-| CFG-01–14 | `COMPLETED` if `non_empty_summary` | `E1` critic + `E3` on strict |
+| CFG-01–14 | `COMPLETED` if `non_empty_summary` | `E1` verification + `E3` on strict |
 | CFG-15 | `WAITING_FOR_HUMAN` → resume → `COMPLETED` | mandatory `E2` |
-| CFG-16 | CVL fail → retry or `FAILED` | `E1+E3` |
+| CFG-16 | Verification fail → retry or `FAILED` | `E1+E3` |
 | CFG-20 | Same as CFG-07/08 with strict gates | production baseline |
 
 ## 56.11 Implementation status & plan register (ORCH-CONFIG)
@@ -690,7 +690,7 @@ Honest platform readiness derived from §56.7. **This table is the direct input 
 | **ORCH-CONFIG.4** | CFG-03, CFG-14 | Scaffold: optional interaction intake + queue consumer templates | High | **Done** | Product scaffold `INCLUDE_INTERACTIONS` / `INCLUDE_SCHEDULER` |
 | **ORCH-CONFIG.5** | CFG-06–08, CFG-17, CFG-20 | Harness CFG simulation + optional Tier-3 product host (FLOW-8) | High | **Done** (harness) | `test_orchestration_cfg_simulation.py` CFG-04/06/07/08/17/18/20 |
 | **ORCH-CONFIG.6** | CFG-13, CFG-19 | Document + helper: profile `long_running_enabled` → default task flag policy | Medium | **Done** | `apply_long_running_from_profile` |
-| **ORCH-CONFIG.7** | CFG-16, CFG-20 | `strict` profile preset: critic + merge defaults for multi-agent | Medium | **Done** | `strict_multi_agent_defaults()` |
+| **ORCH-CONFIG.7** | CFG-16, CFG-20 | `strict` profile preset: verification + merge defaults for multi-agent | Medium | **Done** | `strict_multi_agent_defaults()` |
 | **ORCH-CONFIG.8** | CFG-17 | Swarm runtime (extends ORCH-5.1) | Medium | **Done** | `GraphExecutor` batch guard · CFG-17 sim |
 | **ORCH-CONFIG.9** | All | `scripts/maintenance/check_orchestration_config_docs.py` - CFG IDs referenced in tests | Low | **Done** | CI script |
 | **ORCH-CONFIG.10** | CFG-11 | COG-1.* planner unification + production engine defaults doc | High | **Done** | `nexus_plan_bridge.py` · reference host `planner_kind=engine` |
@@ -779,7 +779,7 @@ Free text → IntentRoute → acceptance.harness.pipeline (token)
 3. Set **Dimension B** routing - never ship free-text without `B3` (`classifier_kind=rules` + `IntentRoute`) or explicit `B1` capability.
 4. For N>1: choose **C3/C4/C5** - not `C2` unless same-capability ensemble.
 5. Draw **graph_spec** for fixed topology; set `merge_strategy` for N>1.
-6. Apply **E*** governance for production (`strict` + critic for CFG-20 class).
+6. Apply **E*** governance for production (`strict` + verification for CFG-20 class).
 7. Verify against §56.11 - if Planned, do not claim product-ready multi-agent.
 
 ---
@@ -791,7 +791,7 @@ Free text → IntentRoute → acceptance.harness.pipeline (token)
 | [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) | Runtime narrative §4–§18, §27 |
 | [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) | Plan topology (dimension B) |
 | [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) | Replica/worker scale (dimension A infra) |
-| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Evaluator-loop, verify nodes |
+| [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) | Verification stages |
 | [`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) §42.43 | Reference collaboration flow |
 | `guides/INTEGRAX_HARNESS_AUDIT_MAP.md` §9–§10 | Audit procedure (guide no longer in the tree; historical reference) |
 
@@ -868,7 +868,7 @@ Cross-cutting platform capabilities span multiple domain pairs. Use this index w
 |------------|---------------|-------------------|------------------|
 | **Fault tolerance / resilience policies** | Reliability | Orchestration §52, UAEP §42.8, ECP | [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) §34 |
 | **Orchestration strategies** (cooperation, parallel, sequence, scale, redundancy) | Orchestration | FLOW §27, Reasoning §9, ECP | §50–§53 |
-| **MVP → product evolution** | Experimentation / DX | Eval §42, AHI, Critic | [`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) §44 |
+| **MVP → product evolution** | Experimentation / DX | Eval §42, AHI, Decision Verification | [`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) §44 |
 | **Autonomy slider** (manual / ask / autonomous) | Reliability + UAEP policy | HITL §32, §35 | REL §35, UAEP §42.10.2 |
 | **Sync / async postures** | Orchestration | Queueing §49, Agent contract | §57 |
 | **Interrupt anywhere** | UAEP + FLOW | Reliability, Orchestration cancel | FLOW §28, UAEP §42.8 |

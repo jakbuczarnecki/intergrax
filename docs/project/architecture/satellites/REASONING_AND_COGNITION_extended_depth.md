@@ -11,7 +11,7 @@ NEXUS_EXECUTION_FLOW     →  end-to-end narrative across domains
 LLM_ADAPTERS             →  provider wire protocol, response envelope
 AGENT_CONTRACTS §17      →  prompt asset governance (input to cognition)
 MEMORY §7                →  context compiler output fed into cognition
-CRITIC_VERIFICATION      →  verify outputs and trajectories (post-decision)
+DECISION_VERIFICATION    →  verify outputs and trajectories (post-decision)
 ```
 
 | Adjacent domain | RCL hands off | RCL receives |
@@ -20,7 +20,7 @@ CRITIC_VERIFICATION      →  verify outputs and trajectories (post-decision)
 | `UNIFIED_EXECUTION_RUNTIME` | step decisions | UAEP execution context |
 | `LLM_ADAPTERS` | `generate_messages` requests | `LLMAdapterResponse` |
 | `TOOLS` | `ToolPlanDecision` | tool schemas, policy tags |
-| `CRITIC_VERIFICATION` | agent output artifacts | validation failures (revise loops) |
+| `DECISION_VERIFICATION` | agent output artifacts | validation failures (revise loops) |
 
 ---
 
@@ -369,7 +369,7 @@ Reasoning MAY use a different LLM profile than the producing agent - especially 
 | Nexus LLM planner | `resolve_planner_llm_adapter()` - separate adapter when `ReasoningProfile.planner_llm_profile` set; else producer adapter (COG-PROD.1) | `planner_llm_profile_id` for deny-list policy (COG-5.3) |
 | Tool planner | `resolve_tool_planning_config()` from `tool_planner_prompt_id` | `ToolPlanningConfig` + registry |
 | UAEP agent steps | Agent `LLMProfile` | Unchanged |
-| CVL judge | `resolve_critic_llm_adapter()` | [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) |
+| Verification judge | `resolve_decision_verifier_llm_adapter()` | [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) |
 
 **Related:** FAUDIT-LLM.1 policy-driven routing - [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md), [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md) routing proposals.
 
@@ -536,7 +536,7 @@ All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../../maintainers/
 | [`LLM_ADAPTERS.md`](../LLM_ADAPTERS.md) | Provider abstraction for cognition LLM calls |
 | [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) §17 | Prompt Registry governance |
 | [`MEMORY.md`](../MEMORY.md) §7 | Context compiler feeds cognition inputs |
-| [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md) | Post-reasoning verification (PEV) |
+| [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) | Post-reasoning verification (PEV) |
 | [`PLATFORM_FOUNDATION.md`](../PLATFORM_FOUNDATION.md) §8.3 | Nexus owns global reasoning |
 | `guides/INTEGRAX_HARNESS_AUDIT_MAP.md` §7 | Audit procedure (guide no longer in the tree; historical reference) |
 | [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix I §I.4 | Planning strategies for authors |

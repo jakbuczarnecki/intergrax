@@ -326,10 +326,10 @@ AHI           → consumes derived HarnessOutcomeSignal
 
 `SignalStore` (in-memory or SQLite under `build/adaptive_harness/`) is adaptive-domain storage - **not** canonical Observability storage.
 
-### AHI vs Critic / OECP
+### AHI vs Decision Verification / OECP
 
 ```text
-CVL  → correctness of current result
+Decision Verification → correctness of current result
 OECP → cross-run evaluation / evidence target
 AHI  → turns evidence into bounded change proposals
 ```
@@ -456,7 +456,7 @@ Historical **W-ADAPT 70/70 Done** marks implementation-campaign completion - **n
 | ADAS target architecture | [`satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md`](satellites/ADAPTIVE_HARNESS_INTELLIGENCE_agent_design_search.md) |
 | Implementation phases and open rows | [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) |
 | Execution evidence authority | [`OBSERVABILITY.md`](OBSERVABILITY.md) |
-| Correctness vs adaptation | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| Correctness vs adaptation | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 | Policy enforcement | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) |
 | Run recovery vs future posture | [`RELIABILITY_FAILURE_AND_HITL.md`](RELIABILITY_FAILURE_AND_HITL.md) |
 | Skill install boundary | [`SKILLS.md`](SKILLS.md) |

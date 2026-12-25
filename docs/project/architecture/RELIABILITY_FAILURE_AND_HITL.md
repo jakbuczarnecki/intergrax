@@ -54,7 +54,7 @@ Reliability keeps recovery **bounded**, **layered**, and **evidence-backed**.
 | **Governance boundary** | Reliability recommends recovery; Governance authorizes consequential action |
 | **Observability boundary** | Reliability emits transitions; Observability owns journal and as-of history |
 | **HITL / Decision boundary** | HITL is **not** L2 Critic - invoked by Decision Lifecycle for approver/adjudicator; approval binds exact Decision Version; technical retry = Nexus Reliability; semantic revision = Decision Lifecycle - see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) |
-| **Critic boundary** | Critic emits verdict; Reliability chooses response - Critic does not own retry loop - **TARGET:** Decision System verification → Lifecycle; see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) |
+| **Verification boundary** | Decision Verification emits the verdict; Reliability chooses the technical response - verification does not own the retry loop; semantic revision = Decision Lifecycle - see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) (legacy Critic runtime retired) |
 | **Production state** | Core retry/HITL/compensation wired on Nexus harness path; durable operator queue and production chaos **not** claimed |
 | **Maturity** | **A5 / I4 / P2 / E3** - see [Current maturity](#current-maturity) |
 
@@ -119,7 +119,7 @@ every meaningful recovery decision
 
 ## How recovery works
 
-1. **Failure occurs** - dependency timeout, validation rejection, policy denial, tool error, critic fail, human rejection, or side-effect uncertainty.
+1. **Failure occurs** - dependency timeout, validation rejection, policy denial, tool error, verification fail, human rejection, or side-effect uncertainty.
 2. **Classify** - `ErrorClassifier` maps exceptions to `RuntimeErrorCode`; policy resolution uses `FailureClass` (`USER_ERROR`, `POLICY_ERROR`, `DEPENDENCY_ERROR`, `RUNTIME_ERROR`, `QUALITY_ERROR`). Taxonomy is **extensible** - not a closed public enum of every future failure.
 3. **Resolve policy** - `ReliabilityProfile` supplies `ResiliencePolicy`; `resolve_failure_action` returns a bounded `FailureResponse`.
 4. **Execute recovery** - retry at the correct **R-layer**, degrade/partial result, enqueue compensation, escalate to HITL, or terminate with explicit stop reason.
@@ -136,7 +136,7 @@ Public grouping (mapping is illustrative - runtime codes remain authoritative):
 | Category | Typical sources | Recovery posture |
 | -------- | ---------------- | ---------------- |
 | **Dependency / transient** | `ConnectionError`, rate limits, provider blips | R0/R2 retry when idempotent; bounded backoff |
-| **Quality / validation** | Malformed output, schema fail, critic reject | R2/R3 retry, alternate agent, replan |
+| **Quality / validation** | Malformed output, schema fail, verification reject | R2/R3 retry, alternate agent, replan |
 | **Policy / security** | Guardrail BLOCK, permission deny, budget policy | Usually no blind retry; HITL or stop |
 | **Resource / budget / time** | `BudgetExceededError`, `TimeoutError` | Stop, degrade, or policy-specific retry |
 | **Human / operator** | Rejection, cancellation, HITL timeout | R4 human-mediated continuation or terminal stop |
@@ -248,7 +248,7 @@ Attempt 3 → success
 
 > **Attempt Ledger is not another source of truth.** Canonical execution evidence remains `RuntimeEvent` / HOS ([`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine)).
 
-Sources include (non-exhaustive): `RetryRecord`, `PauseRecord`, `RuntimeCheckpoint`, `RETRY_*` / `TOOL_*` / HITL events, `ToolCallTrace`, validation and critic payloads, correlation fields on the observability spine.
+Sources include (non-exhaustive): `RetryRecord`, `PauseRecord`, `RuntimeCheckpoint`, `RETRY_*` / `TOOL_*` / HITL events, `ToolCallTrace`, validation and verification payloads, correlation fields on the observability spine.
 
 ---
 
@@ -425,7 +425,7 @@ Reliability answers: **given a failure/outcome, what bounded recovery action is 
 | **Governance / HITL** | ALLOW / DENY / REQUIRE_HUMAN; canonical human decision store | Retry loop execution, attempt history, lifecycle pause/resume mechanics |
 | **UER / Execution** | Lifecycle transitions, pause/resume, cancellation tree, checkpoint coordination interfaces | Policy definitions, recovery policy semantics |
 | **Observability** | `RuntimeEvent` journal, as-of reconstruction, export | Recovery policy decisions |
-| **Critic** | Verdict on correctness | Retry orchestration - Reliability responds to verdict |
+| **Decision System / Verification** | Verdict on correctness | Retry orchestration - Reliability responds to verdict |
 | **LLM adapters** | Provider/model failover on retriable provider errors | Workflow-level graph retry (separate concern) |
 | **Nexus** | Orchestration scheduling/continuation when strategy is orchestration | Human decision authority; canonical recovery identity |
 
@@ -450,7 +450,7 @@ Do not treat this hub as the Governance hub - see [`GOVERNED_EXECUTION.md`](GOVE
 | [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) | Nexus orchestrates graph retry, alternate agents, partial completion |
 | [`OBSERVABILITY.md`](OBSERVABILITY.md) | Attempt identity, `RETRY_*` projection rules, HOS |
 | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) | Policy authorization vs recovery |
-| [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) | Verdict → Reliability response |
+| [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) | Verdict → Reliability response |
 | [`TOOLS.md`](TOOLS.md) | Tool idempotency, side-effect contracts |
 | [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) | Profile failover - provider routing, not workflow retry |
 
@@ -655,7 +655,7 @@ Attempt Ledger **SHOULD** allow an operator to reconstruct:
 - idempotency key if applicable,
 - side effects already performed,
 - validation result,
-- critic / verification result if applicable,
+- verification result if applicable,
 - HITL request / approval / rejection if applicable,
 - degradation decision,
 - final stop reason,
@@ -671,7 +671,7 @@ Attempt Ledger **SHOULD** allow an operator to reconstruct:
 - Integrations **MAY** perform protocol-level retries only when safe and compatible with runtime retry policy.
 - Runtime / Reliability owns recovery choice and retry layer mapping; UER owns lifecycle consequences; Governance authorizes consequential recovery actions.
 - Nexus owns orchestration-level scheduling/retry on orchestration paths - **not** human approval authority.
-- Validation / critic failures must be recorded as retry inputs, not hidden inside final narrative.
+- Validation / verification failures must be recorded as retry inputs, not hidden inside final narrative.
 - Retry decisions must be traceable through `RuntimeEvent` / observability spine.
 - High-risk side effects require idempotency or explicit policy exception before retry.
 - A retry layer **MUST** be identifiable for every retry attempt and **MUST** map to UEA identity semantics (§10).
@@ -841,7 +841,7 @@ Before adding or modifying retry/failure/HITL behavior, Cursor must verify:
 - [ ] Are side effects idempotent or protected by policy?
 - [ ] Is the failure type explicit?
 - [ ] Is the failure source explicit?
-- [ ] Are validation and critic failures visible to the runtime?
+- [ ] Are validation and verification failures visible to the runtime?
 - [ ] Is HITL handled by Nexus / HITL runtime, not an agent-local flow?
 - [ ] Are `RuntimeEvent` / observability identifiers preserved?
 - [ ] Is the terminal stop reason explicit?

@@ -350,7 +350,7 @@ Mandatory before **production_mode** promotion (extends §20 lifecycle).
 | **Cost regression** | Token/$ budget vs baseline | Block if > threshold |
 | **Latency regression** | p95 step duration | Warn/block per profile |
 | **Trace completeness** | All steps have tool/LLM records when used | §40.10 |
-| **Evidence / hallucination** | RAG citations required when configured | CVL hooks §CRITIC |
+| **Evidence / hallucination** | RAG citations required when configured | Decision Verification |
 
 Register in **Evaluation registry**; wired via Tier-3 host before roster `production_mode`.
 

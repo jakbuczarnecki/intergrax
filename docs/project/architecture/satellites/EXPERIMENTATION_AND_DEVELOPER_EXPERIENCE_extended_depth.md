@@ -26,7 +26,7 @@ Evaluation is a **first-class runtime subsystem**, not a post-hoc script.
 | `evaluation_assets.py` | Golden asset catalog |
 | `runtime/eval` | NexusEvalRunner integration |
 
-Evaluators: rule-based, schema, LLM-judge (see [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md)).
+Evaluators: rule-based, schema, LLM-judge (see [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md)).
 
 **Plan:** [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase EVAL · [`plan/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) CRIT-V.
 

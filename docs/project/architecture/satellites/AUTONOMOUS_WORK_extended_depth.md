@@ -596,7 +596,7 @@ Obstacle
   → policy / HITL when required
   → hardened Sandbox
   → execute / test
-  → CVL / Critic verification
+  → Decision Verification
   → bounded result
   → ephemeral use on original work
   → resume original WorkItem / goal
@@ -830,7 +830,7 @@ order arrives (email event)
   → static gate
   → hardened Sandbox
   → validate against Order schema
-  → CVL verification
+  → Decision Verification
   → ephemeral parser used on attachment
   → resume original order WorkItem
   → worker returns IDLE

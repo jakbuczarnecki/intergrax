@@ -732,7 +732,7 @@ Generated executable code uses:
 
 ```text
 CodeCraft → generation → static gate → governance/HITL
-  → approved sandbox → execution/tests → CVL/Critic → bounded result
+  → approved sandbox → execution/tests → Decision Verification → bounded result
 ```
 
 Known current CodeCraft/sandbox limitations remain release blockers for production-style autonomous workers. If a worker risk profile requires hardened container/cloud isolation and that substrate cannot be proven, execution must fail closed.
