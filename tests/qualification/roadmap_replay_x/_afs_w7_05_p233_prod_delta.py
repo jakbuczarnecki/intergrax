@@ -2262,4 +2262,18 @@ AFS_W7_P233_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "instead of repeating their fields",
         "tests/unit/tools/providers/jira/test_jira_tools.py",
     ),
+    (
+        _H_088C969DDF,
+        "applications/governed_contractor_application/host/environment_profile.py",
+        "AFS-W7-05-P241 DEBT03 088c969ddf: later change of a settled EC03 residual, import statements only; "
+        "additive to the settled row; the evidence test imports the path and was not run for this row",
+        "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
+    ),
+    (
+        _H_088C969DDF,
+        "intergrax/runtime/execution/lab_reference_agent_runtime.py",
+        "AFS-W7-05-P241 DEBT03 088c969ddf: later change of a settled EC03 residual, import statements only; "
+        "additive to the settled row; the evidence test imports the path and was not run for this row",
+        "tests/unit/runtime/nexus/test_routing_hooks_through_evidence_wrapper.py",
+    ),
 )
