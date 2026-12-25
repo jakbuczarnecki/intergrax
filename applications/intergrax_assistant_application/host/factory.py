@@ -33,6 +33,7 @@ from intergrax.debug.app import create_debug_app
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.runtime.interactions.router import create_interaction_intake_router
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 
 from intergrax_assistant_application.host.agent_builders import (
     build_intergrax_assistant_agent_builders,
@@ -79,6 +80,9 @@ def create_intergrax_assistant_application(
         ),
         notification_adapter=host_notification_adapter,
         checkpoint_store=checkpoint_store,
+        human_decision_store=create_sqlite_human_decision_store(
+            data_dir=checkpoints_db_path.parent if checkpoints_db_path is not None else None,
+        ),
     )
     host_execution = runtime.execution
     resolved_registry = runtime.registry

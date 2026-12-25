@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
+from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (  # noqa: E501
+    VpiEmbeddingProviderExecutionConfiguration,
+)
 from platform_proofs.scenarios.verified_product_identification.arena.composition.candidates import (
     build_candidate_embedding_configuration,
 )
@@ -19,10 +22,6 @@ from platform_proofs.scenarios.verified_product_identification.arena.contracts.i
 )
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.intergrax_adapter import (
     IntergraxEmbeddingBootstrapAdapter,
-)
-
-from ...application.config.embedding_execution_configuration import (
-    VpiEmbeddingProviderExecutionConfiguration,
 )
 
 
