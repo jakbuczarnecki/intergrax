@@ -735,8 +735,8 @@ UAEP agents invoke `workspace.*` / `memory.*` via `BoundToolGateway` → `runtim
 
 | Legacy (deprecated) | Target (canonical) |
 |---------------------|--------|
-| `ToolInvocationPlan.use_rag` | `tool_ids=["rag.retrieve"]` |
-| `ToolInvocationPlan.use_websearch` | `tool_ids=["websearch.query"]` |
+| Capability payload `use_rag` (not a `ToolInvocationPlan` field; read only when `tool_ids` is empty) | `tool_ids=["rag.retrieve"]` |
+| Capability payload `use_websearch` (same rule) | `tool_ids=["websearch.query"]` |
 | `ToolInvocationPlan.use_tools` | `use_tools=True` (`CatalogToolPlanner` over registry) |
 | Plan `use_rag` / `use_websearch` (`ToolPlanLike`) | `tool_ids` (`ToolRuntime.plan_from_like` adds the matching catalog id for each legacy boolean) |
 

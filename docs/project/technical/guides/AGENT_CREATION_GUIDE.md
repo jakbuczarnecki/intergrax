@@ -918,7 +918,7 @@ RuntimeConfig(
 )
 ```
 
-**Unified tool model (Phase O.5):** agents and legal tool-decision SHOULD prefer explicit `tool_ids` (`rag.retrieve`, `websearch.query`) over legacy `use_rag` / `use_websearch` booleans. Booleans still work - they map to catalog tool_ids and emit a deprecation trace.
+**Unified tool model (Phase O.5):** agents and legal tool-decision SHOULD prefer explicit `tool_ids` (`rag.retrieve`, `websearch.query`) over legacy `use_rag` / `use_websearch` booleans. Booleans still work - they map to catalog tool_ids without emitting a deprecation trace.
 
 ```python
 # Canonical plan surface (Tier-1 / legal bridge)
@@ -1197,7 +1197,7 @@ Enable SQLite task memory in Tier-3 via `wire_task_memory_from_profile` and `mem
 | `ContextManager` | `runtime/nexus/context/context_manager.py` | Nexus task-level context orchestration |
 | `DefaultContextBuilder` | `rag/context` (ingest/index) | Document chunking for index pipelines |
 
-Use `tool_ids` including `rag.retrieve` instead of legacy plan boolean `use_rag` (shim emits deprecation event).
+Use `tool_ids` including `rag.retrieve` instead of legacy plan boolean `use_rag` (`use_rag` still maps to `rag.retrieve`; no deprecation event is emitted).
 
 ### Context engineering (Harness AI)
 
