@@ -20,7 +20,7 @@ _H_F32BCDFD82: Final[str] = "f32bcdfd829b2575cecf1eb4a4997b16e4fe9baa"  # AFS-W7
 _H_0E3C688B2E: Final[str] = "0e3c688b2e8e7a7997f7af2aa57dae4c547dc98a"  # AFS-W7-05-P111: admit plugin provenanc...
 _H_D3137C5BB5: Final[str] = "d3137c5bb5655e4258d08e953ced819c4ba89d5b"  # AFS-W7-05-P112: require provenance for...
 _H_97A22094CE: Final[str] = "97a22094ce5d5313679e941540c272ee9af4eee2"  # AFS-W7-05-P107: format the changed files
-_H_FCA028EAA1: Final[str] = "fca028eaa196ae85e531a765109afaaebdbe738c"  # fix(sec-06): limit first-party targets...
+_H_F8085E40F4: Final[str] = "f8085e40f474460bf00fa8cc0357d539f4cecd53"  # fix(sec-06): recognise only the platfor...
 _H_725E71E123: Final[str] = "725e71e123ad8122e7f38d4a8e73af0aa636e7a8"  # AFS-W7-05-P108: resolve media download...
 _H_F054C5AB25: Final[str] = "f054c5ab25299d83c973f9b00c45a4037e4badcb"  # AFS-W7-05-P114: require provenance for...
 
@@ -34,7 +34,7 @@ AFS_W7_FINAL_PKG_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_0E3C688B2E,
         _H_D3137C5BB5,
         _H_97A22094CE,
-        _H_FCA028EAA1,
+        _H_F8085E40F4,
         _H_725E71E123,
         _H_F054C5AB25,
     }
@@ -372,11 +372,11 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         _T_REDRIVE,
     ),
     (
-        _H_FCA028EAA1,
+        _H_F8085E40F4,
         "intergrax/core/plugins/first_party.py",
-        "AFS-W7-05 final package fca028eaa1: new is_first_party_entry_point: platform distribution name, target "
-        "module inside the running intergrax tree and an attribute bound at top level of that source; "
-        "first-party binding load uses it",
+        "AFS-W7-05 final package f8085e40f4: new is_first_party_entry_point: true only for the platform "
+        "distribution name with a (group, name, value) equal to one of the three entry points declared in a "
+        "literal set; nothing is imported; first-party binding load now counts only such entry points",
         "tests/unit/core/plugins/test_sec_06_first_party_recognition.py",
     ),
     (
