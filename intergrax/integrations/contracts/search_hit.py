@@ -32,5 +32,9 @@ class SearchHit:
         if not parsed.scheme or not parsed.netloc:
             raise ValueError(f"invalid search hit url: {self.url}")
 
+    def domain(self) -> str:
+        """Return the netloc (domain and port) of the hit URL."""
+        return urlparse(self.url).netloc
+
 
 __all__ = ["SearchHit"]
