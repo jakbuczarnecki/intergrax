@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.functional_evidence import PipelineOperationStatus
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
     FunctionalDiagnosticCheckId,
     FunctionalDiagnosticSpecificationId,
 )
+from intergrax.contracts.functional_evidence import PipelineOperationStatus
 from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     FunctionalDiagnosticCheck,
     FunctionalDiagnosticRequirement,

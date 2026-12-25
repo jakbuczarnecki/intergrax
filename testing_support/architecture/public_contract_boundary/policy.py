@@ -41,10 +41,7 @@ def classify_intergrax_dependency(imported_module: str) -> DependencyRuleId | No
     if imported_module.startswith("intergrax.runtime."):
         return DependencyRuleId.FORBIDDEN_RUNTIME_NAMESPACE
     body = imported_module.removeprefix("intergrax.")
-    if (
-        not is_public_contract_module(imported_module)
-        and (".registry." in f".{body}." or body.startswith("registry."))
-    ):
+    if not is_public_contract_module(imported_module) and (".registry." in f".{body}." or body.startswith("registry.")):
         return DependencyRuleId.FORBIDDEN_REGISTRY_NAMESPACE
     if ".bootstrap." in f".{body}." or body.startswith("bootstrap."):
         return DependencyRuleId.FORBIDDEN_BOOTSTRAP_NAMESPACE

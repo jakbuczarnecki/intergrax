@@ -58,6 +58,7 @@ from intergrax.runtime.diagnostics.diagnostic_read_service import DiagnosticRead
 from intergrax.runtime.events.stores.memory_runtime_event_store import (
     InMemoryRuntimeEventStore,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.harness_task_execution_port import (
     build_harness_root_task_execution_port,
 )
@@ -70,7 +71,6 @@ from intergrax.runtime.nexus.agents.reference_harness_runtime import (
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.observability_wiring import wire_nexus_observability
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.active_task_registry import ActiveTaskRegistry
 from intergrax.runtime.task.task import TaskContext

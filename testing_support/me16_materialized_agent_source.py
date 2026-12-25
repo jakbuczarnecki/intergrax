@@ -24,7 +24,7 @@ def render_me16_materialized_agent_module(*, function_name: str) -> str:
             from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
             from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
             from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-            from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+            from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
             from intergrax.runtime.task.task import TaskContext
             from intergrax.skills.execution_binding import resolve_bound_skill_pack
             from intergrax.skills.registry.profile import SkillProfile

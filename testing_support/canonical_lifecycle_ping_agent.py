@@ -14,18 +14,19 @@ from intergrax.agents.authoring.patterns.types import (
 from intergrax.agents.reference_harness import (
     default_reference_harness,
 )
-from intergrax.runtime.nexus.agents.reference_harness_runtime import (
-    build_lab_agent_runtime_context,
-)
-from testing_support.builder import MeteringFakeLLMAdapter
 from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
 from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
 from intergrax.contracts.agent_run_enums import CognitivePattern
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.capability import CapabilityMatchResult
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.nexus.agents.reference_harness_runtime import (
+    build_lab_agent_runtime_context,
+)
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task import TaskContext
+
+from testing_support.builder import MeteringFakeLLMAdapter
 
 CANONICAL_PING_CONTRACT_ID = "canonical-ping-agent"
 CANONICAL_PING_CAPABILITY = "canonical.ping"
