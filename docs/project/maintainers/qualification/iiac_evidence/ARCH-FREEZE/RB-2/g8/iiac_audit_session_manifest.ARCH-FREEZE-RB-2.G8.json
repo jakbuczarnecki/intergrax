@@ -10,7 +10,7 @@
   "certifier_agent_id": "certification-governance-agent",
   "audited_implementation_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e",
   "test_execution_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e",
-  "evidence_publication_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e",
+  "evidence_publication_sha": "2b4ee04f91cc36926258859e05a5866c601db13e",
   "audit_execution_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e",
   "audit_report_digest": "4ccbcb0dc4437e9a00898e27f89461e28ae44789394f009c7dcfb81871ac8187",
   "audit_scope_manifest_digest": "75dcf15442bda7ac3ba0073859ff05f9dec998ea2ea3039fba08fd00d1f7a2db",
@@ -29,9 +29,9 @@
     "LIM-commit-attribution: commits carry no session ids, so which implementer session produced which commit cannot be verified",
     "LIM-tests: the certifier ran no tests; the audit did not execute the targeted product tests of the delta",
     "LIM-known-red: F-G8-01 was red at G2 and is repaired on development by PR 2333 (tests only), after G2; no test result at G2 is changed by that repair",
-    "LIM-publication: evidence_publication_sha and certification_publication_sha hold the audited SHA as placeholders until the evidence commit exists; the publisher must rebind them before activation"
+    "LIM-publication: evidence_publication_sha and certification_publication_sha held the audited SHA as placeholders; the activation delegate rebound both to the publication commit 2b4ee04f91cc36926258859e05a5866c601db13e; audit_execution_sha stays at the audited G2 commit"
   ],
-  "certification_publication_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e",
+  "certification_publication_sha": "2b4ee04f91cc36926258859e05a5866c601db13e",
   "assurance_level": "process_enforced",
   "product_qualification_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e",
   "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G8.md",
