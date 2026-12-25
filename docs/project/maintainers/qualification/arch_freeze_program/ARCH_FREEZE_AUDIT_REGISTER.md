@@ -13,5 +13,6 @@ Every independent audit of the ARCH-FREEZE program, one row per audit, with its 
 | AFS-W4-02 IIAC-GOV-1 Session B (RB-2) | bcb445293 (G2) | PASS | 0 findings; auditor a0262fe2c163adf02, certifier a2389111d356b3535; manifest RB-2/g2/iiac_audit_session_manifest.ARCH-FREEZE-RB-2.G2.json |
 | AFS-W4-01 PT-Q02 audit | `a73d15ab3..ac333eac8` (G2) | PASS | `audits/PT_Q02_W4_01_AUDIT_a73d15ab3_ac333eac8.md` (sha256 `937c9c1dfad657d4a78d34f7a9b6edb1ca633cdda8b3b28306ecfa69a067d01a`; auditor session `a6a2e5eaa43e89142`) |
 | AFS-W4-02 IIAC-GOV-1 Session B (RB-2) g6 delta audit | `ac333eac83a428f0db1f986fe63234cfb826320f` (G2) | PASS | Verdict of the independent auditor, copied from the dossier at `ef302ea8da`: `../iiac_evidence/ARCH-FREEZE/RB-2/g6/IIAC_ARCH_FREEZE_RB2_G6_SESSION_B_DOSSIER.md` (sha256 `22c6d77cf97f00b6306a3bae738108c5e8569853ed4bd7f1198c1b167bfeaa65`; auditor session `aed9407bdd783b333`) |
+| AFS-W4-01 PT-Q02 audit | `a73d15ab3..f8085e40f` (G2) | PASS | `audits/PT_Q02_W4_01_AUDIT_a73d15ab3_f8085e40f.md` (sha256 `14d77662890a3c09530529cda890734e483f11ee1e7d7abaace3e4a135065037`; auditor session `a6a2e5eaa43e89142`) |
 
 The effective W4-01 delta verdict is PASS (#2125 merged as b22aec1d8).
