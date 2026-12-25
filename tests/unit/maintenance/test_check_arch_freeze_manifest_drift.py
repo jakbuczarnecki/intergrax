@@ -320,3 +320,82 @@ def test_workflow_pin_comparison_detects_a_changed_pin() -> None:
         if str(step.get("uses", "")).startswith("astral-sh/setup-uv@"):
             step["uses"] = "astral-sh/setup-uv@" + "0" * 40
     assert _uses(changed) != _uses(reference)
+
+
+def _residual(trigger: str | None) -> str:
+    """Two scoped Table A rows; ``trigger`` adds a later fact for the first one."""
+    scoped = "DS-EXC disposition: ACCEPTABLE_SCOPED_WITH_EVIDENCE. Scoped."
+    rows = "".join(
+        f"| {row_id} | r | intergrax/runtime/engine.py. | c | s | p | {scoped} | n | d | o | w | a | f |\n"
+        for row_id in ("EX-T-01", "EX-T-02")
+    )
+    text = f"## 2. Table A\n\n{rows}\n## 3. Table B\n"
+    if trigger is not None:
+        text += f"\n## Facts at M3 (fixture)\n\n| EX-T-01 | {trigger} | Composed opt-in. | src | test |\n"
+    return text
+
+
+_RESIDUAL_REL = f"{_QUAL}/PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md"
+
+
+def _composition(repo: _Repo, out: Path) -> dict[str, Any]:
+    done = repo.run("generate", "--root", str(repo.root), "--out", str(out))
+    assert done.returncode == 0, done.stdout + done.stderr
+    return json.loads((out / "composition_manifest.json").read_text(encoding="utf-8"))
+
+
+def test_occurred_trigger_is_stated_instead_of_not_composed(repo: _Repo, tmp_path: Path) -> None:
+    repo.write(_RESIDUAL_REL, _residual("yes"))
+    repo.commit()
+    manifest = _composition(repo, tmp_path / "one")
+    assert [e["id"] for e in manifest["not_composed"]] == ["EX-T-02"]
+    (entry,) = manifest["reopen_trigger_occurred"]
+    assert entry["id"] == "EX-T-01"
+    assert entry["later_fact"]["fact_quoted"] == "Composed opt-in."
+    assert "section 'Facts at M3 (fixture)', table row EX-T-01" in entry["later_fact"]["fact_source"]
+    assert _composition(repo, tmp_path / "two") == manifest
+
+
+@pytest.mark.parametrize("trigger", [None, "no"])
+def test_scoped_row_without_occurred_trigger_stays_not_composed(
+    repo: _Repo, tmp_path: Path, trigger: str | None
+) -> None:
+    repo.write(_RESIDUAL_REL, _residual(trigger))
+    repo.commit()
+    manifest = _composition(repo, tmp_path / "out")
+    assert [e["id"] for e in manifest["not_composed"]] == ["EX-T-01", "EX-T-02"]
+    assert all(e["non_composition_gate"].startswith("PENDING") for e in manifest["not_composed"])
+    assert manifest["reopen_trigger_occurred"] == []
+
+
+def test_gated_row_states_the_symbols_its_mark_covers(repo: _Repo, tmp_path: Path) -> None:
+    repo.write(_RESIDUAL_REL, _residual("see block").replace("Composed opt-in.", "See the dedicated block below."))
+    repo.write(
+        _RESIDUAL_REL,
+        (repo.root / _RESIDUAL_REL).read_text(encoding="utf-8") + "\n- Spill (EX-T-01, R1): inert.\n",
+    )
+    repo.write(
+        "scripts/gates/not_composed_declarations.py",
+        'DECLARATIONS: dict = {"EX-T-01": (Entry(KIND_METHOD, "stop", ("x.py",), owner="Engine"),)}\n',
+    )
+    repo.commit()
+    manifest = _composition(repo, tmp_path / "out")
+    first = manifest["not_composed"][0]
+    assert first["mark_covers"] == ["Engine.stop"]
+    assert first["later_fact"]["fact_quoted"] == "Spill (EX-T-01, R1): inert."
+    assert "check_not_composed_reachability.py" in first["non_composition_gate"]
+
+
+@pytest.mark.parametrize("trigger", ["ambiguous", "yes (key only)", "see block"])
+def test_unknown_later_value_fails_closed(repo: _Repo, tmp_path: Path, trigger: str) -> None:
+    repo.write(_RESIDUAL_REL, _residual(trigger))
+    repo.commit()
+    done = repo.run("generate", "--root", str(repo.root), "--out", str(tmp_path / "out"))
+    _assert_fails(done, "cannot classify EX-T-01")
+
+
+def test_pointer_without_later_fact_fails_closed(repo: _Repo, tmp_path: Path) -> None:
+    repo.write(_RESIDUAL_REL, _residual(None).replace("| f |", "| facts differ at M3 |"))
+    repo.commit()
+    done = repo.run("generate", "--root", str(repo.root), "--out", str(tmp_path / "out"))
+    _assert_fails(done, "does not state")
