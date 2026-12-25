@@ -41,7 +41,10 @@ from testing_support.npsc5f_r1_protected_drift import git_changed_paths
 # AFS-W7-05-P10: advanced to ``7f1bb9865``, the only protected change since ``a49ce3dd0`` being the typed
 # ``RuntimeError`` subclass in ``runtime_event_metric_scope.py``; see
 # ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V7.md``.
-NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "7f1bb9865c6c4dad9bca258f3eae258698fb6204"
+# AFS-W7-05-P257: advanced to ``aec0d221e`` (PR 2317 merged), the protected changes since ``7f1bb9865`` being the
+# FRZ-DEBT-03 removal of two re-export modules and the matching import paths; see
+# ``HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V8.md``.
+NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA = "aec0d221e53590f0dc3778eea399fe109ab5aae9"
 
 NPSC_5E_FINAL_SHA = "fabdcfe931dfd3a0b22d35cbf06ac94b2b0176f7"
 NPSC_5F_R1_FINAL_SHA = "455c09f342f995ac0a6fcb03ffef2f4d3e36a447"
