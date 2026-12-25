@@ -4,18 +4,18 @@
 """Phase M.6 P4 catalog adapters."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import json
-from typing import Any, Callable, Mapping, Optional, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from intergrax.integrations._shared.health import probe_client_health
+from intergrax.integrations._shared.p3.clients import Neo4jGraphStore, VaultSecretsStore
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
+from intergrax.integrations.contracts.ci_cd import CheckSuiteRecord, WorkflowRunRecord
+from intergrax.integrations.contracts.feature_flag import FeatureFlagEvaluation
+from intergrax.integrations.contracts.graph_store import GraphNodeRecord, GraphQueryResult
 from intergrax.integrations.contracts.health_probe import IntegrationHealthProbe
-from intergrax.integrations.contracts.ci_cd import CheckSuiteRecord, CiCdBackend, WorkflowRunRecord
-from intergrax.integrations.contracts.cloud_platform import CloudPlatform
-from intergrax.integrations.contracts.feature_flag import FeatureFlagBackend, FeatureFlagEvaluation
-from intergrax.integrations.contracts.graph_store import GraphNodeRecord, GraphQueryResult, GraphStore
 from intergrax.integrations.contracts.observability_backend import (
     MetricPoint,
     MetricQueryResult,
@@ -23,10 +23,9 @@ from intergrax.integrations.contracts.observability_backend import (
     TraceQueryResult,
     TraceRecord,
 )
-from intergrax.integrations.contracts.secrets_store import SecretsStore
-from intergrax.integrations._shared.p3.clients import Neo4jGraphStore, VaultSecretsStore
 from intergrax.runtime.interactions.adapter_contract import InteractionAdapter
 from intergrax.runtime.interactions.models import InboundInteraction
+from intergrax.utils import attribute_access
 
 
 def _probe_client_health(client: object, *, slug: str, default_detail: str = "") -> HealthStatus:
@@ -48,7 +47,7 @@ class RestSecretsStore:
         self._client = client
         self._closed = False
 
-    def get_secret(self, path: str, *, version: Optional[str] = None) -> str:
+    def get_secret(self, path: str, *, version: str | None = None) -> str:
         self._require_open()
         return str(self._client.read_secret(path, version=version))
 
@@ -211,9 +210,9 @@ class HttpObservabilityClientAdapter:
         client: Any,
         *,
         provider: str,
-        instant_fn: Optional[Callable[[str, Optional[float]], float]] = None,
-        range_fn: Optional[Callable[[str, float, float, str], list[dict[str, float]]]] = None,
-        traces_fn: Optional[Callable[[int, Optional[str]], TraceQueryResult]] = None,
+        instant_fn: Callable[[str, float | None], float] | None = None,
+        range_fn: Callable[[str, float, float, str], list[dict[str, float]]] | None = None,
+        traces_fn: Callable[[int, str | None], TraceQueryResult] | None = None,
     ) -> None:
         self._client = client
         self._provider = provider
@@ -221,11 +220,11 @@ class HttpObservabilityClientAdapter:
         self._range_fn = range_fn
         self._traces_fn = traces_fn
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
         if self._instant_fn is not None:
-            value = float(self._instant_fn(promql, eval_time))
+            value = float(self._instant_fn(query, eval_time))
         else:
-            value = float(self._client.query_instant(promql, eval_time=eval_time))
+            value = float(self._client.query_instant(query, eval_time=eval_time))
         ts = float(eval_time or 0.0)
         return MetricQueryResult(
             result_type="vector",
@@ -234,23 +233,23 @@ class HttpObservabilityClientAdapter:
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         if self._range_fn is not None:
-            rows = self._range_fn(promql, start, end, step)
+            rows = self._range_fn(query, start, end, step)
         else:
-            rows = self._client.query_range(promql, start=start, end=end, step=step)
+            rows = self._client.query_range(query, start=start, end=end, step=step)
         points = [MetricPoint(timestamp=float(r["timestamp"]), value=float(r["value"])) for r in rows]
         return MetricQueryResult(
             result_type="matrix",
             series=[MetricSeries(metric={"provider": self._provider}, points=points)],
         )
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         if self._traces_fn is not None:
             return self._traces_fn(limit, name)
         if hasattr(self._client, "query_traces"):
@@ -312,13 +311,13 @@ class ArangoDbGraphStore:
         self,
         statement: str,
         *,
-        parameters: Optional[Mapping[str, Any]] = None,
+        parameters: Mapping[str, Any] | None = None,
     ) -> GraphQueryResult:
         self._require_open()
         records = self._client.run_aql(statement, dict(parameters or {}))
         return GraphQueryResult(records=[dict(r) for r in records])
 
-    def get_node(self, node_id: str) -> Optional[GraphNodeRecord]:
+    def get_node(self, node_id: str) -> GraphNodeRecord | None:
         self._require_open()
         payload = self._client.get_document(node_id)
         if payload is None:
@@ -355,10 +354,10 @@ class KubernetesCloudPlatform:
         return self._slug
 
     @property
-    def default_region(self) -> Optional[str]:
+    def default_region(self) -> str | None:
         return self._namespace or None
 
-    def resolve(self, category: str) -> Optional[str]:
+    def resolve(self, category: str) -> str | None:
         defaults: dict[str, str] = {
             "observability_backend": "prometheus",
             "secrets_store": "vault",

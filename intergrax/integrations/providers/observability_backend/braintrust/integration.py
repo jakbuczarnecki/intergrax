@@ -5,23 +5,23 @@
 
 from __future__ import annotations
 
-from typing import Mapping, Protocol, runtime_checkable
+from collections.abc import Mapping
+from typing import Protocol, runtime_checkable
 
 from pydantic import PrivateAttr
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
 )
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.runtime.integrations.observability import (
     ObservabilityVendorIntegrationConfig,
     ObservabilityVendorIntegrationContract,
     ObservabilityVendorPayload,
     ObservabilityVendorSignal,
 )
-
 
 BRAINTRUST_OBSERVABILITY_PROVIDER_ID = "braintrust"
 
@@ -32,6 +32,7 @@ _BRAINTRUST_SUPPORTED_SIGNALS: tuple[ObservabilityVendorSignal, ...] = (
 )
 
 BRAINTRUST_SUPPORTED_SIGNALS = _BRAINTRUST_SUPPORTED_SIGNALS
+
 
 class BraintrustObservabilityIntegrationConfig(ObservabilityVendorIntegrationConfig):
     """Typed config for Braintrust observability vendor integration."""
@@ -63,11 +64,14 @@ class BraintrustEvalCatalogClient(ObservabilityCatalogClient, Protocol):
         ...
 
 
-class BraintrustObservabilityIntegration(ObservabilityVendorIntegrationContract[BraintrustObservabilityIntegrationConfig]):
+class BraintrustObservabilityIntegration(
+    ObservabilityVendorIntegrationContract[BraintrustObservabilityIntegrationConfig]
+):
     """
     Single public Braintrust observability entrypoint.
 
-    Legacy catalog factory (create_braintrust_observability_backend) owns catalog query behavior; legacy factories use from_client().
+    Legacy catalog factory (create_braintrust_observability_backend) owns catalog query behavior;
+    legacy factories use from_client().
     """
 
     config: BraintrustObservabilityIntegrationConfig = BraintrustObservabilityIntegrationConfig()
@@ -96,19 +100,19 @@ class BraintrustObservabilityIntegration(ObservabilityVendorIntegrationContract[
     def client(self) -> ObservabilityCatalogClient | None:
         return self._client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        return self._require_client().query_instant(promql, eval_time=eval_time)
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        return self._require_client().query_instant(query, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         return self._require_client().query_range(
-            promql,
+            query,
             start=start,
             end=end,
             step=step,
@@ -144,7 +148,6 @@ class BraintrustObservabilityIntegration(ObservabilityVendorIntegrationContract[
     def _require_client(self) -> ObservabilityCatalogClient:
         return require_observability_catalog_client(self, self._client)
 
-
     @classmethod
     def from_transport(
         cls,
@@ -171,5 +174,3 @@ class BraintrustObservabilityIntegration(ObservabilityVendorIntegrationContract[
             msg = "BraintrustObservabilityIntegration requires an injected transport for delivery"
             raise RuntimeError(msg)
         await self._transport.send_observability_payload(payload)
-
-

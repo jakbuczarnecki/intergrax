@@ -4,14 +4,14 @@
 """P2/P3 catalog adapters over duck-typed backends."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import uuid
-from typing import Any, Callable, Optional, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from intergrax.integrations._shared.rest_search import hits_from_brave_payload, hits_from_serpapi_payload
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
-from intergrax.integrations.contracts.browser_automation import BrowserAutomation, PageContent
+from intergrax.integrations.contracts.browser_automation import PageContent
 from intergrax.integrations.contracts.browser_automation_navigation import (
     BrowserAutomationNavigationTimeoutPort,
 )
@@ -24,8 +24,14 @@ from intergrax.integrations.contracts.collaboration_suite import (
 )
 from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
 from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord, IssueSearchResult
-from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries, TraceQueryResult
+from intergrax.integrations.contracts.observability_backend import (
+    MetricPoint,
+    MetricQueryResult,
+    MetricSeries,
+    TraceQueryResult,
+)
 from intergrax.integrations.contracts.wiki_knowledge import WikiPageRecord, WikiSearchResult
+from intergrax.utils import attribute_access
 from intergrax.websearch.schemas.search_hit import SearchHit
 
 
@@ -36,7 +42,7 @@ class DynamoDBDocumentStore:
         self._sort_attr = sort_attr
         self._closed = False
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         self._require_open()
         item = self._table.get_item(partition_key, row_key)
         if item is None:
@@ -66,7 +72,7 @@ class DynamoDBDocumentStore:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
+        row_key_prefix: str | None = None,
     ) -> DocumentQueryResult:
         self._require_open()
         rows = self._table.query(partition_key, limit=limit, row_key_prefix=row_key_prefix)
@@ -93,7 +99,7 @@ class MemcachedKeyValueCache:
         self._client = client
         self._closed = False
 
-    def get(self, tenant_id: str, key: str) -> Optional[bytes]:
+    def get(self, tenant_id: str, key: str) -> bytes | None:
         self._require_open()
         raw = self._client.get(self._scoped(tenant_id, key))
         return raw if isinstance(raw, bytes) else (str(raw).encode() if raw is not None else None)
@@ -104,7 +110,7 @@ class MemcachedKeyValueCache:
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> None:
         self._require_open()
         self._client.set(self._scoped(tenant_id, key), value, ttl_seconds=ttl_seconds)
@@ -119,7 +125,7 @@ class MemcachedKeyValueCache:
         key: str,
         value: bytes,
         *,
-        ttl_seconds: Optional[int] = None,
+        ttl_seconds: int | None = None,
     ) -> bool:
         self._require_open()
         return bool(self._client.set_if_absent(self._scoped(tenant_id, key), value, ttl_seconds=ttl_seconds))
@@ -143,9 +149,7 @@ class SqlRelationalStore:
 
     def connect(self) -> None:
         if self._connection is None:
-            raise IntegrationConfigurationError(
-                f"SQL store is closed; create a new store via {self._factory_name}()"
-            )
+            raise IntegrationConfigurationError(f"SQL store is closed; create a new store via {self._factory_name}()")
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> None:
         conn = self._require_connection()
@@ -167,9 +171,7 @@ class SqlRelationalStore:
 
     def _require_connection(self) -> Any:
         if self._connection is None:
-            raise IntegrationConfigurationError(
-                f"SQL store is closed; create a new store via {self._factory_name}()"
-            )
+            raise IntegrationConfigurationError(f"SQL store is closed; create a new store via {self._factory_name}()")
         return self._connection
 
     def health(self) -> HealthStatus:
@@ -206,8 +208,8 @@ class OtelObservabilityBackend:
     def __init__(self, exporter: Any) -> None:
         self._exporter = exporter
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
-        value = float(self._exporter.query_instant(promql, eval_time=eval_time))
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        value = float(self._exporter.query_instant(query, eval_time=eval_time))
         ts = float(eval_time or 0.0)
         return MetricQueryResult(
             result_type="vector",
@@ -216,13 +218,13 @@ class OtelObservabilityBackend:
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        points_raw = self._exporter.query_range(promql, start=start, end=end, step=step)
+        points_raw = self._exporter.query_range(query, start=start, end=end, step=step)
         points = [
             MetricPoint(timestamp=float(row["timestamp"]), value=float(row["value"]))
             for row in points_raw
@@ -230,8 +232,7 @@ class OtelObservabilityBackend:
         ]
         return MetricQueryResult(result_type="matrix", series=[MetricSeries(metric={}, points=points)])
 
-
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         _ = limit, name
         from intergrax.integrations.contracts.observability_backend import TraceQueryResult
 
@@ -451,11 +452,7 @@ class PlaywrightBrowserAutomation(BrowserAutomationNavigationTimeoutPort):
         navigation_timeout_s: float | None = None,
     ) -> PageContent:
         self._require_open()
-        timeout_ms = (
-            int(navigation_timeout_s * 1000)
-            if navigation_timeout_s is not None
-            else self._timeout_ms
-        )
+        timeout_ms = int(navigation_timeout_s * 1000) if navigation_timeout_s is not None else self._timeout_ms
         page = self._browser.new_page()
         try:
             response = page.goto(url, wait_until=wait_until, timeout=timeout_ms)

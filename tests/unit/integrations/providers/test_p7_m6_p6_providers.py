@@ -152,12 +152,12 @@ class _FakeSpeechClient:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
-        del promql, eval_time
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+        del query, eval_time
         return 1.0
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
-        del promql, step
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+        del query, step
         return [{"timestamp": start, "value": 1.0}]
 
     def health(self) -> bool:

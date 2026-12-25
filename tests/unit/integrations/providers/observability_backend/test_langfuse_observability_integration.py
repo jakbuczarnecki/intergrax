@@ -8,9 +8,8 @@ import json
 from typing import Any
 
 import pytest
-
-from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations._shared.conformance import assert_observability_backend
+from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.providers.observability_backend.langfuse.bundle import (
     create_langfuse_observability_backend,
     create_langfuse_observability_integration,
@@ -42,9 +41,9 @@ from intergrax.runtime.observability.export_attributes import (
     sanitize_application_observability_attributes,
 )
 from intergrax.runtime.observability.export_boundary import (
+    FORBIDDEN_EXPORT_CONTENT_FIELDS,
     ExportRecordKind,
     ExportStatus,
-    FORBIDDEN_EXPORT_CONTENT_FIELDS,
     ObservabilityExportEnvelope,
 )
 from intergrax.runtime.observability.export_policy import (
@@ -56,13 +55,7 @@ pytestmark = pytest.mark.unit
 
 _PROJECT_ROOT = __import__("pathlib").Path(__file__).resolve().parents[5]
 _LANGFUSE_INTEGRATION_PATH = (
-    _PROJECT_ROOT
-    / "intergrax"
-    / "integrations"
-    / "providers"
-    / "observability_backend"
-    / "langfuse"
-    / "integration.py"
+    _PROJECT_ROOT / "intergrax" / "integrations" / "providers" / "observability_backend" / "langfuse" / "integration.py"
 )
 
 _FORBIDDEN_VENDOR_IMPORT_PREFIXES = ("langfuse",)
@@ -85,12 +78,12 @@ class FakeLangfuseTransport:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
         return 3.0
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,

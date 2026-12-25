@@ -42,10 +42,7 @@ class ElasticsearchRetryPolicy:
         if self.max_backoff_seconds < 0:
             msg = "max_backoff_seconds must be >= 0"
             raise ValueError(msg)
-        if (
-            self.initial_backoff_seconds > 0
-            and self.max_backoff_seconds < self.initial_backoff_seconds
-        ):
+        if self.initial_backoff_seconds > 0 and self.max_backoff_seconds < self.initial_backoff_seconds:
             msg = "max_backoff_seconds must be >= initial_backoff_seconds"
             raise ValueError(msg)
 
@@ -59,7 +56,7 @@ class ElasticsearchIntegrationConfig(BaseIntegrationConfig):
     """
     Elasticsearch HTTP settings for log/metric search.
 
-    The ``query_instant`` / ``query_range`` ``promql`` argument is interpreted as a
+    The ``query_instant`` / ``query_range`` ``query`` argument is interpreted as a
     Lucene ``query_string`` (not PromQL).
     """
 

@@ -8,8 +8,8 @@ import importlib
 import inspect
 from pathlib import Path
 from typing import Any
-import pytest
 
+import pytest
 from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.layout import SLUG_CATEGORY
 
@@ -67,19 +67,19 @@ def _legacy_factory(slug: str) -> Any:
 
 
 class _FakeCatalogClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        del promql, eval_time
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        del query, eval_time
         return MetricQueryResult(result_type="vector")
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        del promql, start, end, step
+        del query, start, end, step
         return MetricQueryResult(result_type="matrix")
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:

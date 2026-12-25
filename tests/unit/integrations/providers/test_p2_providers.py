@@ -354,10 +354,10 @@ async def test_email_smtp_notification() -> None:
 
 def test_otel_observability() -> None:
     class _Exporter:
-        def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
+        def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
             return 42.0
 
-        def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+        def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
             return [{"timestamp": start, "value": 1.0}]
 
     backend = create_otel_observability_backend(exporter=_Exporter())
