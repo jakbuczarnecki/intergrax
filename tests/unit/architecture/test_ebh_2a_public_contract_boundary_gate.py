@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from intergrax.runtime.external_operations import redrive_trusted_effect_bindings as redrive_bindings
 from testing_support.architecture.public_contract_boundary import (
     ContractDependencyDebtEntry,
     DependencyRuleId,
@@ -340,7 +341,7 @@ def test_production_debt_registry_passes_validation() -> None:
     assert not validate_debt_registry(PUBLIC_CONTRACT_DEPENDENCY_DEBT)
 
 
-_REDRIVE_EFFECT_CONTRACT_MODULE = "intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py"
+_REDRIVE_EFFECT_CONTRACT_MODULE = "intergrax/runtime/external_operations/redrive_trusted_effect_bindings.py"
 _CONCRETE_TOOL_PACKAGES = ("intergrax.tools.providers", "intergrax.tools.registry")
 
 
@@ -365,4 +366,49 @@ def test_redrive_effect_contract_module_has_no_concrete_tool_import_at_any_depth
     assert _concrete_tool_imports_at_any_depth(seeded) == [
         "intergrax.tools.registry.runtime.RegisteredTool",
         "intergrax.tools.providers",
+    ]
+
+
+def _concrete_redrive_ids() -> frozenset[str]:
+    """Every concrete id the sanctioned redrive declarations and binding tables carry."""
+    ids: set[str] = set()
+    for contract in redrive_bindings._TRUSTED_REDRIVE_EFFECT_CONTRACTS:
+        ids |= {contract.contract_id, contract.operation_key}
+    for (provider_id, tool_id), contract_id in redrive_bindings._QUAL_SANCTIONED_EXECUTION_BINDING.items():
+        ids |= {provider_id, tool_id, contract_id}
+    for catalog_tool_id, binding in redrive_bindings._CATALOG_TOOL_SANCTIONED_REDRIVE_BINDING.items():
+        ids |= {catalog_tool_id, *binding}
+    # "platform" alone is the framework's own event source name, not a concrete provider.
+    return frozenset(ids - {"platform"})
+
+
+def _redrive_binding_leaks(source: str, concrete_ids: frozenset[str]) -> list[str]:
+    leaks: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in concrete_ids:
+            leaks.append(node.value)
+        elif isinstance(node, ast.Call) and getattr(node.func, "id", None) == "ExternalEffectContract":
+            leaks.append("ExternalEffectContract")
+    return sorted(leaks)
+
+
+def test_no_contract_module_declares_concrete_redrive_effect_or_binding_table() -> None:
+    concrete_ids = _concrete_redrive_ids()
+    assert {"http_rest", "mcp_catalog", "http.idempotent_post.qual", "mcp_catalog.tools_call"} <= concrete_ids
+    found = {
+        path.relative_to(_REPO_ROOT).as_posix(): leaks
+        for path in discover_public_contract_source_files(_REPO_ROOT)
+        if (leaks := _redrive_binding_leaks(path.read_text(encoding="utf-8"), concrete_ids))
+    }
+    assert not found
+    seeded = (
+        '_BINDING = {"http.idempotent_post.qual": ("http_rest", "http_idempotent_post")}\n'
+        '_EFFECT = ExternalEffectContract(operation_key="mcp_catalog.tools_call")\n'
+    )
+    assert _redrive_binding_leaks(seeded, concrete_ids) == [
+        "ExternalEffectContract",
+        "http.idempotent_post.qual",
+        "http_idempotent_post",
+        "http_rest",
+        "mcp_catalog.tools_call",
     ]

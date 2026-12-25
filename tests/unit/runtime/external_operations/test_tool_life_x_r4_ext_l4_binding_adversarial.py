@@ -7,21 +7,22 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.autonomous_work.in_memory_repository import InMemoryWorkerInstanceRepository
 from intergrax.contracts.certified_owner_loss_evidence import CertifiedOwnerLossReason
+from intergrax.contracts.external_operation_redrive_authority import (
+    ExternalOperationRedriveCompetingAuthorityError,
+    ExternalOperationRedriveEffectClassRejectedError,
+)
 from intergrax.contracts.external_operation_redrive_effect_binding import (
     ExternalOperationRedriveEffectBindingError,
     ExternalOperationRedriveEffectBindingMismatchError,
 )
-from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
-    TOOL_LIFE_HTTP_BLIND_POST_QUAL_EFFECT,
-    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
-    TOOL_LIFE_PLATFORM_DURABLE_PHYSICAL_LIFECYCLE_EFFECT,
+from intergrax.runtime.external_operations.external_operation_ownership import (
+    recover_running_operation_after_certified_owner_loss,
 )
-from intergrax.contracts.external_operation_redrive_authority import (
-    ExternalOperationRedriveCompetingAuthorityError,
-    ExternalOperationRedriveEffectClassRejectedError,
+from intergrax.runtime.external_operations.external_operation_state_store import (
+    ExternalOperationStateUpdate,
+    StaleExternalOperationStateError,
 )
 from intergrax.runtime.external_operations.recovery_external_operation_gate import (
     ExternalOperationReconciliationAdmissionError,
@@ -30,18 +31,16 @@ from intergrax.runtime.external_operations.redrive_external_operation_authority 
     bind_authoritative_redrive_effect_to_operation,
     transfer_redrive_authority_after_reconciliation,
 )
-from intergrax.runtime.external_operations.external_operation_state_store import (
-    ExternalOperationStateUpdate,
-    StaleExternalOperationStateError,
+from intergrax.runtime.external_operations.redrive_trusted_effect_bindings import (
+    TOOL_LIFE_HTTP_BLIND_POST_QUAL_EFFECT,
+    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
+    TOOL_LIFE_PLATFORM_DURABLE_PHYSICAL_LIFECYCLE_EFFECT,
 )
 from intergrax.runtime.external_operations.sqlite_tool_life_durable_stores import (
     SqliteToolLifeDurableStoresBundle,
 )
 from intergrax.runtime.external_operations.worker_execution_certified_owner_loss import (
     build_worker_execution_certified_owner_loss_certifier,
-)
-from intergrax.runtime.external_operations.external_operation_ownership import (
-    recover_running_operation_after_certified_owner_loss,
 )
 from tests.unit.autonomous_work.repository_contracts import worker_instance
 from tests.unit.runtime.external_operations.test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store import (
@@ -156,10 +155,7 @@ def test_bind_accepts_valid_class_b_http_execution_context(
     )
     assert bound.bound_redrive_provider_id == "http_rest"
     assert bound.bound_redrive_tool_id == "http_idempotent_post"
-    assert (
-        bound.bound_redrive_effect_contract_id
-        == TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT.contract_id
-    )
+    assert bound.bound_redrive_effect_contract_id == TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT.contract_id
 
 
 def test_bind_accepts_valid_platform_durable_execution_context(

@@ -387,7 +387,6 @@
     "intergrax/contracts/external_operation_identity.py": "e18229fb5973ec511da1e5ad2dba30c62a0cedd4dd7da0c5239861b16e27128e",
     "intergrax/contracts/external_operation_redrive_authority.py": "864dd8561a50e8bda2180e722c0c27c4d52d5664945557dbc107d74719665e61",
     "intergrax/contracts/external_operation_redrive_effect_binding.py": "ed7fce2790343ee9fc81ad7297d99c85bb8102f42c14d2a58b19c83affe5313e",
-    "intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py": "afa92adb419a2500ecf5b76dc4c561d57f10b85af4b9eb8bd48a9f0a4f61edb5",
     "intergrax/contracts/external_operation_termination.py": "3166bae8e17df7906308a1a73d2c9d70032a64c373c084934fa45701cf897513",
     "intergrax/contracts/external_operations/__init__.py": "8b397f3edb8133ec44adebecc009afc2f6e0eee17dd9eb7c9f73352cb3a83cf1",
     "intergrax/contracts/external_operations/admission.py": "faab7f7bffcf320333e7bd7ee0c1fddda327a73e96e8d054a9666d0a90ef0923",
@@ -2733,11 +2732,6 @@
       },
       "intergrax/contracts/external_operation_redrive_effect_binding.py": {
         "dispatch_hint_tokens": 0,
-        "getattr_string_key": 0,
-        "string_key_subscripts": 0
-      },
-      "intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py": {
-        "dispatch_hint_tokens": 1,
         "getattr_string_key": 0,
         "string_key_subscripts": 0
       },
