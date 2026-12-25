@@ -20,11 +20,16 @@ from intergrax.applications._shared.production_process_composition import (
     create_reference_production_process_composition,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.providers.relational_store.sqlite.paths import (
+    ENV_HUMAN_DECISIONS_DB,
+    HUMAN_DECISIONS_DB_NAME,
+)
 from intergrax.runtime.execution.continuation.persistence import (
     ExecutionContinuationDurableBacking,
     execution_continuation_state_store_from_durable_export,
     export_durable_continuation_state,
 )
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from testing_support.host_fixture_wiring import install_diagnostic_cursor_secret
 from testing_support.orchestration.orchestration_consequential_effect_reliability_doubles import (
     DurableTestProviderInvocationStore,
@@ -205,3 +210,42 @@ def test_startup_failure_after_open_does_not_pin_writer_lock(
         missing_file_policy="empty",
     )
     reopened.close()
+
+
+def test_factory_hands_runtime_durable_human_decision_store(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """AFS-W7-05-P192: the store lives beside the host's task checkpoint store."""
+    install_diagnostic_cursor_secret(monkeypatch)
+    monkeypatch.delenv(ENV_HUMAN_DECISIONS_DB, raising=False)
+    durable_store = open_production_execution_continuation_state_store(
+        tmp_path / "continuation.json",
+        missing_file_policy="empty",
+    )
+    composition = create_reference_production_process_composition(
+        provider_invocation_store=DurableTestProviderInvocationStore(),
+        execution_continuation_state_store=durable_store,
+    )
+    captured: dict[str, object] = {}
+
+    def _record(*_args: object, **kwargs: object) -> None:
+        captured.update(kwargs)
+        raise _HarnessStartupCaptured()
+
+    with patch(
+        "governed_contractor_application.host.factory.build_harness_host_runtime",
+        side_effect=_record,
+    ):
+        with pytest.raises(_HarnessStartupCaptured):
+            create_governed_contractor_backend_app(
+                registry_projection=build_governed_contractor_test_registry_projection(),
+                process_composition=composition,
+                document_store=InMemoryDocumentStore(),
+                checkpoints_db_path=tmp_path / "checkpoints.db",
+            )
+
+    assert "disable_human_decision_persistence" not in captured
+    assert isinstance(captured.get("human_decision_store"), SQLiteHumanDecisionStore)
+    assert (tmp_path / HUMAN_DECISIONS_DB_NAME).is_file()
+    durable_store.close()

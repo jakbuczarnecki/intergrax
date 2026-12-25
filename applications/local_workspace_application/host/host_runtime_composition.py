@@ -42,6 +42,7 @@ from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 
 from local_workspace_application.host.continuation_state import (
     LocalWorkspaceContinuationRole,
@@ -268,7 +269,7 @@ def build_local_workspace_harness_host_runtime(
             )
         ),
         notification_adapter=notification_adapter,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(data_dir=Path(settings.sqlite_data_dir)),
         llm_adapter=resolve_environment_llm_adapter(resolved_environment, tenant_id=resolved_tenant.tenant_id),
         agent_contract_authority=agent_contract_authority,
         execution_continuation_state_store=resolved_continuation,

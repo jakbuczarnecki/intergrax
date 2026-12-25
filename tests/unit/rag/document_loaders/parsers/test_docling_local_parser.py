@@ -3,13 +3,10 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 import pytest
-
 from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
+from intergrax.integrations.contracts.document_parser_settings import DocumentParserMode
+from intergrax.rag.document_loaders.config.document_loader_config import GLOBAL_DOCUMENT_LOADER_CONFIG
 from intergrax.rag.document_loaders.parsers.docling_local_parser import DoclingLocalParser
-from intergrax.rag.document_loaders.config.document_loader_config import (
-    GLOBAL_DOCUMENT_LOADER_CONFIG,
-    DoclingMode,
-)
 
 pytestmark = pytest.mark.unit
 
@@ -87,7 +84,7 @@ def test_docling_local_parser_is_available() -> None:
     mode = GLOBAL_DOCUMENT_LOADER_CONFIG.docling_mode
     parser = DoclingLocalParser()
 
-    if mode == DoclingMode.LOCAL:
+    if mode == DocumentParserMode.LOCAL:
         # Depends on catalog backend availability (may be false without docling installed).
         assert isinstance(parser.is_available(), bool)
     else:

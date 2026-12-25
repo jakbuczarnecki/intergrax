@@ -15,7 +15,8 @@ from intergrax.contracts.background_egress_guard import (
     assert_outbound_egress_permitted,
 )
 from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
-from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig, DoclingMode
+from intergrax.integrations.contracts.document_parser_settings import DocumentParserMode
+from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig
 
 _DOC_CONVERTER: Any = None
 
@@ -123,9 +124,9 @@ def parse_docling_file(
     *,
     converter: Any | None = None,
 ) -> list[ParsedDocumentFragment]:
-    if config.mode is DoclingMode.NONE:
+    if config.mode is DocumentParserMode.NONE:
         raise RuntimeError("docling_not_configured")
-    if config.mode is DoclingMode.SERVER:
+    if config.mode is DocumentParserMode.SERVER:
         return parse_file_server(config, source)
     if converter is not None:
         global _DOC_CONVERTER

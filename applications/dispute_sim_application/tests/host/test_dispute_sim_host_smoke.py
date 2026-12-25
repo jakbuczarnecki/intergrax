@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
 from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
+from intergrax.integrations.providers.relational_store.sqlite.config import ENV_SQLITE_DATA_DIR
+from intergrax.integrations.providers.relational_store.sqlite.paths import (
+    ENV_HUMAN_DECISIONS_DB,
+    HUMAN_DECISIONS_DB_NAME,
+)
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from testing_support.host_fixture_wiring import (
     install_diagnostic_cursor_secret,
     install_host_llm_stub,
@@ -108,3 +115,43 @@ def test_dispute_sim_backend_run(
     )
     assert response.status_code == 200, response.text
     assert response.json().get("state") == "completed"
+
+
+class _HostRuntimeRequested(RuntimeError):
+    """Abort the host factory at the runtime boundary, after recording what it hands over."""
+
+
+def test_dispute_sim_host_hands_runtime_durable_human_decision_store(
+    runtime_events_db_path: Path,
+    execution_continuation_state_store: ExecutionContinuationStateStore,
+    _stub_host_llm: None,
+    _diagnostic_cursor_secret: None,
+    dispute_sim_host_test_manifest: None,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """AFS-W7-05-P192: strict manifest, durable root under tmp_path."""
+    monkeypatch.setenv(ENV_SQLITE_DATA_DIR, str(tmp_path))
+    monkeypatch.delenv(ENV_HUMAN_DECISIONS_DB, raising=False)
+    captured: dict[str, object] = {}
+
+    def _record(*_args: object, **kwargs: object) -> None:
+        captured.update(kwargs)
+        raise _HostRuntimeRequested()
+
+    with patch(
+        "dispute_sim_application.host.factory.build_harness_host_runtime",
+        side_effect=_record,
+    ):
+        with pytest.raises(_HostRuntimeRequested):
+            create_dispute_sim_backend_app(
+                registry_projection=build_dispute_sim_test_registry_projection(),
+                agent_contract_authority=build_dispute_sim_test_contract_authority(),
+                runtime_events_db_path=runtime_events_db_path,
+                execution_continuation_state_store=execution_continuation_state_store,
+                **reference_host_platform_persistence_kwargs(),
+            )
+
+    assert "disable_human_decision_persistence" not in captured
+    assert isinstance(captured.get("human_decision_store"), SQLiteHumanDecisionStore)
+    assert (tmp_path / HUMAN_DECISIONS_DB_NAME).is_file()

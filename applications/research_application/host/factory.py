@@ -44,6 +44,7 @@ from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
 from intergrax.runtime.interactions.router import create_interaction_intake_router
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 
 from research_application.host.environment_profile import (
     ResearchHostConfigurationError,
@@ -148,7 +149,7 @@ def create_research_backend_app(
         document_store=profile_persistence_kwargs.document_store,
         key_value_cache=profile_persistence_kwargs.key_value_cache,
         notification_adapter=host_notification_adapter,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(),
         tenant_id=tenant_id or None,
         agent_contract_authority=contract_authority,
         execution_continuation_state_store=continuation_store,

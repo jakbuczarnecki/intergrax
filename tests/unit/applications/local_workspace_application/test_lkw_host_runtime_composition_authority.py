@@ -12,6 +12,11 @@ import pytest
 from intergrax.applications._shared.harness_registry_authority import HarnessHostRegistryAuthorityError
 from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.providers.relational_store.sqlite.paths import (
+    ENV_HUMAN_DECISIONS_DB,
+    HUMAN_DECISIONS_DB_NAME,
+)
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 
 from local_workspace_application.host.host_runtime_composition import (
     LocalWorkspaceHostRuntimeAuthorityError,
@@ -244,3 +249,40 @@ def test_configured_host_tenant_overrides_api_key_tenant() -> None:
         host_tenant_id="tenant-configured",
     )
     assert resolve_local_workspace_host_tenant_binding(settings).tenant_id == "tenant-configured"
+
+
+class _HostRuntimeRequested(RuntimeError):
+    """Abort the host factory at the runtime boundary, after recording what it hands over."""
+
+
+@pytest.mark.usefixtures("lkw_strict_host")
+def test_strict_host_hands_runtime_durable_human_decision_store(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """AFS-W7-05-P192: the store lives in the host's own sqlite data directory."""
+    monkeypatch.setenv("LKW_DATA_HOME", str(tmp_path))
+    monkeypatch.delenv(ENV_HUMAN_DECISIONS_DB, raising=False)
+    settings = _settings_with_tenant("tenant-human-decisions")
+    env = build_local_workspace_host_environment(settings)
+    projection = build_lkw_test_registry_projection(settings)
+    captured: dict[str, object] = {}
+
+    def _record(*_args: object, **kwargs: object) -> None:
+        captured.update(kwargs)
+        raise _HostRuntimeRequested()
+
+    with patch(
+        "local_workspace_application.host.host_runtime_composition.build_harness_host_runtime",
+        side_effect=_record,
+    ):
+        with pytest.raises(_HostRuntimeRequested):
+            build_local_workspace_harness_host_runtime(
+                settings=settings,
+                registry_projection=projection,
+                environment=env,
+            )
+
+    assert "disable_human_decision_persistence" not in captured
+    assert isinstance(captured.get("human_decision_store"), SQLiteHumanDecisionStore)
+    assert (Path(settings.sqlite_data_dir) / HUMAN_DECISIONS_DB_NAME).is_file()

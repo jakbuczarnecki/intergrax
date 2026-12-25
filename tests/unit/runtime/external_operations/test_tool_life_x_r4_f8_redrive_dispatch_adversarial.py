@@ -8,16 +8,24 @@ import json
 from pathlib import Path
 
 import pytest
-
+from intergrax.autonomous_work.in_memory_repository import InMemoryWorkerInstanceRepository
+from intergrax.contracts.certified_owner_loss_evidence import CertifiedOwnerLossReason
 from intergrax.contracts.external_operation_redrive_effect_binding import (
     ExternalOperationRedriveEffectBindingMismatchError,
 )
-from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
-    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
+from intergrax.runtime.external_operations.certified_owner_loss_composition import (
+    reset_certified_owner_loss_composition_for_tests,
+)
+from intergrax.runtime.external_operations.external_operation_ownership import (
+    ProcessLocalExternalOperationOwner,
+    mark_physical_running,
 )
 from intergrax.runtime.external_operations.redrive_external_operation_authority import (
     bind_authoritative_redrive_effect_to_operation,
     transfer_redrive_authority_after_reconciliation,
+)
+from intergrax.runtime.external_operations.redrive_trusted_effect_bindings import (
+    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
 )
 from intergrax.runtime.external_operations.sanctioned_physical_redrive_dispatch_admission import (
     SanctionedPhysicalRedriveDispatchRejectedError,
@@ -26,28 +34,19 @@ from intergrax.runtime.external_operations.sanctioned_physical_redrive_dispatch_
 from intergrax.runtime.external_operations.sqlite_tool_life_durable_stores import (
     SqliteToolLifeDurableStoresBundle,
 )
-from intergrax.autonomous_work.in_memory_repository import InMemoryWorkerInstanceRepository
-from intergrax.contracts.certified_owner_loss_evidence import CertifiedOwnerLossReason
-from intergrax.runtime.external_operations.certified_owner_loss_composition import (
-    reset_certified_owner_loss_composition_for_tests,
-)
-from intergrax.runtime.external_operations.external_operation_ownership import (
-    ProcessLocalExternalOperationOwner,
-    mark_physical_running,
-)
 from intergrax.runtime.external_operations.worker_execution_certified_owner_loss import (
     bind_worker_execution_ownership,
     build_worker_execution_certified_owner_loss_certifier,
     configure_worker_execution_certified_owner_loss,
 )
 from intergrax.runtime.tools.operation_identity import compute_invocation_operation_identity
+from intergrax.tools.providers.http.bundle import register_http_tools
 from intergrax.tools.providers.http.contracts import HttpRequestInput
 from intergrax.tools.providers.http.idempotent_post_qual import HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID
 from intergrax.tools.providers.http.qualification_composition import (
     register_tool_life_http_class_b_qualification_tools,
 )
 from intergrax.tools.providers.http.service import HTTP_REQUEST_TOOL_ID
-from intergrax.tools.providers.http.bundle import register_http_tools
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
 from tests.unit.autonomous_work.repository_contracts import worker_instance
@@ -71,6 +70,7 @@ def _tool_life_revocation_mac(monkeypatch: pytest.MonkeyPatch) -> None:
     reset_certified_owner_loss_composition_for_tests()
     yield
     reset_certified_owner_loss_composition_for_tests()
+
 
 _IDEM = "redrive-adversarial-idem"
 _BODY = json.dumps({"n": 1})

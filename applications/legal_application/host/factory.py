@@ -61,6 +61,7 @@ from intergrax.integrations.contracts.document_store_process_durability import (
     document_store_survives_process_restart,
 )
 from intergrax.runtime.interactions.router import create_interaction_intake_router
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 from intergrax.runtime.task.host_task_execution_run_adapter import HostTaskExecutionRunAdapter
 from starlette.middleware.cors import CORSMiddleware
 
@@ -188,7 +189,7 @@ def create_legal_backend_app(
         agent_contract_authority=contract_authority,
         execution_continuation_state_store=continuation_store,
         tenant_id=settings.host_tenant_id.strip() or None,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(),
         checkpoint_store=checkpoint_store,
     )
     host_execution = runtime.execution

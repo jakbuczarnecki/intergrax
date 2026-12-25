@@ -17,12 +17,6 @@ from intergrax.contracts.external_operation_redrive_authority import (
     ExternalOperationRedriveAuthorityError,
 )
 
-_HTTP_IDEMPOTENT_POST_QUAL_CONTRACT_ID = "tool_life.http_idempotent_post.qual.v1"
-
-
-def _bound_contract_requires_complete_physical_identity(contract_id: str) -> bool:
-    return contract_id.strip() == _HTTP_IDEMPOTENT_POST_QUAL_CONTRACT_ID
-
 
 class ExternalOperationRedriveEffectBindingError(ExternalOperationRedriveAuthorityError):
     """Durable effect binding is missing or inconsistent."""
@@ -81,71 +75,11 @@ def bound_identity_from_trusted_contract(
     )
 
 
-def assert_supplied_contract_matches_bound_identity(
-    *,
-    bound: BoundExternalOperationRedriveEffectIdentity,
-    supplied_contract: ExternalEffectContract,
-    provider_id: str | None = None,
-    tool_id: str | None = None,
-    physical_idempotency_key: str | None = None,
-    physical_effect_fingerprint: str | None = None,
-) -> None:
-    supplied_digest = compute_trusted_effect_contract_binding_digest(supplied_contract)
-    if supplied_contract.contract_id != bound.contract_id:
-        raise ExternalOperationRedriveEffectBindingMismatchError(
-            "contract_id does not match durable operation binding",
-        )
-    if supplied_contract.operation_key != bound.operation_key:
-        raise ExternalOperationRedriveEffectBindingMismatchError(
-            "operation_key does not match durable operation binding",
-        )
-    if supplied_digest != bound.contract_digest:
-        raise ExternalOperationRedriveEffectBindingMismatchError(
-            "contract digest does not match durable operation binding",
-        )
-    if bound.provider_id is not None and provider_id != bound.provider_id:
-        raise ExternalOperationRedriveEffectBindingMismatchError(
-            "provider_id does not match durable operation binding",
-        )
-    if bound.tool_id is not None and tool_id != bound.tool_id:
-        raise ExternalOperationRedriveEffectBindingMismatchError(
-            "tool_id does not match durable operation binding",
-        )
-    requires_identity = _bound_contract_requires_complete_physical_identity(
-        bound.contract_id,
-    )
-    if requires_identity:
-        if not bound.physical_idempotency_key or not bound.physical_effect_fingerprint:
-            raise ExternalOperationRedriveEffectBindingMismatchError(
-                "durable Class B binding lacks complete physical effect identity",
-            )
-        if physical_idempotency_key != bound.physical_idempotency_key:
-            raise ExternalOperationRedriveEffectBindingMismatchError(
-                "physical_idempotency_key does not match durable operation binding",
-            )
-        if physical_effect_fingerprint != bound.physical_effect_fingerprint:
-            raise ExternalOperationRedriveEffectBindingMismatchError(
-                "physical_effect_fingerprint does not match durable operation binding",
-            )
-    else:
-        if bound.physical_idempotency_key is not None:
-            if physical_idempotency_key != bound.physical_idempotency_key:
-                raise ExternalOperationRedriveEffectBindingMismatchError(
-                    "physical_idempotency_key does not match durable operation binding",
-                )
-        if bound.physical_effect_fingerprint is not None:
-            if physical_effect_fingerprint != bound.physical_effect_fingerprint:
-                raise ExternalOperationRedriveEffectBindingMismatchError(
-                    "physical_effect_fingerprint does not match durable operation binding",
-                )
-
-
 __all__ = [
     "BoundExternalOperationRedriveEffectIdentity",
     "ExternalOperationRedriveEffectBindingError",
     "ExternalOperationRedriveEffectBindingImmutableError",
     "ExternalOperationRedriveEffectBindingMismatchError",
-    "assert_supplied_contract_matches_bound_identity",
     "bound_identity_from_trusted_contract",
     "compute_trusted_effect_contract_binding_digest",
 ]
