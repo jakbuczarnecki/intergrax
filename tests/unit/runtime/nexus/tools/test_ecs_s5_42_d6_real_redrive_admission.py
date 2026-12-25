@@ -35,9 +35,6 @@ from unittest.mock import patch
 import pytest
 from intergrax.contracts.external_operation_cancellation import ExternalOperationPhysicalState
 from intergrax.contracts.external_operation_redrive_authority import ExternalOperationRedriveAdmissionRejectedError
-from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
-    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
-)
 from intergrax.contracts.idempotency_store import IdempotencyStore, InvocationStatus
 from intergrax.runtime.external_operations.certified_owner_loss_composition import (
     reset_certified_owner_loss_composition_for_tests,
@@ -47,6 +44,9 @@ from intergrax.runtime.external_operations.external_operation_ownership import (
 )
 from intergrax.runtime.external_operations.redrive_external_operation_authority import (
     transfer_redrive_authority_after_reconciliation,
+)
+from intergrax.runtime.external_operations.redrive_trusted_effect_bindings import (
+    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
 )
 from intergrax.runtime.external_operations.sanctioned_physical_redrive_dispatch_admission import (
     SanctionedPhysicalRedriveDispatchRejectedError,

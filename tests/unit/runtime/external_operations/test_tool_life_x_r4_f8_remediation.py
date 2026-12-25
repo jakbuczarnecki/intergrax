@@ -10,12 +10,6 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from testing_support.builder import (
-    build_runtime_state_for_tests,
-    canonical_governed_execution_scope,
-    canonical_run_id_for_tests,
-)
-
 from intergrax.applications._shared.declarative_tool_wiring import (
     build_declarative_invoker_from_tool_wiring,
 )
@@ -28,64 +22,12 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
+from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.contracts.external_operation_cancellation import ExternalOperationPhysicalState
 from intergrax.contracts.external_operation_redrive_effect_binding import (
     ExternalOperationRedriveEffectBindingMismatchError,
 )
-from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
-    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
-)
 from intergrax.contracts.persistence_topology import PersistenceTopology
-from intergrax.runtime.external_operations.redrive_external_operation_authority import (
-    bind_authoritative_redrive_effect_to_operation,
-)
-from intergrax.runtime.external_operations.external_operation_state_store import (
-    InMemoryExternalOperationStateStore,
-)
-from intergrax.runtime.external_operations.tool_external_operation_attempt import (
-    tool_external_operation_identity,
-)
-from intergrax.runtime.external_operations.tool_external_operation_redrive_binding import (
-    bind_sanctioned_redrive_effect_before_tool_physical_execution,
-)
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
-from intergrax.runtime.tools.operation_identity import compute_invocation_operation_identity
-from intergrax.runtime.external_operations.external_operation_ownership import (
-    ProcessLocalExternalOperationOwner,
-)
-from intergrax.tools.contracts.tool_profile import ToolProfile
-from intergrax.tools.core.contracts import ToolContract
-from intergrax.tools.execution_models import ToolExecutionRequest
-from intergrax.tools.providers.http.bundle import HTTP_TOOL_IDS, register_http_tools
-from intergrax.tools.providers.http.contracts import HttpRequestInput
-from intergrax.tools.providers.http.idempotent_post_qual import HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID
-from intergrax.tools.providers.http.contracts import HttpRequestOutput
-from intergrax.tools.providers.http.qualification_composition import (
-    register_tool_life_http_class_b_qualification_tools,
-)
-from intergrax.tools.providers.http.service import HTTP_REQUEST_TOOL_ID
-from intergrax.tools.registry import ToolRegistry
-from intergrax.tools.registry.wiring import ToolWiringContext
-from tests.unit.runtime.nexus.tools.test_gr10_r9_orchestration_mse import (
-    _RecordingMseBoundary,
-)
-from tests.unit.tools.providers.test_tool_life_x_batch_e_real_infrastructure_adversarial import (
-    _allowlist_client,
-)
-from tests.unit.runtime.external_operations.tool_life_x_r4_class_b_http_provider_oracle import (
-    ClassBHttpProviderOracle,
-    ClassBHttpProviderOracleConflictError,
-    class_b_http_handler_for_oracle,
-)
-from testing_support.dependency_concurrency_admission_config import (
-    tool_dependency_concurrency_admission_configuration,
-)
-from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
-    materialize_tool_dependency_attempt_boundary,
-)
-from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.runtime.agent_governance.audit import (
     GovernanceAuditRecorder,
     InMemoryGovernanceAuditSink,
@@ -101,10 +43,66 @@ from intergrax.runtime.agent_governance.policy_engine import (
     AgentRuntimePolicyEngine,
     AllowAllPolicyProvider,
 )
+from intergrax.runtime.external_operations.external_operation_ownership import (
+    ProcessLocalExternalOperationOwner,
+)
+from intergrax.runtime.external_operations.external_operation_state_store import (
+    InMemoryExternalOperationStateStore,
+)
+from intergrax.runtime.external_operations.redrive_external_operation_authority import (
+    bind_authoritative_redrive_effect_to_operation,
+)
+from intergrax.runtime.external_operations.redrive_trusted_effect_bindings import (
+    TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
+)
+from intergrax.runtime.external_operations.tool_external_operation_attempt import (
+    tool_external_operation_identity,
+)
+from intergrax.runtime.external_operations.tool_external_operation_redrive_binding import (
+    bind_sanctioned_redrive_effect_before_tool_physical_execution,
+)
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
+from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
+    materialize_tool_dependency_attempt_boundary,
+)
+from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
+from intergrax.runtime.tools.operation_identity import compute_invocation_operation_identity
+from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
+from intergrax.tools.contracts.tool_profile import ToolProfile
+from intergrax.tools.core.contracts import ToolContract
+from intergrax.tools.execution_models import ToolExecutionRequest
+from intergrax.tools.providers.http.bundle import HTTP_TOOL_IDS, register_http_tools
+from intergrax.tools.providers.http.contracts import HttpRequestInput, HttpRequestOutput
+from intergrax.tools.providers.http.idempotent_post_qual import HTTP_IDEMPOTENT_POST_QUAL_TOOL_ID
+from intergrax.tools.providers.http.qualification_composition import (
+    register_tool_life_http_class_b_qualification_tools,
+)
+from intergrax.tools.providers.http.service import HTTP_REQUEST_TOOL_ID
+from intergrax.tools.registry import ToolRegistry
+from intergrax.tools.registry.wiring import ToolWiringContext
+from testing_support.builder import (
+    build_runtime_state_for_tests,
+    canonical_governed_execution_scope,
+    canonical_run_id_for_tests,
+)
+from testing_support.dependency_concurrency_admission_config import (
+    tool_dependency_concurrency_admission_configuration,
+)
+from tests.unit.runtime.external_operations.tool_life_x_r4_class_b_http_provider_oracle import (
+    ClassBHttpProviderOracle,
+    ClassBHttpProviderOracleConflictError,
+    class_b_http_handler_for_oracle,
+)
 from tests.unit.runtime.governance.test_gr3_r1_explicit_inner_guard_composition import (
     _AllowingTestGuard,
 )
-from intergrax.runtime.tools.sqlite_idempotency_store import SQLiteIdempotencyStore
+from tests.unit.runtime.nexus.tools.test_gr10_r9_orchestration_mse import (
+    _RecordingMseBoundary,
+)
+from tests.unit.tools.providers.test_tool_life_x_batch_e_real_infrastructure_adversarial import (
+    _allowlist_client,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -451,6 +449,9 @@ def test_canonical_strict_host_class_b_lost_ack_recovery_single_effect_e2e(
     from intergrax.contracts.external_operation_cancellation import (
         ExternalOperationIntentState,
     )
+    from intergrax.runtime.external_operations.certified_owner_loss_composition import (
+        require_certified_owner_loss_composition,
+    )
     from intergrax.runtime.external_operations.recovery_external_operation_gate import (
         admit_unknown_external_operation_for_reconciliation,
     )
@@ -465,9 +466,6 @@ def test_canonical_strict_host_class_b_lost_ack_recovery_single_effect_e2e(
     from tests.unit.autonomous_work.repository_contracts import worker_instance
     from tests.unit.runtime.external_operations.test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store import (
         issue_sqlite_commit_authority_loss_decision_for_bound_operation,
-    )
-    from intergrax.runtime.external_operations.certified_owner_loss_composition import (
-        require_certified_owner_loss_composition,
     )
     from tests.unit.runtime.external_operations.tool_life_x_qualification_revocation_supervision import (
         QualificationWorkerExecutionRevocationSupervision,
@@ -744,18 +742,20 @@ def test_class_b_http_provider_oracle_dedup_and_conflict(tmp_path: Path) -> None
 
 
 def test_generic_http_class_c_still_executable_and_redrive_denied(tmp_path: Path) -> None:
-    from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
-        TOOL_LIFE_HTTP_BLIND_POST_QUAL_EFFECT,
-    )
+    from intergrax.autonomous_work.in_memory_repository import InMemoryWorkerInstanceRepository
     from intergrax.runtime.external_operations.redrive_external_operation_authority import (
         transfer_redrive_authority_after_reconciliation,
     )
+    from intergrax.runtime.external_operations.redrive_trusted_effect_bindings import (
+        TOOL_LIFE_HTTP_BLIND_POST_QUAL_EFFECT,
+    )
     from tests.unit.runtime.external_operations.test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store import (
         _OP,
-        _TENANT as _L3_TENANT,
         _running_with_worker,
     )
-    from intergrax.autonomous_work.in_memory_repository import InMemoryWorkerInstanceRepository
+    from tests.unit.runtime.external_operations.test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store import (
+        _TENANT as _L3_TENANT,
+    )
 
     registry = ToolRegistry()
     register_http_tools(registry, ToolWiringContext())
@@ -794,4 +794,3 @@ def test_generic_http_class_c_still_executable_and_redrive_denied(tmp_path: Path
             tool_id="http_idempotent_post",
         )
     assert registry.get(HTTP_REQUEST_TOOL_ID).contract.side_effects is True
-
