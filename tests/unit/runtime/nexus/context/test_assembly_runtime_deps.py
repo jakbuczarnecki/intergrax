@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.context.assembly_runtime import ContextAssemblyRuntime
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
@@ -14,9 +14,10 @@ from intergrax.context.contracts import (
 )
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.context_lifecycle.contracts import ContextOptimizationPolicy
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.context.assembly_runtime import ContextAssemblyRuntime
 from intergrax.runtime.nexus.context.assembly_runtime_deps import (
     ContextAssemblyRuntimeDependencies,
     build_context_assembly_runtime_dependencies,
@@ -24,13 +25,9 @@ from intergrax.runtime.nexus.context.assembly_runtime_deps import (
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.legacy_assembly_runtime_bridge import (
     build_context_assembly_runtime_from_legacy_handles,
-    try_build_runtime_from_legacy_handles,
 )
 from intergrax.runtime.nexus.context.ucl_orchestration import NEXUS_UCL_RUNTIME_HANDLE
 from intergrax.runtime.wiring.context_runtime_bridge import CONTEXT_OPTIMIZATION_POLICY_HANDLE
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -159,8 +156,8 @@ def test_custom_optimization_policy_via_runtime_contract() -> None:
 
 
 def test_try_build_runtime_from_legacy_handles_requires_runtime_config() -> None:
-    assert try_build_runtime_from_legacy_handles({}) is None
-    assert try_build_runtime_from_legacy_handles({NEXUS_UCL_RUNTIME_HANDLE: object()}) is None
+    assert build_context_assembly_runtime_from_legacy_handles({}) is None
+    assert build_context_assembly_runtime_from_legacy_handles({NEXUS_UCL_RUNTIME_HANDLE: object()}) is None
 
 
 def test_ce_q14_gate_detects_canonical_handle_read_fixture() -> None:

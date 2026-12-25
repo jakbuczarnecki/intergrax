@@ -17,6 +17,7 @@ from intergrax.applications._shared.critical_action_signing_wiring import (
 from intergrax.applications._shared.security_audit_trail_wiring import (
     resolve_security_audit_trail_wiring,
 )
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.core.security.raw_secret_gate import (
     RULE_CREDENTIAL_FORMAT,
     RULE_ENV_FALLBACK,
@@ -35,7 +36,6 @@ from intergrax.integrations.credentials.broker import ScopedCredentialBroker
 from intergrax.integrations.credentials.secrets_store_resolver import (
     SecretsStoreCredentialResolver,
 )
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.utils.time_provider import TimeProvider
 
 from ._support import (

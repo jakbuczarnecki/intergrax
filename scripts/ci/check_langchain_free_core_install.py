@@ -4,19 +4,18 @@
 from __future__ import annotations
 
 import importlib
-import importlib.metadata as metadata
 import importlib.abc
+import importlib.metadata as metadata
 import os
 import site
 import sys
 import tomllib
 from collections.abc import Callable, Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from intergrax.utils import attribute_access
-
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FORBIDDEN_PREFIXES = ("langchain", "langgraph")
@@ -41,10 +40,7 @@ def _normal_distribution_name(name: str) -> str:
 
 def _is_forbidden_name(name: str) -> bool:
     normalized = name.lower().replace("_", "-").replace(".", "-")
-    return any(
-        normalized == prefix or normalized.startswith(f"{prefix}-")
-        for prefix in FORBIDDEN_PREFIXES
-    )
+    return any(normalized == prefix or normalized.startswith(f"{prefix}-") for prefix in FORBIDDEN_PREFIXES)
 
 
 def _installed_distribution_names() -> list[str]:
@@ -64,26 +60,16 @@ def _print_distribution_inventory() -> None:
         print(f"[gate] distribution {name}: {state}")
     forbidden = sorted(name for name in installed if _is_forbidden_name(name))
     if forbidden:
-        raise GateFailure(
-            "forbidden LangChain/LangGraph distributions installed: "
-            + ", ".join(forbidden)
-        )
+        raise GateFailure("forbidden LangChain/LangGraph distributions installed: " + ", ".join(forbidden))
 
 
 def _check_project_dependencies() -> None:
     with (REPO_ROOT / "pyproject.toml").open("rb") as handle:
         project = tomllib.load(handle)["project"]
     dependencies = [str(item) for item in project.get("dependencies", [])]
-    leaked = [
-        dependency
-        for dependency in dependencies
-        if _is_forbidden_name(dependency.split()[0].split("[", 1)[0])
-    ]
+    leaked = [dependency for dependency in dependencies if _is_forbidden_name(dependency.split()[0].split("[", 1)[0])]
     if leaked:
-        raise GateFailure(
-            "[project].dependencies contains LangChain/LangGraph: "
-            + ", ".join(leaked)
-        )
+        raise GateFailure("[project].dependencies contains LangChain/LangGraph: " + ", ".join(leaked))
     print("[gate] project.dependencies LangChain/LangGraph entries: none")
 
 
@@ -108,11 +94,7 @@ class _ForbiddenImportFinder(importlib.abc.MetaPathFinder):
 def _install_import_blockade() -> None:
     os.environ["PYTHONNOUSERSITE"] = "1"
     user_site = Path(site.getusersitepackages()).resolve()
-    sys.path[:] = [
-        entry
-        for entry in sys.path
-        if not entry or Path(entry).resolve() != user_site
-    ]
+    sys.path[:] = [entry for entry in sys.path if not entry or Path(entry).resolve() != user_site]
     for module_name in list(sys.modules):
         if _is_forbidden_name(module_name):
             del sys.modules[module_name]
@@ -122,8 +104,8 @@ def _install_import_blockade() -> None:
 
 def _run_core_imports() -> None:
     import intergrax
-    import intergrax.llm_adapters.contracts
     import intergrax.llm.messages
+    import intergrax.llm_adapters.contracts
     from intergrax.knowledge.contracts import KnowledgeDocument
 
     origin = Path(intergrax.__file__ or "").resolve()
@@ -174,9 +156,7 @@ def _run_native_ollama() -> None:
     concrete = unwrap_catalog_capability_adapter(adapter)
     if not isinstance(concrete, NativeOllamaAdapter):
         raise GateFailure(f"registry returned unexpected Ollama adapter: {type(concrete)!r}")
-    response = concrete.generate_messages(
-        [ChatMessage(role="user", content="native installation gate")]
-    )
+    response = concrete.generate_messages([ChatMessage(role="user", content="native installation gate")])
     if response.content != "native ollama gate response":
         raise GateFailure(f"unexpected Ollama response content: {response.content!r}")
     if response.usage is None or response.usage.input_tokens != 3:
@@ -185,9 +165,7 @@ def _run_native_ollama() -> None:
 
 
 def _run_native_openai() -> None:
-    module = importlib.import_module(
-        "intergrax.llm_adapters.providers.openai_responses_adapter"
-    )
+    module = importlib.import_module("intergrax.llm_adapters.providers.openai_responses_adapter")
     adapter_class = attribute_access.optional(module, "OpenAIChatResponsesAdapter", None)
     if adapter_class is None:
         raise GateFailure("OpenAIChatResponsesAdapter is not exported by native module")
@@ -233,6 +211,9 @@ def _run_knowledge_document() -> None:
 
 def _run_native_rag_read_only() -> None:
     try:
+        from intergrax.integrations.providers.vector_store.inmemory.rag_store import (
+            InMemoryVectorStore,
+        )
         from intergrax.rag.document_splitters.strategies.recursive_chunking_strategy import (
             RecursiveChunkingStrategy,
         )
@@ -252,15 +233,11 @@ def _run_native_rag_read_only() -> None:
             MetadataFilter,
             VectorStoreScope,
         )
-        from intergrax.rag.vectorstore.providers.inmemory_vectorstore import (
-            InMemoryVectorStore,
-        )
         from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
     except ModuleNotFoundError as exc:
         if exc.name and _is_forbidden_name(exc.name):
             raise GateFailure(
-                "RAG_CONSUMER_REGRESSION_FOUND: "
-                f"canonical native RAG imported optional module {exc.name}"
+                f"RAG_CONSUMER_REGRESSION_FOUND: canonical native RAG imported optional module {exc.name}"
             ) from exc
         raise
 
@@ -369,7 +346,7 @@ def _run_nexus_harness() -> None:
         step_id=None,
         kind="gate",
         mime_type="text/plain",
-        created_at_utc=datetime.now(timezone.utc),
+        created_at_utc=datetime.now(UTC),
         data=b"core",
         size_bytes=4,
     )
@@ -389,24 +366,15 @@ def _stage(name: str, operation: Callable[[], None]) -> None:
         raise
     except ModuleNotFoundError as exc:
         if exc.name and _is_forbidden_name(exc.name):
-            raise GateFailure(
-                f"CORE_DEPENDENCY_LEAK_FOUND: stage={name} imported {exc.name}"
-            ) from exc
-        raise GateFailure(
-            f"stage={name} missing runtime dependency {exc.name!r}: {exc}"
-        ) from exc
+            raise GateFailure(f"CORE_DEPENDENCY_LEAK_FOUND: stage={name} imported {exc.name}") from exc
+        raise GateFailure(f"stage={name} missing runtime dependency {exc.name!r}: {exc}") from exc
     except Exception as exc:
-        raise GateFailure(
-            f"stage={name} failed with {type(exc).__name__}: {exc}"
-        ) from exc
+        raise GateFailure(f"stage={name} failed with {type(exc).__name__}: {exc}") from exc
     print(f"[gate] stage={name}: PASS")
 
 
 def main() -> int:
-    print(
-        "[gate] LangChain-free core installation gate "
-        f"platform={sys.platform} python={sys.version.split()[0]}"
-    )
+    print(f"[gate] LangChain-free core installation gate platform={sys.platform} python={sys.version.split()[0]}")
     try:
         _stage("project-metadata", _check_project_dependencies)
         _stage("installed-distributions-before-smoke", _print_distribution_inventory)

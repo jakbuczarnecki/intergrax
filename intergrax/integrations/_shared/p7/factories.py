@@ -5,10 +5,11 @@
 
 from __future__ import annotations
 
-import os
 import math
+import os
 import re
-from typing import Any, Callable, Mapping, Optional, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from intergrax.integrations._shared.catalog_object_storage import CatalogObjectStorage
 from intergrax.integrations._shared.health import http_ping_ok
@@ -16,13 +17,13 @@ from intergrax.integrations._shared.p2.configs import HttpIntegrationConfig, Que
 from intergrax.integrations._shared.p2.factories import _open_httpx_client, _resolve
 from intergrax.integrations._shared.p3.clients import RestVectorStoreIntegration, build_rest_search_provider
 from intergrax.integrations._shared.p3.configs import VectorIntegrationConfig
+from intergrax.integrations._shared.p5.clients import HttpCiCdBackend, RestSecretsStore
 from intergrax.integrations._shared.p5.factories import (
     _feature_flag_factory,
     _http_obs,
     _issue_tracker_factory,
     _sql_store_factory,
 )
-from intergrax.integrations._shared.p5.clients import HttpCiCdBackend, RestSecretsStore
 from intergrax.integrations._shared.p7.clients import (
     HttpBillingMeterBackend,
     HttpCrmBackend,
@@ -58,6 +59,9 @@ from intergrax.integrations.contracts.vector_store import (
     VectorStoreRecord,
     VectorStoreScope,
 )
+from intergrax.integrations.contracts.vision_serving import VisionServingBackend
+from intergrax.integrations.contracts.workflow_orchestrator import WorkflowOrchestratorBackend
+from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreContractError
 from intergrax.rag.vectorstore.providers.native_provider_boundary import (
     effective_filter,
     native_hit,
@@ -66,9 +70,6 @@ from intergrax.rag.vectorstore.providers.native_provider_boundary import (
     validate_records,
     validate_scope,
 )
-from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreContractError
-from intergrax.integrations.contracts.vision_serving import VisionServingBackend
-from intergrax.integrations.contracts.workflow_orchestrator import WorkflowOrchestratorBackend
 from intergrax.speech_adapters.contracts.speech_adapter import SpeechAdapter
 from intergrax.websearch.schemas.search_hit import SearchHit
 
@@ -81,9 +82,9 @@ def _security_scanner_factory(
     scan_image_path: str,
     scan_repo_path: str,
     health_path: str = "/",
-    security_scanner: Optional[SecurityScannerBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    security_scanner: SecurityScannerBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecurityScannerBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -124,9 +125,9 @@ def _sandbox_host_factory(
     provider: str,
     default_url: str,
     health_path: str = "/",
-    sandbox_host: Optional[SandboxHostBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    sandbox_host: SandboxHostBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SandboxHostBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -185,9 +186,9 @@ def _identity_provider_factory(
     provider: str,
     default_url: str,
     health_path: str = "/",
-    identity_provider: Optional[IdentityProviderBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    identity_provider: IdentityProviderBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IdentityProviderBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -238,9 +239,9 @@ def _ci_cd_factory(
     provider: str,
     default_url: str,
     health_path: str = "/",
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -307,9 +308,9 @@ def _workflow_orchestrator_factory(
     provider: str,
     default_url: str,
     health_path: str = "/",
-    workflow_orchestrator: Optional[WorkflowOrchestratorBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    workflow_orchestrator: WorkflowOrchestratorBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> WorkflowOrchestratorBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -320,7 +321,9 @@ def _workflow_orchestrator_factory(
         class _Client:
             def trigger_run(self, workflow_id: str, *, parameters: dict[str, str]) -> dict[str, Any]:
                 if provider == "prefect":
-                    response = http.post(f"/api/deployments/{workflow_id}/create_flow_run", json={"parameters": parameters})
+                    response = http.post(
+                        f"/api/deployments/{workflow_id}/create_flow_run", json={"parameters": parameters}
+                    )
                 else:
                     response = http.post(f"/api/v1/dags/{workflow_id}/dagRuns", json={"conf": parameters})
                 response.raise_for_status()
@@ -358,13 +361,12 @@ def _workflow_orchestrator_factory(
                     response = http.get(f"/api/v1/dags/{dag}/dagRuns", params={"limit": limit})
                 response.raise_for_status()
                 payload = response.json()
-                rows = payload if isinstance(payload, list) else list(
-                    payload.get("dag_runs") or payload.get("flow_runs") or []
+                rows = (
+                    payload
+                    if isinstance(payload, list)
+                    else list(payload.get("dag_runs") or payload.get("flow_runs") or [])
                 )
-                return [
-                    dict(item) if isinstance(item, dict) else {"run_id": str(item)}
-                    for item in rows[:limit]
-                ]
+                return [dict(item) if isinstance(item, dict) else {"run_id": str(item)} for item in rows[:limit]]
 
             def cancel_run(self, run_id: str) -> dict[str, Any]:
                 if provider == "prefect":
@@ -401,9 +403,9 @@ def _vision_serving_factory(
     provider: str,
     default_url: str,
     health_path: str = "/v2/health/ready",
-    vision_serving: Optional[VisionServingBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    vision_serving: VisionServingBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> VisionServingBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -441,9 +443,9 @@ def _ml_inference_factory(
     provider: str,
     default_url: str,
     health_path: str = "/",
-    ml_inference_host: Optional[MlInferenceHostBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ml_inference_host: MlInferenceHostBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> MlInferenceHostBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -481,9 +483,9 @@ def _billing_meter_factory(
     provider: str,
     default_url: str,
     health_path: str = "/",
-    billing_meter: Optional[BillingMeterBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    billing_meter: BillingMeterBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> BillingMeterBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -531,9 +533,9 @@ def _crm_factory(
     provider: str,
     default_url: str,
     health_path: str = "/",
-    crm: Optional[CrmBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    crm: CrmBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CrmBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -575,7 +577,9 @@ def _crm_factory(
                 if provider == "salesforce":
                     response = http.get(
                         "/services/data/v59.0/query",
-                        params={"q": f"SELECT Id,Subject,Status FROM Case WHERE AccountId='{account_id}' LIMIT {limit}"},
+                        params={
+                            "q": f"SELECT Id,Subject,Status FROM Case WHERE AccountId='{account_id}' LIMIT {limit}"
+                        },
                     )
                 else:
                     response = http.get(
@@ -630,9 +634,7 @@ class _TypesenseHttpVectorStore(VectorStore):
         for record in validated:
             metadata = provider_metadata(record.document, scope=scope)
             user_fields = {
-                key: value
-                for key, value in metadata.items()
-                if key not in {"id", "content", "embedding", "metadata"}
+                key: value for key, value in metadata.items() if key not in {"id", "content", "embedding", "metadata"}
             }
             rows.append(
                 {
@@ -653,7 +655,7 @@ class _TypesenseHttpVectorStore(VectorStore):
         *,
         scope: VectorStoreScope,
         top_k: int,
-        metadata_filter: Optional[MetadataFilter] = None,
+        metadata_filter: MetadataFilter | None = None,
         include_embeddings: bool = False,
     ) -> list[VectorStoreHit]:
         vector, limit = validate_query(query_embedding, top_k=top_k)
@@ -676,9 +678,22 @@ class _TypesenseHttpVectorStore(VectorStore):
             metadata.update(
                 {
                     key: row[key]
-                    for key in ("schema_version", "document_id", "root_document_id", "parent_document_id",
-                                "tenant_id", "namespace", "workspace_id", "source_kind", "source_id",
-                                "source_parent_id", "provider_id", "source_revision", "source_uri", "content_hash")
+                    for key in (
+                        "schema_version",
+                        "document_id",
+                        "root_document_id",
+                        "parent_document_id",
+                        "tenant_id",
+                        "namespace",
+                        "workspace_id",
+                        "source_kind",
+                        "source_id",
+                        "source_parent_id",
+                        "provider_id",
+                        "source_revision",
+                        "source_uri",
+                        "content_hash",
+                    )
                     if key in row and key not in metadata
                 }
             )
@@ -759,9 +774,9 @@ def _algolia_hits(query: str, payload: Mapping[str, Any], limit: int) -> Sequenc
 
 def create_trivy_security_scanner(
     *,
-    security_scanner: Optional[SecurityScannerBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    security_scanner: SecurityScannerBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecurityScannerBackend:
     return _security_scanner_factory(
@@ -780,9 +795,9 @@ def create_trivy_security_scanner(
 
 def create_snyk_security_scanner(
     *,
-    security_scanner: Optional[SecurityScannerBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    security_scanner: SecurityScannerBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecurityScannerBackend:
     return _security_scanner_factory(
@@ -801,9 +816,9 @@ def create_snyk_security_scanner(
 
 def create_semgrep_security_scanner(
     *,
-    security_scanner: Optional[SecurityScannerBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    security_scanner: SecurityScannerBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecurityScannerBackend:
     return _security_scanner_factory(
@@ -822,9 +837,9 @@ def create_semgrep_security_scanner(
 
 def create_infisical_secrets_store(
     *,
-    secrets_store: Optional[SecretsStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    secrets_store: SecretsStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecretsStore:
     config = HttpIntegrationConfig.from_env("INTERGRAX_INFISICAL", **config_overrides)
@@ -833,7 +848,7 @@ def create_infisical_secrets_store(
         http = _open_httpx_client(config, default_url=config.base_url or "https://app.infisical.com")
 
         class _Client:
-            def read_secret(self, path: str, *, version: Optional[str] = None) -> str:
+            def read_secret(self, path: str, *, version: str | None = None) -> str:
                 del version
                 response = http.get(f"/api/v3/secrets/{path}")
                 response.raise_for_status()
@@ -869,9 +884,9 @@ def create_infisical_secrets_store(
 
 def create_e2b_sandbox_host(
     *,
-    sandbox_host: Optional[SandboxHostBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    sandbox_host: SandboxHostBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SandboxHostBackend:
     from intergrax.integrations.providers.sandbox_host.e2b.factory import create_e2b_sandbox_host_backend
@@ -886,9 +901,9 @@ def create_e2b_sandbox_host(
 
 def create_modal_sandbox_host(
     *,
-    sandbox_host: Optional[SandboxHostBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    sandbox_host: SandboxHostBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SandboxHostBackend:
     return _sandbox_host_factory(
@@ -905,9 +920,9 @@ def create_modal_sandbox_host(
 
 def create_daytona_sandbox_host(
     *,
-    sandbox_host: Optional[SandboxHostBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    sandbox_host: SandboxHostBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SandboxHostBackend:
     return _sandbox_host_factory(
@@ -927,13 +942,15 @@ def create_daytona_sandbox_host(
 
 def create_auth0_identity_provider(
     *,
-    identity_provider: Optional[IdentityProviderBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    identity_provider: IdentityProviderBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IdentityProviderBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_AUTH0", **config_overrides)
-    default_url = config.base_url or (f"https://{config.org}.auth0.com" if config.org else "https://your-tenant.auth0.com")
+    default_url = config.base_url or (
+        f"https://{config.org}.auth0.com" if config.org else "https://your-tenant.auth0.com"
+    )
     return _identity_provider_factory(
         env_prefix="INTERGRAX_AUTH0",
         provider="auth0",
@@ -949,9 +966,9 @@ def create_auth0_identity_provider(
 
 def create_keycloak_identity_provider(
     *,
-    identity_provider: Optional[IdentityProviderBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    identity_provider: IdentityProviderBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IdentityProviderBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_KEYCLOAK", **config_overrides)
@@ -969,9 +986,9 @@ def create_keycloak_identity_provider(
 
 def create_workos_identity_provider(
     *,
-    identity_provider: Optional[IdentityProviderBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    identity_provider: IdentityProviderBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IdentityProviderBackend:
     return _identity_provider_factory(
@@ -991,9 +1008,9 @@ def create_workos_identity_provider(
 
 def create_argocd_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     return _ci_cd_factory(
@@ -1010,9 +1027,9 @@ def create_argocd_ci_cd(
 
 def create_buildkite_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     return _ci_cd_factory(
@@ -1029,9 +1046,9 @@ def create_buildkite_ci_cd(
 
 def create_jenkins_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_JENKINS", **config_overrides)
@@ -1052,9 +1069,9 @@ def create_jenkins_ci_cd(
 
 def create_elevenlabs_speech_provider(
     *,
-    speech_provider: Optional[SpeechProviderBackend] = None,
-    adapter: Optional[SpeechAdapter] = None,
-    adapter_factory: Optional[Callable[[], SpeechAdapter]] = None,
+    speech_provider: SpeechProviderBackend | None = None,
+    adapter: SpeechAdapter | None = None,
+    adapter_factory: Callable[[], SpeechAdapter] | None = None,
     **config_overrides: object,
 ) -> SpeechProviderBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_ELEVENLABS", **config_overrides)
@@ -1078,9 +1095,9 @@ def create_elevenlabs_speech_provider(
 
 def create_deepgram_speech_provider(
     *,
-    speech_provider: Optional[SpeechProviderBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    speech_provider: SpeechProviderBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SpeechProviderBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_DEEPGRAM", **config_overrides)
@@ -1126,9 +1143,9 @@ def create_deepgram_speech_provider(
 
 def create_newrelic_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     return _http_obs(
@@ -1146,9 +1163,9 @@ def create_newrelic_observability_backend(
 
 def create_splunk_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     return _http_obs(
@@ -1166,9 +1183,9 @@ def create_splunk_observability_backend(
 
 def create_zendesk_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     return _issue_tracker_factory(
@@ -1184,9 +1201,9 @@ def create_zendesk_issue_tracker(
 
 def create_statsig_feature_flag(
     *,
-    feature_flag: Optional[FeatureFlagBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    feature_flag: FeatureFlagBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> FeatureFlagBackend:
     return _feature_flag_factory(
@@ -1204,9 +1221,9 @@ def create_statsig_feature_flag(
 
 def create_prefect_workflow_orchestrator(
     *,
-    workflow_orchestrator: Optional[WorkflowOrchestratorBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    workflow_orchestrator: WorkflowOrchestratorBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> WorkflowOrchestratorBackend:
     return _workflow_orchestrator_factory(
@@ -1223,9 +1240,9 @@ def create_prefect_workflow_orchestrator(
 
 def create_airflow_workflow_orchestrator(
     *,
-    workflow_orchestrator: Optional[WorkflowOrchestratorBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    workflow_orchestrator: WorkflowOrchestratorBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> WorkflowOrchestratorBackend:
     return _workflow_orchestrator_factory(
@@ -1242,9 +1259,9 @@ def create_airflow_workflow_orchestrator(
 
 def create_typesense_vector_store(
     *,
-    vector_store: Optional[VectorStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    vector_store: VectorStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> VectorStore:
     if vector_store is not None:
@@ -1267,9 +1284,9 @@ def create_typesense_vector_store(
 
 def create_neon_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     return _sql_store_factory(
@@ -1285,8 +1302,8 @@ def create_neon_relational_store(
 
 def create_pulsar_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    kv_store: Optional[Any] = None,
+    message_bus: MessageBus | None = None,
+    kv_store: Any | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     if message_bus is not None:
@@ -1304,8 +1321,8 @@ def create_pulsar_message_bus(
 
 def create_confluent_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    kv_store: Optional[Any] = None,
+    message_bus: MessageBus | None = None,
+    kv_store: Any | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     if message_bus is not None:
@@ -1326,9 +1343,9 @@ def create_confluent_message_bus(
 
 def create_algolia_search_provider(
     *,
-    search_provider: Optional[SearchProvider] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    search_provider: SearchProvider | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SearchProvider:
     config = HttpIntegrationConfig.from_env("INTERGRAX_ALGOLIA", **config_overrides)
@@ -1370,17 +1387,21 @@ def create_algolia_search_provider(
 
 def create_backblaze_b2_object_storage(
     *,
-    object_storage: Optional[ObjectStorage] = None,
-    s3_client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    object_storage: ObjectStorage | None = None,
+    s3_client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObjectStorage:
     if object_storage is not None:
         return object_storage
 
     endpoint = str(config_overrides.get("endpoint") or os.environ.get("INTERGRAX_BACKBLAZE_B2_ENDPOINT", "")).strip()
-    access_key = str(config_overrides.get("access_key") or os.environ.get("INTERGRAX_BACKBLAZE_B2_ACCESS_KEY", "")).strip()
-    secret_key = str(config_overrides.get("secret_key") or os.environ.get("INTERGRAX_BACKBLAZE_B2_SECRET_KEY", "")).strip()
+    access_key = str(
+        config_overrides.get("access_key") or os.environ.get("INTERGRAX_BACKBLAZE_B2_ACCESS_KEY", "")
+    ).strip()
+    secret_key = str(
+        config_overrides.get("secret_key") or os.environ.get("INTERGRAX_BACKBLAZE_B2_SECRET_KEY", "")
+    ).strip()
     bucket = str(config_overrides.get("bucket") or os.environ.get("INTERGRAX_BACKBLAZE_B2_BUCKET", "intergrax")).strip()
 
     class _B2Config:
@@ -1423,9 +1444,9 @@ def create_backblaze_b2_object_storage(
 
 def create_triton_vision_serving(
     *,
-    vision_serving: Optional[VisionServingBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    vision_serving: VisionServingBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> VisionServingBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_TRITON", **config_overrides)
@@ -1443,9 +1464,9 @@ def create_triton_vision_serving(
 
 def create_replicate_ml_inference_host(
     *,
-    ml_inference_host: Optional[MlInferenceHostBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ml_inference_host: MlInferenceHostBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> MlInferenceHostBackend:
     return _ml_inference_factory(
@@ -1462,9 +1483,9 @@ def create_replicate_ml_inference_host(
 
 def create_stripe_billing_meter(
     *,
-    billing_meter: Optional[BillingMeterBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    billing_meter: BillingMeterBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> BillingMeterBackend:
     return _billing_meter_factory(
@@ -1481,9 +1502,9 @@ def create_stripe_billing_meter(
 
 def create_salesforce_crm(
     *,
-    crm: Optional[CrmBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    crm: CrmBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CrmBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_SALESFORCE", **config_overrides)
@@ -1501,9 +1522,9 @@ def create_salesforce_crm(
 
 def create_hubspot_crm(
     *,
-    crm: Optional[CrmBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    crm: CrmBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CrmBackend:
     return _crm_factory(

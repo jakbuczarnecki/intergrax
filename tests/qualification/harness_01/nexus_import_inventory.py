@@ -381,7 +381,6 @@ _PATHS: tuple[str, ...] = (
     "intergrax/runtime/execution/agent_in_memory_session_factory.py",
     "intergrax/runtime/execution/agent_runtime_context.py",
     "intergrax/runtime/execution/agent_runtime_context_materializer.py",
-    "intergrax/runtime/execution/agentic.py",
     "intergrax/runtime/execution/application_acp_session_composition.py",
     "intergrax/runtime/execution/application_declarative_tool_composition.py",
     "intergrax/runtime/execution/application_environment_context_composition.py",

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord, IssueSearchResult
 from intergrax.tools.providers.issues.contracts import IssuesCreateIssueInput
 from intergrax.tools.providers.issues.service import issues_create_issue
@@ -19,7 +18,7 @@ class _ReadOnlyTracker:
     def add_comment(self, issue_key: str, body: str) -> IssueComment:
         return IssueComment(id="1", body=body)
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
         return IssueSearchResult()
 
 

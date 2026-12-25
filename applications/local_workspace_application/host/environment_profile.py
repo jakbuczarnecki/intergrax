@@ -22,7 +22,8 @@ from intergrax.applications.contracts.graph_spec import (
     GraphNode,
 )
 from intergrax.contracts.execution_terminal import ExecutionTerminalPersistenceProvider
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
+from intergrax.integrations.contracts.shipped_manifests import DOCLING, INMEMORY, KAFKA, OTEL, QDRANT, REDIS, SQLITE
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.providers.notification_channel.log.manifest import (
     MANIFEST as LOG_NOTIFICATION_CHANNEL,
@@ -30,7 +31,6 @@ from intergrax.integrations.providers.notification_channel.log.manifest import (
 from intergrax.integrations.providers.object_storage.filesystem.manifest import (
     MANIFEST as FILESYSTEM_OBJECT_STORAGE,
 )
-from intergrax.integrations.registry.catalog_manifests import DOCLING, INMEMORY, KAFKA, OTEL, QDRANT, REDIS, SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.registry.profile import llm_profile_from_env
 

@@ -6,16 +6,17 @@
 from __future__ import annotations
 
 from intergrax.integrations.contracts.catalog_factory import IntegrationFactoryConfigValue
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.providers.relational_store.sqlite.bundle import create_sqlite_relational_store
 from intergrax.integrations.providers.relational_store.sqlite.contract_spec import CONTRACT_SPECS
 from intergrax.integrations.providers.relational_store.sqlite.integration import SqliteRelationalStoreIntegration
-from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.contract_spec import IntegrationContractSpec
 
 
 class SqliteIntegrationPlugin:
-    """Register via :func:`register_integration_plugin` or ``IntegrationProfile(relational_store=SqliteIntegrationPlugin)``."""
+    """Register via :func:`register_integration_plugin` or \
+``IntegrationProfile(relational_store=SqliteIntegrationPlugin)``."""
 
     @classmethod
     def integration_manifest(cls) -> IntegrationManifest:

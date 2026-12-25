@@ -19,8 +19,8 @@ from intergrax.hosting.contracts.components import HostedApplicationComponentHea
 from intergrax.hosting.contracts.context import HostedApplicationClock
 from intergrax.hosting.contracts.lifecycle import HostedApplicationLifecycleState
 from intergrax.hosting.engine.lifecycle import HostedApplicationLifecycleController
-from intergrax.hosting.engine.ports import HostedApplicationInstanceLeasePort
 from intergrax.hosting.errors import HostedApplicationConfigurationError
+from intergrax.hosting.instance.contracts import HostedApplicationInstanceLeasePort
 
 
 class HostedApplicationHealthSnapshot(BaseModel):
@@ -86,9 +86,7 @@ class HostedApplicationHealthCoordinator:
         on_poll_failure: Callable[[BaseException], None] | None = None,
     ) -> None:
         if not math.isfinite(interval_seconds) or interval_seconds <= 0:
-            raise HostedApplicationConfigurationError(
-                "health_poll_interval_seconds must be finite and positive"
-            )
+            raise HostedApplicationConfigurationError("health_poll_interval_seconds must be finite and positive")
         self._poll_interval_seconds = interval_seconds
         self._poll_sleeper = sleeper
         self._on_poll_failure = on_poll_failure

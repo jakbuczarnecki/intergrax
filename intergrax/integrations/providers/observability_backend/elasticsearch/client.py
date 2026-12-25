@@ -6,12 +6,15 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping, Optional, cast
+from typing import cast
 from urllib.parse import quote
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.observability_backend import (
+    LogSearchRequest,
+    LogSearchResult,
     MetricPoint,
     MetricQueryResult,
     MetricSeries,
@@ -22,6 +25,10 @@ from intergrax.integrations.providers.observability_backend._http_contract impor
     ObservabilityHttpClient,
     ProviderJsonMapping,
     ProviderJsonObject,
+)
+from intergrax.integrations.providers.observability_backend._log_search_wire import (
+    build_log_search_body,
+    parse_log_search_response,
 )
 from intergrax.integrations.providers.observability_backend.elasticsearch.config import ElasticsearchIntegrationConfig
 from intergrax.utils import attribute_access
@@ -148,7 +155,7 @@ def classify_elasticsearch_delivery_error(
     return ElasticsearchDeliveryError(detail)
 
 
-def _parse_instant(payload: ProviderJsonMapping, *, eval_time: Optional[float]) -> MetricQueryResult:
+def _parse_instant(payload: ProviderJsonMapping, *, eval_time: float | None) -> MetricQueryResult:
     aggregations = payload.get("aggregations")
     if not isinstance(aggregations, dict):
         raise IntegrationConfigurationError("Unexpected Elasticsearch instant search response")
@@ -197,9 +204,7 @@ class ElasticsearchRestClient:
         http_client: ObservabilityHttpClient,
     ) -> None:
         if not config.base_url:
-            raise IntegrationConfigurationError(
-                "Elasticsearch base_url is required (INTERGRAX_ELASTICSEARCH_URL)"
-            )
+            raise IntegrationConfigurationError("Elasticsearch base_url is required (INTERGRAX_ELASTICSEARCH_URL)")
         self._config = config
         self._http_client = http_client
 
@@ -207,7 +212,7 @@ class ElasticsearchRestClient:
     def config(self) -> ElasticsearchIntegrationConfig:
         return self._config
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
         filters: list[ProviderJsonObject] = []
         if eval_time is not None:
             epoch_ms = int(eval_time * 1000)
@@ -225,13 +230,13 @@ class ElasticsearchRestClient:
                     },
                 )
             )
-        body = self._search_body(promql, filters=filters, aggs={"count": {"value_count": {"field": "_id"}}})
+        body = self._search_body(query, filters=filters, aggs={"count": {"value_count": {"field": "_id"}}})
         payload = self._search(body)
         return _parse_instant(payload, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
@@ -252,7 +257,7 @@ class ElasticsearchRestClient:
             )
         ]
         body = self._search_body(
-            promql,
+            query,
             filters=filters,
             aggs={
                 "timeline": {
@@ -271,7 +276,11 @@ class ElasticsearchRestClient:
         payload = self._search(body)
         return _parse_range(payload)
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def search_logs(self, request: LogSearchRequest) -> LogSearchResult:
+        body = build_log_search_body(request, timestamp_field=self._config.timestamp_field)
+        return parse_log_search_response(self._search(body), limit=request.limit)
+
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         _ = limit, name
         raise IntegrationConfigurationError(
             "Elasticsearch REST client does not support trace queries",
@@ -295,7 +304,7 @@ class ElasticsearchRestClient:
             "aggs": aggs,
         }
 
-    def _index_path(self, index: Optional[str] = None) -> str:
+    def _index_path(self, index: str | None = None) -> str:
         name = index or self._config.index
         return f"/{quote(name, safe='*,.-')}"
 
@@ -304,7 +313,7 @@ class ElasticsearchRestClient:
         *,
         index: str,
         document: Mapping[str, object],
-        doc_id: Optional[str] = None,
+        doc_id: str | None = None,
     ) -> str:
         target_index = index or self._config.index
         try:

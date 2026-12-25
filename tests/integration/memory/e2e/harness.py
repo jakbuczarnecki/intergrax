@@ -7,12 +7,16 @@ from __future__ import annotations
 import tempfile
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from intergrax.applications._shared.entity_user_profile_memory_projection import (
+    EntityIndexerUserProfileMemoryProjection,
+)
 from intergrax.applications._shared.memory_control_wiring import build_default_memory_control_plane
 from intergrax.contracts.agent_run import PrincipalType, RequestIdentity
 from intergrax.memory.contracts.entity_temporal_memory import (
+    EntityMemoryIndexer,
     EntityMemoryScope,
     EntityTemporalMemoryStore,
     entity_memory_entity_id_for_entry,
@@ -22,18 +26,15 @@ from intergrax.memory.contracts.memory_control import (
     user_memory_scope,
 )
 from intergrax.memory.contracts.memory_observability import RecordingMemoryObservabilitySink
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.default_memory_control_plane import DefaultMemoryControlPlane
-from intergrax.applications._shared.entity_user_profile_memory_projection import (
-    EntityIndexerUserProfileMemoryProjection,
-)
-from intergrax.memory.contracts.entity_temporal_memory import EntityMemoryIndexer
 from intergrax.memory.entity_memory_indexing import DefaultEntityMemoryIndexer
+from intergrax.memory.entity_temporal_memory_service import EntityTemporalMemoryService
 from intergrax.memory.memory_diagnostic_emitter import MemoryDiagnosticEmitter
 from intergrax.memory.memory_security_governance_service import (
     MemorySecurityGovernanceService,
     build_default_memory_security_governance_service,
 )
-from intergrax.memory.entity_temporal_memory_service import EntityTemporalMemoryService
 from intergrax.memory.stores.in_memory_entity_temporal_memory_store import (
     InMemoryEntityTemporalMemoryStore,
 )
@@ -41,7 +42,6 @@ from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserPro
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
 from intergrax.memory.user_profile_manager import UserProfileManager
 from intergrax.memory.user_profile_memory import UserProfile, UserProfileMemoryEntry
-from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.utils.time_provider import TimeProvider
 from tests.unit.memory.resilience.recovery_projection import FailOnceRepairableProjection
 
@@ -68,12 +68,12 @@ class RecordingEntityMemoryIndexer:
 class FixedUtcTimeProvider(TimeProvider):
     """Deterministic wall clock for control-plane recall pipelines."""
 
-    _frozen: datetime = datetime(2026, 6, 15, 12, 0, 0, tzinfo=timezone.utc)
+    _frozen: datetime = datetime(2026, 6, 15, 12, 0, 0, tzinfo=UTC)
 
     @classmethod
     def set_frozen(cls, moment: datetime) -> None:
         if moment.tzinfo is None:
-            moment = moment.replace(tzinfo=timezone.utc)
+            moment = moment.replace(tzinfo=UTC)
         cls._frozen = moment
 
     @classmethod

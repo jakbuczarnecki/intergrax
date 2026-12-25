@@ -1,0 +1,6 @@
+........................................................................ [ 61%]
+...........s..................................                           [100%]
+- generated xml file: <worktree>\.tmp\p104\p104_unit_autonomous_work.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\integration\autonomous_work\conftest.py:71: PostgreSQL backend unavailable: IntegrationConfigurationError: PostgreSQL Autonomous Work store could not be opened
+117 passed, 1 skipped in 6.40s

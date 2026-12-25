@@ -11,16 +11,15 @@ Prefer ``resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE)`` o
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
+from intergrax.contracts.run_trace_store import RunTraceStore
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.registry.factory import resolve_from_profile
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.stores.validating_runtime_event_store import (
     ValidatingRuntimeEventPersistence,
 )
-from intergrax.contracts.run_trace_store import RunTraceStore
 from intergrax.runtime.persistence.sqlite_composition import (
     SQLiteRuntimePersistenceBundle,
     create_sqlite_runtime_persistence,
@@ -36,7 +35,7 @@ def sqlite_runtime_persistence_for_profile(
     *,
     data_dir: Path | str | None = None,
     **config_overrides: object,
-) -> Optional[SQLiteRuntimePersistenceBundle]:
+) -> SQLiteRuntimePersistenceBundle | None:
     slug = profile.slug_for_category(IntegrationCategory.RELATIONAL_STORE)
     if slug != "sqlite":
         return None
@@ -46,20 +45,6 @@ def sqlite_runtime_persistence_for_profile(
     return create_sqlite_runtime_persistence(data_dir=resolved_data_dir, **opts)
 
 
-def sqlite_bundle_for_profile(
-    profile: IntegrationProfile,
-    *,
-    data_dir: Path | str | None = None,
-    **config_overrides: object,
-) -> Optional[SQLiteRuntimePersistenceBundle]:
-    """Compatibility alias — prefer ``sqlite_runtime_persistence_for_profile``."""
-    return sqlite_runtime_persistence_for_profile(
-        profile,
-        data_dir=data_dir,
-        **config_overrides,
-    )
-
-
 def open_trace_store_from_profile(
     profile: IntegrationProfile,
     *,
@@ -67,7 +52,7 @@ def open_trace_store_from_profile(
 ) -> RunTraceStore:
     if db_path is not None:
         return open_trace_store_at(db_path)
-    bundle = sqlite_bundle_for_profile(profile)
+    bundle = sqlite_runtime_persistence_for_profile(profile)
     if bundle is not None:
         return bundle.trace_store
     from intergrax.runtime.execution.trace_store_debug_access import (
@@ -93,17 +78,17 @@ def open_runtime_event_store_from_profile(
     if db_path is not None:
         return _validating(open_runtime_event_store_at(db_path))
 
-    bundle = sqlite_bundle_for_profile(profile)
+    bundle = sqlite_runtime_persistence_for_profile(profile)
     if bundle is not None:
         return _validating(bundle.runtime_event_store)
 
     doc_slug = profile.slug_for_category(IntegrationCategory.DOCUMENT_STORE)
     if doc_slug == "cassandra":
-        from intergrax.integrations.providers.document_store.cassandra.integration import (
-            CassandraDocumentStoreIntegration,
-        )
         from intergrax.integrations.contracts.document_store import (
             ConditionalDocumentStore,
+        )
+        from intergrax.integrations.providers.document_store.cassandra.integration import (
+            CassandraDocumentStoreIntegration,
         )
         from intergrax.integrations.providers.document_store.cassandra.runtime_events import (
             runtime_event_persistence_from_document_store,
@@ -128,13 +113,9 @@ def open_runtime_event_store_from_profile(
             runtime_event_persistence_from_elasticsearch_backend,
         )
 
-        resolved = resolve_from_profile(
-            profile, IntegrationCategory.OBSERVABILITY_BACKEND
-        )
+        resolved = resolve_from_profile(profile, IntegrationCategory.OBSERVABILITY_BACKEND)
         if isinstance(resolved, ElasticsearchObservabilityIntegration):
-            return _validating(
-                runtime_event_persistence_from_elasticsearch_backend(resolved)
-            )
+            return _validating(runtime_event_persistence_from_elasticsearch_backend(resolved))
 
     from intergrax.runtime.events.store import (
         resolve_runtime_event_persistence,

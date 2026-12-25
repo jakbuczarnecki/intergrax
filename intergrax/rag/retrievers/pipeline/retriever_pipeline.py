@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import List, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -14,10 +14,10 @@ from intergrax.rag.retrievers.contracts.base_retriever import (
     RetrievalHit,
     RetrieverQuery,
 )
+from intergrax.rag.retrievers.contracts.retriever_execution_metadata import RetrieverExecutionMetadata
 from intergrax.rag.retrievers.engine.retriever_engine import RetrieverEngine
-from intergrax.rag.retrievers.engine.retriever_execution import RetrieverExecutionMetadata
-from intergrax.rag.vectorstore.contracts.vector_store import MetadataFilter
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
+from intergrax.rag.vectorstore.contracts.vector_store import MetadataFilter
 
 
 class RetrieverPipeline:
@@ -31,12 +31,7 @@ class RetrieverPipeline:
     - delegate retrieval execution to RetrieverEngine
     """
 
-    def __init__(
-        self,
-        engine: RetrieverEngine,
-        *,
-        embedding_manager: BaseEmbeddingManager
-    ) -> None:
+    def __init__(self, engine: RetrieverEngine, *, embedding_manager: BaseEmbeddingManager) -> None:
         self._engine = engine
         self._embedding_manager = embedding_manager
 
@@ -51,10 +46,10 @@ class RetrieverPipeline:
         retriever_id: str,
         query_embedding: NDArray[np.float32] | Sequence[float] | None = None,
         top_k: int = 5,
-        metadata_filter: MetadataFilter | None=None,
+        metadata_filter: MetadataFilter | None = None,
         scope: VectorStoreScope | None = None,
         include_embeddings: bool = False,
-    ) -> List[RetrievalHit]:
+    ) -> list[RetrievalHit]:
         """
         Execute retrieval for a query text.
         """
@@ -82,8 +77,8 @@ class RetrieverPipeline:
         self,
         query: RetrieverQuery,
         *,
-        retriever_id: str,        
-    ) -> List[RetrievalHit]:
+        retriever_id: str,
+    ) -> list[RetrievalHit]:
         """
         Execute retrieval using an already constructed query.
         """

@@ -1,0 +1,59 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe\.venv\Scripts\python.exe
+cachedir: build\pytest\23560-f7f1e312\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 12 items
+
+tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_vbn_01.py::test_acceptance_ent_a_vbn_01_semantic_gate PASSED [  8%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_vbn_02.py::test_acceptance_ent_a_vbn_02_semantic_gate PASSED [ 16%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_ent_a_vbn_03.py::test_acceptance_ent_a_vbn_03_semantic_gate PASSED [ 25%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_contract_leakage.py::test_acceptance_vbn_contract_leakage_semantic_gate PASSED [ 33%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_core_hardcoding.py::test_acceptance_vbn_core_hardcoding_semantic_gate PASSED [ 41%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_inventory_drift.py::test_acceptance_vbn_inventory_drift_semantic_gate PASSED [ 50%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_obs_ops_coupling.py::test_acceptance_vbn_obs_ops_coupling_semantic_gate PASSED [ 58%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_reachability.py::test_acceptance_vbn_reachability_semantic_gate FAILED [ 66%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_replaceability_matrix.py::test_acceptance_vbn_replaceability_matrix_semantic_gate PASSED [ 75%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_shadow_selection.py::test_acceptance_vbn_shadow_selection_semantic_gate PASSED [ 83%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_silent_fallback.py::test_acceptance_vbn_silent_fallback_semantic_gate PASSED [ 91%]
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_sqlite_effective.py::test_acceptance_vbn_sqlite_effective_semantic_gate PASSED [100%]
+
+================================== FAILURES ===================================
+_______________ test_acceptance_vbn_reachability_semantic_gate ________________
+
+repo_root = WindowsPath('D:/Projekty/intergrax/.claude/worktrees/agent-adcc1c91ff0c21bfe')
+
+    @pytest.mark.ent_semantic_gate
+    def test_acceptance_vbn_reachability_semantic_gate(repo_root: Path) -> None:
+        if os.environ.get("ENT_AUDIT_X_SEMANTIC") != "1":
+            pytest.skip("semantic gate matrix requires ENT_AUDIT_X_SEMANTIC=1")
+>       assert_semantic_gate_executes(repo_root, "VBN-REACHABILITY")
+
+tests\qualification\ent_audit_x\acceptance\test_ent_a_vbn_reachability.py:14: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+repo_root = WindowsPath('D:/Projekty/intergrax/.claude/worktrees/agent-adcc1c91ff0c21bfe')
+check_id = 'VBN-REACHABILITY'
+
+    def assert_semantic_gate_executes(
+        repo_root: Path,
+        check_id: str,
+        *,
+        prefer_mode: AuditMode | None = None,
+    ) -> None:
+        checks = load_default_manifest()
+        check = next(c for c in checks if c.check_id == check_id)
+        mode = prefer_mode or (AuditMode.FAST if AuditMode.FAST in check.modes else AuditMode.FULL)
+        sandbox = CheckExecutionSandbox(repo_root)
+        outcome = execute_manifest_check(check, sandbox, mode=mode)
+        assert outcome.executed, f"{check_id} not executed: {outcome.skip_reason}"
+        assert not outcome.skipped, f"{check_id} skipped: {outcome.skip_reason}"
+>       assert outcome.exit_code == 0, f"{check_id} failed exit={outcome.exit_code} findings={outcome.findings}"
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: VBN-REACHABILITY failed exit=1 findings=(AuditFinding(finding_id='VBN-REACHABILITY:FAIL', check_id='VBN-REACHABILITY', severity=<AuditSeverity.ERROR: 'ERROR'>, category=<AuditCategory.VBN: 'vbn'>, message='Gate check failed (non-zero exit)', source_path='tests/qualification/ebh_5/test_ebh_5_behavioral_package_c_v2.py', frz_mapping=(), drift=None),)
+
+tests\qualification\ent_audit_x\acceptance\_gate_oracle.py:28: AssertionError
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe\.tmp\session\w7-04-p01\ent_vbn_semantic.xml -
+================== 1 failed, 11 passed in 121.67s (0:02:01) ===================

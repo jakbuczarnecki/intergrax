@@ -5,25 +5,25 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.execution_identity import EventId
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
     FunctionalDiagnosticCheckId,
     FunctionalDiagnosticSpecificationId,
 )
+from intergrax.contracts.execution_identity import EventId
+from intergrax.contracts.functional_evidence import PipelineOperationStatus
+from intergrax.contracts.functional_validation_evidence import FunctionalValidationOutcome
 from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
+    CandidateExistsRequirement,
     FunctionalDiagnosticCheck,
     FunctionalDiagnosticRequirement,
     FunctionalDiagnosticRequirementKind,
     FunctionalDiagnosticSpecification,
-    CandidateExistsRequirement,
     OperationOutcomeStatusRequirement,
     OutputRelationExistsRequirement,
     SelectionArtifactMatchRequirement,
     ValidationOutcomeRequirement,
     validate_functional_diagnostic_specification,
 )
-from intergrax.contracts.functional_evidence import PipelineOperationStatus
-from intergrax.contracts.functional_validation_evidence import FunctionalValidationOutcome
 
 C1_RAG_SPECIFICATION_ID = FunctionalDiagnosticSpecificationId(
     "fdspec_000000000000000000000000c1aa0001",

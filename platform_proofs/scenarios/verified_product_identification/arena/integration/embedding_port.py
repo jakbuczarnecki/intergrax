@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
-
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
+from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (  # noqa: E501
     VpiEmbeddingProviderExecutionConfiguration,
 )
 from platform_proofs.scenarios.verified_product_identification.arena.composition.candidates import (

@@ -647,7 +647,7 @@ _L3_MECHANISMS: Final[tuple[L3ReachabilityRecord, ...]] = (
     _m(
         "L3-RAG-02",
         "rag_memory",
-        "intergrax/memory/user_profile_store.py",
+        "intergrax/memory/contracts/user_profile_store.py",
         (
             "memory tier",
             "intergrax/contracts/memory/",

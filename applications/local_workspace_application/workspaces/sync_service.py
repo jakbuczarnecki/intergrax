@@ -8,15 +8,14 @@ import logging
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
+from local_workspace_application.workspaces.connected_source_sync_service import (
+    ManagedWorkspaceConnectedSourceSyncService,
+)
 from local_workspace_application.workspaces.document_indexing import (
     WorkspaceDocumentIndexingService,
-    extract_ingest_summary,
 )
 from local_workspace_application.workspaces.local_folder_indexing import (
     LocalFolderIndexingService,
-)
-from local_workspace_application.workspaces.connected_source_sync_service import (
-    ManagedWorkspaceConnectedSourceSyncService,
 )
 from local_workspace_application.workspaces.models import (
     WorkspaceOperation,
@@ -119,9 +118,7 @@ class ManagedWorkspaceSyncService:
             }
         )
         self._repository.put_operation(operation)
-        self._repository.put_source(
-            source.model_copy(update={"status": WorkspaceSourceStatus.SYNCING})
-        )
+        self._repository.put_source(source.model_copy(update={"status": WorkspaceSourceStatus.SYNCING}))
 
         try:
             result = await self._folder_indexing.index_source(
@@ -133,11 +130,7 @@ class ManagedWorkspaceSyncService:
             completed = _utc_now()
             final_status = (
                 WorkspaceOperationStatus.FAILED
-                if (
-                    result.files_discovered > 0
-                    and result.documents_indexed == 0
-                    and result.documents_unchanged == 0
-                )
+                if (result.files_discovered > 0 and result.documents_indexed == 0 and result.documents_unchanged == 0)
                 else WorkspaceOperationStatus.COMPLETED
             )
             error = None
@@ -175,9 +168,7 @@ class ManagedWorkspaceSyncService:
                 operation.operation_id,
             )
             failed = self._fail(operation, _safe_error_message(exc))
-            self._repository.put_source(
-                source.model_copy(update={"status": WorkspaceSourceStatus.ERROR})
-            )
+            self._repository.put_source(source.model_copy(update={"status": WorkspaceSourceStatus.ERROR}))
             return failed
 
     def _fail(self, operation: WorkspaceOperation, error: str) -> WorkspaceOperation:
@@ -191,7 +182,3 @@ class ManagedWorkspaceSyncService:
         )
         self._repository.put_operation(failed)
         return failed
-
-
-# Backward-compatible alias for callers that imported the private helper.
-_extract_ingest_summary = extract_ingest_summary

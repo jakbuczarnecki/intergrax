@@ -24,6 +24,7 @@ from intergrax.context.registry import ContextPluginRegistry
 from intergrax.contracts.data_classification import DataClassification
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.middleware_hook_semantics import ToolCallHookPayload
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialScopeAdmissionDecision,
@@ -38,7 +39,6 @@ from intergrax.integrations.credentials.secrets_store_resolver import (
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.utils.time_provider import TimeProvider
 from tests.qualification.pdc_x.d2._support import (
     FakeAdapter,

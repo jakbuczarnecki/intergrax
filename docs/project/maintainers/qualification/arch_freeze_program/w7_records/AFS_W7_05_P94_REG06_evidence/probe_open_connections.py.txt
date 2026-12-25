@@ -1,0 +1,69 @@
+"""AFS-W7-05-P94 diagnostic probe: which SQLite connections are open at the test's fork point.
+
+Run from the candidate worktree (cwd = repository root). Starts no child process.
+"""
+
+from __future__ import annotations
+
+import gc
+import multiprocessing as mp
+import os
+import sqlite3
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, os.getcwd())
+
+from intergrax.autonomous_work.in_memory_repository import InMemoryWorkerInstanceRepository
+from intergrax.runtime.external_operations.sqlite_tool_life_durable_stores import (
+    SqliteToolLifeDurableStoresBundle,
+)
+from tests.unit.runtime.external_operations import (
+    test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store as node,
+)
+
+
+def _open_connections() -> int:
+    count = 0
+    for obj in gc.get_objects():
+        if type(obj) is sqlite3.Connection:
+            try:
+                obj.total_changes  # raises ProgrammingError on a closed connection
+                obj.cursor().close()
+            except sqlite3.ProgrammingError:
+                continue
+            count += 1
+    return count
+
+
+def _sidecars(db: Path) -> str:
+    return " ".join(f"{s}={Path(str(db) + s).exists()}" for s in ("-wal", "-shm"))
+
+
+def _measure(label: str, *, disable_gc: bool) -> None:
+    gc.collect()
+    if disable_gc:
+        gc.disable()
+    base = Path(tempfile.mkdtemp(dir=sys.argv[1]))
+    db = base / "tool_life_durable.db"
+    node._reset_composition_for_probe()
+    bundle = SqliteToolLifeDurableStoresBundle(db_path=db)
+    node._running_with_worker(bundle, InMemoryWorkerInstanceRepository())
+    print(f"[{label}] after test setup: open_connections={_open_connections()} {_sidecars(db)}")
+    gc.collect()
+    print(f"[{label}] after gc.collect(): open_connections={_open_connections()} {_sidecars(db)}")
+    gc.enable()
+
+
+def _reset() -> None:
+    node.reset_certified_owner_loss_composition_for_tests()
+    node.reset_worker_execution_ownership_revocation_trust_for_tests()
+
+
+node._reset_composition_for_probe = _reset
+
+print("python", sys.version.split()[0], "sqlite", sqlite3.sqlite_version, sys.platform)
+print("default start method", mp.get_start_method())
+_measure("gc disabled", disable_gc=True)
+_measure("gc enabled", disable_gc=False)

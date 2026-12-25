@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord
 from pydantic import BaseModel, Field
 
 
@@ -10,13 +11,8 @@ class IssuesGetIssueInput(BaseModel):
     issue_key: str = Field(..., min_length=1)
 
 
-class IssuesIssueOutput(BaseModel):
-    key: str
-    summary: str
-    description: str = ""
-    status: str = ""
-    assignee: str | None = None
-    url: str = ""
+class IssuesIssueOutput(IssueRecord):
+    pass
 
 
 class IssuesAddCommentInput(BaseModel):
@@ -24,10 +20,8 @@ class IssuesAddCommentInput(BaseModel):
     body: str = Field(..., min_length=1)
 
 
-class IssuesCommentOutput(BaseModel):
-    id: str
-    body: str
-    author: str | None = None
+class IssuesCommentOutput(IssueComment):
+    pass
 
 
 class IssuesSearchInput(BaseModel):

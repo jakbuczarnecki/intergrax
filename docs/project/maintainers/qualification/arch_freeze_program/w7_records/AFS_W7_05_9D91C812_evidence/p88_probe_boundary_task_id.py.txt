@@ -1,0 +1,69 @@
+# Probe, not a repository test (AFS-W7-05-P88, FRZ-OBS-04).
+"""Emit one event through the real ExecutionBoundaryEmitter and print where task_id came from."""
+
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+from intergrax.runtime.attestation.attestation_policy import AttestationCaptureMode
+from intergrax.runtime.attestation.boundary_emitter import ExecutionBoundaryEmitter
+from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
+from intergrax.runtime.attestation.settings import ExecutionBoundaryExportRuntimeSettings
+from intergrax.tools.core.contracts import ToolContract
+from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
+from testing_support.builder import build_runtime_state_for_tests
+
+
+class _Payload(BaseModel):
+    value: str
+
+
+def main() -> None:
+    print("probe, not a repository test")
+    state = build_runtime_state_for_tests(run_id="p88-probe")
+    metadata_task_id = "task_" + "f" * 32
+    state.request.metadata["task_id"] = metadata_task_id
+
+    buffer = BoundaryEventBuffer()
+    state.context.config.boundary_event_buffer = buffer
+    state.context.config.execution_boundary_export = ExecutionBoundaryExportRuntimeSettings(
+        enabled=True,
+        capture_mode=AttestationCaptureMode.SIDE_EFFECTS_ONLY,
+        allowlist=frozenset(),
+    )
+    contract = ToolContract(
+        tool_id="p88.probe",
+        name="p88 probe",
+        description="p88 probe tool",
+        input_schema=_Payload,
+        output_schema=_Payload,
+        error_mapping={},
+        side_effects=True,
+    )
+    request = ToolExecutionRequest(
+        run_id=state.run_id,
+        step_id="p88-step",
+        tool_id=contract.tool_id,
+        input=_Payload(value="in"),
+    )
+    ExecutionBoundaryEmitter.maybe_emit(
+        state=state,
+        agent_id="p88-agent",
+        contract=contract,
+        request=request,
+        result=ToolExecutionResult.ok(_Payload(value="out")),
+    )
+
+    rows = buffer._rows.get(state.run_id, [])
+    print(f"events emitted: {len(rows)}")
+    event = rows[0].event
+    print(f"request.task_id      = {state.request.task_id}")
+    print(f"metadata['task_id']  = {state.request.metadata['task_id']}")
+    print(f"event.task_id        = {event.task_id}")
+    print(f"metadata differs from request.task_id: {metadata_task_id != str(state.request.task_id)}")
+    print(f"event.task_id == str(request.task_id): {event.task_id == str(state.request.task_id)}")
+    print(f"event.task_id == metadata['task_id']:  {event.task_id == metadata_task_id}")
+
+
+if __name__ == "__main__":
+    main()

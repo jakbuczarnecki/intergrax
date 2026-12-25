@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-from typing import Sequence
+from collections.abc import Sequence
 
-from intergrax.websearch.providers.google_cse_provider import GoogleCSEProvider
+from intergrax.integrations.providers.search_provider.google_cse.web_client import GoogleCSEProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
 from intergrax.websearch.schemas.search_hit import SearchHit
 

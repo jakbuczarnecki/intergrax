@@ -125,8 +125,8 @@ class HttpObservabilityBackend:
         self._instant_fn = instant_fn
         self._range_fn = range_fn
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        value = float(self._instant_fn(promql, eval_time))
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        value = float(self._instant_fn(query, eval_time))
         ts = float(eval_time or 0.0)
         return MetricQueryResult(
             result_type="vector",
@@ -135,13 +135,13 @@ class HttpObservabilityBackend:
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        rows = self._range_fn(promql, start, end, step)
+        rows = self._range_fn(query, start, end, step)
         points = [MetricPoint(timestamp=float(r["timestamp"]), value=float(r["value"])) for r in rows]
         return MetricQueryResult(
             result_type="matrix",
@@ -170,8 +170,8 @@ class SentryObservabilityBackend:
     def __init__(self, client: Any) -> None:
         self._client = client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        value = float(self._client.query_instant(promql, eval_time=eval_time))
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        value = float(self._client.query_instant(query, eval_time=eval_time))
         ts = float(eval_time or 0.0)
         return MetricQueryResult(
             result_type="vector",
@@ -180,13 +180,13 @@ class SentryObservabilityBackend:
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        rows = self._client.query_range(promql, start=start, end=end, step=step)
+        rows = self._client.query_range(query, start=start, end=end, step=step)
         points = [MetricPoint(timestamp=float(r["timestamp"]), value=float(r["value"])) for r in rows]
         return MetricQueryResult(
             result_type="matrix",

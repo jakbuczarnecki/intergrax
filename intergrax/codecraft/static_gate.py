@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 
 from intergrax.codecraft.contracts import StaticGateResult
-from intergrax.codecraft.profile import CodeCraftProfile, DEFAULT_FORBIDDEN_IMPORTS
+from intergrax.contracts.codecraft_profile import DEFAULT_FORBIDDEN_IMPORTS, CodeCraftProfile
 
 _FORBIDDEN_CALL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("forbidden_call_eval", re.compile(r"\beval\s*\(")),

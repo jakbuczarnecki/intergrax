@@ -12,13 +12,13 @@ from intergrax.agent_distribution.bounded_multi_agent_fanout import (
     MAX_FAN_OUT_CONCURRENCY,
     MAX_FAN_OUT_ITEMS,
     BoundedMultiAgentFanOutService,
-    FanOutExecutorContractError,
     FanOutId,
     FanOutItem,
     FanOutItemFailure,
     FanOutItemId,
     FanOutItemOutcome,
     FanOutItemStatus,
+    FanOutOrchestrationContractError,
     FanOutOrchestrationPort,
     FanOutRequest,
     InvalidFanOutError,
@@ -634,7 +634,7 @@ async def test_fan_out_rejects_invalid_executor_outcomes(
     )
     orchestration = _StaticOrchestrationPort(outcomes)
     fan_out = BoundedMultiAgentFanOutService(orchestration=orchestration)
-    with pytest.raises(FanOutExecutorContractError):
+    with pytest.raises(FanOutOrchestrationContractError):
         await fan_out.fan_out(
             FanOutRequest(
                 fan_out_id=FanOutId("fan-out-contract"),

@@ -13,14 +13,13 @@ It does **not** replace catalog factories, bootstrap registration, or
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import TypeAlias, cast
+from typing import cast
 
 from intergrax.integrations.contracts.base import UnknownIntegrationError
 from intergrax.integrations.contracts.catalog_factory import IntegrationFactory
-from intergrax.integrations.providers.layout import SLUG_CATEGORY
 from intergrax.integrations.registry.catalog import catalog_snapshot, get_entry
 from intergrax.integrations.registry.contract_spec import IntegrationContractSpec
 from intergrax.runtime.integrations.categories import PROVIDER_CATEGORY_CONTRACT_REGISTRY
@@ -28,6 +27,8 @@ from intergrax.runtime.integrations.contract_metadata import (
     IntegrationContractMetadataError,
     contract_for_category,
     expected_integration_kind_for_category,
+)
+from intergrax.runtime.integrations.contract_metadata import (
     normalize_contract_identity as _normalize_contract_identity,
 )
 from intergrax.runtime.integrations.contracts import (
@@ -37,9 +38,9 @@ from intergrax.runtime.integrations.contracts import (
     PlatformIntegrationSecurityPosture,
 )
 
-IntegrationCapability: TypeAlias = PlatformIntegrationCapability
-IntegrationSecurityPosture: TypeAlias = PlatformIntegrationSecurityPosture
-RegistrationKey: TypeAlias = tuple[str, str]
+IntegrationCapability = PlatformIntegrationCapability
+IntegrationSecurityPosture = PlatformIntegrationSecurityPosture
+RegistrationKey = tuple[str, str]
 
 
 class IntegrationRegistryError(ValueError):
@@ -193,19 +194,11 @@ class IntegrationRegistry:
 
     def list_by_category(self, category: str) -> tuple[IntegrationRegistration, ...]:
         normalized = _normalize_identity(category, "category")
-        return tuple(
-            registration
-            for registration in self.list_all()
-            if registration.category == normalized
-        )
+        return tuple(registration for registration in self.list_all() if registration.category == normalized)
 
     def list_by_provider(self, provider_id: str) -> tuple[IntegrationRegistration, ...]:
         normalized = _normalize_identity(provider_id, "provider_id")
-        return tuple(
-            registration
-            for registration in self.list_all()
-            if registration.provider_id == normalized
-        )
+        return tuple(registration for registration in self.list_all() if registration.provider_id == normalized)
 
     def __len__(self) -> int:
         return len(self._registrations)
@@ -214,7 +207,9 @@ class IntegrationRegistry:
         return key in self._registrations
 
 
-def register_integration(registry: IntegrationRegistry, registration: IntegrationRegistration) -> IntegrationRegistration:
+def register_integration(
+    registry: IntegrationRegistry, registration: IntegrationRegistration
+) -> IntegrationRegistration:
     return registry.register(registration)
 
 
@@ -299,31 +294,28 @@ def build_integration_registration(
             spec = entry.contract_specs[0]
         else:
             primary_category = entry.categories[0].value
-            matches = tuple(
-                candidate
-                for candidate in entry.contract_specs
-                if candidate.category == primary_category
-            )
+            matches = tuple(candidate for candidate in entry.contract_specs if candidate.category == primary_category)
             if len(matches) != 1:
-                msg = (
-                    f"Integration slug {normalized_slug!r} exposes multiple categories; "
-                    "pass category= explicitly"
-                )
+                msg = f"Integration slug {normalized_slug!r} exposes multiple categories; pass category= explicitly"
                 raise IntegrationRegistryError(msg)
             spec = matches[0]
     else:
         normalized_category = _normalize_identity(category, "category")
         matches = tuple(spec for spec in entry.contract_specs if spec.category == normalized_category)
         if len(matches) != 1:
-            msg = (
-                f"No canonical contract spec for slug {normalized_slug!r} / category {normalized_category!r}"
-            )
+            msg = f"No canonical contract spec for slug {normalized_slug!r} / category {normalized_category!r}"
             raise MissingIntegrationRegistrationError(msg)
         spec = matches[0]
 
     registration = registration_from_contract_spec(slug=normalized_slug, spec=spec)
 
-    if factory is not None or integration_class is not None or metadata or supports_runtime_binding is not None or supports_health_check is not None:
+    if (
+        factory is not None
+        or integration_class is not None
+        or metadata
+        or supports_runtime_binding is not None
+        or supports_health_check is not None
+    ):
         # Test/local override path — still derived from canonical spec by default.
         return IntegrationRegistration(
             provider_id=registration.provider_id,
@@ -339,9 +331,7 @@ def build_integration_registration(
             security_posture=registration.security_posture,
             default_enabled=False,
             supports_health_check=(
-                supports_health_check
-                if supports_health_check is not None
-                else registration.supports_health_check
+                supports_health_check if supports_health_check is not None else registration.supports_health_check
             ),
             supports_runtime_binding=(
                 supports_runtime_binding
@@ -359,10 +349,7 @@ def build_contract_registry_snapshot(
     """Build an immutable contract projection snapshot from the canonical catalog."""
     snapshot = catalog_snapshot()
     if slugs is not None:
-        selected_slugs = {
-            _normalize_identity(slug, "slug")
-            for slug in slugs
-        }
+        selected_slugs = {_normalize_identity(slug, "slug") for slug in slugs}
         snapshot = {slug: entry for slug, entry in snapshot.items() if slug in selected_slugs}
 
     registry = IntegrationRegistry()
@@ -373,22 +360,9 @@ def build_contract_registry_snapshot(
     return registry
 
 
-def build_contract_registry(
-    slugs: Iterable[str] | None = None,
-) -> IntegrationRegistry:
-    """Backward-compatible alias for :func:`build_contract_registry_snapshot`."""
-    return build_contract_registry_snapshot(slugs=slugs)
-
-
 def non_deferred_provider_slugs() -> tuple[str, ...]:
     """Provider slugs with canonical contract projection coverage."""
-    return tuple(
-        sorted(
-            slug
-            for slug, entry in catalog_snapshot().items()
-            if entry.contract_specs
-        )
-    )
+    return tuple(sorted(slug for slug, entry in catalog_snapshot().items() if entry.contract_specs))
 
 
 __all__ = [
@@ -402,7 +376,6 @@ __all__ = [
     "IntegrationSecurityPosture",
     "MissingIntegrationRegistrationError",
     "RegistrationKey",
-    "build_contract_registry",
     "build_contract_registry_snapshot",
     "build_integration_registration",
     "contract_for_category",

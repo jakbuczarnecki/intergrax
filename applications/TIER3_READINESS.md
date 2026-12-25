@@ -70,7 +70,7 @@ a plugin must replace a shipped slug (logs a warning).
 ```python
 from intergrax.core.catalog_bootstrap import bootstrap_catalogs
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.integrations.registry.catalog_manifests import SQLITE, LOG
+from intergrax.integrations.contracts.shipped_manifests import SQLITE, LOG
 
 bootstrap_catalogs(
     register_shipped=True,

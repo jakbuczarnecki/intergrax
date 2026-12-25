@@ -11,10 +11,10 @@ from uuid import uuid4
 
 from intergrax.codecraft.codegen_adapter import CodeGenerationAdapter, TemplateCodeGenerationAdapter
 from intergrax.codecraft.contracts import CodeCraftSession, CraftResult, IterationRecord, StaticGateResult
-from intergrax.codecraft.profile import CodeCraftProfile, CraftMode
 from intergrax.codecraft.promoter import CraftResultPromoter
 from intergrax.codecraft.static_gate import StaticCodeGate
 from intergrax.codecraft.test_runner import CraftTestRunner
+from intergrax.contracts.codecraft_profile import CodeCraftProfile, CraftMode
 from intergrax.runtime.codecraft.cv_bridge import iteration_cvl_verdict
 from intergrax.runtime.codecraft.ephemeral_registry import get_ephemeral_registry_store
 from intergrax.runtime.codecraft.ownership import (

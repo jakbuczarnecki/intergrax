@@ -6,18 +6,15 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
 from enum import Enum
-from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from intergrax.integrations.contracts.catalog_factory import IntegrationFactory
 from intergrax.integrations.contracts.contract_spec import (
-    IntegrationContractFactory,
     IntegrationContractSpec,
 )
+from intergrax.integrations.contracts.runtime_binding import IntegrationRuntimeBindingSpec
 from intergrax.integrations.core.manifest import IntegrationManifest
-from intergrax.integrations.registry.runtime_binding import IntegrationRuntimeBindingSpec
 
 # Architecture gate: registry surface keeps explicit alias to catalog factory typing.
 IntegrationContractFactory = IntegrationFactory
@@ -91,16 +88,12 @@ B5_TYPED_CONTRACT_CATEGORIES: frozenset[str] = frozenset(
     }
 )
 
+
 def typed_contract_categories() -> frozenset[str]:
     """Canonical typed categories that require provider-owned explicit contract specs."""
     from intergrax.runtime.integrations.categories import PROVIDER_CATEGORY_CONTRACT_REGISTRY
 
     return frozenset(PROVIDER_CATEGORY_CONTRACT_REGISTRY.keys())
-
-
-def required_explicit_contract_categories() -> frozenset[str]:
-    """Backward-compatible alias for :func:`typed_contract_categories`."""
-    return typed_contract_categories()
 
 
 def declare_integration_contract(
@@ -152,8 +145,7 @@ def declare_integration_contract(
     health_supported = supports_health_check
     if health_supported is None:
         health_supported = (
-            PlatformIntegrationCapability.HEALTH_CHECK.value in capability_values
-            and supports_runtime_binding
+            PlatformIntegrationCapability.HEALTH_CHECK.value in capability_values and supports_runtime_binding
         )
 
     return IntegrationContractSpec(
@@ -198,9 +190,7 @@ def validate_contract_specs_against_manifest(
     for spec in specs:
         validate_contract_spec_identity(slug=slug, spec=spec, observed_provider_id=spec.provider_id)
         if spec.category in seen_categories:
-            msg = (
-                f"Integration {slug!r}: duplicate contract spec category {spec.category!r}"
-            )
+            msg = f"Integration {slug!r}: duplicate contract spec category {spec.category!r}"
             raise ValueError(msg)
         seen_categories.add(spec.category)
         if spec.category not in allowed_categories:
@@ -224,10 +214,7 @@ def validate_required_explicit_categories(
     missing_required = required_categories - provided_spec_categories
     if missing_required:
         categories = ", ".join(sorted(missing_required))
-        msg = (
-            f"Integration {slug!r} is missing explicit contract_specs for typed categories: "
-            f"{categories}"
-        )
+        msg = f"Integration {slug!r} is missing explicit contract_specs for typed categories: {categories}"
         raise ValueError(msg)
 
 
@@ -249,8 +236,7 @@ def validate_contract_spec_identity(
         raise ValueError(msg)
     if normalized_spec != normalized_slug:
         msg = (
-            f"Integration contract identity mismatch for slug {normalized_slug!r}: "
-            f"spec provider_id={normalized_spec!r}"
+            f"Integration contract identity mismatch for slug {normalized_slug!r}: spec provider_id={normalized_spec!r}"
         )
         raise ValueError(msg)
 
@@ -265,7 +251,6 @@ __all__ = [
     "IntegrationContractSpec",
     "declare_integration_contract",
     "manifest_category_values",
-    "required_explicit_contract_categories",
     "typed_contract_categories",
     "validate_contract_specs_against_manifest",
     "validate_contract_spec_identity",

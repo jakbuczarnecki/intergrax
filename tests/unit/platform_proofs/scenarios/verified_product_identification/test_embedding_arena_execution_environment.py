@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
-    VpiEmbeddingProviderExecutionConfiguration,
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
+from platform_proofs.scenarios.verified_product_identification.application.config import (
+    embedding_execution_configuration,
 )
 from platform_proofs.scenarios.verified_product_identification.arena.composition.execution_profiles import (
     SAFE_LOCAL_GPU_MICRO_ARENA_EXECUTION_BUDGET,
@@ -58,8 +57,8 @@ def _fake_hardware(
     )
 
 
-def _configuration(device: str | None) -> VpiEmbeddingProviderExecutionConfiguration:
-    return VpiEmbeddingProviderExecutionConfiguration(
+def _configuration(device: str | None) -> embedding_execution_configuration.VpiEmbeddingProviderExecutionConfiguration:
+    return embedding_execution_configuration.VpiEmbeddingProviderExecutionConfiguration(
         execution=EmbeddingProviderExecutionConfig(device=device)
     )
 
@@ -69,7 +68,8 @@ def _patch_hardware(
     hardware: HardwareRuntimeCapability,
 ) -> None:
     monkeypatch.setattr(
-        "platform_proofs.scenarios.verified_product_identification.arena.integration.execution_environment.probe_hardware_runtime_capability",
+        "platform_proofs.scenarios.verified_product_identification.arena.integration.execution_environment."
+        "probe_hardware_runtime_capability",
         lambda **_: hardware,
     )
 
@@ -86,7 +86,8 @@ def test_safe_local_gpu_cuda_unavailable_fails_before_runner_work(
         lambda **_: (_ for _ in ()).throw(AssertionError("arena context must not load")),
     )
     monkeypatch.setattr(
-        "platform_proofs.scenarios.verified_product_identification.arena.integration.runner.run_candidate_phase_subprocess",
+        "platform_proofs.scenarios.verified_product_identification.arena.integration.runner."
+        "run_candidate_phase_subprocess",
         lambda **_: (_ for _ in ()).throw(AssertionError("subprocess must not spawn")),
     )
 
@@ -97,10 +98,7 @@ def test_safe_local_gpu_cuda_unavailable_fails_before_runner_work(
             execution_configuration=configuration,
         )
 
-    assert (
-        exc_info.value.snapshot.status
-        is ArenaExecutionEnvironmentStatus.BLOCKED_CUDA_RUNTIME_ENVIRONMENT
-    )
+    assert exc_info.value.snapshot.status is ArenaExecutionEnvironmentStatus.BLOCKED_CUDA_RUNTIME_ENVIRONMENT
 
     with pytest.raises(ArenaExecutionEnvironmentError):
         run_embedding_arena(
@@ -122,10 +120,7 @@ def test_safe_local_gpu_resolved_cpu_fails(monkeypatch: pytest.MonkeyPatch) -> N
             execution_configuration=configuration,
         )
 
-    assert (
-        exc_info.value.snapshot.status
-        is ArenaExecutionEnvironmentStatus.FAILED_EXECUTION_ENVIRONMENT
-    )
+    assert exc_info.value.snapshot.status is ArenaExecutionEnvironmentStatus.FAILED_EXECUTION_ENVIRONMENT
     assert exc_info.value.snapshot.resolved_device == "cpu"
 
 
@@ -142,7 +137,8 @@ def test_safe_local_gpu_cuda_available_allowed(monkeypatch: pytest.MonkeyPatch) 
         ),
     )
     monkeypatch.setattr(
-        "platform_proofs.scenarios.verified_product_identification.arena.integration.execution_environment.assert_execution_device_available",
+        "platform_proofs.scenarios.verified_product_identification.arena.integration.execution_environment."
+        "assert_execution_device_available",
         lambda configuration: None,
     )
 
@@ -189,23 +185,26 @@ def test_candidate_child_validates_same_cuda_requirement(
         )
 
     monkeypatch.setattr(
-        "platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics.run_embedding_arena_candidate.validate_arena_execution_environment",
+        "platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics."
+        "run_embedding_arena_candidate.validate_arena_execution_environment",
         _record_validate,
     )
     monkeypatch.setattr(
-        "platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics.run_embedding_arena_candidate.execute_candidate_stage_ab",
+        "platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics."
+        "run_embedding_arena_candidate.execute_candidate_stage_ab",
         lambda **_: (_ for _ in ()).throw(AssertionError("candidate work must not run")),
     )
     monkeypatch.setattr(
-        "platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics.run_embedding_arena_candidate.load_proof_environment",
+        "platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics."
+        "run_embedding_arena_candidate.load_proof_environment",
         lambda **_: None,
     )
 
-    from platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics.run_embedding_arena_candidate import (
-        main,
+    from platform_proofs.scenarios.verified_product_identification.scripts.embedding.diagnostics import (
+        run_embedding_arena_candidate,
     )
 
-    exit_code = main(
+    exit_code = run_embedding_arena_candidate.main(
         [
             "--candidate-id",
             "bge-m3",
@@ -244,7 +243,8 @@ def test_no_candidate_subprocess_on_failed_preflight(monkeypatch: pytest.MonkeyP
         spawn_called = True
 
     monkeypatch.setattr(
-        "platform_proofs.scenarios.verified_product_identification.arena.integration.runner.run_candidate_phase_subprocess",
+        "platform_proofs.scenarios.verified_product_identification.arena.integration.runner."
+        "run_candidate_phase_subprocess",
         _spawn,
     )
 

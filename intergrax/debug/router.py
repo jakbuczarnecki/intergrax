@@ -36,7 +36,6 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from intergrax.contracts.run_trace_store import RunTraceReader
 from intergrax.debug.formatters import build_trace_payload
 from intergrax.debug.hitl_service import DebugHitlResumeService
-from intergrax.debug.interaction_service import DebugInteractionIntakeService
 from intergrax.debug.models import (
     CheckpointItem,
     CheckpointListResponse,
@@ -45,7 +44,6 @@ from intergrax.debug.models import (
     ExperimentDeletedResponse,
     ExperimentListResponse,
     HumanResponseResult,
-    InteractionIntakeResponse,
     RunDetailResponse,
     RunListResponse,
     RunMetricsResponse,
@@ -85,6 +83,8 @@ from intergrax.runtime.events.persistence_contract import RuntimeEventPersistenc
 from intergrax.runtime.events.transport_read import RuntimeEventView, read_task_runtime_event_views
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import UnusableHumanAnswerError
+from intergrax.runtime.interactions.intake_service import InteractionIntakeService
+from intergrax.runtime.interactions.models import InteractionIntakeResponse
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
 from intergrax.runtime.metrics.export import export_run_metrics
@@ -332,7 +332,7 @@ def create_debug_router(
     checkpoint_store: TaskCheckpointReader | None = None,
     trace_store: RunTraceReader | None = None,
     hitl_service: DebugHitlResumeService | None = None,
-    interaction_service: DebugInteractionIntakeService | None = None,
+    interaction_service: InteractionIntakeService | None = None,
     delivery_ledger: DeliveryLedger | None = None,
 ) -> APIRouter:
     router = APIRouter(

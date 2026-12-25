@@ -8,7 +8,7 @@ from pathlib import Path
 
 from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.registry.catalog_manifests import SQLITE
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 

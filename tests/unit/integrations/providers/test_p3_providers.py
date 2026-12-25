@@ -60,10 +60,10 @@ class _FakeSearchClient:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
         return 3.0
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
         return [{"timestamp": start, "value": 1.0}]
 
 
@@ -222,10 +222,10 @@ def test_firecrawl_and_selenium() -> None:
 
 def test_sentry_observability() -> None:
     class _FakeSentryClient:
-        def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
+        def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
             return 7.0
 
-        def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+        def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
             return [{"timestamp": start, "value": 7.0}]
 
         def capture_exception(self, exc: BaseException, *, tags: dict[str, str]) -> str:

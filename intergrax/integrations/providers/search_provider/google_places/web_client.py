@@ -5,14 +5,14 @@
 from __future__ import annotations
 
 import os
-from typing import List, Optional, Dict, Any
 from datetime import datetime
+from typing import Any
 
 import requests
 
+from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
 from intergrax.websearch.schemas.search_hit import SearchHit
-from intergrax.websearch.providers.base import WebSearchProvider
 
 
 class GooglePlacesProvider(WebSearchProvider):
@@ -48,16 +48,16 @@ class GooglePlacesProvider(WebSearchProvider):
     _DETAILS_ENDPOINT: str = "https://maps.googleapis.com/maps/api/place/details/json"
 
     _DEFAULT_TIMEOUT: int = 20
-    _MAX_PAGE_SIZE: int = 20           # textsearch default max=20
-    _MAX_DETAILS_LOOKUPS: int = 10     # to limit extra calls / quotas
+    _MAX_PAGE_SIZE: int = 20  # textsearch default max=20
+    _MAX_DETAILS_LOOKUPS: int = 10  # to limit extra calls / quotas
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        session: Optional[requests.Session] = None,
-        timeout: Optional[int] = None,
+        api_key: str | None = None,
+        session: requests.Session | None = None,
+        timeout: int | None = None,
         fetch_details: bool = True,
-        max_details_lookups: Optional[int] = None,
+        max_details_lookups: int | None = None,
     ) -> None:
         self.api_key = api_key or os.getenv("GOOGLE_PLACES_API_KEY", "")
         if not self.api_key:
@@ -71,9 +71,9 @@ class GooglePlacesProvider(WebSearchProvider):
     # ------------------------------------------------------------------
     # Capabilities
     # ------------------------------------------------------------------
-    def capabilities(self) -> Dict[str, Any]:
+    def capabilities(self) -> dict[str, Any]:
         return {
-            "supports_language": True,    # via Places "language" param
+            "supports_language": True,  # via Places "language" param
             "supports_freshness": False,  # not applicable
             "max_page_size": self._MAX_PAGE_SIZE,
         }
@@ -81,10 +81,10 @@ class GooglePlacesProvider(WebSearchProvider):
     # ------------------------------------------------------------------
     # Parameter builders
     # ------------------------------------------------------------------
-    def _build_textsearch_params(self, spec: QuerySpec) -> Dict[str, Any]:
-        params: Dict[str, Any] = {
+    def _build_textsearch_params(self, spec: QuerySpec) -> dict[str, Any]:
+        params: dict[str, Any] = {
             "key": self.api_key,
-            "query": spec.normalized_query(),     # np. "restauracja włoska Warszawa"
+            "query": spec.normalized_query(),  # np. "restauracja włoska Warszawa"
         }
 
         # language param – ISO code or BCP-47 (np. "pl", "pl-PL")
@@ -106,24 +106,26 @@ class GooglePlacesProvider(WebSearchProvider):
         # Możesz ewentualnie trzymać target w spec.top_k i przycinać wyniki po stronie klienta.
         return params
 
-    def _build_details_params(self, place_id: str, language: Optional[str] = None) -> Dict[str, Any]:
-        params: Dict[str, Any] = {
+    def _build_details_params(self, place_id: str, language: str | None = None) -> dict[str, Any]:
+        params: dict[str, Any] = {
             "key": self.api_key,
             "place_id": place_id,
             # fields: ograniczamy do kluczowych pól, reszta to "extra"
-            "fields": ",".join([
-                "name",
-                "formatted_address",
-                "geometry/location",
-                "international_phone_number",
-                "website",
-                "url",
-                "opening_hours",
-                "rating",
-                "user_ratings_total",
-                "types",
-                "business_status",
-            ]),
+            "fields": ",".join(
+                [
+                    "name",
+                    "formatted_address",
+                    "geometry/location",
+                    "international_phone_number",
+                    "website",
+                    "url",
+                    "opening_hours",
+                    "rating",
+                    "user_ratings_total",
+                    "types",
+                    "business_status",
+                ]
+            ),
         }
         if language:
             params["language"] = language
@@ -135,8 +137,8 @@ class GooglePlacesProvider(WebSearchProvider):
     def _fetch_place_details(
         self,
         place_id: str,
-        language: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        language: str | None = None,
+    ) -> dict[str, Any]:
         """
         Fetch extended details for a single place_id.
         Returns result dict (or empty dict on failure).
@@ -156,11 +158,11 @@ class GooglePlacesProvider(WebSearchProvider):
 
     def _to_hit(
         self,
-        base_place: Dict[str, Any],
+        base_place: dict[str, Any],
         spec: QuerySpec,
         rank: int,
-        details: Optional[Dict[str, Any]] = None,
-    ) -> Optional[SearchHit]:
+        details: dict[str, Any] | None = None,
+    ) -> SearchHit | None:
         """
         Map a Places TextSearch result (+ optional Details) to SearchHit.
         """
@@ -186,17 +188,14 @@ class GooglePlacesProvider(WebSearchProvider):
             lat = loc.get("lat")
             lng = loc.get("lng")
             if place_id and lat is not None and lng is not None:
-                url = (
-                    "https://www.google.com/maps/search/"
-                    f"?api=1&query={lat},{lng}&query_place_id={place_id}"
-                )
+                url = f"https://www.google.com/maps/search/?api=1&query={lat},{lng}&query_place_id={place_id}"
 
         # rating & reviews
         rating = details.get("rating", base_place.get("rating"))
         user_ratings_total = details.get("user_ratings_total", base_place.get("user_ratings_total"))
 
         # snippet: prosty opis łączący adres + rating
-        snippet_parts: List[str] = []
+        snippet_parts: list[str] = []
         if formatted_address:
             snippet_parts.append(formatted_address)
         if rating is not None and user_ratings_total is not None:
@@ -218,7 +217,7 @@ class GooglePlacesProvider(WebSearchProvider):
         # types / categories
         types = details.get("types") or base_place.get("types") or []
 
-        extra: Dict[str, Any] = {
+        extra: dict[str, Any] = {
             "place_id": base_place.get("place_id") or details.get("place_id"),
             "formatted_address": formatted_address,
             "location": {"lat": lat, "lng": lng},
@@ -235,7 +234,7 @@ class GooglePlacesProvider(WebSearchProvider):
 
         # published_at – Places nie podaje daty "utworzenia" biznesu.
         # Można by kiedyś dodać heurystykę, ale na razie None.
-        published_at: Optional[datetime] = None
+        published_at: datetime | None = None
 
         return SearchHit(
             provider=self.name,
@@ -253,7 +252,7 @@ class GooglePlacesProvider(WebSearchProvider):
     # ------------------------------------------------------------------
     # Public search
     # ------------------------------------------------------------------
-    def search(self, spec: QuerySpec) -> List[SearchHit]:
+    def search(self, spec: QuerySpec) -> list[SearchHit]:
         params = self._build_textsearch_params(spec)
 
         try:
@@ -271,7 +270,7 @@ class GooglePlacesProvider(WebSearchProvider):
             return []
 
         # Opcjonalnie pobieramy szczegóły dla pierwszych N wyników, żeby wzbogacić dane.
-        details_by_id: Dict[str, Dict[str, Any]] = {}
+        details_by_id: dict[str, dict[str, Any]] = {}
         if self.fetch_details:
             language = params.get("language")
             for place in results[: self.max_details_lookups]:
@@ -282,7 +281,7 @@ class GooglePlacesProvider(WebSearchProvider):
                 if details:
                     details_by_id[place_id] = details
 
-        hits: List[SearchHit] = []
+        hits: list[SearchHit] = []
         for i, place in enumerate(results, start=1):
             place_id = place.get("place_id")
             details = details_by_id.get(place_id) if place_id else None
@@ -291,7 +290,7 @@ class GooglePlacesProvider(WebSearchProvider):
                 hits.append(hit)
 
         # Uporządkuj rank po ewentualnym filtrowaniu
-        normalized_hits: List[SearchHit] = []
+        normalized_hits: list[SearchHit] = []
         for idx, h in enumerate(hits, start=1):
             if h.rank == idx:
                 normalized_hits.append(h)

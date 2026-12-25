@@ -33,9 +33,7 @@ SEMANTIC_LITERALS = frozenset(
     }
 )
 
-HANDLE_GET_PATTERN = re.compile(
-    r"\.handles\.get\(\s*[\"']([^\"']+)[\"']"
-)
+HANDLE_GET_PATTERN = re.compile(r"\.handles\.get\(\s*[\"']([^\"']+)[\"']")
 
 FORBIDDEN_IMPORTS_IN_ENGINE = (
     "legacy_assembly_runtime_bridge",
@@ -50,9 +48,7 @@ LEGACY_BRIDGE_CALL = re.compile(
     r"\b(build_context_assembly_runtime_from_legacy_handles|try_build_runtime_from_legacy_handles)\s*\("
 )
 
-FORBIDDEN_RUNTIME_ANNOTATIONS = re.compile(
-    r"runtime:\s*(Any|object|dict|Mapping)\b"
-)
+FORBIDDEN_RUNTIME_ANNOTATIONS = re.compile(r"runtime:\s*(Any|object|dict|Mapping)\b")
 
 FORBIDDEN_CE_ASSEMBLY_IMPORTS = (
     "from intergrax.runtime.events.event_bus import RuntimeEventBus",
@@ -60,16 +56,7 @@ FORBIDDEN_CE_ASSEMBLY_IMPORTS = (
 )
 
 MESSAGE_SEQUENCE_EXECUTION_CONTRACT_MODULES = (
-    REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "context_lifecycle"
-    / "message_sequence_execution_contract.py",
-    REPO_ROOT
-    / "intergrax"
-    / "runtime"
-    / "context_lifecycle"
-    / "message_sequence_execution_port.py",
+    REPO_ROOT / "intergrax" / "runtime" / "context_lifecycle" / "message_sequence_execution_contract.py",
 )
 
 MESSAGE_SEQUENCE_ARTIFACT_IMPLEMENTATION = (
@@ -160,9 +147,7 @@ def _scan_message_sequence_execution_contract_purity() -> list[str]:
     impl_path = MESSAGE_SEQUENCE_ARTIFACT_IMPLEMENTATION
     impl_text = impl_path.read_text(encoding="utf-8")
     if "message_sequence_execution_contract" not in impl_text:
-        violations.append(
-            "message_sequence_artifact.py must import message_sequence_execution_contract"
-        )
+        violations.append("message_sequence_artifact.py must import message_sequence_execution_contract")
     return violations
 
 

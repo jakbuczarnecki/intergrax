@@ -1,0 +1,150 @@
+# acceptance_agent_os
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/acceptance/agent_os/test_lab_application.py tests/acceptance/agent_os/test_scaffold.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_acceptance_agent_os --junitxml=<worktree>/.tmp/p104/p104_acceptance_agent_os.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/acceptance_agent_os/a
+
+# acceptance_dx
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/acceptance/dx/test_minimal_stack_ttf_run.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_acceptance_dx --junitxml=<worktree>/.tmp/p104/p104_acceptance_dx.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/acceptance_dx/a
+
+# e2e_rag
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/e2e/rag/test_native_rag_retrieval_qualification.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_e2e_rag --junitxml=<worktree>/.tmp/p104/p104_e2e_rag.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/e2e_rag/a
+
+# integration_agent_distribution
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/integration/agent_distribution/test_enterprise_agent_lifecycle_durable_e2e.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_integration_agent_distribution --junitxml=<worktree>/.tmp/p104/p104_integration_agent_distribution.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/integration_agent_distribution/a
+
+# integration_applications
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/integration/applications/test_unified_execution_entry_j1.py tests/integration/applications/test_unified_execution_entry_j3.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_integration_applications --junitxml=<worktree>/.tmp/p104/p104_integration_applications.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/integration_applications/a
+
+# integration_autonomous_work
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/integration/autonomous_work/test_aw_7b_ephemeral_capability_execution.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_integration_autonomous_work --junitxml=<worktree>/.tmp/p104/p104_integration_autonomous_work.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/integration_autonomous_work/a
+
+# integration_core
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/integration/core/qualification/test_provider_qualification_execution_postgresql.py tests/integration/core/qualification/test_provider_qualification_multi_provider_proof.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_integration_core --junitxml=<worktree>/.tmp/p104/p104_integration_core.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/integration_core/a
+
+# integration_distributed
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/integration/distributed/test_redis_idempotency_ledger_live.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_integration_distributed --junitxml=<worktree>/.tmp/p104/p104_integration_distributed.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/integration_distributed/a
+
+# integration_runtime
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/integration/runtime/test_context_provider_wiring.py tests/integration/runtime/test_obs_diag_conformance_e2e.py tests/integration/runtime/test_single_retrieval_per_turn.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_integration_runtime --junitxml=<worktree>/.tmp/p104/p104_integration_runtime.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/integration_runtime/a
+
+# integration_scenarios
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/integration/scenarios/test_obs_universal_spine_scenarios_e2e.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_integration_scenarios --junitxml=<worktree>/.tmp/p104/p104_integration_scenarios.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/integration_scenarios/a
+
+# qualification_compat_x
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/compat_x/test_compat_x_pdc_x_p7_repin_delta.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_compat_x --junitxml=<worktree>/.tmp/p104/p104_qualification_compat_x.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_compat_x/a
+
+# qualification_ebh_5
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/ebh_5/test_ebh_5_behavioral_proofs.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_ebh_5 --junitxml=<worktree>/.tmp/p104/p104_qualification_ebh_5.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_ebh_5/a
+
+# qualification_ebh_7
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/ebh_7/test_ebh_7_vendor_rpl_contract_one_pass.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_ebh_7 --junitxml=<worktree>/.tmp/p104/p104_qualification_ebh_7.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_ebh_7/a
+
+# qualification_ent_audit_x
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/ent_audit_x/acceptance/test_e03_semantic_wrappers_fail_not_skip.py tests/qualification/ent_audit_x/integration/test_semantic_gate_execution.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_ent_audit_x --junitxml=<worktree>/.tmp/p104/p104_qualification_ent_audit_x.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_ent_audit_x/a
+
+# qualification_harness_01
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/harness_01/test_harness_01_w3_r1_typed_contract_gates.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_harness_01 --junitxml=<worktree>/.tmp/p104/p104_qualification_harness_01.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_harness_01/a
+
+# qualification_pdc_x
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/pdc_x/d6/test_d6_amendment1_gap_closures.py tests/qualification/pdc_x/d6/test_d6_poisoning_default.py tests/qualification/pdc_x/d7_repair/test_q3_conditional_claims.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_pdc_x --junitxml=<worktree>/.tmp/p104/p104_qualification_pdc_x.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_pdc_x/a
+
+# qualification_roadmap_replay_x
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_roadmap_replay_x --junitxml=<worktree>/.tmp/p104/p104_qualification_roadmap_replay_x.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_roadmap_replay_x/a
+
+# qualification_tenant_x
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/tenant_x/test_tenant_x_r1_current_head.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_tenant_x --junitxml=<worktree>/.tmp/p104/p104_qualification_tenant_x.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_tenant_x/a
+
+# qualification_trace_x
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/qualification/trace_x/test_trace_x_p5_r2_p3_r1_production_composition_gates.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_qualification_trace_x --junitxml=<worktree>/.tmp/p104/p104_qualification_trace_x.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/qualification_trace_x/a
+
+# system_functional_diagnostics_q1
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/system/functional_diagnostics_q1/test_q1_evidence_fidelity.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_system_functional_diagnostics_q1 --junitxml=<worktree>/.tmp/p104/p104_system_functional_diagnostics_q1.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/system_functional_diagnostics_q1/a
+
+# system_functional_diagnostics_q2
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/system/functional_diagnostics_q2/test_q2_evidence_fidelity.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_system_functional_diagnostics_q2 --junitxml=<worktree>/.tmp/p104/p104_system_functional_diagnostics_q2.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/system_functional_diagnostics_q2/a
+
+# system_functional_diagnostics_q3
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/system/functional_diagnostics_q3/test_q3_evidence_fidelity.py tests/system/functional_diagnostics_q3/test_q3_source_semantics.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_system_functional_diagnostics_q3 --junitxml=<worktree>/.tmp/p104/p104_system_functional_diagnostics_q3.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/system_functional_diagnostics_q3/a
+
+# system_functional_diagnostics_q4
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/system/functional_diagnostics_q4/test_q4_evidence_fidelity.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_system_functional_diagnostics_q4 --junitxml=<worktree>/.tmp/p104/p104_system_functional_diagnostics_q4.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/system_functional_diagnostics_q4/a
+
+# system_unified_execution
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/system/unified_execution/test_ue_11g_c1_r4_functional_diagnosis_gate.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_system_unified_execution --junitxml=<worktree>/.tmp/p104/p104_system_unified_execution.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/system_unified_execution/a
+
+# unit_agent_distribution
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/agent_distribution/test_agent_distribution_materialization_adapter.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_agent_distribution --junitxml=<worktree>/.tmp/p104/p104_unit_agent_distribution.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a
+
+# unit_agents
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/agents/test_lab_mock_agents_routing.py tests/unit/agents/test_runtime_request_bridge_caller_metadata.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_agents --junitxml=<worktree>/.tmp/p104/p104_unit_agents.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_agents/a
+
+# unit_api
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/api/fastapi_core/runs/test_runs_tenant_binding.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_api --junitxml=<worktree>/.tmp/p104/p104_unit_api.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_api/a
+
+# unit_applications
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/applications/local_workspace_application/test_lkw_product_quickstart.py tests/unit/applications/local_workspace_application/test_lkw_windows_interaction_proof.py tests/unit/applications/test_afs_w7_10_lab_run_tenant.py tests/unit/applications/test_afs_w7_10_lab_sandbox_tenant.py tests/unit/applications/test_application_environment_state_lifecycle.py tests/unit/applications/test_application_host_wiring.py tests/unit/applications/test_application_proof_ownership.py tests/unit/applications/test_caller_metadata_ingress_refusal.py tests/unit/applications/test_idt_fix_a_authenticated_principal_spine.py tests/unit/applications/test_idt_fix_c_hitl_approver_provenance.py tests/unit/applications/test_integration_message_bus_selection_wiring.py tests/unit/applications/test_lab_harness_tool_wiring.py tests/unit/applications/test_lab_integration_wiring.py tests/unit/applications/test_legal_host_skill_selection.py tests/unit/applications/test_mem_audit2_r2_host_memory_control_plane_composition.py tests/unit/applications/test_platform_plugin_evidence_wiring.py tests/unit/applications/test_product_catalog_cli.py tests/unit/applications/test_rag_runtime_bridge.py tests/unit/applications/test_reference_hosts_memory_bridge.py tests/unit/applications/test_reference_production_lifecycle_launcher.py tests/unit/applications/test_scaffold_application.py tests/unit/applications/test_uca6c_marketplace_qualified_execution_composition.py tests/unit/applications/test_workspace_cleanup_wiring.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_applications --junitxml=<worktree>/.tmp/p104/p104_unit_applications.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_applications/a
+
+# unit_architecture
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/architecture/test_bnd03_tier0_upward_edges_gate.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_architecture --junitxml=<worktree>/.tmp/p104/p104_unit_architecture.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_architecture/a
+
+# unit_autonomous_work
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/autonomous_work/test_persistence_provider_binding.py tests/unit/autonomous_work/test_principal_binding.py tests/unit/autonomous_work/test_uca6b_r_worker_capability_recovery.py tests/unit/autonomous_work/test_uca6c_r4_real_codecraft_execution.py tests/unit/autonomous_work/test_uca6c_r5_canonical_tool_runtime.py tests/unit/autonomous_work/test_uca6c_r6_r5_8_r2_h1_r1_production_composition_contract.py tests/unit/autonomous_work/test_uca6c_r6_r5_8_r2_worker_governed_execution_e2e.py tests/unit/autonomous_work/test_uca6c_r6_r5_9_r1_true_restart_worker_governed_e2e.py tests/unit/autonomous_work/test_worker_capability_acquisition.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_autonomous_work --junitxml=<worktree>/.tmp/p104/p104_unit_autonomous_work.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_autonomous_work/a
+
+# unit_capability_catalog
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/capability_catalog/test_private_catalog_stage7.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_capability_catalog --junitxml=<worktree>/.tmp/p104/p104_unit_capability_catalog.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_capability_catalog/a
+
+# unit_collaborative_work
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/collaborative_work/test_composition_contract.py tests/unit/collaborative_work/test_mp3h_documentation_regression_gates.py tests/unit/collaborative_work/test_mp5h_final_enterprise_certification_gates.py tests/unit/collaborative_work/test_persistence_provider_binding.py tests/unit/collaborative_work/test_repository_qualification_suite_semantics.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_collaborative_work --junitxml=<worktree>/.tmp/p104/p104_unit_collaborative_work.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_collaborative_work/a
+
+# unit_core
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/core/plugins/test_platform_plugin_semantics.py tests/unit/core/qualification/test_provider_qualification_execution_runner.py tests/unit/core/qualification/test_provider_qualification_observability_isolation.py tests/unit/core/qualification/test_provider_qualification_persistence.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_core --junitxml=<worktree>/.tmp/p104/p104_unit_core.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_core/a
+
+# unit_cursor
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/cursor/test_igx_factory.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_cursor --junitxml=<worktree>/.tmp/p104/p104_unit_cursor.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_cursor/a
+
+# unit_debug
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/debug/test_afs_w7_05_receipt_tenant_scope.py tests/unit/debug/test_g6_api.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_debug --junitxml=<worktree>/.tmp/p104/p104_unit_debug.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_debug/a
+
+# unit_governance
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/governance/test_arch_freeze_counters.py tests/unit/governance/test_arch_freeze_plan_traceability.py tests/unit/governance/test_publication_contract.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_governance --junitxml=<worktree>/.tmp/p104/p104_unit_governance.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_governance/a
+
+# unit_guides
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/guides/test_application_creation_guide.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_guides --junitxml=<worktree>/.tmp/p104/p104_unit_guides.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_guides/a
+
+# unit_hosting
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/hosting/engine/test_w3_engine_shutdown_integration.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_hosting --junitxml=<worktree>/.tmp/p104/p104_unit_hosting.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_hosting/a
+
+# unit_integrations
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/integrations/providers/message_bus/test_celery.py tests/unit/integrations/providers/message_bus/test_kafka.py tests/unit/integrations/providers/message_bus/test_rabbitmq.py tests/unit/integrations/providers/test_provider_category_contract_migration.py tests/unit/integrations/providers/test_provider_legacy_delegation_removed.py tests/unit/integrations/providers/test_provider_runtime_cutover.py tests/unit/integrations/providers/vector_store/test_qdrant_point_id_normalization.py tests/unit/integrations/test_bootstrap_h_int_graph.py tests/unit/integrations/test_document_store_query_contract.py tests/unit/integrations/test_external_plugin.py tests/unit/integrations/test_in_memory_document_store_partition_batch.py tests/unit/integrations/test_p2_002_b1_embedding_provider_category.py tests/unit/integrations/test_p2_003_c_final_cutover.py tests/unit/integrations/test_p2_003_explicit_contract_specs.py tests/unit/integrations/test_profile.py tests/unit/integrations/test_profile_selected_provider_materialization.py tests/unit/integrations/test_registry.py tests/unit/integrations/test_resolve_typed.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_integrations --junitxml=<worktree>/.tmp/p104/p104_unit_integrations.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_integrations/a
+
+# unit_marketplace
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/marketplace/test_me8_commercial_metering_boundary.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_marketplace --junitxml=<worktree>/.tmp/p104/p104_unit_marketplace.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_marketplace/a
+
+# unit_platform_proofs
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/test_erl_qual_004_execution_tracing.py tests/unit/platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/test_erl_qual_004_full_execution_architecture.py tests/unit/platform_proofs/scenarios/enterprise_payment_uncertainty_recovery/test_erl_qual_004_full_execution_e2e.py tests/unit/platform_proofs/scenarios/indirect_prompt_injection/test_authorized_write_policy_scope.py tests/unit/platform_proofs/scenarios/indirect_prompt_injection/test_policy_evaluator_evidence.py tests/unit/platform_proofs/scenarios/verified_product_identification/test_bootstrap_artifact_alignment.py tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_execution_configuration.py tests/unit/platform_proofs/scenarios/verified_product_identification/test_qdrant_vector_candidate_search.py tests/unit/platform_proofs/scenarios/verified_product_identification/test_semantic_representation.py tests/unit/platform_proofs/scenarios/verified_product_identification/test_vpi_vendor_import_gate.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_platform_proofs --junitxml=<worktree>/.tmp/p104/p104_unit_platform_proofs.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_platform_proofs/a
+
+# unit_qualification
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/qualification/test_run_campaign_b_w2_alpha.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_qualification --junitxml=<worktree>/.tmp/p104/p104_unit_qualification.xml --basetemp=D:/Projekty/_wt/intergrax/p104-clean/.tmp/pt/p104_bt_unit_qualification/a
+
+# unit_queueing
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/queueing/test_afs_w7_05_equal_owner_claim.py tests/unit/queueing/test_afs_w7_05_kafka_offset_commit.py tests/unit/queueing/test_afs_w7_05_kafka_producer_delivery.py tests/unit/queueing/test_afs_w7_10_idempotency_claim.py tests/unit/queueing/test_confluent_kafka_consumer_transient_poll.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_queueing --junitxml=<worktree>/.tmp/p104/p104_unit_queueing.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_queueing/a
+
+# unit_rag
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/rag/embedding/test_device_availability.py tests/unit/rag/retrieval/test_ebh_2g_r1_retrieval_contract_typing_gate.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_rag --junitxml=<worktree>/.tmp/p104/p104_unit_rag.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_rag/a
+
+# unit_runtime
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/runtime/architecture/test_audit_ideal_depth_gate.py tests/unit/runtime/architecture/test_npsc5e_final_recovery_plane_qualification_and_freeze.py tests/unit/runtime/architecture/test_npsc5e_r2_final_checkpoint_durable_resume_qualification.py tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py tests/unit/runtime/architecture/test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation.py tests/unit/runtime/architecture/test_retrieval_security_wiring.py tests/unit/runtime/codecraft/test_aw_7b_gate.py tests/unit/runtime/codecraft/test_identity_governance.py tests/unit/runtime/codecraft/test_orchestrator.py tests/unit/runtime/codecraft/test_uca6_orchestrator_gap_synthesis_port.py tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r2_r1_r3_production_authority_transport.py tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r2_r1_r4_cross_host_reclaim_transport_lifecycle.py tests/unit/runtime/hooks/test_tool_and_selection_hooks.py tests/unit/runtime/human/test_afs_w7_05_claim_reentry.py tests/unit/runtime/human/test_afs_w7_05_human_answer_surfaces.py tests/unit/runtime/human/test_afs_w7_05_late_approval.py tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py tests/unit/runtime/human/test_g5b_hitl_resolution.py tests/unit/runtime/human/test_idt_fix_d_execution_identity_closure.py tests/unit/runtime/human/test_inv27_untrusted_intake_runtime_state.py tests/unit/runtime/long_running/test_partial_results.py tests/unit/runtime/nexus/orchestration/test_afs_w7_10_orchestration_sandbox_tenant.py tests/unit/runtime/nexus/orchestration/test_afs_w7_10_orchestration_shadow_tenant.py tests/unit/runtime/nexus/orchestration/test_gr5_r4_internal_hitl_orchestration.py tests/unit/runtime/qualification/test_ebh_4_b4_tenant_isolation.py tests/unit/runtime/resilience/test_dependency_attempt_execution_boundary.py tests/unit/runtime/sandbox/test_afs_w7_05_sandbox_tenant_case_scope.py tests/unit/runtime/sandbox/test_afs_w7_10_session_manager_key.py tests/unit/runtime/sandbox/test_p1_8_execution_environment.py tests/unit/runtime/sandbox/test_rw_tenant_hosted_session_per_tenant.py tests/unit/runtime/security/test_p0_safety_7_sandbox_isolation_fail_closed.py tests/unit/runtime/token_optimization/test_llm_router.py tests/unit/runtime/tools/test_scope_policy.py tests/unit/runtime/vendor_knowledge/test_live_registration_bootstrap.py tests/unit/runtime/vendor_knowledge/test_provider_coverage.py tests/unit/runtime/vendor_knowledge/test_reconciliation_active_index_completeness.py tests/unit/runtime/vendor_knowledge/test_resolver.py tests/unit/runtime/vendor_knowledge/test_tenant_connection_document_store.py tests/unit/runtime/vendor_knowledge/test_tenant_connections.py tests/unit/runtime/workspace/test_afs_w7_10_shadow_manager_key.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_runtime --junitxml=<worktree>/.tmp/p104/p104_unit_runtime.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_runtime/a
+
+# unit_scaffold
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/scaffold/test_acp_pattern_scaffold.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_scaffold --junitxml=<worktree>/.tmp/p104/p104_unit_scaffold.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_scaffold/a
+
+# unit_scripts
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/scripts/proof/test_check_public_proof_references.py tests/unit/scripts/proof/test_execution_qualification_parallelization_p0.py tests/unit/scripts/proof/test_intergrax_platform_proof_discovery.py tests/unit/scripts/proof/test_intergrax_platform_proof_publication.py tests/unit/scripts/test_autonomy_observer.py tests/unit/scripts/test_check_agent_certification_roster.py tests/unit/scripts/test_check_agent_creation_guide_acp_canon.py tests/unit/scripts/test_check_agent_token_budget_contract.py tests/unit/scripts/test_check_application_environment_diff.py tests/unit/scripts/test_check_application_health_score.py tests/unit/scripts/test_check_application_ownership.py tests/unit/scripts/test_check_application_package.py tests/unit/scripts/test_check_application_recovery_contract.py tests/unit/scripts/test_check_application_registry.py tests/unit/scripts/test_check_capability_alias_registry.py tests/unit/scripts/test_check_capability_graph_strict_deploy.py tests/unit/scripts/test_check_environment_state_usage.py tests/unit/scripts/test_check_tier3_scenario_matrix.py tests/unit/scripts/test_check_workspace_cleanup.py tests/unit/scripts/test_phase_v_closeout_gate.py tests/unit/scripts/test_phase_w_adapt_closeout_gate.py tests/unit/scripts/token_optimization/test_token_10h_closeout.py tests/unit/scripts/token_optimization/test_token_10i_feasibility_closeout.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_scripts --junitxml=<worktree>/.tmp/p104/p104_unit_scripts.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_scripts/a
+
+# unit_testing_support
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/testing_support/decision_e2e/test_provider_binding.py tests/unit/testing_support/test_npsc5f_baseline_provenance.py tests/unit/testing_support/test_npsc5f_final_protected_drift.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_testing_support --junitxml=<worktree>/.tmp/p104/p104_unit_testing_support.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_testing_support/a
+
+# unit_tools
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/tools/providers/codecraft/test_codecraft_run.py tests/unit/tools/providers/rag/test_rag_retrieve.py tests/unit/tools/providers/sandbox/test_afs_w7_10_sandbox_run_tenant.py tests/unit/tools/providers/sandbox/test_sandbox_exec.py tests/unit/tools/providers/test_t14_t17_builder_tools.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_tools --junitxml=<worktree>/.tmp/p104/p104_unit_tools.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_tools/a
+
+# unit_websearch
+uv run --directory D:/Projekty/_wt/intergrax/p104-clean --no-sync python -m pytest tests/unit/websearch/capture/test_capture_service.py -q -rs -p no:randomly -o cache_dir=.tmp/pt/p104_unit_websearch --junitxml=<worktree>/.tmp/p104/p104_unit_websearch.xml --basetemp=D:/Projekty/_wt/intergrax/_scratch/p104/unit_websearch/a
+

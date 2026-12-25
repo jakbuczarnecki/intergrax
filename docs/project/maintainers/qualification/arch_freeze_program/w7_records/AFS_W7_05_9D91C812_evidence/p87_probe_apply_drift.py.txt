@@ -1,0 +1,38 @@
+"""Probe, not a repository test: NEW and UNCHANGED classification of apply_drift (FRZ-AUD-07)."""
+import sys
+
+from intergrax.platform.enterprise_audit import baseline
+from intergrax.platform.enterprise_audit.contracts import AuditCategory, AuditFinding, AuditSeverity, DriftStatus
+
+
+def finding(finding_id):
+    return AuditFinding(
+        finding_id=finding_id,
+        check_id="PROBE-CHECK",
+        severity=AuditSeverity.WARNING,
+        category=AuditCategory.ARCHITECTURE,
+        message=f"probe message of {finding_id}",
+    )
+
+
+def main():
+    known = finding("PROBE-KNOWN")
+    added = finding("PROBE-ADDED")
+    accepted = baseline.EnterpriseAuditBaseline(
+        accepted_baseline_sha="0" * 40,
+        findings=baseline.findings_to_baseline_rows((known,)),
+    )
+    result = baseline.apply_drift((known, added), accepted)
+    got = {item.finding_id: item.drift for item in result}
+    expected = {"PROBE-KNOWN": DriftStatus.UNCHANGED, "PROBE-ADDED": DriftStatus.NEW}
+    print("probe, not a repository test")
+    print("module:", baseline.__name__, "function: apply_drift")
+    for finding_id in sorted(got):
+        print(f"{finding_id}: {got[finding_id]} (expected {expected.get(finding_id)})")
+    matches = got == expected and len(result) == 2
+    print("classification matches expectation:", matches)
+    return 0 if matches else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

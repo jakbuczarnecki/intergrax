@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from typing import ClassVar
 
 import pytest
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.credential import (
     CredentialNotFoundError,
     CredentialRef,
@@ -21,7 +22,6 @@ from intergrax.integrations.credentials.broker import ScopedCredentialBroker
 from intergrax.integrations.credentials.secrets_store_resolver import (
     SecretsStoreCredentialResolver,
 )
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.utils.time_provider import TimeProvider
 
 from ._support import CountingSecretsStore, generated_secret

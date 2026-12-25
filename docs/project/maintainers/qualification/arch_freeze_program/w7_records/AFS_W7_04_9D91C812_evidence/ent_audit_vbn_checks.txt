@@ -1,0 +1,30 @@
+FULL 91 executed 91 skipped 0 nonzero 0
+  ENT-A-VBN-01 exit 0 skipped False findings 0 | 1 passed in 0.09s
+  ENT-A-VBN-02 exit 0 skipped False findings 0 | 1 passed in 4.43s
+  ENT-A-VBN-03 exit 0 skipped False findings 0 | 18 passed, 1 warning in 10.54s
+  VBN-CONTRACT-LEAKAGE exit 0 skipped False findings 0 | 1 passed in 1.20s
+  VBN-CORE-HARDCODING exit 0 skipped False findings 0 | 1 passed in 4.92s
+  VBN-INVENTORY-DRIFT exit 0 skipped False findings 0 | 1 passed in 0.09s
+  VBN-OBS-OPS-COUPLING exit 0 skipped False findings 0 | 1 passed in 0.29s
+  VBN-REACHABILITY exit 0 skipped False findings 0 | 86 passed in 1.19s
+  VBN-REPLACEABILITY-MATRIX exit 0 skipped False findings 0 | 8 passed in 0.09s
+  VBN-SHADOW-SELECTION exit 0 skipped False findings 0 | 18 passed, 1 warning in 9.95s
+  VBN-SILENT-FALLBACK exit 0 skipped False findings 0 | 4 passed in 0.09s
+  VBN-SQLITE-EFFECTIVE exit 0 skipped False findings 0 | 12 passed in 0.36s
+ keys ['check_manifest_digest', 'domains_total', 'honest_disclaimer', 'limitations', 'qualification_sha', 'run_id', 'schema_version'] {'check_manifest_digest': '81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab', 'domains_total': 31, 'honest_disclaimer': 'Rows derive from EBH-5 inventory @ HEAD; ENT FREEZE must replay g06 @ audit execution SHA.', 'limitations': [], 'qualification_sha': '9d91c8120c83b6de36e1d7f164f78e351ee97002', 'run_id': '377a428f557f4aefab4adfa8c4507c52', 'schema_version': 1}
+ domains 31 {'QUALIFIED': 25, 'NA_WITH_EVIDENCE': 6} inv_errors 0 NA ['D04', 'D10', 'D19', 'D20', 'D28', 'D30']
+FREEZE 91 executed 91 skipped 0 nonzero 0
+  ENT-A-VBN-01 exit 0 skipped False findings 0 | 1 passed in 0.10s
+  ENT-A-VBN-02 exit 0 skipped False findings 0 | 1 passed in 4.42s
+  ENT-A-VBN-03 exit 0 skipped False findings 0 | 18 passed, 1 warning in 10.81s
+  VBN-CONTRACT-LEAKAGE exit 0 skipped False findings 0 | 1 passed in 1.25s
+  VBN-CORE-HARDCODING exit 0 skipped False findings 0 | 1 passed in 5.07s
+  VBN-INVENTORY-DRIFT exit 0 skipped False findings 0 | 1 passed in 0.09s
+  VBN-OBS-OPS-COUPLING exit 0 skipped False findings 0 | 1 passed in 0.32s
+  VBN-REACHABILITY exit 0 skipped False findings 0 | 86 passed in 1.25s
+  VBN-REPLACEABILITY-MATRIX exit 0 skipped False findings 0 | 8 passed in 0.09s
+  VBN-SHADOW-SELECTION exit 0 skipped False findings 0 | 18 passed, 1 warning in 10.26s
+  VBN-SILENT-FALLBACK exit 0 skipped False findings 0 | 4 passed in 0.10s
+  VBN-SQLITE-EFFECTIVE exit 0 skipped False findings 0 | 12 passed in 0.39s
+ keys ['check_manifest_digest', 'domains_total', 'honest_disclaimer', 'limitations', 'qualification_sha', 'run_id', 'schema_version'] {'check_manifest_digest': '81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab', 'domains_total': 31, 'honest_disclaimer': 'Rows derive from EBH-5 inventory @ HEAD; ENT FREEZE must replay g06 @ audit execution SHA.', 'limitations': [], 'qualification_sha': '9d91c8120c83b6de36e1d7f164f78e351ee97002', 'run_id': 'd45755850fb5401cb6df13dbdd1b7bae', 'schema_version': 1}
+ domains 31 {'QUALIFIED': 25, 'NA_WITH_EVIDENCE': 6} inv_errors 0 NA ['D04', 'D10', 'D19', 'D20', 'D28', 'D30']

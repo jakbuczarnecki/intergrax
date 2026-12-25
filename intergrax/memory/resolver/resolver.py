@@ -4,6 +4,14 @@
 
 from __future__ import annotations
 
+from intergrax.memory.contracts.entity_temporal_memory import EntityTemporalMemoryStore
+from intergrax.memory.contracts.long_horizon_memory import LongHorizonMemoryStore
+from intergrax.memory.contracts.memory_store_creation_context import (
+    TenantScopedMemoryStoreCreationContext,
+)
+from intergrax.memory.contracts.procedural_memory import ProcedureMemoryStore
+from intergrax.memory.contracts.session_storage import SessionStorage
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.resolver.classifier import (
     ClassifiedMemoryStorePlugin,
     MemoryStorePluginKind,
@@ -14,15 +22,7 @@ from intergrax.memory.resolver.discovery import (
     find_rejected_entry_point_for_plugin_id,
 )
 from intergrax.memory.resolver.errors import MemoryStorePluginResolutionError
-from intergrax.memory.contracts.memory_store_creation_context import (
-    TenantScopedMemoryStoreCreationContext,
-)
 from intergrax.memory.resolver.materialization import MemoryStoreMaterializationContext
-from intergrax.memory.contracts.entity_temporal_memory import EntityTemporalMemoryStore
-from intergrax.memory.contracts.long_horizon_memory import LongHorizonMemoryStore
-from intergrax.memory.contracts.procedural_memory import ProcedureMemoryStore
-from intergrax.memory.user_profile_store import UserProfileStore
-from intergrax.memory.contracts.session_storage import SessionStorage
 
 
 def _plugin_creation_context(
@@ -46,28 +46,21 @@ def _select_classified_plugin(
 
     rejected = find_rejected_entry_point_for_plugin_id(catalog, plugin_id)
     if rejected is not None:
-        raise MemoryStorePluginResolutionError(
-            f"Memory store plugin {plugin_id!r} was rejected: {rejected.reason}"
-        )
+        raise MemoryStorePluginResolutionError(f"Memory store plugin {plugin_id!r} was rejected: {rejected.reason}")
 
     record = catalog.index.get(plugin_id)
     if record is None:
-        raise MemoryStorePluginResolutionError(
-            f"Memory store plugin {plugin_id!r} is not available"
-        )
+        raise MemoryStorePluginResolutionError(f"Memory store plugin {plugin_id!r} is not available")
     if record.kind is not expected_kind:
         raise MemoryStorePluginResolutionError(
-            f"Memory store plugin {plugin_id!r} is {record.kind.value}, "
-            f"expected {expected_kind.value}"
+            f"Memory store plugin {plugin_id!r} is {record.kind.value}, expected {expected_kind.value}"
         )
     return record
 
 
 def _validate_user_profile_store(store: object, *, plugin_id: str) -> UserProfileStore:
     if not isinstance(store, UserProfileStore):
-        raise MemoryStorePluginResolutionError(
-            f"Memory store plugin {plugin_id!r} returned invalid UserProfileStore"
-        )
+        raise MemoryStorePluginResolutionError(f"Memory store plugin {plugin_id!r} returned invalid UserProfileStore")
     return store
 
 
@@ -109,9 +102,7 @@ def _validate_long_horizon_memory_store(
 
 def _validate_session_storage(store: object, *, plugin_id: str) -> SessionStorage:
     if not isinstance(store, SessionStorage):
-        raise MemoryStorePluginResolutionError(
-            f"Memory store plugin {plugin_id!r} returned invalid SessionStorage"
-        )
+        raise MemoryStorePluginResolutionError(f"Memory store plugin {plugin_id!r} returned invalid SessionStorage")
     return store
 
 
@@ -128,9 +119,7 @@ def materialize_user_profile_store(
         catalog=catalog,
     )
     try:
-        store = record.plugin_type.create_user_profile_store(
-            _plugin_creation_context(ctx)
-        )
+        store = record.plugin_type.create_user_profile_store(_plugin_creation_context(ctx))
     except Exception as exc:
         raise MemoryStorePluginResolutionError(
             f"Memory store plugin {plugin_id!r} failed to materialize user profile store"
@@ -151,9 +140,7 @@ def materialize_entity_temporal_memory_store(
         catalog=catalog,
     )
     try:
-        store = record.plugin_type.create_entity_temporal_memory_store(
-            _plugin_creation_context(ctx)
-        )
+        store = record.plugin_type.create_entity_temporal_memory_store(_plugin_creation_context(ctx))
     except Exception as exc:
         raise MemoryStorePluginResolutionError(
             f"Memory store plugin {plugin_id!r} failed to materialize entity temporal store"
@@ -174,9 +161,7 @@ def materialize_procedural_memory_store(
         catalog=catalog,
     )
     try:
-        store = record.plugin_type.create_procedural_memory_store(
-            _plugin_creation_context(ctx)
-        )
+        store = record.plugin_type.create_procedural_memory_store(_plugin_creation_context(ctx))
     except Exception as exc:
         raise MemoryStorePluginResolutionError(
             f"Memory store plugin {plugin_id!r} failed to materialize procedural memory store"
@@ -197,9 +182,7 @@ def materialize_long_horizon_memory_store(
         catalog=catalog,
     )
     try:
-        store = record.plugin_type.create_long_horizon_memory_store(
-            _plugin_creation_context(ctx)
-        )
+        store = record.plugin_type.create_long_horizon_memory_store(_plugin_creation_context(ctx))
     except Exception as exc:
         raise MemoryStorePluginResolutionError(
             f"Memory store plugin {plugin_id!r} failed to materialize long-horizon memory store"
@@ -220,9 +203,7 @@ def materialize_session_storage(
         catalog=catalog,
     )
     try:
-        store = record.plugin_type.create_session_storage(
-            _plugin_creation_context(ctx)
-        )
+        store = record.plugin_type.create_session_storage(_plugin_creation_context(ctx))
     except Exception as exc:
         raise MemoryStorePluginResolutionError(
             f"Memory store plugin {plugin_id!r} failed to materialize session storage"

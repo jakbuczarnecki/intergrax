@@ -5,12 +5,18 @@
 Each row describes the net change of the path in the package, read from its diff against development. The head of a
 row is the latest commit that changed the path. The evidence file exercises the module or, for a test-file row, is
 that file; it was run on the tree that carries the rows. Path-exact; not an independent replay and not an
-independent audit.
+independent audit. The rows of the P233 module are joined at the end; they and the rows re-headed by P233 are
+IMPLEMENTED — PENDING VERIFICATION: their evidence was not run.
 """
 
 from __future__ import annotations
 
 from typing import Final
+
+from tests.qualification.roadmap_replay_x._afs_w7_05_p233_prod_delta import (
+    AFS_W7_P233_PROD_DELTA_ROWS,
+    AFS_W7_P233_QUALIFICATION_HEADS,
+)
 
 _H_72FB8C7666: Final[str] = "72fb8c7666d3e7400fc4b80f7dad95646856b04a"  # AFS-W7-05-P117: forward the composed pl...
 _H_7E9F21103A: Final[str] = "7e9f21103ae329e3174bc08ddf0c301232e4496a"  # AFS-W7-05-P116: enforce plugin provena...
@@ -24,22 +30,29 @@ _H_F8085E40F4: Final[str] = "f8085e40f474460bf00fa8cc0357d539f4cecd53"  # fix(se
 _H_725E71E123: Final[str] = "725e71e123ad8122e7f38d4a8e73af0aa636e7a8"  # AFS-W7-05-P108: resolve media download...
 _H_F054C5AB25: Final[str] = "f054c5ab25299d83c973f9b00c45a4037e4badcb"  # AFS-W7-05-P114: require provenance for...
 _H_E9E59974F2: Final[str] = "e9e59974f2f6845c4c16d83e694590a9ee65d4e6"  # AFS-W7-05-P145: move sanctioned redrive...
+_H_088C969DDF: Final[str] = "088c969ddfb6c90573f016828abbe3eade8b9bb1"  # AFS-W7-05 DEBT03
+_H_8D5B8A6C83: Final[str] = "8d5b8a6c83e6bd91772f14529e0e790f3731f08b"  # AFS-W7-05 ALIASES
 
-AFS_W7_FINAL_PKG_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
-    {
-        _H_72FB8C7666,
-        _H_7E9F21103A,
-        _H_C7A77C2ABB,
-        _H_992DFC9E8D,
-        _H_F32BCDFD82,
-        _H_0E3C688B2E,
-        _H_D3137C5BB5,
-        _H_97A22094CE,
-        _H_F8085E40F4,
-        _H_725E71E123,
-        _H_F054C5AB25,
-        _H_E9E59974F2,
-    }
+AFS_W7_FINAL_PKG_QUALIFICATION_HEADS: Final[frozenset[str]] = (
+    frozenset(
+        {
+            _H_72FB8C7666,
+            _H_7E9F21103A,
+            _H_C7A77C2ABB,
+            _H_992DFC9E8D,
+            _H_F32BCDFD82,
+            _H_0E3C688B2E,
+            _H_D3137C5BB5,
+            _H_97A22094CE,
+            _H_F8085E40F4,
+            _H_725E71E123,
+            _H_F054C5AB25,
+            _H_E9E59974F2,
+            _H_088C969DDF,
+            _H_8D5B8A6C83,
+        }
+    )
+    | AFS_W7_P233_QUALIFICATION_HEADS
 )
 
 _T_ROOTS: Final[str] = "tests/unit/applications/test_sec_06_root_provenance_forwarding.py"
@@ -159,10 +172,12 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         "tests/unit/core/plugins/test_sec_06_entry_point_admission_step.py",
     ),
     (
-        _H_C7A77C2ABB,
+        _H_088C969DDF,
         "intergrax/runtime/execution/host_runtime_config.py",
         "AFS-W7-05 final package c7a77c2abb: RuntimeConfig gains plugin_provenance (default None) and "
-        "require_plugin_provenance (default True)",
+        "require_plugin_provenance (default True)"
+        "; re-headed from C7A77C2ABB by AFS-W7-05-P233 DEBT03 088c969ddf: import statements only; the evidence "
+        "file imports the module; earlier commits of the path in the window: c7a77c2abb, 91b1293b2a",
         _T_TOOL,
     ),
     (
@@ -222,10 +237,13 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         _T_ROOTS,
     ),
     (
-        _H_72FB8C7666,
+        _H_088C969DDF,
         "intergrax/applications/_shared/runtime_config_bridge.py",
         "AFS-W7-05 final package 72fb8c7666: materialize_runtime_config sets the two RuntimeConfig provenance "
-        "fields and forwards the admission to RAG and runtime context composition",
+        "fields and forwards the admission to RAG and runtime context composition"
+        "; re-headed from 72FB8C7666 by AFS-W7-05-P233 DEBT03 088c969ddf: import statements only; the evidence "
+        "file imports the module; earlier commits of the path in the window: 72fb8c7666, c7a77c2abb, a0c0f4f2a9, "
+        "8cf17935be, a49ce3dd0f",
         _T_ROOTS,
     ),
     (
@@ -257,17 +275,21 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         _T_MEMORY_DISCOVERY,
     ),
     (
-        _H_0E3C688B2E,
+        _H_088C969DDF,
         "intergrax/applications/_shared/memory_vector_wiring.py",
         "AFS-W7-05 final package 0e3c688b2e: the admission and the fail-closed requirement are forwarded to the "
-        "RAG stack and to session turn index plugin discovery",
+        "RAG stack and to session turn index plugin discovery"
+        "; re-headed from 0E3C688B2E by AFS-W7-05-P233 DEBT03 088c969ddf: import statements only; the evidence "
+        "file imports the module; earlier commits of the path in the window: 0e3c688b2e",
         _T_MEMORY_DISCOVERY,
     ),
     (
-        _H_0E3C688B2E,
+        _H_088C969DDF,
         "intergrax/applications/_shared/memory_wiring.py",
         "AFS-W7-05 final package 0e3c688b2e: plugin_provenance goes through memory platform wiring and the "
-        "session manager; provenance is required when the wiring fails closed",
+        "session manager; provenance is required when the wiring fails closed"
+        "; re-headed from 0E3C688B2E by AFS-W7-05-P233 DEBT03 088c969ddf: import statements only; the evidence "
+        "file imports the module; earlier commits of the path in the window: 0e3c688b2e",
         _T_MEMORY_RAG,
     ),
     (
@@ -313,10 +335,13 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         "tests/unit/rag/test_rag_plugin_discovery.py",
     ),
     (
-        _H_0E3C688B2E,
+        _H_8D5B8A6C83,
         "intergrax/rag/rerankers/bootstrap/reranker_bootstrap.py",
         "AFS-W7-05 final package 0e3c688b2e: the builder takes the admission and the requirement flag; unset "
-        "discovery resolves through resolve_entry_point_discovery",
+        "discovery resolves through resolve_entry_point_discovery"
+        "; re-headed from 0E3C688B2E by AFS-W7-05-P233 ALIASES 8d5b8a6c83: removes "
+        "create_default_reranker_registry_only; the evidence file imports the module; earlier commits of the "
+        "path in the window: 0e3c688b2e",
         "tests/unit/rag/test_rag_plugin_discovery.py",
     ),
     (
@@ -327,10 +352,12 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         "tests/unit/rag/test_rag_plugin_discovery.py",
     ),
     (
-        _H_D3137C5BB5,
+        _H_088C969DDF,
         "intergrax/applications/_shared/policy_wiring.py",
         "AFS-W7-05 final package d3137c5bb5: the policy bundle takes plugin_provenance, requires provenance by "
-        "default in the builder and by the wiring posture in wire_policy_bundle, and passes it to rule loading",
+        "default in the builder and by the wiring posture in wire_policy_bundle, and passes it to rule loading"
+        "; re-headed from D3137C5BB5 by AFS-W7-05-P233 DEBT03 088c969ddf: import statements only; the evidence "
+        "file imports the module; earlier commits of the path in the window: d3137c5bb5",
         _T_POLICY,
     ),
     (
@@ -364,15 +391,19 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         _T_REDRIVE,
     ),
     (
-        _H_97A22094CE,
+        _H_E9E59974F2,
         "intergrax/runtime/external_operations/sanctioned_physical_redrive_dispatch_admission.py",
-        "AFS-W7-05 final package 97a22094ce: imports the provenance assertion from its new module; no behaviour change",
+        "AFS-W7-05 final package 97a22094ce: imports the provenance assertion from its new module; no behaviour change"
+        "; re-headed from 97A22094CE by AFS-W7-05-P233 P145 e9e59974f2: import statements only; the evidence "
+        "file imports the module; earlier commits of the path in the window: 97a22094ce",
         "tests/unit/runtime/external_operations/test_tool_life_x_r4_f8_redrive_dispatch_adversarial.py",
     ),
     (
-        _H_97A22094CE,
+        _H_E9E59974F2,
         "intergrax/runtime/external_operations/tool_external_operation_redrive_binding.py",
-        "AFS-W7-05 final package 97a22094ce: imports the provenance assertion from its new module; no behaviour change",
+        "AFS-W7-05 final package 97a22094ce: imports the provenance assertion from its new module; no behaviour change"
+        "; re-headed from 97A22094CE by AFS-W7-05-P233 P145 e9e59974f2: import statements only; the evidence "
+        "file imports the module; earlier commits of the path in the window: 97a22094ce",
         _T_REDRIVE,
     ),
     (
@@ -458,10 +489,13 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         _T_TOOL,
     ),
     (
-        _H_F054C5AB25,
+        _H_8D5B8A6C83,
         "intergrax/runtime/nexus/tools/tool_loop.py",
         "AFS-W7-05 final package f054c5ab25: passes the two RuntimeConfig provenance fields to invocation "
-        "pattern resolution",
+        "pattern resolution"
+        "; re-headed from F054C5AB25 by AFS-W7-05-P233 ALIASES 8d5b8a6c83: removes BoundedToolLoopResult, "
+        "ToolLoopStopReason; the evidence file imports the module; earlier commits of the path in the window: "
+        "f054c5ab25",
         _T_TOOL,
     ),
     (
@@ -496,4 +530,5 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         "AFS-W7-05 final package f054c5ab25: a pattern entry point is admitted by provenance before load",
         "tests/unit/platform_plugins/test_reference_enterprise_plugin.py",
     ),
+    *AFS_W7_P233_PROD_DELTA_ROWS,
 )

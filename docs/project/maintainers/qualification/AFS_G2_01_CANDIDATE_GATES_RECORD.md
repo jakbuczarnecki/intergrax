@@ -418,3 +418,267 @@ The `governance-fast` job concluded success and the held-path difference is empt
 Facts of the merge: pull request 2314, head `ca667beac20905e70f92bf31c66a56cc40b120e0`; its description carries the review record line `Review: PASS @ ca667beac20905e70f92bf31c66a56cc40b120e0` and `Reviewer session: cli_29bba33b-2fd9-4850-9d80-1357d99f64c0`. It was merged by the merge guard as `e7d7c26ae38af0bfecbbb71fc3e5db3a3cc26f8c` on 2026-12-25T00:30:28Z (class elevated, guard session `cli_2b0e497f-15f7-4334-b0a2-84e089b93a43`). The G2 is pinned by the delegate under OD-AF-51.
 
 Not at this stage: PT-B01, PT-B02 and PT-V03 are owed at their own rungs; the `pt_b01` run 51681767544 at the earlier candidate `67d5041ee` was red for missing replay-X disposition rows (repaired on the test side by item AFS-W7-05-P134, pull request 2315, open and not merged when this was written); no PASS is claimed for them here.
+
+## Phase 1 end record 2026-12-25 (specification section 1.8b point 8, OD-AF-59)
+
+Written under the Operator decision OD-AF-59 (2026-12-25T07:01:26.817Z) and section 1.8b of the delivery
+specification. This record lists; it is not a run, an audit, a verdict or a pin. After the decision no
+discretionary test run, CI run or dispatch, audit, preparation read of a candidate, certification, RB-2 round or
+pin of G2, FCS or M3 was started. The only runs after the decision were the publication safeguards of pull request
+2318 (the specification correction itself), which the Operator ordered to be published on 2026-12-25T07:42:53.407Z.
+The checks that the push of the package head triggered on pull request 2317 were created at 2026-12-25T07:00:20Z,
+before the decision; this record uses none of their results.
+Every item of the first table that is not marked as merged is IMPLEMENTED — PENDING VERIFICATION (section 1.8):
+not PASS, not complete, not accepted, and no FRZ row status is changed by it.
+
+### Implemented items
+
+| Item | Branch | Head SHA | Based on | Published | State |
+| --- | --- | --- | --- | --- | --- |
+| Repair package 2 (36 commits, 245 files against `development` `b495a373f10abb02d249cb781af67e8290e2fd3a`) | `afs-final-repair-package-2` | `d78848dbb84d42dcd05dba04723edc623646031c` | `development` `b495a373f10abb02d249cb781af67e8290e2fd3a` | pushed before the decision; pull request 2317 open | IMPLEMENTED — PENDING VERIFICATION |
+| FRZ-DEBT-03, finding F2: removal of deprecated and compatibility surfaces outside the seam inventory (6 commits, 553 files against the package head) | `afs-debt03-uninventoried-surfaces` | `86fa92ccf7ecaf724024ed0c9372068ef84f5382` | package head `d78848dbb84d42dcd05dba04723edc623646031c` | local only | IMPLEMENTED — PENDING VERIFICATION |
+| Specification correction (section 1.8b) and the decision records OD-AF-59 and OD-AF-60 | `afs-spec-execution-phases` | `eba4b42b2a0eb20874989b37e9f067fc6d53d74e` | `development` `b495a373f10abb02d249cb781af67e8290e2fd3a` | merged to `development` by the Operator with pull request 2318, merge commit `d977fa844cd445e88f17ca6ac6eccca9097f4aa9` | merged |
+
+FRZ-DEBT-03, finding F1 (the 156 `bundle.py::create_*` functions of the seam inventory): ratified as durable
+surfaces by the Operator (OD-AF-60); no code is changed for it. The verdict on the row stays with the row auditor.
+
+### FRZ-DEBT-03 finding F2: what the implementer states (not verified)
+
+- Removed surfaces: 88 (36 modules, the rest names and re-exports), each with an existing replacement and with no
+  ADR, architecture test or deprecation inventory asserting retention.
+- Hit files of the final tree kept because the wording describes something else: 574.
+- Hit files of the final tree left unchanged because they need a decision: 65 (annex below; open item 13).
+- Completeness limit: the sweep finds declared wording (two wording patterns) and modules that only re-export. An
+  alias with no such wording inside an ordinary module is not found by it.
+- Five pre-existing defects in files the change had to touch were repaired, not suppressed: the lazy exports
+  `BingSearchProvider` and `GoogleCSESearchProvider` returned an undefined name; a dead import in
+  `intergrax/integrations/registry/contract_spec.py` was shadowed by an assignment; one test annotation named a
+  class that was not imported; three unused bindings in tests.
+- One pre-existing oddity was seen and left unchanged: a synchronous helper in the qdrant end-to-end test carries
+  `@pytest.mark.asyncio`.
+- Style-class lint suppressions were added where the commit hook lints whole changed files (line length, import
+  position, generic syntax); they are listed in the implementer's note for the reviewer.
+- Risks the implementer names: import order and import cycles after the moves, changed import side effects and
+  monkeypatch targets after removed imports, and the reaction of import-boundary gates.
+- Not regenerated in phase 1 and due in phase 2 on the integrated tree: the NPSC5F protected drift pins; the
+  arch_freeze_program manifests; `IIAC_GLOBAL_AUTHORITY_IMPACT_MATRIX.json`; `PDC_CLOSED_WORLD_INVENTORY.json`;
+  the qualification inventories that name changed paths; the known-red register, `CROSS_CUTTING_REGISTER.json`,
+  `enterprise_audit_check_manifest.v1.json` and `ci_manifest.py`; the integration USAGE documents.
+
+### Tests written and not run
+
+- `tests/unit/architecture/test_rw_debt03_removed_compatibility_surfaces.py` (new, FRZ-DEBT-03 F2): 36 cases for
+  removed modules, 39 cases for removed names, 2 cases for removed re-exports. Existing tests were edited only to
+  follow moved names and paths.
+- The tests of repair package 2 are committed with it.
+
+No required run exists at `d78848dbb84d42dcd05dba04723edc623646031c` or at `86fa92ccf7ecaf724024ed0c9372068ef84f5382`.
+
+### Evidence kept
+
+G2 in force on `development` is `f8085e40f474460bf00fa8cc0357d539f4cecd53`; its records stay as produced. Earlier
+evidence is kept with the SHA it was produced at; whether it holds for the final candidate is decided in phase 2
+(section 1.8a rule 2). Nothing was withdrawn, re-labelled or re-run in phase 1.
+
+### Open items that only a decision reserved to the Operator can close
+
+Put to the Operator on 2026-12-25 as one list; no answer yet except where stated:
+
+1. OD-AF-12: RB-2 activation. It names a G2; the final candidate of phase 2 will have a new G2, so the question is
+   put again with that SHA after the pin.
+2. OD-AF-56: whether the acceptance of the seven EDER rows and DF-040 is in effect although pull request 2311 was
+   published by the guard and not by the Operator (deferred finding DF-176 (b)); needed before the M3 pin.
+3. FRZ-DEBT-03 F1: answered, OD-AF-60.
+4. FRZ-HRN-08: whether partial coverage of AFTER_LLM_INFERENCE is outside the frozen row scope.
+5. FRZ-CTR-04: row scope as in the matrix.
+6. FRZ-REG-04: whether the scope is the five allowlists of the REG-04 inventory.
+7. FRZ-REG-09: whether ruling 1 of OD-AF-41 applies to REG-09 as well.
+8. FRZ-DEBT-02 and FRZ-DOC-06: whether the X-1 exclusion of OD-AF-35 O9 holds at the final candidate.
+9. FRZ-PLG-08: whether the Q-RW-19 exception for the UPGRADE part stays.
+10. COMPAT-X: acceptance by name of `intergrax/integrations/contracts/document_parser.py` as a heuristic hit.
+11. Whether an AI auditor may be the independent B6 auditor for the M3 candidate of the final G2 (independence
+    only).
+
+Not yet put to the Operator:
+
+12. FRZ-FRZ-08: Table A states for EX-L-04 and EX-L-14 a condition (a gate and a mark) that the tree does not meet,
+    because it composes both. The verdict on the row belongs to the row auditor in phase 2; a change of the Table A
+    disposition is reserved to the Operator.
+13. FRZ-DEBT-03 F2: the 65 files of the annex carry deprecated, legacy or compatibility wording and were left
+    unchanged, because retention is asserted by an ADR, an architecture test, a gate or a deprecation inventory,
+    or the surface is a documented public contract, or it carries behaviour without a proven replacement, or its
+    callers cannot be proven. Whether each is a durable surface or is to be removed is reserved to the Operator
+    (as for F1, OD-AF-60).
+
+ENTRY and CLOSED stay reserved to the Operator and are due at their tasks (AFS-W7-22, AFS-W8-08).
+
+### Implementation remaining
+
+None. Every known product, architecture and technical requirement and every known mandatory defect of the roadmap
+has an implementation on one of the branches above. Further implementation arises only if an answer of the
+Operator to open items 4 to 10, 12 or 13 orders a change instead of a ruling, or if phase 2 finds a defect (then
+section 1.8a rules 2, 4 and 6 apply to the affected path).
+
+### What this record does not state
+
+It states no result of any check and no verdict on any row. Phase 2 (section 1.8b) holds all testing,
+qualification, audits, certification and the pins, on one integrated tree that holds every item of the first
+table.
+
+### Annex: FRZ-DEBT-03 F2 files left for a decision (open item 13)
+
+| File | Reason the implementer gives |
+| --- | --- |
+| `applications/dispute_sim_application/manifest.py` | APPLICATION_MANIFEST alias is the scaffold convention |
+| `applications/local_workspace_application/scripts/run-lkw-windows-interaction-proof.py` | shim script entry point; external callers not provable |
+| `applications/local_workspace_application/serving/workspace_routes.py` | deprecated parameters for pre-neutral composition callers |
+| `applications/local_workspace_application/workspaces/connected_source_host_wiring.py` | deprecated parameters for pre-neutral composition callers |
+| `applications/local_workspace_application/workspaces/hybrid_ask_models.py` | persisted field alias |
+| `intergrax/agent_kit/tiers.py` | PRODUCT enum alias; callers not provable |
+| `intergrax/agents/agent_runtime_context_materializer.py` | ADR-HARNESS-001 keeps it temporarily |
+| `intergrax/agents/authoring/decisions.py` | deprecated or legacy wording on behaviour with no drop-in replacement (warned UAEP helpers) |
+| `intergrax/application_runtime_graph.py` | deprecated properties used by scripts/build; callers not provable |
+| `intergrax/applications/_shared/capability_dependency/skill_tool_provider.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/applications/_shared/entity_graph_wiring.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+| `intergrax/applications/_shared/mcp_nexus_server.py` | facade named by OD-MCP-05-A |
+| `intergrax/applications/_shared/registry_snapshot.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/applications/_shared/reliability_runtime_bridge.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/applications/_shared/routing_evaluating_adapter.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/applications/_shared/run_artifact_bundle_builder.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/applications/_shared/wiring.py` | agent factory invoke alias asserted by production-authority tests |
+| `intergrax/applications/contracts/application_artifacts.py` | ADR_PDC_08, artifact lifecycle tests (COMPAT-X R5) |
+| `intergrax/applications/contracts/execution_mode.py` | asserted by test_ebh_2d_c |
+| `intergrax/applications/contracts/org_policy.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/context/providers/legacy_bridge.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+| `intergrax/contracts/evaluation_contracts.py` | warned legacy signature of a public extension contract |
+| `intergrax/contracts/host_orchestration_wiring_capabilities.py` | ADR-CTRL-X-001, ctrl_x r3 test, author guide |
+| `intergrax/contracts/predictive/audit.py` | persisted-contract field aliases with ambiguous attribute names |
+| `intergrax/contracts/predictive/outcome/evaluation.py` | persisted-contract field aliases with ambiguous attribute names |
+| `intergrax/core/plugins/selection_ref.py` | re-export asserted by test_ebh_2d_b |
+| `intergrax/integrations/core/manifest.py` | documented extension-author import path |
+| `intergrax/integrations/core/plugin.py` | documented extension-author import path |
+| `intergrax/integrations/providers/document_store/dynamodb/integration.py` | Dynamodb* aliases are the names exported and documented as the public class |
+| `intergrax/integrations/providers/document_store/mongodb/integration.py` | Mongodb* aliases are the names exported and documented as the public class |
+| `intergrax/integrations/registry/profile.py` | EBH-2D-B/2H/2G gates |
+| `intergrax/legacy/rag_answers/__init__.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+| `intergrax/llm_adapters/contracts/adapter_response.py` | text property alias widely used; callers not provable |
+| `intergrax/llm_adapters/contracts/runtime_lifecycle_binding.py` | public contract boundary policy and tests |
+| `intergrax/llm_adapters/routing/contracts.py` | EBH-2E gate |
+| `intergrax/memory/entity_graph_memory.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+| `intergrax/multimedia/audio_loader.py` | shim carries behaviour, no replacement |
+| `intergrax/rag/document_loaders/config/document_loader_config.py` | compatibility field without a replacement |
+| `intergrax/rag/document_loaders/parsers/docling_server_parser.py` | retention asserted by an ADR, architecture test, gate or deprecation inventory |
+| `intergrax/rag/retrieval/retrieval_request.py` | deprecated request field top_k; callers not provable |
+| `intergrax/rag/vectorstore/bootstrap/integration_vectorstore.py` | widely used default factory |
+| `intergrax/runtime/events/runtime_event.py` | frozen contract path with drift pins |
+| `intergrax/runtime/execution/decision_recovery.py` | wrapper with behaviour used by the recovery handoff module |
+| `intergrax/runtime/execution/trace_persistence_models_bridge.py` | ArtifactRef shim in the compat_x R5 inventory |
+| `intergrax/runtime/governance/orchestration_decision_bound_effect_composition.py` | deprecated alias asserted by tests |
+| `intergrax/runtime/human/pause.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/runtime/nexus/agents/acp_uaep_shim.py` | run_step shim with behaviour for migrated agents |
+| `intergrax/runtime/nexus/artifacts/models.py` | ArtifactRef shim in the compat_x R5 inventory |
+| `intergrax/runtime/nexus/config.py` | designated Nexus-internal import path (layering); no explicit compatibility claim |
+| `intergrax/runtime/nexus/context/model_capability.py` | legacy helper with behaviour; replacement not proven equivalent |
+| `intergrax/runtime/nexus/context/uaep_assemble.py` | ownership facade or wrapper with behaviour; whether it is a compatibility seam needs a decision |
+| `intergrax/runtime/nexus/engine/runtime_context.py` | designated Nexus-internal import path; no explicit compatibility claim |
+| `intergrax/runtime/nexus/session/chat_session.py` | retention asserted by an ADR, architecture test, gate or deprecation inventory |
+| `intergrax/runtime/nexus/session/session_storage.py` | retention asserted by an ADR, architecture test, gate or deprecation inventory |
+| `intergrax/runtime/nexus/tracing/trace_models.py` | ArtifactRef shim in the compat_x R5 inventory |
+| `intergrax/runtime/replay/models.py` | ArtifactRef shim in the compat_x R5 inventory |
+| `intergrax/runtime/task/task_run_bridge.py` | new_run_id is identity behaviour used in many files |
+| `intergrax/skills/registry/profile.py` | EBH-2D-B/2H/2G gates |
+| `intergrax/skills/registry/read.py` | EBH-2D-C-R1 gate |
+| `intergrax/supervisor/supervisor.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+| `intergrax/supervisor/supervisor_prompts.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+| `intergrax/supervisor/supervisor_to_state_graph.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+| `intergrax/tools/registry/profile.py` | EBH-2D-B/2H/2G gates |
+| `intergrax/tools/registry/shipped_plugins.py` | __getattr__ aliases resolved dynamically; callers not provable |
+| `intergrax/tools/tools_base.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+
+## Phase A record 2026-12-25 (closure flow, AFS-W7-05-P236)
+
+Specification at `origin/development` `1933c8794e9d55e8439fe81ad98f80205fb0630c`, sections 1.8 to 1.8b. Static reading at `0acf45a0dd2b5463cde888f00a8f318235df892c`; nothing was run. This section supersedes, for what is still owed, the lists of the earlier sections; their history stays. It is no PASS, pin or acceptance.
+
+### One candidate and its parts
+
+One integrated candidate: branch `afs-final-repair-package-2`.
+
+| Part | Head | State |
+| --- | --- | --- |
+| Integration branch, PR 2317 (open) | `0acf45a0dd2b5463cde888f00a8f318235df892c` | implemented, verification pending |
+| Hosts and imports, `afs-w7-05-p235-hosts-imports` (local branch when recorded) | `8d58ed04c7b7b08a38a58a1ccbe5cd6600ae452d` | implemented, verification pending; integration into the candidate owed |
+| Slice pull requests of PR 2317 still open: 2328 (`6c5f840b29`), 2330 (`9cea482a70`) | as listed | subsets of the same candidate; how they are assembled with the single publication: not determined |
+| Provisional G2 pin (OD-AF-71) | `1ff543331f34402cf596a6374491bc7dd8adb8fc` | not ratified; not the final G2 |
+
+### Closure worklist
+
+| Row | Obligation | Class | State |
+| --- | --- | --- | --- |
+| 1 | DF-222: human decision store for three hosts and two templates | remaining implementation, delivered on `afs-w7-05-p235-hosts-imports` | implemented, verification pending |
+| 2 | Review finding 6: absolute imports in three files | remaining implementation, delivered on the same branch | implemented, verification pending |
+| 3 | Regenerate derived inventories (NPSC5F drift pins, PDC and qualification inventories, known-red register, `CROSS_CUTTING_REGISTER.json`, audit check manifest, `ci_manifest.py`, integration USAGE) | remaining implementation, later regeneration | not implemented; generator output or hand-kept, and held or Operator-tier paths: not determined |
+| 4 | Pin-bound manifests and `FINAL_INDEX.json` | context-dependent, phase C | owed |
+| 5 | Five red tests outside the ledger: diagnose from existing output | evidence only, phase B | verification pending |
+| 6 | Tests of the DF-221 and DF-231 repairs, run once | evidence only, phase B | implemented, verification pending |
+| 7 | Rule 4 classification of DF-223 to DF-230 | preparation done (register rows); DF-225 and DF-229 proposed blocker, DF-228 not determined | decision pending |
+| 8 | All owed runs and audits, once | evidence only, phase B | [run manifest](arch_freeze_program/w7_records/AFS_W7_05_PHASE_B_RUN_MANIFEST.md) |
+| 9 | Independent reading of the OD-AF-68 residue (review finding 7) | evidence only, phase B | input prepared: [hunk classification](arch_freeze_program/operator_decisions/OD-AF-68-APPENDIX-RESIDUE-HUNK-CLASSIFICATION-2026-12-25.md) |
+| 10 | PT-Q02 final binding, RB-2, R, FCS, M3, B6 and family verdicts | context-dependent, phase C | owed |
+| 11 | ENTRY, W8 admission, post-freeze policy and baseline, handoff, N13 | context-dependent, phase D | owed |
+| 12 | Items of the decision list below | external decision | decision pending |
+
+Evidence index: section 11 of the [run index](arch_freeze_program/w7_records/AFS_W7_05_M3_RUN_INDEX.md).
+
+### Open items of the phase 1 end record
+
+- Answered: 2 and 4 to 10 by OD-AF-64, 3 by OD-AF-60, 13 by OD-AF-63; OD-AF-62 to OD-AF-65 ratified by OD-AF-67. Item 1 (OD-AF-12) was given for G2 `4b391807e5` only.
+- Still open: item 1 for the final G2, item 11, item 12.
+
+### Caller proof for the breaking changes
+
+No broken caller or importer was found at name level (`intergrax/applications/_shared/scaling_wiring.py:74`, `intergrax/runtime/capacity/queue_depth.py:30-41`, `intergrax/tools/providers/observability/bundle.py`, `tests/unit/architecture/test_rw_debt03_removed_compatibility_surfaces.py`). Keyword renames and behaviour are not proven; callers outside this repository are not determined.
+
+### AFS-G2-01 conditions at the final candidate
+
+All are evidence owed, consumer AFS-G2-01. Earlier results at `ac333eac83` stay bound to that SHA.
+
+| Condition | Manifest scope | State |
+| --- | --- | --- |
+| SCOPE predecessors (AFS-W2-12, PT-V04, PT-B01/B02) | B4, B5, B6 and the predecessor records | verification pending |
+| Pre-G2 phase check 12/12 | B10 | verification pending |
+| Every W3 task landed; every W3G deliverable merged; absorbed scope (AFS-W3-23) | landing records, re-read on the candidate | verification pending |
+| Closed-world `strict-certify` exit 0 | B9 | verification pending |
+| PT-G01 gates green | B11 | verification pending |
+| CI head run green except the exact expected-red set, defined by the probe | B1, B12 | verification pending |
+| S1.6 dispositions | records, re-read on the candidate | verification pending |
+
+### Still-needed Operator decisions and reserved publications
+
+Checked against the decision register on this branch and on `origin/development` (OD-AF-73 there reads PROPOSED; the revised section 1.8 header replaces its provisional pin permission, so it is not listed). OD-AF-61 delegates decisions to the delegate, but its own record states that it does not delegate those section 1.8a rule 3 reserves.
+
+**G1, now**
+
+1. One reserved publication of the integrated candidate (all held changes, one pin record). Whether the publication guard will require the Operator's own action for it: not determined (guard not run).
+2. Open item 11: the AI auditor as the independent B6 auditor (OD-AF-55 covered an earlier M3).
+3. Open item 12: FRZ-FRZ-08, Table A disposition of EX-L-04 and EX-L-14. No record deciding it was found.
+
+**G2, after the final G2 SHA exists**
+
+4. OD-AF-12 for the final G2.
+5. Operator merges of the records the guard reserves.
+
+**G3, conditional**
+
+6. RESIDUAL for any finding so classified. None is proposed among DF-223 to DF-230 (DF-225 only as the alternative to a repair). Register rows that carry an undecided RESIDUAL proposal and for which no decision record was found: DF-151, DF-157, DF-158, DF-161, DF-162, DF-166, DF-168, DF-169, DF-181, DF-186, DF-215, DF-216, DF-219, DF-220; whether each still matters at the final candidate: not determined.
+7. Tolerance of a red test that cannot be repaired (including the known red nodes of manifest scope B12).
+8. FRZ-PLG-02 wording: listed as open by OD-AF-46 and OD-AF-52, no later record found. The specification states X-3 (`N/A WITH EVIDENCE` under SCOPE-03); whether a wording decision is still needed: not determined.
+
+**G4, phase D**
+
+9. ENTRY.
+10. OD-ARCH-FREEZE-01 with the FRZ-FRZ rows and DS-ADM (EDER-D-0170, 0172, 0173).
+11. OD-AF-15.
+12. OD-AF-16b.
+13. CLOSED.
+
+Open pull request 2319 (proposed delegation paragraph): whether it is still wanted after the revision of section 1.8a: not determined.

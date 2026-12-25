@@ -5,22 +5,21 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 from intergrax.integrations._shared.config import merge_config, read_integration_slug_from_env
-from intergrax.runtime.integrations.contract_metadata import CategoryIntegrationInstance
-from intergrax.runtime.integrations.contracts import PlatformIntegrationContract
 from intergrax.integrations.contracts.base import (
     IntegrationCategory,
     IntegrationCategoryMismatchError,
     IntegrationConfigurationError,
-    UnknownIntegrationCategoryError,
     normalize_category,
 )
-from intergrax.integrations.registry.catalog import get_entry
-from intergrax.integrations.registry.profile import IntegrationProfile, default_lab_profile
-from intergrax.integrations.core.ref import IntegrationRef
 from intergrax.integrations.core.slug import SlugInput, coerce_slug
+from intergrax.integrations.registry.catalog import get_entry
+from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.runtime.integrations.contract_metadata import CategoryIntegrationInstance
+from intergrax.runtime.integrations.contracts import PlatformIntegrationContract
 
 
 def build_profile_from_mapping(data: Mapping[str, Any]) -> IntegrationProfile:
@@ -32,7 +31,7 @@ def build_profile_from_mapping(data: Mapping[str, Any]) -> IntegrationProfile:
 
 def build_profile_from_env(
     *,
-    defaults: Optional[IntegrationProfile] = None,
+    defaults: IntegrationProfile | None = None,
 ) -> IntegrationProfile:
     """
     Build profile from ``INTERGRAX_INTEGRATION_<CATEGORY>`` env vars.
@@ -46,7 +45,7 @@ def build_profile_from_env(
         if env_slug:
             field = category.value
             if field in IntegrationProfile.model_fields:
-                from intergrax.integrations.core.binding import IntegrationBinding
+                from intergrax.integrations.contracts.binding import IntegrationBinding
 
                 profile = profile.model_copy(
                     update={field: IntegrationBinding.from_slug(env_slug)},
@@ -59,7 +58,7 @@ def resolve_slug(
     category: str | IntegrationCategory,
     *,
     slug: SlugInput | None = None,
-    profile: Optional[IntegrationProfile] = None,
+    profile: IntegrationProfile | None = None,
 ) -> str:
     normalized = normalize_category(category)
     if slug is not None:
@@ -80,9 +79,7 @@ def resolve_slug(
     if from_env:
         return coerce_slug(from_env)
 
-    raise IntegrationConfigurationError(
-        f"No integration slug configured for category '{normalized.value}'."
-    )
+    raise IntegrationConfigurationError(f"No integration slug configured for category '{normalized.value}'.")
 
 
 def _require_platform_integration_contract(
@@ -130,8 +127,8 @@ def resolve(
     category: str | IntegrationCategory,
     slug: SlugInput | None = None,
     *,
-    profile: Optional[IntegrationProfile] = None,
-    config: Optional[Mapping[str, Any]] = None,
+    profile: IntegrationProfile | None = None,
+    config: Mapping[str, Any] | None = None,
 ) -> PlatformIntegrationContract:
     """
     Instantiate the provider for ``category``.
@@ -171,7 +168,7 @@ def resolve_from_profile(
     profile: IntegrationProfile,
     category: str | IntegrationCategory,
     *,
-    config: Optional[Mapping[str, Any]] = None,
+    config: Mapping[str, Any] | None = None,
 ) -> CategoryIntegrationInstance:
     normalized = normalize_category(category)
     instance = profile.instance_for_category(normalized)

@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.providers.message_bus.kafka.integration import (
     KafkaMessageBusIntegration,
 )

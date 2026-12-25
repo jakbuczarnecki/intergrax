@@ -17,6 +17,13 @@ from intergrax.contracts.context_assembly import (
     sync_context_assembly_metadata,
 )
 from intergrax.contracts.execution_interrupt import ExecutionInterrupt
+from intergrax.contracts.task_metadata_keys import (
+    TASK_METADATA_LEGACY_OPTION_KEYS,
+    TASK_METADATA_LEGACY_RUNTIME_KEYS,
+    TaskMetadataKey,
+    TaskOrchestrationMetadataKey,
+    TaskResultMetadataKey,
+)
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.response_parser import parse_human_response
 from intergrax.runtime.sandbox.sandbox_runtime import SandboxMetadataKey
@@ -40,13 +47,6 @@ from intergrax.runtime.task.task_contract import (
     TaskRetryRecord,
     TaskRuntimeState,
     TaskValidationSummary,
-)
-from intergrax.runtime.task.task_metadata_keys import (
-    TASK_METADATA_LEGACY_OPTION_KEYS,
-    TASK_METADATA_LEGACY_RUNTIME_KEYS,
-    TaskMetadataKey,
-    TaskOrchestrationMetadataKey,
-    TaskResultMetadataKey,
 )
 from intergrax.runtime.workspace.shadow_workspace import ShadowWorkspaceMetadataKey
 

@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from intergrax.integrations.providers.search_provider.google_places.config import GooglePlacesIntegrationConfig
 from intergrax.integrations.providers.search_provider.google_places.web_client import GooglePlacesProvider
@@ -27,8 +27,8 @@ class GooglePlacesSearchProvider:
 def open_google_places_web_search_provider(
     config: GooglePlacesIntegrationConfig,
     *,
-    provider: Optional[GooglePlacesProvider] = None,
-    session: Optional[object] = None,
+    provider: GooglePlacesProvider | None = None,
+    session: object | None = None,
 ) -> GooglePlacesProvider:
     if provider is not None:
         return provider
@@ -39,8 +39,8 @@ def open_google_places_web_search_provider(
 def open_google_places_search_provider(
     config: GooglePlacesIntegrationConfig,
     *,
-    provider: Optional[GooglePlacesProvider] = None,
-    session: Optional[object] = None,
+    provider: GooglePlacesProvider | None = None,
+    session: object | None = None,
 ) -> GooglePlacesSearchProvider:
     return GooglePlacesSearchProvider(
         open_google_places_web_search_provider(config, provider=provider, session=session)

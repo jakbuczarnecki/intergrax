@@ -6,6 +6,7 @@ from intergrax.applications._shared.environment_wiring import wire_application_e
 from intergrax.applications._shared.lab_harness_context import lab_harness_context_from_build_context
 from intergrax.applications._shared.wiring import build_manifest_development_registry
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+
 from research_application.host.agent_builders import build_research_agent_builders
 from research_application.host.environment_profile import build_research_environment_profile
 from research_application.host.host_runtime_composition import ResearchHostRuntimeComposition
@@ -15,7 +16,6 @@ from research_application.manifest import RESEARCH_APPLICATION_MANIFEST
 __all__ = [
     "build_research_environment_profile",
     "build_research_registry",
-    "build_research_registry_for_host",
 ]
 
 
@@ -52,8 +52,3 @@ def build_research_registry(
         builders=builders,
         composition=composition,
     )
-
-
-def build_research_registry_for_host() -> AgentRegistry:
-    """Backward-compatible alias for existing imports."""
-    return build_research_registry()

@@ -1,10 +1,9 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Remote serving adapters — re-exports for backward compatibility."""
+"""Remote serving adapter placeholder."""
 
-from intergrax.model_inference.adapters.huggingface_inference_vision import HuggingFaceInferenceVisionAdapter
 from intergrax.model_inference.adapters.stub_ml import StubModelInferenceAdapter
-from intergrax.model_inference.adapters.triton_vision import TritonVisionServingAdapter
+
 
 # Legacy slug used in early harness registry wiring.
 class MlInferenceHostAdapter(StubModelInferenceAdapter):

@@ -15,18 +15,25 @@ Post-U hardening topics are **owned by domain pairs** (architecture + plan), not
 
 | Topic | Architecture | Plan |
 |-------|--------------|------|
-| Capability graph | [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §19 | [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) |
+| Capability graph | [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §19 | \
+[`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) |
 | Agent lifecycle governance | [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §20 | same |
 | Prompt registry | [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §17 | same |
 | Registry snapshots / assembly | [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md) §18 | same |
 | Context quality | [`MEMORY.md`](MEMORY.md) §19 | [`plan/MEMORY.md`](../plan/MEMORY.md) |
-| Knowledge graph / hybrid retrieval | [`MEMORY.md`](MEMORY.md) §20 · [`INTEGRATIONS.md`](INTEGRATIONS.md) | [`plan/INTEGRATIONS.md`](../plan/INTEGRATIONS.md) |
-| Evaluation operations | [`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) §42 | [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
-| Architecture metrics / debt | [`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) §43 | same |
-| Security / tenant isolation | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.45–§42.46 | [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) |
+| Knowledge graph / hybrid retrieval | [`MEMORY.md`](MEMORY.md) §20 · [`INTEGRATIONS.md`](INTEGRATIONS.md) | \
+[`plan/INTEGRATIONS.md`](../plan/INTEGRATIONS.md) |
+| Evaluation operations | \
+[`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) §42 | \
+[`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
+| Architecture metrics / debt | \
+[`EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) §43 | same |
+| Security / tenant isolation | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.45–§42.46 | \
+[`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) |
 | Cost governance | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.47 | same |
 | Identity / trust / tenancy | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) §42.44 | same |
-| Multi-agent coordination patterns | [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §27 | [`plan/NEXUS_EXECUTION_FLOW.md`](../plan/NEXUS_EXECUTION_FLOW.md) |
+| Multi-agent coordination patterns | [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) §27 | \
+[`plan/NEXUS_EXECUTION_FLOW.md`](../plan/NEXUS_EXECUTION_FLOW.md) |
 | Modality plane | [`MODALITY.md`](MODALITY.md) | [`plan/MODALITY.md`](../plan/MODALITY.md) |
 
 **Harness-first lock (normative):**
@@ -35,9 +42,12 @@ Post-U hardening topics are **owned by domain pairs** (architecture + plan), not
 Harness -> Runtime -> Agents -> Applications -> Products
 ```
 
-Business-agent work (K.1/K.2, product apps) remains deferred until explicit product reprioritization — see [`plan/PLATFORM_FOUNDATION.md`](../plan/PLATFORM_FOUNDATION.md) §6.3.
+Business-agent work (K.1/K.2, product apps) remains deferred until explicit product reprioritization — see \
+[`plan/PLATFORM_FOUNDATION.md`](../plan/PLATFORM_FOUNDATION.md) §6.3.
 
-**Phase V implementation baseline** (code modules, not duplicated here): `intergrax/runtime/architecture/` — capability graph, lifecycle, eval, security, cost, context/prompt quality, graph RAG helpers. Traceability: [`plan/PLATFORM_FOUNDATION.md`](../plan/PLATFORM_FOUNDATION.md) Phase V / FAUDIT-32.
+**Phase V implementation baseline** (code modules, not duplicated here): `intergrax/runtime/architecture/` — \
+capability graph, lifecycle, eval, security, cost, context/prompt quality, graph RAG helpers. Traceability: \
+[`plan/PLATFORM_FOUNDATION.md`](../plan/PLATFORM_FOUNDATION.md) Phase V / FAUDIT-32.
 
 ---
 """
@@ -70,7 +80,8 @@ Prompt artifacts are **governed platform assets**, not ad-hoc strings in agents.
 | `intergrax/runtime/architecture/prompt_regression_suite.py` | Golden regression |
 | `intergrax/applications/_shared/prompt_wiring.py` | Environment → Nexus prompt registry |
 
-**Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix M](../guides/AGENT_CREATION_GUIDE.md) · **Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) Phase PE.
+**Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix M](../guides/AGENT_CREATION_GUIDE.md) · **Plan:** \
+[`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) Phase PE.
 
 ---
 
@@ -91,9 +102,12 @@ Registries are versioned, snapshot-capable catalogs — not mutable globals.
 
 ## 18.2 Assembly pattern
 
-Tier-3 `wire_application_environment()` materializes registries from `ApplicationEnvironmentProfile` tool/skill/integration/prompt profiles → `RuntimeConfig` via `runtime_config_bridge.py` and domain `*_assembly_resolver.py` modules.
+Tier-3 `wire_application_environment()` materializes registries from `ApplicationEnvironmentProfile` \
+tool/skill/integration/prompt profiles → `RuntimeConfig` via `runtime_config_bridge.py` and domain \
+`*_assembly_resolver.py` modules.
 
-Snapshots and conformance CI validate registry shape before release (`scripts/maintenance/check_agents_lifecycle_metadata.py`, harness registry guards).
+Snapshots and conformance CI validate registry shape before release \
+(`scripts/maintenance/check_agents_lifecycle_metadata.py`, harness registry guards).
 
 **Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) Phase REG.
 
@@ -124,7 +138,8 @@ Integration -> Tool -> Skill -> Policy -> Agent -> Application -> Product
 | `capability_graph_applications.py` | Application slice |
 | `scripts/release/phase_v_capability_graph_guard.py` | CI guard |
 
-Nexus routes to **capabilities** (§16), not hardcoded class names. Graph edges MUST reflect manifest roster per application — not global cross-product shortcuts.
+Nexus routes to **capabilities** (§16), not hardcoded class names. Graph edges MUST reflect manifest roster per \
+application — not global cross-product shortcuts.
 
 **Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md) Phase CG.
 
@@ -142,9 +157,11 @@ Beyond contract shape (§12) and registry metadata (§15):
 | Retirement | rollback/archive semantics |
 | Ownership | explicit owner + escalation path |
 
-**Code:** `runtime/architecture/agent_lifecycle_governance.py`, `agent_certification.py`, `agent_promotion.py`, `production_ownership.py`.
+**Code:** `runtime/architecture/agent_lifecycle_governance.py`, `agent_certification.py`, `agent_promotion.py`, \
+`production_ownership.py`.
 
-Runtime MUST reject or reroute retired/deprecated agents in production mode (V-REM-ALG.*). **Plan:** Phase AS + V-REM in [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md).
+Runtime MUST reject or reroute retired/deprecated agents in production mode (V-REM-ALG.*). **Plan:** Phase AS + V-REM \
+in [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../plan/AGENT_CONTRACTS_AND_ASSEMBLY.md).
 
 ---
 """,
@@ -154,7 +171,8 @@ Runtime MUST reject or reroute retired/deprecated agents in production mode (V-R
 
 # 22. Application Environment Profile (canonical)
 
-Tier-3 hosts are configured through **`ApplicationEnvironmentProfile`** — a typed umbrella aggregating every harness control plane slice.
+Tier-3 hosts are configured through **`ApplicationEnvironmentProfile`** — a typed umbrella aggregating every harness \
+control plane slice.
 
 ## 22.1 Profile composition
 
@@ -217,7 +235,8 @@ Every Tier-3 application MUST:
 2. wire through `wire_application_environment` (no ad-hoc `getattr` profile access),
 3. keep business logic in Tier-2 agents — hosts only compose harness.
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../plan/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP (43 tasks, Done).
+**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../plan/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP (43 tasks, \
+Done).
 
 ## 22.5 Related documents
 
@@ -313,7 +332,8 @@ Evaluation is a **first-class runtime subsystem**, not a post-hoc script.
 
 Evaluators: rule-based, schema, LLM-judge (see [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md)).
 
-**Plan:** [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase EVAL · [`plan/CRITIC_VERIFICATION.md`](../plan/CRITIC_VERIFICATION.md) CRIT-V.
+**Plan:** [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) \
+Phase EVAL · [`plan/CRITIC_VERIFICATION.md`](../plan/CRITIC_VERIFICATION.md) CRIT-V.
 
 ---
 
@@ -329,7 +349,8 @@ Architecture health MUST be measured, not inferred.
 - policy / context / prompt / test coverage,
 - architecture debt index with trend tracking.
 
-**Code:** `runtime/architecture/architecture_metrics.py`, `architecture_metrics_pipeline.py`, `debt_governance.py`, `architecture_coverage.py`, `maturity_gate_evidence.py`.
+**Code:** `runtime/architecture/architecture_metrics.py`, `architecture_metrics_pipeline.py`, `debt_governance.py`, \
+`architecture_coverage.py`, `maturity_gate_evidence.py`.
 
 ## 43.2 Developer experience surface
 
@@ -340,11 +361,13 @@ Architecture health MUST be measured, not inferred.
 | `scripts/ci/test.bat` / `pytest -m gate` | Mandatory merge gates |
 | `guides/AGENT_CREATION_GUIDE.md` | Author workflow |
 
-**TTFRun** (idea → first Nexus run) is the primary DX metric. **Plan:** Phase DX, AA, W-OPS in [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md).
+**TTFRun** (idea → first Nexus run) is the primary DX metric. **Plan:** Phase DX, AA, W-OPS in \
+[`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md).
 
 ## 43.3 Operational L3 evidence
 
-Release cycles, SLO snapshots, and ops sign-off are tracked via `scripts/release/phase_w_ops_evidence.py` and release cycle artifacts under `build/architecture_hardening/`.
+Release cycles, SLO snapshots, and ops sign-off are tracked via `scripts/release/phase_w_ops_evidence.py` and release \
+cycle artifacts under `build/architecture_hardening/`.
 
 ---
 """,
@@ -443,7 +466,8 @@ Every execution MUST carry identity, scope, and data boundaries (AUDIT_MAP §4).
 | `integrations/providers/.../identity_*` | Auth0, Keycloak, WorkOS hosts |
 | `tools/providers/identity/` | `identity.*` tools |
 
-Tier-3 declares posture in `IdentityProfile`; Tier-1 enforces on execution path. **Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) V-REM-SEC, SEC.
+Tier-3 declares posture in `IdentityProfile`; Tier-1 enforces on execution path. **Plan:** \
+[`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) V-REM-SEC, SEC.
 
 ---
 
@@ -459,7 +483,8 @@ Agent-native threats MUST have explicit defenses (AUDIT_MAP §23):
 | Tenant isolation | `tenant_security.py` |
 | Audit trail | Policy + trace on governance-critical actions |
 
-`ApplicationSecurityProfile` (Tier-3) toggles defenses per host. Wiring MUST reach `ToolRuntime` and RAG retrieval path — not documentation-only.
+`ApplicationSecurityProfile` (Tier-3) toggles defenses per host. Wiring MUST reach `ToolRuntime` and RAG retrieval \
+path — not documentation-only.
 
 **Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix S](../guides/AGENT_CREATION_GUIDE.md).
 
@@ -481,7 +506,8 @@ Cost control MUST be enforceable at runtime (AUDIT_MAP §24):
 | `cost_forecast.py` | Forecasting |
 | `cost_optimization.py` | Optimization loops |
 
-`RuntimePolicyBundle.budget` merges into Nexus and UAEP. Observability emits cost signals (see [`OBSERVABILITY.md`](OBSERVABILITY.md)).
+`RuntimePolicyBundle.budget` merges into Nexus and UAEP. Observability emits cost signals (see \
+[`OBSERVABILITY.md`](OBSERVABILITY.md)).
 
 **Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../plan/UNIFIED_EXECUTION_RUNTIME.md) Phase COST.
 
@@ -503,7 +529,7 @@ Context engineering MUST include explicit quality controls (not only token budge
 | Regression benchmarks | `context_regression_benchmark.py` |
 | Lineage | Traceable chain from output evidence → source |
 
-**Code:** `runtime/architecture/context_engineering.py`, `retrieval_effectiveness.py`, `runtime/nexus/context/`.
+**Code:** `context/quality`, `retrieval_effectiveness.py`, `runtime/nexus/context/`.
 
 **Authoring:** [`guides/AGENT_CREATION_GUIDE.md` Appendix L](../guides/AGENT_CREATION_GUIDE.md).
 
@@ -524,7 +550,8 @@ Graph-native knowledge evolves from optional enhancement to first-class capabili
 | `hybrid_retrieval.py` | Hybrid strategy |
 | `graph_provenance.py` | Lineage for graph edges |
 
-**Distinction:** Graph RAG indexes **document knowledge** — not user episodic memory (§4). Integration backends (Neo4j, etc.) are catalog providers in [`INTEGRATIONS.md`](INTEGRATIONS.md).
+**Distinction:** Graph RAG indexes **document knowledge** — not user episodic memory (§4). Integration backends \
+(Neo4j, etc.) are catalog providers in [`INTEGRATIONS.md`](INTEGRATIONS.md).
 
 ---
 """

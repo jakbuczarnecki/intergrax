@@ -33,7 +33,7 @@ def _clean_catalog() -> None:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> Any:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries
 
         return MetricQueryResult(
@@ -41,7 +41,7 @@ class _FakeObsClient:
             series=[MetricSeries(metric={}, points=[MetricPoint(timestamp=1.0, value=5.0)])],
         )
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
         return [{"timestamp": start, "value": 5.0}]
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
@@ -59,11 +59,11 @@ class _FakeGitlabClient:
 
         return IssueComment(id="c1", body=body, author="bot")
 
-    def search_issues(self, jql: str, *, limit: int) -> Any:
+    def search_issues(self, query: str, *, limit: int) -> Any:
         from intergrax.integrations.contracts.issue_tracker import IssueRecord, IssueSearchResult
 
         return IssueSearchResult(
-            issues=[IssueRecord(key="1", summary=jql, status="open")],
+            issues=[IssueRecord(key="1", summary=query, status="open")],
             total=1,
         )
 

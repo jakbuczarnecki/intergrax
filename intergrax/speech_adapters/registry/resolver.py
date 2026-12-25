@@ -4,13 +4,14 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.contracts.speech_provider import SpeechProviderBackend
-from intergrax.integrations.core.binding import IntegrationBinding
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.registry.factory import resolve_from_profile
+from intergrax.integrations.registry.profile import IntegrationProfile
 
 
 def resolve_speech_provider_backend(

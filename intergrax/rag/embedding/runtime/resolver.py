@@ -16,6 +16,7 @@ from intergrax.integrations.contracts.ref import normalize_integration_binding
 from intergrax.integrations.registry.catalog import get_entry
 from intergrax.integrations.registry.contract_spec import IntegrationContractSpec
 from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.contracts.runtime_binding import (
     EmbeddingProviderConfigurationError,
     EmbeddingProviderRuntimeBinder,
@@ -25,7 +26,6 @@ from intergrax.rag.embedding.contracts.runtime_binding import (
 from intergrax.rag.embedding.contracts.runtime_binding_spec import (
     EmbeddingProviderRuntimeBindingSpec,
 )
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from intergrax.rag.embedding.registry.provider_authority import validate_embedding_provider_slug
 

@@ -2,8 +2,8 @@
 
 > Generated; not accepted. Do not edit by hand: rerun the generator.
 
-- Generated from commit: `f8085e40f474460bf00fa8cc0357d539f4cecd53` (tree `b98703dd6ed735b4cfa1b2fb7a8e4a9f3db9c625`)
-- Generator SHA-256: `f61fc8a5184c2a1647422caf74b6c3b51d6502f308ff2c0560b3135d2f30c732`
+- Generated from commit: `75879377930b61c29c420ae3ab7aad2db47abc4e` (tree `895bfb5020d92a8e2c7980a1fb78819ed95e0a55`)
+- Generator SHA-256: `1425761b6a41835f1a97c51213ab28d63f7165b193809851b57aa32bb77d179a`
 
 ## Layer manifest (FRZ-FRZ-06)
 
@@ -14,7 +14,7 @@
 
 ## Contract manifest (FRZ-FRZ-05)
 
-- Modules: 869; by status: {"INTERNAL": 2, "PLANNED_MOVE (PT-WA)": 12, "PUBLIC_CANDIDATE": 855}
+- Modules: 867; by status: {"INTERNAL": 2, "PLANNED_MOVE (PT-WA)": 12, "PUBLIC_CANDIDATE": 853}
 - Planned moves (PT-WA): 6 symbols; claim exclusions: 10
 - Operator-decision items with no derivable mark: 4
 
@@ -26,5 +26,7 @@
 
 ## Composition manifest (FRZ-FRZ-08)
 
-- Strict production roots: 7; composition modules by pattern: 227
-- NOT_COMPOSED entries: 11 (non-composition gate PENDING: 3)
+- Strict production roots: 7; composition modules by pattern: 226
+- NOT_COMPOSED entries (each with a declared non-composition gate): 8
+- Not marked, non-composition not proven (no declared gate): 2
+- Not marked because the reopen trigger occurred: 1

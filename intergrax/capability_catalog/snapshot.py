@@ -16,9 +16,7 @@ from intergrax.contracts.capability_catalog.federation import (
 
 SCHEMA_CAPABILITY_CATALOG_SNAPSHOT_V1: Final = "capability_catalog_snapshot.v1"
 
-# Re-export canonical vocabulary for existing runtime import paths.
 __all__ = [
-    "CapabilityCatalogFederationCompleteness",
     "CapabilityCatalogSnapshot",
     "SCHEMA_CAPABILITY_CATALOG_SNAPSHOT_V1",
 ]
@@ -29,14 +27,10 @@ class CapabilityCatalogSnapshot(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    schema_version: Literal["capability_catalog_snapshot.v1"] = (
-        SCHEMA_CAPABILITY_CATALOG_SNAPSHOT_V1
-    )
+    schema_version: Literal["capability_catalog_snapshot.v1"] = SCHEMA_CAPABILITY_CATALOG_SNAPSHOT_V1
     source_ids: tuple[str, ...]
     entries: tuple[CapabilityCatalogEntry, ...]
-    federation_completeness: CapabilityCatalogFederationCompleteness = (
-        CapabilityCatalogFederationCompleteness.COMPLETE
-    )
+    federation_completeness: CapabilityCatalogFederationCompleteness = CapabilityCatalogFederationCompleteness.COMPLETE
     unavailable_source_ids: tuple[str, ...] = Field(default_factory=tuple)
 
     @model_validator(mode="after")
@@ -51,14 +45,12 @@ class CapabilityCatalogSnapshot(BaseModel):
         if ordered_unavailable != self.unavailable_source_ids:
             raise ValueError("unavailable_source_ids must be sorted")
         if (
-            self.federation_completeness
-            == CapabilityCatalogFederationCompleteness.COMPLETE
+            self.federation_completeness == CapabilityCatalogFederationCompleteness.COMPLETE
             and self.unavailable_source_ids
         ):
             raise ValueError("complete snapshot cannot list unavailable sources")
         if (
-            self.federation_completeness
-            == CapabilityCatalogFederationCompleteness.PARTIAL
+            self.federation_completeness == CapabilityCatalogFederationCompleteness.PARTIAL
             and not self.unavailable_source_ids
         ):
             raise ValueError("partial snapshot must list unavailable sources")

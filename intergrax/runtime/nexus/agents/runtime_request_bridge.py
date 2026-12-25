@@ -30,8 +30,11 @@ from intergrax.contracts.request_identity_spine import (
     assert_untrusted_metadata_identity_compatible,
 )
 from intergrax.llm.messages import final_user_message_content, model_input_messages_from_metadata
-from intergrax.runtime.execution.agent_runtime_io import canonical_runtime_request_tenant_id
-from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import (
+    RuntimeAnswer,
+    RuntimeRequest,
+    canonical_runtime_request_tenant_id,
+)
 
 
 def runtime_request_to_agent_run(

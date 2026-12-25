@@ -15,7 +15,7 @@ def pending_queue_depth(
     kv_store: DistributedKVStore,
     tenant_id: str,
     *,
-    provider: str = "celery",
+    provider: str,
 ) -> float:
     """Count pending tasks for a broker provider in the task index."""
     depth = 0
@@ -31,7 +31,7 @@ def make_queue_depth_provider(
     kv_store: DistributedKVStore,
     tenant_id: str,
     *,
-    provider: str = "celery",
+    provider: str,
 ) -> Callable[[], float]:
     """Factory for CapacitySignalCollector.queue_depth_provider."""
 

@@ -3,9 +3,6 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
-
-from typing import List, Optional
 
 from intergrax.rag.retrieval.retrieval_errors import (
     RetrievalError,
@@ -17,12 +14,13 @@ from intergrax.rag.retrievers.contracts.base_retriever import (
     RetrievalHit,
     RetrieverQuery,
 )
-from intergrax.rag.retrievers.engine.retriever_execution import RetrieverExecutionMetadata
+from intergrax.rag.retrievers.contracts.retriever_execution_metadata import RetrieverExecutionMetadata
 from intergrax.rag.retrievers.registry.retriever_registry import RetrieverRegistry
 from intergrax.rag.retrievers.resilience.retriever_fallback import retriever_fallback_chain
 from intergrax.rag.retrievers.resilience.vector_store_circuit_breaker import (
     RetrieverVectorCircuitBreaker,
 )
+from intergrax.utils import attribute_access
 
 
 class RetrieverEngine:
@@ -45,23 +43,23 @@ class RetrieverEngine:
         *,
         max_retries: int = DEFAULT_MAX_RETRIES,
         fallback_enabled: bool = True,
-        vector_circuit_breaker: Optional[RetrieverVectorCircuitBreaker] = None,
+        vector_circuit_breaker: RetrieverVectorCircuitBreaker | None = None,
     ) -> None:
         self._registry = registry
         self._max_retries = int(max_retries)
         self._fallback_enabled = bool(fallback_enabled)
         self._vector_circuit_breaker = vector_circuit_breaker
-        self._last_execution: Optional[RetrieverExecutionMetadata] = None
+        self._last_execution: RetrieverExecutionMetadata | None = None
 
     @property
-    def last_execution(self) -> Optional[RetrieverExecutionMetadata]:
+    def last_execution(self) -> RetrieverExecutionMetadata | None:
         return self._last_execution
 
     def retrieve(
         self,
         query: RetrieverQuery,
         retriever_id: str,
-    ) -> List[RetrievalHit]:
+    ) -> list[RetrievalHit]:
         """Execute retrieval for a query using a registered retriever."""
         if self._fallback_enabled:
             chain = retriever_fallback_chain(retriever_id, self._registry.list_names())
@@ -69,7 +67,7 @@ class RetrieverEngine:
             chain = [retriever_id]
 
         attempted: list[str] = []
-        last_error: Optional[RetrievalError] = None
+        last_error: RetrievalError | None = None
 
         for candidate_id in chain:
             attempted.append(candidate_id)
@@ -106,15 +104,9 @@ class RetrieverEngine:
                 used_retriever_id=candidate_id,
                 attempted_retriever_ids=list(attempted),
                 fallback_applied=candidate_id != retriever_id,
-                channel_contributions=(
-                    dict(graph_trace.channel_contributions) if graph_trace is not None else None
-                ),
-                graph_expanded_node_ids=(
-                    list(graph_trace.expanded_node_ids) if graph_trace is not None else None
-                ),
-                graph_provenance_summary=(
-                    graph_trace.graph_provenance_summary if graph_trace is not None else None
-                ),
+                channel_contributions=(dict(graph_trace.channel_contributions) if graph_trace is not None else None),
+                graph_expanded_node_ids=(list(graph_trace.expanded_node_ids) if graph_trace is not None else None),
+                graph_provenance_summary=(graph_trace.graph_provenance_summary if graph_trace is not None else None),
                 graph_provenance_records=(
                     list(graph_trace.graph_provenance_records) if graph_trace is not None else None
                 ),
@@ -148,7 +140,7 @@ class RetrieverEngine:
         query: RetrieverQuery,
         *,
         retriever_id: str,
-    ) -> List[RetrievalHit]:
+    ) -> list[RetrievalHit]:
         last_exc: Exception | None = None
 
         for _ in range(self._max_retries + 1):

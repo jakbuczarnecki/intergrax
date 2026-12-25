@@ -7,8 +7,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
-
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from platform_proofs.scenarios.verified_product_identification.application.catalog.derive_search_representation import (
     build_source_record_ref,
     derive_search_representation,
@@ -18,7 +17,7 @@ from platform_proofs.scenarios.verified_product_identification.application.confi
     load_vpi_embedding_configuration,
     validate_resolved_provider_dimension,
 )
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
+from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (  # noqa: E501
     VpiEmbeddingProviderExecutionConfiguration,
     assert_execution_device_available,
     load_vpi_embedding_provider_execution_configuration,
@@ -29,7 +28,7 @@ from platform_proofs.scenarios.verified_product_identification.application.domai
 from platform_proofs.scenarios.verified_product_identification.data_package.identity import (
     CANONICAL_CATALOG_ID,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.contracts import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.contracts import (  # noqa: E501
     BatchLatencyMeasurement,
     DiagnosticExperimentKind,
     EmbeddingDiagnosticReport,
@@ -37,26 +36,25 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
     RecordRepresentationMeasurement,
     TokenDistributionReport,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.metrics import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.metrics import (  # noqa: E501
     batch_size_for_experiment,
     build_embedding_performance_metrics,
     build_token_distribution_report,
     classify_embedding_bottleneck,
-    experiment_kind_for_batch_size,
     resolve_requested_experiments,
     validate_record_limit,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.ports import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.ports import (  # noqa: E501
     GpuTelemetryPort,
     TokenCounterPort,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.telemetry import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.telemetry import (  # noqa: E501
     create_gpu_telemetry,
 )
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.sample_selection import (
     SelectedDatasetRow,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.build_execution_profiles import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.build_execution_profiles import (  # noqa: E501
     PRODUCTION_LOCAL_GPU_PROFILE_ID,
     apply_data_pack_build_execution_profile,
     resolve_data_pack_build_execution_profile,
@@ -64,10 +62,10 @@ from platform_proofs.scenarios.verified_product_identification.dataset.data_pack
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.ports import (
     DataPackEmbeddingPort,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.selected_dataset_reader import (
+from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.selected_dataset_reader import (  # noqa: E501
     SelectedDatasetShardReaderPort,
 )
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.orchestration.embedding_batches import (
+from platform_proofs.scenarios.verified_product_identification.embedding_materialization.orchestration.embedding_batches import (  # noqa: E501
     iter_embedding_slices,
 )
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
@@ -214,11 +212,7 @@ def derive_record_identifiers(
         record_ids.append(row.offer_id)
         source_refs.append(
             f"{source_ref.catalog_id}:{source_ref.offer_id.value}"
-            + (
-                f":{source_ref.source_revision}"
-                if source_ref.source_revision is not None
-                else ""
-            )
+            + (f":{source_ref.source_revision}" if source_ref.source_revision is not None else "")
         )
     return tuple(record_ids), tuple(source_refs)
 
@@ -236,10 +230,7 @@ def measure_record_representations(
         try:
             token_count = token_counter.count_tokens(semantic_text)
         except Exception as exc:
-            msg = (
-                f"token counting failed for row {row.global_row_index} "
-                f"(offer_id={row.offer_id})"
-            )
+            msg = f"token counting failed for row {row.global_row_index} (offer_id={row.offer_id})"
             raise RuntimeError(msg) from exc
         measurements.append(
             RecordRepresentationMeasurement(
@@ -350,9 +341,7 @@ def run_embedding_diagnostics(
 ) -> EmbeddingDiagnosticReport:
     validated_limit = validate_record_limit(record_limit)
     requested_experiments = resolve_requested_experiments(experiment)
-    representation_only = (
-        requested_experiments == (DiagnosticExperimentKind.REPRESENTATION_ONLY,)
-    )
+    representation_only = requested_experiments == (DiagnosticExperimentKind.REPRESENTATION_ONLY,)
     ensure_embedding_provider_integrations_registered()
     profile = resolve_data_pack_build_execution_profile(PRODUCTION_LOCAL_GPU_PROFILE_ID)
     apply_data_pack_build_execution_profile(profile)

@@ -1,0 +1,10 @@
+...OUTCOME path1_resume_without_human: UnusableHumanAnswerError answer to a paused task carries no usable verdict
+....OUTCOME path2_cancelled_late_approval: CheckpointResumeValidationError task execution reached terminal outcome 'cancelled'
+.OUTCOME path2_cancelled_tick: CheckpointResumeValidationError task execution reached terminal outcome 'cancelled'
+.OUTCOME path2_raw_verdict: UnusableHumanAnswerError answer to a paused task carries no usable verdict
+.OUTCOME path3_metadata_only: UnusableHumanAnswerError approver evidence missing during HITL checkpoint restore
+.OUTCOME path3_metadata_and_raw_verdict: UnusableHumanAnswerError approver evidence missing during HITL checkpoint restore
+.OBSERVATION raw_approve_with_approver: state= TaskState.COMPLETED effects= 1 review_runs= 1
+.
+- generated xml file: <repo>\.tmp\p71\junit_nexus_hitl.xml -
+13 passed in 38.42s

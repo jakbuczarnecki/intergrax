@@ -24,19 +24,19 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
 
-K8S_DEPLOYMENT_RESOURCE_TYPE = "ecp.kubernetes_deployment"
-CELERY_POOL_RESOURCE_TYPE = "ecp.celery_pool"
-MUTATION_TYPE_SCALE_K8S_DEPLOYMENT = "ecp.scale_k8s_deployment"
-MUTATION_TYPE_SCALE_CELERY_WORKERS = "ecp.scale_celery_workers"
+DEPLOYMENT_RESOURCE_TYPE = "ecp.deployment"
+WORKER_POOL_RESOURCE_TYPE = "ecp.worker_pool"
+MUTATION_TYPE_SCALE_DEPLOYMENT = "ecp.scale_deployment"
+MUTATION_TYPE_SCALE_WORKER_POOL = "ecp.scale_worker_pool"
 
 
 class EcpResourceTenantResolver(Protocol):
     """Resolve tenant authority scope for ECP capacity resources."""
 
-    def resolve_k8s_deployment_tenant(self, *, deployment: str) -> str:
+    def resolve_deployment_tenant(self, *, deployment: str) -> str:
         """Return canonical tenant id owning ``deployment``."""
 
-    def resolve_celery_pool_tenant(self, *, pool_id: str) -> str:
+    def resolve_worker_pool_tenant(self, *, pool_id: str) -> str:
         """Return canonical tenant id owning ``pool_id``."""
 
 
@@ -46,11 +46,11 @@ class StaticEcpResourceTenantResolver:
 
     tenant_id: str
 
-    def resolve_k8s_deployment_tenant(self, *, deployment: str) -> str:
+    def resolve_deployment_tenant(self, *, deployment: str) -> str:
         del deployment
         return self.tenant_id
 
-    def resolve_celery_pool_tenant(self, *, pool_id: str) -> str:
+    def resolve_worker_pool_tenant(self, *, pool_id: str) -> str:
         del pool_id
         return self.tenant_id
 
@@ -91,47 +91,47 @@ class EcpGovernanceBlockedError(Exception):
         self.tenant_scope_denial = tenant_scope_denial
 
 
-def k8s_deployment_resource_scope(*, tenant_id: str, deployment: str) -> str:
+def deployment_resource_scope(*, tenant_id: str, deployment: str) -> str:
     return f"ecp.tenant:{tenant_id}.deployment:{deployment}"
 
 
-def celery_pool_resource_scope(*, tenant_id: str, pool_id: str) -> str:
-    return f"ecp.tenant:{tenant_id}.celery_pool:{pool_id}"
+def worker_pool_resource_scope(*, tenant_id: str, pool_id: str) -> str:
+    return f"ecp.tenant:{tenant_id}.worker_pool:{pool_id}"
 
 
-def k8s_replicas_revision_token(*, deployment: str, replicas: int) -> str:
-    return f"k8s_deployment:{deployment}:replicas:{replicas}"
+def deployment_replicas_revision_token(*, deployment: str, replicas: int) -> str:
+    return f"deployment:{deployment}:replicas:{replicas}"
 
 
-def celery_workers_revision_token(*, pool_id: str, worker_count: int) -> str:
-    return f"celery_pool:{pool_id}:workers:{worker_count}"
+def worker_pool_workers_revision_token(*, pool_id: str, worker_count: int) -> str:
+    return f"worker_pool:{pool_id}:workers:{worker_count}"
 
 
-def parse_k8s_replicas_revision(revision: str) -> tuple[str, int]:
-    prefix = "k8s_deployment:"
+def parse_deployment_replicas_revision(revision: str) -> tuple[str, int]:
+    prefix = "deployment:"
     suffix = ":replicas:"
     if not revision.startswith(prefix):
-        raise ValueError("invalid k8s replicas revision")
-    body = revision[len(prefix):]
+        raise ValueError("invalid deployment replicas revision")
+    body = revision[len(prefix) :]
     deployment, separator, count_text = body.partition(suffix)
     if not separator or not deployment or not count_text:
-        raise ValueError("invalid k8s replicas revision")
+        raise ValueError("invalid deployment replicas revision")
     return deployment, int(count_text)
 
 
-def parse_celery_workers_revision(revision: str) -> tuple[str, int]:
-    prefix = "celery_pool:"
+def parse_worker_pool_workers_revision(revision: str) -> tuple[str, int]:
+    prefix = "worker_pool:"
     suffix = ":workers:"
     if not revision.startswith(prefix):
-        raise ValueError("invalid celery workers revision")
-    body = revision[len(prefix):]
+        raise ValueError("invalid worker pool workers revision")
+    body = revision[len(prefix) :]
     pool_id, separator, count_text = body.partition(suffix)
     if not separator or not pool_id or not count_text:
-        raise ValueError("invalid celery workers revision")
+        raise ValueError("invalid worker pool workers revision")
     return pool_id, int(count_text)
 
 
-def build_scale_k8s_deployment_mutation_request(
+def build_scale_deployment_mutation_request(
     *,
     principal: RequestIdentity,
     tenant_id: str,
@@ -143,16 +143,16 @@ def build_scale_k8s_deployment_mutation_request(
 ) -> ControlPlaneMutationRequest:
     return ControlPlaneMutationRequest(
         mutation_id=mutation_id,
-        mutation_type=MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
+        mutation_type=MUTATION_TYPE_SCALE_DEPLOYMENT,
         principal=principal,
-        resource_scope=k8s_deployment_resource_scope(tenant_id=tenant_id, deployment=deployment),
-        resource_type=K8S_DEPLOYMENT_RESOURCE_TYPE,
+        resource_scope=deployment_resource_scope(tenant_id=tenant_id, deployment=deployment),
+        resource_type=DEPLOYMENT_RESOURCE_TYPE,
         resource_id=deployment,
-        current_revision=k8s_replicas_revision_token(
+        current_revision=deployment_replicas_revision_token(
             deployment=deployment,
             replicas=current_replicas,
         ),
-        target_revision=k8s_replicas_revision_token(
+        target_revision=deployment_replicas_revision_token(
             deployment=deployment,
             replicas=target_replicas,
         ),
@@ -161,7 +161,7 @@ def build_scale_k8s_deployment_mutation_request(
     )
 
 
-def build_scale_celery_workers_mutation_request(
+def build_scale_worker_pool_mutation_request(
     *,
     principal: RequestIdentity,
     tenant_id: str,
@@ -173,16 +173,16 @@ def build_scale_celery_workers_mutation_request(
 ) -> ControlPlaneMutationRequest:
     return ControlPlaneMutationRequest(
         mutation_id=mutation_id,
-        mutation_type=MUTATION_TYPE_SCALE_CELERY_WORKERS,
+        mutation_type=MUTATION_TYPE_SCALE_WORKER_POOL,
         principal=principal,
-        resource_scope=celery_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id),
-        resource_type=CELERY_POOL_RESOURCE_TYPE,
+        resource_scope=worker_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id),
+        resource_type=WORKER_POOL_RESOURCE_TYPE,
         resource_id=pool_id,
-        current_revision=celery_workers_revision_token(
+        current_revision=worker_pool_workers_revision_token(
             pool_id=pool_id,
             worker_count=current_workers,
         ),
-        target_revision=celery_workers_revision_token(
+        target_revision=worker_pool_workers_revision_token(
             pool_id=pool_id,
             worker_count=target_workers,
         ),
@@ -195,13 +195,13 @@ def _parse_ecp_resource_scope(resource_scope: str) -> tuple[str, str, str]:
     tenant_prefix = "ecp.tenant:"
     if not resource_scope.startswith(tenant_prefix):
         raise ValueError("invalid ecp resource_scope")
-    remainder = resource_scope[len(tenant_prefix):]
+    remainder = resource_scope[len(tenant_prefix) :]
     if ".deployment:" in remainder:
         tenant_id, separator, resource_name = remainder.partition(".deployment:")
         resource_kind = "deployment"
-    elif ".celery_pool:" in remainder:
-        tenant_id, separator, resource_name = remainder.partition(".celery_pool:")
-        resource_kind = "celery_pool"
+    elif ".worker_pool:" in remainder:
+        tenant_id, separator, resource_name = remainder.partition(".worker_pool:")
+        resource_kind = "worker_pool"
     else:
         raise ValueError("invalid ecp resource_scope")
     if not separator or not tenant_id or not resource_name:
@@ -230,11 +230,11 @@ class EcpTenantScopedControlPlaneMutationEvaluator:
             )
         tenant_id, resource_kind, resource_name = _parse_ecp_resource_scope(request.resource_scope)
         if resource_kind == "deployment":
-            environment_tenant = self._tenant_resolver.resolve_k8s_deployment_tenant(
+            environment_tenant = self._tenant_resolver.resolve_deployment_tenant(
                 deployment=resource_name,
             )
-        elif resource_kind == "celery_pool":
-            environment_tenant = self._tenant_resolver.resolve_celery_pool_tenant(
+        elif resource_kind == "worker_pool":
+            environment_tenant = self._tenant_resolver.resolve_worker_pool_tenant(
                 pool_id=resource_name,
             )
         else:
@@ -338,7 +338,7 @@ def validate_ecp_resource_tenant_authority(
         operation=operation,
     )
     if deployment is not None:
-        resolved = tenant_resolver.resolve_k8s_deployment_tenant(deployment=deployment)
+        resolved = tenant_resolver.resolve_deployment_tenant(deployment=deployment)
         if resolved != tenant_id:
             raise EcpGovernanceBlockedError(
                 "ECP_BLOCKED_BY_TENANT_AUTHORITY",
@@ -356,7 +356,7 @@ def validate_ecp_resource_tenant_authority(
                 ),
             )
     if pool_id is not None:
-        resolved = tenant_resolver.resolve_celery_pool_tenant(pool_id=pool_id)
+        resolved = tenant_resolver.resolve_worker_pool_tenant(pool_id=pool_id)
         if resolved != tenant_id:
             raise EcpGovernanceBlockedError(
                 "ECP_BLOCKED_BY_TENANT_AUTHORITY",

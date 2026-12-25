@@ -32,6 +32,7 @@ from intergrax.integrations.providers.relational_store.sqlite.register import re
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.default_root_execution_launcher import DefaultRootExecutionLauncher
 from intergrax.runtime.governance.execution_admission_composition import (
     build_root_execution_authority_admission,
@@ -44,7 +45,6 @@ from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolScopeViolationError
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor

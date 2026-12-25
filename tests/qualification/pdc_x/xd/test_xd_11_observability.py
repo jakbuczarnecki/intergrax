@@ -24,6 +24,7 @@ from intergrax.applications._shared.security_audit_trail_wiring import resolve_s
 from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.background_tasks.events import TaskEvent
 from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialScopeAdmissionDecision,
@@ -36,7 +37,6 @@ from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.queueing.worker.registry import mark_background_task_without_external_side_effects
 from intergrax.runtime.nexus.artifacts.governed_access import ArtifactReadRequest
 from intergrax.runtime.nexus.artifacts.retention import ArtifactRetentionSweeper
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from intergrax.tools.execution_models import ToolExecutionResult
 from pydantic import BaseModel
 from tests.qualification.pdc_x.d1 import _d1_harness as h

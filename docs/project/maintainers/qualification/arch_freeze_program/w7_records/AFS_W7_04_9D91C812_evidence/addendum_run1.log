@@ -1,0 +1,13 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe\.venv\Scripts\python.exe
+cachedir: build\pytest\6112-3ca75dde\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/qualification/ent_audit_x/acceptance/test_ent_a_vbn_reachability.py::test_acceptance_vbn_reachability_semantic_gate PASSED [100%]
+
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-adcc1c91ff0c21bfe\.tmp\session\w7-04-p01\addendum_run1.xml -
+============================= 1 passed in 13.46s ==============================

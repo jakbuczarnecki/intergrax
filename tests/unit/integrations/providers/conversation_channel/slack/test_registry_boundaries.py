@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from intergrax.runtime.integrations.registry_v2 import build_contract_registry, build_integration_registration
+from intergrax.runtime.integrations.registry_v2 import build_contract_registry_snapshot, build_integration_registration
 
 pytestmark = pytest.mark.unit
 
@@ -72,7 +72,7 @@ def test_other_conversation_providers_remain_unbound(slug: str) -> None:
 
 
 def test_slack_notification_registration_remains_separate() -> None:
-    registry = build_contract_registry(slugs=("slack",))
+    registry = build_contract_registry_snapshot(slugs=("slack",))
     notification = registry.get(provider_id="slack", category="notification_channel")
     conversation = registry.get(provider_id="slack", category="conversation_channel")
     assert notification.integration_class is not conversation.integration_class

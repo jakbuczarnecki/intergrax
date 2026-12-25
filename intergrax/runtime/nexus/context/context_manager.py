@@ -27,7 +27,7 @@ from intergrax.runtime.nexus.context.context_models import (
     PriorOutputRecord,
 )
 from intergrax.runtime.nexus.context.metadata_keys import AgentContextMetadataKey
-from intergrax.runtime.task.task_metadata_keys import TaskMetadataKey
+from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.nexus.context.shared_task_context import (
     SharedArtifactEntry,
     SharedContextConflictError,

@@ -16,7 +16,6 @@ from intergrax.contracts.run_trace_store import RunTraceReader
 from intergrax.debug.adaptive_debug_router import create_adaptive_debug_router
 from intergrax.debug.hitl_service import DebugHitlResumeService
 from intergrax.debug.integration_health_debug_router import create_integration_health_debug_router
-from intergrax.debug.interaction_service import DebugInteractionIntakeService
 from intergrax.debug.router import create_debug_router, debug_intake_tenant_authority
 from intergrax.debug.store import (
     open_default_task_checkpoint_persistence,
@@ -30,6 +29,7 @@ from intergrax.runtime.adaptive.signal_store import SignalStore
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.execution.debug_lab_nexus_loop import build_debug_minimal_nexus_loop
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.interactions.intake_service import InteractionIntakeService
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.interactions.verification.factory import InboundVerifierMode, create_inbound_verifier
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
@@ -64,7 +64,7 @@ def create_debug_app(
     trace_store: RunTraceReader | None = None,
     registry: AgentRegistry | None = None,
     hitl_service: DebugHitlResumeService | None = None,
-    interaction_service: DebugInteractionIntakeService | None = None,
+    interaction_service: InteractionIntakeService | None = None,
     host_execution: HostTaskExecutionPort | None = None,
     nexus_loop: HostOrchestrationApplicationWiringTarget | None = None,
     delivery_ledger: DeliveryLedger | None = None,
@@ -126,7 +126,7 @@ def create_debug_app(
     resolved_interaction = interaction_service
     if resolved_interaction is None and registry is not None:
         if host_execution is not None:
-            resolved_interaction = DebugInteractionIntakeService(
+            resolved_interaction = InteractionIntakeService(
                 task_executor=HostTaskExecutionExecutor(host_execution),
                 verifier=create_inbound_verifier(lab_opt_in=_LAB_DEBUG_INBOUND_VERIFIER_OPT_IN),
                 tenant_authority=debug_intake_tenant_authority,
@@ -137,7 +137,7 @@ def create_debug_app(
                 build_reference_allowing_root_execution_authority_admission,
             )
 
-            resolved_interaction = DebugInteractionIntakeService(
+            resolved_interaction = InteractionIntakeService(
                 task_executor=HostTaskExecutionExecutor(
                     build_host_task_execution(
                         resolved_loop,

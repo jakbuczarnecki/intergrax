@@ -3,10 +3,12 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Optional
-from .search_hit import SearchHit
+
+from dataclasses import dataclass
+
 from .page_content import PageContent
+from .search_hit import SearchHit
+
 
 @dataclass
 class WebDocument:
@@ -24,11 +26,12 @@ class WebDocument:
       quality_score : normalized quality metric (0–1 or arbitrary float)
       source_rank   : optional adjusted rank after multi-provider fusion
     """
+
     hit: SearchHit
     page: PageContent
-    dedupe_key: Optional[str] = None
+    dedupe_key: str | None = None
     quality_score: float = 0.0
-    source_rank: Optional[int] = None
+    source_rank: int | None = None
 
     def is_valid(self) -> bool:
         """
@@ -36,7 +39,7 @@ class WebDocument:
         """
         return bool(self.page and self.page.has_content() and self.hit and self.hit.url)
 
-    def merged_text(self, max_length: Optional[int] = None) -> str:
+    def merged_text(self, max_length: int | None = None) -> str:
         """
         Returns combined textual content for LLM or retrieval embedding.
         """

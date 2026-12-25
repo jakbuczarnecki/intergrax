@@ -35,8 +35,7 @@ GR12_CONSEQUENTIAL_MUTATION_DEFINITION: Final[str] = (
 )
 
 GR12_CANONICAL_BOUNDARY_CLASS: Final[str] = (
-    "intergrax.runtime.governance.control_plane_mutation_authorization."
-    "ControlPlaneMutationAuthorizationBoundary"
+    "intergrax.runtime.governance.control_plane_mutation_authorization.ControlPlaneMutationAuthorizationBoundary"
 )
 
 GR12_CANONICAL_POLICY_PORT: Final[str] = (
@@ -96,9 +95,7 @@ GR12_A3_NEXT_REMEDIATION: Gr12NextRemediation = Gr12NextRemediation(
         "Core AD/AHI/ECP/Task Control surfaces qualified in GR-12-A3; residual "
         "catalog hot reload, vector admin, and memory specialized mutations remain."
     ),
-    why_highest=(
-        "Next bounded slice after core production control-plane qualification."
-    ),
+    why_highest=("Next bounded slice after core production control-plane qualification."),
 )
 
 GR12_A4_RESIDUAL_PATH_IDS: Final[tuple[str, ...]] = (
@@ -113,25 +110,18 @@ GR12_A4_NEXT_REMEDIATION: Gr12NextRemediation = Gr12NextRemediation(
         "GR-12 independently accepted at 03dde6c68a37ac0a8fe19cc5bcf683da8a3afc06; "
         "next canonical GOV-X1 child is GR-11 READY FOR AUDIT."
     ),
-    why_highest=(
-        "Governance extensibility certification follows accepted control-plane closure."
-    ),
+    why_highest=("Governance extensibility certification follows accepted control-plane closure."),
 )
 
 GR12_A4_R3_R1_QUALIFICATION_PROOF: Final[str] = (
-    "tests/qualification/governance/gr12/"
-    "test_gr12_a4_r3_r1_memory_specialized_governance_qualification.py"
+    "tests/qualification/governance/gr12/test_gr12_a4_r3_r1_memory_specialized_governance_qualification.py"
 )
 
 GR12_A4_R3_R1_TASK_STATUS: Final[str] = "CLOSED"
 
-GR12_SEMANTIC_QUALIFICATION_BASELINE_SHA: Final[str] = (
-    "b706c2c72a900575ec360b7f217c97a3656c71b9"
-)
+GR12_SEMANTIC_QUALIFICATION_BASELINE_SHA: Final[str] = "b706c2c72a900575ec360b7f217c97a3656c71b9"
 
-GR12_INDEPENDENT_AUDIT_ACCEPTANCE_SHA: Final[str] = (
-    "03dde6c68a37ac0a8fe19cc5bcf683da8a3afc06"
-)
+GR12_INDEPENDENT_AUDIT_ACCEPTANCE_SHA: Final[str] = "03dde6c68a37ac0a8fe19cc5bcf683da8a3afc06"
 
 GR12_FINAL_PARENT_QUALIFICATION_STATUS: Final[str] = "CLOSED"
 
@@ -169,8 +159,7 @@ GR12_FINAL_PLUGINABILITY_PROOF_NODES: Final[tuple[str, ...]] = (
 )
 
 GR12_FINAL_TENANT_SCOPE_NEGATIVE_PROOF_NODES: Final[tuple[str, ...]] = (
-    "tests/unit/applications/test_vector_index_admin_governance.py::"
-    "test_vec_gov_17_tenant_mismatch_fail_closed",
+    "tests/unit/applications/test_vector_index_admin_governance.py::test_vec_gov_17_tenant_mismatch_fail_closed",
     "tests/unit/agent_distribution/test_agent_distribution_tenant_denial_remediation.py::"
     "test_te1_wrong_tenant_install_blocked_before_lookup",
     "tests/unit/runtime/capacity/test_ecp_control_plane_governance.py::"
@@ -178,17 +167,14 @@ GR12_FINAL_TENANT_SCOPE_NEGATIVE_PROOF_NODES: Final[tuple[str, ...]] = (
 )
 
 GR12_FINAL_STALE_REVISION_NEGATIVE_PROOF_NODES: Final[tuple[str, ...]] = (
-    "tests/unit/applications/test_vector_index_admin_governance.py::"
-    "test_vec_gov_8_stale_after_authorization",
+    "tests/unit/applications/test_vector_index_admin_governance.py::test_vec_gov_8_stale_after_authorization",
     "tests/unit/integrations/registry/test_catalog_revision_and_mutation.py::"
     "test_rev7_aba_generations_increase_when_digest_returns",
-    "tests/unit/runtime/capacity/test_ecp_control_plane_governance.py::"
-    "test_ecp_cpm8_stale_k8s_state_blocks_apply",
+    "tests/unit/runtime/capacity/test_ecp_control_plane_governance.py::test_ecp_cpm8_stale_k8s_state_blocks_apply",
 )
 
 GR12_FINAL_HITL_NEGATIVE_PROOF_NODES: Final[tuple[str, ...]] = (
-    "tests/unit/applications/test_vector_index_admin_governance.py::"
-    "test_vec_gov_3_require_human",
+    "tests/unit/applications/test_vector_index_admin_governance.py::test_vec_gov_3_require_human",
     "tests/unit/agent_distribution/test_agent_distribution_desired_state_remediation.py::"
     "test_ads3_install_require_human_zero_mutations_preserves_scope",
     "tests/unit/runtime/adaptive/test_ahi_control_plane_governance.py::"
@@ -198,12 +184,9 @@ GR12_FINAL_HITL_NEGATIVE_PROOF_NODES: Final[tuple[str, ...]] = (
 GR12_FINAL_EVIDENCE_PROOF_NODES: Final[tuple[str, ...]] = (
     "tests/unit/agent_distribution/test_agent_distribution_control_plane_governance.py::"
     "test_ad1_activation_allow_commits_once",
-    "tests/unit/runtime/adaptive/test_ahi_control_plane_governance.py::"
-    "test_ahicpm1_apply_allow_executes_with_evidence",
-    "tests/unit/applications/test_catalog_hot_reload_governance.py::"
-    "test_chr1_allow_commits_once",
-    "tests/unit/applications/test_vector_index_admin_governance.py::"
-    "test_vec_gov_1_allow_create",
+    "tests/unit/runtime/adaptive/test_ahi_control_plane_governance.py::test_ahicpm1_apply_allow_executes_with_evidence",
+    "tests/unit/applications/test_catalog_hot_reload_governance.py::test_chr1_allow_commits_once",
+    "tests/unit/applications/test_vector_index_admin_governance.py::test_vec_gov_1_allow_create",
 )
 
 GR12_FINAL_BYPASS_REGRESSION_PROOF_NODES: Final[tuple[str, ...]] = (
@@ -243,8 +226,7 @@ GR12_MEMORY_FUTURE_LIVE_OPERATOR_RULE: Final[str] = (
 )
 
 GR12_A4_R2_R1_QUALIFICATION_PROOF: Final[str] = (
-    "tests/qualification/governance/gr12/"
-    "test_gr12_a4_r2_r1_vector_operator_governance_qualification.py"
+    "tests/qualification/governance/gr12/test_gr12_a4_r2_r1_vector_operator_governance_qualification.py"
 )
 
 GR12_A4_R2_R1_EXECUTION_PROOF_NODES: Final[tuple[str, ...]] = (
@@ -266,18 +248,15 @@ GR12_A4_R2_R1_EXECUTION_PROOF_NODES: Final[tuple[str, ...]] = (
 )
 
 GR12_A4_R2_QUALIFICATION_PROOF: Final[str] = (
-    "tests/qualification/governance/gr12/"
-    "test_gr12_a4_r2_vector_administration_architecture_qualification.py"
+    "tests/qualification/governance/gr12/test_gr12_a4_r2_vector_administration_architecture_qualification.py"
 )
 
 GR12_A4_R2_VECTOR_ADR_PATH: Final[str] = (
-    "docs/project/maintainers/architecture/ADR/"
-    "ADR-GR-12-VECTOR-ADMIN-CONTROL-PLANE-BOUNDARY.md"
+    "docs/project/maintainers/architecture/ADR/ADR-GR-12-VECTOR-ADMIN-CONTROL-PLANE-BOUNDARY.md"
 )
 
 GR12_A4_R3_MEMORY_ADR_PATH: Final[str] = (
-    "docs/project/maintainers/architecture/ADR/"
-    "ADR-GR-12-MEMORY-SPECIALIZED-GOVERNANCE-BOUNDARY.md"
+    "docs/project/maintainers/architecture/ADR/ADR-GR-12-MEMORY-SPECIALIZED-GOVERNANCE-BOUNDARY.md"
 )
 
 GR12_A4_R1_R1_QUALIFICATION_PROOF: Final[str] = (
@@ -296,8 +275,7 @@ GR12_A4_R1_R1_EXECUTION_PROOF_NODES: Final[tuple[str, ...]] = (
 GR12_FINAL_REPRESENTATIVE_EXECUTION_PROOF_NODES: Final[tuple[str, ...]] = (
     "tests/unit/agent_distribution/test_agent_distribution_control_plane_governance.py::"
     "test_ad1_activation_allow_commits_once",
-    "tests/unit/runtime/adaptive/test_ahi_control_plane_governance.py::"
-    "test_ahicpm1_apply_allow_executes_with_evidence",
+    "tests/unit/runtime/adaptive/test_ahi_control_plane_governance.py::test_ahicpm1_apply_allow_executes_with_evidence",
     "tests/unit/runtime/capacity/test_ecp_control_plane_governance.py::"
     "test_ecp_cpm1_allow_k8s_exact_target_and_evidence",
     "tests/unit/applications/test_task_control_governed_cancel.py::"
@@ -311,9 +289,7 @@ GR12_A4_R1_QUALIFICATION_PROOF: Final[str] = GR12_A4_R1_R1_QUALIFICATION_PROOF
 
 
 GR12_A1_NEXT_REMEDIATION: Gr12NextRemediation = Gr12NextRemediation(
-    task_name=(
-        "GR-12-A2 — Mandatory CLA-04 Composition, Live Wiring & Evidence Correlation"
-    ),
+    task_name=("GR-12-A2 — Mandatory CLA-04 Composition, Live Wiring & Evidence Correlation"),
     exact_blocker=(
         "CLA-04 contracts and ControlPlaneMutationAuthorizationBoundary exist; "
         "production hosts may omit boundary, domain-local evaluators diverge, "
@@ -321,8 +297,7 @@ GR12_A1_NEXT_REMEDIATION: Gr12NextRemediation = Gr12NextRemediation(
         "scenario CP remains GAP."
     ),
     why_highest=(
-        "Narrowest slice: mandatory composition + single evaluator wiring path before "
-        "per-surface qualification proofs."
+        "Narrowest slice: mandatory composition + single evaluator wiring path before per-surface qualification proofs."
     ),
 )
 
@@ -526,8 +501,8 @@ GR12_CONTROL_PLANE_SURFACES: tuple[Gr12ControlPlaneSurface, ...] = (
     Gr12ControlPlaneSurface(
         path_id="CP-ECP-SCALE-K8S",
         surface="ECP (Elastic Capacity)",
-        production_entrypoint="intergrax.runtime.capacity.governed_capacity_mutation.GovernedCapacityMutationExecutor.scale_k8s_deployment",
-        mutation="ecp.scale_k8s_deployment",
+        production_entrypoint="intergrax.runtime.capacity.governed_capacity_mutation.GovernedCapacityMutationExecutor.scale_deployment",
+        mutation="ecp.scale_deployment",
         consequential=True,
         current_guard="authorize_scoped_ecp_control_plane_mutation; stale-state CAS in scheduler",
         current_authority="RequestIdentity + EcpResourceTenantResolver",
@@ -541,8 +516,8 @@ GR12_CONTROL_PLANE_SURFACES: tuple[Gr12ControlPlaneSurface, ...] = (
     Gr12ControlPlaneSurface(
         path_id="CP-ECP-SCALE-CELERY",
         surface="ECP",
-        production_entrypoint="intergrax.runtime.capacity.governed_capacity_mutation.GovernedCapacityMutationExecutor.scale_celery_workers",
-        mutation="ecp.scale_celery_workers",
+        production_entrypoint="intergrax.runtime.capacity.governed_capacity_mutation.GovernedCapacityMutationExecutor.scale_worker_pool",
+        mutation="ecp.scale_worker_pool",
         consequential=True,
         current_guard="authorize_scoped_ecp_control_plane_mutation",
         current_authority="RequestIdentity + EcpResourceTenantResolver",
@@ -634,7 +609,10 @@ GR12_CONTROL_PLANE_SURFACES: tuple[Gr12ControlPlaneSurface, ...] = (
         production_entrypoint="intergrax.applications._shared.production_capacity_governance_wiring.build_production_capacity_governance",
         mutation="ECP mutations without injected boundary",
         consequential=True,
-        current_guard="PRODUCT+adapters require explicit boundary; resolve_production_capacity_wiring fails closed without authority",
+        current_guard=(
+            "PRODUCT+adapters require explicit boundary; "
+            "resolve_production_capacity_wiring fails closed without authority"
+        ),
         current_authority="build_production_capacity_governance + GovernedCapacityMutationExecutor",
         audit_evidence="ControlPlaneMutationAuthorizationEvidence",
         applicability=Gr12Applicability.APPLICABLE,
@@ -647,15 +625,11 @@ GR12_CONTROL_PLANE_SURFACES: tuple[Gr12ControlPlaneSurface, ...] = (
         path_id="CP-PLUGIN-CATALOG-HOT-RELOAD",
         surface="Integration catalog",
         production_entrypoint=(
-            "intergrax.applications._shared.catalog_hot_reload_service."
-            "CatalogHotReloadService.reload"
+            "intergrax.applications._shared.catalog_hot_reload_service.CatalogHotReloadService.reload"
         ),
         mutation="integration_catalog.hot_reload",
         consequential=True,
-        current_guard=(
-            "CatalogHotReloadService + ControlPlaneMutationAuthorizationBoundary; "
-            "revision CAS in registry"
-        ),
+        current_guard=("CatalogHotReloadService + ControlPlaneMutationAuthorizationBoundary; revision CAS in registry"),
         current_authority="composition-injected CLA-04 boundary",
         audit_evidence="ControlPlaneMutationAuthorizationEvidence + CatalogHotReloadResult",
         applicability=Gr12Applicability.APPLICABLE,
@@ -725,8 +699,7 @@ GR12_CONTROL_PLANE_SURFACES: tuple[Gr12ControlPlaneSurface, ...] = (
         path_id="CP-VECTOR-INDEX-ADMIN",
         surface="Vector index administration",
         production_entrypoint=(
-            "intergrax.applications._shared.vector_index_admin_service."
-            "VectorIndexAdminService.prepare"
+            "intergrax.applications._shared.vector_index_admin_service.VectorIndexAdminService.prepare"
         ),
         mutation=(
             "vector_index.prepare (live operator, consequential create only); "
@@ -738,9 +711,7 @@ GR12_CONTROL_PLANE_SURFACES: tuple[Gr12ControlPlaneSurface, ...] = (
             "configuration revision digest + post-authorization stale re-read"
         ),
         current_authority="composition-injected CLA-04 boundary + RequestIdentity per invocation",
-        audit_evidence=(
-            "ControlPlaneMutationAuthorizationEvidence + VectorIndexPrepareOperatorResult"
-        ),
+        audit_evidence=("ControlPlaneMutationAuthorizationEvidence + VectorIndexPrepareOperatorResult"),
         applicability=Gr12Applicability.APPLICABLE,
         coverage=Gr12CoverageStatus.QUALIFIED,
         recommended_owner="applications control-plane orchestration (operator service)",
@@ -819,8 +790,4 @@ def gr12_path_ids() -> tuple[str, ...]:
 
 
 def gr12_applicable_surfaces() -> tuple[Gr12ControlPlaneSurface, ...]:
-    return tuple(
-        row
-        for row in GR12_CONTROL_PLANE_SURFACES
-        if row.applicability is Gr12Applicability.APPLICABLE
-    )
+    return tuple(row for row in GR12_CONTROL_PLANE_SURFACES if row.applicability is Gr12Applicability.APPLICABLE)

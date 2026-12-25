@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from intergrax.runtime.architecture.context_engineering import (
+from intergrax.context.quality import (
+    ContextChunkSignal,
     ContextEngineeringReport,
     evaluate_context_engineering,
-    ContextChunkSignal,
 )
 
 
@@ -69,10 +69,7 @@ def build_context_regression_benchmark_report(
 def evaluate_context_regression_cases(
     cases: list[ContextRegressionCase],
 ) -> dict[str, ContextEngineeringReport]:
-    return {
-        case.case_id: evaluate_context_engineering(chunks=case.chunks)
-        for case in cases
-    }
+    return {case.case_id: evaluate_context_engineering(chunks=case.chunks) for case in cases}
 
 
 def _pass_rate(report: ContextEngineeringReport) -> float:

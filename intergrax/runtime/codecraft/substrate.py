@@ -7,9 +7,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.codecraft.profile import CodeCraftProfile, IsolationTier, NetworkEgress
+from intergrax.contracts.codecraft_profile import CodeCraftProfile, IsolationTier, NetworkEgress
+from intergrax.contracts.sandbox_network_egress import (
+    NetworkEgressAllowlist,
+    allowlist_enforcement_satisfies_request,
+)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.sandbox_host import SandboxHostBackend
+from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.sandbox.contracts import (
     SandboxExecCapable,
@@ -18,14 +23,9 @@ from intergrax.runtime.sandbox.contracts import (
 )
 from intergrax.runtime.sandbox.hosted_resolver import resolve_hosted_sandbox_session
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
-from intergrax.runtime.sandbox.network_egress import (
-    NetworkEgressAllowlist,
-    allowlist_enforcement_satisfies_request,
-)
 from intergrax.runtime.sandbox.session import SandboxSession
 from intergrax.tools.providers.sandbox._session import resolve_sandbox_session
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.integrations.registry.factory import resolve_from_profile
 
 
 @dataclass(frozen=True, slots=True)

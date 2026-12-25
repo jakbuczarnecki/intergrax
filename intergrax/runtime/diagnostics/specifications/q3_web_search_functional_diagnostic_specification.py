@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.execution_identity import EventId
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
     FunctionalDiagnosticCheckId,
     FunctionalDiagnosticSpecificationId,
 )
+from intergrax.contracts.execution_identity import EventId
+from intergrax.contracts.functional_evidence import PipelineOperationStatus
+from intergrax.contracts.functional_validation_evidence import FunctionalValidationOutcome
 from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     CandidateExistsRequirement,
     FunctionalDiagnosticCheck,
@@ -22,8 +24,6 @@ from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     ValidationOutcomeRequirement,
     validate_functional_diagnostic_specification,
 )
-from intergrax.contracts.functional_evidence import PipelineOperationStatus
-from intergrax.contracts.functional_validation_evidence import FunctionalValidationOutcome
 
 Q3_WEB_SPECIFICATION_ID = FunctionalDiagnosticSpecificationId(
     "fdspec_000000000000000000000000a3b30001",
@@ -34,9 +34,7 @@ Q3_WEB_QUERY_CONSTRUCT_OPERATION_ID = "web.query.construct"
 Q3_WEB_SEARCH_OPERATION_ID = "web.search.query"
 Q3_WEB_EXTRACT_OPERATION_ID = "web.extract"
 Q3_WEB_SYNTHESIZE_OPERATION_ID = "web.synthesize"
-Q3_EXPECTED_OFFICIAL_SOURCE_ARTIFACT = (
-    "url:https://www.python.org/downloads/release/python-3120"
-)
+Q3_EXPECTED_OFFICIAL_SOURCE_ARTIFACT = "url:https://www.python.org/downloads/release/python-3120"
 
 CHECK_Q3_QUERY = FunctionalDiagnosticCheckId("fdcheck_00000000000000000000000000000021")
 CHECK_Q3_SEARCH = FunctionalDiagnosticCheckId("fdcheck_00000000000000000000000000000022")

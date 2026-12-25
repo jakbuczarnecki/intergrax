@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import time
-from typing import Mapping, Optional
+from collections.abc import Mapping
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.observability_backend import (
@@ -33,8 +33,8 @@ class BraintrustRestClient:
     def config(self) -> BraintrustIntegrationConfig:
         return self._config
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
-        _ = promql
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        _ = query
         path = "/v1/experiment/metrics"
         if self._config.project:
             path = f"/v1/project/{self._config.project}/metrics"
@@ -50,15 +50,15 @@ class BraintrustRestClient:
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        return self.query_instant(promql, eval_time=start)
+        return self.query_instant(query, eval_time=start)
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         params: dict[str, object] = {"limit": max(1, int(limit))}
         if name:
             params["name"] = name
@@ -85,8 +85,8 @@ class BraintrustRestClient:
         *,
         name: str,
         score: float,
-        metadata: Optional[Mapping[str, object]] = None,
-        project: Optional[str] = None,
+        metadata: Mapping[str, object] | None = None,
+        project: str | None = None,
     ) -> str:
         project_id = project or self._config.project
         payload: dict[str, object] = {

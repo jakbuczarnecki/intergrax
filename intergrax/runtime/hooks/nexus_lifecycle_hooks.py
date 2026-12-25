@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Any, Optional
+from typing import Any
 
 from intergrax.contracts.event_severity import EventSeverity
 from intergrax.contracts.execution_identity import require_active_execution_identity
@@ -16,12 +16,12 @@ from intergrax.contracts.middleware_hook_semantics import (
     MiddlewareExecutionSubjectFacet,
     TaskIntakeHookPayload,
 )
+from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext, HookResult
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.security.task_security_context import resource_tenant_id_for_task
 from intergrax.runtime.task.task import Task
-from intergrax.runtime.task.task_metadata_keys import TaskMetadataKey
 
 APP_ENV_STATE_RUNTIME_KEY = TaskMetadataKey.APP_ENV_STATE
 ENV_SNAPSHOT_RUNTIME_KEY = TaskMetadataKey.ENVIRONMENT_SNAPSHOT
@@ -36,7 +36,7 @@ def nexus_lifecycle_hook_context(
     task: Task,
     *,
     phase: ExecutionPhase,
-    extra: Optional[dict[str, Any]] = None,
+    extra: dict[str, Any] | None = None,
 ) -> HookContext:
     run_id, _ = require_active_execution_identity()
     runtime_state: dict[str, Any] = {
@@ -88,7 +88,7 @@ class NexusLifecycleHookCoordinator:
         task: Task,
         *,
         phase: ExecutionPhase,
-        extra: Optional[dict[str, Any]] = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         ctx = nexus_lifecycle_hook_context(task, phase=phase, extra=extra)
         _merge_task_env_state(task, ctx)
@@ -105,7 +105,7 @@ class NexusLifecycleHookCoordinator:
         task: Task,
         *,
         phase: ExecutionPhase,
-        extra: Optional[dict[str, Any]] = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         ctx = nexus_lifecycle_hook_context(task, phase=phase, extra=extra)
         _merge_task_env_state(task, ctx)
@@ -161,9 +161,7 @@ def _persist_intake_capability(task: Task, ctx: HookContext, *, point: HookPoint
 
 def _guard(result: HookResult, point: HookPoint) -> None:
     if result.action != HookAction.ALLOW:
-        raise NexusLifecycleHookError(
-            result.reason or f"hook blocked at {point.value}: {result.action.value}"
-        )
+        raise NexusLifecycleHookError(result.reason or f"hook blocked at {point.value}: {result.action.value}")
 
 
 def _lifecycle_hook_failure_kind(reason: str) -> str:
@@ -203,9 +201,7 @@ async def publish_nexus_lifecycle_hook_failure(
     reason = str(error)
     kind = _lifecycle_hook_failure_kind(reason)
     severity = (
-        EventSeverity.ERROR
-        if kind.endswith("hook_error") or kind.endswith("hook_timeout")
-        else EventSeverity.WARNING
+        EventSeverity.ERROR if kind.endswith("hook_error") or kind.endswith("hook_timeout") else EventSeverity.WARNING
     )
     event = build_platform_signal_event(
         kind=kind,

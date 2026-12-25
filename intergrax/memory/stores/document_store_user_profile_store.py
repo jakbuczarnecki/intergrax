@@ -7,9 +7,9 @@ from __future__ import annotations
 from intergrax.integrations.contracts.document_store import DocumentRecord, DocumentStore
 from intergrax.memory.contracts.provider_admission import MemoryProviderDurability
 from intergrax.memory.contracts.provider_qualification import MemoryProviderQualificationStatus
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
 from intergrax.memory.user_profile_serialization import user_profile_from_json, user_profile_to_json
-from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.utils.time_provider import SystemTimeProvider
 
 

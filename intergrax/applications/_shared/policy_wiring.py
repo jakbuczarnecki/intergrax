@@ -32,6 +32,7 @@ from intergrax.core.plugins.platform_qualification import (
     PluginQualificationResult,
     resolve_host_platform_version,
 )
+from intergrax.runtime.execution.execution_mode_runtime_policies import runtime_policies_for_execution_mode
 from intergrax.runtime.policy.builtin_catalog import (
     build_builtin_policy_catalog,
     build_policy_catalog,
@@ -47,7 +48,6 @@ from intergrax.runtime.policy.contribution import (
     build_composed_configuration_contract_registry,
     load_policy_definition_plugin_report,
 )
-from intergrax.runtime.policy.execution_mode_defaults import runtime_policies_for_execution_mode
 from intergrax.runtime.policy.policy_bundle import (
     DeclarativePolicyRuntime,
     RuntimePolicyBundle,

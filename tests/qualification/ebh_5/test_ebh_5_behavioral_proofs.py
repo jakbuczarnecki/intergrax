@@ -34,6 +34,7 @@ from intergrax.integrations.contracts.existing_capability_configuration import (
     ExistingCapabilityIntegrationTarget,
     project_control_plane_mutation_request,
 )
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.examples.custom_memory_kv import MANIFEST, CustomMemoryKvPlugin
 from intergrax.integrations.examples.custom_memory_kv.adapter import InProcessKeyValueCache
 from intergrax.integrations.examples.custom_memory_kv.integration import CustomMemoryKvIntegration
@@ -49,7 +50,6 @@ from intergrax.integrations.providers.relational_store.sqlite.integration import
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.plugin_register import register_integration_plugin
 from intergrax.integrations.registry.profile import IntegrationProfile

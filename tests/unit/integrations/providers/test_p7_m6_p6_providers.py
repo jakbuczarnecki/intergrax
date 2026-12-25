@@ -152,12 +152,12 @@ class _FakeSpeechClient:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
-        del promql, eval_time
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+        del query, eval_time
         return 1.0
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
-        del promql, step
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+        del query, step
         return [{"timestamp": start, "value": 1.0}]
 
     def health(self) -> bool:
@@ -171,9 +171,9 @@ class _FakeIssueClient:
     def add_comment(self, issue_key: str, body: str) -> dict[str, Any]:
         return {"id": "c1", "body": body}
 
-    def search_issues(self, jql: str, *, limit: int) -> list[dict[str, Any]]:
+    def search_issues(self, query: str, *, limit: int) -> list[dict[str, Any]]:
         del limit
-        return [{"key": "1", "summary": jql, "status": "open"}]
+        return [{"key": "1", "summary": query, "status": "open"}]
 
     def health(self) -> bool:
         return True

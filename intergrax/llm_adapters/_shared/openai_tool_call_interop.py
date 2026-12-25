@@ -4,10 +4,8 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable
 
-from intergrax.llm_adapters.contracts.serialized_value import JsonObject
 from intergrax.llm_adapters.contracts.tool_call import (
     LLMToolCall,
     finalize_accepted_tool_call_identities,
@@ -28,9 +26,7 @@ def tool_calls_from_openai_message(message: object) -> tuple[LLMToolCall, ...]:
         if name is None and isinstance(fn, dict):
             name = fn.get("name")
             args = fn.get("arguments")
-        tc_id = attribute_access.optional(tc, "id", None) or (
-            tc.get("id") if isinstance(tc, dict) else None
-        )
+        tc_id = attribute_access.optional(tc, "id", None) or (tc.get("id") if isinstance(tc, dict) else None)
         if not name:
             continue
         out.append(
@@ -64,17 +60,3 @@ def tool_calls_from_openai_dicts(items: Iterable[object]) -> tuple[LLMToolCall, 
             )
         )
     return finalize_accepted_tool_call_identities(out)
-
-
-def llm_tool_call_from_openai_shape(
-    *,
-    call_id: str,
-    name: str,
-    arguments: str | JsonObject | None,
-) -> LLMToolCall:
-    """Compatibility alias for callers still using the OpenAI-shaped factory name."""
-    return LLMToolCall.from_native_parts(
-        call_id=call_id,
-        name=name,
-        arguments=arguments,
-    )

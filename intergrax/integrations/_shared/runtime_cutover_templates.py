@@ -8,7 +8,9 @@ from __future__ import annotations
 # Category → runtime protocol delegation specs for generated integration.py bodies.
 CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
     "vector_store": {
-        "protocol_import": "from intergrax.integrations.contracts.vector_store import MetadataFilter, VectorStore, VectorStoreHit",
+        "protocol_import": (
+            "from intergrax.integrations.contracts.vector_store import MetadataFilter, VectorStore, VectorStoreHit"
+        ),
         "protocol_name": "VectorStore",
         "runtime_attr": "_inner",
         "from_method": "from_store",
@@ -18,9 +20,7 @@ CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
         "register_protocol": True,
         "extra_imports": "from intergrax.integrations.contracts.health_probe import IntegrationHealthProbe",
         "extra_properties": (
-            '    @property\n'
-            '    def rag_store(self) -> VectorStore:\n'
-            '        return self._require_inner()\n'
+            "    @property\n    def rag_store(self) -> VectorStore:\n        return self._require_inner()\n"
         ),
         "methods": (
             "    def add_documents(\n"
@@ -52,7 +52,10 @@ CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
         ),
     },
     "object_storage": {
-        "protocol_import": "from intergrax.integrations.contracts.object_storage import ObjectStorage, PresignedUrlMethod, StoredObject",
+        "protocol_import": (
+            "from intergrax.integrations.contracts.object_storage import ObjectStorage, PresignedUrlMethod, "
+            "StoredObject"
+        ),
         "protocol_name": "ObjectStorage",
         "runtime_attr": "_client",
         "from_method": "from_client",
@@ -64,7 +67,7 @@ CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
             "        key: str,\n"
             "        body: bytes,\n"
             "        *,\n"
-            "        content_type: str = \"application/octet-stream\",\n"
+            '        content_type: str = "application/octet-stream",\n'
             "        metadata: Mapping[str, str] | None = None,\n"
             "    ) -> None:\n"
             "        self._require_client().put(key, body, content_type=content_type, metadata=metadata)\n\n"
@@ -77,7 +80,7 @@ CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
             "        key: str,\n"
             "        *,\n"
             "        expires_in_seconds: int = 3600,\n"
-            "        method: PresignedUrlMethod = \"GET\",\n"
+            '        method: PresignedUrlMethod = "GET",\n'
             "    ) -> str:\n"
             "        return self._require_client().presigned_url(\n"
             "            key,\n"
@@ -113,18 +116,18 @@ CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
         "register_protocol": True,
         "uses_transport": True,
         "methods": (
-            "    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:\n"
-            "        return self._require_client().query_instant(promql, eval_time=eval_time)\n\n"
+            "    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:\n"
+            "        return self._require_client().query_instant(query, eval_time=eval_time)\n\n"
             "    def query_range(\n"
             "        self,\n"
-            "        promql: str,\n"
+            "        query: str,\n"
             "        *,\n"
             "        start: float,\n"
             "        end: float,\n"
-            "        step: str = \"15s\",\n"
+            '        step: str = "15s",\n'
             "    ) -> MetricQueryResult:\n"
             "        return self._require_client().query_range(\n"
-            "            promql,\n"
+            "            query,\n"
             "            start=start,\n"
             "            end=end,\n"
             "            step=step,\n"
@@ -187,7 +190,9 @@ CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
         "typing_imports": "Mapping, ",
     },
     "issue_tracker": {
-        "protocol_import": "from intergrax.integrations.contracts.issue_tracker import IssueRecord, IssueSearchResult, IssueTracker",
+        "protocol_import": (
+            "from intergrax.integrations.contracts.issue_tracker import IssueRecord, IssueSearchResult, IssueTracker"
+        ),
         "protocol_name": "IssueTracker",
         "runtime_attr": "_client",
         "from_method": "from_client",
@@ -198,19 +203,21 @@ CATEGORY_RUNTIME_SPECS: dict[str, dict[str, object]] = {
             "        return self._require_client().search_issues(query, limit=limit)\n\n"
             "    def get_issue(self, issue_id: str) -> IssueRecord | None:\n"
             "        return self._require_client().get_issue(issue_id)\n\n"
-            "    def create_issue(self, *, title: str, body: str = \"\", labels: Sequence[str] = ()) -> IssueRecord:\n"
+            '    def create_issue(self, *, title: str, body: str = "", labels: Sequence[str] = ()) -> IssueRecord:\n'
             "        return self._require_client().create_issue(title=title, body=body, labels=labels)\n"
         ),
     },
     "browser_automation": {
-        "protocol_import": "from intergrax.integrations.contracts.browser_automation import BrowserAutomation, PageContent",
+        "protocol_import": (
+            "from intergrax.integrations.contracts.browser_automation import BrowserAutomation, PageContent"
+        ),
         "protocol_name": "BrowserAutomation",
         "runtime_attr": "_client",
         "from_method": "from_client",
         "runtime_param": "client",
         "register_protocol": False,
         "methods": (
-            "    def fetch_page(self, url: str, *, wait_until: str = \"load\") -> PageContent:\n"
+            '    def fetch_page(self, url: str, *, wait_until: str = "load") -> PageContent:\n'
             "        return self._require_client().fetch_page(url, wait_until=wait_until)\n\n"
             "    def close(self) -> None:\n"
             "        self._require_client().close()\n"

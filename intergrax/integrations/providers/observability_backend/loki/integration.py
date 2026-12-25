@@ -7,14 +7,13 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-
 from pydantic import PrivateAttr
 
+from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
 )
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.runtime.integrations.observability import (
     ObservabilityVendorIntegrationConfig,
     ObservabilityVendorIntegrationContract,
@@ -32,6 +31,7 @@ _LOKI_SUPPORTED_SIGNALS: tuple[ObservabilityVendorSignal, ...] = (
 )
 
 LOKI_SUPPORTED_SIGNALS = _LOKI_SUPPORTED_SIGNALS
+
 
 class LokiObservabilityIntegrationConfig(ObservabilityVendorIntegrationConfig):
     """Typed config for Loki observability vendor integration."""
@@ -51,7 +51,8 @@ class LokiObservabilityIntegration(ObservabilityVendorIntegrationContract[LokiOb
     """
     Single public Loki observability entrypoint.
 
-    Legacy catalog factory (create_loki_observability_backend) owns catalog query behavior; legacy factories use from_client().
+    Legacy catalog factory (create_loki_observability_backend) owns catalog query behavior;
+    legacy factories use from_client().
     """
 
     config: LokiObservabilityIntegrationConfig = LokiObservabilityIntegrationConfig()
@@ -80,19 +81,19 @@ class LokiObservabilityIntegration(ObservabilityVendorIntegrationContract[LokiOb
     def client(self) -> ObservabilityCatalogClient | None:
         return self._client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        return self._require_client().query_instant(promql, eval_time=eval_time)
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        return self._require_client().query_instant(query, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         return self._require_client().query_range(
-            promql,
+            query,
             start=start,
             end=end,
             step=step,
@@ -106,10 +107,8 @@ class LokiObservabilityIntegration(ObservabilityVendorIntegrationContract[LokiOb
     ) -> TraceQueryResult:
         return self._require_client().query_traces(limit=limit, name=name)
 
-
     def _require_client(self) -> ObservabilityCatalogClient:
         return require_observability_catalog_client(self, self._client)
-
 
     @classmethod
     def from_transport(
@@ -137,5 +136,3 @@ class LokiObservabilityIntegration(ObservabilityVendorIntegrationContract[LokiOb
             msg = "LokiObservabilityIntegration requires an injected transport for delivery"
             raise RuntimeError(msg)
         await self._transport.send_observability_payload(payload)
-
-

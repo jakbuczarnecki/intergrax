@@ -46,7 +46,7 @@ class CapacitySignalCollector:
             depth = self._queue_depth_provider()
             signals.append(
                 CapacitySignal(
-                    target=ScalingTarget.CELERY_POOL,
+                    target=ScalingTarget.WORKER_POOL,
                     metric_name="queue_depth",
                     value=depth,
                 )

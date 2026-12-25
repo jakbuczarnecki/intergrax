@@ -37,11 +37,11 @@ def test_scaling_evaluator_rule_cooldown_blocks_repeat_action() -> None:
         rules=[
             ScalingRule(
                 rule_id="q",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
                 cooldown_seconds=300,
             )
         ],
@@ -49,7 +49,7 @@ def test_scaling_evaluator_rule_cooldown_blocks_repeat_action() -> None:
     evaluator = ScalingEvaluator(policy)
     signals = [
         CapacitySignal(
-            target=ScalingTarget.CELERY_POOL,
+            target=ScalingTarget.WORKER_POOL,
             metric_name="queue_depth",
             value=12.0,
         )
@@ -69,11 +69,11 @@ def test_scaling_evaluator_cooldown_is_per_rule() -> None:
         rules=[
             ScalingRule(
                 rule_id="q1",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
                 cooldown_seconds=300,
             ),
             ScalingRule(
@@ -82,14 +82,14 @@ def test_scaling_evaluator_cooldown_is_per_rule() -> None:
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
                 cooldown_seconds=300,
             ),
         ],
     )
     evaluator = ScalingEvaluator(policy)
     celery_signal = CapacitySignal(
-        target=ScalingTarget.CELERY_POOL,
+        target=ScalingTarget.WORKER_POOL,
         metric_name="queue_depth",
         value=12.0,
     )
@@ -115,11 +115,11 @@ def test_scaling_evaluator_hysteresis() -> None:
         rules=[
             ScalingRule(
                 rule_id="q",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             )
         ],
     )
@@ -127,7 +127,7 @@ def test_scaling_evaluator_hysteresis() -> None:
     signals = list(CapacitySignalCollector().collect(backpressure_rate=0.0))
     signals.append(
         CapacitySignal(
-            target=ScalingTarget.CELERY_POOL,
+            target=ScalingTarget.WORKER_POOL,
             metric_name="queue_depth",
             value=12.0,
         )
@@ -154,12 +154,12 @@ def test_kubernetes_provisioner_scale() -> None:
     from intergrax.integrations._shared.p5.clients import KubernetesCloudPlatform
 
     k8s = KubernetesCloudPlatform(_Client(), namespace="lab")
-    provisioner = ScalingProvisioner(kubernetes=k8s)
+    provisioner = ScalingProvisioner(deployment_scaler=k8s)
     from intergrax.runtime.capacity.contracts import ScalingAction
 
     ok = provisioner.apply(
         ScalingAction(
-            kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+            kind=ScalingActionKind.SCALE_DEPLOYMENT,
             target=ScalingTarget.NEXUS_HOST,
             delta=1,
         ),
@@ -231,7 +231,7 @@ def test_capacity_approval_queue_flow() -> None:
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             )
         ],
     )
@@ -248,7 +248,7 @@ def test_capacity_approval_queue_flow() -> None:
 
     queue = CapacityApprovalQueue()
     collector = CapacitySignalCollector()
-    provisioner = ScalingProvisioner(kubernetes=_K8s())
+    provisioner = ScalingProvisioner(deployment_scaler=_K8s())
     scheduler = CapacityScheduler(
         collector=collector,
         evaluator=ScalingEvaluator(policy),
@@ -284,7 +284,7 @@ def test_scheduler_skips_hitl_required_plan() -> None:
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             )
         ],
     )
@@ -302,14 +302,14 @@ def test_scheduler_skips_hitl_required_plan() -> None:
 
 
 def test_celery_provisioner_scale() -> None:
-    from intergrax.runtime.capacity.production_adapters import CeleryProductionAdapter
+    from intergrax.runtime.capacity.production_adapters import IntentOnlyWorkerPoolScaler
 
-    celery = CeleryProductionAdapter(worker_count=2)
-    provisioner = ScalingProvisioner(celery=celery)
+    celery = IntentOnlyWorkerPoolScaler(worker_count=2)
+    provisioner = ScalingProvisioner(worker_pool_scaler=celery)
     ok = provisioner.apply(
         ScalingAction(
-            kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-            target=ScalingTarget.CELERY_POOL,
+            kind=ScalingActionKind.SCALE_WORKER_POOL,
+            target=ScalingTarget.WORKER_POOL,
             delta=1,
         )
     )

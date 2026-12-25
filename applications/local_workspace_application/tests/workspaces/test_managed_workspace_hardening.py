@@ -19,7 +19,6 @@ from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
 from local_workspace_application.serving import workspace_routes
 from local_workspace_application.serving.workspace_routes import (
     SearchEvidenceIncompleteError,
-    _map_search_hits,
 )
 from local_workspace_application.workspaces.models import (
     WorkspaceDocumentReference,
@@ -28,6 +27,7 @@ from local_workspace_application.workspaces.models import (
     WorkspaceOperationType,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+from local_workspace_application.workspaces.search_evidence import map_search_hits
 from local_workspace_application.workspaces.service import (
     ConcurrentSyncError,
     ManagedWorkspaceService,
@@ -370,7 +370,7 @@ def test_map_search_hits_requires_complete_evidence(tmp_path: Path) -> None:
         ),
     )
     with pytest.raises(SearchEvidenceIncompleteError):
-        _map_search_hits(
+        map_search_hits(
             repository=repo,
             tenant_id="t1",
             workspace_id="w1",
@@ -441,7 +441,7 @@ def test_map_search_hits_maps_complete_evidence_without_file_read(tmp_path: Path
             },
         ),
     )
-    hits = _map_search_hits(
+    hits = map_search_hits(
         repository=repo,
         tenant_id="t1",
         workspace_id=workspace.workspace_id,
@@ -508,7 +508,7 @@ def test_map_search_hits_drops_cross_workspace_evidence(tmp_path: Path) -> None:
         ),
     )
     with pytest.raises(SearchEvidenceIncompleteError):
-        _map_search_hits(
+        map_search_hits(
             repository=repo,
             tenant_id="t1",
             workspace_id="w1",

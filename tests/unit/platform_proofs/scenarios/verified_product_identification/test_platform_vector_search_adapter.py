@@ -6,18 +6,16 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from intergrax.knowledge.contracts.document import KnowledgeDocument
 from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreHit, VectorStoreScope
-
+from platform_proofs.scenarios.verified_product_identification.application.config import (
+    embedding_execution_configuration,
+)
 from platform_proofs.scenarios.verified_product_identification.application.config.embedding_configuration import (
     VpiEmbeddingConfiguration,
-)
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
-    VpiEmbeddingProviderExecutionConfiguration,
 )
 from platform_proofs.scenarios.verified_product_identification.application.contracts.queries import (
     VectorSearchQuery,
@@ -28,11 +26,9 @@ from platform_proofs.scenarios.verified_product_identification.integrations.embe
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.intergrax_adapter import (
     IntergraxEmbeddingBootstrapAdapter,
 )
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.platform_vector_search_adapter import (
-    PlatformVectorSearchAdapter,
-)
-from platform_proofs.scenarios.verified_product_identification.integrations.search_store.qdrant_vector_candidate_search_adapter import (
-    QdrantVectorCandidateSearchAdapter,
+from platform_proofs.scenarios.verified_product_identification.integrations.search_store import (
+    platform_vector_search_adapter,
+    qdrant_vector_candidate_search_adapter,
 )
 from tests.unit.platform_proofs.scenarios.verified_product_identification.test_qdrant_vector_candidate_search import (
     _compatibility_gate,
@@ -43,7 +39,8 @@ pytestmark = pytest.mark.unit
 _REPO_ROOT = Path(__file__).resolve().parents[5]
 _LEGACY_ADAPTER_PATH = (
     _REPO_ROOT
-    / "platform_proofs/scenarios/verified_product_identification/integrations/search_store/platform_vector_search_adapter.py"
+    / "platform_proofs/scenarios/verified_product_identification/"
+    / "integrations/search_store/platform_vector_search_adapter.py"
 )
 
 
@@ -122,8 +119,8 @@ def _configuration() -> VpiEmbeddingConfiguration:
     )
 
 
-def _execution_configuration() -> VpiEmbeddingProviderExecutionConfiguration:
-    return VpiEmbeddingProviderExecutionConfiguration(
+def _execution_configuration() -> embedding_execution_configuration.VpiEmbeddingProviderExecutionConfiguration:
+    return embedding_execution_configuration.VpiEmbeddingProviderExecutionConfiguration(
         execution=EmbeddingProviderExecutionConfig(device="cpu", batch_size=1),
     )
 
@@ -137,7 +134,7 @@ def test_legacy_platform_vector_search_adapter_delegates_to_canonical_adapter() 
         provider=provider,
         execution_configuration=_execution_configuration(),
     )
-    delegate = QdrantVectorCandidateSearchAdapter.from_dependencies(
+    delegate = qdrant_vector_candidate_search_adapter.QdrantVectorCandidateSearchAdapter.from_dependencies(
         vector_store=vector_store,
         scope=VectorStoreScope(tenant_id="default"),
         embedding=embedding,
@@ -145,7 +142,7 @@ def test_legacy_platform_vector_search_adapter_delegates_to_canonical_adapter() 
         catalog_scope_id="wdc-v2-selected",
         compatibility_gate=_compatibility_gate(),
     )
-    adapter = PlatformVectorSearchAdapter(_delegate=delegate)
+    adapter = platform_vector_search_adapter.PlatformVectorSearchAdapter(_delegate=delegate)
     result = adapter.search(VectorSearchQuery(query_text="relay 24V", limit=3))
     assert provider.calls == [["relay 24V"]]
     assert vector_store.last_query_vector is not None

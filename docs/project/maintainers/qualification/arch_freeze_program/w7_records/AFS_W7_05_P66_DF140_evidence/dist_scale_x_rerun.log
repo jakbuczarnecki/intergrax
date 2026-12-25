@@ -1,0 +1,161 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.venv\Scripts\python.exe
+cachedir: build\pytest\42812-6a460825\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 2 items
+
+tests/qualification/dist_scale_x/test_dist_scale_x_p4_qualification_batch.py::test_dist_scale_x_p4_consolidated_batch_passes FAILED [ 50%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p6_qualification_batch.py::test_dist_scale_x_p6_consolidated_batch_passes FAILED [100%]
+
+================================== FAILURES ===================================
+_______________ test_dist_scale_x_p4_consolidated_batch_passes ________________
+
+    def test_dist_scale_x_p4_consolidated_batch_passes() -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", *DIST_SCALE_X_P4_SELECTION_BATCH, "-q", "--tb=short"],
+            cwd=_REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+>       assert proc.returncode == 0, proc.stdout + proc.stderr
+E       AssertionError: FFFFFFFFFF                                                               [100%]
+E         ================================== FAILURES ===================================
+E         _______________ test_p4_f_storage_pg_pause_surfaces_write_error _______________
+E         tests\qualification\dist_scale_x\p4_physical_faults.py:30: in test_p4_f_storage_pg_pause_surfaces_write_error
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ---------------------------- Captured stdout setup ----------------------------
+E         Wrote build\agent_fleet_inventory.json (21 agents)
+E         
+E         _____________ test_p4_f_event_injected_append_outage_fail_closed ______________
+E         tests\qualification\dist_scale_x\p4_physical_faults.py:73: in test_p4_f_event_injected_append_outage_fail_closed
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-01] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-02] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-03] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-04] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-05] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-06] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_h_sigkill_then_recovery_continuation _________________
+E         tests\qualification\dist_scale_x\p4_physical_restart.py:32: in test_p4_h_sigkill_then_recovery_continuation
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ____________________ test_wl05_persistence_heavy_baseline _____________________
+E         tests\qualification\dist_scale_x\wl_05_persistence_heavy.py:172: in test_wl05_persistence_heavy_baseline
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         =========================== short test summary info ===========================
+E         FAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_storage_pg_pause_surfaces_write_error
+E         FAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_event_injected_append_outage_fail_closed
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-01]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-02]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-03]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-04]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-05]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-06]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_restart.py::test_p4_h_sigkill_then_recovery_continuation
+E         FAILED tests/qualification/dist_scale_x/wl_05_persistence_heavy.py::test_wl05_persistence_heavy_baseline
+E         10 failed in 2.60s
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-aa6315fb2e2ee18e3\\.venv\\Scripts\\python.exe', '-m', 'pytest', 'tests/qualification/dist_scale_x/p4_physical_faults.py', 'tests/qualification/dist_scale_x/p4_physical_crash.py', 'tests/qualification/dist_scale_x/p4_physical_restart.py', 'tests/qualification/dist_scale_x/wl_05_persistence_heavy.py', '-q', '--tb=short'], returncode=1, stdout='FFFFFFFFFF                                                               [100%]\n================================== FAILURES ===================================\n_______________ test_p4_f_storage_pg_pause_surfaces_write_error _______________\ntests\\qualification\\dist_scale_x\\p4_physical_faults.py:30: in test_p4_f_storage_pg_pause_surfaces_write_error\n    require_p4_pg_infra()\ntests\\qualification\\dist_scale_x\\_p4_support.py:36: in require_p4_pg_infra\n    pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")\nE   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4\n---------------------------- Captured stdout setup ----------------------------\nWrote build\\agent_fleet_inventory.json (21 agents)\n\n_____...===================== short test summary info ===========================\nFAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_storage_pg_pause_surfaces_write_error\nFAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_event_injected_append_outage_fail_closed\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-01]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-02]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-03]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-04]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-05]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-06]\nFAILED tests/qualification/dist_scale_x/p4_physical_restart.py::test_p4_h_sigkill_then_recovery_continuation\nFAILED tests/qualification/dist_scale_x/wl_05_persistence_heavy.py::test_wl05_persistence_heavy_baseline\n10 failed in 2.60s\n', stderr='').returncode
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p4_qualification_batch.py:28: AssertionError
+---------------------------- Captured stdout setup ----------------------------
+Wrote build\agent_fleet_inventory.json (21 agents)
+_______________ test_dist_scale_x_p6_consolidated_batch_passes ________________
+
+    def test_dist_scale_x_p6_consolidated_batch_passes() -> None:
+>       run_selection_batch(
+            tuple(str(_REPO_ROOT / target) for target in DIST_SCALE_X_P6_SELECTION_BATCH),
+            argv=(f"--confcutdir={_CONFCUTDIR}",),
+        )
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p6_qualification_batch.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+targets = ('D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-aa6315fb2e2ee18e3\\tests\\qualification\\dist_scale_x\\p6_chaos_m...\intergrax\\.claude\\worktrees\\agent-aa6315fb2e2ee18e3\\tests\\qualification\\dist_scale_x\\wl_07_soak_mixed_load.py')
+
+    def run_selection_batch(targets: Sequence[str], *, argv: Sequence[str]) -> None:
+        """Fail on a failed target; report the batch NOT RUN when any target skipped tests."""
+        not_run: list[str] = []
+        for target in targets:
+            tally = _OutcomeTally()
+            exit_code = pytest.main([*argv, target, "-q", "--tb=short"], plugins=[tally])
+>           assert exit_code == 0, f"selection target failed: {target} (exit={exit_code})"
+                   ^^^^^^^^^^^^^^
+E           AssertionError: selection target failed: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\tests\qualification\dist_scale_x\wl_07_soak_mixed_load.py (exit=1)
+
+tests\qualification\dist_scale_x\selection.py:120: AssertionError
+---------------------------- Captured stdout call -----------------------------
+ssss                                                                     [100%]
+=========================== short test summary info ===========================
+SKIPPED [4] tests\qualification\dist_scale_x\_p2_support.py:135: PostgreSQL not reachable for DIST-SCALE-X P2 qual
+4 skipped in 0.06s
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________________ test_p6_wl07_mixed_soak_stability ______________________
+tests\qualification\dist_scale_x\wl_07_soak_mixed_load.py:174: in test_p6_wl07_mixed_soak_stability
+    require_wl07_backends()
+tests\qualification\dist_scale_x\wl_07_soak_mixed_load.py:134: in require_wl07_backends
+    pytest.fail(f"QUALIFICATION BLOCKED: WL-7 requires {'; '.join(missing)}; no reduced workload is run")
+E   Failed: QUALIFICATION BLOCKED: WL-7 requires PostgreSQL (MB-1/MB-4 queue and WL-5); RabbitMQ broker (WL-6); no reduced workload is run
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/wl_07_soak_mixed_load.py::test_p6_wl07_mixed_soak_stability
+1 failed in 10.48s
+------------------------------ Captured log call ------------------------------
+WARNING  intergrax.runtime.nexus.uaep.uaep_executor:uaep_executor.py:214 laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+============================== warnings summary ===============================
+tests/qualification/dist_scale_x/test_dist_scale_x_p6_qualification_batch.py::test_dist_scale_x_p6_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_p6_qualification_batch.py::test_dist_scale_x_p6_consolidated_batch_passes
+  D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.venv\Lib\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+  The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+  
+    warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.tmp\df140\logs\dist_scale_x_rerun.xml -
+======================= 2 failed, 2 warnings in 18.13s ========================

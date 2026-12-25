@@ -3,10 +3,14 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
-from typing import List, Optional, Mapping, Any
+from collections.abc import Mapping
+from typing import Any
+
 from intergrax.websearch.schemas.query_spec import QuerySpec
 from intergrax.websearch.schemas.search_hit import SearchHit
+
 
 class WebSearchProvider(ABC):
     """
@@ -25,7 +29,7 @@ class WebSearchProvider(ABC):
     name: str = "base"
 
     @abstractmethod
-    def search(self, spec: QuerySpec) -> List[SearchHit]:
+    def search(self, spec: QuerySpec) -> list[SearchHit]:
         """
         Executes a single search request.
         Must return a list of SearchHit with 1-based 'rank' ordering.

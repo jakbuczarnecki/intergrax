@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.execution_identity import (
     AttemptId,
     mint_attempt_id,
@@ -23,17 +21,17 @@ from intergrax.contracts.functional_evidence import (
     PipelineOperationStatus,
     PlatformFunctionalEvidence,
 )
-from intergrax.contracts.functional_evidence_bounds import (
-    MAX_DIRECT_UPSTREAM_EVIDENCE_REFS,
-    MAX_SUPPORTING_EVIDENCE_REFS,
-)
 from intergrax.contracts.functional_evidence.persistence import (
     FunctionalEvidencePersistenceIntegrityError,
     FunctionalEvidenceQueryRequest,
     functional_evidence_query_order_key,
 )
-from intergrax.runtime.observability.functional_evidence.functional_evidence_query_cursor import (
-    FunctionalEvidenceQueryCursorCodec,
+from intergrax.contracts.functional_evidence_bounds import (
+    MAX_DIRECT_UPSTREAM_EVIDENCE_REFS,
+    MAX_SUPPORTING_EVIDENCE_REFS,
+)
+from intergrax.contracts.functional_validation_evidence import (
+    FunctionalValidationEvidence as ObservabilityFunctionalValidationEvidence,
 )
 from intergrax.runtime.diagnostics.functional_evidence_reconstruction import (
     FunctionalEvidenceCompletenessStatus,
@@ -48,22 +46,23 @@ from intergrax.runtime.diagnostics.functional_validation import (
     FunctionalValidatorRef,
     functional_validation_evidence_id,
 )
+from intergrax.runtime.observability.functional_evidence.functional_evidence_query_cursor import (
+    FunctionalEvidenceQueryCursorCodec,
+)
 from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
     InMemoryFunctionalEvidencePersistence,
-)
-from intergrax.runtime.observability.functional_validation_evidence import (
-    FunctionalValidationEvidence as ObservabilityFunctionalValidationEvidence,
 )
 from intergrax.runtime.observability.problem_signal import (
     PROBLEM_KIND_PLATFORM_EXCEPTION,
     PROBLEM_KIND_PLATFORM_FUNCTIONAL_OUTCOME_INVALID,
     PlatformProblemSignal,
 )
+from pydantic import ValidationError
 
 pytestmark = pytest.mark.unit
 
 _TEST_CURSOR_SECRET = b"x" * 32
-_BASE_TIME = datetime(2026, 8, 31, 12, 0, tzinfo=timezone.utc)
+_BASE_TIME = datetime(2026, 8, 31, 12, 0, tzinfo=UTC)
 
 
 def _persistence() -> InMemoryFunctionalEvidencePersistence:
@@ -164,9 +163,6 @@ def test_offset_pagination_late_insert_blocker_reproduction() -> None:
         _operation_evidence(scope, operation_name="C", recorded_at=_BASE_TIME + timedelta(seconds=2)),
         _operation_evidence(scope, operation_name="D", recorded_at=_BASE_TIME + timedelta(seconds=3)),
     ]
-    sorted_records = sorted(records, key=functional_evidence_query_order_key)
-
-    page1 = sorted_records[:2]
     offset = 2
     late = _operation_evidence(
         scope,
@@ -202,9 +198,7 @@ def test_offset_pagination_late_insert_blocker_reproduction() -> None:
         )
     )
     names_keyset = tuple(
-        item.operation_outcome.operation_name
-        for item in second_page.items
-        if item.operation_outcome is not None
+        item.operation_outcome.operation_name for item in second_page.items if item.operation_outcome is not None
     )
     assert names_keyset == ("C", "D")
     assert "B" not in names_keyset

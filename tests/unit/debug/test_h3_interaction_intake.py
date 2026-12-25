@@ -158,7 +158,7 @@ def test_debug_interaction_intake_with_verifier():
     )
     secret = "test_signing_secret"
     verifier = SlackSignatureVerifier(signing_secret=secret, enabled=True)
-    from intergrax.debug.interaction_service import DebugInteractionIntakeService
+    from intergrax.runtime.interactions.intake_service import InteractionIntakeService
     from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
     from intergrax.runtime.nexus.nexus_loop import NexusLoop
     from testing_support.nexus_host_task_execution import (
@@ -166,7 +166,7 @@ def test_debug_interaction_intake_with_verifier():
     )
 
     loop = NexusLoop(registry, production_mode=False)
-    service = DebugInteractionIntakeService(
+    service = InteractionIntakeService(
         task_executor=HostTaskExecutionExecutor(build_certified_internal_test_host_task_execution(loop)),
         verifier=verifier,
     )

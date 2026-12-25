@@ -5,10 +5,10 @@
 
 from __future__ import annotations
 
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.providers.relational_store.sqlite.bundle import create_sqlite_relational_store
-from intergrax.integrations.registry.catalog_manifests import SQLITE
-from intergrax.integrations.registry.plugin_register import register_from_manifest
 from intergrax.integrations.providers.relational_store.sqlite.contract_spec import CONTRACT_SPECS
+from intergrax.integrations.registry.plugin_register import register_from_manifest
 
 
 def register_sqlite_integration(*, override: bool = False) -> None:

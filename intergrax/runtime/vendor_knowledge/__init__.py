@@ -17,6 +17,11 @@ from intergrax.runtime.vendor_knowledge.connections import (
     ConnectionAwareVendorResolver,
     KnowledgeConnectionRegistry,
 )
+from intergrax.runtime.vendor_knowledge.contracts import (
+    VendorIntegrationResolver,
+    VendorKnowledgeAdapter,
+    VendorKnowledgeFacade,
+)
 from intergrax.runtime.vendor_knowledge.contribution import (
     APPLICATION_OWNED_EXTENSION_SURFACE,
     VENDOR_KNOWLEDGE_PROVIDER_CONTRIBUTION_CONTRACT_VERSION,
@@ -32,11 +37,6 @@ from intergrax.runtime.vendor_knowledge.contribution_catalog import (
     VendorKnowledgePluginConflict,
     VendorKnowledgePluginLoadError,
     build_default_vendor_knowledge_contribution_catalog,
-)
-from intergrax.runtime.vendor_knowledge.contracts import (
-    VendorIntegrationResolver,
-    VendorKnowledgeAdapter,
-    VendorKnowledgeFacade,
 )
 from intergrax.runtime.vendor_knowledge.durable_materialization import (
     DocumentStoreDurableKnowledgeSyncSink,
@@ -94,7 +94,6 @@ from intergrax.runtime.vendor_knowledge.live.identity import (
     validate_capability_identity,
 )
 from intergrax.runtime.vendor_knowledge.live.registration import (
-    LiveCapabilityHandlerProtocolV1,
     LiveRegistrationBundleV1,
     PublishedLiveRegistrationV1,
     publish_live_registration_bundles,
@@ -361,7 +360,6 @@ __all__ = [
     "LiveCapabilityDescriptorV1",
     "LiveCapabilityExecutionContextV1",
     "LiveCapabilityExecutionResultV1",
-    "LiveCapabilityHandlerProtocolV1",
     "LiveCapabilityHandlerV1",
     "LiveCapabilityResultItemV1",
     "LiveErrorCodeV1",

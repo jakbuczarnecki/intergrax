@@ -1,0 +1,2 @@
+{"event": "test_call", "pid": 3207, "start_method": "spawn", "gc_enabled": true}
+{"event": "after_test_call", "pid": 3207, "sidecars": {"wal": true, "shm": true}, "forks": 0}

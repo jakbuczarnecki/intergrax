@@ -85,6 +85,10 @@ from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import (
     AFS_W7_SETTLED_LAB_ROUTER_HEAD,
     AFS_W7_SETTLED_LAB_ROUTER_PATH,
 )
+from tests.qualification.roadmap_replay_x._afs_w7_05_p233_prod_delta import (
+    AFS_W7_SETTLED_DEBT03_HEAD,
+    AFS_W7_SETTLED_DEBT03_PATHS,
+)
 from tests.qualification.roadmap_replay_x._afs_w7_prod_delta import (
     AFS_W7_PROD_DELTA_ROWS,
     AFS_W7_QUALIFICATION_HEADS,
@@ -674,10 +678,13 @@ def scoped_prod_delta_disposition_violations(repo: Path) -> tuple[str, ...]:
             elif row.path in EC03_SETTLED_RESIDUAL_PATHS:
                 # The settlement row keeps its head; a later change of the path may carry one more row at the RP5 head
                 # (ECS-S2-01-RP5), which the freshness gate requires. AFS-W7-05 adds one path-exact head for the
-                # generated lab router, which changed again after it. Any other head is wrong.
+                # generated lab router, which changed again after it, and one for exactly the two paths DEBT03
+                # changed again. Any other head is wrong.
                 allowed = {EC03_RESIDUAL_SETTLEMENT_HEAD, ECS_S2_01_RP5_QUALIFICATION_HEAD}
                 if row.path == AFS_W7_SETTLED_LAB_ROUTER_PATH:
                     allowed.add(AFS_W7_SETTLED_LAB_ROUTER_HEAD)
+                if row.path in AFS_W7_SETTLED_DEBT03_PATHS:
+                    allowed.add(AFS_W7_SETTLED_DEBT03_HEAD)
                 if row.qualification_head_sha not in allowed:
                     violations.append(f"wrong_qualification_head:{row.path}")
             elif row.qualification_head_sha in {EC03_LKW_REPLAY_QUALIFICATION_HEAD, EC03_RESIDUAL_SETTLEMENT_HEAD}:

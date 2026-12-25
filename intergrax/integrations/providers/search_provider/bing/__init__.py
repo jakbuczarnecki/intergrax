@@ -4,17 +4,17 @@
 """
 Bing integration — single public entry for Bing Web Search.
 
-Implementation lives under ``intergrax.websearch.providers.bing_provider``;
+Implementation lives under ``intergrax.integrations.providers.search_provider.bing.web_client``;
 compose only through this package.
 """
 
-from intergrax.utils.lazy_export import export_from_bundle
 from intergrax.integrations.providers.search_provider.bing.config import (
     DEFAULT_TIMEOUT_SECONDS,
     ENV_BING_API_KEY,
     LEGACY_ENV_API_KEY,
     BingIntegrationConfig,
 )
+from intergrax.utils.lazy_export import export_from_bundle
 
 __all__ = [
     "DEFAULT_TIMEOUT_SECONDS",
@@ -51,6 +51,7 @@ _CONTRACT_INTEGRATION_EXPORTS = frozenset(
     }
 )
 
+
 def __getattr__(name: str):
     if name == "register_bing_integration":
         from intergrax.integrations.providers.search_provider.bing.register import register_bing_integration
@@ -59,7 +60,7 @@ def __getattr__(name: str):
     if name == "BingSearchProvider":
         from intergrax.integrations.providers.search_provider.bing.adapter import _BingSearchProvider
 
-        return BingSearchProvider
+        return _BingSearchProvider
     if name in _BUNDLE_EXPORTS:
         from intergrax.integrations.providers.search_provider.bing import bundle as _bundle
 

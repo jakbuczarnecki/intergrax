@@ -93,7 +93,7 @@ def declare_legal_tool_admission(env: ApplicationEnvironmentProfile) -> Applicat
 
 def build_legal_environment_profile(settings: LegalBackendSettings) -> ApplicationEnvironmentProfile:
     """Product environment for legal host (H-APP.5.2)."""
-    from intergrax.runtime.modality.modality_profile import ModalityPlane, ModalityProfile
+    from intergrax.contracts.modality_profile import ModalityPlane, ModalityProfile
 
     from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
 

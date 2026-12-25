@@ -5,11 +5,9 @@
 
 from __future__ import annotations
 
-from typing import List
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations._shared.conformance import assert_search_provider
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.search_provider.bing.adapter import _BingSearchProvider
@@ -20,11 +18,11 @@ from intergrax.integrations.providers.search_provider.bing.bundle import (
 )
 from intergrax.integrations.providers.search_provider.bing.integration import BingSearchProviderIntegration
 from intergrax.integrations.providers.search_provider.bing.register import register_bing_integration
+from intergrax.integrations.providers.search_provider.bing.web_client import BingWebProvider
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.websearch.providers.bing_provider import BingWebProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
 from intergrax.websearch.schemas.search_hit import SearchHit
 
@@ -112,5 +110,5 @@ def test_adapter_exposes_web_search_provider(mock_web_provider: MagicMock) -> No
     adapter = _BingSearchProvider(mock_web_provider)
 
     assert adapter.web_search_provider is mock_web_provider
-    results: List[SearchHit] = list(adapter.search("q", limit=3))
+    results: list[SearchHit] = list(adapter.search("q", limit=3))
     assert results[0].provider == "bing_web"

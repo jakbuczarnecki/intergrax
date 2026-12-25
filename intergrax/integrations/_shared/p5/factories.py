@@ -4,17 +4,20 @@
 """Phase M.6 P4 integration factories (28 harness-ROI slugs)."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from intergrax.integrations._shared.catalog_object_storage import CatalogObjectStorage
-from intergrax.integrations._shared.p2.clients import RestIssueTracker, SqlRelationalStore, SmtpNotificationChannel
-from intergrax.integrations._shared.p2.configs import HttpIntegrationConfig, QueueIntegrationConfig, SqlIntegrationConfig
+from intergrax.integrations._shared.p2.clients import RestIssueTracker, SqlRelationalStore
+from intergrax.integrations._shared.p2.configs import (
+    HttpIntegrationConfig,
+    QueueIntegrationConfig,
+    SqlIntegrationConfig,
+)
 from intergrax.integrations._shared.p2.factories import _open_httpx_client, _resolve
 from intergrax.integrations._shared.p3.clients import HttpNotificationChannel, RestVectorStoreIntegration
-from intergrax.integrations._shared.p3.configs import MinioIntegrationConfig, VectorIntegrationConfig
-from intergrax.integrations._shared.p3.factories import _create_http_observability
+from intergrax.integrations._shared.p3.configs import VectorIntegrationConfig
 from intergrax.integrations._shared.p5.clients import (
     ArangoDbGraphStore,
     CloudSecretsStore,
@@ -26,7 +29,6 @@ from intergrax.integrations._shared.p5.clients import (
     MailgunInteractionAdapter,
     MemgraphGraphStore,
     NeptuneGraphStore,
-    OllamaInteractionAdapter,
     OrientDbGraphStore,
     RestSecretsStore,
 )
@@ -35,7 +37,6 @@ from intergrax.integrations.contracts.ci_cd import CiCdBackend
 from intergrax.integrations.contracts.cloud_platform import CloudPlatform
 from intergrax.integrations.contracts.feature_flag import FeatureFlagBackend
 from intergrax.integrations.contracts.graph_store import GraphStore
-from intergrax.integrations.contracts.interaction_surface import InteractionSurface
 from intergrax.integrations.contracts.issue_tracker import IssueTracker
 from intergrax.integrations.contracts.message_bus import MessageBus
 from intergrax.integrations.contracts.notification_channel import NotificationChannel
@@ -45,6 +46,7 @@ from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.integrations.contracts.vector_store import VectorStore
 from intergrax.runtime.interactions.adapter_contract import InteractionAdapter
+from intergrax.utils import attribute_access
 
 
 def _sql_store_factory(
@@ -52,9 +54,9 @@ def _sql_store_factory(
     prefix: str,
     factory_name: str,
     driver: str,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     config = SqlIntegrationConfig.from_env(prefix, **config_overrides)
@@ -86,11 +88,11 @@ def _http_obs(
     provider: str,
     default_url: str,
     instant_path: str,
-    range_path: Optional[str] = None,
-    traces_path: Optional[str] = None,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    range_path: str | None = None,
+    traces_path: str | None = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -99,8 +101,8 @@ def _http_obs(
         http = _open_httpx_client(config, default_url=config.base_url or default_url)
 
         class _Client:
-            def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
-                response = http.get(instant_path, params={"query": promql or "up"})
+            def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+                response = http.get(instant_path, params={"query": query or "up"})
                 response.raise_for_status()
                 payload = response.json()
                 if isinstance(payload, dict):
@@ -114,23 +116,26 @@ def _http_obs(
                     return float(payload.get("value") or payload.get("count") or 0.0)
                 return float(payload) if isinstance(payload, (int, float)) else 0.0
 
-            def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+            def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
                 path = range_path or f"{instant_path.rstrip('/')}/query_range"
                 response = http.get(
                     path,
-                    params={"query": promql, "start": start, "end": end, "step": step},
+                    params={"query": query, "start": start, "end": end, "step": step},
                 )
                 if response.status_code >= 400:
-                    return [{"timestamp": start, "value": self.query_instant(promql)}]
+                    return [{"timestamp": start, "value": self.query_instant(query)}]
                 response.raise_for_status()
                 payload = response.json()
                 if isinstance(payload, dict):
                     series = payload.get("series") or payload.get("data") or []
                     if series:
-                        return [{"timestamp": float(r.get("timestamp", start)), "value": float(r.get("value", 0))} for r in series]
-                return [{"timestamp": start, "value": self.query_instant(promql)}]
+                        return [
+                            {"timestamp": float(r.get("timestamp", start)), "value": float(r.get("value", 0))}
+                            for r in series
+                        ]
+                return [{"timestamp": start, "value": self.query_instant(query)}]
 
-            def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+            def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
                 if traces_path is None:
                     return TraceQueryResult()
                 params: dict[str, object] = {"limit": limit}
@@ -154,7 +159,9 @@ def _http_obs(
                 return TraceQueryResult(traces=traces)
 
             def query_trace_by_id(self, trace_id: str) -> dict[str, Any]:
-                response = http.get(f"{traces_path}/{trace_id}" if traces_path else "/api/traces", params={"traceID": trace_id})
+                response = http.get(
+                    f"{traces_path}/{trace_id}" if traces_path else "/api/traces", params={"traceID": trace_id}
+                )
                 response.raise_for_status()
                 payload = response.json()
                 return dict(payload) if isinstance(payload, dict) else {"traceID": trace_id}
@@ -181,9 +188,9 @@ def _graph_store_factory(
     env_prefix: str,
     provider: str,
     adapter_cls: type[GraphStore],
-    graph_store: Optional[GraphStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    graph_store: GraphStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> GraphStore:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -193,7 +200,9 @@ def _graph_store_factory(
 
         class _Client:
             def run(self, statement: str, parameters: dict[str, Any]) -> list[dict[str, Any]]:
-                response = http.post("/db/neo4j/tx/commit", json={"statements": [{"statement": statement, "parameters": parameters}]})
+                response = http.post(
+                    "/db/neo4j/tx/commit", json={"statements": [{"statement": statement, "parameters": parameters}]}
+                )
                 response.raise_for_status()
                 payload = response.json()
                 results = payload.get("results") or []
@@ -201,7 +210,7 @@ def _graph_store_factory(
                     return []
                 return list(results[0].get("data") or [])
 
-            def get_node(self, node_id: str) -> Optional[dict[str, Any]]:
+            def get_node(self, node_id: str) -> dict[str, Any] | None:
                 rows = self.run("MATCH (n) WHERE id(n) = $id RETURN n", {"id": node_id})
                 if not rows:
                     return None
@@ -223,9 +232,9 @@ def _issue_tracker_factory(
     env_prefix: str,
     provider: str,
     search_path: str,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -244,15 +253,17 @@ def _issue_tracker_factory(
                 response.raise_for_status()
                 return response.json()
 
-            def search_issues(self, jql: str, *, limit: int) -> Any:
-                response = http.get(search_path, params={"q": jql, "limit": limit})
+            def search_issues(self, query: str, *, limit: int) -> Any:
+                response = http.get(search_path, params={"q": query, "limit": limit})
                 response.raise_for_status()
                 payload = response.json()
                 issues = payload.get("issues") if isinstance(payload, dict) else payload
                 return {"issues": list(issues or [])[:limit], "total": len(list(issues or []))}
 
-            def create_issue(self, *, title: str, description: str = "", labels: Optional[list[str]] = None) -> Any:
-                response = http.post("/issues", json={"title": title, "description": description, "labels": labels or []})
+            def create_issue(self, *, title: str, description: str = "", labels: list[str] | None = None) -> Any:
+                response = http.post(
+                    "/issues", json={"title": title, "description": description, "labels": labels or []}
+                )
                 response.raise_for_status()
                 return response.json()
 
@@ -277,9 +288,9 @@ def _issue_tracker_factory(
 
 def create_pgvector_vector_store(
     *,
-    vector_store: Optional[VectorStore] = None,
-    store: Optional[Any] = None,
-    store_factory: Optional[Callable[[], Any]] = None,
+    vector_store: VectorStore | None = None,
+    store: Any | None = None,
+    store_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> VectorStore:
     if vector_store is not None:
@@ -299,9 +310,9 @@ def create_pgvector_vector_store(
 
 def create_duckdb_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     overrides = dict(config_overrides)
@@ -322,9 +333,9 @@ def create_duckdb_relational_store(
 
 def create_influxdb_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     return _http_obs(
@@ -342,9 +353,9 @@ def create_influxdb_observability_backend(
 
 def create_timescaledb_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     return _sql_store_factory(
@@ -363,9 +374,9 @@ def create_timescaledb_relational_store(
 
 def create_grafana_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     return _http_obs(
@@ -383,9 +394,9 @@ def create_grafana_observability_backend(
 
 def create_loki_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     return _http_obs(
@@ -403,9 +414,9 @@ def create_loki_observability_backend(
 
 def create_tempo_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     return _http_obs(
@@ -429,16 +440,16 @@ def _cloud_secrets_factory(
     env_prefix: str,
     provider: str,
     mount: str,
-    secrets_store: Optional[SecretsStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    secrets_store: SecretsStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecretsStore:
-    config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
+    HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
 
     def _open() -> Any:
         class _Client:
-            def read_secret(self, path: str, *, version: Optional[str] = None) -> str:
+            def read_secret(self, path: str, *, version: str | None = None) -> str:
                 return f"{provider}:{path}"
 
             def write_secret(self, path: str, value: str) -> None:
@@ -460,9 +471,9 @@ def _cloud_secrets_factory(
 
 def create_aws_secrets_manager_secrets_store(
     *,
-    secrets_store: Optional[SecretsStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    secrets_store: SecretsStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecretsStore:
     config = HttpIntegrationConfig.from_env("INTERGRAX_AWS_SECRETS_MANAGER", **config_overrides)
@@ -476,7 +487,7 @@ def create_aws_secrets_manager_secrets_store(
         sm = boto3.client("secretsmanager", region_name=region)
 
         class _Client:
-            def read_secret(self, mount: str, path: str, *, version: Optional[str] = None) -> str:
+            def read_secret(self, mount: str, path: str, *, version: str | None = None) -> str:
                 del mount, version
                 response = sm.get_secret_value(SecretId=path)
                 return str(response.get("SecretString") or "")
@@ -502,9 +513,9 @@ def create_aws_secrets_manager_secrets_store(
 
 def create_azure_key_vault_secrets_store(
     *,
-    secrets_store: Optional[SecretsStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    secrets_store: SecretsStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecretsStore:
     return _cloud_secrets_factory(
@@ -520,9 +531,9 @@ def create_azure_key_vault_secrets_store(
 
 def create_gcp_secret_manager_secrets_store(
     *,
-    secrets_store: Optional[SecretsStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    secrets_store: SecretsStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecretsStore:
     return _cloud_secrets_factory(
@@ -538,9 +549,9 @@ def create_gcp_secret_manager_secrets_store(
 
 def create_doppler_secrets_store(
     *,
-    secrets_store: Optional[SecretsStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    secrets_store: SecretsStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecretsStore:
     config = HttpIntegrationConfig.from_env("INTERGRAX_DOPPLER", **config_overrides)
@@ -549,7 +560,7 @@ def create_doppler_secrets_store(
         http = _open_httpx_client(config, default_url=config.base_url or "https://api.doppler.com")
 
         class _Client:
-            def read_secret(self, path: str, *, version: Optional[str] = None) -> str:
+            def read_secret(self, path: str, *, version: str | None = None) -> str:
                 del version
                 response = http.get(f"/v3/configs/config/secrets/{path}")
                 response.raise_for_status()
@@ -587,9 +598,9 @@ def _feature_flag_factory(
     *,
     env_prefix: str,
     provider: str,
-    feature_flag: Optional[FeatureFlagBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    feature_flag: FeatureFlagBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> FeatureFlagBackend:
     config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -633,9 +644,9 @@ def _feature_flag_factory(
 
 def create_unleash_feature_flag(
     *,
-    feature_flag: Optional[FeatureFlagBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    feature_flag: FeatureFlagBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> FeatureFlagBackend:
     return _feature_flag_factory(
@@ -650,9 +661,9 @@ def create_unleash_feature_flag(
 
 def create_launchdarkly_feature_flag(
     *,
-    feature_flag: Optional[FeatureFlagBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    feature_flag: FeatureFlagBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> FeatureFlagBackend:
     return _feature_flag_factory(
@@ -667,9 +678,9 @@ def create_launchdarkly_feature_flag(
 
 def create_github_actions_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_GITHUB_ACTIONS", **config_overrides)
@@ -714,8 +725,8 @@ def create_github_actions_ci_cd(
 
 def create_redpanda_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    kv_store: Optional[Any] = None,
+    message_bus: MessageBus | None = None,
+    kv_store: Any | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     if message_bus is not None:
@@ -733,9 +744,9 @@ def create_redpanda_message_bus(
 
 def create_cloudflare_r2_object_storage(
     *,
-    object_storage: Optional[ObjectStorage] = None,
-    s3_client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    object_storage: ObjectStorage | None = None,
+    s3_client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObjectStorage:
     if object_storage is not None:
@@ -743,9 +754,15 @@ def create_cloudflare_r2_object_storage(
     import os
 
     endpoint = str(config_overrides.get("endpoint") or os.environ.get("INTERGRAX_CLOUDFLARE_R2_ENDPOINT", "")).strip()
-    access_key = str(config_overrides.get("access_key") or os.environ.get("INTERGRAX_CLOUDFLARE_R2_ACCESS_KEY", "")).strip()
-    secret_key = str(config_overrides.get("secret_key") or os.environ.get("INTERGRAX_CLOUDFLARE_R2_SECRET_KEY", "")).strip()
-    bucket = str(config_overrides.get("bucket") or os.environ.get("INTERGRAX_CLOUDFLARE_R2_BUCKET", "intergrax")).strip()
+    access_key = str(
+        config_overrides.get("access_key") or os.environ.get("INTERGRAX_CLOUDFLARE_R2_ACCESS_KEY", "")
+    ).strip()
+    secret_key = str(
+        config_overrides.get("secret_key") or os.environ.get("INTERGRAX_CLOUDFLARE_R2_SECRET_KEY", "")
+    ).strip()
+    bucket = str(
+        config_overrides.get("bucket") or os.environ.get("INTERGRAX_CLOUDFLARE_R2_BUCKET", "intergrax")
+    ).strip()
 
     class _R2Config:
         def __init__(self) -> None:
@@ -786,9 +803,9 @@ def create_cloudflare_r2_object_storage(
 
 def create_memgraph_graph_store(
     *,
-    graph_store: Optional[GraphStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    graph_store: GraphStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> GraphStore:
     return _graph_store_factory(
@@ -804,9 +821,9 @@ def create_memgraph_graph_store(
 
 def create_falkordb_graph_store(
     *,
-    graph_store: Optional[GraphStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    graph_store: GraphStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> GraphStore:
     return _graph_store_factory(
@@ -822,9 +839,9 @@ def create_falkordb_graph_store(
 
 def create_neptune_graph_store(
     *,
-    graph_store: Optional[GraphStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    graph_store: GraphStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> GraphStore:
     return _graph_store_factory(
@@ -840,9 +857,9 @@ def create_neptune_graph_store(
 
 def create_orientdb_graph_store(
     *,
-    graph_store: Optional[GraphStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    graph_store: GraphStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> GraphStore:
     return _graph_store_factory(
@@ -858,9 +875,9 @@ def create_orientdb_graph_store(
 
 def create_arangodb_graph_store(
     *,
-    graph_store: Optional[GraphStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    graph_store: GraphStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> GraphStore:
     config = HttpIntegrationConfig.from_env("INTERGRAX_ARANGODB", **config_overrides)
@@ -878,7 +895,7 @@ def create_arangodb_graph_store(
                 payload = response.json()
                 return list(payload.get("result") or [])
 
-            def get_document(self, node_id: str) -> Optional[dict[str, Any]]:
+            def get_document(self, node_id: str) -> dict[str, Any] | None:
                 response = http.get(f"/_api/document/rag_entities/{node_id}")
                 if response.status_code >= 400:
                     return None
@@ -897,9 +914,9 @@ def create_arangodb_graph_store(
 
 def create_incident_io_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    notification_channel: NotificationChannel | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     if notification_channel is not None:
@@ -908,16 +925,22 @@ def create_incident_io_notification_channel(
 
     def _sender(*, message: Any) -> None:
         http = _open_httpx_client(config, default_url=config.base_url or "https://api.incident.io")
-        http.post("/v2/incidents", json={"name": attribute_access.optional(message, "subject", "Alert"), "summary": attribute_access.optional(message, "body", "")})
+        http.post(
+            "/v2/incidents",
+            json={
+                "name": attribute_access.optional(message, "subject", "Alert"),
+                "summary": attribute_access.optional(message, "body", ""),
+            },
+        )
 
     return HttpNotificationChannel(_sender, provider="incident_io")
 
 
 def create_kubernetes_cloud_platform(
     *,
-    cloud_platform: Optional[CloudPlatform] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    cloud_platform: CloudPlatform | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CloudPlatform:
     config = HttpIntegrationConfig.from_env("INTERGRAX_KUBERNETES", **config_overrides)
@@ -953,9 +976,9 @@ def create_kubernetes_cloud_platform(
 
 def create_servicenow_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     return _issue_tracker_factory(
@@ -971,9 +994,9 @@ def create_servicenow_issue_tracker(
 
 def create_bitbucket_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     return _issue_tracker_factory(
@@ -989,9 +1012,9 @@ def create_bitbucket_issue_tracker(
 
 def create_asana_issue_tracker(
     *,
-    issue_tracker: Optional[IssueTracker] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    issue_tracker: IssueTracker | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> IssueTracker:
     return _issue_tracker_factory(
@@ -1007,9 +1030,9 @@ def create_asana_issue_tracker(
 
 def create_sendgrid_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    sender: Optional[Callable[..., None]] = None,
-    sender_factory: Optional[Callable[[], Callable[..., None]]] = None,
+    notification_channel: NotificationChannel | None = None,
+    sender: Callable[..., None] | None = None,
+    sender_factory: Callable[[], Callable[..., None]] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     if notification_channel is not None:
@@ -1034,9 +1057,9 @@ def create_sendgrid_notification_channel(
 
 def create_mailgun_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    sender: Optional[Callable[..., None]] = None,
-    sender_factory: Optional[Callable[[], Callable[..., None]]] = None,
+    notification_channel: NotificationChannel | None = None,
+    sender: Callable[..., None] | None = None,
+    sender_factory: Callable[[], Callable[..., None]] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     if notification_channel is not None:
@@ -1071,9 +1094,9 @@ def create_mailgun_inbound_adapter(*, signing_key: str = "", **config_overrides:
 
 def create_mlflow_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     return _http_obs(
@@ -1091,9 +1114,9 @@ def create_mlflow_observability_backend(
 
 def create_huggingface_hub_object_storage(
     *,
-    object_storage: Optional[ObjectStorage] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    object_storage: ObjectStorage | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObjectStorage:
     if object_storage is not None:
@@ -1104,7 +1127,9 @@ def create_huggingface_hub_object_storage(
         http = _open_httpx_client(config, default_url=config.base_url or "https://huggingface.co")
 
         class _Client:
-            def put_object(self, *, bucket: str, key: str, body: bytes, content_type: str = "application/octet-stream") -> None:
+            def put_object(
+                self, *, bucket: str, key: str, body: bytes, content_type: str = "application/octet-stream"
+            ) -> None:
                 del bucket, content_type
                 http.put(f"/api/models/{key}", content=body)
 
@@ -1140,9 +1165,9 @@ def create_huggingface_hub_object_storage(
 
 def create_ollama_model_serving_runtime(
     *,
-    model_serving_runtime: Optional[Any] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    model_serving_runtime: Any | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> Any:
     if model_serving_runtime is not None:

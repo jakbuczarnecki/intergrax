@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import os
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import field_validator
 
@@ -33,7 +33,7 @@ class PineconeIntegrationConfig(BaseIntegrationConfig):
     """
     Settings for the Pinecone catalog bridge.
 
-    Delegates to ``intergrax.rag.vectorstore.providers.pinecone_vector_store.PineconeVectorStore``.
+    Delegates to ``intergrax.integrations.providers.vector_store.pinecone.rag_store.PineconeVectorStore``.
     """
 
     api_key: str = ""
@@ -42,8 +42,8 @@ class PineconeIntegrationConfig(BaseIntegrationConfig):
     tenant_id: str = ""
     metric: Metric = DEFAULT_METRIC
     batch_size: int = DEFAULT_BATCH_SIZE
-    cloud: Optional[str] = None
-    region: Optional[str] = None
+    cloud: str | None = None
+    region: str | None = None
 
     def require_tenant_id(self) -> str:
         tenant = self.tenant_id.strip()
@@ -83,9 +83,7 @@ class PineconeIntegrationConfig(BaseIntegrationConfig):
 
         api_key = os.environ.get(ENV_PINECONE_API_KEY, "").strip()
         index_name = os.environ.get(ENV_PINECONE_INDEX, "").strip()
-        collection_name = (
-            os.environ.get(ENV_PINECONE_COLLECTION, DEFAULT_COLLECTION).strip() or DEFAULT_COLLECTION
-        )
+        collection_name = os.environ.get(ENV_PINECONE_COLLECTION, DEFAULT_COLLECTION).strip() or DEFAULT_COLLECTION
         metric_raw = os.environ.get(ENV_PINECONE_METRIC, DEFAULT_METRIC).strip() or DEFAULT_METRIC
         cloud = os.environ.get(ENV_PINECONE_CLOUD, "").strip() or None
         region = os.environ.get(ENV_PINECONE_REGION, "").strip() or None

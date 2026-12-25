@@ -18,13 +18,13 @@ from intergrax.memory.contracts.memory_control import (
     user_memory_scope,
 )
 from intergrax.memory.user_profile_memory import UserProfileMemoryEntry
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.context.context_handle_rows import ltm_entry_row
 from intergrax.runtime.nexus.context.provider_handles import (
     LTM_ENTRIES_METADATA_KEY,
 )
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.tracing.memory.user_longterm_memory_summary import (
     UserLongtermMemorySummaryDiagV1,
@@ -145,9 +145,7 @@ async def populate_request_memory_recall_metadata(
             score_threshold=config.longterm_score_threshold,
         )
         if result.get("hits"):
-            request.metadata[LTM_ENTRIES_METADATA_KEY] = [
-                ltm_entry_row(entry) for entry in result["hits"]
-            ]
+            request.metadata[LTM_ENTRIES_METADATA_KEY] = [ltm_entry_row(entry) for entry in result["hits"]]
 
     if config.enable_session_vector_index and session_id:
         hits = await session_manager.search_session_semantic_recall(

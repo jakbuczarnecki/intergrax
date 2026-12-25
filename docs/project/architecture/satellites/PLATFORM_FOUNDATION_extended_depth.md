@@ -335,7 +335,7 @@ Tier-0  Integration Library   →  vendor/backend Protocols (swappable at deploy
 
 | Layer | Package | Consumer | Example |
 |-------|---------|----------|---------|
-| **Integration** | `intergrax/integrations` | Tool handlers, Tier-3 wiring, RAG bootstrap | `IssueTracker.search_issues(jql)` |
+| **Integration** | `intergrax/integrations` | Tool handlers, Tier-3 wiring, RAG bootstrap | `IssueTracker.search_issues(query)` |
 | **Tool** | `intergrax/tools/providers/<domain>` | LLM tool-calling, MCP, UAEP `ToolRequest` | `jira.search_tasks(project, status, assignee)` |
 | **Skill** | `intergrax/skills/providers/<domain>` | Agent composition, importers | `legal.contract_review`, `research.literature_scan` |
 | **Agent** | `agents/<name>` | Nexus routing | `skill_ids=["legal.contract_review"]` or `["research.literature_scan"]` |

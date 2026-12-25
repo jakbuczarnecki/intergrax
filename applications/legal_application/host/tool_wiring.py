@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from intergrax.applications._shared.modality_wiring import wire_modality_extras
 from intergrax.applications._shared.tool_wiring import ApplicationToolWiring, build_application_tool_wiring
+from intergrax.contracts.modality_profile import ModalityProfile
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.runtime.modality.modality_profile import ModalityProfile
 from intergrax.tools.registry.profile import ToolProfile
+
 from legal_application.host.settings import LegalBackendSettings
 
 _LEGAL_MODALITY_TOOL_IDS = (

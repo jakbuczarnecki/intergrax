@@ -16,13 +16,13 @@ from intergrax.contracts.agent_run_enums import StepNextAction, TerminalReason
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.step_usage import (
     build_step_runtime_answer,
     mark_step_usage,
 )
 from intergrax.runtime.kernel.step_kernel import StepKernelContext
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 
 if TYPE_CHECKING:
     from intergrax.agents.authoring.patterns.base import CognitiveAgent

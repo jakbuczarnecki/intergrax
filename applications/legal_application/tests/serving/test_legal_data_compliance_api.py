@@ -5,14 +5,14 @@ from __future__ import annotations
 
 import pytest
 from intergrax.fastapi_core.context import RequestContext
-from intergrax.runtime.nexus.policies.runtime_policies import DataCompliancePolicy
-from intergrax.runtime.nexus.responses.response_schema import (
+from intergrax.runtime.execution.agent_runtime_io import (
     RouteInfo,
     RuntimeAnswer,
     RuntimeStats,
     StopReason,
     ToolCallInfo,
 )
+from intergrax.runtime.nexus.policies.runtime_policies import DataCompliancePolicy
 from intergrax.runtime.nexus.tracing.tools.tool_invocation import ToolInvocationStartDiagV1
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
 

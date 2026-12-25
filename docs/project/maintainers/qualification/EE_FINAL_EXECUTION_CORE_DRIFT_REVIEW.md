@@ -1,6 +1,6 @@
 # EE-final execution core drift review
 
-**Status: review record (implementer review, not an independent audit). The pin (`REVALIDATION_COMMIT`) was moved to `131214eb216661fbb7726a9fd9be3d1b7a4d2b83` by AFS-W7-05 (earlier pin `df28b1895593e63ef7c58b4da2d50d5c3ec871ec` by AFS-W3-22-P27) on the strength of the rows below; this file by itself certifies nothing.**
+**Status: review record (implementer review, not an independent audit). The pin (`REVALIDATION_COMMIT`) was moved to `52e9ce5ed38fd40415aabd8b69a1ab91a845a71c` by AFS-W7-05 (earlier pin `df28b1895593e63ef7c58b4da2d50d5c3ec871ec` by AFS-W3-22-P27) on the strength of the rows below; this file by itself certifies nothing.**
 
 - Author: an `igx-implementer` session of the same delivery campaign that produced much of the reviewed code. This is **not** an independent audit; there was no second reader. The Operator accepted on 2026-12-13 (chat delegation, no signature, no per-commit Operator review) the approach "requalify EE-final per commit, as V5 did for NPSC-5F"; this record is that per-commit review, authored by an implementer.
 - Coverage: rows 1-188 (everything on `development` up to `df28b1895` that touches `intergrax/runtime/execution`). Rows 182-188 were added by AFS-W3-22-P27 (seven commits, reviewed from their diffs; see the re-check at P27). Rows 177-181 were added by AFS-W3-22-P22 (five commits, reviewed from their diffs). Rows 160-176 were added by AFS-W2-08-P45 (160-164 in the first part, 165-176 in the finishing part). The two packages that were pending in the first part (P47, P48) have landed; neither touches the protected path (section "Packages that were pending").
@@ -17,13 +17,17 @@ This record states what changed in `intergrax/runtime/execution` since the EE-fi
 - Invariants reference: `docs/project/maintainers/qualification/EE_FINAL_CROSS_SESSION_ENTERPRISE_EXECUTION_ENGINE_CERTIFICATION.md` (single authoritative execution subsystem, zero bypass counters, single identity authority / scheduler / recovery owner / evidence owner, chaos invariants).
 - Depth model: `HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V5.md` (read with `git show` from `origin/af-w2-08-p19-npsc5f`).
 
-## AFS-W7-05 addition (rows 189-197)
+## AFS-W7-05 addition (rows 189-199)
 
 - Trigger: the drift gate was red on the W7 package (CI run `51107300416`).
-- Window: `df28b1895..131214eb2`. Nine non-merge commits touch `intergrax/runtime/execution` (rows 189-197); the merge commits in the path history (`afb3bb9723`, `72ebcbd6d8` and the later package merges) add no change of their own there (`git show --cc` is empty).
-- Read: the diffs under `intergrax/runtime/execution` of all nine (row 195 added by AFS-W7-05-P40, after run `51368930793` was red on the drift gate; rows 196-197 added by AFS-W7-05-P123, after run `51660822731` was red on it), by implementer sessions; the move in row 190 with rename detection. No second reader. The listed tests were not rerun for this review.
-- Pin: `131214eb216661fbb7726a9fd9be3d1b7a4d2b83`. It is a package commit, so it stays an ancestor of `development` only if the package is merged with a merge commit (`History: preserve`).
+- Window: `df28b1895..52e9ce5ed`. Eleven non-merge commits touch `intergrax/runtime/execution` (rows 189-199); the merge commits in the path history (`afb3bb9723`, `72ebcbd6d8` and the later package merges) add no change of their own there (`git show --cc` is empty).
+- Read: the diffs under `intergrax/runtime/execution` of all eleven (row 195 added by AFS-W7-05-P40, after run `51368930793` was red on the drift gate; rows 196-197 added by AFS-W7-05-P123, after run `51660822731` was red on it; rows 198-199 added by AFS-W7-05-P202, after the full run at `0b69f4b888` was red on it), by implementer sessions; the move in row 190 with rename detection. No second reader. The listed tests were not rerun for this review.
+- Pin: `52e9ce5ed38fd40415aabd8b69a1ab91a845a71c`. It is a package commit, so it stays an ancestor of `development` only if the package is merged with a merge commit (`History: preserve`).
 - Header bullets and counts above and below describe the state at AFS-W3-22-P27 (rows 1-188).
+
+| Independent read | Record | Covers | Verdict line |
+|---|---|---|---|
+| AFS-W7-05-P209 (read-only auditor sub-agent; read code, history and CI logs, ran no tests) | `EE_FINAL_EXECUTION_CORE_DRIFT_INDEPENDENT_READ_P209.md` | only the move `131214eb21..52e9ce5ed3`; no earlier pin move | `VERDICT: PASS` |
 
 ## Window and count
 
@@ -124,7 +128,7 @@ OBS (not defects, listed so they are not lost): the lab allow-all governance (`l
 - Rows whose "Current code at head" is "not examined" were not looked at at head.
 - Rows 1 to 75 were summarised in an earlier part of this session; rows 76 onward in a later part. The two parts use the same method.
 
-## Commit table (197 rows)
+## Commit table (199 rows)
 
 | # | Commit | Behaviour change | Effect on EE-final invariants / flag | Test (changed in same commit) |
 |---|---|---|---|---|
@@ -325,6 +329,8 @@ OBS (not defects, listed so they are not lost): the lab allow-all governance (`l
 | 195 | `8f22371805` | AFS-W7-05 (DF-115). `suspended_operation/hitl_resume_claim_preparation.py` (`continuation_id_for_waiting_hitl`): the continuation id of a non-governed human pause comes from `human_pause_continuation_id` (hash of tenant, task and request id) instead of the request id alone | strengthens: the id is scoped to tenant and task, so two pauses whose agents chose the same request id no longer share one; a governed pause keeps its `continuation_request_id`; no cancellation or durability change seen in the diff | `test_afs_w7_05_pause_continuation_scope.py`, `test_g5b_hitl_resolution.py` |
 | 196 | `c7a77c2abb` | AFS-W7-05 (SEC-06; the subject names a formatter change, the diff does more). `host_runtime_config.py` (`RuntimeConfig`): two new fields, `plugin_provenance` (default `None`) and `require_plugin_provenance` (default `True`); no code in the protected path reads them in this commit | adds the configuration the admission of row 197 reads; the default is fail closed and `require_plugin_provenance=False` is an explicit opt-out; no identity, tenant, cancellation or durability change seen in the diff | `test_sec_06_entry_point_admission_step.py` |
 | 197 | `f054c5ab25` | AFS-W7-05 (SEC-06). `authority/registry.py`, `budget/registry.py`: an execution authority or budget allocation policy named by entry-point id passes `require_entry_point_admitted` before it is imported; the resolvers take the admission from `RuntimeConfig`; error messages reformatted | strengthens: an unadmitted third-party entry point is refused before import where provenance is required (the default); an explicit policy instance and the platform default are not affected; no identity, tenant, cancellation or durability change seen in the diff | `test_sec_06_execution_policy_entry_point_provenance.py`, `test_execution_authority_policy_registry.py`, `test_execution_budget_allocation_policy_registry.py` |
+| 198 | `088c969ddf` | AFS-W7-05 (FRZ-DEBT-03). `agentic.py`, `agent_runtime_context_materializer.py`: `RuntimeRequest` is imported from `execution.agent_runtime_io`, its defining module, instead of the removed re-export `nexus.responses.response_schema`; `host_runtime_config.py`, `lab_reference_agent_runtime.py`: `ModalityProfile` and its helpers are imported from `contracts.modality_profile` instead of the removed re-export `runtime.modality.modality_profile`; the rest is formatting | none seen: the same objects under their defining modules; no identity, tenant, cancellation or durability change seen in the diff. `response_schema` was restored later (`52e9ce5ed3`) because its removal changed pinned sources; the execution core was not moved back | `test_agent_executor.py`, `test_strategy_execution_router.py` (outside the CI gate selection), `test_modality_profile.py` (outside the CI gate selection) |
+| 199 | `8d5b8a6c83` | AFS-W7-05 (FRZ-DEBT-03). `continuation/durability_policy.py`: the alias `DURABLE_CONTINUATION_EXPLICIT_STORE_REQUIRED_MSG` of `MISSING_CONTINUATION_STORE_MSG` and its `__all__` entry are removed | none seen: no message text or validation logic changed; the only remaining mention of the alias in code or tests is the removal assertion | none for the alias (the removal assertion is in `test_rw_debt03_removed_compatibility_surfaces.py`) |
 
 ## Packages that were pending
 

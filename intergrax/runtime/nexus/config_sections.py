@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.modality_profile import ModalityProfile
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.rag.embedding.contracts.base_embedding_manager import (
@@ -22,7 +23,6 @@ from intergrax.rag.retrievers.contracts.base_retriever_manager import (
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import (
     BaseVectorstoreManager,
 )
-from intergrax.runtime.modality.modality_profile import ModalityProfile
 from intergrax.runtime.nexus.config_types import (
     ToolChoiceMode,
     ToolsContextScope,

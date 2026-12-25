@@ -5,11 +5,11 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.providers.device_availability import (
     CudaAvailability,
     probe_cuda_availability,
 )
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
 
 VPI_EMBEDDING_EXECUTION_ENV_PREFIX = "VPI_EMBEDDING"
 

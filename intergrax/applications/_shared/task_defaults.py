@@ -9,11 +9,10 @@ For graph id and long-running flags use :mod:`intergrax.applications._shared.tas
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from collections.abc import Callable
 
+from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.task.task import Task
-from intergrax.runtime.task.task_contract import TaskLongRunningOptions
-from intergrax.runtime.task.task_metadata_keys import TaskMetadataKey
 
 
 def apply_default_long_running_notify_channel(
@@ -54,7 +53,7 @@ def make_lab_harness_task_enricher(
     *,
     default_notify_channel: str,
     harness: bool = False,
-) -> Optional[Callable[[Task], Task]]:
+) -> Callable[[Task], Task] | None:
     """Build a task enricher for harness lab hosts, or ``None`` when not applicable."""
     if not harness:
         return None

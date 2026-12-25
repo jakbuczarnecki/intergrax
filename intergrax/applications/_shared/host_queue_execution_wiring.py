@@ -14,13 +14,13 @@ from intergrax.distributed.contracts.kv_store import (
     DistributedKVStore,
     DistributedKVStoreProvider,
 )
-from intergrax.integrations.registry.bootstrap_conformance import assert_conditional_document_store
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.contracts.document_store import DocumentStore
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.shipped_manifests import REDIS
 from intergrax.integrations.providers.document_store.mongodb.manifest import (
     MANIFEST as MONGODB_DOCUMENT_STORE_MANIFEST,
 )
-from intergrax.integrations.registry.catalog_manifests import REDIS
+from intergrax.integrations.registry.bootstrap_conformance import assert_conditional_document_store
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.observability.causal_evidence_persistence import (
     CausalEvidencePersistence,
@@ -42,10 +42,10 @@ def apply_queue_worker_integration_profile(
     profile: IntegrationProfile,
 ) -> IntegrationProfile:
     """
-    Merge canonical platform queue-worker storage bindings when absent.
+      Merge canonical platform queue-worker storage bindings when absent.
 
-  Production deploys with ``include_queue_worker`` should bind Redis (identity) and a
-  document store (causal evidence) through the integration profile.
+    Production deploys with ``include_queue_worker`` should bind Redis (identity) and a
+    document store (causal evidence) through the integration profile.
     """
     redis_binding = IntegrationBinding.from_manifest(REDIS)
     document_store_binding = IntegrationBinding.from_manifest(MONGODB_DOCUMENT_STORE_MANIFEST)
@@ -70,8 +70,7 @@ def apply_queue_worker_environment_profile(
     integration_profile = environment.integration_profile
     if integration_profile is None:
         raise ValueError(
-            "queue-enabled host requires integration_profile with platform "
-            "key_value_cache and document_store bindings",
+            "queue-enabled host requires integration_profile with platform key_value_cache and document_store bindings",
         )
     return environment.model_copy(
         update={
@@ -102,8 +101,7 @@ def _resolve_distributed_kv_store(key_value_cache: object) -> DistributedKVStore
         if isinstance(kv_store, DistributedKVStore):
             return kv_store
         raise ValueError(
-            "queue-enabled host requires platform key_value_cache provider exposing "
-            "DistributedKVStore via kv_store",
+            "queue-enabled host requires platform key_value_cache provider exposing DistributedKVStore via kv_store",
         )
     raise ValueError(
         "queue-enabled host requires platform key_value_cache exposing "

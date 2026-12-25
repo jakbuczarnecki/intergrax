@@ -3,15 +3,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.model_inference.bootstrap import build_harness_model_inference_registry
 from intergrax.model_inference.opencv_availability import opencv_runtime_available
+from intergrax.speech_adapters.providers.stub_speech import StubSpeechAdapter
 from intergrax.tools.providers.ml.contracts import MlPredictInput
 from intergrax.tools.providers.ml.service import ml_predict
 from intergrax.tools.providers.speech.backends import (
     MODEL_INFERENCE_REGISTRY_EXTRA_KEY,
     SPEECH_BACKEND_EXTRA_KEY,
-    StubSpeechBackend,
 )
 from intergrax.tools.providers.speech.contracts import SpeechSynthesizeInput
 from intergrax.tools.providers.speech.service import speech_synthesize
@@ -27,7 +26,7 @@ def _harness_tool_ctx(golden: Path | None = None) -> ToolWiringContext:
     return ToolWiringContext(
         read_allowlist_roots=roots,
         extras={
-            SPEECH_BACKEND_EXTRA_KEY: StubSpeechBackend(),
+            SPEECH_BACKEND_EXTRA_KEY: StubSpeechAdapter(),
             MODEL_INFERENCE_REGISTRY_EXTRA_KEY: build_harness_model_inference_registry(),
         },
     )

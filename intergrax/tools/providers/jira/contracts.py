@@ -3,8 +3,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
+from intergrax.integrations.contracts.issue_tracker import IssueRecord
 from pydantic import BaseModel, Field
 
 
@@ -12,13 +11,8 @@ class JiraGetIssueInput(BaseModel):
     issue_key: str = Field(..., min_length=1, description="Issue key, e.g. PROJ-123.")
 
 
-class JiraIssueOutput(BaseModel):
-    key: str
-    summary: str
-    description: str = ""
-    status: str = ""
-    assignee: Optional[str] = None
-    url: str = ""
+class JiraIssueOutput(IssueRecord):
+    pass
 
 
 class JiraAddCommentInput(BaseModel):
@@ -29,14 +23,14 @@ class JiraAddCommentInput(BaseModel):
 class JiraCommentOutput(BaseModel):
     id: str
     body: str
-    author: Optional[str] = None
+    author: str | None = None
     issue_key: str
 
 
 class JiraSearchTasksInput(BaseModel):
-    project: Optional[str] = Field(default=None, description="Jira project key or name.")
-    status: Optional[str] = Field(default=None, description="Issue status name.")
-    assignee: Optional[str] = Field(default=None, description="Assignee username or email.")
+    project: str | None = Field(default=None, description="Jira project key or name.")
+    status: str | None = Field(default=None, description="Issue status name.")
+    assignee: str | None = Field(default=None, description="Assignee username or email.")
     limit: int = Field(default=20, ge=1, le=50)
 
 

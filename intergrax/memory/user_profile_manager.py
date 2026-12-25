@@ -6,17 +6,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace
-from typing import Optional, Dict, Any, List, Union
+from typing import Any
 
 from intergrax.contracts.agent_run import RequestIdentity, require_user_id_for_user_memory_scope
-from intergrax.memory.contracts.enterprise_memory_record import MemoryRecordLineage
-
-from intergrax.memory.user_profile_memory import (
-    UserProfile,
-    UserProfileMemoryEntry,
-    UserProfileMemoryEntryNotFoundError,
-)
-from intergrax.memory.memory_temporal import filter_active_memory_entries, is_memory_entry_active
 from intergrax.memory.contracts.memory_lifecycle import (
     MemoryLifecycleDisposition,
     MemoryLifecycleOperation,
@@ -26,13 +18,25 @@ from intergrax.memory.contracts.memory_lifecycle import (
     UserProfileMemoryProjection,
     aggregate_memory_lifecycle_outcomes,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.memory_diagnostic_emitter import MemoryDiagnosticEmitter
-from intergrax.memory.user_profile_memory_lifecycle import UserProfileMemoryLifecycleCoordinator
+from intergrax.memory.memory_temporal import is_memory_entry_active
 from intergrax.memory.memory_vector_namespace import LTM_INDEX_DOMAIN, resolve_memory_index_collection
-from intergrax.memory.user_profile_store import UserProfileStore
+from intergrax.memory.user_profile_memory import (
+    UserProfile,
+    UserProfileMemoryEntry,
+    UserProfileMemoryEntryNotFoundError,
+)
+from intergrax.memory.user_profile_memory_lifecycle import UserProfileMemoryLifecycleCoordinator
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.retrieval.retrieval_request import RetrievalRequest
+from intergrax.rag.retrieval.retrieval_service import RetrievalService
+from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
+from intergrax.rag.vectorstore.contracts.native_vectorstore import (
+    MetadataFilter,
+    VectorStoreScope,
+)
 
 
 def _require_user_identity_match(identity: RequestIdentity, user_id: str) -> RequestIdentity:
@@ -42,14 +46,6 @@ def _require_user_identity_match(identity: RequestIdentity, user_id: str) -> Req
     if canonical != requested:
         raise ValueError("identity.user_id conflicts with user_id")
     return identity
-
-
-from intergrax.rag.retrieval.retrieval_service import RetrievalService
-from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
-from intergrax.rag.vectorstore.contracts.native_vectorstore import (
-    MetadataFilter,
-    VectorStoreScope,
-)
 
 
 def _require_non_empty_tenant_id(tenant_id: str) -> str:
@@ -79,20 +75,20 @@ class UserProfileManager:
     """
 
     def __init__(
-            self, 
-            store: UserProfileStore,
-            *,
-            embedding_manager: Optional[BaseEmbeddingManager] = None,
-            vectorstore_manager: Optional[BaseVectorstoreManager] = None,
-            retrieval_service: Optional[RetrievalService] = None,
-            rag_profile: Optional[RagProfile] = None,
-            longterm_top_k: int = 6,
-            longterm_score_threshold: float = 0.25,
-            tenant_id: str,
-            vector_index_namespace: str | None = None,
-            workspace_id: str | None = None,
-            memory_projections: Sequence[UserProfileMemoryProjection] | None = None,
-            diagnostic_emitter: MemoryDiagnosticEmitter | None = None,
+        self,
+        store: UserProfileStore,
+        *,
+        embedding_manager: BaseEmbeddingManager | None = None,
+        vectorstore_manager: BaseVectorstoreManager | None = None,
+        retrieval_service: RetrievalService | None = None,
+        rag_profile: RagProfile | None = None,
+        longterm_top_k: int = 6,
+        longterm_score_threshold: float = 0.25,
+        tenant_id: str,
+        vector_index_namespace: str | None = None,
+        workspace_id: str | None = None,
+        memory_projections: Sequence[UserProfileMemoryProjection] | None = None,
+        diagnostic_emitter: MemoryDiagnosticEmitter | None = None,
     ) -> None:
         self._store = store
         self._tenant_id = _require_non_empty_tenant_id(tenant_id)
@@ -136,7 +132,6 @@ class UserProfileManager:
             workspace_id=self._workspace_id,
         )
 
-
     def is_longterm_rag_enabled(self) -> bool:
         if self._retrieval_service is not None:
             return True
@@ -148,8 +143,8 @@ class UserProfileManager:
         user_id: str,
         query: str,
         top_k: int,
-        score_threshold: Optional[float],
-    ) -> Dict[str, Any]:
+        score_threshold: float | None,
+    ) -> dict[str, Any]:
         from intergrax.rag.vectorstore.contracts.vector_store import MetadataFilter
 
         service = self._retrieval_service
@@ -170,13 +165,9 @@ class UserProfileManager:
         )
         result = service.retrieve(request)
         profile = await self._get_store_profile(user_id)
-        by_id = {
-            e.entry_id: e
-            for e in profile.memory_entries
-            if is_memory_entry_active(e)
-        }
-        hits: List[UserProfileMemoryEntry] = []
-        scores: List[float] = []
+        by_id = {e.entry_id: e for e in profile.memory_entries if is_memory_entry_active(e)}
+        hits: list[UserProfileMemoryEntry] = []
+        scores: list[float] = []
         for chunk in result.chunks:
             entry_id = str((chunk.metadata or {}).get("entry_id") or chunk.id or "")
             entry = by_id.get(entry_id)
@@ -200,15 +191,14 @@ class UserProfileManager:
             "debug": debug,
         }
 
-    
     async def search_longterm_memory(
         self,
         user_id: str,
         query: str,
         *,
-        top_k: Optional[int] = None,
-        score_threshold: Optional[float] = None,
-    ) -> Dict[str, Any]:
+        top_k: int | None = None,
+        score_threshold: float | None = None,
+    ) -> dict[str, Any]:
         """
         Vector-based retrieval over user's long-term memory entries.
 
@@ -251,7 +241,7 @@ class UserProfileManager:
 
         # IMPORTANT: score_threshold may be None (as in RuntimeConfig.longterm_score_threshold).
         # Treat None as "no threshold" (keep all).
-        thr: Optional[float]
+        thr: float | None
         if score_threshold is None:
             thr = None
         else:
@@ -288,7 +278,7 @@ class UserProfileManager:
             metadata_filter=metadata_filter,
         )
 
-        filtered: List[tuple[str, float]] = []
+        filtered: list[tuple[str, float]] = []
         for hit in raw_hits:
             entry_id = hit.document.identity.document_id
             if not entry_id:
@@ -315,14 +305,10 @@ class UserProfileManager:
 
         # Map ids -> canonical entries from the stored profile (source of truth)
         profile = await self._get_store_profile(user_id)
-        by_id = {
-            e.entry_id: e
-            for e in profile.memory_entries
-            if is_memory_entry_active(e)
-        }
+        by_id = {e.entry_id: e for e in profile.memory_entries if is_memory_entry_active(e)}
 
-        hits: List[UserProfileMemoryEntry] = []
-        hit_scores: List[float] = []
+        hits: list[UserProfileMemoryEntry] = []
+        hit_scores: list[float] = []
         for entry_id, sc in filtered:
             e = by_id.get(entry_id)
             if e is not None:
@@ -348,9 +334,6 @@ class UserProfileManager:
             "scores": hit_scores,
             "debug": debug,
         }
-
-
-
 
     # ---------------------------------------------------------------------
     # Core profile APIs
@@ -445,9 +428,9 @@ class UserProfileManager:
         profile = await self._get_store_profile(user_id)
         normalized = instructions.strip()
         profile.system_instructions = normalized or None
-        profile.modified=True
+        profile.modified = True
         await self._save_store_profile(profile)
-        profile.modified=False
+        profile.modified = False
         return profile
 
     # ---------------------------------------------------------------------
@@ -458,8 +441,8 @@ class UserProfileManager:
         self,
         identity: RequestIdentity,
         user_id: str,
-        entry_or_content: Union[UserProfileMemoryEntry, str],
-        metadata: Optional[Dict[str, Any]] = None,
+        entry_or_content: UserProfileMemoryEntry | str,
+        metadata: dict[str, Any] | None = None,
     ) -> UserProfileMemoryMutationResult:
         """Append memory entry and return lifecycle outcome (no raise on partial projection)."""
         projection_identity = _require_user_identity_match(identity, user_id)
@@ -494,8 +477,8 @@ class UserProfileManager:
         self,
         identity: RequestIdentity,
         user_id: str,
-        entry_or_content: Union[UserProfileMemoryEntry, str],
-        metadata: Optional[Dict[str, Any]] = None,
+        entry_or_content: UserProfileMemoryEntry | str,
+        metadata: dict[str, Any] | None = None,
     ) -> UserProfileMemoryEntry:
         """
         Append a new long-term memory entry to the user's profile.
@@ -522,8 +505,8 @@ class UserProfileManager:
         user_id: str,
         entry_id: str,
         *,
-        content: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        content: str | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> UserProfile:
         """
         Update a single long-term memory entry identified by `entry_id`.
@@ -683,7 +666,6 @@ class UserProfileManager:
         self._memory_lifecycle.raise_if_partial(mutation.lifecycle)
         return await self._get_store_profile(user_id)
 
-
     async def clear_memory(self, identity: RequestIdentity, user_id: str) -> UserProfile:
         """
         Remove all long-term memory entries for the given user.
@@ -712,7 +694,6 @@ class UserProfileManager:
             self._memory_lifecycle.raise_if_partial(outcome)
 
         return profile
-    
 
     def _build_default_system_instructions(self, profile: UserProfile) -> str:
         """
@@ -741,9 +722,7 @@ class UserProfileManager:
 
         # Language / style
         if prefs.preferred_language:
-            lines.append(
-                f"Always answer in {prefs.preferred_language} unless explicitly asked otherwise."
-            )
+            lines.append(f"Always answer in {prefs.preferred_language} unless explicitly asked otherwise.")
         if prefs.tone:
             lines.append(f"Default tone: {prefs.tone}.")
         if prefs.answer_length:
@@ -755,17 +734,12 @@ class UserProfileManager:
         if prefs.no_emojis_in_docs:
             lines.append("Avoid emojis in technical documentation.")
         if prefs.default_project_context:
-            lines.append(
-                f"Assume the default project context is: {prefs.default_project_context}."
-            )
+            lines.append(f"Assume the default project context is: {prefs.default_project_context}.")
 
         if not lines:
-            lines.append(
-                "You are talking to a user. Use a helpful, concise, and technical style by default."
-            )
+            lines.append("You are talking to a user. Use a helpful, concise, and technical style by default.")
 
         return " ".join(lines)
-
 
     async def purge_deleted_memory_entries(self, user_id: str) -> UserProfile:
         """

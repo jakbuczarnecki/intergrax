@@ -43,9 +43,6 @@ from intergrax.tools.exporters.schema import pydantic_parameters_schema
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.runtime import RegisteredTool
 
-# Backward-compatible alias for ENG-5 transcript pruning tests.
-_prune_messages_for_openai = canonical_native_planner_messages
-
 
 def _registered_tools_for_planning(
     registry: ToolRegistry,

@@ -44,11 +44,9 @@ from intergrax.runtime.context_lifecycle.contracts import (
     UclArtifactOwnershipScope,
 )
 from intergrax.runtime.context_lifecycle.message_sequence_execution_contract import (
+    MessageSequenceArtifactExecutionPort,
     MessageSequenceArtifactExecutionRequest,
     MessageSequenceArtifactSourceGroupProof,
-)
-from intergrax.runtime.context_lifecycle.message_sequence_execution_port import (
-    MessageSequenceArtifactExecutionPort,
 )
 from intergrax.runtime.context_lifecycle.repository import (
     OptimizationArtifactReference,

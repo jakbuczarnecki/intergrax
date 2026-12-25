@@ -15,11 +15,11 @@ from intergrax.integrations.contracts.observability_backend import MetricQueryRe
 class ObservabilityCatalogClient(Protocol):
     """Typed catalog query client — metrics and traces without vendor SDK imports."""
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult: ...
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult: ...
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,

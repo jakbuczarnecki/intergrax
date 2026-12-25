@@ -7,22 +7,20 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-
 from pydantic import PrivateAttr
 
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
+from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
 )
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.runtime.integrations.observability import (
     ObservabilityVendorIntegrationConfig,
     ObservabilityVendorIntegrationContract,
     ObservabilityVendorPayload,
     ObservabilityVendorSignal,
 )
-
 from intergrax.utils import attribute_access
 
 OPENTELEMETRY_COLLECTOR_OBSERVABILITY_PROVIDER_ID = "opentelemetry_collector"
@@ -35,6 +33,7 @@ _OPENTELEMETRY_COLLECTOR_SUPPORTED_SIGNALS: tuple[ObservabilityVendorSignal, ...
 )
 
 OPENTELEMETRY_COLLECTOR_SUPPORTED_SIGNALS = _OPENTELEMETRY_COLLECTOR_SUPPORTED_SIGNALS
+
 
 class OpenTelemetryCollectorObservabilityIntegrationConfig(ObservabilityVendorIntegrationConfig):
     """Typed config for Opentelemetry Collector observability vendor integration."""
@@ -50,14 +49,19 @@ class OpenTelemetryCollectorObservabilityTransport(Protocol):
         """Deliver a policy-sanitized vendor payload to Opentelemetry Collector."""
 
 
-class OpenTelemetryCollectorObservabilityIntegration(ObservabilityVendorIntegrationContract[OpenTelemetryCollectorObservabilityIntegrationConfig]):
+class OpenTelemetryCollectorObservabilityIntegration(
+    ObservabilityVendorIntegrationContract[OpenTelemetryCollectorObservabilityIntegrationConfig]
+):
     """
     Single public Opentelemetry Collector observability entrypoint.
 
-    Legacy catalog factory (create_opentelemetry_collector_observability_backend) owns catalog query behavior; legacy factories use from_client().
+    Legacy catalog factory (create_opentelemetry_collector_observability_backend) owns catalog query behavior;
+    legacy factories use from_client().
     """
 
-    config: OpenTelemetryCollectorObservabilityIntegrationConfig = OpenTelemetryCollectorObservabilityIntegrationConfig()
+    config: OpenTelemetryCollectorObservabilityIntegrationConfig = (
+        OpenTelemetryCollectorObservabilityIntegrationConfig()
+    )
     _transport: OpenTelemetryCollectorObservabilityTransport | None = PrivateAttr(default=None)
     _client: ObservabilityCatalogClient | None = PrivateAttr(default=None)
 
@@ -83,19 +87,19 @@ class OpenTelemetryCollectorObservabilityIntegration(ObservabilityVendorIntegrat
     def client(self) -> ObservabilityCatalogClient | None:
         return self._client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        return self._require_client().query_instant(promql, eval_time=eval_time)
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        return self._require_client().query_instant(query, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         return self._require_client().query_range(
-            promql,
+            query,
             start=start,
             end=end,
             step=step,
@@ -128,7 +132,6 @@ class OpenTelemetryCollectorObservabilityIntegration(ObservabilityVendorIntegrat
     def _require_client(self) -> ObservabilityCatalogClient:
         return require_observability_catalog_client(self, self._client)
 
-
     @classmethod
     def from_transport(
         cls,
@@ -155,5 +158,3 @@ class OpenTelemetryCollectorObservabilityIntegration(ObservabilityVendorIntegrat
             msg = "OpenTelemetryCollectorObservabilityIntegration requires an injected transport for delivery"
             raise RuntimeError(msg)
         await self._transport.send_observability_payload(payload)
-
-

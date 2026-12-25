@@ -8,7 +8,6 @@ import sys
 from collections.abc import Callable
 
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.providers.layout import SLUG_CATEGORY
 from intergrax.runtime.integrations.categories import (
@@ -28,7 +27,7 @@ from intergrax.runtime.integrations.registry_v2 import (
     IntegrationRegistration,
     IntegrationRegistry,
     IntegrationRegistryError,
-    build_contract_registry,
+    build_contract_registry_snapshot,
     build_integration_registration,
     non_deferred_provider_slugs,
 )
@@ -161,7 +160,9 @@ def test_registry_allows_same_provider_across_categories() -> None:
     registry = IntegrationRegistry([vector_registration, observability_registration])
 
     assert registry.get(provider_id="elasticsearch", category="vector_store") is vector_registration
-    assert registry.get(provider_id="elasticsearch", category=OBSERVABILITY_BACKEND_CATEGORY) is observability_registration
+    assert (
+        registry.get(provider_id="elasticsearch", category=OBSERVABILITY_BACKEND_CATEGORY) is observability_registration
+    )
 
 
 def test_registration_validates_integration_subclasses_category_contract() -> None:
@@ -240,7 +241,7 @@ def test_registry_lists_by_provider() -> None:
 def test_registry_construction_has_no_vendor_network_or_sdk_dependency() -> None:
     before_modules = set(sys.modules)
 
-    build_contract_registry()
+    build_contract_registry_snapshot()
 
     new_modules = set(sys.modules) - before_modules
     forbidden_imports = sorted(
@@ -253,7 +254,7 @@ def test_registry_construction_has_no_vendor_network_or_sdk_dependency() -> None
 
 
 def test_all_non_deferred_cutover_providers_are_registry_v2_compatible() -> None:
-    registry = build_contract_registry()
+    registry = build_contract_registry_snapshot()
     expected_slugs = set(non_deferred_provider_slugs())
 
     assert {registration.slug for registration in registry.list_all()} == expected_slugs
@@ -280,8 +281,10 @@ def test_all_non_deferred_cutover_providers_are_registry_v2_compatible() -> None
 def test_llm_guardrail_slugs_project_to_registry_v2() -> None:
     from intergrax.integrations.providers.llm_guardrail.register_all import GUARD_SLUGS
 
-    registry = build_contract_registry()
-    registered_slugs = {registration.slug for registration in registry.list_all() if registration.category == "llm_guardrail"}
+    registry = build_contract_registry_snapshot()
+    registered_slugs = {
+        registration.slug for registration in registry.list_all() if registration.category == "llm_guardrail"
+    }
     assert registered_slugs == set(GUARD_SLUGS)
     for slug in GUARD_SLUGS:
         assert SLUG_CATEGORY[slug] == "llm_guardrail"

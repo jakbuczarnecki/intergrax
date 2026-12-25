@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord, IssueSearchResult
@@ -25,7 +26,7 @@ def _issue_from_payload(config: GitLabIntegrationConfig, payload: Mapping[str, A
     )
 
 
-def _assignee_name(raw: object) -> Optional[str]:
+def _assignee_name(raw: object) -> str | None:
     if isinstance(raw, dict):
         name = raw.get("name") or raw.get("username")
         return str(name) if name else None
@@ -74,10 +75,10 @@ class GitLabRestClient:
             author=str(author_name) if author_name else None,
         )
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
         response = self._http.get(
             f"{self._project_path()}/issues",
-            params={"search": jql, "per_page": max(1, int(limit))},
+            params={"search": query, "per_page": max(1, int(limit))},
         )
         response.raise_for_status()
         rows = response.json()
@@ -91,7 +92,7 @@ class GitLabRestClient:
         *,
         title: str,
         description: str = "",
-        labels: Optional[list[str]] = None,
+        labels: list[str] | None = None,
     ) -> IssueRecord:
         payload: dict[str, object] = {"title": title, "description": description}
         if labels:
@@ -107,9 +108,9 @@ class GitLabRestClient:
         self,
         issue_key: str,
         *,
-        status: Optional[str] = None,
-        assignee: Optional[str] = None,
-        summary: Optional[str] = None,
+        status: str | None = None,
+        assignee: str | None = None,
+        summary: str | None = None,
     ) -> IssueRecord:
         iid = issue_key.split("#")[-1] if "#" in issue_key else issue_key
         payload: dict[str, object] = {}

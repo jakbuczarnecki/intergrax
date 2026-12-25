@@ -126,7 +126,7 @@ Reasons (`SearchSummaryReason` in `agents/local_search/diagnostics.py`):
 - `retrieve_failed`
 - `retrieve_complete`
 
-Product HTTP mapping (`_map_search_hits` in `workspace_routes.py`) drops incomplete evidence, drops wrong-workspace items, verifies document refs, and raises `SearchEvidenceIncompleteError` → HTTP 502 `search_evidence_incomplete` when evidence cannot be verified. Empty verified hits return `results: []` with HTTP 200.
+Product HTTP mapping (`map_search_hits` in `workspaces/search_evidence.py`) drops incomplete evidence, drops wrong-workspace items, verifies document refs, and raises `SearchEvidenceIncompleteError` → HTTP 502 `search_evidence_incomplete` when evidence cannot be verified. Empty verified hits return `results: []` with HTTP 200.
 
 ### 3.3 Typed evidence
 
@@ -188,7 +188,7 @@ Closest capability: `local.workspace.synthesize` → `LocalSynthesizerAgent` →
 | Layer | Type | Role for Ask |
 |-------|------|--------------|
 | RAG engine | `intergrax.rag.retrieval.citation.Citation` | Retrieval provenance (`chunk_id`, `source_id`, `source_label`, `page`, `score`, `excerpt`, `metadata`) |
-| Nexus response | `intergrax.runtime.nexus.responses.response_schema.Citation` | Generic runtime citation (`source_id`, `source_type`, `source_label`, …) |
+| Nexus response | `intergrax.runtime.execution.agent_runtime_io.Citation` | Generic runtime citation (`source_id`, `source_type`, `source_label`, …) |
 | Search job | dict citations from `rag.retrieve`, folded into evidence | Intermediate |
 | Product HTTP search | no citation type - hits are `WorkspaceSearchHitV1` | Closest product source reference |
 | Ask Workspace | **absent** | Must be projected in MVP-2 |
@@ -222,9 +222,9 @@ Managed search creates a `run_id` but returns only `WorkspaceSearchResponseV1` (
 | Case | Current behavior | Boundary |
 |------|------------------|----------|
 | No verified hits | HTTP 200, `results: []` | Managed search |
-| Incomplete evidence fields | 502 `search_evidence_incomplete` | `_map_search_hits` |
-| Unverified / provenance mismatch | dropped; may 502 if only unverified remain | `_map_search_hits` |
-| Wrong workspace in evidence | dropped | `_map_search_hits` |
+| Incomplete evidence fields | 502 `search_evidence_incomplete` | `map_search_hits` |
+| Unverified / provenance mismatch | dropped; may 502 if only unverified remain | `map_search_hits` |
+| Wrong workspace in evidence | dropped | `map_search_hits` |
 | Provider/`rag.retrieve` failure | `search_summary.used=False`, reason `retrieve_failed` | `run_search_job` |
 | Empty query | agent `query_missing`; HTTP request forbids empty via `min_length=1` | schemas + agent |
 | Synthesize with no evidence | may draft from raw message | **does not enforce** “no invented grounded answer” |
@@ -260,7 +260,7 @@ Forbidden: Slack channel/user/team fields, provider-specific retrieval knobs bey
 workspace-scoped question
 → authorization and scope validation (get_workspace)
 → structured retrieval (local.workspace.search via LocalWorkspaceTaskExecutor)
-→ map/verify evidence (reuse _map_search_hits semantics)
+→ map/verify evidence (reuse map_search_hits semantics)
 → evidence sufficiency decision (empty verified evidence → skip model)
 → LKW AskAnswerAssembler
    (question + verified WorkspaceSearchHitV1
@@ -562,7 +562,7 @@ PRODUCT_BLOCKING
 **Smallest acceptable resolution (MVP-2):**
 
 - LKW Ask service + HTTP ask/read routes
-- Reuse managed search execution and `_map_search_hits` semantics
+- Reuse managed search execution and `map_search_hits` semantics
 - LKW `AskAnswerAssembler`: verified hits → deterministic indexed context → one bounded model invocation → typed `AskAnswerAssemblyResult`
 - Citation projection by LKW from `used_evidence_ids` → verified hits (model never creates citation objects)
 - DocumentStore Ask-run repository (mirror managed-workspace persistence style)
@@ -750,6 +750,6 @@ Agents / skills:
 Shared (directly referenced):
 
 - `intergrax/rag/retrieval/citation.py`
-- `intergrax/runtime/nexus/responses/response_schema.py` (`Citation`)
+- `intergrax/runtime/execution/agent_runtime_io.py` (`Citation`)
 - `intergrax/fastapi_core/runs` (presence; not mounted by LKW sync Ask path)
 - `intergrax/runtime/task/task_run_bridge.py` (`new_run_id`)

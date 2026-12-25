@@ -8,41 +8,37 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
-from intergrax.runtime.nexus.agents.acp_uaep_shim import build_step_context_from_uaep
 from intergrax.agents.authoring.context_assembly_bridge import build_acp_assembly_request
-from intergrax.runtime.nexus.agents.uaep_step_bridge import build_uaep_step_context
-from intergrax.contracts.agent_contract_meta import AgentContract
-from intergrax.contracts.agent_step import AgentStep
-from intergrax.contracts.agent_step_context import AgentStepContext
-from intergrax.contracts.execution_identity import (
-    mint_attempt_id,
-    mint_execution_id,
-    mint_run_id,
-    mint_task_id,
-)
-from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
     ContextBudgetSnapshot,
     ContextDecisionSnapshot,
 )
+from intergrax.contracts.agent_step import AgentStep
+from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    mint_task_id,
+    reset_active_execution_identity,
+)
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.runtime.context_lifecycle.contracts import UclArtifactOwnershipScope
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.kernel.step_kernel import StepKernelContext
+from intergrax.runtime.nexus.agents.acp_uaep_shim import build_step_context_from_uaep
+from intergrax.runtime.nexus.agents.uaep_step_bridge import build_uaep_step_context
 from intergrax.runtime.nexus.context.graph_assembly import build_graph_assembly_request
 from intergrax.runtime.nexus.context.uaep_assemble import build_uaep_assembly_request
 from intergrax.runtime.nexus.context.ucl_artifact_ownership_composition import (
     resolve_ucl_artifact_ownership_scope,
 )
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task import Task
-from intergrax.contracts.execution_identity import (
-    bind_active_execution_identity,
-    reset_active_execution_identity,
-)
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -185,7 +181,6 @@ def test_c2_acp_uaep_shim_preserves_exec_ctx_workspace() -> None:
         workspace_id=request.workspace_id,
         request=request,
     )
-    contract = AgentContract(id="agent-1", name="Agent", description="stub")
     step = AgentStep(step_index=0, step_id="s0", step_name="llm")
 
     class _StubAgent:

@@ -15,7 +15,7 @@ from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLe
 
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import HistoryCompressionStrategy
+from intergrax.runtime.execution.agent_runtime_io import HistoryCompressionStrategy
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 

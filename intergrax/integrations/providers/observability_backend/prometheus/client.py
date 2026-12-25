@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.observability_backend import (
@@ -81,9 +81,7 @@ class PrometheusRestClient:
         http_client: ObservabilityHttpClient,
     ) -> None:
         if not config.base_url:
-            raise IntegrationConfigurationError(
-                "Prometheus base_url is required (INTERGRAX_PROMETHEUS_BASE_URL)"
-            )
+            raise IntegrationConfigurationError("Prometheus base_url is required (INTERGRAX_PROMETHEUS_BASE_URL)")
         self._config = config
         self._http_client = http_client
 
@@ -91,22 +89,22 @@ class PrometheusRestClient:
     def config(self) -> PrometheusIntegrationConfig:
         return self._config
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
-        params: dict[str, str | float] = {"query": promql}
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        params: dict[str, str | float] = {"query": query}
         if eval_time is not None:
             params["time"] = eval_time
         return self._query("/api/v1/query", params=params)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         params: dict[str, str | float] = {
-            "query": promql,
+            "query": query,
             "start": start,
             "end": end,
             "step": step,
@@ -128,7 +126,7 @@ class PrometheusRestClient:
             raise IntegrationConfigurationError("Unexpected Prometheus query data")
         return _parse_query_data(data)
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         _ = limit, name
         raise IntegrationConfigurationError(
             "Prometheus REST client does not support trace queries",

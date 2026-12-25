@@ -6,11 +6,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 from intergrax.capability_catalog.governance import CapabilityGovernanceEvaluator
 from intergrax.capability_catalog.recommended_capability import CapabilityRecommendation
-from intergrax.capability_catalog.snapshot import (
-    CapabilityCatalogFederationCompleteness,
-)
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.capability_catalog.governance import (
     CapabilityGovernanceContext,
 )
@@ -131,9 +130,7 @@ class MachineCapabilityAcquisitionService:
     handoff_orchestrator: MarketplaceDiscoveryHandoffOrchestrator
     acquisition_policy: MachineCapabilityAcquisitionPolicy | None = None
     diagnostic_observer: MarketplaceDiagnosticObserver | None = None
-    observer_failure_policy: MarketplaceObserverFailurePolicy = (
-        MarketplaceObserverFailurePolicy.BEST_EFFORT
-    )
+    observer_failure_policy: MarketplaceObserverFailurePolicy = MarketplaceObserverFailurePolicy.BEST_EFFORT
 
     def acquire(
         self,
@@ -172,11 +169,9 @@ class MachineCapabilityAcquisitionService:
             request.discovery_query,
         )
         query_text = effective_query_text(request.need, request.query_text)
-        discovery_correlation_id, query_correlation_id = (
-            resolve_acquisition_discovery_correlation(
-                request,
-                operation_discovery_correlation_id=operation_discovery_correlation_id,
-            )
+        discovery_correlation_id, query_correlation_id = resolve_acquisition_discovery_correlation(
+            request,
+            operation_discovery_correlation_id=operation_discovery_correlation_id,
         )
         observation = MarketplacePipelineObservationSession.for_discovery(
             discovery_correlation_id,
@@ -199,18 +194,14 @@ class MachineCapabilityAcquisitionService:
         )
         recommendations = _apply_acquisition_policy(
             self.acquisition_policy,
-            tuple(
-                _to_machine_recommendation(item) for item in pipeline.recommendations
-            ),
+            tuple(_to_machine_recommendation(item) for item in pipeline.recommendations),
         )
         outcome = _outcome_for_pipeline(
             visible_count=len(pipeline.listing_views),
             governed_count=len(pipeline.governed.allowed),
             recommendation_count=len(recommendations),
         )
-        completeness = _federation_completeness(
-            pipeline.catalog_federation_completeness
-        )
+        completeness = _federation_completeness(pipeline.catalog_federation_completeness)
         response = MachineCapabilityAcquisitionResponse(
             request_id=request.request_id,
             discovery_correlation_id=discovery_correlation_id,
@@ -231,23 +222,15 @@ class MachineCapabilityAcquisitionService:
             acquisition,
             operation_discovery_correlation_id=selection.discovery_correlation_id,
         )
-        if (
-            selection.discovery_correlation_id
-            != acquire_response.discovery_correlation_id
-        ):
+        if selection.discovery_correlation_id != acquire_response.discovery_correlation_id:
             raise MachineCapabilityAcquisitionSelectionError(
                 "selection discovery_correlation_id must match acquisition response",
             )
-        if (
-            acquire_response.outcome
-            is not MachineCapabilityAcquisitionOutcome.RECOMMENDATIONS_AVAILABLE
-        ):
+        if acquire_response.outcome is not MachineCapabilityAcquisitionOutcome.RECOMMENDATIONS_AVAILABLE:
             raise MachineCapabilityAcquisitionSelectionError(
                 "cannot handoff without governed recommendations from acquisition",
             )
-        recommended_keys = {
-            item.release.release_sort_key for item in acquire_response.recommendations
-        }
+        recommended_keys = {item.release.release_sort_key for item in acquire_response.recommendations}
         if selection.selected_release.release_sort_key not in recommended_keys:
             raise MachineCapabilityAcquisitionSelectionError(
                 "selected release is not in governed recommendation set",
@@ -261,23 +244,19 @@ class MachineCapabilityAcquisitionService:
                 selection.selected_release.discovery.kind,
             )
         try:
-            delivery = (
-                self.handoff_orchestrator.deliver_explicit_selection_from_pipeline(
-                    pipeline=pipeline,
-                    marketplace_query_context=acquisition.marketplace_query_context,
-                    selected_identity_key=identity_key,
-                    consumer_target=consumer_target,
-                    selector_id=selection.selector_id,
-                    discovery_correlation_id=selection.discovery_correlation_id,
-                    selection_id=selection.selection_id,
-                    handoff_id=handoff_request.handoff_id,
-                    query_correlation_id=(
-                        acquisition.observation.query_correlation_id
-                        if acquisition.observation is not None
-                        else None
-                    ),
-                    observation=observation,
-                )
+            delivery = self.handoff_orchestrator.deliver_explicit_selection_from_pipeline(
+                pipeline=pipeline,
+                marketplace_query_context=acquisition.marketplace_query_context,
+                selected_identity_key=identity_key,
+                consumer_target=consumer_target,
+                selector_id=selection.selector_id,
+                discovery_correlation_id=selection.discovery_correlation_id,
+                selection_id=selection.selection_id,
+                handoff_id=handoff_request.handoff_id,
+                query_correlation_id=(
+                    acquisition.observation.query_correlation_id if acquisition.observation is not None else None
+                ),
+                observation=observation,
             )
         except MarketplaceHandoffSelectionError as exc:
             raise MachineCapabilityAcquisitionSelectionError(str(exc)) from exc

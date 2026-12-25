@@ -144,11 +144,3 @@ def connected_document_id(
         }
     )
     return f"lkwdoc:{_sha256_hex(payload)[:32]}"
-
-
-# Backward-compatible aliases for earlier draft names.
-connected_workspace_source_id = connected_source_id
-workspace_indexed_source_binding_id = indexed_source_binding_id
-tenant_knowledge_source_binding_id = tenant_binding_id
-workspace_indexed_source_semantic_identity_hash = workspace_indexed_source_semantic_hash
-connected_logical_document_path = connected_logical_path

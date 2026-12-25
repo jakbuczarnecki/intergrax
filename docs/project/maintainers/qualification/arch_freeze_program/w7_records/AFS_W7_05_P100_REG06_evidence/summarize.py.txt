@@ -1,0 +1,110 @@
+"""AFS-W7-05-P100 per-arm summary of the repetition logs."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import sys
+from collections import Counter
+from pathlib import Path
+
+arm = sys.argv[1]
+out = Path(sys.argv[2])
+reps = out / "reps"
+MAX_COPIED = 25
+
+
+def key(value: object) -> str:
+    return json.dumps(value, sort_keys=True)
+
+
+counts: Counter[str] = Counter()
+signatures: Counter[str] = Counter()
+outcomes: Counter[str] = Counter()
+child_exceptions: Counter[str] = Counter()
+before_fork: Counter[str] = Counter()
+child_after_collect: Counter[str] = Counter()
+after_call: Counter[str] = Counter()
+start_methods: Counter[str] = Counter()
+fork_warning = 0
+failing: list[dict[str, object]] = []
+copied = 0
+
+for rc_file in sorted(reps.glob("*.rc")):
+    name = rc_file.stem
+    rc = int(rc_file.read_text().strip())
+    log = (reps / f"{name}.log").read_text(errors="replace")
+    jsonl = reps / f"{name}.jsonl"
+    records = [json.loads(x) for x in jsonl.read_text().splitlines()] if jsonl.exists() else []
+    counts["repetitions"] += 1
+    counts["passed" if rc == 0 else "failed" if rc == 1 else f"other_rc_{rc}"] += 1
+    if "use of fork()" in log:
+        fork_warning += 1
+    for record in records:
+        event = record["event"]
+        if event == "before_fork":
+            before_fork[key({k: record[k] for k in ("fork", "connections", "db_fds", "sidecars", "threads")})] += 1
+        elif event == "child_after_collect":
+            child_after_collect[key({k: record[k] for k in ("fork", "connections", "db_fds", "sidecars")})] += 1
+        elif event == "after_test_call":
+            after_call[key({"rc": rc, "sidecars": record["sidecars"], "forks": record["forks"]})] += 1
+        elif event == "test_call":
+            start_methods[record["start_method"]] += 1
+        elif event == "child_exception":
+            frames = [x.strip() for x in record["traceback"].splitlines() if x.strip().startswith("File ")]
+            child_exceptions[key({
+                "worker": record["worker"],
+                "exc_class": record["exc_class"],
+                "message": record["message"],
+                "sqlite_errorname": record["sqlite_errorname"],
+                "sqlite_errorcode": record["sqlite_errorcode"],
+                "sidecars": record["sidecars"],
+                "last_frame": re.sub(r"^.*?/(intergrax|tests)/", r"\1/", frames[-1]) if frames else None,
+            })] += 1
+    if rc == 0:
+        continue
+    errors = [x for x in log.splitlines() if x.startswith("E ")]
+    signature = " | ".join(x[1:].strip() for x in errors[:3])
+    signature = re.sub(r"0x[0-9a-f]+", "0x?", signature)
+    signature = re.sub(r"\d{3,}", "N", signature)[:400]
+    signatures[signature] += 1
+    found = re.search(r"outcomes=\(([^)]*)\)", log)
+    outcomes[found.group(1) if found else "<not in log>"] += 1
+    post_exit = reps / f"{name}.files"
+    failing.append({
+        "rep": name,
+        "rc": rc,
+        "signature": signature,
+        "outcomes": found.group(1) if found else None,
+        "files_after_exit": post_exit.read_text().split() if post_exit.exists() else [],
+    })
+    if copied < MAX_COPIED:
+        copied += 1
+        shutil.copy(reps / f"{name}.log", out / "failures" / f"{name}.log")
+        if jsonl.exists():
+            shutil.copy(jsonl, out / "failures" / f"{name}.jsonl")
+
+summary = {
+    "arm": arm,
+    "counts": counts,
+    "outcomes_of_failures": outcomes,
+    "signatures": signatures,
+    "child_exceptions": {k: v for k, v in child_exceptions.most_common()},
+    "before_fork_observations": {k: v for k, v in before_fork.most_common(20)},
+    "child_after_collect_observations": {k: v for k, v in child_after_collect.most_common(20)},
+    "after_test_call": {k: v for k, v in after_call.most_common(20)},
+    "start_methods": start_methods,
+    "logs_with_fork_warning": fork_warning,
+    "failure_logs_copied": copied,
+    "failing_repetitions": failing,
+}
+(out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+first_pass = next((p for p in sorted(reps.glob("*.rc")) if p.read_text().strip() == "0"), None)
+if first_pass is not None:
+    for suffix in (".log", ".jsonl"):
+        source = first_pass.with_suffix(suffix)
+        if source.exists():
+            shutil.copy(source, out / f"first_pass{suffix}")
+short = {k: v for k, v in summary.items() if k != "failing_repetitions"}
+print(json.dumps(short, indent=1))

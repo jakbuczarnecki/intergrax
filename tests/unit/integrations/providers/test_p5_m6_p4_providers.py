@@ -84,13 +84,13 @@ def _clean_catalog() -> Generator[None, None, None]:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
         return MetricQueryResult(
             result_type="vector",
             series=[MetricSeries(metric={}, points=[MetricPoint(timestamp=1.0, value=3.0)])],
         )
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
         return [{"timestamp": start, "value": 3.0}]
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
@@ -164,8 +164,8 @@ class _FakeIssueClient:
     def add_comment(self, issue_key: str, body: str) -> Any:
         return {"id": "c1", "body": body, "issue": issue_key}
 
-    def search_issues(self, jql: str, *, limit: int) -> Any:
-        return {"issues": [{"key": "1", "summary": jql, "status": "open"}], "total": 1}
+    def search_issues(self, query: str, *, limit: int) -> Any:
+        return {"issues": [{"key": "1", "summary": query, "status": "open"}], "total": 1}
 
     def create_issue(self, *, title: str, description: str = "", labels: list[str] | None = None) -> Any:
         del description, labels

@@ -1,0 +1,10 @@
+arm=C
+commit=fd3d2ee34ffc6d12a81fe0f5439a99cf6fff8029
+run_id=51634083770 attempt=1
+image=ubuntu24 20261129.29.1
+kernel=Linux 7.0.0-1020-azure
+cpus=4
+workspace_fs=ext4
+python=3.12.3
+sqlite=3.45.1
+default_start_method=fork

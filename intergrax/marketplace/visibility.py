@@ -50,14 +50,6 @@ def hard_marketplace_scope_isolation(
     return False
 
 
-def hard_marketplace_tenant_isolation(
-    listing_visibility: MarketplaceVisibility,
-    query_context: MarketplaceQueryContext,
-) -> bool:
-    """Compatibility facade — delegates to ``hard_marketplace_scope_isolation``."""
-    return hard_marketplace_scope_isolation(listing_visibility, query_context)
-
-
 class MarketplaceVisibilityPolicyExtension(Protocol):
     """Optional additional restriction within the hard scope isolation floor."""
 

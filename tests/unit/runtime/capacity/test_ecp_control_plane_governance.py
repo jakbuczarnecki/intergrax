@@ -26,20 +26,20 @@ from intergrax.contracts.control_plane_mutation import (
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.capacity.contracts import ScalingAction, ScalingActionKind, ScalingTarget
 from intergrax.runtime.capacity.control_plane_governance import (
-    CELERY_POOL_RESOURCE_TYPE,
-    K8S_DEPLOYMENT_RESOURCE_TYPE,
-    MUTATION_TYPE_SCALE_CELERY_WORKERS,
-    MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
+    DEPLOYMENT_RESOURCE_TYPE,
+    MUTATION_TYPE_SCALE_DEPLOYMENT,
+    MUTATION_TYPE_SCALE_WORKER_POOL,
+    WORKER_POOL_RESOURCE_TYPE,
     EcpGovernanceBlockedError,
     StaticEcpResourceTenantResolver,
-    build_scale_k8s_deployment_mutation_request,
-    celery_workers_revision_token,
-    k8s_replicas_revision_token,
+    build_scale_deployment_mutation_request,
+    deployment_replicas_revision_token,
+    worker_pool_workers_revision_token,
 )
 from intergrax.runtime.capacity.governed_capacity_mutation import GovernedCapacityMutationExecutor
 from intergrax.runtime.capacity.production_adapters import (
     CapacityBackendPosture,
-    CeleryProductionAdapter,
+    IntentOnlyWorkerPoolScaler,
     ProductionCapacityAdapters,
     apply_production_scale_probe,
     build_production_capacity_adapters,
@@ -107,18 +107,18 @@ def _service_principal(tenant_id: str = _TENANT) -> RequestIdentity:
 def _build_executor(
     *,
     k8s: _RecordingK8s | None = None,
-    celery: CeleryProductionAdapter | None = None,
+    celery: IntentOnlyWorkerPoolScaler | None = None,
     evaluator: _RecordingEvaluator | None = None,
     tenant_id: str = _TENANT,
     execution_mode: ProvisionerExecutionMode = ProvisionerExecutionMode.UNRESTRICTED,
-) -> tuple[GovernedCapacityMutationExecutor, _RecordingK8s, CeleryProductionAdapter, _RecordingEvaluator]:
+) -> tuple[GovernedCapacityMutationExecutor, _RecordingK8s, IntentOnlyWorkerPoolScaler, _RecordingEvaluator]:
     kubernetes = k8s or _RecordingK8s()
-    celery_adapter = celery or CeleryProductionAdapter(worker_count=2)
+    celery_adapter = celery or IntentOnlyWorkerPoolScaler(worker_count=2)
     recording = evaluator or _RecordingEvaluator()
     boundary = ControlPlaneMutationAuthorizationBoundary(evaluator=recording)
     provisioner = ScalingProvisioner(
-        kubernetes=kubernetes,
-        celery=celery_adapter,
+        deployment_scaler=kubernetes,
+        worker_pool_scaler=celery_adapter,
         execution_mode=execution_mode,
     )
     executor = GovernedCapacityMutationExecutor(
@@ -131,7 +131,7 @@ def _build_executor(
 
 def test_ecp_cpm1_allow_k8s_exact_target_and_evidence() -> None:
     executor, k8s, _celery, recording = _build_executor()
-    result = executor.scale_k8s_deployment(
+    result = executor.scale_deployment(
         principal=_service_principal(),
         tenant_id=_TENANT,
         mutation_id="mut-k8s-allow",
@@ -140,14 +140,14 @@ def test_ecp_cpm1_allow_k8s_exact_target_and_evidence() -> None:
     )
     assert len(recording.calls) == 1
     request = recording.calls[0]
-    assert request.mutation_type == MUTATION_TYPE_SCALE_K8S_DEPLOYMENT
-    assert request.resource_type == K8S_DEPLOYMENT_RESOURCE_TYPE
+    assert request.mutation_type == MUTATION_TYPE_SCALE_DEPLOYMENT
+    assert request.resource_type == DEPLOYMENT_RESOURCE_TYPE
     assert request.resource_id == _DEPLOYMENT
-    assert request.current_revision == k8s_replicas_revision_token(
+    assert request.current_revision == deployment_replicas_revision_token(
         deployment=_DEPLOYMENT,
         replicas=2,
     )
-    assert request.target_revision == k8s_replicas_revision_token(
+    assert request.target_revision == deployment_replicas_revision_token(
         deployment=_DEPLOYMENT,
         replicas=3,
     )
@@ -163,7 +163,7 @@ def test_ecp_cpm2_deny_k8s_zero_scale_calls() -> None:
     )
     executor, k8s, _celery, _recording = _build_executor(evaluator=evaluator)
     with pytest.raises(EcpGovernanceBlockedError) as exc_info:
-        executor.scale_k8s_deployment(
+        executor.scale_deployment(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-k8s-deny",
@@ -185,7 +185,7 @@ def test_ecp_cpm3_require_human_k8s_zero_scale_calls() -> None:
     )
     executor, k8s, _celery, _recording = _build_executor(evaluator=evaluator)
     with pytest.raises(EcpGovernanceBlockedError) as exc_info:
-        executor.scale_k8s_deployment(
+        executor.scale_deployment(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-k8s-human",
@@ -201,7 +201,7 @@ def test_ecp_cpm3_require_human_k8s_zero_scale_calls() -> None:
 def test_ecp_cpm4_wrong_tenant_blocked_before_provider_mutation() -> None:
     executor, k8s, _celery, recording = _build_executor()
     with pytest.raises(EcpGovernanceBlockedError) as exc_info:
-        executor.scale_k8s_deployment(
+        executor.scale_deployment(
             principal=_service_principal(tenant_id=_OTHER_TENANT),
             tenant_id=_TENANT,
             mutation_id="mut-k8s-tenant",
@@ -216,15 +216,15 @@ def test_ecp_cpm4_wrong_tenant_blocked_before_provider_mutation() -> None:
 
 def test_ecp_cpm5_missing_boundary_fail_closed() -> None:
     k8s = _RecordingK8s()
-    celery = CeleryProductionAdapter(worker_count=2)
-    provisioner = ScalingProvisioner(kubernetes=k8s, celery=celery)
+    celery = IntentOnlyWorkerPoolScaler(worker_count=2)
+    provisioner = ScalingProvisioner(deployment_scaler=k8s, worker_pool_scaler=celery)
     executor = GovernedCapacityMutationExecutor(
         provisioner=provisioner,
         mutation_boundary=None,
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
     with pytest.raises(EcpGovernanceBlockedError) as exc_info:
-        executor.scale_k8s_deployment(
+        executor.scale_deployment(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-k8s-missing",
@@ -238,7 +238,7 @@ def test_ecp_cpm5_missing_boundary_fail_closed() -> None:
 def test_ecp_cpm6_caller_mutation_id_in_evidence() -> None:
     executor, _k8s, _celery, _recording = _build_executor()
     mutation_id = "caller-stable-mutation-id-42"
-    result = executor.scale_k8s_deployment(
+    result = executor.scale_deployment(
         principal=_service_principal(),
         tenant_id=_TENANT,
         mutation_id=mutation_id,
@@ -251,7 +251,7 @@ def test_ecp_cpm6_caller_mutation_id_in_evidence() -> None:
 
 def test_ecp_cpm7_current_target_binding_changes_digest() -> None:
     principal = _service_principal()
-    request_a = build_scale_k8s_deployment_mutation_request(
+    request_a = build_scale_deployment_mutation_request(
         principal=principal,
         tenant_id=_TENANT,
         mutation_id="mut-digest",
@@ -259,7 +259,7 @@ def test_ecp_cpm7_current_target_binding_changes_digest() -> None:
         current_replicas=2,
         target_replicas=3,
     )
-    request_b = build_scale_k8s_deployment_mutation_request(
+    request_b = build_scale_deployment_mutation_request(
         principal=principal,
         tenant_id=_TENANT,
         mutation_id="mut-digest",
@@ -296,7 +296,7 @@ def test_ecp_cpm8_stale_k8s_state_blocks_apply() -> None:
     k8s = _FlakyK8s()
     executor, _k8s_ref, _celery, _recording = _build_executor(k8s=k8s)
     with pytest.raises(StaleCapacityStateError) as exc_info:
-        executor.scale_k8s_deployment(
+        executor.scale_deployment(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-k8s-stale",
@@ -310,7 +310,7 @@ def test_ecp_cpm8_stale_k8s_state_blocks_apply() -> None:
 
 def test_ecp_cpm9_allow_celery_exact_target_and_evidence() -> None:
     executor, _k8s, celery, recording = _build_executor()
-    result = executor.scale_celery_workers(
+    result = executor.scale_worker_pool(
         principal=_service_principal(),
         tenant_id=_TENANT,
         mutation_id="mut-celery-allow",
@@ -319,13 +319,13 @@ def test_ecp_cpm9_allow_celery_exact_target_and_evidence() -> None:
     )
     assert len(recording.calls) == 1
     request = recording.calls[0]
-    assert request.mutation_type == MUTATION_TYPE_SCALE_CELERY_WORKERS
-    assert request.resource_type == CELERY_POOL_RESOURCE_TYPE
-    assert request.current_revision == celery_workers_revision_token(
+    assert request.mutation_type == MUTATION_TYPE_SCALE_WORKER_POOL
+    assert request.resource_type == WORKER_POOL_RESOURCE_TYPE
+    assert request.current_revision == worker_pool_workers_revision_token(
         pool_id=_POOL,
         worker_count=2,
     )
-    assert request.target_revision == celery_workers_revision_token(
+    assert request.target_revision == worker_pool_workers_revision_token(
         pool_id=_POOL,
         worker_count=3,
     )
@@ -339,7 +339,7 @@ def test_ecp_cpm10_deny_celery_zero_worker_mutation() -> None:
     )
     executor, _k8s, celery, _recording = _build_executor(evaluator=evaluator)
     with pytest.raises(EcpGovernanceBlockedError):
-        executor.scale_celery_workers(
+        executor.scale_worker_pool(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-celery-deny",
@@ -360,15 +360,15 @@ def test_ecp_cpm11_production_probe_uses_governed_facade() -> None:
         adapters,
         principal=_service_principal(),
         tenant_id=_TENANT,
-        k8s_mutation_id="probe-k8s",
-        celery_mutation_id="probe-celery",
+        deployment_mutation_id="probe-k8s",
+        worker_pool_mutation_id="probe-celery",
     )
     assert len(recording.calls) == 2
     assert {adapter_field.name for adapter_field in fields(ProductionCapacityAdapters)} == {
         "governed_executor",
-        "kubernetes_backend",
-        "kubernetes_observation",
-        "celery_observation",
+        "deployment_backend",
+        "deployment_observation",
+        "worker_pool_observation",
     }
 
 
@@ -384,9 +384,9 @@ def test_ecp_cpm12_production_adapters_expose_governed_executor_only() -> None:
     assert adapters.governed_executor is not None
     assert {adapter_field.name for adapter_field in fields(ProductionCapacityAdapters)} == {
         "governed_executor",
-        "kubernetes_backend",
-        "kubernetes_observation",
-        "celery_observation",
+        "deployment_backend",
+        "deployment_observation",
+        "worker_pool_observation",
     }
 
 
@@ -396,7 +396,7 @@ def test_ecp_cpm13_provider_side_effect_only_after_allow() -> None:
     )
     executor, k8s, celery, _recording = _build_executor(evaluator=evaluator)
     with pytest.raises(EcpGovernanceBlockedError):
-        executor.scale_k8s_deployment(
+        executor.scale_deployment(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-k8s-blocked",
@@ -404,7 +404,7 @@ def test_ecp_cpm13_provider_side_effect_only_after_allow() -> None:
             delta=1,
         )
     with pytest.raises(EcpGovernanceBlockedError):
-        executor.scale_celery_workers(
+        executor.scale_worker_pool(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-celery-blocked",
@@ -448,8 +448,8 @@ def test_ecp_cpm15_production_supplied_deny_policy_zero_provider_effect() -> Non
     assert wiring.enabled is True
     assert wiring.adapters is not None
     assert wiring.probe_passed is False
-    assert wiring.adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 2
-    assert wiring.adapters.celery_observation.get_worker_count() == 2
+    assert wiring.adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 2
+    assert wiring.adapters.worker_pool_observation.get_worker_count() == 2
 
 
 def test_ecp_cpm16_product_without_authority_fails_at_wiring() -> None:
@@ -520,8 +520,8 @@ def test_ecp_gr12_r2_external_evaluator_receives_composition_probe_mutations() -
     assert wiring.enabled is True
     assert len(recording.calls) >= 1
     mutation_types = {call.mutation_type for call in recording.calls}
-    assert MUTATION_TYPE_SCALE_K8S_DEPLOYMENT in mutation_types
-    assert MUTATION_TYPE_SCALE_CELERY_WORKERS in mutation_types
+    assert MUTATION_TYPE_SCALE_DEPLOYMENT in mutation_types
+    assert MUTATION_TYPE_SCALE_WORKER_POOL in mutation_types
     for call in recording.calls:
         assert call.principal.tenant_id == governance.tenant_id
 
@@ -546,7 +546,7 @@ def _bundle_backed_boundary(*, effect: str) -> ControlPlaneMutationAuthorization
         rules=(
             PolicyBundleRule(
                 rule_id="ecp.fixture.scale_k8s",
-                match_action=MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
+                match_action=MUTATION_TYPE_SCALE_DEPLOYMENT,
                 effect=effect,
             ),
         ),
@@ -563,8 +563,8 @@ def test_ecp_r1_standalone_k8s_allow_without_execution_identity() -> None:
     kubernetes = _RecordingK8s()
     boundary = _bundle_backed_boundary(effect="allow")
     provisioner = ScalingProvisioner(
-        kubernetes=kubernetes,
-        celery=CeleryProductionAdapter(worker_count=2),
+        deployment_scaler=kubernetes,
+        worker_pool_scaler=IntentOnlyWorkerPoolScaler(worker_count=2),
         execution_mode=ProvisionerExecutionMode.GOVERNED_ONLY,
     )
     executor = GovernedCapacityMutationExecutor(
@@ -572,7 +572,7 @@ def test_ecp_r1_standalone_k8s_allow_without_execution_identity() -> None:
         mutation_boundary=boundary,
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
-    executor.scale_k8s_deployment(
+    executor.scale_deployment(
         principal=_service_principal(),
         tenant_id=_TENANT,
         mutation_id="mut-r1-allow",
@@ -587,8 +587,8 @@ def test_ecp_r1_standalone_k8s_deny_without_execution_identity() -> None:
     kubernetes = _RecordingK8s()
     boundary = _bundle_backed_boundary(effect="deny")
     provisioner = ScalingProvisioner(
-        kubernetes=kubernetes,
-        celery=CeleryProductionAdapter(worker_count=2),
+        deployment_scaler=kubernetes,
+        worker_pool_scaler=IntentOnlyWorkerPoolScaler(worker_count=2),
         execution_mode=ProvisionerExecutionMode.GOVERNED_ONLY,
     )
     executor = GovernedCapacityMutationExecutor(
@@ -597,7 +597,7 @@ def test_ecp_r1_standalone_k8s_deny_without_execution_identity() -> None:
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
     with pytest.raises(EcpGovernanceBlockedError):
-        executor.scale_k8s_deployment(
+        executor.scale_deployment(
             principal=_service_principal(),
             tenant_id=_TENANT,
             mutation_id="mut-r1-deny",
@@ -618,14 +618,14 @@ def test_ecp_cpm17_production_adapters_block_raw_exact_target_mutation() -> None
     )
     assert isinstance(adapters.governed_executor, GovernedCapacityMutationExecutor)
     provisioner = ScalingProvisioner(
-        kubernetes=_RecordingK8s(),
-        celery=CeleryProductionAdapter(worker_count=2),
+        deployment_scaler=_RecordingK8s(),
+        worker_pool_scaler=IntentOnlyWorkerPoolScaler(worker_count=2),
         execution_mode=ProvisionerExecutionMode.GOVERNED_ONLY,
     )
     with pytest.raises(GovernedExecutionRequiredError):
         provisioner.apply(
             ScalingAction(
-                kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                kind=ScalingActionKind.SCALE_DEPLOYMENT,
                 target=ScalingTarget.NEXUS_HOST,
                 delta=1,
             ),
@@ -633,8 +633,8 @@ def test_ecp_cpm17_production_adapters_block_raw_exact_target_mutation() -> None
     with pytest.raises(GovernedExecutionRequiredError):
         provisioner.apply(
             ScalingAction(
-                kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-                target=ScalingTarget.CELERY_POOL,
+                kind=ScalingActionKind.SCALE_WORKER_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 delta=1,
             ),
         )
@@ -660,7 +660,7 @@ def _scheduler_service_principal(tenant_id: str = _TENANT) -> RequestIdentity:
 def _build_governed_scheduler(
     *,
     k8s: _RecordingK8s | None = None,
-    celery: CeleryProductionAdapter | None = None,
+    celery: IntentOnlyWorkerPoolScaler | None = None,
     evaluator: _RecordingEvaluator | None = None,
     tenant_id: str = _TENANT,
     execution_identity: RequestIdentity | None = None,
@@ -669,7 +669,7 @@ def _build_governed_scheduler(
 ) -> tuple[
     CapacityScheduler,
     _RecordingK8s,
-    CeleryProductionAdapter,
+    IntentOnlyWorkerPoolScaler,
     GovernedCapacityMutationExecutor,
     _RecordingEvaluator,
 ]:
@@ -680,7 +680,7 @@ def _build_governed_scheduler(
     from intergrax.runtime.capacity.scheduler import CapacityScheduler
 
     kubernetes = k8s or _RecordingK8s()
-    celery_adapter = celery or CeleryProductionAdapter(worker_count=2)
+    celery_adapter = celery or IntentOnlyWorkerPoolScaler(worker_count=2)
     recording = evaluator or _RecordingEvaluator()
     if governed_executor is None:
         governed_executor, _, _, recording = _build_executor(
@@ -698,15 +698,15 @@ def _build_governed_scheduler(
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             ),
             ScalingRule(
                 rule_id="celery",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             ),
         ],
     )
@@ -731,7 +731,7 @@ def test_ecp_cpm19_automatic_scheduler_k8s_allow() -> None:
     asyncio.run(scheduler.tick())
     assert len(recording.calls) == 1
     request = recording.calls[0]
-    assert request.mutation_type == MUTATION_TYPE_SCALE_K8S_DEPLOYMENT
+    assert request.mutation_type == MUTATION_TYPE_SCALE_DEPLOYMENT
     assert request.principal.principal_type is PrincipalType.SERVICE
     assert request.principal.user_id == "capacity-scheduler"
     assert k8s.scale_calls == [3]
@@ -762,13 +762,13 @@ def test_ecp_cpm21_automatic_scheduler_celery_allow() -> None:
 
     scheduler, _k8s, celery, executor, recording = _build_governed_scheduler()
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
     asyncio.run(scheduler._apply_plan(plan))
-    celery_calls = [call for call in recording.calls if call.mutation_type == MUTATION_TYPE_SCALE_CELERY_WORKERS]
+    celery_calls = [call for call in recording.calls if call.mutation_type == MUTATION_TYPE_SCALE_WORKER_POOL]
     assert len(celery_calls) == 1
     assert celery_calls[0].principal.principal_type is PrincipalType.SERVICE
     assert celery.worker_count == 3
@@ -787,8 +787,8 @@ def test_ecp_cpm22_automatic_scheduler_celery_deny() -> None:
         evaluator=evaluator,
     )
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
@@ -836,7 +836,7 @@ def test_ecp_cpm25_scheduler_mutation_id_uses_action_id() -> None:
     scheduler, _k8s, _celery, executor, recording = _build_governed_scheduler()
     action = ScalingAction(
         action_id="stable-scheduler-action-id",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -915,7 +915,7 @@ def test_ecp_cpm29_require_human_scheduler_preserves_governance_outcome() -> Non
     )
     action = ScalingAction(
         action_id="scheduler-require-human-action",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -948,14 +948,14 @@ def test_ecp_cpm30_deny_scheduler_preserves_canonical_evidence() -> None:
     )
     k8s_action = ScalingAction(
         action_id="scheduler-deny-k8s",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     celery_action = ScalingAction(
         action_id="scheduler-deny-celery",
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(
@@ -1007,7 +1007,7 @@ def test_ecp_cpm32_stale_state_scheduler_blocked_without_cpm_evidence() -> None:
     )
     action = ScalingAction(
         action_id="scheduler-stale-k8s",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -1037,14 +1037,14 @@ def _human_principal(tenant_id: str = _TENANT) -> RequestIdentity:
 def _build_hitl_governed_scheduler(
     *,
     k8s: _RecordingK8s | None = None,
-    celery: CeleryProductionAdapter | None = None,
+    celery: IntentOnlyWorkerPoolScaler | None = None,
     evaluator: _RecordingEvaluator | None = None,
     tenant_id: str = _TENANT,
     require_hitl_policy: bool = False,
 ) -> tuple[
     CapacityScheduler,
     _RecordingK8s,
-    CeleryProductionAdapter,
+    IntentOnlyWorkerPoolScaler,
     GovernedCapacityMutationExecutor,
     _RecordingEvaluator,
     CapacityApprovalQueue,
@@ -1062,7 +1062,7 @@ def _build_hitl_governed_scheduler(
     )
 
     kubernetes = k8s or _RecordingK8s()
-    celery_adapter = celery or CeleryProductionAdapter(worker_count=2)
+    celery_adapter = celery or IntentOnlyWorkerPoolScaler(worker_count=2)
     recording = evaluator or _RecordingEvaluator()
     coordinator = ControlPlaneMutationApprovalCoordinator()
     queue = CapacityApprovalQueue(coordinator=coordinator)
@@ -1072,8 +1072,8 @@ def _build_hitl_governed_scheduler(
     )
     boundary = ControlPlaneMutationAuthorizationBoundary(evaluator=wrapped)
     provisioner = ScalingProvisioner(
-        kubernetes=kubernetes,
-        celery=celery_adapter,
+        deployment_scaler=kubernetes,
+        worker_pool_scaler=celery_adapter,
         execution_mode=ProvisionerExecutionMode.GOVERNED_ONLY,
     )
     governed_executor = GovernedCapacityMutationExecutor(
@@ -1092,15 +1092,15 @@ def _build_hitl_governed_scheduler(
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             ),
             ScalingRule(
                 rule_id="celery",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             ),
         ],
     )
@@ -1228,24 +1228,24 @@ def test_ecp_cpm37_wrong_mutation_approval_cannot_resume_other_action() -> None:
     )
     action_a = ScalingAction(
         action_id="hitl-action-a",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     action_b = ScalingAction(
         action_id="hitl-action-b",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
-    pending_a = scheduler._governed_capacity_executor.prepare_k8s_pending_authorization(
+    pending_a = scheduler._governed_capacity_executor.prepare_deployment_pending_authorization(
         principal=_scheduler_service_principal(),
         tenant_id=_TENANT,
         mutation_id=action_a.action_id,
         deployment=_DEPLOYMENT,
         delta=1,
     )
-    pending_b = scheduler._governed_capacity_executor.prepare_k8s_pending_authorization(
+    pending_b = scheduler._governed_capacity_executor.prepare_deployment_pending_authorization(
         principal=_scheduler_service_principal(),
         tenant_id=_TENANT,
         mutation_id=action_b.action_id,
@@ -1302,14 +1302,14 @@ def test_ecp_cpm38_resource_mismatch_k8s_approval_not_celery() -> None:
     )
     k8s_action = ScalingAction(
         action_id="hitl-k8s-only",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     celery_action = ScalingAction(
         action_id="hitl-celery-only",
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(
@@ -1363,11 +1363,11 @@ def test_ecp_cpm40_target_mismatch_cannot_execute() -> None:
     )
     action = ScalingAction(
         action_id="target-mismatch",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
-    pending = scheduler._governed_capacity_executor.prepare_k8s_pending_authorization(
+    pending = scheduler._governed_capacity_executor.prepare_deployment_pending_authorization(
         principal=_scheduler_service_principal(),
         tenant_id=_TENANT,
         mutation_id=action.action_id,
@@ -1385,7 +1385,7 @@ def test_ecp_cpm40_target_mismatch_cannot_execute() -> None:
     assert grant is not None
     mismatched_scope = pending.authorization_scope.model_copy(
         update={
-            "target_revision": k8s_replicas_revision_token(
+            "target_revision": deployment_replicas_revision_token(
                 deployment=_DEPLOYMENT,
                 replicas=4,
             ),
@@ -1444,11 +1444,11 @@ def test_ecp_cpm42_missing_approval_dependency_fail_closed() -> None:
     )
     action = ScalingAction(
         action_id="missing-approval",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
-    pending = scheduler._governed_capacity_executor.prepare_k8s_pending_authorization(
+    pending = scheduler._governed_capacity_executor.prepare_deployment_pending_authorization(
         principal=_scheduler_service_principal(),
         tenant_id=_TENANT,
         mutation_id=action.action_id,
@@ -1485,14 +1485,14 @@ def test_ecp_cpm43_multi_action_per_action_approval_scope() -> None:
     )
     k8s_action = ScalingAction(
         action_id="multi-k8s",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     celery_action = ScalingAction(
         action_id="multi-celery",
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(
@@ -1545,7 +1545,7 @@ def test_ecp_cpm45_scheduler_require_human_routable_to_pending_flow() -> None:
     )
     action = ScalingAction(
         action_id="route-hitl-action",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -1589,7 +1589,7 @@ def test_ecp_cpm47_production_adapters_do_not_expose_k8s_mutation_surface() -> N
         ),
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
-    observation = adapters.kubernetes_observation
+    observation = adapters.deployment_observation
     assert observation.get_replicas(deployment=_DEPLOYMENT) == 2
     with pytest.raises(AttributeError):
         observation.scale_workload(deployment=_DEPLOYMENT, replicas=3)
@@ -1603,7 +1603,7 @@ def test_ecp_cpm48_production_adapters_do_not_expose_celery_mutation_surface() -
         ),
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
-    observation = adapters.celery_observation
+    observation = adapters.worker_pool_observation
     assert observation.get_worker_count() == 2
     with pytest.raises(AttributeError):
         observation.scale_workers(delta=1)
@@ -1620,11 +1620,11 @@ def test_ecp_cpm49_production_probe_verifies_without_raw_provider_access() -> No
         adapters,
         principal=_service_principal(),
         tenant_id=_TENANT,
-        k8s_mutation_id="probe-k8s-readonly",
-        celery_mutation_id="probe-celery-readonly",
+        deployment_mutation_id="probe-k8s-readonly",
+        worker_pool_mutation_id="probe-celery-readonly",
     )
-    assert adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 3
-    assert adapters.celery_observation.get_worker_count() == 3
+    assert adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 3
+    assert adapters.worker_pool_observation.get_worker_count() == 3
     assert len(recording.calls) == 2
 
 
@@ -1648,15 +1648,15 @@ def _build_production_scaling_wiring(
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             ),
             ScalingRule(
                 rule_id="celery",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             ),
         ],
     )
@@ -1697,8 +1697,8 @@ def test_ecp_cpm50_production_scheduler_k8s_through_governed_executor() -> None:
     scheduler._collector.record_backpressure()
     asyncio.run(scheduler.tick())
     assert len(recording.calls) == 1
-    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_K8S_DEPLOYMENT
-    assert adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 3
+    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_DEPLOYMENT
+    assert adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 3
 
 
 def test_ecp_cpm51_production_scheduler_celery_through_governed_executor() -> None:
@@ -1709,15 +1709,15 @@ def test_ecp_cpm51_production_scheduler_celery_through_governed_executor() -> No
     assert wiring.provisioner is None
     scheduler = wiring.scheduler
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
     asyncio.run(scheduler._apply_plan(plan))
     assert len(recording.calls) == 1
-    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_CELERY_WORKERS
-    assert adapters.celery_observation.get_worker_count() == 3
+    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_WORKER_POOL
+    assert adapters.worker_pool_observation.get_worker_count() == 3
 
 
 def test_ecp_cpm52_missing_governance_fail_closed_after_composition_refactor() -> None:
@@ -1745,7 +1745,7 @@ def test_ecp_cpm53_live_kubernetes_backend_only_behind_governed_write_path(
             return replicas
 
     monkeypatch.setattr(
-        "intergrax.runtime.capacity.production_adapters.resolve_kubernetes_backend",
+        "intergrax.runtime.capacity.production_adapters.resolve_deployment_backend",
         lambda **_kwargs: (_LiveLikeKubernetes(), "live"),
     )
     adapters = build_production_capacity_adapters(
@@ -1755,17 +1755,17 @@ def test_ecp_cpm53_live_kubernetes_backend_only_behind_governed_write_path(
         ),
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
-    assert adapters.kubernetes_backend == "live"
+    assert adapters.deployment_backend == "live"
     with pytest.raises(AttributeError):
-        adapters.kubernetes_observation.scale_workload(deployment=_DEPLOYMENT, replicas=3)
-    adapters.governed_executor.scale_k8s_deployment(
+        adapters.deployment_observation.scale_workload(deployment=_DEPLOYMENT, replicas=3)
+    adapters.governed_executor.scale_deployment(
         principal=_service_principal(),
         tenant_id=_TENANT,
         mutation_id="live-k8s-governed",
         deployment=_DEPLOYMENT,
         delta=1,
     )
-    assert adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 3
+    assert adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 3
 
 
 def test_ecp_cpm54_governed_executor_public_api_does_not_expose_scaling_provisioner() -> None:
@@ -1783,16 +1783,16 @@ def test_ecp_cpm54_governed_executor_public_api_does_not_expose_scaling_provisio
     )
     assert {adapter_field.name for adapter_field in fields(ProductionCapacityAdapters)} == {
         "governed_executor",
-        "kubernetes_backend",
-        "kubernetes_observation",
-        "celery_observation",
+        "deployment_backend",
+        "deployment_observation",
+        "worker_pool_observation",
     }
 
     wiring, _, _, _asyncio = _build_production_scaling_wiring()
     assert wiring.provisioner is None
     assert wiring.scheduler is not None
 
-    adapters.governed_executor.scale_k8s_deployment(
+    adapters.governed_executor.scale_deployment(
         principal=_service_principal(),
         tenant_id=_TENANT,
         mutation_id="cpm54-governed",
@@ -1800,7 +1800,7 @@ def test_ecp_cpm54_governed_executor_public_api_does_not_expose_scaling_provisio
         delta=1,
     )
     assert len(recording.calls) == 1
-    assert adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 3
+    assert adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 3
 
 
 def test_ecp_cpm55_production_wiring_attaches_scheduler_deps_without_provisioner_escape() -> None:
@@ -1819,8 +1819,8 @@ def test_ecp_cpm56_production_scheduler_k8s_through_governed_executor() -> None:
     scheduler._collector.record_backpressure()
     asyncio.run(scheduler.tick())
     assert len(recording.calls) == 1
-    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_K8S_DEPLOYMENT
-    assert adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 3
+    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_DEPLOYMENT
+    assert adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 3
 
 
 def test_ecp_cpm57_production_scheduler_celery_through_governed_executor() -> None:
@@ -1830,15 +1830,15 @@ def test_ecp_cpm57_production_scheduler_celery_through_governed_executor() -> No
     scheduler = wiring.scheduler
     assert scheduler is not None
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
     asyncio.run(scheduler._apply_plan(plan))
     assert len(recording.calls) == 1
-    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_CELERY_WORKERS
-    assert adapters.celery_observation.get_worker_count() == 3
+    assert recording.calls[0].mutation_type == MUTATION_TYPE_SCALE_WORKER_POOL
+    assert adapters.worker_pool_observation.get_worker_count() == 3
 
 
 def test_ecp_cpm58_read_only_observation_still_works_after_provisioner_surface_closure() -> None:
@@ -1848,17 +1848,17 @@ def test_ecp_cpm58_read_only_observation_still_works_after_provisioner_surface_c
         mutation_boundary=ControlPlaneMutationAuthorizationBoundary(evaluator=recording),
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
-    assert adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 2
-    assert adapters.celery_observation.get_worker_count() == 2
+    assert adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 2
+    assert adapters.worker_pool_observation.get_worker_count() == 2
     assert apply_production_scale_probe(
         adapters,
         principal=_service_principal(),
         tenant_id=_TENANT,
-        k8s_mutation_id="probe-k8s-readonly-r2",
-        celery_mutation_id="probe-celery-readonly-r2",
+        deployment_mutation_id="probe-k8s-readonly-r2",
+        worker_pool_mutation_id="probe-celery-readonly-r2",
     )
-    assert adapters.kubernetes_observation.get_replicas(deployment=_DEPLOYMENT) == 3
-    assert adapters.celery_observation.get_worker_count() == 3
+    assert adapters.deployment_observation.get_replicas(deployment=_DEPLOYMENT) == 3
+    assert adapters.worker_pool_observation.get_worker_count() == 3
 
 
 def test_ecp_cpm59_governed_only_remains_fail_closed_for_legacy_apply_path() -> None:
@@ -1870,14 +1870,14 @@ def test_ecp_cpm59_governed_only_remains_fail_closed_for_legacy_apply_path() -> 
         tenant_resolver=StaticEcpResourceTenantResolver(tenant_id=_TENANT),
     )
     legacy_provisioner = ScalingProvisioner(
-        kubernetes=_RecordingK8s(),
-        celery=CeleryProductionAdapter(worker_count=2),
+        deployment_scaler=_RecordingK8s(),
+        worker_pool_scaler=IntentOnlyWorkerPoolScaler(worker_count=2),
         execution_mode=ProvisionerExecutionMode.GOVERNED_ONLY,
     )
     with pytest.raises(GovernedExecutionRequiredError):
         legacy_provisioner.apply(
             ScalingAction(
-                kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                kind=ScalingActionKind.SCALE_DEPLOYMENT,
                 target=ScalingTarget.NEXUS_HOST,
                 delta=1,
             ),

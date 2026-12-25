@@ -72,7 +72,7 @@ from intergrax.runtime.integrations.contracts import (
 from intergrax.runtime.integrations.registry_v2 import (
     DuplicateIntegrationRegistrationError,
     IntegrationRegistry,
-    build_contract_registry,
+    build_contract_registry_snapshot,
     build_integration_registration,
 )
 
@@ -300,7 +300,7 @@ def test_multi_category_registry_identities_are_distinct(
 
 
 def test_conversation_only_providers_resolve() -> None:
-    registry = build_contract_registry(
+    registry = build_contract_registry_snapshot(
         slugs=("mattermost", "rocket_chat", "google_chat"),
     )
     for slug in ("mattermost", "rocket_chat", "google_chat"):

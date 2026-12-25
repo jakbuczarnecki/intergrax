@@ -7,14 +7,13 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-
 from pydantic import PrivateAttr
 
+from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
 )
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.runtime.integrations.observability import (
     ObservabilityVendorIntegrationConfig,
     ObservabilityVendorIntegrationContract,
@@ -32,6 +31,7 @@ _OTEL_SUPPORTED_SIGNALS: tuple[ObservabilityVendorSignal, ...] = (
 )
 
 OTEL_SUPPORTED_SIGNALS = _OTEL_SUPPORTED_SIGNALS
+
 
 class OtelObservabilityIntegrationConfig(ObservabilityVendorIntegrationConfig):
     """Typed config for Otel observability vendor integration."""
@@ -51,7 +51,8 @@ class OtelObservabilityIntegration(ObservabilityVendorIntegrationContract[OtelOb
     """
     Single public Otel observability entrypoint.
 
-    Legacy catalog factory (create_otel_observability_backend) owns catalog query behavior; legacy factories use from_client().
+    Legacy catalog factory (create_otel_observability_backend) owns catalog query behavior;
+    legacy factories use from_client().
     """
 
     config: OtelObservabilityIntegrationConfig = OtelObservabilityIntegrationConfig()
@@ -80,19 +81,19 @@ class OtelObservabilityIntegration(ObservabilityVendorIntegrationContract[OtelOb
     def client(self) -> ObservabilityCatalogClient | None:
         return self._client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        return self._require_client().query_instant(promql, eval_time=eval_time)
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        return self._require_client().query_instant(query, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         return self._require_client().query_range(
-            promql,
+            query,
             start=start,
             end=end,
             step=step,
@@ -106,10 +107,8 @@ class OtelObservabilityIntegration(ObservabilityVendorIntegrationContract[OtelOb
     ) -> TraceQueryResult:
         return self._require_client().query_traces(limit=limit, name=name)
 
-
     def _require_client(self) -> ObservabilityCatalogClient:
         return require_observability_catalog_client(self, self._client)
-
 
     @classmethod
     def from_transport(
@@ -137,5 +136,3 @@ class OtelObservabilityIntegration(ObservabilityVendorIntegrationContract[OtelOb
             msg = "OtelObservabilityIntegration requires an injected transport for delivery"
             raise RuntimeError(msg)
         await self._transport.send_observability_payload(payload)
-
-

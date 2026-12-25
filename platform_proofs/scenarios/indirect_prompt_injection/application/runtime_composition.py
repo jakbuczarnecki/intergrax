@@ -14,6 +14,8 @@ from intergrax.applications._shared.runtime_config_bridge import (
 )
 from intergrax.applications._shared.scenario_runtime_baseline import (
     ScenarioRuntimeComposition as PlatformScenarioRuntimeComposition,
+)
+from intergrax.applications._shared.scenario_runtime_baseline import (
     build_scenario_lab_agent_registry,
     build_scenario_runtime_from_environment,
 )
@@ -23,16 +25,15 @@ from intergrax.applications._shared.scenario_runtime_profiles import (
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec, GraphNode
 from intergrax.applications.contracts.factory import CanonicalAgentFactory
+from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec, GraphNode
 from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tracing.persistence_models import RunTraceReader
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.tools.registry import ToolRegistry
-
 from platform_proofs.scenarios.indirect_prompt_injection.application.order_operations_port import (
     OrderOperationsPort,
 )
@@ -70,9 +71,7 @@ def _manifest_factory_placeholder() -> CanonicalAgentFactory:
         binding: AgentBinding,
     ) -> Agent:
         del ctx, binding
-        raise RuntimeError(
-            "order_assistant_agent_factory_requires_runtime_bootstrap"
-        )
+        raise RuntimeError("order_assistant_agent_factory_requires_runtime_bootstrap")
 
     return _factory
 

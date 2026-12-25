@@ -3,19 +3,18 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import os
 import time
-import base64
-from typing import List, Optional, Dict, Any
 from datetime import datetime
+from typing import Any
 
 import requests
 
+from intergrax.utils import attribute_access
+from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
 from intergrax.websearch.schemas.search_hit import SearchHit
-from intergrax.websearch.providers.base import WebSearchProvider
 
 
 class RedditAPIProvider(WebSearchProvider):
@@ -56,14 +55,14 @@ class RedditAPIProvider(WebSearchProvider):
 
     def __init__(
         self,
-        client_id: Optional[str] = None,
-        client_secret: Optional[str] = None,
-        user_agent: Optional[str] = None,
-        session: Optional[requests.Session] = None,
-        timeout: Optional[int] = None,
+        client_id: str | None = None,
+        client_secret: str | None = None,
+        user_agent: str | None = None,
+        session: requests.Session | None = None,
+        timeout: int | None = None,
         include_comments: bool = True,
         comments_limit: int = 10,
-        default_freshness: Optional[str] = None,  # "hour", "day", "week", "month", "year", "all"
+        default_freshness: str | None = None,  # "hour", "day", "week", "month", "year", "all"
     ) -> None:
         self.client_id = client_id or os.getenv("REDDIT_CLIENT_ID", "")
         self.client_secret = client_secret or os.getenv("REDDIT_CLIENT_SECRET", "")
@@ -81,7 +80,7 @@ class RedditAPIProvider(WebSearchProvider):
         self.default_freshness = default_freshness
 
         # Auth state
-        self._access_token: Optional[str] = None
+        self._access_token: str | None = None
         self._token_expires_at: float = 0.0
 
         # Required UA header for Reddit
@@ -90,10 +89,10 @@ class RedditAPIProvider(WebSearchProvider):
     # ------------------------------------------------------------------
     # Capabilities
     # ------------------------------------------------------------------
-    def capabilities(self) -> Dict[str, Any]:
+    def capabilities(self) -> dict[str, Any]:
         return {
             "supports_language": False,
-            "supports_freshness": True,   # via 't' param in search
+            "supports_freshness": True,  # via 't' param in search
             "max_page_size": self._MAX_LIMIT,
         }
 
@@ -124,7 +123,7 @@ class RedditAPIProvider(WebSearchProvider):
             resp.raise_for_status()
             payload = resp.json()
         except Exception:
-            # Fail fast 
+            # Fail fast
             self._access_token = None
             self._token_expires_at = 0
             raise
@@ -138,16 +137,18 @@ class RedditAPIProvider(WebSearchProvider):
         self._access_token = token
         self._token_expires_at = now + int(expires_in)
 
-        self.session.headers.update({
-            "Authorization": f"bearer {self._access_token}",
-            "User-Agent": self.user_agent,
-        })
+        self.session.headers.update(
+            {
+                "Authorization": f"bearer {self._access_token}",
+                "User-Agent": self.user_agent,
+            }
+        )
 
     # ------------------------------------------------------------------
     # Param building
     # ------------------------------------------------------------------
-    def _build_search_params(self, spec: QuerySpec) -> Dict[str, Any]:
-        params: Dict[str, Any] = {
+    def _build_search_params(self, spec: QuerySpec) -> dict[str, Any]:
+        params: dict[str, Any] = {
             "q": spec.normalized_query(),
             "limit": spec.capped_top_k(self._MAX_LIMIT),
             "sort": "relevance",
@@ -165,7 +166,7 @@ class RedditAPIProvider(WebSearchProvider):
     # ------------------------------------------------------------------
     # Comments fetch
     # ------------------------------------------------------------------
-    def _fetch_comments(self, post_id: str) -> List[Dict[str, Any]]:
+    def _fetch_comments(self, post_id: str) -> list[dict[str, Any]]:
         """
         Fetch top-level comments for a given post.
 
@@ -199,7 +200,7 @@ class RedditAPIProvider(WebSearchProvider):
         if isinstance(data, list) and len(data) > 1:
             comments_block = data[1].get("data", {}).get("children", [])
 
-        comments: List[Dict[str, Any]] = []
+        comments: list[dict[str, Any]] = []
         for c in comments_block:
             cdata = c.get("data") if isinstance(c, dict) else None
             if not cdata:
@@ -208,24 +209,29 @@ class RedditAPIProvider(WebSearchProvider):
                 continue
 
             created_utc = cdata.get("created_utc")
-            num_replies = len(cdata.get("replies", {}).get("data", {}).get("children", [])) \
-                if isinstance(cdata.get("replies"), dict) else 0
+            num_replies = (
+                len(cdata.get("replies", {}).get("data", {}).get("children", []))
+                if isinstance(cdata.get("replies"), dict)
+                else 0
+            )
 
-            comments.append({
-                "id": cdata.get("id"),
-                "author": cdata.get("author"),
-                "body": cdata.get("body"),
-                "score": cdata.get("score"),
-                "created_utc": created_utc,
-                "num_replies": num_replies,
-            })
+            comments.append(
+                {
+                    "id": cdata.get("id"),
+                    "author": cdata.get("author"),
+                    "body": cdata.get("body"),
+                    "score": cdata.get("score"),
+                    "created_utc": created_utc,
+                    "num_replies": num_replies,
+                }
+            )
 
         return comments
 
     # ------------------------------------------------------------------
     # Mapping to SearchHit
     # ------------------------------------------------------------------
-    def _to_hit(self, child: Dict[str, Any], spec: QuerySpec, rank: int) -> Optional[SearchHit]:
+    def _to_hit(self, child: dict[str, Any], spec: QuerySpec, rank: int) -> SearchHit | None:
         data = child.get("data")
         if not data:
             return None
@@ -242,7 +248,7 @@ class RedditAPIProvider(WebSearchProvider):
         author = data.get("author") or None
 
         created_utc = data.get("created_utc")
-        published_at: Optional[datetime] = None
+        published_at: datetime | None = None
         if created_utc:
             try:
                 published_at = datetime.utcfromtimestamp(float(created_utc))
@@ -253,7 +259,7 @@ class RedditAPIProvider(WebSearchProvider):
 
         comments = self._fetch_comments(post_id) if self.include_comments else []
 
-        extra: Dict[str, Any] = {
+        extra: dict[str, Any] = {
             "subreddit": subreddit,
             "author": author,
             "score": data.get("score"),
@@ -290,7 +296,7 @@ class RedditAPIProvider(WebSearchProvider):
     # ------------------------------------------------------------------
     # Public search
     # ------------------------------------------------------------------
-    def search(self, spec: QuerySpec) -> List[SearchHit]:
+    def search(self, spec: QuerySpec) -> list[SearchHit]:
         self._ensure_token()
         params = self._build_search_params(spec)
 
@@ -302,14 +308,14 @@ class RedditAPIProvider(WebSearchProvider):
             return []
 
         children = data.get("data", {}).get("children", []) or []
-        hits: List[SearchHit] = []
+        hits: list[SearchHit] = []
 
         for i, child in enumerate(children, start=1):
             hit = self._to_hit(child, spec, i)
             if hit:
                 hits.append(hit)
 
-        normalized_hits: List[SearchHit] = []
+        normalized_hits: list[SearchHit] = []
         for idx, h in enumerate(hits, start=1):
             if h.rank == idx:
                 normalized_hits.append(h)

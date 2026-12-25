@@ -184,7 +184,7 @@ class _UpdatingTracker:
     def add_comment(self, issue_key: str, body: str) -> IssueComment:
         return IssueComment(id="1", body=body)
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
         return IssueSearchResult()
 
     def update_issue(self, issue_key: str, *, status=None, assignee=None, summary=None) -> IssueRecord:

@@ -9,8 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_continuation import (
     ExecutionContinuationError,
     ExecutionContinuationErrorCode,
@@ -19,7 +18,6 @@ from intergrax.contracts.execution_continuation import (
     ExecutionPauseRequest,
     PendingExecutionContinuation,
 )
-from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.codecraft.ownership import (
     CodeCraftSessionOwnership,
@@ -235,9 +233,7 @@ def test_r3_r3_a1_q14_ownership_has_no_evidence_derived_allow_path() -> None:
         if isinstance(node, ast.FunctionDef) and node.name == "resolve_codecraft_exec_authorization"
     )
     source_segment = ast.get_source_segment(_OWNERSHIP.read_text(encoding="utf-8"), resolve_fn) or ""
-    lowered = "\n".join(
-        line for line in source_segment.splitlines() if not line.strip().startswith('"""')
-    )
+    lowered = "\n".join(line for line in source_segment.splitlines() if not line.strip().startswith('"""'))
     assert "HumanDecisionRecord" not in lowered
     assert "HumanResponseVerdict" not in lowered
     assert "human_decision_store" not in lowered
@@ -287,12 +283,8 @@ def test_r3_r3_a1_q13_autonomous_profile_regression() -> None:
 
 
 def test_r3_r3_a1_q15_no_hitl_approved_execution_bypass_in_codecraft_production() -> None:
-    orchestrator = (_REPO_ROOT / "intergrax/runtime/codecraft/orchestrator.py").read_text(
-        encoding="utf-8"
-    )
-    service = (_REPO_ROOT / "intergrax/tools/providers/codecraft/service.py").read_text(
-        encoding="utf-8"
-    )
+    orchestrator = (_REPO_ROOT / "intergrax/runtime/codecraft/orchestrator.py").read_text(encoding="utf-8")
+    service = (_REPO_ROOT / "intergrax/tools/providers/codecraft/service.py").read_text(encoding="utf-8")
     assert "if session.hitl_approved" not in orchestrator
     assert "if params.hitl_approved" not in service
     assert "hitl_approved" not in _OWNERSHIP.read_text(encoding="utf-8")
@@ -309,9 +301,7 @@ def test_r3_r3_a1_q17_hitl_tool_service_is_evidence_query_only() -> None:
 def test_r3_r3_a1_validate_helper_single_owner() -> None:
     path = _REPO_ROOT / "intergrax/runtime/human/persistence_validation.py"
     assert path.is_file()
-    contract = (_REPO_ROOT / "intergrax/runtime/human/persistence_contract.py").read_text(
-        encoding="utf-8"
-    )
+    contract = (_REPO_ROOT / "intergrax/runtime/human/persistence_contract.py").read_text(encoding="utf-8")
     store = (_REPO_ROOT / "intergrax/runtime/human/store.py").read_text(encoding="utf-8")
     assert "validate_human_decision_for_persistence" in contract
     assert "validate_human_decision_for_persistence" in store

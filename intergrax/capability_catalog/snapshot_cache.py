@@ -10,11 +10,11 @@ from collections import OrderedDict
 from typing import Final
 
 from intergrax.capability_catalog.snapshot import (
-    CapabilityCatalogFederationCompleteness,
     CapabilityCatalogSnapshot,
 )
 from intergrax.capability_catalog.snapshot_cache_port import CapabilityCatalogSnapshotCache
 from intergrax.capability_catalog.snapshot_provider import CapabilityCatalogSnapshotProvider
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.capability_catalog.federation_policy import (
     CapabilityCatalogFederationPolicy,
 )
@@ -32,9 +32,7 @@ from intergrax.contracts.capability_catalog.snapshot_cache import (
 )
 from intergrax.contracts.capability_catalog.source import CapabilityCatalogSource
 
-IN_MEMORY_CAPABILITY_CATALOG_SNAPSHOT_CACHE_ID: Final = (
-    "capability_catalog.snapshot_cache.in_memory"
-)
+IN_MEMORY_CAPABILITY_CATALOG_SNAPSHOT_CACHE_ID: Final = "capability_catalog.snapshot_cache.in_memory"
 
 
 class _SourceIdsGenerationPolicy:
@@ -76,9 +74,7 @@ class BoundedInMemoryCapabilityCatalogSnapshotCache:
             raise ValueError("max_entries must be positive")
         self._max_entries = max_entries
         self._lock = threading.Lock()
-        self._entries: OrderedDict[CapabilityCatalogSnapshotCacheKey, CapabilityCatalogSnapshot] = (
-            OrderedDict()
-        )
+        self._entries: OrderedDict[CapabilityCatalogSnapshotCacheKey, CapabilityCatalogSnapshot] = OrderedDict()
 
     @property
     def cache_id(self) -> str:
@@ -170,9 +166,7 @@ class SnapshotCachingCapabilityCatalog:
         observer_failure_policy: CapabilityCatalogSnapshotCacheObserverFailurePolicy = (
             CapabilityCatalogSnapshotCacheObserverFailurePolicy.BEST_EFFORT
         ),
-        federation_policy: CapabilityCatalogFederationPolicy = (
-            CapabilityCatalogFederationPolicy.STRICT_COMPLETE
-        ),
+        federation_policy: CapabilityCatalogFederationPolicy = (CapabilityCatalogFederationPolicy.STRICT_COMPLETE),
     ) -> None:
         self._inner = inner
         self._cache = cache or NoOpCapabilityCatalogSnapshotCache()
@@ -201,10 +195,7 @@ class SnapshotCachingCapabilityCatalog:
                 CapabilityCatalogSnapshotCacheDisposition.UNAVAILABLE,
                 cache_id=cache_id,
             )
-            if (
-                self._cache_failure_policy
-                == CapabilityCatalogSnapshotCacheFailurePolicy.FALLBACK_TO_AUTHORITY
-            ):
+            if self._cache_failure_policy == CapabilityCatalogSnapshotCacheFailurePolicy.FALLBACK_TO_AUTHORITY:
                 return self._inner.snapshot(federation_policy=policy)
             raise
         except Exception:
@@ -222,10 +213,7 @@ class SnapshotCachingCapabilityCatalog:
                 CapabilityCatalogSnapshotCacheDisposition.STALE,
                 cache_id=cache_id,
             )
-            if (
-                self._cache_failure_policy
-                == CapabilityCatalogSnapshotCacheFailurePolicy.PROPAGATE
-            ):
+            if self._cache_failure_policy == CapabilityCatalogSnapshotCacheFailurePolicy.PROPAGATE:
                 raise CapabilityCatalogSnapshotCacheIntegrityError(
                     "cached federated snapshot failed integrity validation",
                 )
@@ -241,10 +229,7 @@ class SnapshotCachingCapabilityCatalog:
                 CapabilityCatalogSnapshotCacheDisposition.UNAVAILABLE,
                 cache_id=cache_id,
             )
-            if (
-                self._cache_failure_policy
-                == CapabilityCatalogSnapshotCacheFailurePolicy.FALLBACK_TO_AUTHORITY
-            ):
+            if self._cache_failure_policy == CapabilityCatalogSnapshotCacheFailurePolicy.FALLBACK_TO_AUTHORITY:
                 return snapshot
             raise
         except Exception:
@@ -264,10 +249,7 @@ class SnapshotCachingCapabilityCatalog:
         try:
             self._cache.invalidate(key)
         except CapabilityCatalogSnapshotCacheUnavailableError:
-            if (
-                self._cache_failure_policy
-                == CapabilityCatalogSnapshotCacheFailurePolicy.PROPAGATE
-            ):
+            if self._cache_failure_policy == CapabilityCatalogSnapshotCacheFailurePolicy.PROPAGATE:
                 raise
         except Exception:
             raise

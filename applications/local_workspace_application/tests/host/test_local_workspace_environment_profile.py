@@ -8,10 +8,6 @@ import pytest
 from intergrax.agents.authoring.stub_llm import PrefixStubLLMAdapter
 from intergrax.applications._shared.codecraft_wiring import tool_profile_with_codecraft
 from intergrax.applications._shared.environment_wiring import wire_application_environment
-from intergrax.applications._shared.graph_spec_to_plan import (
-    application_graph_spec_to_nexus_plan,
-    should_seed_plan_from_graph_spec,
-)
 from intergrax.applications._shared.integration_tool_profile import (
     extend_tool_profile_for_integration,
 )
@@ -30,6 +26,10 @@ from intergrax.applications._shared.strict_product_manifest_ci_gates import (
     manifest_ci_contract_authority,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.runtime.execution.application_graph_spec_to_plan import (
+    application_graph_spec_to_nexus_plan,
+    should_seed_plan_from_graph_spec,
+)
 from intergrax.runtime.nexus.orchestration_capabilities import (
     is_orchestration_capability,
     orchestration_capabilities_from_triggers,

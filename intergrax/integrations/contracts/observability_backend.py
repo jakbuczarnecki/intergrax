@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Optional, Protocol, Sequence, runtime_checkable
+from collections.abc import Sequence
+from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -33,7 +34,7 @@ class MetricQueryResult(BaseModel):
 class TraceRecord(BaseModel):
     trace_id: str = ""
     name: str = ""
-    timestamp: Optional[str] = None
+    timestamp: str | None = None
     metadata: dict[str, ObservabilityAttributeValue] = Field(default_factory=dict)
 
     @field_validator("metadata", mode="before")
@@ -50,6 +51,36 @@ class TraceQueryResult(BaseModel):
     traces: Sequence[TraceRecord] = Field(default_factory=list)
 
 
+class LogSearchRequest(BaseModel):
+    """Search of log records, with the query written in the query language of the backend itself."""
+
+    query: str
+    limit: int = Field(default=20, ge=1)
+
+
+class LogRecord(BaseModel):
+    record_id: str = ""
+    message: str = ""
+    timestamp: str | None = None
+    attributes: dict[str, ObservabilityAttributeValue] = Field(default_factory=dict)
+
+
+class LogSearchResult(BaseModel):
+    """Newest records first; ``total`` counts all matches, not only the returned records."""
+
+    records: Sequence[LogRecord] = Field(default_factory=list)
+    total: int = 0
+
+
+@runtime_checkable
+class LogSearchBackend(Protocol):
+    """Log search capability; a backend that does not implement it has no log search."""
+
+    def search_logs(self, request: LogSearchRequest) -> LogSearchResult:
+        """Return the records that match the request."""
+        ...
+
+
 @runtime_checkable
 class ObservabilityBackend(Protocol):
     """
@@ -58,26 +89,26 @@ class ObservabilityBackend(Protocol):
     Implementations: prometheus, elasticsearch, otel, …
     """
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
-        """Run an instant PromQL query (Prometheus ``/api/v1/query``)."""
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        """Run an instant query, written in the query language of the backend itself."""
         ...
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        """Run a range PromQL query (Prometheus ``/api/v1/query_range``)."""
+        """Run a range query, written in the query language of the backend itself."""
         ...
 
     def query_traces(
         self,
         *,
         limit: int = 20,
-        name: Optional[str] = None,
+        name: str | None = None,
     ) -> TraceQueryResult:
         """Query recent traces/spans from the backend (Langfuse, OTEL, etc.)."""
         ...

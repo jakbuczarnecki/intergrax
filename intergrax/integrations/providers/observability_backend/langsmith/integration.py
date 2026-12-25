@@ -7,14 +7,13 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-
 from pydantic import PrivateAttr
 
+from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
 )
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.runtime.integrations.observability import (
     ObservabilityVendorIntegrationConfig,
     ObservabilityVendorIntegrationContract,
@@ -32,6 +31,7 @@ _LANGSMITH_SUPPORTED_SIGNALS: tuple[ObservabilityVendorSignal, ...] = (
 
 LANGSMITH_SUPPORTED_SIGNALS = _LANGSMITH_SUPPORTED_SIGNALS
 
+
 class LangsmithObservabilityIntegrationConfig(ObservabilityVendorIntegrationConfig):
     """Typed config for Langsmith observability vendor integration."""
 
@@ -46,11 +46,14 @@ class LangsmithObservabilityTransport(Protocol):
         """Deliver a policy-sanitized vendor payload to Langsmith."""
 
 
-class LangsmithObservabilityIntegration(ObservabilityVendorIntegrationContract[LangsmithObservabilityIntegrationConfig]):
+class LangsmithObservabilityIntegration(
+    ObservabilityVendorIntegrationContract[LangsmithObservabilityIntegrationConfig]
+):
     """
     Single public Langsmith observability entrypoint.
 
-    Legacy catalog factory (create_langsmith_observability_backend) owns catalog query behavior; legacy factories use from_client().
+    Legacy catalog factory (create_langsmith_observability_backend) owns catalog query behavior;
+    legacy factories use from_client().
     """
 
     config: LangsmithObservabilityIntegrationConfig = LangsmithObservabilityIntegrationConfig()
@@ -79,19 +82,19 @@ class LangsmithObservabilityIntegration(ObservabilityVendorIntegrationContract[L
     def client(self) -> ObservabilityCatalogClient | None:
         return self._client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        return self._require_client().query_instant(promql, eval_time=eval_time)
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        return self._require_client().query_instant(query, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         return self._require_client().query_range(
-            promql,
+            query,
             start=start,
             end=end,
             step=step,
@@ -111,7 +114,6 @@ class LangsmithObservabilityIntegration(ObservabilityVendorIntegrationContract[L
 
     def _require_client(self) -> ObservabilityCatalogClient:
         return require_observability_catalog_client(self, self._client)
-
 
     @classmethod
     def from_transport(
@@ -139,5 +141,3 @@ class LangsmithObservabilityIntegration(ObservabilityVendorIntegrationContract[L
             msg = "LangsmithObservabilityIntegration requires an injected transport for delivery"
             raise RuntimeError(msg)
         await self._transport.send_observability_payload(payload)
-
-

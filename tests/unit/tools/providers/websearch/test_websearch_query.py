@@ -4,11 +4,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import List, Optional
+from datetime import UTC, datetime
 
 import pytest
-
+from intergrax.dev_support.execution_identity_scope import canonical_execution_identity_scope
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
+from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.websearch.bundle import register_websearch_tools, websearch_query_contract
 from intergrax.tools.providers.websearch.contracts import WebsearchQueryInput
@@ -19,11 +20,8 @@ from intergrax.tools.registry.factory import build_registry_from_profile
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.websearch.schemas.search_hit import SearchHit
 from intergrax.websearch.schemas.web_search_result import WebSearchResult
-from intergrax.dev_support.execution_identity_scope import canonical_execution_identity_scope
 from testing_support.builder import build_runtime_state_for_tests
 
 pytestmark = pytest.mark.unit
@@ -31,24 +29,24 @@ pytestmark = pytest.mark.unit
 
 @dataclass
 class FakeWebSearchExecutor:
-    results: List[WebSearchResult]
+    results: list[WebSearchResult]
 
     def search_sync(
         self,
         query: str,
-        top_k: Optional[int] = None,
-        locale: Optional[str] = None,
-        region: Optional[str] = None,
-        language: Optional[str] = None,
-        safe_search: Optional[bool] = None,
-        top_n_fetch: Optional[int] = None,
-    ) -> List[WebSearchResult]:
+        top_k: int | None = None,
+        locale: str | None = None,
+        region: str | None = None,
+        language: str | None = None,
+        safe_search: bool | None = None,
+        top_n_fetch: int | None = None,
+    ) -> list[WebSearchResult]:
         limit = top_k or len(self.results)
         return self.results[:limit]
 
 
 class FakeSearchProvider:
-    def __init__(self, hits: List[SearchHit]) -> None:
+    def __init__(self, hits: list[SearchHit]) -> None:
         self._hits = hits
 
     def search(self, query: str, *, limit: int = 10):
@@ -77,7 +75,7 @@ def _sample_web_result() -> WebSearchResult:
         lang="en",
         domain="example.com",
         published_at=None,
-        fetched_at=datetime.now(timezone.utc).isoformat(),
+        fetched_at=datetime.now(UTC).isoformat(),
         text="Intergrax is an agent OS.",
         document=None,  # type: ignore[arg-type]
     )

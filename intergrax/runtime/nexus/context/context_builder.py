@@ -26,7 +26,7 @@ from intergrax.rag.vectorstore.contracts.native_vectorstore import (
 
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 
 
@@ -276,7 +276,3 @@ class ContextBuilder:
             ),
             None,
         )
-
-
-SessionRagContextBuilder = ContextBuilder
-"""Deprecated alias — use ``ContextBuilder`` (CE-3.6)."""

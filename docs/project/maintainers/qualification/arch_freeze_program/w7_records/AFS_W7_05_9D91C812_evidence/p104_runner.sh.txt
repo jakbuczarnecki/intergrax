@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# AFS-W7-05-P104 runner: one pytest run per area, sequential, explicit file paths.
+# usage: p104_runner.sh <file list> <output dir>
+CO=D:/Projekty/_wt/intergrax/p104-clean
+SCRATCH=D:/Projekty/_wt/intergrax/_scratch/p104
+LIST="$1"
+OUT="$2"
+BUDGET=10800
+cd "$CO" || exit 1
+T0=$(date +%s)
+printf 'area\tfiles\tstart_utc\tseconds\texit\ttree\tfree_ram_kb\tfree_disk\n' > "$OUT/p104_runs.tsv"
+: > "$OUT/p104_commands.txt"
+: > "$OUT/p104_tree_status.txt"
+for area in $(cut -d/ -f1-3 "$LIST" | LC_ALL=C sort -u); do
+  key=${area#tests/}
+  key=${key//\//_}
+  mapfile -t files < <(grep "^$area/" "$LIST")
+  elapsed=$(( $(date +%s) - T0 ))
+  if (( elapsed >= BUDGET )); then
+    printf '%s\t%s\t-\t-\tNOT_RUN_BUDGET\t-\t-\t-\n' "$key" "${#files[@]}" >> "$OUT/p104_runs.tsv"
+    continue
+  fi
+  mem=$(awk '/^MemFree/{print $2}' /proc/meminfo)
+  if (( mem < 3145728 )); then
+    printf '%s\t%s\t-\t-\tNOT_RUN_RAM\t-\t%s\t-\n' "$key" "${#files[@]}" "$mem" >> "$OUT/p104_runs.tsv"
+    continue
+  fi
+  disk=$(df -h /d | awk 'NR==2{print $4}')
+  if [[ $area == tests/unit/qualification ]] || grep -q "^$area/.*test_d2r_test_tree_syntax_gate.py" "$LIST"; then
+    base="$CO/.tmp/pt/p104_bt_$key"
+  else
+    base="$SCRATCH/$key"
+  fi
+  mkdir -p "$base"
+  cmd=(uv run --directory "$CO" --no-sync python -m pytest "${files[@]}" -q -rs -p no:randomly
+    -o "cache_dir=.tmp/pt/p104_$key" "--junitxml=$OUT/p104_$key.xml" "--basetemp=$base/a")
+  printf '# %s\n%s\n\n' "$key" "${cmd[*]}" >> "$OUT/p104_commands.txt"
+  start=$(date -u +%H:%M:%S)
+  s=$(date +%s)
+  timeout $(( BUDGET - elapsed )) "${cmd[@]}" > "$OUT/p104_$key.log" 2>&1
+  rc=$?
+  dur=$(( $(date +%s) - s ))
+  status=$(git status --porcelain -uall)
+  tree=clean
+  if [[ -n $status ]]; then
+    tree=modified
+    {
+      printf '## %s\n### git status --porcelain -uall\n%s\n### git diff --stat\n' "$key" "$status"
+      git diff --stat
+    } >> "$OUT/p104_tree_status.txt"
+    git diff > "$OUT/p104_$key.tree.diff"
+    git restore --source=HEAD --staged --worktree -- .
+    printf '### restore: git restore --source=HEAD --staged --worktree -- .\n' >> "$OUT/p104_tree_status.txt"
+    while IFS= read -r line; do
+      [[ $line == '?? '* ]] || continue
+      rm -f -- "$CO/${line:3}"
+      printf '### removed untracked: rm -f %s\n' "${line:3}" >> "$OUT/p104_tree_status.txt"
+    done <<< "$status"
+    printf '### status after restore: [%s]\n\n' "$(git status --porcelain -uall)" >> "$OUT/p104_tree_status.txt"
+  else
+    printf '## %s\nclean\n\n' "$key" >> "$OUT/p104_tree_status.txt"
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$key" "${#files[@]}" "$start" "$dur" "$rc" "$tree" "$mem" "$disk" >> "$OUT/p104_runs.tsv"
+  echo "$key exit=$rc ${dur}s tree=$tree :: $(tail -1 "$OUT/p104_$key.log")"
+done
+echo "TOTAL $(( $(date +%s) - T0 ))s; HEAD $(git rev-parse HEAD); status:[$(git status --porcelain)]"

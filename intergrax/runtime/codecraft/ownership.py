@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import peek_active_execution_identity
 from intergrax.runtime.sandbox.session_tenant import sandbox_tenant_refusal
 from intergrax.tools.registry.wiring import ToolWiringContext

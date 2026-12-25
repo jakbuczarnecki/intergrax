@@ -4,7 +4,6 @@ import json
 
 import httpx
 import pytest
-
 from intergrax.integrations._shared.p5.clients import KubernetesCloudPlatform
 from intergrax.integrations.providers.cloud_platform.kubernetes.rest_client import (
     KubernetesDeploymentScaleClient,
@@ -58,10 +57,10 @@ def test_provisioner_scales_via_kubernetes_rest_client() -> None:
         transport=httpx.MockTransport(handler),
     )
     platform = KubernetesCloudPlatform(client, namespace="lab")
-    provisioner = ScalingProvisioner(kubernetes=platform)
+    provisioner = ScalingProvisioner(deployment_scaler=platform)
     ok = provisioner.apply(
         ScalingAction(
-            kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+            kind=ScalingActionKind.SCALE_DEPLOYMENT,
             target=ScalingTarget.NEXUS_HOST,
             delta=2,
         ),

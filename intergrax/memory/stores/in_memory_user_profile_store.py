@@ -4,12 +4,10 @@
 
 from __future__ import annotations
 
-from typing import Dict, Tuple
-
 from intergrax.memory.contracts.provider_admission import MemoryProviderDurability
 from intergrax.memory.contracts.provider_qualification import MemoryProviderQualificationStatus
-from intergrax.memory.user_profile_memory import UserProfile, UserIdentity, UserPreferences
-from intergrax.memory.user_profile_store import UserProfileStore
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
+from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
 
 
 class InMemoryUserProfileStore(UserProfileStore):
@@ -33,7 +31,7 @@ class InMemoryUserProfileStore(UserProfileStore):
 
     def __init__(self) -> None:
         # user_id -> UserProfile
-        self._profiles: Dict[Tuple[str, str], UserProfile] = {}
+        self._profiles: dict[tuple[str, str], UserProfile] = {}
 
     @property
     def memory_provider_id(self) -> str:

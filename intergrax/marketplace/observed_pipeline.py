@@ -15,7 +15,7 @@ from intergrax.capability_catalog.governance import (
 from intergrax.capability_catalog.governed_result import GovernedDiscoveryResult
 from intergrax.capability_catalog.ranked_candidate import RankedCapabilityCandidate
 from intergrax.capability_catalog.recommended_capability import CapabilityRecommendation
-from intergrax.capability_catalog.snapshot import CapabilityCatalogFederationCompleteness
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.capability_catalog.governance import CapabilityGovernanceContext
 from intergrax.contracts.capability_catalog.query import CapabilityDiscoveryQuery
 from intergrax.contracts.capability_catalog.recommendation import (
@@ -86,9 +86,7 @@ def run_marketplace_intelligence_pipeline(
                 correlation=observation.correlation,
                 output_count=len(listing_views),
                 outcome=(
-                    MarketplaceDiagnosticOutcome.EMPTY
-                    if not listing_views
-                    else MarketplaceDiagnosticOutcome.SUCCESS
+                    MarketplaceDiagnosticOutcome.EMPTY if not listing_views else MarketplaceDiagnosticOutcome.SUCCESS
                 ),
             ),
         )
@@ -128,9 +126,7 @@ def run_marketplace_intelligence_pipeline(
                 blocked_count=len(governed.blocked),
                 output_count=len(governed.allowed),
                 outcome=(
-                    MarketplaceDiagnosticOutcome.EMPTY
-                    if not governed.allowed
-                    else MarketplaceDiagnosticOutcome.SUCCESS
+                    MarketplaceDiagnosticOutcome.EMPTY if not governed.allowed else MarketplaceDiagnosticOutcome.SUCCESS
                 ),
             ),
         )

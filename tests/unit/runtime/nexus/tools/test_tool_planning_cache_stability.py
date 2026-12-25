@@ -4,20 +4,17 @@
 
 from __future__ import annotations
 
-import copy
 import json
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import pytest
-from pydantic import BaseModel, ConfigDict
-
 from intergrax.llm.messages import ChatMessage, compute_model_facing_messages_hash
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters._shared.strict_tool_enforcement import wire_schemas_from_definitions
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.llm_adapters.contracts.strict_tool_arguments import CanonicalFunctionToolDefinition
 from intergrax.runtime.nexus.tools.tool_planning_service import (
     ToolPlanningService,
     build_tool_planning_schema,
@@ -25,6 +22,7 @@ from intergrax.runtime.nexus.tools.tool_planning_service import (
 from intergrax.runtime.token_optimization.prompt_assembly import build_cache_stable_tool_envelope
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel, ConfigDict
 
 pytestmark = pytest.mark.unit
 
@@ -141,12 +139,8 @@ def test_different_registration_orders_produce_same_schema_order() -> None:
 
 
 def test_different_registration_orders_produce_same_envelope_hash() -> None:
-    envelope_a = build_cache_stable_tool_envelope(
-        build_tool_planning_schema(_registry_register_order_a())
-    )
-    envelope_b = build_cache_stable_tool_envelope(
-        build_tool_planning_schema(_registry_register_order_b())
-    )
+    envelope_a = build_cache_stable_tool_envelope(build_tool_planning_schema(_registry_register_order_a()))
+    envelope_b = build_cache_stable_tool_envelope(build_tool_planning_schema(_registry_register_order_b()))
     assert envelope_a.envelope_hash == envelope_b.envelope_hash
 
 
@@ -243,9 +237,7 @@ def test_changed_input_schema_changes_hash() -> None:
 def test_added_or_removed_tool_changes_hash() -> None:
     registry = _registry_register_order_a()
     full = build_cache_stable_tool_envelope(build_tool_planning_schema(registry))
-    subset = build_cache_stable_tool_envelope(
-        build_tool_planning_schema(registry, allowed_tool_ids=("alpha.tool",))
-    )
+    subset = build_cache_stable_tool_envelope(build_tool_planning_schema(registry, allowed_tool_ids=("alpha.tool",)))
     assert full.envelope_hash != subset.envelope_hash
 
 
@@ -468,7 +460,7 @@ def test_mismatching_prepared_messages_hash_fails_before_adapter_call() -> None:
 
 
 def test_prune_drops_orphan_tool_messages_without_matching_call_id() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(role="system", content="SYNTH-SYSTEM"),
@@ -476,12 +468,12 @@ def test_prune_drops_orphan_tool_messages_without_matching_call_id() -> None:
         ChatMessage(role="tool", content="SYNTH-ORPHAN", tool_call_id="call-1"),
         ChatMessage(role="user", content="SYNTH-USER"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     assert [message.role for message in pruned] == ["system", "assistant", "user"]
 
 
 def test_prune_preserves_complete_multi_round_tool_exchanges() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(role="user", content="SYNTH-USER"),
@@ -510,14 +502,14 @@ def test_prune_preserves_complete_multi_round_tool_exchanges() -> None:
         ),
         ChatMessage(role="tool", content="EVIDENCE_B", tool_call_id="call-b"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     tool_messages = [message for message in pruned if message.role == "tool"]
     assert len(tool_messages) == 2
     assert {message.content for message in tool_messages} == {"EVIDENCE_A", "EVIDENCE_B"}
 
 
 def test_prune_drops_tool_before_declaration() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(role="tool", content="ORPHAN_EARLY", tool_call_id="call-a"),
@@ -534,13 +526,13 @@ def test_prune_drops_tool_before_declaration() -> None:
         ),
         ChatMessage(role="tool", content="EVIDENCE_A", tool_call_id="call-a"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     assert [message.role for message in pruned] == ["assistant", "tool"]
     assert pruned[1].content == "EVIDENCE_A"
 
 
 def test_prune_drops_incomplete_assistant_tool_call_exchange() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(role="user", content="SYNTH-USER"),
@@ -557,13 +549,13 @@ def test_prune_drops_incomplete_assistant_tool_call_exchange() -> None:
         ),
         ChatMessage(role="user", content="SYNTH-FOLLOWUP"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     assert [message.role for message in pruned] == ["user", "user"]
     assert not any(message.tool_calls for message in pruned if message.role == "assistant")
 
 
 def test_prune_drops_partial_multi_call_assistant_group() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(
@@ -584,12 +576,12 @@ def test_prune_drops_partial_multi_call_assistant_group() -> None:
         ),
         ChatMessage(role="tool", content="EVIDENCE_A", tool_call_id="call-a"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     assert pruned == []
 
 
 def test_prune_drops_assistant_group_with_foreign_tool_result() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(
@@ -606,12 +598,12 @@ def test_prune_drops_assistant_group_with_foreign_tool_result() -> None:
         ChatMessage(role="tool", content="EVIDENCE_A", tool_call_id="call-a"),
         ChatMessage(role="tool", content="FOREIGN", tool_call_id="call-x"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     assert pruned == []
 
 
 def test_prune_drops_assistant_group_with_duplicate_tool_result() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(
@@ -628,12 +620,12 @@ def test_prune_drops_assistant_group_with_duplicate_tool_result() -> None:
         ChatMessage(role="tool", content="EVIDENCE_A", tool_call_id="call-a"),
         ChatMessage(role="tool", content="EVIDENCE_A_DUP", tool_call_id="call-a"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     assert pruned == []
 
 
 def test_prune_drops_assistant_with_duplicate_declared_tool_call_ids() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(
@@ -654,12 +646,12 @@ def test_prune_drops_assistant_with_duplicate_declared_tool_call_ids() -> None:
         ),
         ChatMessage(role="tool", content="EVIDENCE_A", tool_call_id="call-a"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     assert pruned == []
 
 
 def test_prune_preserves_all_tool_results_for_single_assistant_multi_call() -> None:
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
     messages = [
         ChatMessage(role="user", content="SYNTH-USER"),
@@ -682,7 +674,7 @@ def test_prune_preserves_all_tool_results_for_single_assistant_multi_call() -> N
         ChatMessage(role="tool", content="EVIDENCE_A", tool_call_id="call-a"),
         ChatMessage(role="tool", content="EVIDENCE_B", tool_call_id="call-b"),
     ]
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     tool_messages = [message for message in pruned if message.role == "tool"]
     assert len(tool_messages) == 2
     assert {message.content for message in tool_messages} == {"EVIDENCE_A", "EVIDENCE_B"}
@@ -698,9 +690,9 @@ def test_message_hash_calculated_after_pruning() -> None:
         ChatMessage(role="tool", content="SYNTH-TOOL", tool_call_id="call-1"),
         ChatMessage(role="user", content="SYNTH-USER"),
     ]
-    from intergrax.runtime.nexus.tools.tool_planning_service import _prune_messages_for_openai
+    from intergrax.runtime.nexus.tools.tool_planning_service import canonical_native_planner_messages
 
-    pruned = _prune_messages_for_openai(list(messages))
+    pruned = canonical_native_planner_messages(list(messages))
     pruned_hash = compute_model_facing_messages_hash(pruned)
     adapter = _CapturingAdapter()
     planner = ToolPlanningService(adapter, registry)
@@ -726,9 +718,7 @@ def test_adapter_receives_value_identical_schema() -> None:
         prepared_tools_schema_hash=envelope.envelope_hash,
     )
     assert adapter.received_schema is not None
-    assert _wire_schemas_from_adapter_capture(adapter.received_schema) == list(
-        envelope.tools_schema
-    )
+    assert _wire_schemas_from_adapter_capture(adapter.received_schema) == list(envelope.tools_schema)
 
 
 def test_adapter_not_called_after_integrity_failure() -> None:
@@ -785,10 +775,7 @@ def test_canonical_prepared_order_accepted() -> None:
     )
     assert adapter.generate_with_tools_calls == 1
     assert adapter.received_schema is not None
-    names = [
-        entry["function"]["name"]
-        for entry in _wire_schemas_from_adapter_capture(adapter.received_schema)
-    ]
+    names = [entry["function"]["name"] for entry in _wire_schemas_from_adapter_capture(adapter.received_schema)]
     assert names == ["alpha.tool", "beta.tool"]
 
 
@@ -839,6 +826,4 @@ def test_exact_canonical_schema_order_forwarded_to_adapter() -> None:
         prepared_tools_schema=list(envelope.tools_schema),
         prepared_tools_schema_hash=envelope.envelope_hash,
     )
-    assert _wire_schemas_from_adapter_capture(adapter.received_schema) == list(
-        envelope.tools_schema
-    )
+    assert _wire_schemas_from_adapter_capture(adapter.received_schema) == list(envelope.tools_schema)

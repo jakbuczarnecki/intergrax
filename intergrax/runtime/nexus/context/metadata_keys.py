@@ -19,8 +19,4 @@ class AgentContextMetadataKey(StrEnum):
 HANDOFF_STRUCTURED_OUTPUT_PREFIX = "handoff:"
 
 # Backward-compatible aliases.
-AGENT_CONTEXT_KEY = AgentContextMetadataKey.AGENT_CONTEXT
-AGENT_CONTEXT_BUNDLE_KEY = AgentContextMetadataKey.AGENT_CONTEXT_BUNDLE
-CONTEXT_PROVENANCE_KEY = AgentContextMetadataKey.CONTEXT_PROVENANCE
-SHARED_CONTEXT_READS_KEY = AgentContextMetadataKey.SHARED_CONTEXT_READS
 PRIOR_AGENT_OUTPUTS_KEY = AgentContextMetadataKey.PRIOR_AGENT_OUTPUTS

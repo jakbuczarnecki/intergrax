@@ -8,21 +8,32 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId,
+)
 from intergrax.contracts.execution_identity import AttemptId, EventId, RunId, TaskId
 from intergrax.contracts.functional_diagnostic_bounds import (
     MAX_FUNCTIONAL_DIAGNOSTIC_ANALYSIS_LIMITATIONS,
     MAX_FUNCTIONAL_DIAGNOSTIC_LIMITATIONS_PER_RESULT,
     MAX_FUNCTIONAL_DIAGNOSTIC_SUPPORTING_REFS,
 )
+from intergrax.contracts.functional_evidence import (
+    PipelineEvidenceKind,
+    PlatformFunctionalEvidence,
+)
+from intergrax.contracts.functional_evidence.persistence import (
+    FunctionalEvidencePersistence,
+    FunctionalEvidenceQueryRequest,
+)
+from intergrax.contracts.functional_validation_evidence import (
+    FunctionalValidationOutcome,
+)
 from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
+    _CONTRADICTION_LIMITATION,
     FunctionalDiagnosticAnalysis,
     FunctionalDiagnosticAnalysisIntegrityError,
     FunctionalDiagnosticCheckResult,
     FunctionalDiagnosticCheckStatus,
-    _CONTRADICTION_LIMITATION,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId,
 )
 from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     FunctionalDiagnosticCheck,
@@ -31,21 +42,8 @@ from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     FunctionalDiagnosticSpecification,
     validate_functional_diagnostic_specification,
 )
-from intergrax.contracts.functional_evidence import (
-    PipelineEvidenceKind,
-    PipelineOperationStatus,
-    PlatformFunctionalEvidence,
-)
-from intergrax.contracts.functional_evidence.persistence import (
-    FunctionalEvidencePersistence,
-    FunctionalEvidencePersistenceIntegrityError,
-    FunctionalEvidenceQueryRequest,
-)
 from intergrax.runtime.diagnostics.functional_validation_lookup import (
     FunctionalValidationEvidenceLookup,
-)
-from intergrax.contracts.functional_validation_evidence import (
-    FunctionalValidationOutcome,
 )
 
 _DEFAULT_PAGE_SIZE = 100

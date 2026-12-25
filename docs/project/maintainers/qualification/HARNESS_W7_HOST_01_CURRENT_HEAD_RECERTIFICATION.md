@@ -95,11 +95,15 @@ Production references under `intergrax/applications/**`: **definition only** (`a
 
 ## `AsyncTaskIndexProtocol` / `InMemoryAsyncTaskIndex` lock
 
-`run_async_task_executor` requires `InMemoryAsyncTaskIndex` at runtime. `AsyncTaskIndexProtocol` still exposes legacy `enqueue(runner: UnifiedTaskRunner, …)` for the deprecated `run_async` path. **Verdict:** legal local implementation constraint on the canonical HTTP async path — not a HOST-01 replaceability violation (protocol seam serves legacy runner enqueue).
+**Dated statement (true at `5d5442dae7`, the commit that wrote this record; false now, see the current fact below):** `run_async_task_executor` requires `InMemoryAsyncTaskIndex` at runtime. `AsyncTaskIndexProtocol` still exposes legacy `enqueue(runner: UnifiedTaskRunner, …)` for the deprecated `run_async` path. **Verdict:** legal local implementation constraint on the canonical HTTP async path — not a HOST-01 replaceability violation (protocol seam serves legacy runner enqueue).
+
+**Current fact (2026-12-23; changed by `a7982d37503b7d5486ecdb38d338cb552a5c7ce7`, 2026-12-08):** `run_async_task_executor` has no `InMemoryAsyncTaskIndex` check and calls `store.enqueue_task_executor` (`intergrax/applications/_shared/async_task_dispatch.py:116-129`, call at :124). `AsyncTaskIndexProtocol` declares that method (`intergrax/applications/_shared/async_task_index_protocol.py:18`), so the protocol seam is not only the legacy runner enqueue. `resolve_async_task_index` returns the SQLite index for product, strict, durable-default and sqlite/sql/redis-slug environments unless `INTERGRAX_DURABLE_QUEUE` forces memory (`intergrax/applications/_shared/async_task_index_resolver.py:27-45`). The verdict sentence above was written for the earlier code and is not re-judged here ([stage audit](arch_freeze_program/w6_audits/AFS_W7_05_P38_HARNESS_W7_W8_STAGE_AUDIT.md)).
 
 ## Tenant 16Q (HOST-01 local)
 
 **PASS** — HTTP/MCP/queue/interaction tests carry explicit `tenant_id`; HOST-Q10 semantic core includes tenant; B4 tenant isolation module largely green in bounded smoke (`test_ebh_4_b4_tenant_isolation.py`). No host-adapter tenant widening found in static review.
+
+**Correction (2026-12-23):** the B4 smoke cited above is run #4, which had 7 failures whose node IDs were not recorded, so it does not show the state of the B4 module. The statement above is dated; the replacement run of that module is in the section "Re-run" below (gate G). No new tenant verdict is written here ([stage audit](arch_freeze_program/w6_audits/AFS_W7_05_P38_HARNESS_W7_W8_STAGE_AUDIT.md)).
 
 ## Pyright (HOST-01 flow)
 
@@ -133,15 +137,15 @@ Evidence-aligned IDs: FRZ-BND-01..06, FRZ-CTR-01..06, FRZ-EXE-01/02/03/07, FRZ-G
 
 | ID | Class | Note |
 | ---- | ----- | ---- |
-| `tests/qualification/bg_01/test_bg_01_gates.py` still imports removed `governed_contractor_application.host.execution_wiring` | TRACKED FREEZE DEBT | BG-01 scope; not HOST-01 blocker |
-| `test_ue_9a_background_identity_redelivery.py` missing `REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION` import | **TRACKED FREEZE DEBT — BG-01 TEST QUALIFICATION DRIFT** | deterministic missing symbol in committed test; not HOST-01 / not environment |
+| `tests/qualification/bg_01/test_bg_01_gates.py` still imports removed `governed_contractor_application.host.execution_wiring` | TRACKED FREEZE DEBT | BG-01 scope; not HOST-01 blocker. **Dated statement** (the first column is true at `5d5442dae7`, false now). **Current fact (2026-12-23):** the file does not import `execution_wiring`; it imports `build_harness_environment_host_task_execution` from `tests.fixtures.harness_host_task_execution` (`tests/qualification/bg_01/test_bg_01_gates.py:63-65`), changed by `3a9b58e6fa` (2026-10-02) |
+| `test_ue_9a_background_identity_redelivery.py` missing `REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION` import | **TRACKED FREEZE DEBT — BG-01 TEST QUALIFICATION DRIFT** | deterministic missing symbol in committed test; not HOST-01 / not environment. **Dated statement** (the first column is true at `5d5442dae7`, false now). **Current fact (2026-12-23):** the symbol is imported from `testing_support.reference_root_execution_authority_admission` (`tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py:79-81`), added by `3a9b58e6fa` (2026-10-02) |
 | `test_npsc4_1_execution_boundary_hardening_gate.py` UTR assertion drift | **resolved in HARNESS-W7-R1** | see §HARNESS-W7-R1 reconciliation below |
 | Local venv incomplete vs lockfile | ENVIRONMENT/TEST ISSUE | `uv sync` access denied on psycopg DLL |
 | Run #4 tenant / identity smoke, 7 failures | **UNCLASSIFIED — EVIDENCE GAP** | node IDs and command were not recorded, so no failure can be classified (ECS-S3-05, EQOA-A2-046) |
 | `test_strict_host_composition_wires_agent_boundary_and_integration` (§HARNESS-W7-R2 run #3) | passes at `3b074fe19` | the node passes at that head ([run record](enterprise_campaign/ECS-S3-05/ECS_S3_05_RESIDUAL_NODES_RUN.md)) |
 | `test_npsc42_orchestration_backend_access_confined_to_allowlist` (HARNESS-W8, SCHED-01) | passes at `3b074fe19` | the node passes at that head ([run record](enterprise_campaign/ECS-S3-05/ECS_S3_05_RESIDUAL_NODES_RUN.md)) |
 
-**IN-SCOPE BLOCKER = 0** (as recorded at submission) · the 7 failures of run #4 are **unclassified**; DP-09 requires an artefact or an audit for HARNESS-W7.
+**Correction (2026-12-23):** this record stated at submission an in-scope blocker count that is not supported ([stage audit](arch_freeze_program/w6_audits/AFS_W7_05_P38_HARNESS_W7_W8_STAGE_AUDIT.md)); the count is withdrawn. What is known: the 7 failures of run #4 are unidentified and cannot be reconstructed ([reconstruction record](enterprise_campaign/ECS-S3-09/W7_RUN4_RECONSTRUCTION.md)); a replacement run of the B4 tenant-isolation module is in the section "Re-run" below (gate G). It is not a reconstruction of run #4. Whether the unidentified 7 are accepted as a bound limitation is not decided here. The debt register holds the exception `EDER-F-0075` for this gap: "known limitation (lost evidence)" ([register record](arch_freeze_program/eder_triage/EDER_OPERATOR_REGISTER_RECORD_AFS_W2_03_P30_B.md)). It is not a closure, and its reopening trigger includes reliance on the W7 or W8 closure. The ruling on the 7 unidentified run #4 failures for this stage is reserved to the Operator (delivery specification section 1.8a, rule 3) and is not recorded. DP-09 requires an artefact or an audit for HARNESS-W7.
 
 ## HARNESS-W7-R1 — canonical host execution truth & gate reconciliation
 
@@ -220,7 +224,7 @@ _NPSC4_1_EXPLICIT_NON_PRODUCTION_DEMO_FILES = frozenset({
 | Evidence | Detail |
 | -------- | ------ |
 | Module docstring | Reproducible offline governed-contractor demo; no network; deterministic fake provider; local/test attestor |
-| CLI | `intergrax/cli/external_work.py` — `demo-create`, `demo-accept`, governed-contractor offline deterministic surfaces import exact module only for demo ops |
+| CLI | **Dated statement (true at `5d5442dae7`; false now):** `intergrax/cli/external_work.py` — `demo-create`, `demo-accept`, governed-contractor offline deterministic surfaces import exact module only for demo ops. **Current fact (2026-12-23; moved by `8bfee643f28786e117118b97156138829f10c5b8`, 2026-11-08):** the demo CLI is `applications/governed_contractor_application/host/cli_commands.py` (import of `offline_demo` at :33; `demo-create` / `demo-accept` at :58, :261, :273), reached from `applications/governed_contractor_application/__main__.py:31`; no file under `intergrax/` references `offline_demo` |
 | Production composition | `test_production_composition_module_has_no_offline_demo_import` (GR6 wire gate) — `production_external_work_composition` has zero `offline_demo` import |
 
 **Production graph:** `production_external_work_composition` → canonical governed runtime — **no** `offline_demo`. **Demo graph:** explicit demo CLI → exact `offline_demo` module.
@@ -249,7 +253,7 @@ HOST-01 mechanics = RESOLVED
 W7-R1 canonical docs = RESOLVED
 W7-R1 UTR gate semantics = RESOLVED
 W7-R2 explicit demo classification = RESOLVED
-IN-SCOPE BLOCKER = 0
+Run #4: 7 failures unidentified, not reconstructable; acceptance not decided here (corrected 2026-12-23)
 ```
 
 ### R2 recommendation
@@ -273,9 +277,33 @@ HARNESS-FINAL = NOT ENTERED
 GOV-X2 = NOT ENTERED
 ```
 
+## Re-run at db5f50fbab (2026-12-23)
+
+Run SHA `db5f50fbabc64e2fcee244834164bceeda17ee11` (the package head with the documentation branch merged; `git diff ea0ab5511c5356aaa8b5d58704fc849427259295 db5f50fbabc64e2fcee244834164bceeda17ee11 -- intergrax agents applications scripts tests testing_support` is empty). The working tree carried only uncommitted documentation edits. Windows, Python 3.12.11, environment `uv sync --extra dev --extra dev-unit-cert`. Each gate ran once, serially, without xdist. This section records results only; it gives no verdict and changes no status.
+
+Every command has the form `uv run python -m pytest <files> -q --tb=short`.
+
+| Gate | Files | Exit | Result |
+| ---- | ----- | ---- | ------ |
+| A | `tests/qualification/host_01/` `test_host_01_gates.py`, `test_host_01_qualification_batch.py`, `test_host_01_threaded_adapter_import_detector.py`; `tests/qualification/bg_01/` `test_bg_01_gates.py`, `test_bg_01_qualification_batch.py` | 0 | 42 passed, 0 failed (one combined run) |
+| B (run #2) | `tests/unit/runtime/architecture/test_ue_11gp_production_host_execution_gate.py`, `tests/unit/architecture/test_ebh_4_r1_nexus_encapsulation_gate.py`, `tests/unit/runtime/architecture/test_ebh_2f_r1_host_execution_port_replaceability.py` | 0 | 22 passed, 0 failed |
+| F (R1 / R2) | `tests/unit/runtime/architecture/test_npsc4_1_execution_boundary_hardening_gate.py`, `applications/governed_contractor_application/tests/host/test_gr6_wire_production_decision_governance.py` | 0 | 25 passed, 0 failed (1 deprecation warning) |
+| G (replacement for run #4, B4 module only) | `tests/unit/runtime/qualification/test_ebh_4_b4_tenant_isolation.py` | 0 | 50 passed, 0 failed |
+
+Gate A was passed as files because the pytest admission hook refuses two area directories in one run (the two-directory form exited 4 and ran no test). Gate G is not a reconstruction of run #4. Run #3 ("transport regression subset") names no files and was not re-run.
+
+**Pyright.** The command recorded above elides its target list, so the original target set cannot be repeated and the counts are not comparable. Run here on the two named targets and on `harness_task_routes.py`, which the recorded result names:
+
+```text
+uv run pyright intergrax/runtime/execution/host_task.py intergrax/applications/_shared/queue_worker_wiring.py intergrax/applications/_shared/harness_task_routes.py
+exit 1: 32 errors, 0 warnings
+```
+
+`git blame` against `5d5442dae7` (the commit that wrote the R2 part of this record) shows 3 of the 32 error lines changed since: `queue_worker_wiring.py:254` (`5f88e81103`), `queue_worker_wiring.py:351` (`1919cc7ad2`), `host_task.py:402` (`52b16132fd`). The other 29 are on unchanged lines.
+
 ---
 
-Note (EQO-A remediation, as of 2026-11-17): gap statement only. The record text above is unchanged (append-only note). This note supplies none of the missing facts, adds no acceptance stamp, audit SHA, closure, PASS, verification or independence claim and changes no status; the roadmap remains the status owner. Lines of this record and roadmap rows are cited as they read at `origin/development` `44d1e5d105beb9b62d0a12e693066b0b26c125eb`. Quotations omit the markdown emphasis of the source.
+Note (EQO-A remediation, as of 2026-11-17): gap statement only. The record text above was unchanged by this note when it was added (append-only note); dated corrections were made above on 2026-12-23. This note supplies none of the missing facts, adds no acceptance stamp, audit SHA, closure, PASS, verification or independence claim and changes no status; the roadmap remains the status owner. Lines of this record and roadmap rows are cited as they read at `origin/development` `44d1e5d105beb9b62d0a12e693066b0b26c125eb`. Quotations omit the markdown emphasis of the source.
 
 - Status of this record: L3 reads "READY FOR AUDIT (Cursor session evidence — not closure)".
 - Roadmap (wording quoted, not asserted here): ledger row L1992 (`HARNESS-W7`) reads "CLOSED / independently accepted" with `5d5442dae7769671a7532a973428c8203b492ec6`.
@@ -283,4 +311,6 @@ Note (EQO-A remediation, as of 2026-11-17): gap statement only. The record text 
 - Related finding: EQOA-A2-046 (EQO-A Campaign A dossier, PR #589), register row `EDER-F-0075` in `docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl` (as the register reads at the head named above: owner_ref `HARNESS`, owner_status `SINGLE_PROPOSED`; the owner vocabulary is confirmed, the row-level owner is not, and no person is assigned).
 - This note does not establish which tests failed, whether they still fail, or how they would be classified. It adds no closure or independence claim.
 
-Note (ECS-S3-09, EQOA-A2-046, as of 2026-12-12; append-only, the record text above is unchanged): the node IDs and the command of run #4 were never recorded and cannot be recovered, so the seven failures of run #4 are still not classified one by one. As a current replacement, the candidate files named in this record were re-run at `origin/development` `4cc2afcb9f384ca3ab8a3b541b22d408307167a2` (environment `uv sync --extra dev --extra dev-unit-cert`): `tests/unit/runtime/qualification/test_ebh_4_b4_tenant_isolation.py`, `tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py`, `tests/qualification/bg_01/*`, `tests/qualification/host_01/*`. All passed, 0 failed (one combined run, 592 passed and 1 unrelated failure in `tests/qualification/session_01`, see `enterprise_campaign/ECS-S3-09/W4_CLOSURE_RUN_RECORD.md`). Classification: the run #4 failures do not reproduce at the current head; this is scoped replacement evidence for those files, not a reconstruction of run #4, and it adds no closure or independence claim.
+Note (ECS-S3-09, EQOA-A2-046, as of 2026-12-12; append-only; the record text above was unchanged by this note when it was added, and dated corrections were made on 2026-12-23): the node IDs and the command of run #4 were never recorded and cannot be recovered, so the seven failures of run #4 are still not classified one by one. As a current replacement, the candidate files named in this record were re-run at `origin/development` `4cc2afcb9f384ca3ab8a3b541b22d408307167a2` (environment `uv sync --extra dev --extra dev-unit-cert`): `tests/unit/runtime/qualification/test_ebh_4_b4_tenant_isolation.py`, `tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py`, `tests/qualification/bg_01/*`, `tests/qualification/host_01/*`. All passed, 0 failed (one combined run, 592 passed and 1 unrelated failure in `tests/qualification/session_01`, see `enterprise_campaign/ECS-S3-09/W4_CLOSURE_RUN_RECORD.md`). Classification: the run #4 failures do not reproduce at the current head; this is scoped replacement evidence for those files, not a reconstruction of run #4, and it adds no closure or independence claim.
+
+**Withdrawn (2026-12-23):** the classification in the note above, "the run #4 failures do not reproduce at the current head", is withdrawn. The seven failures are unidentified, so they cannot be shown not to reproduce. The run with 592 passed and 1 unrelated failure stays as scoped replacement evidence for the listed files, and nothing more ([repeat stage audit](arch_freeze_program/w6_audits/AFS_W7_05_P43_HARNESS_W7_W8_REPEAT_STAGE_AUDIT.md)).

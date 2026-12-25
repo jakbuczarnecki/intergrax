@@ -13,15 +13,15 @@ from intergrax.contracts.tools.tool_invocation_wiring_resolution import (
     ToolInvocationContext,
     ToolInvocationWiringResolver,
 )
+from intergrax.integrations.contracts.configured_relational_store_execution import (
+    ConfiguredRelationalStoreExecutionPort,
+)
 from intergrax.runtime.architecture.cost_budget import BudgetEnvelope
 from intergrax.runtime.architecture.cost_quota import ResourceQuota
 from intergrax.runtime.sandbox.contracts import SandboxExecCapable
 from intergrax.runtime.workspace.execution_port import WorkspaceExecutionPort
 from intergrax.tools.invocation_wiring_requirements import (
     ToolInvocationWiringRequirements,
-)
-from intergrax.integrations.contracts.configured_relational_store_execution import (
-    ConfiguredRelationalStoreExecutionPort,
 )
 from intergrax.tools.registry.runtime_bindings import (
     RunTraceReaderBinding,
@@ -63,9 +63,7 @@ class ToolInvocationWiring:
     cost_quotas: tuple[ResourceQuota, ...] | None = None
     sandbox_session: SandboxExecCapable | None = None
     task_metadata: Mapping[str, str] | None = None
-    configured_relational_store_execution: ConfiguredRelationalStoreExecutionPort | None = (
-        None
-    )
+    configured_relational_store_execution: ConfiguredRelationalStoreExecutionPort | None = None
 
     @classmethod
     def empty(cls) -> ToolInvocationWiring:
@@ -109,40 +107,16 @@ def compose_effective_invocation_wiring(
 ) -> ToolInvocationWiring:
     """Overlay invocation fields onto registration defaults."""
     return ToolInvocationWiring(
-        workspace=(
-            invocation.workspace
-            if invocation.workspace is not None
-            else registration.workspace
-        ),
-        memory_view=(
-            invocation.memory_view
-            if invocation.memory_view is not None
-            else registration.memory_view
-        ),
-        trace_reader=(
-            invocation.trace_reader
-            if invocation.trace_reader is not None
-            else registration.trace_reader
-        ),
-        run_budget=(
-            invocation.run_budget
-            if invocation.run_budget is not None
-            else registration.run_budget
-        ),
+        workspace=(invocation.workspace if invocation.workspace is not None else registration.workspace),
+        memory_view=(invocation.memory_view if invocation.memory_view is not None else registration.memory_view),
+        trace_reader=(invocation.trace_reader if invocation.trace_reader is not None else registration.trace_reader),
+        run_budget=(invocation.run_budget if invocation.run_budget is not None else registration.run_budget),
         cost_envelopes=(
-            invocation.cost_envelopes
-            if invocation.cost_envelopes is not None
-            else registration.cost_envelopes
+            invocation.cost_envelopes if invocation.cost_envelopes is not None else registration.cost_envelopes
         ),
-        cost_quotas=(
-            invocation.cost_quotas
-            if invocation.cost_quotas is not None
-            else registration.cost_quotas
-        ),
+        cost_quotas=(invocation.cost_quotas if invocation.cost_quotas is not None else registration.cost_quotas),
         sandbox_session=(
-            invocation.sandbox_session
-            if invocation.sandbox_session is not None
-            else registration.sandbox_session
+            invocation.sandbox_session if invocation.sandbox_session is not None else registration.sandbox_session
         ),
         task_metadata=invocation.task_metadata,
     )
@@ -203,8 +177,3 @@ class FixedSandboxSessionWiringResolver:
     ) -> ToolInvocationWiring:
         _ = tool_id, invocation_context, registration_wiring
         return ToolInvocationWiring(sandbox_session=self.sandbox_session)
-
-
-# TOOL-ENG-RX-C1 compatibility aliases (internal/tests); not canonical ABI names.
-ToolWiringOverlay = ToolInvocationWiring
-ensure_tool_wiring_overlay = ensure_tool_invocation_wiring

@@ -35,7 +35,7 @@ def _clean_catalog() -> None:
 
 
 class _FakeLangSmithClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> Any:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries
 
         return MetricQueryResult(
@@ -43,8 +43,8 @@ class _FakeLangSmithClient:
             series=[MetricSeries(metric={}, points=[MetricPoint(timestamp=1.0, value=3.0)])],
         )
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> Any:
-        return self.query_instant(promql, eval_time=start)
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> Any:
+        return self.query_instant(query, eval_time=start)
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import TraceQueryResult, TraceRecord
@@ -63,7 +63,7 @@ class _FakeGitlabClient:
 
         return IssueComment(id="1", body=body)
 
-    def search_issues(self, jql: str, *, limit: int) -> Any:
+    def search_issues(self, query: str, *, limit: int) -> Any:
         from intergrax.integrations.contracts.issue_tracker import IssueSearchResult
 
         return IssueSearchResult()
@@ -89,7 +89,7 @@ class _FakeBraintrustClient:
     def log_eval(self, *, name: str, score: float, metadata: Any = None, project: Any = None) -> str:
         return "log-1"
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> Any:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries
 
         return MetricQueryResult(
@@ -97,8 +97,8 @@ class _FakeBraintrustClient:
             series=[MetricSeries(metric={}, points=[MetricPoint(timestamp=1.0, value=1.0)])],
         )
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> Any:
-        return self.query_instant(promql)
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> Any:
+        return self.query_instant(query)
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> Any:
         from intergrax.integrations.contracts.observability_backend import TraceQueryResult

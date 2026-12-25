@@ -8,6 +8,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from intergrax.runtime.external_operations import redrive_trusted_effect_bindings as redrive_bindings
 from testing_support.architecture.public_contract_boundary import (
     ContractDependencyDebtEntry,
     DependencyRuleId,
@@ -67,7 +68,7 @@ def test_illegal_runtime_import_fails(tmp_path: Path) -> None:
     _write_contract(
         tmp_path,
         "intergrax/memory/contracts/sample_illegal.py",
-        "from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer\n",
+        "from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer\n",
     )
     result = evaluate_public_contract_dependency_boundary(
         tmp_path,
@@ -83,13 +84,13 @@ def test_registered_debt_suppresses_known_violation(tmp_path: Path) -> None:
     _write_contract(
         tmp_path,
         "intergrax/contracts/sample_debt.py",
-        "from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer\n",
+        "from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer\n",
     )
     debt = (
         ContractDependencyDebtEntry(
             finding_id="EBH2A-T-001",
             source_module="intergrax.contracts.sample_debt",
-            forbidden_import_module="intergrax.runtime.nexus.responses.response_schema",
+            forbidden_import_module="intergrax.runtime.execution.agent_runtime_io",
             rule_id=DependencyRuleId.FORBIDDEN_RUNTIME_NAMESPACE,
             removal_stage=RemovalStage.EBH_2B,
         ),
@@ -365,4 +366,51 @@ def test_redrive_effect_contract_module_has_no_concrete_tool_import_at_any_depth
     assert _concrete_tool_imports_at_any_depth(seeded) == [
         "intergrax.tools.registry.runtime.RegisteredTool",
         "intergrax.tools.providers",
+    ]
+
+
+def _concrete_redrive_ids() -> frozenset[str]:
+    """Every concrete id the sanctioned redrive declarations and binding tables carry."""
+    ids: set[str] = set()
+    for contract in redrive_bindings._TRUSTED_REDRIVE_EFFECT_CONTRACTS:
+        ids |= {contract.contract_id, contract.operation_key}
+    for (provider_id, tool_id), contract_id in redrive_bindings._QUAL_SANCTIONED_EXECUTION_BINDING.items():
+        ids |= {provider_id, tool_id, contract_id}
+    for catalog_tool_id, binding in redrive_bindings._CATALOG_TOOL_SANCTIONED_REDRIVE_BINDING.items():
+        ids |= {catalog_tool_id, *binding}
+    # "platform" alone is the framework's own event source name, not a concrete provider.
+    return frozenset(ids - {"platform"})
+
+
+def _redrive_binding_leaks(source: str, concrete_ids: frozenset[str]) -> list[str]:
+    leaks: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in concrete_ids:
+            leaks.append(node.value)
+        elif (
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "ExternalEffectContract"
+        ):
+            leaks.append("ExternalEffectContract")
+    return sorted(leaks)
+
+
+def test_no_contract_module_declares_concrete_redrive_effect_or_binding_table() -> None:
+    concrete_ids = _concrete_redrive_ids()
+    assert {"http_rest", "mcp_catalog", "http.idempotent_post.qual", "mcp_catalog.tools_call"} <= concrete_ids
+    found = {
+        path.relative_to(_REPO_ROOT).as_posix(): leaks
+        for path in discover_public_contract_source_files(_REPO_ROOT)
+        if (leaks := _redrive_binding_leaks(path.read_text(encoding="utf-8"), concrete_ids))
+    }
+    assert not found
+    seeded = (
+        '_BINDING = {"http.idempotent_post.qual": ("http_rest", "http_idempotent_post")}\n'
+        '_EFFECT = ExternalEffectContract(operation_key="mcp_catalog.tools_call")\n'
+    )
+    assert _redrive_binding_leaks(seeded, concrete_ids) == [
+        "ExternalEffectContract",
+        "http.idempotent_post.qual",
+        "http_idempotent_post",
+        "http_rest",
+        "mcp_catalog.tools_call",
     ]

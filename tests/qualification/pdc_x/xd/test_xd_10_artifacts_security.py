@@ -24,6 +24,7 @@ import pytest
 from intergrax.background_tasks.definition import TaskDefinition
 from intergrax.contracts.agent_runtime_governance import ToolAuthorizationDecisionState
 from intergrax.contracts.artifact_ref import ArtifactClass, ArtifactRetentionClass
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.credential import (
     CredentialRef,
     CredentialScopeAdmissionDecision,
@@ -46,7 +47,6 @@ from intergrax.runtime.nexus.artifacts.retention import (
     make_retention_sweep_handler,
 )
 from intergrax.runtime.nexus.artifacts.spill import ToolOutputSpiller
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 from tests.qualification.pdc_x.d6._support import CountingSecretsStore, generated_secret
 from tests.qualification.pdc_x.d8._d8_support import (
     DEFAULT_D8_RUN_ID,

@@ -7,16 +7,15 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Mapping, Sequence
 
-from intergrax.runtime.sandbox.network_egress import (
+from intergrax.contracts.sandbox_network_egress import (
     NetworkEgressAllowlist,
     NetworkEgressHost,
     canonicalize_network_egress_allowlist,
     parse_network_egress_host,
 )
-
 from intergrax.integrations.providers.sandbox_host.e2b.errors import E2bSandboxSecurityError
 
 _E2B_DEFAULT_DENY = "0.0.0.0/0"
@@ -54,8 +53,7 @@ def validate_security_allowlist_requirements(
             )
         if host.port != 443:
             raise E2bSandboxSecurityError(
-                "E2B domain filtering is enforced on TLS:443 only; "
-                f"unsupported port: {host.port}",
+                f"E2B domain filtering is enforced on TLS:443 only; unsupported port: {host.port}",
             )
     return allowlist
 

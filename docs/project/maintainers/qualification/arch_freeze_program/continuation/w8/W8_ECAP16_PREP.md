@@ -1,23 +1,23 @@
-# T-B8-ECAP-16 prep (MEP W8) — **nie §16 monitoring live**
+# W8-07 downstream handoff record
 
-**Banner:** Przygotowanie handoffu ECAP §16 (SFX / SEF-X / SCENARIO-READINESS-X). **Po** `T-B8-ROADMAP` tylko — nie mylić z `T-AF2-POST-BASELINE`.
+**DRAFT — no outcome claimed.** SHAs, run ids, verdicts and decisions are open. Nothing here is an Operator decision or signature.
 
-**Węzeł:** `T-B8-ECAP-16` | **Fala:** W8 | **Pin:** `d043a21c6`
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, AFS-W8-07 (ECAP section 16). Replaces the earlier MEP node checklist (pin `d043a21c6`), which remains in git history.
 
-## Przodek
+Follows the closure publication. Acceptance (spec): each receiving programme references the frozen contracts.
 
-| Przodek | Stan |
-|---------|------|
-| `T-B8-ROADMAP` | [ ] |
+| Field | Value |
+| --- | --- |
+| FORMAL_CLOSURE_PUBLICATION_SHA | open |
+| M3 | open |
+| frozen contracts and manifests | `manifests/FINAL_INDEX.json` (digests open) |
+| post-freeze policy | OD-AF-25; PFP-VERIFY record open |
+| reopen triggers and requalification | ECAP section 16 and the post-freeze policy |
 
-## Kryteria (prep)
+| Receiving programme | Reference to the frozen contracts (path) | Recorded by |
+| --- | --- | --- |
+| SFX | open | open |
+| SEF-X | open | open |
+| SCENARIO-READINESS-X | open | open |
 
-| Id | Kryterium | Stan |
-|----|-----------|------|
-| E16-1 | Plik docelowy `ARCH_FREEZE_ECAP16_HANDOFF.md` (MEP PD3-05) | [ ] — szkielet TBD |
-| E16-2 | Link z roadmapy po publikacji | [ ] |
-| E16-3 | §16 monitoring / operator handoff record | [ ] |
-| E16-4 | ENT CHANGED-SINCE ongoing runs (kontekst) | [ ] |
-| E16-5 | Policy already active — wymaga PFP-VERIFY | BLOCKED |
-
-**Werdykt prep:** DRAFT.
+Not determined: the document in each receiving programme that is to carry the reference.

@@ -2,19 +2,38 @@
 
 """Phase V architecture hardening contracts and report builders."""
 
+from intergrax.context.quality import (
+    ContextChunkQualityRecord,
+    ContextChunkSignal,
+    ContextEngineeringReport,
+    ContextQualityThresholds,
+    deduplicate_context_chunks,
+    evaluate_context_engineering,
+)
+from intergrax.runtime.adaptive import (
+    ADAPTIVE_PACKAGE_SCHEMA_VERSION,
+    AdaptiveLifecycleMode,
+    ProfileArtifactType,
+    ProfileVersionStatus,
+)
+from intergrax.runtime.architecture.adaptive_governance import (
+    AdaptiveAuthorityLevel,
+    AdaptiveGovernanceReport,
+    AdaptiveLoopEnvelope,
+    AdaptiveLoopGateResult,
+    AdaptiveLoopKind,
+    AdaptiveLoopProposal,
+    build_default_adaptive_proposals,
+    evaluate_adaptive_governance,
+    evaluate_bounded_adaptive_loop,
+)
 from intergrax.runtime.architecture.agent_certification import (
-    AgentCertificationEvidence,
     AgentCertificationEvaluation,
+    AgentCertificationEvidence,
     AgentCertificationGate,
     AgentCertificationOwner,
     GateCheckStatus,
     evaluate_agent_certification,
-)
-from intergrax.runtime.architecture.agent_promotion import (
-    PromotionDecision,
-    PromotionEvidenceBundle,
-    PromotionStage,
-    evaluate_agent_promotion,
 )
 from intergrax.runtime.architecture.agent_lifecycle_governance import (
     AgentLifecycleDecision,
@@ -23,10 +42,21 @@ from intergrax.runtime.architecture.agent_lifecycle_governance import (
     compute_deprecation_deadline,
     evaluate_agent_lifecycle_transition,
 )
+from intergrax.runtime.architecture.agent_promotion import (
+    PromotionDecision,
+    PromotionEvidenceBundle,
+    PromotionStage,
+    evaluate_agent_promotion,
+)
+from intergrax.runtime.architecture.architecture_coverage import (
+    ArchitectureCoverageReport,
+    ArchitectureCoverageSummary,
+    compute_architecture_coverage,
+)
 from intergrax.runtime.architecture.architecture_metrics import (
-    ArchitectureMetricThresholds,
     ArchitectureMetricsReport,
     ArchitectureMetricsSummary,
+    ArchitectureMetricThresholds,
     compute_architecture_metrics,
 )
 from intergrax.runtime.architecture.architecture_metrics_pipeline import (
@@ -36,18 +66,6 @@ from intergrax.runtime.architecture.architecture_metrics_pipeline import (
     ArchitectureMetricsTrend,
     MetricsTrendDirection,
     build_metrics_pipeline_report,
-)
-from intergrax.runtime.architecture.architecture_coverage import (
-    ArchitectureCoverageReport,
-    ArchitectureCoverageSummary,
-    compute_architecture_coverage,
-)
-from intergrax.runtime.architecture.debt_governance import (
-    ArchitectureDebtGovernanceReport,
-    ArchitectureDebtReviewPolicy,
-    ArchitectureDebtReviewResult,
-    DebtReviewCadence,
-    evaluate_architecture_debt_governance,
 )
 from intergrax.runtime.architecture.capability_graph import (
     CapabilityEdge,
@@ -72,63 +90,12 @@ from intergrax.runtime.architecture.capability_graph_lineage import (
     build_capability_impact_report,
     build_capability_lineage_report,
 )
-from intergrax.runtime.architecture.evaluation_modes import (
-    EvaluationMode,
-    EvaluationModeRequest,
-    EvaluationModeResult,
-    UnifiedEvaluationReport,
-)
-from intergrax.runtime.architecture.evaluation_automation import (
-    AutomatedEvaluationRecord,
-    AutomatedEvaluationReport,
-    AutomatedEvaluatorResult,
-    EvaluationSignal,
-    EvaluatorType,
-    evaluate_automated_results,
-)
-from intergrax.runtime.architecture.evaluation_assets import (
-    EvaluationAssetBundle,
-    GoldenDatasetAsset,
-    ScenarioCase,
-    ScenarioLibraryAsset,
-)
-from intergrax.runtime.architecture.evaluation_registry_trends import (
-    EvaluationComparisonSummary,
-    EvaluationRegistryTrendReport,
-    EvaluationReleaseSnapshot,
-    build_evaluation_registry_trend_report,
-)
-from intergrax.runtime.architecture.production_ownership import (
-    ProductionOwnerMetadata,
-    ProductionOwnershipDecision,
-    ProductionOwnershipEvidence,
-    evaluate_production_ownership,
-)
-from intergrax.runtime.architecture.prompt_security import (
-    PromptDefenseProfile,
-    PromptInjectionRule,
-    PromptInspectionResult,
-    PromptRiskLevel,
-    inspect_prompt_for_injection,
-)
-from intergrax.runtime.architecture.tool_security import (
-    ToolInvocationDecision,
-    ToolInvocationPolicy,
-    ToolInvocationRequest,
-    evaluate_tool_invocation_security,
-)
-from intergrax.runtime.architecture.retrieval_security import (
-    RetrievalDocumentSignal,
-    RetrievalPoisoningDecision,
-    RetrievalPoisoningReport,
-    RetrievalTrustLevel,
-    evaluate_retrieval_poisoning,
-)
-from intergrax.runtime.architecture.tenant_security import (
-    SecurityAuditEvent,
-    TenantIsolationCheck,
-    TenantSecurityVerificationReport,
-    verify_tenant_security,
+from intergrax.runtime.architecture.context_regression_benchmark import (
+    ContextRegressionBenchmarkReport,
+    ContextRegressionCase,
+    ContextRegressionComparison,
+    build_context_regression_benchmark_report,
+    evaluate_context_regression_cases,
 )
 from intergrax.runtime.architecture.cost_budget import (
     BudgetEnvelope,
@@ -136,15 +103,6 @@ from intergrax.runtime.architecture.cost_budget import (
     BudgetGovernanceReport,
     BudgetScope,
     evaluate_budget_envelopes,
-)
-from intergrax.runtime.architecture.cost_quota import (
-    QuotaEnforcementAction,
-    QuotaEnforcementDecision,
-    QuotaGovernanceReport,
-    QuotaResourceType,
-    QuotaUsageRequest,
-    ResourceQuota,
-    evaluate_quota_enforcement,
 )
 from intergrax.runtime.architecture.cost_forecast import (
     CostAnomalyRecord,
@@ -161,71 +119,52 @@ from intergrax.runtime.architecture.cost_optimization import (
     OptimizationRecommendationType,
     build_cost_optimization_report,
 )
-from intergrax.runtime.architecture.context_engineering import (
-    ContextChunkQualityRecord,
-    ContextChunkSignal,
-    ContextEngineeringReport,
-    ContextQualityThresholds,
-    deduplicate_context_chunks,
-    evaluate_context_engineering,
+from intergrax.runtime.architecture.cost_quota import (
+    QuotaEnforcementAction,
+    QuotaEnforcementDecision,
+    QuotaGovernanceReport,
+    QuotaResourceType,
+    QuotaUsageRequest,
+    ResourceQuota,
+    evaluate_quota_enforcement,
 )
-from intergrax.runtime.architecture.prompt_registry_governance import (
-    PromptRegistryEntry,
-    PromptRegistryGovernanceReport,
-    PromptRegistryValidationResult,
-    PromptRiskTier,
-    evaluate_prompt_registry,
-    validate_prompt_registry_entry,
+from intergrax.runtime.architecture.debt_governance import (
+    ArchitectureDebtGovernanceReport,
+    ArchitectureDebtReviewPolicy,
+    ArchitectureDebtReviewResult,
+    DebtReviewCadence,
+    evaluate_architecture_debt_governance,
 )
-from intergrax.runtime.architecture.prompt_composition import (
-    ComposedPrompt,
-    PromptCompositionSpec,
-    PromptLayer,
-    PromptLayerFragment,
-    compose_prompt,
+from intergrax.runtime.architecture.evaluation_assets import (
+    EvaluationAssetBundle,
+    GoldenDatasetAsset,
+    ScenarioCase,
+    ScenarioLibraryAsset,
 )
-from intergrax.runtime.architecture.context_regression_benchmark import (
-    ContextRegressionBenchmarkReport,
-    ContextRegressionCase,
-    ContextRegressionComparison,
-    build_context_regression_benchmark_report,
-    evaluate_context_regression_cases,
+from intergrax.runtime.architecture.evaluation_automation import (
+    AutomatedEvaluationRecord,
+    AutomatedEvaluationReport,
+    AutomatedEvaluatorResult,
+    EvaluationSignal,
+    EvaluatorType,
+    evaluate_automated_results,
 )
-from intergrax.runtime.architecture.retrieval_effectiveness import (
-    RetrievalEffectivenessMetrics,
-    RetrievalEffectivenessReport,
-    RetrievalJudgment,
-    evaluate_retrieval_effectiveness,
+from intergrax.runtime.architecture.evaluation_modes import (
+    EvaluationMode,
+    EvaluationModeRequest,
+    EvaluationModeResult,
+    UnifiedEvaluationReport,
 )
-from intergrax.runtime.architecture.prompt_policy_overlay import (
-    PolicyOverlayCompositionReport,
-    PolicyOverlayFragment,
-    PolicyOverlayTraceRecord,
-    apply_policy_overlays,
+from intergrax.runtime.architecture.evaluation_registry_trends import (
+    EvaluationComparisonSummary,
+    EvaluationRegistryTrendReport,
+    EvaluationReleaseSnapshot,
+    build_evaluation_registry_trend_report,
 )
-from intergrax.runtime.architecture.prompt_regression_suite import (
-    PromptRegressionCase,
-    PromptRegressionCaseResult,
-    PromptRegressionCaseType,
-    PromptRegressionSuiteReport,
-    build_default_adversarial_profile,
-    run_prompt_regression_suite,
-)
-from intergrax.runtime.architecture.multi_agent_coordination import (
-    CoordinationPattern,
-    CoordinationPatternCatalog,
-    CoordinationPatternDefinition,
-    PatternSelectionMatrixReport,
-    PlanningConstraints,
-    PlanningDimensionLevel,
-    build_default_coordination_catalog,
-    select_coordination_pattern,
-)
-from intergrax.runtime.architecture.multi_agent_acceptance import (
-    MultiAgentAcceptanceCase,
-    MultiAgentAcceptanceReport,
-    MultiAgentAcceptanceResult,
-    evaluate_multi_agent_acceptance,
+from intergrax.runtime.architecture.graph_provenance import (
+    GraphProvenanceRecord,
+    GraphTraceFieldBundle,
+    build_graph_provenance_trace,
 )
 from intergrax.runtime.architecture.graph_rag import (
     GraphRagArchitectureContract,
@@ -242,28 +181,6 @@ from intergrax.runtime.architecture.hybrid_retrieval import (
     RetrievalChannel,
     execute_hybrid_retrieval,
 )
-from intergrax.runtime.architecture.graph_provenance import (
-    GraphProvenanceRecord,
-    GraphTraceFieldBundle,
-    build_graph_provenance_trace,
-)
-from intergrax.runtime.architecture.adaptive_governance import (
-    AdaptiveAuthorityLevel,
-    AdaptiveGovernanceReport,
-    AdaptiveLoopEnvelope,
-    AdaptiveLoopGateResult,
-    AdaptiveLoopKind,
-    AdaptiveLoopProposal,
-    build_default_adaptive_proposals,
-    evaluate_adaptive_governance,
-    evaluate_bounded_adaptive_loop,
-)
-from intergrax.runtime.adaptive import (
-    ADAPTIVE_PACKAGE_SCHEMA_VERSION,
-    AdaptiveLifecycleMode,
-    ProfileArtifactType,
-    ProfileVersionStatus,
-)
 from intergrax.runtime.architecture.maturity_gate_evidence import (
     MaturityGateCheck,
     MaturityGateEvidence,
@@ -272,6 +189,89 @@ from intergrax.runtime.architecture.maturity_gate_evidence import (
     MaturityLevel,
     collect_harness_governance_signals,
     evaluate_maturity_gate_evidence,
+)
+from intergrax.runtime.architecture.multi_agent_acceptance import (
+    MultiAgentAcceptanceCase,
+    MultiAgentAcceptanceReport,
+    MultiAgentAcceptanceResult,
+    evaluate_multi_agent_acceptance,
+)
+from intergrax.runtime.architecture.multi_agent_coordination import (
+    CoordinationPattern,
+    CoordinationPatternCatalog,
+    CoordinationPatternDefinition,
+    PatternSelectionMatrixReport,
+    PlanningConstraints,
+    PlanningDimensionLevel,
+    build_default_coordination_catalog,
+    select_coordination_pattern,
+)
+from intergrax.runtime.architecture.production_ownership import (
+    ProductionOwnerMetadata,
+    ProductionOwnershipDecision,
+    ProductionOwnershipEvidence,
+    evaluate_production_ownership,
+)
+from intergrax.runtime.architecture.prompt_composition import (
+    ComposedPrompt,
+    PromptCompositionSpec,
+    PromptLayer,
+    PromptLayerFragment,
+    compose_prompt,
+)
+from intergrax.runtime.architecture.prompt_policy_overlay import (
+    PolicyOverlayCompositionReport,
+    PolicyOverlayFragment,
+    PolicyOverlayTraceRecord,
+    apply_policy_overlays,
+)
+from intergrax.runtime.architecture.prompt_registry_governance import (
+    PromptRegistryEntry,
+    PromptRegistryGovernanceReport,
+    PromptRegistryValidationResult,
+    PromptRiskTier,
+    evaluate_prompt_registry,
+    validate_prompt_registry_entry,
+)
+from intergrax.runtime.architecture.prompt_regression_suite import (
+    PromptRegressionCase,
+    PromptRegressionCaseResult,
+    PromptRegressionCaseType,
+    PromptRegressionSuiteReport,
+    build_default_adversarial_profile,
+    run_prompt_regression_suite,
+)
+from intergrax.runtime.architecture.prompt_security import (
+    PromptDefenseProfile,
+    PromptInjectionRule,
+    PromptInspectionResult,
+    PromptRiskLevel,
+    inspect_prompt_for_injection,
+)
+from intergrax.runtime.architecture.retrieval_effectiveness import (
+    RetrievalEffectivenessMetrics,
+    RetrievalEffectivenessReport,
+    RetrievalJudgment,
+    evaluate_retrieval_effectiveness,
+)
+from intergrax.runtime.architecture.retrieval_security import (
+    RetrievalDocumentSignal,
+    RetrievalPoisoningDecision,
+    RetrievalPoisoningReport,
+    RetrievalTrustLevel,
+    evaluate_retrieval_poisoning,
+)
+from intergrax.runtime.architecture.tenant_security import (
+    SecurityAuditEvent,
+    TenantIsolationCheck,
+    TenantSecurityVerificationReport,
+    verify_tenant_security,
+)
+from intergrax.runtime.architecture.tool_security import (
+    ToolInvocationDecision,
+    ToolInvocationPolicy,
+    ToolInvocationRequest,
+    evaluate_tool_invocation_security,
 )
 
 __all__ = [

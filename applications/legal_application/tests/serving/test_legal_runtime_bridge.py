@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.fastapi_core.context import RequestContext
-from intergrax.runtime.nexus.responses.response_schema import (
+from intergrax.runtime.execution.agent_runtime_io import (
     RouteInfo,
     RuntimeAnswer,
     RuntimeStats,

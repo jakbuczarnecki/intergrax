@@ -1,9 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
-import asyncio
 
 import pytest
-
 from intergrax.runtime.capacity.collector import CapacitySignalCollector
 from intergrax.runtime.capacity.contracts import (
     ScalingActionKind,
@@ -42,7 +40,7 @@ async def test_sustained_backpressure_scales_k8s_deployment() -> None:
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=2.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
                 delta=1,
             )
         ],
@@ -55,7 +53,7 @@ async def test_sustained_backpressure_scales_k8s_deployment() -> None:
     scheduler = CapacityScheduler(
         collector=collector,
         evaluator=ScalingEvaluator(policy),
-        provisioner=ScalingProvisioner(kubernetes=kubernetes),
+        provisioner=ScalingProvisioner(deployment_scaler=kubernetes),
     )
     await scheduler.tick()
     assert kubernetes.replicas == 3

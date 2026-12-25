@@ -12,8 +12,8 @@ from intergrax.runtime.vendor_knowledge.live.contracts import (
     LiveCapabilityHandlerV1,
 )
 from intergrax.runtime.vendor_knowledge.live.identity import (
-    CapabilityIdentityV1,
     LIVE_CONTRACT_VERSION,
+    CapabilityIdentityV1,
     exact_capability_key,
     validate_capability_identity,
 )
@@ -32,9 +32,6 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_capabilities import (
     LiveCapabilityDescriptorV1,
 )
 from intergrax.utils import attribute_access
-
-# Backwards-compatible name; the runtime protocol is the sole authority.
-LiveCapabilityHandlerProtocolV1 = LiveCapabilityHandlerV1
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,9 +124,11 @@ def _validate_bundle(
 ) -> tuple[CapabilityIdentityV1, type[BaseModel], type[BaseModel]]:
     if not isinstance(bundle, LiveRegistrationBundleV1):
         raise ValueError("invalid_live_registration_bundle")
-    if not isinstance(bundle.descriptor, LiveCapabilityDescriptorV1) or not isinstance(
-        bundle.request_schema, SchemaRegistrationV1
-    ) or not isinstance(bundle.result_schema, SchemaRegistrationV1):
+    if (
+        not isinstance(bundle.descriptor, LiveCapabilityDescriptorV1)
+        or not isinstance(bundle.request_schema, SchemaRegistrationV1)
+        or not isinstance(bundle.result_schema, SchemaRegistrationV1)
+    ):
         raise ValueError("live_registration_bundle_incomplete")
     try:
         execute = bundle.handler.execute
@@ -198,12 +197,8 @@ def publish_live_registration_bundles(
     if tuple(additional_descriptors) or tuple(additional_handlers):
         raise ValueError("live_additional_registration_inputs_not_supported")
 
-    descriptors: dict[
-        tuple[str, IntegrationCategory, str, str], LiveCapabilityDescriptorV1
-    ] = {}
-    handlers: dict[
-        tuple[str, IntegrationCategory, str, str], LiveCapabilityHandlerV1
-    ] = {}
+    descriptors: dict[tuple[str, IntegrationCategory, str, str], LiveCapabilityDescriptorV1] = {}
+    handlers: dict[tuple[str, IntegrationCategory, str, str], LiveCapabilityHandlerV1] = {}
     schema_entries: list[SchemaRegistrationV1] = []
     bundle_list = tuple(bundles)
 
@@ -246,9 +241,7 @@ class VendorKnowledgeLiveRegistrationRegistry:
     def register(self, bundles: Iterable[LiveRegistrationBundleV1]) -> None:
         """Register bundles atomically; identical registrations are idempotent."""
         bundle_list = tuple(bundles)
-        validated: list[
-            tuple[tuple[str, IntegrationCategory, str, str], LiveRegistrationBundleV1]
-        ] = []
+        validated: list[tuple[tuple[str, IntegrationCategory, str, str], LiveRegistrationBundleV1]] = []
         for bundle in bundle_list:
             identity, _request_model, _result_model = _validate_bundle(bundle)
             validated.append((exact_capability_key(identity), bundle))
@@ -262,10 +255,8 @@ class VendorKnowledgeLiveRegistrationRegistry:
             if existing is None:
                 for candidate in (*self._bundles.values(), *pending.values()):
                     if (
-                        candidate.descriptor.capability_id
-                        == bundle.descriptor.capability_id
-                        and candidate.descriptor.contract_version
-                        == bundle.descriptor.contract_version
+                        candidate.descriptor.capability_id == bundle.descriptor.capability_id
+                        and candidate.descriptor.contract_version == bundle.descriptor.contract_version
                         and not self._same_registration(candidate, bundle)
                     ):
                         raise ValueError("conflicting_live_capability_registration")

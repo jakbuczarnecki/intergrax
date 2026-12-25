@@ -297,9 +297,9 @@ class _FakeIssueClient:
     def add_comment(self, issue_key: str, body: str) -> dict[str, Any]:
         return {"id": "c1", "body": body, "issue": issue_key}
 
-    def search_issues(self, jql: str, *, limit: int) -> list[dict[str, Any]]:
+    def search_issues(self, query: str, *, limit: int) -> list[dict[str, Any]]:
         del limit
-        return [{"key": "1", "summary": jql, "status": "open"}]
+        return [{"key": "1", "summary": query, "status": "open"}]
 
     def health(self) -> bool:
         return True

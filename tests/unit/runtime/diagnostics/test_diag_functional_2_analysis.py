@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
-
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId,
+    FunctionalDiagnosticSpecificationId,
+)
 from intergrax.contracts.execution_identity import (
     AttemptId,
     mint_attempt_id,
@@ -19,15 +22,23 @@ from intergrax.contracts.functional_diagnostic_bounds import (
     MAX_FUNCTIONAL_DIAGNOSTIC_DEPENDENCIES,
     MAX_FUNCTIONAL_DIAGNOSTIC_SUPPORTING_REFS,
 )
+from intergrax.contracts.functional_evidence import (
+    PipelineCandidateFact,
+    PipelineEvidenceKind,
+    PipelineEvidenceProvenance,
+    PipelineEvidenceScope,
+    PipelineOperationOutcomeFact,
+    PipelineOperationStatus,
+    PipelineOutputRelationFact,
+    PipelineSelectionFact,
+    PipelineValidationLinkFact,
+    PlatformFunctionalEvidence,
+)
 from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
     FunctionalDiagnosticCheckStatus,
 )
 from intergrax.runtime.diagnostics.functional_diagnostic_analyzer import (
     FunctionalDiagnosticAnalyzer,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId,
-    FunctionalDiagnosticSpecificationId,
 )
 from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     CandidateExistsRequirement,
@@ -43,18 +54,6 @@ from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
     ValidationOutcomeRequirement,
     validate_functional_diagnostic_specification,
 )
-from intergrax.contracts.functional_evidence import (
-    PipelineCandidateFact,
-    PipelineEvidenceKind,
-    PipelineEvidenceProvenance,
-    PipelineEvidenceScope,
-    PipelineOperationOutcomeFact,
-    PipelineOperationStatus,
-    PipelineOutputRelationFact,
-    PipelineSelectionFact,
-    PipelineValidationLinkFact,
-    PlatformFunctionalEvidence,
-)
 from intergrax.runtime.diagnostics.functional_validation import (
     DiagnosticExecutionCorrelation,
     ExpectedActualRelation,
@@ -67,15 +66,15 @@ from intergrax.runtime.diagnostics.functional_validation import (
 from intergrax.runtime.diagnostics.functional_validation_lookup import (
     FunctionalValidationEvidenceLookup,
 )
+from intergrax.runtime.observability.export_attributes import ObservabilityArtifactReference
 from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
     InMemoryFunctionalEvidencePersistence,
 )
-from intergrax.runtime.observability.export_attributes import ObservabilityArtifactReference
 
 pytestmark = pytest.mark.unit
 
 _TEST_CURSOR_SECRET = b"x" * 32
-_BASE_TIME = datetime(2026, 8, 31, 12, 0, tzinfo=timezone.utc)
+_BASE_TIME = datetime(2026, 8, 31, 12, 0, tzinfo=UTC)
 
 _SPEC_ID = FunctionalDiagnosticSpecificationId("fdspec_a0000000000000000000000000000001")
 _CHECK_OPERATION = FunctionalDiagnosticCheckId("fdcheck_a0000000000000000000000000000001")
@@ -262,7 +261,7 @@ def _analyzer(
 
 
 def _simple_spec(
-  checks: tuple[FunctionalDiagnosticCheck, ...],
+    checks: tuple[FunctionalDiagnosticCheck, ...],
 ) -> FunctionalDiagnosticSpecification:
     return FunctionalDiagnosticSpecification(
         specification_id=_SPEC_ID,
@@ -441,12 +440,16 @@ def test_f3_4_contradictory_evidence() -> None:
             ),
         ),
     )
-    result = _analyzer(persistence).analyze(
-        tenant_id=scope.tenant_id,
-        task_id=scope.task_id,
-        run_id=scope.run_id,
-        specification=spec,
-    ).check_results[0]
+    result = (
+        _analyzer(persistence)
+        .analyze(
+            tenant_id=scope.tenant_id,
+            task_id=scope.task_id,
+            run_id=scope.run_id,
+            specification=spec,
+        )
+        .check_results[0]
+    )
     assert result.status is FunctionalDiagnosticCheckStatus.INSUFFICIENT_EVIDENCE
     assert result.limitations
 
@@ -488,12 +491,14 @@ def test_f3_5_dependency_semantics() -> None:
     )
     by_id = {
         item.check_id: item
-        for item in _analyzer(persistence).analyze(
+        for item in _analyzer(persistence)
+        .analyze(
             tenant_id=scope.tenant_id,
             task_id=scope.task_id,
             run_id=scope.run_id,
             specification=spec,
-        ).check_results
+        )
+        .check_results
     }
     assert by_id[_CHECK_OPERATION].status is FunctionalDiagnosticCheckStatus.PROVEN_FAIL
     assert by_id[_CHECK_OUTPUT].status is FunctionalDiagnosticCheckStatus.BLOCKED_BY_UPSTREAM
@@ -569,12 +574,16 @@ def test_f3_7_out_of_order_evidence() -> None:
             ),
         ),
     )
-    result = _analyzer(persistence).analyze(
-        tenant_id=scope.tenant_id,
-        task_id=scope.task_id,
-        run_id=scope.run_id,
-        specification=spec,
-    ).check_results[0]
+    result = (
+        _analyzer(persistence)
+        .analyze(
+            tenant_id=scope.tenant_id,
+            task_id=scope.task_id,
+            run_id=scope.run_id,
+            specification=spec,
+        )
+        .check_results[0]
+    )
     assert result.status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
 
 
@@ -640,12 +649,16 @@ def test_f3_9_tenant_isolation() -> None:
             ),
         ),
     )
-    result = _analyzer(persistence).analyze(
-        tenant_id=scope_a.tenant_id,
-        task_id=scope_a.task_id,
-        run_id=scope_a.run_id,
-        specification=spec,
-    ).check_results[0]
+    result = (
+        _analyzer(persistence)
+        .analyze(
+            tenant_id=scope_a.tenant_id,
+            task_id=scope_a.task_id,
+            run_id=scope_a.run_id,
+            specification=spec,
+        )
+        .check_results[0]
+    )
     assert result.status is FunctionalDiagnosticCheckStatus.INSUFFICIENT_EVIDENCE
 
 
@@ -679,13 +692,17 @@ def test_f3_10_attempt_isolation() -> None:
             ),
         ),
     )
-    result = _analyzer(persistence).analyze(
-        tenant_id=scope.tenant_id,
-        task_id=scope.task_id,
-        run_id=scope.run_id,
-        attempt_id=attempt_a,
-        specification=spec,
-    ).check_results[0]
+    result = (
+        _analyzer(persistence)
+        .analyze(
+            tenant_id=scope.tenant_id,
+            task_id=scope.task_id,
+            run_id=scope.run_id,
+            attempt_id=attempt_a,
+            specification=spec,
+        )
+        .check_results[0]
+    )
     assert result.status is FunctionalDiagnosticCheckStatus.INSUFFICIENT_EVIDENCE
 
 
@@ -743,8 +760,7 @@ def test_f3_11_bounded_results() -> None:
             ),
         )
     deps = tuple(
-        FunctionalDiagnosticCheckId(f"fdcheck_{index:032x}")
-        for index in range(MAX_FUNCTIONAL_DIAGNOSTIC_DEPENDENCIES)
+        FunctionalDiagnosticCheckId(f"fdcheck_{index:032x}") for index in range(MAX_FUNCTIONAL_DIAGNOSTIC_DEPENDENCIES)
     )
     validate_functional_diagnostic_specification(
         FunctionalDiagnosticSpecification(
@@ -812,12 +828,16 @@ def test_f3_11_bounded_results() -> None:
             ),
         ),
     )
-    result = _analyzer(persistence).analyze(
-        tenant_id=scope.tenant_id,
-        task_id=scope.task_id,
-        run_id=scope.run_id,
-        specification=spec,
-    ).check_results[0]
+    result = (
+        _analyzer(persistence)
+        .analyze(
+            tenant_id=scope.tenant_id,
+            task_id=scope.task_id,
+            run_id=scope.run_id,
+            specification=spec,
+        )
+        .check_results[0]
+    )
     assert len(result.supporting_evidence_refs) <= MAX_FUNCTIONAL_DIAGNOSTIC_SUPPORTING_REFS
 
 
@@ -883,12 +903,14 @@ def test_f3_12_retrieval_like_scenario() -> None:
     _append(persistence, _selection(scope, query_id="retrieval-q1", selected_ref="context:wrong"))
     by_id = {
         item.check_id: item
-        for item in _analyzer(persistence).analyze(
+        for item in _analyzer(persistence)
+        .analyze(
             tenant_id=scope.tenant_id,
             task_id=scope.task_id,
             run_id=scope.run_id,
             specification=_retrieval_like_spec(),
-        ).check_results
+        )
+        .check_results
     }
     assert by_id[_CHECK_OPERATION].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
     assert by_id[_CHECK_CANDIDATE].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
@@ -944,12 +966,14 @@ def test_f3_13_tool_scenario() -> None:
     )
     by_id = {
         item.check_id: item
-        for item in _analyzer(persistence).analyze(
+        for item in _analyzer(persistence)
+        .analyze(
             tenant_id=scope.tenant_id,
             task_id=scope.task_id,
             run_id=scope.run_id,
             specification=spec,
-        ).check_results
+        )
+        .check_results
     }
     assert by_id[_CHECK_CANDIDATE].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
     assert by_id[_CHECK_SELECTION].status is FunctionalDiagnosticCheckStatus.PROVEN_FAIL
@@ -1016,19 +1040,21 @@ def test_f3_14_web_search_scenario() -> None:
     )
     by_id = {
         item.check_id: item
-        for item in _analyzer(persistence).analyze(
+        for item in _analyzer(persistence)
+        .analyze(
             tenant_id=scope.tenant_id,
             task_id=scope.task_id,
             run_id=scope.run_id,
             specification=spec,
             validations=FunctionalValidationEvidenceLookup.for_scope(
-            tenant_id=scope.tenant_id,
-            task_id=scope.task_id,
-            run_id=scope.run_id,
-            attempt_id=scope.attempt_id,
-            validations=(validation,),
-        ),
-        ).check_results
+                tenant_id=scope.tenant_id,
+                task_id=scope.task_id,
+                run_id=scope.run_id,
+                attempt_id=scope.attempt_id,
+                validations=(validation,),
+            ),
+        )
+        .check_results
     }
     assert by_id[_CHECK_OPERATION].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
     assert by_id[_CHECK_CANDIDATE].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
@@ -1084,12 +1110,14 @@ def test_f3_15_model_routing_scenario() -> None:
     )
     by_id = {
         item.check_id: item
-        for item in _analyzer(persistence).analyze(
+        for item in _analyzer(persistence)
+        .analyze(
             tenant_id=scope.tenant_id,
             task_id=scope.task_id,
             run_id=scope.run_id,
             specification=spec,
-        ).check_results
+        )
+        .check_results
     }
     assert by_id[_CHECK_CANDIDATE].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
     assert by_id[_CHECK_SELECTION].status is FunctionalDiagnosticCheckStatus.PROVEN_FAIL
@@ -1160,19 +1188,21 @@ def test_f3_16_synthesis_failure() -> None:
     )
     by_id = {
         item.check_id: item
-        for item in _analyzer(persistence).analyze(
+        for item in _analyzer(persistence)
+        .analyze(
             tenant_id=scope.tenant_id,
             task_id=scope.task_id,
             run_id=scope.run_id,
             specification=spec,
             validations=FunctionalValidationEvidenceLookup.for_scope(
-            tenant_id=scope.tenant_id,
-            task_id=scope.task_id,
-            run_id=scope.run_id,
-            attempt_id=scope.attempt_id,
-            validations=(validation,),
-        ),
-        ).check_results
+                tenant_id=scope.tenant_id,
+                task_id=scope.task_id,
+                run_id=scope.run_id,
+                attempt_id=scope.attempt_id,
+                validations=(validation,),
+            ),
+        )
+        .check_results
     }
     assert by_id[_CHECK_OPERATION].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS
     assert by_id[_CHECK_CANDIDATE].status is FunctionalDiagnosticCheckStatus.PROVEN_PASS

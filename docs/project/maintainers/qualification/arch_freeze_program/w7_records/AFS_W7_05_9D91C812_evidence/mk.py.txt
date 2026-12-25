@@ -1,0 +1,35 @@
+import csv, json, os, re
+
+rows = list(csv.DictReader(open('.tmp/p70/in/items.tsv', encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE))
+durations = {}
+previous = 'docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_05_M3_evidence/runs.txt'
+for line in open(previous, encoding='utf-8'):
+    match = re.search(r' in (\d+(?:\.\d+)?)s', line)
+    if match:
+        durations[line.split()[0]] = float(match.group(1))
+scopes = []
+for row in rows:
+    if row['kind'] != 'local run':
+        continue
+    name = row['item'].split(' (')[0].strip()
+    needed = row['needed_at_new']
+    if needed.startswith('LOCAL RUN NEEDED'):
+        files = needed.split(' python -m pytest ', 1)[1].split(' -q -rs ')[0].split()
+        covered = False
+    else:
+        files = row['inputs'].split('closure: ', 1)[1].split()
+        covered = True
+        assert len(files) == int(row['inputs'].split()[0]), row['id']
+    assert all(os.path.exists(f.split('::')[0]) for f in files), row['id']
+    scopes.append(dict(ev=row['id'], name=name, files=files, covered=covered, est=durations.get(name, 120)))
+assert len(scopes) == 138 and len({s['name'] for s in scopes}) == 138
+lanes = [[], [], [], []]
+load = [0] * 4
+for scope in sorted(scopes, key=lambda s: -s['est']):
+    index = load.index(min(load))
+    lanes[index].append(scope)
+    load[index] += scope['est'] + 15
+for index, lane in enumerate(lanes):
+    json.dump(lane, open(f'.tmp/p70/lane{index + 1}.json', 'w'), indent=1)
+print(load, [len(x) for x in lanes], sum(1 for s in scopes if s['name'] in durations),
+      max(len(' '.join(s['files'])) for s in scopes))

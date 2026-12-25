@@ -13,7 +13,7 @@ from intergrax.llm_adapters._shared.adapter_response_builders import (
     partial_stream_event,
 )
 from intergrax.llm_adapters._shared.conformance import (
-    assert_generate_messages_returns_text,
+    assert_generate_messages_returns_response,
     assert_supports_streaming,
     assert_supports_tools_contract,
     assert_usage_tracking,
@@ -72,7 +72,7 @@ class _StubAdapter(BaseLLMAdapter):
 
 def test_stub_adapter_conformance_suite() -> None:
     adapter = _StubAdapter()
-    assert_generate_messages_returns_text(adapter)
+    assert_generate_messages_returns_response(adapter)
     assert_supports_streaming(adapter)
     assert_supports_tools_contract(adapter)
     assert_usage_tracking(adapter)
@@ -88,7 +88,7 @@ def test_openai_conformance_with_mock() -> None:
     client.responses.create.return_value = response
 
     adapter = OpenAIChatResponsesAdapter(client=client, model="gpt-4o-mini")
-    assert_generate_messages_returns_text(adapter)
+    assert_generate_messages_returns_response(adapter)
     assert_supports_tools_contract(adapter)
 
 
@@ -100,4 +100,4 @@ def test_claude_conformance_with_mock() -> None:
 
     with patch.dict("os.environ", {"ANTHROPIC_API_KEY": "test"}, clear=False):
         adapter = ClaudeChatAdapter(client=client, model="claude-3-5-sonnet-latest")
-    assert_generate_messages_returns_text(adapter)
+    assert_generate_messages_returns_response(adapter)

@@ -1,0 +1,50 @@
+.....F...................................                                [100%]
+================================== FAILURES ===================================
+_____________ test_negative_control_static_upward_import_detected _____________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_architecture/a/test_negative_control_static_u0')
+
+    def test_negative_control_static_upward_import_detected(tmp_path: Path) -> None:
+        snippet = "from applications.foo import bar\n"
+        fake = tmp_path / "intergrax" / "fake.py"
+        fake.parent.mkdir(parents=True)
+        fake.write_text(snippet, encoding="utf-8")
+>       violations = _static_upward_imports(tmp_path / "intergrax")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\architecture\test_bnd03_tier0_upward_edges_gate.py:145: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\architecture\test_bnd03_tier0_upward_edges_gate.py:37: in _static_upward_imports
+    rel = path.relative_to(_REPO).as_posix()
+          ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_architecture/a/test_negative_control_static_u0/intergrax/fake.py')
+other = WindowsPath('D:/Projekty/_wt/intergrax/p104-clean'), walk_up = False
+_deprecated = (), step = 0
+
+    def relative_to(self, other, /, *_deprecated, walk_up=False):
+        """Return the relative path to another path identified by the passed
+        arguments.  If the operation is not possible (because this is not
+        related to the other path), raise ValueError.
+    
+        The *walk_up* parameter controls whether `..` may be used to resolve
+        the path.
+        """
+        if _deprecated:
+            msg = ("support for supplying more than one positional argument "
+                   "to pathlib.PurePath.relative_to() is deprecated and "
+                   "scheduled for removal in Python {remove}")
+            warnings._deprecated("pathlib.PurePath.relative_to(*args)", msg,
+                                 remove=(3, 14))
+        other = self.with_segments(other, *_deprecated)
+        for step, path in enumerate([other] + list(other.parents)):
+            if self.is_relative_to(path):
+                break
+            elif not walk_up:
+>               raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+E               ValueError: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_architecture\\a\\test_negative_control_static_u0\\intergrax\\fake.py' is not in the subpath of 'D:\\Projekty\\_wt\\intergrax\\p104-clean'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:682: ValueError
+- generated xml file: <worktree>\.tmp\p104\p104_unit_architecture.xml -
+1 failed, 40 passed in 31.36s

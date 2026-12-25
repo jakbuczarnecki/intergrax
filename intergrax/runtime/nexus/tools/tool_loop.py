@@ -52,7 +52,6 @@ from intergrax.runtime.nexus.tools.mse_governed_continuation_hitl_bridge import 
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import (
     ToolInvocationPattern,
     ToolInvocationResult,
-    ToolInvocationStopReason,
     resolve_invocation_pattern,
 )
 from intergrax.runtime.nexus.tools.tool_planner_protocol import (
@@ -74,11 +73,6 @@ class PlannedToolCallOutcome:
 
     trace: ToolCallTrace
     model_observation: ToolModelObservation
-
-
-# Backward-compatible aliases (TOOL-ENG-6 consumers).
-BoundedToolLoopResult = ToolInvocationResult
-ToolLoopStopReason = ToolInvocationStopReason
 
 
 def _coerce_messages(planner_input: str | list[ChatMessage]) -> list[ChatMessage]:

@@ -46,7 +46,9 @@ platform = create_aws_cloud_platform(region="eu-central-1")
 health = platform.health()
 s3_slug = platform.resolve("object_storage")  # -> "s3"
 """,
-        "notes": "boto3 SDK only in ``opens.py``. The facade does not implement S3/SQS — it returns default category slugs.",
+        "notes": (
+            "boto3 SDK only in ``opens.py``. The facade does not implement S3/SQS — it returns default category slugs."
+        ),
     },
     {
         "slug": "azure",
@@ -54,7 +56,10 @@ s3_slug = platform.resolve("object_storage")  # -> "s3"
         "category_enum": "CLOUD_PLATFORM",
         "slug_enum": "AZURE",
         "factory": "create_azure_cloud_platform",
-        "env": "`INTERGRAX_AZURE_TENANT_ID`, `INTERGRAX_AZURE_CLIENT_ID`, `INTERGRAX_AZURE_CLIENT_SECRET` (or managed identity)",
+        "env": (
+            "`INTERGRAX_AZURE_TENANT_ID`, `INTERGRAX_AZURE_CLIENT_ID`, `INTERGRAX_AZURE_CLIENT_SECRET` (or managed "
+            "identity)"
+        ),
         "example": """\
 platform = create_azure_cloud_platform()
 blob_slug = platform.resolve("object_storage")  # -> "azure_blob"
@@ -126,7 +131,10 @@ store.close()
         "category_enum": "RELATIONAL_STORE",
         "slug_enum": "DATABRICKS",
         "factory": "create_databricks_relational_store",
-        "env": "`INTERGRAX_DATABRICKS_HOST`, `INTERGRAX_DATABRICKS_HTTP_PATH`, `INTERGRAX_DATABRICKS_TOKEN`; optional CATALOG/SCHEMA",
+        "env": (
+            "`INTERGRAX_DATABRICKS_HOST`, `INTERGRAX_DATABRICKS_HTTP_PATH`, `INTERGRAX_DATABRICKS_TOKEN`; optional "
+            "CATALOG/SCHEMA"
+        ),
         "example": """\
 store = create_databricks_relational_store(
     host="adb-123.4.azuredatabricks.net",
@@ -279,7 +287,9 @@ from intergrax.integrations.providers.notification_channel.slack.bundle import c
 surface = create_slack_interaction_surface(signing_secret="...")
 # profile.resolve(IntegrationCategory.INTERACTION_SURFACE) when interaction_surface=SLACK
 """,
-        "notes": "Catalog registers both categories. ``create_slack_catalog_factory`` selects by ``IntegrationCategory``.",
+        "notes": (
+            "Catalog registers both categories. ``create_slack_catalog_factory`` selects by ``IntegrationCategory``."
+        ),
     },
     {
         "slug": "teams",
@@ -390,11 +400,11 @@ range_result = obs.query_range("rate(http_requests_total[5m])", start=1710000000
         "env": "`INTERGRAX_ELASTICSEARCH_URL`, `INTERGRAX_ELASTICSEARCH_INDEX`; optional USER/PASSWORD/API_KEY",
         "example": """\
 obs = create_elasticsearch_observability_backend(base_url="http://localhost:9200", index="logs-*")
-# The promql argument is a Lucene query_string (not PromQL):
+# The query argument is a Lucene query_string (not PromQL):
 instant = obs.query_instant('level:"error" AND service:"nexus"')
 range_result = obs.query_range('status:500', start=1710000000, end=1710003600, step="15s")
 """,
-        "notes": "``promql`` in the API maps to Lucene ``query_string``. httpx only in ``opens.py``.",
+        "notes": "``query`` in the API maps to Lucene ``query_string``. httpx only in ``opens.py``.",
     },
     {
         "slug": "ms365_graph",
@@ -417,7 +427,10 @@ suite.send_mail(to=["user@contoso.com"], subject="Report", body="...")
         "category_enum": "VECTOR_STORE",
         "slug_enum": "PINECONE",
         "factory": "create_pinecone_vector_store",
-        "env": "`INTERGRAX_PINECONE_API_KEY`, `INTERGRAX_PINECONE_INDEX`; optional `INTERGRAX_PINECONE_TENANT_ID`, `INTERGRAX_PINECONE_COLLECTION`, `INTERGRAX_PINECONE_METRIC`",
+        "env": (
+            "`INTERGRAX_PINECONE_API_KEY`, `INTERGRAX_PINECONE_INDEX`; optional `INTERGRAX_PINECONE_TENANT_ID`, "
+            "`INTERGRAX_PINECONE_COLLECTION`, `INTERGRAX_PINECONE_METRIC`"
+        ),
         "example": """\
 from langchain_core.documents import Document
 
@@ -430,7 +443,10 @@ store.add_documents(
 hits = store.query([0.01, 0.02, 0.03], top_k=5)
 store.delete(["doc-1"])
 """,
-        "notes": "Catalog bridge to ``intergrax/rag/`` — Pinecone SDK import only in ``opens.py``; RAG implementation unchanged.",
+        "notes": (
+            "Catalog bridge to ``intergrax/rag/`` — Pinecone SDK import only in ``opens.py``; RAG implementation "
+            "unchanged."
+        ),
     },
     {
         "slug": "qdrant",
@@ -438,7 +454,11 @@ store.delete(["doc-1"])
         "category_enum": "VECTOR_STORE",
         "slug_enum": "QDRANT",
         "factory": "create_qdrant_vector_store",
-        "env": "`INTERGRAX_QDRANT_URL` or `INTERGRAX_QDRANT_HOST`/`INTERGRAX_QDRANT_PORT`; optional `INTERGRAX_QDRANT_API_KEY`, `INTERGRAX_QDRANT_COLLECTION`, `INTERGRAX_QDRANT_TENANT_ID`, `INTERGRAX_QDRANT_METRIC`",
+        "env": (
+            "`INTERGRAX_QDRANT_URL` or `INTERGRAX_QDRANT_HOST`/`INTERGRAX_QDRANT_PORT`; optional "
+            "`INTERGRAX_QDRANT_API_KEY`, `INTERGRAX_QDRANT_COLLECTION`, `INTERGRAX_QDRANT_TENANT_ID`, "
+            "`INTERGRAX_QDRANT_METRIC`"
+        ),
         "example": """\
 store = create_qdrant_vector_store(
     collection_name="intergrax-rag",
@@ -454,7 +474,10 @@ store.add_documents(
 hits = store.query([0.01, 0.02, 0.03], top_k=5)
 store.delete(["doc-1"])
 """,
-        "notes": "Catalog bridge to ``intergrax/rag/`` — ``qdrant_client`` import only in ``opens.py``; RAG ``QdrantVectorStore`` unchanged.",
+        "notes": (
+            "Catalog bridge to ``intergrax/rag/`` — ``qdrant_client`` import only in ``opens.py``; RAG "
+            "``QdrantVectorStore`` unchanged."
+        ),
     },
     {
         "slug": "chroma",
@@ -462,7 +485,10 @@ store.delete(["doc-1"])
         "category_enum": "VECTOR_STORE",
         "slug_enum": "CHROMA",
         "factory": "create_chroma_vector_store",
-        "env": "`INTERGRAX_CHROMA_MODE` (`embedded`|`http`); optional `INTERGRAX_CHROMA_HOST`, `INTERGRAX_CHROMA_PORT`, `INTERGRAX_CHROMA_PERSIST_DIRECTORY`, `INTERGRAX_CHROMA_COLLECTION`, `INTERGRAX_CHROMA_TENANT_ID`",
+        "env": (
+            "`INTERGRAX_CHROMA_MODE` (`embedded`|`http`); optional `INTERGRAX_CHROMA_HOST`, `INTERGRAX_CHROMA_PORT`, "
+            "`INTERGRAX_CHROMA_PERSIST_DIRECTORY`, `INTERGRAX_CHROMA_COLLECTION`, `INTERGRAX_CHROMA_TENANT_ID`"
+        ),
         "example": """\
 store = create_chroma_vector_store(
     collection_name="intergrax-rag",
@@ -478,7 +504,10 @@ store.add_documents(
 hits = store.query([0.01, 0.02, 0.03], top_k=5)
 store.delete(["doc-1"])
 """,
-        "notes": "Catalog bridge to ``intergrax/rag/`` — ``chromadb`` import only in ``opens.py``; RAG ``ChromaVectorStore`` unchanged.",
+        "notes": (
+            "Catalog bridge to ``intergrax/rag/`` — ``chromadb`` import only in ``opens.py``; RAG "
+            "``ChromaVectorStore`` unchanged."
+        ),
     },
     {
         "slug": "s3",
@@ -486,7 +515,10 @@ store.delete(["doc-1"])
         "category_enum": "OBJECT_STORAGE",
         "slug_enum": "S3",
         "factory": "create_s3_object_storage",
-        "env": "`INTERGRAX_S3_BUCKET` (required); optional `INTERGRAX_S3_REGION`, `INTERGRAX_S3_PREFIX`, `INTERGRAX_S3_ENDPOINT_URL`, AWS credential vars",
+        "env": (
+            "`INTERGRAX_S3_BUCKET` (required); optional `INTERGRAX_S3_REGION`, `INTERGRAX_S3_PREFIX`, "
+            "`INTERGRAX_S3_ENDPOINT_URL`, AWS credential vars"
+        ),
         "example": """\
 store = create_s3_object_storage(bucket="intergrax-artifacts", region="eu-central-1", prefix="tenant-a")
 store.put("exports/run-1.zip", file_bytes, content_type="application/zip")
@@ -494,7 +526,10 @@ obj = store.get("exports/run-1.zip")
 url = store.presigned_url("exports/run-1.zip", expires_in_seconds=900)
 store.delete("exports/run-1.zip")
 """,
-        "notes": "boto3 S3 client only in ``opens.py``. With ``IntegrationProfile(cloud_platform='aws')``, ``object_storage`` resolves to ``s3`` by default.",
+        "notes": (
+            "boto3 S3 client only in ``opens.py``. With ``IntegrationProfile(cloud_platform='aws')``, "
+            "``object_storage`` resolves to ``s3`` by default."
+        ),
     },
     # --- Phase M.6 P2/P3 (2026-05-30) ---
     {
@@ -503,14 +538,20 @@ store.delete("exports/run-1.zip")
         "category_enum": "OBJECT_STORAGE",
         "slug_enum": "AZURE_BLOB",
         "factory": "create_azure_blob_object_storage",
-        "env": "`INTERGRAX_AZURE_BLOB_CONTAINER` (required); optional `INTERGRAX_AZURE_BLOB_PREFIX`, `INTERGRAX_AZURE_BLOB_CONNECTION_STRING`, `INTERGRAX_AZURE_BLOB_ACCOUNT_URL`",
+        "env": (
+            "`INTERGRAX_AZURE_BLOB_CONTAINER` (required); optional `INTERGRAX_AZURE_BLOB_PREFIX`, "
+            "`INTERGRAX_AZURE_BLOB_CONNECTION_STRING`, `INTERGRAX_AZURE_BLOB_ACCOUNT_URL`"
+        ),
         "example": """\
 store = create_azure_blob_object_storage(container="artifacts", prefix="tenant-a")
 store.put("exports/run-1.zip", file_bytes, content_type="application/zip")
 obj = store.get("exports/run-1.zip")
 store.delete("exports/run-1.zip")
 """,
-        "notes": "``azure-storage-blob`` only in ``opens.py``. Default ``object_storage`` slug when ``cloud_platform=azure``.",
+        "notes": (
+            "``azure-storage-blob`` only in ``opens.py``. Default ``object_storage`` slug when "
+            "``cloud_platform=azure``."
+        ),
     },
     {
         "slug": "gcs",
@@ -518,7 +559,10 @@ store.delete("exports/run-1.zip")
         "category_enum": "OBJECT_STORAGE",
         "slug_enum": "GCS",
         "factory": "create_gcs_object_storage",
-        "env": "`INTERGRAX_GCS_BUCKET` (required); optional `INTERGRAX_GCS_PREFIX`, `INTERGRAX_GCS_PROJECT_ID`; GCP ADC or service account",
+        "env": (
+            "`INTERGRAX_GCS_BUCKET` (required); optional `INTERGRAX_GCS_PREFIX`, `INTERGRAX_GCS_PROJECT_ID`; GCP ADC "
+            "or service account"
+        ),
         "example": """\
 store = create_gcs_object_storage(bucket="intergrax-artifacts", prefix="tenant-a")
 store.put("reports/summary.pdf", pdf_bytes, content_type="application/pdf")
@@ -526,7 +570,10 @@ obj = store.get("reports/summary.pdf")
 url = store.presigned_url("reports/summary.pdf", expires_in_seconds=900)
 store.close()
 """,
-        "notes": "``google-cloud-storage`` opened lazily in ``_shared/p2/``. Default ``object_storage`` when ``cloud_platform=gcp``.",
+        "notes": (
+            "``google-cloud-storage`` opened lazily in ``_shared/p2/``. Default ``object_storage`` when "
+            "``cloud_platform=gcp``."
+        ),
     },
     {
         "slug": "dynamodb",
@@ -544,7 +591,10 @@ doc = store.get("tenant-1", "evt-1")
 result = store.query("tenant-1", limit=50, row_key_prefix="2026-")
 store.close()
 """,
-        "notes": "boto3 DynamoDB resource in ``_shared/p2/factories.py``. Default ``document_store`` when ``cloud_platform=aws``.",
+        "notes": (
+            "boto3 DynamoDB resource in ``_shared/p2/factories.py``. Default ``document_store`` when "
+            "``cloud_platform=aws``."
+        ),
     },
     {
         "slug": "sqs",
@@ -622,7 +672,10 @@ cache.close()
 cache = create_elasticache_key_value_cache(host="my-cluster.xxxxx.cache.amazonaws.com", port=6379)
 cache.set("t1", "lock:graph", b"1", ttl_seconds=60)
 """,
-        "notes": "Uses the memcached-style duck client adapter. For full Redis semantics prefer the ``redis`` slug with the cluster URL.",
+        "notes": (
+            "Uses the memcached-style duck client adapter. For full Redis semantics prefer the ``redis`` slug with "
+            "the cluster URL."
+        ),
     },
     {
         "slug": "oracle",
@@ -691,7 +744,10 @@ store.close()
         "category_enum": "NOTIFICATION_CHANNEL",
         "slug_enum": "EMAIL_SMTP",
         "factory": "create_email_smtp_notification_channel",
-        "env": "`INTERGRAX_EMAIL_SMTP_HOST`, `INTERGRAX_EMAIL_SMTP_PORT` (default `587`); optional `USER`, `PASSWORD`, `FROM`",
+        "env": (
+            "`INTERGRAX_EMAIL_SMTP_HOST`, `INTERGRAX_EMAIL_SMTP_PORT` (default `587`); optional `USER`, `PASSWORD`, "
+            "`FROM`"
+        ),
         "example": """\
 import asyncio
 from intergrax.runtime.notifications.models import NotificationMessage
@@ -726,7 +782,9 @@ obs = create_otel_observability_backend(endpoint="http://otel-collector:4318", s
 instant = obs.query_instant("intergrax_tasks_total")
 range_result = obs.query_range("intergrax_tasks_total", start=1710000000, end=1710003600, step="15s")
 """,
-        "notes": "Beta facade over an OTLP-oriented exporter. Inject ``exporter=`` in tests; production wiring may evolve.",
+        "notes": (
+            "Beta facade over an OTLP-oriented exporter. Inject ``exporter=`` in tests; production wiring may evolve."
+        ),
     },
     {
         "slug": "github",
@@ -734,7 +792,9 @@ range_result = obs.query_range("intergrax_tasks_total", start=1710000000, end=17
         "category_enum": "ISSUE_TRACKER",
         "slug_enum": "GITHUB",
         "factory": "create_github_issue_tracker",
-        "env": "`INTERGRAX_GITHUB_TOKEN`; optional `INTERGRAX_GITHUB_ORG`, `INTERGRAX_GITHUB_REPO`, `INTERGRAX_GITHUB_URL`",
+        "env": (
+            "`INTERGRAX_GITHUB_TOKEN`; optional `INTERGRAX_GITHUB_ORG`, `INTERGRAX_GITHUB_REPO`, `INTERGRAX_GITHUB_URL`"
+        ),
         "example": """\
 tracker = create_github_issue_tracker(token="ghp_...", org="acme", repo="platform")
 issue = tracker.get_issue("42")
@@ -764,7 +824,10 @@ results = tracker.search_issues("priority:1 state:open", limit=20)
         "category_enum": "ISSUE_TRACKER",
         "slug_enum": "AZURE_DEVOPS",
         "factory": "create_azure_devops_issue_tracker",
-        "env": "`INTERGRAX_AZURE_DEVOPS_TOKEN`; optional `INTERGRAX_AZURE_DEVOPS_ORG`, `INTERGRAX_AZURE_DEVOPS_REPO`, `INTERGRAX_AZURE_DEVOPS_URL`",
+        "env": (
+            "`INTERGRAX_AZURE_DEVOPS_TOKEN`; optional `INTERGRAX_AZURE_DEVOPS_ORG`, `INTERGRAX_AZURE_DEVOPS_REPO`, "
+            "`INTERGRAX_AZURE_DEVOPS_URL`"
+        ),
         "example": """\
 tracker = create_azure_devops_issue_tracker(token="...", org="acme", repo="Platform")
 issue = tracker.get_issue("12345")
@@ -807,7 +870,10 @@ results = wiki.search_pages("incident response", limit=10)
         "category_enum": "COLLABORATION_SUITE",
         "slug_enum": "GOOGLE_WORKSPACE",
         "factory": "create_google_workspace_collaboration_suite",
-        "env": "OAuth bearer via `INTERGRAX_GOOGLE_WORKSPACE_TOKEN` or service account; optional `INTERGRAX_GOOGLE_WORKSPACE_URL`",
+        "env": (
+            "OAuth bearer via `INTERGRAX_GOOGLE_WORKSPACE_TOKEN` or service account; optional "
+            "`INTERGRAX_GOOGLE_WORKSPACE_URL`"
+        ),
         "example": """\
 suite = create_google_workspace_collaboration_suite(token="ya29....")
 user = suite.get_user("user@example.com")
@@ -858,7 +924,10 @@ page = browser.fetch_page("https://example.com/dashboard", wait_until="networkid
 print(page.title, page.text[:200])
 browser.close()
 """,
-        "notes": "``playwright`` Chromium launch opened lazily. Use for JS-heavy pages; prefer ``search_provider`` for simple research.",
+        "notes": (
+            "``playwright`` Chromium launch opened lazily. Use for JS-heavy pages; prefer ``search_provider`` for "
+            "simple research."
+        ),
     },
     {
         "slug": "tavily",
@@ -867,7 +936,9 @@ browser.close()
         "slug_enum": "TAVILY",
         "factory": "create_tavily_search_provider",
         "env": "`INTERGRAX_TAVILY_API_KEY`, optional `INTERGRAX_TAVILY_URL`",
-        "example": "search = create_tavily_search_provider(api_key=\"tvly-...\")\nhits = search.search(\"agent harness\", limit=5)",
+        "example": (
+            'search = create_tavily_search_provider(api_key="tvly-...")\nhits = search.search("agent harness", limit=5)'
+        ),
         "notes": "Agent-native research API (Phase M.7). Thin shell → ``_shared/p3/factories``.",
     },
     {
@@ -877,7 +948,7 @@ browser.close()
         "slug_enum": "EXA",
         "factory": "create_exa_search_provider",
         "env": "`INTERGRAX_EXA_API_KEY`",
-        "example": "search = create_exa_search_provider(api_key=\"...\")\nhits = search.search(\"RAG patterns\", limit=5)",
+        "example": 'search = create_exa_search_provider(api_key="...")\nhits = search.search("RAG patterns", limit=5)',
         "notes": "Neural / semantic web search (Phase M.7).",
     },
     {
@@ -887,7 +958,7 @@ browser.close()
         "slug_enum": "WEAVIATE",
         "factory": "create_weaviate_vector_store",
         "env": "`INTERGRAX_WEAVIATE_URL`, `INTERGRAX_WEAVIATE_API_KEY`, `INTERGRAX_WEAVIATE_COLLECTION`",
-        "example": "store = create_weaviate_vector_store(url=\"https://...\", collection=\"docs\")",
+        "example": 'store = create_weaviate_vector_store(url="https://...", collection="docs")',
         "notes": "Requires ``weaviate-client`` at runtime. Catalog bridge via ``VectorStoreBridge``.",
     },
     {
@@ -897,7 +968,7 @@ browser.close()
         "slug_enum": "MILVUS",
         "factory": "create_milvus_vector_store",
         "env": "`INTERGRAX_MILVUS_URL`, optional `INTERGRAX_MILVUS_API_KEY`",
-        "example": "store = create_milvus_vector_store(url=\"http://localhost:19530\")",
+        "example": 'store = create_milvus_vector_store(url="http://localhost:19530")',
         "notes": "Requires ``pymilvus`` at runtime.",
     },
     {
@@ -907,8 +978,10 @@ browser.close()
         "slug_enum": "INMEMORY",
         "factory": "create_inmemory_vector_store",
         "env": "Optional `INTERGRAX_INMEMORY_TENANT_ID` (default ``default``)",
-        "example": "store = create_inmemory_vector_store(tenant_id=\"lab\")",
-        "notes": "Delegates to ``intergrax.rag.vectorstore.providers.inmemory_vectorstore`` — lab / unit tests.",
+        "example": 'store = create_inmemory_vector_store(tenant_id="lab")',
+        "notes": (
+            "Delegates to ``intergrax.integrations.providers.vector_store.inmemory.rag_store`` — lab / unit tests."
+        ),
     },
     {
         "slug": "vault",
@@ -917,7 +990,10 @@ browser.close()
         "slug_enum": "VAULT",
         "factory": "create_vault_secrets_store",
         "env": "`INTERGRAX_VAULT_ADDR`, `INTERGRAX_VAULT_TOKEN`, `INTERGRAX_VAULT_MOUNT`",
-        "example": "secrets = create_vault_secrets_store(addr=\"http://127.0.0.1:8200\", token=\"...\")\nsecrets.put_secret(\"tenant/openai\", \"sk-...\")",
+        "example": (
+            'secrets = create_vault_secrets_store(addr="http://127.0.0.1:8200", '
+            'token="...")\nsecrets.put_secret("tenant/openai", "sk-...")'
+        ),
         "notes": "HashiCorp Vault KV v2. Requires ``hvac``. New category ``secrets_store`` (§5.2.4).",
     },
     {
@@ -927,8 +1003,8 @@ browser.close()
         "slug_enum": "LANGFUSE",
         "factory": "create_langfuse_observability_backend",
         "env": "`INTERGRAX_LANGFUSE_URL`, `INTERGRAX_LANGFUSE_API_KEY`",
-        "example": "obs = create_langfuse_observability_backend(base_url=\"https://cloud.langfuse.com\", api_key=\"...\")",
-        "notes": "LLM/agent trace metrics via HTTP (PromQL-shaped facade).",
+        "example": 'obs = create_langfuse_observability_backend(base_url="https://cloud.langfuse.com", api_key="...")',
+        "notes": "LLM/agent trace metrics via HTTP (metrics query facade).",
     },
     {
         "slug": "datadog",
@@ -937,7 +1013,7 @@ browser.close()
         "slug_enum": "DATADOG",
         "factory": "create_datadog_observability_backend",
         "env": "`INTERGRAX_DATADOG_API_KEY`, optional `INTERGRAX_DATADOG_URL`",
-        "example": "obs = create_datadog_observability_backend(api_key=\"...\")",
+        "example": 'obs = create_datadog_observability_backend(api_key="...")',
         "notes": "Datadog metrics API (instant/range queries).",
     },
     {
@@ -947,7 +1023,7 @@ browser.close()
         "slug_enum": "CLICKHOUSE",
         "factory": "create_clickhouse_observability_backend",
         "env": "`INTERGRAX_CLICKHOUSE_URL`",
-        "example": "obs = create_clickhouse_observability_backend(base_url=\"http://localhost:8123\")",
+        "example": 'obs = create_clickhouse_observability_backend(base_url="http://localhost:8123")',
         "notes": "High-volume agent event analytics (HTTP SQL facade).",
     },
     {
@@ -956,7 +1032,10 @@ browser.close()
         "category_enum": "OBSERVABILITY_BACKEND",
         "slug_enum": "SENTRY",
         "factory": "create_sentry_observability_backend",
-        "env": "`INTERGRAX_SENTRY_DSN`, `INTERGRAX_SENTRY_ORG`, `INTERGRAX_SENTRY_AUTH_TOKEN`, optional `INTERGRAX_SENTRY_PROJECT`, `INTERGRAX_SENTRY_ENVIRONMENT`",
+        "env": (
+            "`INTERGRAX_SENTRY_DSN`, `INTERGRAX_SENTRY_ORG`, `INTERGRAX_SENTRY_AUTH_TOKEN`, optional "
+            "`INTERGRAX_SENTRY_PROJECT`, `INTERGRAX_SENTRY_ENVIRONMENT`"
+        ),
         "example": """\
 obs = create_sentry_observability_backend(
     dsn="https://...@sentry.io/...",
@@ -966,7 +1045,10 @@ obs = create_sentry_observability_backend(
 obs.capture_message("agent run failed", level="error")
 count = obs.query_instant("is:unresolved").series[0].points[0].value
 """,
-        "notes": "Error tracking + issue stats. ``sentry-sdk`` for capture; REST API for issue counts. Complements ``otel``/``langfuse``.",
+        "notes": (
+            "Error tracking + issue stats. ``sentry-sdk`` for capture; REST API for issue counts. Complements "
+            "``otel``/``langfuse``."
+        ),
     },
     {
         "slug": "temporal",
@@ -975,7 +1057,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "TEMPORAL",
         "factory": "create_temporal_message_bus",
         "env": "`INTERGRAX_TEMPORAL_CONNECTION_STRING`",
-        "example": "bus = create_temporal_message_bus(connection_string=\"localhost:7233\")",
+        "example": 'bus = create_temporal_message_bus(connection_string="localhost:7233")',
         "notes": "Durable workflow enqueue facade (``temporalio`` optional at runtime).",
     },
     {
@@ -985,7 +1067,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "NATS",
         "factory": "create_nats_message_bus",
         "env": "`INTERGRAX_NATS_CONNECTION_STRING` (default ``nats://localhost:4222``)",
-        "example": "bus = create_nats_message_bus(connection_string=\"nats://localhost:4222\")",
+        "example": 'bus = create_nats_message_bus(connection_string="nats://localhost:4222")',
         "notes": "Lightweight event bus facade.",
     },
     {
@@ -995,7 +1077,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "NEO4J",
         "factory": "create_neo4j_graph_store",
         "env": "`INTERGRAX_NEO4J_URL`, `INTERGRAX_NEO4J_USER`, `INTERGRAX_NEO4J_PASSWORD`",
-        "example": "graph = create_neo4j_graph_store(base_url=\"bolt://localhost:7687\", user=\"neo4j\", password=\"...\")",
+        "example": 'graph = create_neo4j_graph_store(base_url="bolt://localhost:7687", user="neo4j", password="...")',
         "notes": "Agent memory / tool graphs. Requires ``neo4j`` driver. New category ``graph_store``.",
     },
     {
@@ -1005,7 +1087,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "SNOWFLAKE",
         "factory": "create_snowflake_relational_store",
         "env": "`INTERGRAX_SNOWFLAKE_DSN` or connection components",
-        "example": "store = create_snowflake_relational_store(dsn=\"snowflake://...\")",
+        "example": 'store = create_snowflake_relational_store(dsn="snowflake://...")',
         "notes": "SQL facade via ``psycopg``-compatible DSN.",
     },
     {
@@ -1015,7 +1097,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "SUPABASE",
         "factory": "create_supabase_relational_store",
         "env": "`INTERGRAX_SUPABASE_DSN` (Postgres connection string)",
-        "example": "store = create_supabase_relational_store(dsn=\"postgresql://...\")",
+        "example": 'store = create_supabase_relational_store(dsn="postgresql://...")',
         "notes": "Postgres-backed product prototypes.",
     },
     {
@@ -1024,8 +1106,11 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "category_enum": "OBJECT_STORAGE",
         "slug_enum": "MINIO",
         "factory": "create_minio_object_storage",
-        "env": "`INTERGRAX_MINIO_ENDPOINT`, `INTERGRAX_MINIO_ACCESS_KEY`, `INTERGRAX_MINIO_SECRET_KEY`, `INTERGRAX_MINIO_BUCKET`",
-        "example": "blobs = create_minio_object_storage(endpoint=\"http://localhost:9000\", bucket=\"artifacts\")",
+        "env": (
+            "`INTERGRAX_MINIO_ENDPOINT`, `INTERGRAX_MINIO_ACCESS_KEY`, `INTERGRAX_MINIO_SECRET_KEY`, "
+            "`INTERGRAX_MINIO_BUCKET`"
+        ),
+        "example": 'blobs = create_minio_object_storage(endpoint="http://localhost:9000", bucket="artifacts")',
         "notes": "S3-compatible self-hosted storage (boto3).",
     },
     {
@@ -1035,7 +1120,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "FILESYSTEM",
         "factory": "create_filesystem_object_storage",
         "env": "`INTERGRAX_FILESYSTEM_ROOT_DIR` (default ``build/artifacts``)",
-        "example": "blobs = create_filesystem_object_storage(root_dir=\"build/lab-artifacts\")",
+        "example": 'blobs = create_filesystem_object_storage(root_dir="build/lab-artifacts")',
         "notes": "Local artifact store for CI/lab — no cloud SDK.",
     },
     {
@@ -1045,7 +1130,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "DISCORD",
         "factory": "create_discord_notification_channel",
         "env": "`INTERGRAX_DISCORD_URL` (webhook URL)",
-        "example": "notify = create_discord_notification_channel(base_url=\"https://discord.com/api/webhooks/...\")",
+        "example": 'notify = create_discord_notification_channel(base_url="https://discord.com/api/webhooks/...")',
         "notes": "Community ops notifications via webhook POST.",
     },
     {
@@ -1054,8 +1139,11 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "category_enum": "NOTIFICATION_CHANNEL",
         "slug_enum": "TWILIO",
         "factory": "create_twilio_notification_channel",
-        "env": "`INTERGRAX_TWILIO_ORG` (account SID), `INTERGRAX_TWILIO_USER`/`API_KEY`, `INTERGRAX_TWILIO_PASSWORD`/`TOKEN`, `INTERGRAX_TWILIO_SITE_URL` (from number)",
-        "example": "sms = create_twilio_notification_channel(org=\"AC...\", site_url=\"+1...\")",
+        "env": (
+            "`INTERGRAX_TWILIO_ORG` (account SID), `INTERGRAX_TWILIO_USER`/`API_KEY`, "
+            "`INTERGRAX_TWILIO_PASSWORD`/`TOKEN`, `INTERGRAX_TWILIO_SITE_URL` (from number)"
+        ),
+        "example": 'sms = create_twilio_notification_channel(org="AC...", site_url="+1...")',
         "notes": "SMS HITL — set ``metadata['to']`` on ``NotificationMessage``.",
     },
     {
@@ -1065,7 +1153,10 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "FIRECRAWL",
         "factory": "create_firecrawl_browser_automation",
         "env": "`INTERGRAX_FIRECRAWL_API_KEY`",
-        "example": "crawl = create_firecrawl_browser_automation(api_key=\"fc-...\")\npage = crawl.fetch_page(\"https://docs.example.com\")",
+        "example": (
+            'crawl = create_firecrawl_browser_automation(api_key="fc-...")\npage = '
+            'crawl.fetch_page("https://docs.example.com")'
+        ),
         "notes": "Structured crawl API — alternative to raw Playwright.",
     },
     {
@@ -1075,7 +1166,10 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "SELENIUM",
         "factory": "create_selenium_browser_automation",
         "env": "`INTERGRAX_SELENIUM_DRIVER_URL` (optional remote grid), `INTERGRAX_SELENIUM_BROWSER`",
-        "example": "browser = create_selenium_browser_automation(headless=True)\npage = browser.fetch_page(\"https://legacy.example.com\")",
+        "example": (
+            "browser = create_selenium_browser_automation(headless=True)\npage = "
+            'browser.fetch_page("https://legacy.example.com")'
+        ),
         "notes": "Legacy browser stacks; requires ``selenium`` package.",
     },
     {
@@ -1085,7 +1179,9 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "LANGSMITH",
         "factory": "create_langsmith_observability_backend",
         "env": "`INTERGRAX_LANGSMITH_API_KEY`, `INTERGRAX_LANGSMITH_URL`",
-        "example": "obs = create_langsmith_observability_backend(api_key=\"lsv2_...\")\ntraces = obs.query_traces(limit=10)",
+        "example": (
+            'obs = create_langsmith_observability_backend(api_key="lsv2_...")\ntraces = obs.query_traces(limit=10)'
+        ),
         "notes": "LangChain trace export (Phase M.8). Thin shell → ``_shared/p4/factories``.",
     },
     {
@@ -1095,7 +1191,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "HELICONE",
         "factory": "create_helicone_observability_backend",
         "env": "`INTERGRAX_HELICONE_API_KEY`",
-        "example": "obs = create_helicone_observability_backend(api_key=\"sk-...\")",
+        "example": 'obs = create_helicone_observability_backend(api_key="sk-...")',
         "notes": "LLM cost/latency proxy observability.",
     },
     {
@@ -1105,7 +1201,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "POSTHOG",
         "factory": "create_posthog_observability_backend",
         "env": "`INTERGRAX_POSTHOG_API_KEY`, `INTERGRAX_POSTHOG_URL`",
-        "example": "obs = create_posthog_observability_backend(api_key=\"phc_...\")",
+        "example": 'obs = create_posthog_observability_backend(api_key="phc_...")',
         "notes": "Product analytics + event metrics facade.",
     },
     {
@@ -1115,7 +1211,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "BRAINTRUST",
         "factory": "create_braintrust_observability_backend",
         "env": "`INTERGRAX_BRAINTRUST_API_KEY`",
-        "example": "obs = create_braintrust_observability_backend(api_key=\"...\")",
+        "example": 'obs = create_braintrust_observability_backend(api_key="...")',
         "notes": "Evals and regression logs for agent prompts.",
     },
     {
@@ -1125,7 +1221,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "SIGNOZ",
         "factory": "create_signoz_observability_backend",
         "env": "`INTERGRAX_SIGNOZ_URL`",
-        "example": "obs = create_signoz_observability_backend(base_url=\"http://localhost:8080\")",
+        "example": 'obs = create_signoz_observability_backend(base_url="http://localhost:8080")',
         "notes": "OTEL-native APM (self-hosted).",
     },
     {
@@ -1135,7 +1231,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "HONEYCOMB",
         "factory": "create_honeycomb_observability_backend",
         "env": "`INTERGRAX_HONEYCOMB_API_KEY`",
-        "example": "obs = create_honeycomb_observability_backend(api_key=\"...\")",
+        "example": 'obs = create_honeycomb_observability_backend(api_key="...")',
         "notes": "High-cardinality trace/metrics queries.",
     },
     {
@@ -1145,7 +1241,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "ARIZE",
         "factory": "create_arize_observability_backend",
         "env": "`INTERGRAX_ARIZE_API_KEY`, `INTERGRAX_ARIZE_URL`",
-        "example": "obs = create_arize_observability_backend(api_key=\"...\")",
+        "example": 'obs = create_arize_observability_backend(api_key="...")',
         "notes": "ML/RAG monitoring and drift.",
     },
     {
@@ -1155,7 +1251,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "PHOENIX",
         "factory": "create_phoenix_observability_backend",
         "env": "`INTERGRAX_PHOENIX_URL` (default ``http://localhost:6006``)",
-        "example": "obs = create_phoenix_observability_backend(base_url=\"http://localhost:6006\")",
+        "example": 'obs = create_phoenix_observability_backend(base_url="http://localhost:6006")',
         "notes": "Arize Phoenix — local LLM trace UI.",
     },
     {
@@ -1165,7 +1261,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "WANDB",
         "factory": "create_wandb_observability_backend",
         "env": "`INTERGRAX_WANDB_API_KEY`, `INTERGRAX_WANDB_URL`",
-        "example": "obs = create_wandb_observability_backend(api_key=\"...\")",
+        "example": 'obs = create_wandb_observability_backend(api_key="...")',
         "notes": "Experiment tracking metrics facade.",
     },
     {
@@ -1175,7 +1271,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "OPENSEARCH",
         "factory": "create_opensearch_observability_backend",
         "env": "`INTERGRAX_OPENSEARCH_URL`, `INTERGRAX_OPENSEARCH_INDEX`",
-        "example": "obs = create_opensearch_observability_backend(base_url=\"http://localhost:9200\")",
+        "example": 'obs = create_opensearch_observability_backend(base_url="http://localhost:9200")',
         "notes": "Elasticsearch-compatible log/metrics search (reuses ES client).",
     },
     {
@@ -1185,7 +1281,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "PAGERDUTY",
         "factory": "create_pagerduty_notification_channel",
         "env": "`INTERGRAX_PAGERDUTY_API_KEY` (routing key)",
-        "example": "pd = create_pagerduty_notification_channel(api_key=\"routing-key\")",
+        "example": 'pd = create_pagerduty_notification_channel(api_key="routing-key")',
         "notes": "On-call escalation via Events API v2.",
     },
     {
@@ -1195,7 +1291,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "OPSGENIE",
         "factory": "create_opsgenie_notification_channel",
         "env": "`INTERGRAX_OPSGENIE_API_KEY`",
-        "example": "og = create_opsgenie_notification_channel(api_key=\"...\")",
+        "example": 'og = create_opsgenie_notification_channel(api_key="...")',
         "notes": "Alertmanager-style HITL escalation.",
     },
     {
@@ -1205,7 +1301,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "GITLAB",
         "factory": "create_gitlab_issue_tracker",
         "env": "`INTERGRAX_GITLAB_URL`, `INTERGRAX_GITLAB_TOKEN`, `INTERGRAX_GITLAB_REPO` (project id/path)",
-        "example": "tracker = create_gitlab_issue_tracker(base_url=\"https://gitlab.com/api/v4\", repo=\"group/project\")",
+        "example": 'tracker = create_gitlab_issue_tracker(base_url="https://gitlab.com/api/v4", repo="group/project")',
         "notes": "GitLab REST issue tracker.",
     },
     {
@@ -1215,7 +1311,7 @@ count = obs.query_instant("is:unresolved").series[0].points[0].value
         "slug_enum": "VESPA",
         "factory": "create_vespa_vector_store",
         "env": "`INTERGRAX_VESPA_URL`, `INTERGRAX_VESPA_COLLECTION`",
-        "example": "store = create_vespa_vector_store(url=\"http://localhost:8080\", collection=\"docs\")",
+        "example": 'store = create_vespa_vector_store(url="http://localhost:8080", collection="docs")',
         "notes": "Vespa vector search catalog bridge.",
     },
 ]
@@ -1241,26 +1337,26 @@ def render(provider: dict[str, str]) -> str:
     )
     return f"""# `{slug}` integration — usage
 
-**Category:** ``{provider['category']}``  
-**Catalog factory:** ``{provider['factory']}()``
+**Category:** ``{provider["category"]}``  
+**Catalog factory:** ``{provider["factory"]}()``
 
 {header}
 
 ## Environment variables
 
-{provider['env']}
+{provider["env"]}
 
 ## Example
 
 ```python
-from intergrax.integrations.providers.{category_folder}.{slug}.bundle import {provider['factory']}
+from intergrax.integrations.providers.{category_folder}.{slug}.bundle import {provider["factory"]}
 
-{provider['example'].rstrip()}
+{provider["example"].rstrip()}
 ```
 
 ## Notes
 
-{provider['notes']}
+{provider["notes"]}
 """
 
 

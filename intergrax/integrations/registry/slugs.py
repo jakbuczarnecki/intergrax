@@ -13,7 +13,7 @@ Prefer:
 
 from __future__ import annotations
 
-from intergrax.integrations.core.defaults import CLOUD_PLATFORM_DEFAULTS
+from intergrax.integrations.contracts.cloud_platform_defaults import CLOUD_PLATFORM_DEFAULTS
 from intergrax.integrations.core.slug import SlugInput, coerce_slug, slug_value
 
 __all__ = [

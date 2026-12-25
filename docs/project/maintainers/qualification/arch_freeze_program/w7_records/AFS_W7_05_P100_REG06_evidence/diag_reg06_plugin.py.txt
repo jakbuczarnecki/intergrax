@@ -1,0 +1,151 @@
+"""AFS-W7-05-P100 diagnostic pytest plugin. Arm from DIAG_ARM, records appended to DIAG_OUT.
+
+A: observation only. S: A plus gc.collect() in each child right after fork.
+B: S plus gc.collect() in the parent right before each fork. C: start method spawn, nothing else.
+"""
+
+from __future__ import annotations
+
+import gc
+import json
+import multiprocessing as mp
+import os
+import sqlite3
+import sys
+import threading
+import traceback
+from pathlib import Path
+
+import pytest
+
+ARM = os.environ["DIAG_ARM"]
+OUT = os.environ["DIAG_OUT"]
+PARENT = os.getpid()
+DB_NAME = "tool_life_durable.db"
+WORKERS = frozenset({"_worker_terminal_then_barrier", "_worker_revoke_after_terminal"})
+
+_active = False
+_db: Path | None = None
+_forks = 0
+
+
+def _emit(event: str, **data: object) -> None:
+    line = json.dumps({"event": event, "pid": os.getpid(), **data}, default=str) + "\n"
+    fd = os.open(OUT, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        os.write(fd, line.encode("utf-8"))
+    finally:
+        os.close(fd)
+
+
+def _sidecars() -> dict[str, bool]:
+    if _db is None:
+        return {}
+    return {"wal": os.path.exists(f"{_db}-wal"), "shm": os.path.exists(f"{_db}-shm")}
+
+
+def _connections() -> dict[str, int]:
+    live = 0
+    opened = 0
+    for obj in gc.get_objects():
+        if type(obj) is sqlite3.Connection:
+            live += 1
+            try:
+                obj.total_changes  # raises ProgrammingError on a closed connection
+            except sqlite3.ProgrammingError:
+                continue
+            opened += 1
+    return {"live": live, "open": opened}
+
+
+def _db_fds() -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for name in os.listdir("/proc/self/fd"):
+        try:
+            target = os.readlink(f"/proc/self/fd/{name}")
+        except OSError:
+            continue
+        if DB_NAME in target:
+            key = os.path.basename(target)
+            counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _before_fork() -> None:
+    global _forks
+    if not _active:
+        return
+    _forks += 1
+    if ARM == "B":
+        gc.collect()
+    _emit(
+        "before_fork",
+        fork=_forks,
+        connections=_connections(),
+        db_fds=_db_fds(),
+        sidecars=_sidecars(),
+        threads=threading.active_count(),
+    )
+
+
+def _after_in_child() -> None:
+    if not _active or ARM not in ("S", "B"):
+        return
+    gc.collect()
+    _emit(
+        "child_after_collect",
+        fork=_forks,
+        connections=_connections(),
+        db_fds=_db_fds(),
+        sidecars=_sidecars(),
+    )
+
+
+def _on_exception_handled(code, offset, exc) -> None:
+    # Fires when a handler is entered; only the two worker functions of the helper are recorded.
+    if code.co_name not in WORKERS or os.getpid() == PARENT:
+        return
+    if type(exc).__name__ == "WorkerExecutionOwnershipRevocationUnauthorizedError":
+        return
+    _emit(
+        "child_exception",
+        worker=code.co_name,
+        exc_class=f"{type(exc).__module__}.{type(exc).__qualname__}",
+        message=str(exc),
+        sqlite_errorname=getattr(exc, "sqlite_errorname", None),
+        sqlite_errorcode=getattr(exc, "sqlite_errorcode", None),
+        sidecars=_sidecars(),
+        db_fds=_db_fds(),
+        traceback="".join(traceback.format_exception(exc)),
+    )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    if ARM == "C":
+        mp.set_start_method("spawn", force=True)
+    else:
+        os.register_at_fork(before=_before_fork, after_in_child=_after_in_child)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item: pytest.Item):
+    global _active, _db
+    tmp_path = item.funcargs.get("tmp_path")
+    _db = tmp_path / DB_NAME if tmp_path is not None else None
+    _emit("test_call", start_method=mp.get_start_method(), gc_enabled=gc.isenabled())
+    if ARM != "C":
+        monitoring = sys.monitoring
+        tool = monitoring.DEBUGGER_ID
+        monitoring.use_tool_id(tool, "diag_reg06")
+        monitoring.register_callback(tool, monitoring.events.EXCEPTION_HANDLED, _on_exception_handled)
+        # Set in the parent before fork, so the children inherit it without extra work at fork time.
+        monitoring.set_events(tool, monitoring.events.EXCEPTION_HANDLED)
+    _active = True
+    try:
+        yield
+    finally:
+        _active = False
+        if ARM != "C":
+            sys.monitoring.set_events(sys.monitoring.DEBUGGER_ID, 0)
+            sys.monitoring.free_tool_id(sys.monitoring.DEBUGGER_ID)
+        _emit("after_test_call", sidecars=_sidecars(), forks=_forks)

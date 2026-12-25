@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import pytest
-from intergrax.integrations.registry.catalog_manifests import REDIS
+from intergrax.integrations.contracts.shipped_manifests import REDIS
 
 from local_workspace_application.host.environment_profile import build_local_workspace_integration_profile
 from local_workspace_application.host.message_bus_wiring import (

@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import time
-from typing import Optional
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.observability_backend import (
@@ -39,7 +38,9 @@ def _trace_rows(payload: object, *, limit: int) -> TraceQueryResult:
                 trace_id=str(item.get("id") or item.get("trace_id") or ""),
                 name=str(item.get("name") or item.get("run_type") or ""),
                 timestamp=str(item.get("start_time") or item.get("created_at") or "") or None,
-                metadata={k: v for k, v in item.items() if k not in {"id", "trace_id", "name", "start_time", "created_at"}},
+                metadata={
+                    k: v for k, v in item.items() if k not in {"id", "trace_id", "name", "start_time", "created_at"}
+                },
             )
         )
     return TraceQueryResult(traces=traces)
@@ -58,8 +59,8 @@ class LangSmithRestClient:
     def config(self) -> LangSmithIntegrationConfig:
         return self._config
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
-        _ = promql
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        _ = query
         params: dict[str, object] = {}
         if self._config.project:
             params["name"] = self._config.project
@@ -75,22 +76,24 @@ class LangSmithRestClient:
         ts = float(eval_time if eval_time is not None else time.time())
         return MetricQueryResult(
             result_type="vector",
-            series=[MetricSeries(metric={"provider": "langsmith"}, points=[MetricPoint(timestamp=ts, value=float(count))])],
+            series=[
+                MetricSeries(metric={"provider": "langsmith"}, points=[MetricPoint(timestamp=ts, value=float(count))])
+            ],
         )
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        _ = promql, end, step
-        instant = self.query_instant(promql, eval_time=start)
+        _ = query, end, step
+        instant = self.query_instant(query, eval_time=start)
         return instant
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         params: dict[str, object] = {"limit": max(1, int(limit))}
         if name:
             params["filter"] = f'eq(name, "{name}")'

@@ -8,9 +8,9 @@ from __future__ import annotations
 import sys
 
 from intergrax.applications._shared.delegation_budget_wiring import resolve_delegation_budget_policy
-from intergrax.applications._shared.graph_spec_to_plan import application_graph_spec_to_nexus_plan
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec, GraphEdge, GraphEdgeKind, GraphNode
+from intergrax.runtime.execution.application_graph_spec_to_plan import application_graph_spec_to_nexus_plan
 from intergrax.runtime.task.task import Task, TaskContext
 
 

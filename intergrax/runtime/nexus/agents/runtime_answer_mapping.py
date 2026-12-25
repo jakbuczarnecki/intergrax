@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.runtime_cost import tokens_to_cost_units
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer
 from intergrax.runtime.interrupts.handler import GovernanceResolution
-from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer
 
 
 def extract_cost_from_runtime_answer(answer: RuntimeAnswer) -> float | None:
