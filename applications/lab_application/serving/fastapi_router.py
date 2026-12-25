@@ -127,16 +127,14 @@ def mount_lab_routes(
 
     @router.get("/integrations/docling/health")
     async def docling_server_health() -> dict[str, object]:
-        from intergrax.integrations.providers.document_parser.docling.config import (
-            DoclingIntegrationConfig,
-            DoclingMode,
-        )
+        from intergrax.integrations.contracts.document_parser_settings import DocumentParserMode
+        from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig
         from intergrax.integrations.providers.document_parser.docling.opens import check_docling_server_health
 
         config = DoclingIntegrationConfig.from_env()
-        if config.mode is not DoclingMode.SERVER:
+        if config.mode is not DocumentParserMode.SERVER:
             return {
-                "ok": config.mode is DoclingMode.LOCAL,
+                "ok": config.mode is DocumentParserMode.LOCAL,
                 "mode": config.mode.value,
                 "detail": "server health applies only when INTERGRAX_DOCLING_MODE=server",
             }
