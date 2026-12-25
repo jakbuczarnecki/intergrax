@@ -93,10 +93,6 @@ class FanOutOrchestrationContractError(FanOutError):
         )
 
 
-class FanOutExecutorContractError(FanOutOrchestrationContractError):
-    """Backward-compatible alias for orchestration contract violations."""
-
-
 class FanOutItemStatus(StrEnum):
     """Per-item fan-out execution disposition."""
 
@@ -105,7 +101,7 @@ class FanOutItemStatus(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutItemFailure(Generic[ResultT]):
+class FanOutItemFailure(Generic[ResultT]):  # noqa: UP046
     """Typed per-item failure projected from coordination errors."""
 
     failure_code: CoordinationFailureCode
@@ -127,7 +123,7 @@ class FanOutItemFailure(Generic[ResultT]):
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutItem(Generic[RequestT]):
+class FanOutItem(Generic[RequestT]):  # noqa: UP046
     """One bounded specialist contribution within a fan-out operation."""
 
     item_id: FanOutItemId
@@ -136,7 +132,7 @@ class FanOutItem(Generic[RequestT]):
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutRequest(Generic[RequestT]):
+class FanOutRequest(Generic[RequestT]):  # noqa: UP046
     """Parent intent for bounded parallel specialist coordination."""
 
     fan_out_id: FanOutId
@@ -145,7 +141,7 @@ class FanOutRequest(Generic[RequestT]):
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutItemOutcome(Generic[ResultT]):
+class FanOutItemOutcome(Generic[ResultT]):  # noqa: UP046
     """Deterministic per-item fan-out result aligned to request identity."""
 
     item_id: FanOutItemId
@@ -170,7 +166,7 @@ class FanOutItemOutcome(Generic[ResultT]):
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutResult(Generic[ResultT]):
+class FanOutResult(Generic[ResultT]):  # noqa: UP046
     """Aggregate fan-out outcome in stable request order."""
 
     fan_out_id: FanOutId
@@ -193,8 +189,7 @@ class FanOutOrchestrationPort(Protocol[RequestT, ResultT]):
         request: FanOutRequest[RequestT],
         *,
         principal: RequestIdentity,
-    ) -> tuple[FanOutItemOutcome[ResultT], ...]:
-        ...
+    ) -> tuple[FanOutItemOutcome[ResultT], ...]: ...
 
 
 def validate_fan_out_request(request: FanOutRequest[object]) -> None:
@@ -233,20 +228,20 @@ def validate_fan_out_request(request: FanOutRequest[object]) -> None:
         seen_item_ids.add(item.item_id)
 
 
-def _normalize_orchestration_outcomes(
+def _normalize_orchestration_outcomes(  # noqa: UP047
     request_items: tuple[FanOutItem[RequestT], ...],
     outcomes: tuple[FanOutItemOutcome[ResultT], ...],
 ) -> tuple[FanOutItemOutcome[ResultT], ...]:
     """Validate orchestration output and project outcomes in request order."""
     if len(outcomes) != len(request_items):
-        raise FanOutExecutorContractError(
+        raise FanOutOrchestrationContractError(
             "orchestration outcome count must match request item count",
         )
 
     outcome_by_id: dict[FanOutItemId, FanOutItemOutcome[ResultT]] = {}
     for outcome in outcomes:
         if outcome.item_id in outcome_by_id:
-            raise FanOutExecutorContractError(
+            raise FanOutOrchestrationContractError(
                 f"duplicate orchestration outcome item_id: {outcome.item_id}",
             )
         outcome_by_id[outcome.item_id] = outcome
@@ -255,7 +250,7 @@ def _normalize_orchestration_outcomes(
     for item in request_items:
         outcome = outcome_by_id.get(item.item_id)
         if outcome is None:
-            raise FanOutExecutorContractError(
+            raise FanOutOrchestrationContractError(
                 f"missing orchestration outcome for item_id: {item.item_id}",
             )
         ordered.append(outcome)
@@ -263,7 +258,7 @@ def _normalize_orchestration_outcomes(
     return tuple(ordered)
 
 
-class BoundedMultiAgentFanOutService(Generic[RequestT, ResultT]):
+class BoundedMultiAgentFanOutService(Generic[RequestT, ResultT]):  # noqa: UP046
     """Validate fan-out intent and project deterministic fan-in from orchestration."""
 
     __slots__ = ("_orchestration",)
@@ -296,7 +291,6 @@ class BoundedMultiAgentFanOutService(Generic[RequestT, ResultT]):
 __all__ = [
     "BoundedMultiAgentFanOutService",
     "FanOutError",
-    "FanOutExecutorContractError",
     "FanOutFailureCode",
     "FanOutId",
     "FanOutItem",

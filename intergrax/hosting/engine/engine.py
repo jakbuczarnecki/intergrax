@@ -48,11 +48,8 @@ from intergrax.hosting.engine.hooks import HookCoordinator
 from intergrax.hosting.engine.lifecycle import HostedApplicationLifecycleController
 from intergrax.hosting.engine.observer_tasks import ObserverTaskRegistry
 from intergrax.hosting.metrics import HostedApplicationLifecycleMetric, lifecycle_metric_event
-from intergrax.hosting.engine.ports import (
-    HostedApplicationInstanceGuardPort,
-    HostedApplicationInstanceLeasePort,
-    HostedApplicationRuntime,
-)
+from intergrax.hosting.instance.contracts import HostedApplicationInstanceLeasePort
+from intergrax.hosting.engine.ports import HostedApplicationInstanceGuardPort, HostedApplicationRuntime
 from intergrax.hosting.instance.contracts import HostedApplicationInstanceIdentity
 from intergrax.hosting.errors import (
     HostedApplicationEngineError,

@@ -28,7 +28,7 @@ from intergrax.runtime.integrations.categories._base import CategoryIntegrationC
 from intergrax.runtime.integrations.categories.ai import LlmGuardrailIntegrationContract
 from intergrax.runtime.integrations.categories.data import RelationalStoreIntegrationContract
 from intergrax.runtime.integrations.contracts import PlatformIntegrationCapability, PlatformIntegrationSecurityPosture
-from intergrax.runtime.integrations.registry_v2 import build_contract_registry, build_integration_registration
+from intergrax.runtime.integrations.registry_v2 import build_contract_registry_snapshot, build_integration_registration
 from intergrax.utils.attribute_access import optional
 
 pytestmark = pytest.mark.unit
@@ -155,7 +155,7 @@ def test_guardrail_registration_side_effect_free(slug: str, monkeypatch: pytest.
 
 def test_all_guardrails_project_to_registry_v2() -> None:
     register_llm_guardrail_integrations()
-    registry = build_contract_registry()
+    registry = build_contract_registry_snapshot()
     for slug in GUARD_SLUGS:
         registration = registry.get(provider_id=slug, category="llm_guardrail")
         assert registration.contract_class is LlmGuardrailIntegrationContract

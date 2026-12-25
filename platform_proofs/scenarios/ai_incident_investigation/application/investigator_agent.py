@@ -15,7 +15,7 @@ from intergrax.contracts.evidence_claims import ClaimResolution
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.diagnostics.investigation_contracts import IncidentInvestigationInput
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
-from intergrax.runtime.nexus.context.metadata_keys import PRIOR_AGENT_OUTPUTS_KEY
+from intergrax.runtime.nexus.context.metadata_keys import AgentContextMetadataKey
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
@@ -159,11 +159,11 @@ def _build_alignment_revision_context_from_prior(
 
 def _prior_metadata(ctx: RuntimeExecutionContext) -> dict[str, object]:
     request_meta = dict(ctx.request.metadata or {}) if ctx.request is not None else {}
-    if PRIOR_AGENT_OUTPUTS_KEY in request_meta:
+    if AgentContextMetadataKey.PRIOR_AGENT_OUTPUTS in request_meta:
         return request_meta
-    prior = ctx.metadata.get(PRIOR_AGENT_OUTPUTS_KEY)
+    prior = ctx.metadata.get(AgentContextMetadataKey.PRIOR_AGENT_OUTPUTS)
     if isinstance(prior, dict):
-        return {PRIOR_AGENT_OUTPUTS_KEY: prior}
+        return {AgentContextMetadataKey.PRIOR_AGENT_OUTPUTS: prior}
     return request_meta
 
 

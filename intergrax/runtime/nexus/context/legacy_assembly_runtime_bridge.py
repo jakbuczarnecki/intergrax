@@ -69,10 +69,3 @@ def build_context_assembly_runtime_from_legacy_handles(
         node_id=node_id if isinstance(node_id, str) else None,
         agent_id=agent_id if isinstance(agent_id, str) else None,
     )
-
-
-def try_build_runtime_from_legacy_handles(
-    handles: dict[str, Any],
-) -> ContextAssemblyRuntimeDependencies | None:
-    """Deprecated alias — prefer ``build_context_assembly_runtime_from_legacy_handles``."""
-    return build_context_assembly_runtime_from_legacy_handles(handles)

@@ -20,9 +20,6 @@ NON_DURABLE_CONTINUATION_STORE_MSG = (
     "(is_durable must be True); explicit non-durable stores are lab-only"
 )
 
-# Backward-compatible alias used by existing R12 static gates / docs.
-DURABLE_CONTINUATION_EXPLICIT_STORE_REQUIRED_MSG = MISSING_CONTINUATION_STORE_MSG
-
 
 def validate_execution_continuation_for_composition(
     *,
@@ -57,7 +54,6 @@ def validate_execution_continuation_for_composition(
 
 
 __all__ = [
-    "DURABLE_CONTINUATION_EXPLICIT_STORE_REQUIRED_MSG",
     "MISSING_CONTINUATION_STORE_MSG",
     "NON_DURABLE_CONTINUATION_STORE_MSG",
     "validate_execution_continuation_for_composition",

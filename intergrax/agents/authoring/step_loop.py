@@ -57,15 +57,6 @@ class AgentRuntime:
         record = await HarnessKernel.execute_step(outcome, step_ctx, kernel_ctx)
         return outcome, record
 
-    @staticmethod
-    async def execute_next_step(
-        agent: AgentWithNextStep,
-        step_ctx: AgentStepContext,
-        kernel_ctx: StepKernelContext,
-    ) -> tuple[StepOutcome, StepExecutionRecord]:
-        """Deprecated alias — use :meth:`advance_step`."""
-        return await AgentRuntime.advance_step(agent, step_ctx, kernel_ctx)
-
 
 def advance_step_is_glue_only() -> bool:
     """Static guard used in tests — advance_step must not import policy/trace sinks."""

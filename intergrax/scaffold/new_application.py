@@ -27,10 +27,6 @@ from intergrax.scaffold.application_layout import (
 )
 from intergrax.scaffold.application_names import (
     ScaffoldApplicationNames,
-    app_slug,
-    env_prefix,
-    pascal_case,
-    short_id,
 )
 from intergrax.scaffold.application_pyproject import (
     platform_extras_for_profile,
@@ -47,12 +43,6 @@ from intergrax.scaffold.signal_templates import write_application_signal_scaffol
 from intergrax.scaffold.tracing_templates import write_application_tracing_scaffold
 
 _PROFILES = ("lab", "product")
-
-# Backward-compatible aliases for tests/tools.
-_app_slug = app_slug
-_short_id = short_id
-_env_prefix = env_prefix
-_pascal = pascal_case
 
 
 def _write(path: Path, content: str, *, force: bool) -> None:

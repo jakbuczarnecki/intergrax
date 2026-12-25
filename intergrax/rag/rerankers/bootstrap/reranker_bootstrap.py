@@ -110,27 +110,6 @@ def create_default_reranker_registry(
     return registry, load_report
 
 
-def create_default_reranker_registry_only(
-    *,
-    embedding_manager: BaseEmbeddingManager | None = None,
-    registry: RerankerRegistry | None = None,
-    integration_profile: IntegrationProfile | None = None,
-    discover_entry_points: bool | None = None,
-    plugin_provenance: PluginProvenanceAdmission | None = None,
-    require_plugin_provenance: bool = True,
-) -> RerankerRegistry:
-    """Backward-compatible registry factory without returning load evidence."""
-    registry_only, _report = create_default_reranker_registry(
-        embedding_manager=embedding_manager,
-        registry=registry,
-        integration_profile=integration_profile,
-        discover_entry_points=discover_entry_points,
-        plugin_provenance=plugin_provenance,
-        require_plugin_provenance=require_plugin_provenance,
-    )
-    return registry_only
-
-
 def create_default_reranker_engine(
     *,
     embedding_manager: BaseEmbeddingManager | None = None,

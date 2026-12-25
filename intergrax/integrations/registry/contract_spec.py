@@ -97,11 +97,6 @@ def typed_contract_categories() -> frozenset[str]:
     return frozenset(PROVIDER_CATEGORY_CONTRACT_REGISTRY.keys())
 
 
-def required_explicit_contract_categories() -> frozenset[str]:
-    """Backward-compatible alias for :func:`typed_contract_categories`."""
-    return typed_contract_categories()
-
-
 def declare_integration_contract(
     *,
     category: str,
@@ -257,7 +252,6 @@ __all__ = [
     "IntegrationContractSpec",
     "declare_integration_contract",
     "manifest_category_values",
-    "required_explicit_contract_categories",
     "typed_contract_categories",
     "validate_contract_specs_against_manifest",
     "validate_contract_spec_identity",

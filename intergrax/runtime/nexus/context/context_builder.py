@@ -276,7 +276,3 @@ class ContextBuilder:
             ),
             None,
         )
-
-
-SessionRagContextBuilder = ContextBuilder
-"""Deprecated alias — use ``ContextBuilder`` (CE-3.6)."""

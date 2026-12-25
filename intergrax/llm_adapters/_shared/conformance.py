@@ -115,11 +115,6 @@ def assert_generate_messages_returns_response(adapter: LLMAdapter, *, user_text:
     return result
 
 
-def assert_generate_messages_returns_text(adapter: LLMAdapter, *, user_text: str = "Say OK") -> str:
-    """Deprecated alias — prefer ``assert_generate_messages_returns_response``."""
-    return assert_generate_messages_returns_response(adapter, user_text=user_text).content
-
-
 def assert_usage_tracking(adapter: LLMAdapter, *, run_id: str = "conformance-usage") -> None:
     adapter.generate_messages(
         [ChatMessage(role="user", content="count")],

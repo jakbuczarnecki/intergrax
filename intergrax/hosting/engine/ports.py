@@ -10,15 +10,10 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 from intergrax.hosting.instance.contracts import (
     HostedApplicationInstanceAcquisitionResult,
     HostedApplicationInstanceIdentity,
-    HostedApplicationInstanceLeasePort,
 )
 
-# Backward-compatible re-exports for engine internals.
 __all__ = [
-    "HostedApplicationInstanceAcquisitionResult",
     "HostedApplicationInstanceGuardPort",
-    "HostedApplicationInstanceIdentity",
-    "HostedApplicationInstanceLeasePort",
     "HostedApplicationRuntime",
 ]
 

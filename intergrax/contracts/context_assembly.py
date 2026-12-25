@@ -27,14 +27,6 @@ class ContextAssemblyMetadataKey(StrEnum):
 
 CONTEXT_ASSEMBLY_LEGACY_METADATA_KEYS: frozenset[str] = frozenset(key.value for key in ContextAssemblyMetadataKey)
 
-# Backward-compatible aliases.
-CONTEXT_ASSEMBLY_POLICY_KEY = ContextAssemblyMetadataKey.POLICY
-CONTEXT_SUMMARY_TIER_KEY = ContextAssemblyMetadataKey.SUMMARY_TIER
-CONTEXT_MAX_PRIOR_CHARS_KEY = ContextAssemblyMetadataKey.MAX_PRIOR_CHARS
-CONTEXT_MAX_PRIOR_ENTRIES_KEY = ContextAssemblyMetadataKey.MAX_PRIOR_ENTRIES
-CONTEXT_INCLUDE_SHARED_HANDOFFS_KEY = ContextAssemblyMetadataKey.INCLUDE_SHARED_HANDOFFS
-CONTEXT_INCLUDE_SHARED_ARTIFACTS_KEY = ContextAssemblyMetadataKey.INCLUDE_SHARED_ARTIFACTS
-
 
 class ContextSummaryTier(str, Enum):  # noqa: UP042
     """How much prior-agent narrative is injected into the agent message."""
