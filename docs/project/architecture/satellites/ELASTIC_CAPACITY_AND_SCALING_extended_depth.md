@@ -158,7 +158,7 @@ Agents **MUST NOT** invoke high-risk scale tools by default - ECP control plane 
 | Today | `create_kubernetes_cloud_platform()` - **health-only default client**; `KubernetesCloudPlatform.scale_workload` / `get_replicas` delegate to **injected** client |
 | Target (ECP-PROD.3) | REST scale subresource on default factory when `INTERGRAX_KUBERNETES_*` configured |
 
-**Plan reference:** [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) H-INT-5 M-P4.20 - extend for scale API (ECP-4.* cross-ref).
+**Plan reference:** [`maintainers/plans/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) H-INT-5 M-P4.20 - extend for scale API (ECP-4.* cross-ref).
 
 ### 12.4 nginx / ingress (not in catalog)
 
@@ -380,7 +380,7 @@ sequenceDiagram
 
 **FAUDIT-32 §30** (Operational Excellence) - SLOs **production**; **elastic closed-loop** **L3** when profile enabled.
 
-All tasks: [`plan/ELASTIC_CAPACITY_AND_SCALING.md`](../../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md).
+All tasks: [`maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md`](../../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md).
 
 ---
 

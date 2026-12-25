@@ -28,7 +28,7 @@ If the implementation plan does not support it - the plan MUST change.
 | **1** | **This document** - strategic goal | Production Harness AI / Agent OS |
 | **1b** | [SYSTEM_INVARIANTS.md](SYSTEM_INVARIANTS.md) | Cross-domain architectural rules - must not contradict domain canon |
 | **2** | [intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) + [architecture/](../../architecture) + [features/](../../capabilities/README.md) | Architecture hub + domain canon + multi-layer feature canon - living spec, not immutable truth |
-| **3** | [plan/](../../maintainers/plans) + [features/plan/](../../capabilities/plan) | Implementation map - consequence of architecture; must not force bad architecture |
+| **3** | [plan/](../../maintainers/plans) + [capabilities/plan/](../../capabilities/plan) | Implementation map - consequence of architecture; must not force bad architecture |
 
 When priority 1 and priority 2/3 conflict, **update architecture and plan first**, then implement.
 
@@ -138,7 +138,7 @@ Implementation is not the goal. Correct architecture is not the goal.
 | Strategic direction | **This file** |
 | Tiers, Nexus, UAEP, Harness terms | `intergrax_runtime_architecture.md` (hub) + `architecture` (§5.3 Harness terms = `architecture/PLATFORM_FOUNDATION.md`) |
 | Domain layer architecture or implementation plan | `architecture/<DOMAIN>.md` + `plan/<DOMAIN>.md` |
-| Cross-layer feature architecture or implementation program | `features/architecture/<FEATURE>.md` + `features/plan/<FEATURE>.md`, then affected domain pairs |
+| Cross-layer feature architecture or implementation program | `capabilities/architecture/<FEATURE>.md` + `capabilities/plan/<FEATURE>.md`, then affected domain pairs |
 | Phase status, deliverables, gates | owning domain plan; feature plan only for cross-layer coordination |
 | Agent author workflow | `guides/AGENT_CREATION_GUIDE.md` |
 | Integration / RAG / tool / skill catalogs | `architecture/INTEGRATIONS.md` / `architecture/RAG.md` / `architecture/TOOLS.md` / `architecture/SKILLS.md` |

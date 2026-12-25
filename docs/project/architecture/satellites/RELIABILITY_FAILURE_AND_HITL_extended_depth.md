@@ -47,7 +47,7 @@ Reliability is enforced at **graph**, **run**, and **integration** layers.
 | `runtime/sandbox`, `runtime/shadow` | Isolated risky execution |
 | `runtime/human` | HITL approval flow (§32, UAEP §42.10) |
 
-**Plan:** [`plan/RELIABILITY_FAILURE_AND_HITL.md`](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) Phase REL.
+**Plan:** [`maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md`](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) Phase REL.
 
 ---
 

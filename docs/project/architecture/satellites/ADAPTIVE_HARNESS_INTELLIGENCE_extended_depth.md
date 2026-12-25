@@ -252,7 +252,7 @@ ProfileVersionRecord:
 
 | Job | Cadence |
 |-----|---------|
-| `collect_signals_batch` | Every 5 min |
+| `collect_signals_batch` (target job, not in code) | Every 5 min |
 | `run_adaptation_engine` | Hourly (configurable) |
 | `run_pattern_miner` | Daily |
 | `run_verification_loop` | Continuous on active canaries |
@@ -554,7 +554,7 @@ Before adding or modifying AHI behavior, Cursor must verify:
 |------|------|-----------------|-----------------|
 | **Observe** | L4-O | No | Internal dashboards |
 | **Recommend** | L4-R | No | Ops report + API |
-| **Shadow** | L4-S | Shadow eval only | Trace tagged `shadow_profile_version` |
+| **Shadow** | L4-S | Shadow eval only | Trace tagged `shadow_profile_version` (target, not in code) |
 | **Canary** | L4-C | Partial traffic | Tenant allowlist |
 | **Apply** | L4-A | Active pointer swap | Registry version bump |
 | **Verify** | L4-V | Rollback if fail | Trend reports |
@@ -697,7 +697,7 @@ intergrax/runtime/adaptive/          # NEW package (Tier-1)
 ├── adaptation_executor.py
 ├── verification_loop.py
 ├── profile_version_store.py
-├── bandit_state.py
+├── bandit_state_store.py
 ├── process_pattern_miner.py
 ├── scheduler.py
 └── contracts.py                     # HarnessOutcomeSignal, etc.
@@ -1104,7 +1104,7 @@ Phase W-ADAPT Wave 0–7 **Done** (2026-06-02). Ongoing work: §6.1 harness main
 
 ## Appendix B - Proposed implementation plan task IDs
 
-Insert into [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) as **Phase W-ADAPT** - **synced 2026-06-05** (70 tasks, Band 2y):
+Insert into [`maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) as **Phase W-ADAPT** - **synced 2026-06-05** (70 tasks, Band 2y):
 
 ```text
 Phase W-ADAPT - Adaptive Harness Intelligence (AHI)

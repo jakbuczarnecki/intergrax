@@ -37,7 +37,7 @@ Tier-3 **wires** the Harness; Tier-2 **thinks**. Pick one recipe:
 from intergrax.queueing.nexus_task_worker import QueuedNexusExecutionAdapter
 ```
 
-See [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) §6.1av ORCH-MAINT-01/04 and [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) T3-MAINT-02.
+See [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) §6.1av ORCH-MAINT-01/04 and [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) T3-MAINT-02.
 
 ### 1.1 Profile bundles (architecture §22.6 · P1-ARCH-01)
 
@@ -162,7 +162,7 @@ python scripts/maintenance/check_harness_no_getattr.py
 | Scenario matrix / UC-A* | architecture §35 · §44 |
 | Evolution (snapshot, migrations, package) | architecture §49 |
 | Ops (health, registry, capability graph) | architecture §50 |
-| Domain audit | [`../../../audit_results/TIER3_APPLICATION_ENVIRONMENT.md`](../../../audit_results/TIER3_APPLICATION_ENVIRONMENT.md) |
+| Domain audit | [`../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md`](../../../audit_results/2026-08-18/TIER3_APPLICATION_ENVIRONMENT.md) |
 
 ---
 

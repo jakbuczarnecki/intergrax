@@ -10,11 +10,11 @@
 |----------|------|--------|-------|
 | `OFF` | Debug / short sessions | `HistoryLayer` | History diag |
 | `TRUNCATE_OLDEST` | History over budget; summarization failed | `HistoryLayer` | `effective_strategy` |
-| `SUMMARIZE_OLDEST` | Long sessions; tokenizer available | `HistoryLayer` + `HistorySummaryPromptBuilder` | `summary_used=true` |
+| `SUMMARIZE_OLDEST` | Long sessions; tokenizer available | `HistoryLayer` (disabled: raises `LegacyHistoryCompressionDisabledError`) | `HistorySummaryDiagV1` |
 | `HYBRID` | Aggressive long-horizon | `HistoryLayer` | Combined |
 | Summary tiers | Graph prior outputs | `ContextManager` | `AgentContextBundle.summary_tier` |
 | Char/token trim | Composed agent message | `context_budget.py` | `CONTEXT_TRIMMED` |
-| LTM top_k + threshold | Query relevance | `UserLongtermMemoryStep` | `UserLongtermMemorySummaryDiagV1` |
+| LTM top_k + threshold | Query relevance | context provider `builtin.longterm_memory` | `UserLongtermMemorySummaryDiagV1` |
 | RAG top_k + rerank | Knowledge retrieval | `RetrievalService` | RAG trace |
 
 ### 8.2 Target degradation ladder (MEM-DEPTH)
@@ -166,7 +166,7 @@ enable_websearch: bool
 
 | Field | Role |
 |-------|------|
-| `enable_user_longterm_memory` | Gates `UserLongtermMemoryStep` |
+| `enable_user_longterm_memory` | Gates long-term memory use (context provider `builtin.longterm_memory`) |
 | `max_longterm_entries_per_query` | top_k |
 | `longterm_score_threshold` | Minimum relevance |
 | `max_longterm_tokens` | Injection cap |
@@ -203,7 +203,7 @@ Vector **integration** providers (Chroma, pgvector, Qdrant, …) remain in the i
 | Org profile | tests | sqlite bundle | - | - | - |
 | Trace / events | tests | yes | - | - | - |
 
-**Lab default:** `create_sqlite_integration()` bundles session + user LTM + org + task_memory + trace - coherent dev recovery.
+**Lab default:** `create_sqlite_relational_store_integration()` bundles session + user LTM + org + task_memory + trace - coherent dev recovery.
 
 ---
 

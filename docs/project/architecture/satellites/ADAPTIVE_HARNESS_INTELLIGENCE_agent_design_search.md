@@ -1847,7 +1847,7 @@ Enterprise audit follow-ups (Phase **AHI-ADAS-00**) - **Done** (2026-06-22):
 | # | Item | Status | Link |
 |---|------|--------|------|
 | 1 | Canonical ADAS section in AHI hub | Done | [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md#adas--agent-design-search-sub-capability) |
-| 2 | Phase AHI-ADAS in plan hub | Done | [`plan/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md#phase-ahi-adas--agent-design-search-proposed) |
+| 2 | Phase AHI-ADAS in plan hub | Done | [`maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md#phase-ahi-adas--agent-design-search-proposed) |
 | 3 | ADR - ADAS inside AHI | Done | [ADR-ADAPT-002](../../technical/adr/entries/2026-06-22/ADR-ADAPT-002.md) |
 | 4 | Enterprise contract / evidence / retention / active-registration detail | Done | §13.0, §13.7, §19.1, §22.1 (this document) |
 | 5 | Architecture audit before runtime implementation | Historical (not claimed as passed; AHI-ADAS-10 code is merged; see plan satellite §6 note) | Corrected per [AHS-W0-01 decision record](../../maintainers/qualification/ahe_w0/AHS_W0_01_DECISION_RECORD.md), C-5 |

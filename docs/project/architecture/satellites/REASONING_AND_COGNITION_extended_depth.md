@@ -348,7 +348,7 @@ Cognition quality depends on layered prompt assembly. Prompt **assets** are gove
 | Task | Task message / plan step description | Planner prompts |
 | Policy | `prompt_policy_overlay.py` | Deny/allow overlays on planner LLM calls |
 | Context | `ContextManager` / `ContextCompiler` | Agent step cognition |
-| Memory | `UserLongtermMemoryStep`, RAG steps | Agent step cognition |
+| Memory | context providers `builtin.longterm_memory`, `builtin.rag` | Agent step cognition |
 
 **Requirements (audit §7):**
 
@@ -522,7 +522,7 @@ sequenceDiagram
 
 **Post-COG-PROD / COG-LC:** Typed reasoning plane production-ready at L3+; L4 adaptive planner selection remains AHI scope (observe-only default).
 
-All implementation tasks: [`plan/REASONING_AND_COGNITION.md`](../../maintainers/plans/REASONING_AND_COGNITION.md).
+All implementation tasks: [`maintainers/plans/REASONING_AND_COGNITION.md`](../../maintainers/plans/REASONING_AND_COGNITION.md).
 
 ---
 

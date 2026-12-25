@@ -28,6 +28,6 @@ Evaluation is a **first-class runtime subsystem**, not a post-hoc script.
 
 Evaluators: rule-based, schema, LLM-judge (see [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md)).
 
-**Plan:** [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase EVAL · [`plan/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) CRIT-V.
+**Plan:** [`maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase EVAL · [`maintainers/plans/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) CRIT-V.
 
 ---

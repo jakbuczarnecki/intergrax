@@ -22,7 +22,6 @@ Use this **before** repo-wide semantic search. Grep the path directly.
 | `DecisionRecord` | `intergrax/contracts/decision_record.py` L14 |
 | `IntegrationProfile` | `intergrax/integrations/registry/profile.py` L41 |
 | `ContextEngine` | `intergrax/context/protocols.py` L93 |
-| `RetrievalEngine` | _grep repo_ |
 | `StepLLMRouter` | `intergrax/agents/authoring/llm_router.py` L73 |
 | `EffectiveAgentRunEnvironment` | `intergrax/agents/run_environment.py` L35 |
 
@@ -33,7 +32,7 @@ Use this **before** repo-wide semantic search. Grep the path directly.
 | Nexus core | `intergrax/runtime/nexus` |
 | Orchestration | `intergrax/runtime/nexus/orchestration` |
 | Tool runtime | `intergrax/tools` |
-| Agent contracts | `intergrax/runtime/nexus/agent` |
+| Agent contracts | `intergrax/contracts/agent_contract_meta.py` |
 | Tier-3 hosts | `applications` |
 | Tier-2 agents | `agents` |
 

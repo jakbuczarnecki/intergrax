@@ -4,7 +4,7 @@
 
 Operator and author guide for the **lab harness stack** - Tier-0 integrations, Tier-1 Nexus, Tier-3 `lab_application` wiring, platform skills, and observability. Business agents (Problem Radar, Vendor Discovery) are **Phase K** and out of scope here.
 
-**Related:** [intergrax_runtime_architecture.md](intergrax_runtime_architecture.md) Phase S/U/V · [architecture/SKILLS.md](architecture/SKILLS.md) · [architecture/INTEGRATIONS.md](architecture/INTEGRATIONS.md) · Architecture [§5.3](architecture/PLATFORM_FOUNDATION.md#53-harness-ai-alignment-conceptual-model) and [§53](architecture/PLATFORM_FOUNDATION.md#53-harness-architecture-hardening-addendum-post-u)
+**Related:** [intergrax_runtime_architecture.md](../../architecture/intergrax_runtime_architecture.md) Phase S/U/V · [architecture/SKILLS.md](../../architecture/SKILLS.md) · [architecture/INTEGRATIONS.md](../../architecture/INTEGRATIONS.md) · Architecture [§5.3](../../architecture/PLATFORM_FOUNDATION.md#53-harness-ai-alignment-conceptual-model) and [§53](../../architecture/PLATFORM_FOUNDATION.md#53-harness-architecture-hardening-addendum-post-u)
 
 ---
 
@@ -134,15 +134,15 @@ uv run uvicorn lab_application.host.main:app --host 127.0.0.1 --port 8090
 
 Runtime events: `GET /debug/tasks/{id}/events` when SQLite runtime events DB is wired.
 
-**Tier-3 observability wiring (Phase OBS):** `wire_application_observability()` maps `ObservabilityProfile` to `NexusObservabilityStores`; `build_harness_host_runtime()` validates assembly via `observability_assembly_resolver`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix Q](guides/AGENT_CREATION_GUIDE.md#appendix-q--observability-control-plane-closeout). CI: `scripts/maintenance/check_harness_observability_wiring.py`.
+**Tier-3 observability wiring (Phase OBS):** `wire_application_observability()` maps `ObservabilityProfile` to `NexusObservabilityStores`; `build_harness_host_runtime()` validates assembly via `observability_assembly_resolver`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix Q](AGENT_CREATION_GUIDE.md#appendix-q--observability-control-plane-closeout). CI: `scripts/maintenance/check_harness_observability_wiring.py`.
 
-**Tier-3 reliability wiring (Phase REL):** `wire_application_reliability()` maps `ReliabilityProfile` to `IdempotencyStore` and `IntegrationCircuitBreakerConfig`; `materialize_runtime_config()` applies idempotency to `RuntimeConfig`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix R](guides/AGENT_CREATION_GUIDE.md#appendix-r--reliability-control-plane-closeout). CI: `scripts/maintenance/check_harness_reliability_wiring.py`.
+**Tier-3 reliability wiring (Phase REL):** `wire_application_reliability()` maps `ReliabilityProfile` to `IdempotencyStore` and `IntegrationCircuitBreakerConfig`; `materialize_runtime_config()` applies idempotency to `RuntimeConfig`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix R](AGENT_CREATION_GUIDE.md#appendix-r--reliability-control-plane-closeout). CI: `scripts/maintenance/check_harness_reliability_wiring.py`.
 
-**Tier-3 security wiring (Phase SEC):** `wire_application_security()` maps `ApplicationSecurityProfile` to V-SEC middleware; `build_harness_host_runtime()` validates assembly via `security_assembly_resolver`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix S](guides/AGENT_CREATION_GUIDE.md#appendix-s--security-control-plane-closeout). CI: `scripts/maintenance/check_harness_security_wiring.py`.
+**Tier-3 security wiring (Phase SEC):** `wire_application_security()` maps `ApplicationSecurityProfile` to V-SEC middleware; `build_harness_host_runtime()` validates assembly via `security_assembly_resolver`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix S](AGENT_CREATION_GUIDE.md#appendix-s--security-control-plane-closeout). CI: `scripts/maintenance/check_harness_security_wiring.py`.
 
-**Tier-3 cost wiring (Phase COST):** `wire_application_cost()` maps `CostProfile` to `BudgetPolicy` / `RunBudget`; `wire_policy_bundle()` merges cost governance into `RuntimePolicyBundle`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix T](guides/AGENT_CREATION_GUIDE.md#appendix-t--cost-governance-control-plane-closeout). CI: `scripts/maintenance/check_harness_cost_wiring.py`.
+**Tier-3 cost wiring (Phase COST):** `wire_application_cost()` maps `CostProfile` to `BudgetPolicy` / `RunBudget`; `wire_policy_bundle()` merges cost governance into `RuntimePolicyBundle`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix T](AGENT_CREATION_GUIDE.md#appendix-t--cost-governance-control-plane-closeout). CI: `scripts/maintenance/check_harness_cost_wiring.py`.
 
-**Tier-3 evaluation wiring (Phase EVAL):** `wire_application_evaluation()` maps `EvaluationProfile` to `OnlineEvaluationRegistry` / governance bridge; `wire_policy_bundle()` merges `evaluation_governance` into `RuntimePolicyBundle`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix U](guides/AGENT_CREATION_GUIDE.md#appendix-u--evaluation-control-plane-closeout). CI: `scripts/maintenance/check_harness_evaluation_wiring.py`.
+**Tier-3 evaluation wiring (Phase EVAL):** `wire_application_evaluation()` maps `EvaluationProfile` to `OnlineEvaluationRegistry` / governance bridge; `wire_policy_bundle()` merges `evaluation_governance` into `RuntimePolicyBundle`. Author map: [`guides/AGENT_CREATION_GUIDE.md` Appendix U](AGENT_CREATION_GUIDE.md#appendix-u--evaluation-control-plane-closeout). CI: `scripts/maintenance/check_harness_evaluation_wiring.py`.
 
 **Context engineering events** (Tier-1): `CONTEXT_ASSEMBLED`, `CONTEXT_TRIMMED` - see architecture §28.1.
 
@@ -216,7 +216,7 @@ Operational L3 evidence is separate from `phase_v_closeout_gate` (contract CI). 
 
 **Incident budget (rolling 30d):** ≤ 2 Sev-2 harness regressions; ≤ 1 unresolved gate red > 24h.
 
-**Runtime event ops filters (Phase DX-5.7):** Every `RuntimeEventType` maps to an `ExecutionPhase` and a stable ops filter token (`ops:alert`, `ops:hitl`, `trace:step`, …). Source of truth: `intergrax.runtime.events.phase_coverage` (`EVENT_PHASE_COVERAGE`, `EVENT_OPS_FILTER_HINTS`). Canon table: [architecture §42.1.5](architecture/UNIFIED_EXECUTION_RUNTIME.md#4215-runtime-event-catalog-ops-filters). Gate: `test_all_runtime_event_types_have_ops_filter_hint`.
+**Runtime event ops filters (Phase DX-5.7):** Every `RuntimeEventType` maps to an `ExecutionPhase` and a stable ops filter token (`ops:alert`, `ops:hitl`, `trace:step`, …). Source of truth: `intergrax.runtime.events.phase_coverage` (`EVENT_PHASE_COVERAGE`, `EVENT_OPS_FILTER_HINTS`). Canon table: [architecture §42.1.5](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#4215-runtime-event-catalog-ops-filters). Gate: `test_all_runtime_event_types_have_ops_filter_hint`.
 
 **Runbook stubs (owner: harness-platform):**
 
@@ -251,23 +251,23 @@ Lab reference agents implement `HarnessReferenceAgent` + `UAEPAgent`; manifest b
 
 ## Harness control plane (authoring)
 
-Governance, policy, and observability are **composable control-plane layers** - configured via `ApplicationEnvironmentProfile` (§22.1 flat today · §22.6 nested bundles target - [ADR-APP-003](adr/entries/2026-06-17/ADR-APP-003.md)), `RuntimePolicyBundle`, hooks, and plugin entry points; enforced by Nexus on every run.
+Governance, policy, and observability are **composable control-plane layers** - configured via `ApplicationEnvironmentProfile` (§22.1 flat today · §22.6 nested bundles target - [ADR-APP-003](../adr/entries/2026-06-17/ADR-APP-003.md)), `RuntimePolicyBundle`, hooks, and plugin entry points; enforced by Nexus on every run.
 
 | Need | Where |
 |------|--------|
-| Profile bundle model (P1-ARCH-01) | [`architecture/TIER3_APPLICATION_ENVIRONMENT.md`](architecture/TIER3_APPLICATION_ENVIRONMENT.md) §22.6 · plan `APP-EVOL-8` |
-| Full control-plane map (profiles, bundles, hooks, EP groups) | [`guides/AGENT_CREATION_GUIDE.md` Appendix H](guides/AGENT_CREATION_GUIDE.md#appendix-h--governance-policy--observability-control-plane) |
-| Operator policy read order | Architecture [§42.11.5](architecture/UNIFIED_EXECUTION_RUNTIME.md#42115-how-to-read-policy-for-a-run-operator) |
-| Policy rule handler plugins (`intergrax.policy_rules`) | [`guides/EXTENSION_AUTHOR_GUIDE.md` §10](guides/EXTENSION_AUTHOR_GUIDE.md#10-policy-rule-handler-plugins-phase-dx-58) |
+| Profile bundle model (P1-ARCH-01) | [`architecture/TIER3_APPLICATION_ENVIRONMENT.md`](../../architecture/TIER3_APPLICATION_ENVIRONMENT.md) §22.6 · plan `APP-EVOL-8` |
+| Full control-plane map (profiles, bundles, hooks, EP groups) | [`guides/AGENT_CREATION_GUIDE.md` Appendix H](AGENT_CREATION_GUIDE.md#appendix-h--governance-policy--observability-control-plane) |
+| Operator policy read order | Architecture [§42.11.5](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#42115-how-to-read-policy-for-a-run-operator) |
+| Policy rule handler plugins (`intergrax.policy_rules`) | [`guides/EXTENSION_AUTHOR_GUIDE.md` §10](EXTENSION_AUTHOR_GUIDE.md#10-policy-rule-handler-plugins-phase-dx-58) |
 | Audit layers (policy §5, observability §21) | [`docs/audit_results/AUDIT_PROTOCOL.md`](../../../audit_results/AUDIT_PROTOCOL.md) |
-| Observability wire-time closeout (§21) | [`guides/AGENT_CREATION_GUIDE.md` Appendix Q](guides/AGENT_CREATION_GUIDE.md#appendix-q--observability-control-plane-closeout) · [Phase OBS](plan/OBSERVABILITY.md) |
-| Reliability wire-time closeout (§22) | [`guides/AGENT_CREATION_GUIDE.md` Appendix R](guides/AGENT_CREATION_GUIDE.md#appendix-r--reliability-control-plane-closeout) · [Phase REL](plan/OBSERVABILITY.md) |
-| Security wire-time closeout (§23) | [`guides/AGENT_CREATION_GUIDE.md` Appendix S](guides/AGENT_CREATION_GUIDE.md#appendix-s--security-control-plane-closeout) · [Phase SEC](plan/UNIFIED_EXECUTION_RUNTIME.md) |
-| Cost wire-time closeout (§24) | [`guides/AGENT_CREATION_GUIDE.md` Appendix T](guides/AGENT_CREATION_GUIDE.md#appendix-t--cost-governance-control-plane-closeout) · [Phase COST](plan/UNIFIED_EXECUTION_RUNTIME.md) |
+| Observability wire-time closeout (§21) | [`guides/AGENT_CREATION_GUIDE.md` Appendix Q](AGENT_CREATION_GUIDE.md#appendix-q--observability-control-plane-closeout) · [Phase OBS](../../maintainers/plans/OBSERVABILITY.md) |
+| Reliability wire-time closeout (§22) | [`guides/AGENT_CREATION_GUIDE.md` Appendix R](AGENT_CREATION_GUIDE.md#appendix-r--reliability-control-plane-closeout) · [Phase REL](../../maintainers/plans/OBSERVABILITY.md) |
+| Security wire-time closeout (§23) | [`guides/AGENT_CREATION_GUIDE.md` Appendix S](AGENT_CREATION_GUIDE.md#appendix-s--security-control-plane-closeout) · [Phase SEC](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) |
+| Cost wire-time closeout (§24) | [`guides/AGENT_CREATION_GUIDE.md` Appendix T](AGENT_CREATION_GUIDE.md#appendix-t--cost-governance-control-plane-closeout) · [Phase COST](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) |
 
 **Modularity:** swap observability backend via `IntegrationProfile.observability_backend`; add policy via YAML + EP handlers; enable V-SEC defenses via `ApplicationSecurityProfile` - without changing Tier-2 agent code.
 
-**Orchestration:** graph execution, delegation, handoff, hooks - [`guides/AGENT_CREATION_GUIDE.md` Appendix I](guides/AGENT_CREATION_GUIDE.md#appendix-i--orchestration-control-plane). **End-to-end flow (diagrams, edge cases):** [`architecture/NEXUS_EXECUTION_FLOW.md`](architecture/NEXUS_EXECUTION_FLOW.md). Wired via `orchestration_wiring.py` + `graph_spec_to_plan.py` (Phase ORCH **Done**; Phase FLOW **Done** 18/18 harness). Multi-agent quick start: [Appendix C](guides/AGENT_CREATION_GUIDE.md#appendix-c--multi-agent-graphs).
+**Orchestration:** graph execution, delegation, handoff, hooks - [`guides/AGENT_CREATION_GUIDE.md` Appendix I](AGENT_CREATION_GUIDE.md#appendix-i--orchestration-control-plane). **End-to-end flow (diagrams, edge cases):** [`architecture/NEXUS_EXECUTION_FLOW.md`](../../architecture/NEXUS_EXECUTION_FLOW.md). Wired via `orchestration_wiring.py` + `graph_spec_to_plan.py` (Phase ORCH **Done**; Phase FLOW **Done** 18/18 harness). Multi-agent quick start: [Appendix C](AGENT_CREATION_GUIDE.md#appendix-c--multi-agent-graphs).
 
 ---
 
@@ -330,7 +330,7 @@ Current baseline delivered (Phase V V1):
 - `V-V6.2` L3/L4 maturity gate evidence (`maturity_gate_evidence.py`)
 - `V-V6.3` CI closeout gate: `scripts/release/phase_v_closeout_gate.py` (`--enforce`, `--enforce-l4`; prints `l4_governance_passed` vs `l4_runtime_passed`)
 - **W-ADAPT-5** adaptive verify closeout: `scripts/release/phase_w_adapt_closeout_gate.py` (`--enforce-l4-runtime`)
-- **W-ADAPT-5** ops runbooks: [`runbook/adaptive/rollback_profile.md`](../runbook/adaptive/rollback_profile.md), [`approve_policy_learning.md`](../runbook/adaptive/approve_policy_learning.md), [`shadow_failure_triage.md`](../runbook/adaptive/shadow_failure_triage.md)
+- **W-ADAPT-5** ops runbooks: [`runbook/adaptive/rollback_profile.md`](../../../../runbook/adaptive/rollback_profile.md), [`approve_policy_learning.md`](../../../../runbook/adaptive/approve_policy_learning.md), [`shadow_failure_triage.md`](../../../../runbook/adaptive/shadow_failure_triage.md)
 - **W-ADAPT-5** evidence artifacts: `build/adaptive_harness/verification_report.json`, `build/adaptive_harness/l4_runtime_evidence.json`
 
 ### Adaptive Harness Intelligence ops (W-ADAPT-7)
@@ -362,7 +362,7 @@ uv run python scripts/release/phase_w_adapt_report.py --patterns-output build/ad
 uv run python scripts/release/phase_w_adapt_closeout_gate.py --enforce-l4-runtime
 ```
 
-Authoring guide: [`guides/AGENT_CREATION_GUIDE.md` Appendix V](guides/AGENT_CREATION_GUIDE.md#appendix-v--adaptive-harness-control-plane-closeout).
+Authoring guide: [`guides/AGENT_CREATION_GUIDE.md` Appendix V](AGENT_CREATION_GUIDE.md#appendix-v--adaptive-harness-control-plane-closeout).
 
 Execution references in the implementation plan:
 
@@ -458,4 +458,4 @@ Link W-OPS SLO checks: `scripts/maintenance/check_observability_gates.py` + `scr
 
 ## Product agents and applications (end of plan - not default next)
 
-Business agents (K.1 Problem Radar, K.2 Vendor Discovery) and new Tier-3 **product** applications are **last** in the [implementation plan](intergrax_runtime_architecture.md) (§4.0 Band 3, **§6.3**). Harness work uses **§6.1 + §6.2 (Phase V)**. Product work starts only after an explicit prioritization decision - not because Phase U, §4.1, or initial Phase V waves are active.
+Business agents (K.1 Problem Radar, K.2 Vendor Discovery) and new Tier-3 **product** applications are **last** in the [implementation plan](../../architecture/intergrax_runtime_architecture.md) (§4.0 Band 3, **§6.3**). Harness work uses **§6.1 + §6.2 (Phase V)**. Product work starts only after an explicit prioritization decision - not because Phase U, §4.1, or initial Phase V waves are active.

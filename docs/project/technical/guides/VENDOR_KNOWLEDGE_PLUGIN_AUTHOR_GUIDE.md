@@ -490,7 +490,7 @@ Hosts compose Vendor Knowledge through **domain-owned builders**, not
 |------|-----|-------|
 | Contribution catalog | `build_default_vendor_knowledge_contribution_catalog(discover_entry_points=…)` | Built-ins + optional EP |
 | Adapter registry | `build_vendor_knowledge_adapter_registry(catalog)` | From catalog snapshot |
-| Factory registry | `build_tenant_connection_integration_factory_registry(catalog)` | Credential resolution at factory invoke |
+| Factory registry | `build_vendor_knowledge_connection_factory_registry(catalog)` | Credential resolution at factory invoke |
 | Application augmentation | `build_default_vendor_knowledge_application_contribution_catalog(…)` | LKW discovery/materializer wiring |
 | Tenant binding | `KnowledgeSourceBinding` + `credential_ref` on `TenantConnection` | Host owns secrets |
 
@@ -646,7 +646,7 @@ Key patterns:
 - `inspect_scope`, `read_page`, `fetch_content`, `fetch_permissions`
 - `KnowledgeAdapterCapabilities` declares what the adapter actually supports
 - `VendorKnowledgeError` with `VendorKnowledgeErrorCode` for fail-closed scope/remote errors
-- Integration type check in `_require_integration` - adapter receives resolved integration, not raw credentials
+- Integration type check in the adapter's `_require_<vendor>_integration` method (e.g. `_require_confluence_integration`) - adapter receives resolved integration, not raw credentials
 
 ---
 
