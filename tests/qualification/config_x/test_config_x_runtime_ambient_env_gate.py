@@ -28,7 +28,7 @@ _CLASSIFIED: dict[tuple[str, str], tuple[str, int]] = {
     ("adaptive/agent_design_search/selection_report.py", "build_report_store_from_environment"): ("INJECTABLE", 1),
     ("architecture/release_cycle_tracker.py", "resolve_release_cycle_count"): ("AMBIENT", 1),
     ("attestation/host_attestation.py", "resolve_host_attestation_sealer_from_env"): ("INJECTABLE", 1),
-    ("capacity/production_adapters.py", "resolve_kubernetes_backend"): ("AMBIENT", 1),
+    ("capacity/production_adapters.py", "resolve_deployment_backend"): ("AMBIENT", 1),
     ("capacity/prometheus_bridge.py", "query_gauge"): ("AMBIENT", 1),
     ("execution/budget/owner_accounting_factory.py", "build_owner_accounting_from_environment"): ("INJECTABLE", 1),
     ("events/store.py", "resolve_runtime_event_persistence"): ("FALLBACK", 1),

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.contracts.runtime_policy_bundle import (
@@ -13,8 +13,8 @@ from intergrax.contracts.runtime_policy_bundle import (
     build_immutable_runtime_policy_bundle,
 )
 from intergrax.runtime.capacity.control_plane_governance import (
-    MUTATION_TYPE_SCALE_CELERY_WORKERS,
-    MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
+    MUTATION_TYPE_SCALE_DEPLOYMENT,
+    MUTATION_TYPE_SCALE_WORKER_POOL,
 )
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -27,7 +27,7 @@ from intergrax.runtime.policy.runtime_policy_bundle_evaluator import (
 )
 
 _PRODUCTION_CAPACITY_CONTROL_PLANE_BUNDLE_ID = "production_capacity.control_plane"
-_POLICY_ISSUED_AT = datetime(2026, 8, 24, 0, 0, 0, tzinfo=timezone.utc)
+_POLICY_ISSUED_AT = datetime(2026, 8, 24, 0, 0, 0, tzinfo=UTC)
 
 
 def build_production_capacity_control_plane_policy_bundle() -> ImmutableRuntimePolicyBundle:
@@ -37,15 +37,15 @@ def build_production_capacity_control_plane_policy_bundle() -> ImmutableRuntimeP
         version="1.0.0",
         rules=(
             PolicyBundleRule(
-                rule_id="production_capacity.ecp.scale_k8s_deployment",
-                description="Explicit allow for governed K8s deployment scale",
-                match_action=MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
+                rule_id="production_capacity.ecp.scale_deployment",
+                description="Explicit allow for governed deployment scale",
+                match_action=MUTATION_TYPE_SCALE_DEPLOYMENT,
                 effect="allow",
             ),
             PolicyBundleRule(
-                rule_id="production_capacity.ecp.scale_celery_workers",
-                description="Explicit allow for governed Celery worker scale",
-                match_action=MUTATION_TYPE_SCALE_CELERY_WORKERS,
+                rule_id="production_capacity.ecp.scale_worker_pool",
+                description="Explicit allow for governed worker pool scale",
+                match_action=MUTATION_TYPE_SCALE_WORKER_POOL,
                 effect="allow",
             ),
         ),

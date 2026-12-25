@@ -17,23 +17,23 @@ from intergrax.contracts.control_plane_mutation import (
     evidence_from_request_and_decision,
 )
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
-from intergrax.runtime.capacity.control_plane_governance import (
-    CELERY_POOL_RESOURCE_TYPE,
-    EcpGovernanceBlockedError,
-    EcpResourceTenantResolver,
-    K8S_DEPLOYMENT_RESOURCE_TYPE,
-    authorize_scoped_ecp_control_plane_mutation,
-    build_scale_celery_workers_mutation_request,
-    build_scale_k8s_deployment_mutation_request,
-    celery_pool_resource_scope,
-    enforce_ecp_authorization_result,
-    k8s_deployment_resource_scope,
-    parse_celery_workers_revision,
-    parse_k8s_replicas_revision,
-    validate_ecp_resource_tenant_authority,
-)
 from intergrax.runtime.capacity.action_gate import CapacityActionGate
 from intergrax.runtime.capacity.contracts import ScalingAction
+from intergrax.runtime.capacity.control_plane_governance import (
+    DEPLOYMENT_RESOURCE_TYPE,
+    WORKER_POOL_RESOURCE_TYPE,
+    EcpGovernanceBlockedError,
+    EcpResourceTenantResolver,
+    authorize_scoped_ecp_control_plane_mutation,
+    build_scale_deployment_mutation_request,
+    build_scale_worker_pool_mutation_request,
+    deployment_resource_scope,
+    enforce_ecp_authorization_result,
+    parse_deployment_replicas_revision,
+    parse_worker_pool_workers_revision,
+    validate_ecp_resource_tenant_authority,
+    worker_pool_resource_scope,
+)
 from intergrax.runtime.capacity.events import PublishFn
 from intergrax.runtime.capacity.metrics import record_scale_action
 from intergrax.runtime.capacity.provisioner import (
@@ -41,12 +41,12 @@ from intergrax.runtime.capacity.provisioner import (
     ScalingProvisioner,
     StaleCapacityStateError,
 )
-from intergrax.runtime.governance.control_plane_mutation_authorization import (
-    ControlPlaneMutationAuthorizationBoundary,
-)
 from intergrax.runtime.governance.control_plane_mutation_approval import (
     ApprovalConsumingControlPlaneMutationEvaluator,
     ControlPlaneMutationApprovalCoordinator,
+)
+from intergrax.runtime.governance.control_plane_mutation_authorization import (
+    ControlPlaneMutationAuthorizationBoundary,
 )
 
 LOCAL_HITL_POLICY_RULE_ID = "ecp.require_hitl_for_scale_up"
@@ -72,7 +72,7 @@ class GovernedCapacityPendingAuthorization:
 
 
 class GovernedCapacityMutationExecutor:
-    """Canonical control-plane governed facade for ECP K8s/Celery capacity mutations."""
+    """Canonical control-plane governed facade for ECP deployment and worker pool capacity mutations."""
 
     def __init__(
         self,
@@ -147,7 +147,7 @@ class GovernedCapacityMutationExecutor:
         )
         return ControlPlaneMutationAuthorizationBoundary(evaluator=wrapped_evaluator)
 
-    def prepare_k8s_pending_authorization(
+    def prepare_deployment_pending_authorization(
         self,
         *,
         principal: RequestIdentity,
@@ -157,23 +157,23 @@ class GovernedCapacityMutationExecutor:
         delta: int,
         translate_local_hitl: bool = False,
     ) -> GovernedCapacityPendingAuthorization:
-        operation = "prepare_k8s_pending_authorization"
+        operation = "prepare_deployment_pending_authorization"
         boundary = self._require_boundary(operation)
         tenant_resolver = self._require_tenant_resolver(operation)
-        resource_scope = k8s_deployment_resource_scope(tenant_id=tenant_id, deployment=deployment)
+        resource_scope = deployment_resource_scope(tenant_id=tenant_id, deployment=deployment)
         validate_ecp_resource_tenant_authority(
             tenant_id=tenant_id,
             tenant_resolver=tenant_resolver,
-            resource_type=K8S_DEPLOYMENT_RESOURCE_TYPE,
+            resource_type=DEPLOYMENT_RESOURCE_TYPE,
             resource_id=deployment,
             resource_scope=resource_scope,
             principal=principal,
             operation=operation,
             deployment=deployment,
         )
-        current_replicas = self._provisioner.read_k8s_replicas(deployment=deployment)
+        current_replicas = self._provisioner.read_deployment_replicas(deployment=deployment)
         target_replicas = max(0, current_replicas + delta)
-        request = build_scale_k8s_deployment_mutation_request(
+        request = build_scale_deployment_mutation_request(
             principal=principal,
             tenant_id=tenant_id,
             mutation_id=mutation_id,
@@ -188,7 +188,7 @@ class GovernedCapacityMutationExecutor:
             translate_local_hitl=translate_local_hitl,
         )
 
-    def prepare_celery_pending_authorization(
+    def prepare_worker_pool_pending_authorization(
         self,
         *,
         principal: RequestIdentity,
@@ -198,23 +198,23 @@ class GovernedCapacityMutationExecutor:
         delta: int,
         translate_local_hitl: bool = False,
     ) -> GovernedCapacityPendingAuthorization:
-        operation = "prepare_celery_pending_authorization"
+        operation = "prepare_worker_pool_pending_authorization"
         boundary = self._require_boundary(operation)
         tenant_resolver = self._require_tenant_resolver(operation)
-        resource_scope = celery_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id)
+        resource_scope = worker_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id)
         validate_ecp_resource_tenant_authority(
             tenant_id=tenant_id,
             tenant_resolver=tenant_resolver,
-            resource_type=CELERY_POOL_RESOURCE_TYPE,
+            resource_type=WORKER_POOL_RESOURCE_TYPE,
             resource_id=pool_id,
             resource_scope=resource_scope,
             principal=principal,
             operation=operation,
             pool_id=pool_id,
         )
-        current_workers = self._provisioner.read_celery_worker_count()
+        current_workers = self._provisioner.read_worker_count()
         target_workers = max(1, current_workers + delta)
-        request = build_scale_celery_workers_mutation_request(
+        request = build_scale_worker_pool_mutation_request(
             principal=principal,
             tenant_id=tenant_id,
             mutation_id=mutation_id,
@@ -267,7 +267,7 @@ class GovernedCapacityMutationExecutor:
             authorization_result=authorization_result,
         )
 
-    def scale_k8s_deployment(
+    def scale_deployment(
         self,
         *,
         principal: RequestIdentity,
@@ -277,23 +277,23 @@ class GovernedCapacityMutationExecutor:
         delta: int,
         approval_evidence_ref: str | None = None,
     ) -> GovernedCapacityMutationSuccess:
-        operation = "scale_k8s_deployment"
+        operation = "scale_deployment"
         self._require_boundary(operation)
         tenant_resolver = self._require_tenant_resolver(operation)
-        resource_scope = k8s_deployment_resource_scope(tenant_id=tenant_id, deployment=deployment)
+        resource_scope = deployment_resource_scope(tenant_id=tenant_id, deployment=deployment)
         validate_ecp_resource_tenant_authority(
             tenant_id=tenant_id,
             tenant_resolver=tenant_resolver,
-            resource_type=K8S_DEPLOYMENT_RESOURCE_TYPE,
+            resource_type=DEPLOYMENT_RESOURCE_TYPE,
             resource_id=deployment,
             resource_scope=resource_scope,
             principal=principal,
             operation=operation,
             deployment=deployment,
         )
-        current_replicas = self._provisioner.read_k8s_replicas(deployment=deployment)
+        current_replicas = self._provisioner.read_deployment_replicas(deployment=deployment)
         target_replicas = max(0, current_replicas + delta)
-        request = build_scale_k8s_deployment_mutation_request(
+        request = build_scale_deployment_mutation_request(
             principal=principal,
             tenant_id=tenant_id,
             mutation_id=mutation_id,
@@ -302,7 +302,7 @@ class GovernedCapacityMutationExecutor:
             target_replicas=target_replicas,
             approval_evidence_ref=approval_evidence_ref,
         )
-        return self._authorize_and_apply_k8s(
+        return self._authorize_and_apply_deployment(
             request=request,
             tenant_resolver=tenant_resolver,
             operation=operation,
@@ -311,7 +311,7 @@ class GovernedCapacityMutationExecutor:
             target_replicas=target_replicas,
         )
 
-    def resume_k8s_deployment(
+    def resume_deployment(
         self,
         *,
         principal: RequestIdentity,
@@ -319,31 +319,31 @@ class GovernedCapacityMutationExecutor:
         authorization_scope: ControlPlaneMutationAuthorizationScope,
         approval_evidence_ref: str,
     ) -> GovernedCapacityMutationSuccess:
-        operation = "resume_k8s_deployment"
+        operation = "resume_deployment"
         self._require_boundary(operation)
         tenant_resolver = self._require_tenant_resolver(operation)
-        deployment, current_replicas = parse_k8s_replicas_revision(
+        deployment, current_replicas = parse_deployment_replicas_revision(
             authorization_scope.current_revision,
         )
-        _, target_replicas = parse_k8s_replicas_revision(authorization_scope.target_revision)
+        _, target_replicas = parse_deployment_replicas_revision(authorization_scope.target_revision)
         if deployment != authorization_scope.resource_id:
             raise EcpGovernanceBlockedError(
                 "ECP_BLOCKED_SCOPE_MISMATCH",
                 f"{operation} denied by authorization scope mismatch",
                 policy_action=PolicyAction.DENY.value,
             )
-        resource_scope = k8s_deployment_resource_scope(tenant_id=tenant_id, deployment=deployment)
+        resource_scope = deployment_resource_scope(tenant_id=tenant_id, deployment=deployment)
         validate_ecp_resource_tenant_authority(
             tenant_id=tenant_id,
             tenant_resolver=tenant_resolver,
-            resource_type=K8S_DEPLOYMENT_RESOURCE_TYPE,
+            resource_type=DEPLOYMENT_RESOURCE_TYPE,
             resource_id=deployment,
             resource_scope=resource_scope,
             principal=principal,
             operation=operation,
             deployment=deployment,
         )
-        request = build_scale_k8s_deployment_mutation_request(
+        request = build_scale_deployment_mutation_request(
             principal=principal,
             tenant_id=tenant_id,
             mutation_id=authorization_scope.mutation_id,
@@ -352,7 +352,7 @@ class GovernedCapacityMutationExecutor:
             target_replicas=target_replicas,
             approval_evidence_ref=approval_evidence_ref,
         )
-        return self._authorize_and_apply_k8s(
+        return self._authorize_and_apply_deployment(
             request=request,
             tenant_resolver=tenant_resolver,
             operation=operation,
@@ -361,7 +361,7 @@ class GovernedCapacityMutationExecutor:
             target_replicas=target_replicas,
         )
 
-    def _authorize_and_apply_k8s(
+    def _authorize_and_apply_deployment(
         self,
         *,
         request: ControlPlaneMutationRequest,
@@ -377,14 +377,14 @@ class GovernedCapacityMutationExecutor:
             request=request,
         )
         enforce_ecp_authorization_result(authorization_result, operation=operation)
-        observed_current = self._provisioner.read_k8s_replicas(deployment=deployment)
+        observed_current = self._provisioner.read_deployment_replicas(deployment=deployment)
         if observed_current != authorized_current:
             raise StaleCapacityStateError(
                 authorized_current=authorized_current,
                 observed_current=observed_current,
                 deployment=deployment,
             )
-        self._provisioner._apply_authorized_k8s_target(
+        self._provisioner._apply_authorized_deployment_target(
             deployment=deployment,
             replicas=target_replicas,
             authorized_current=authorized_current,
@@ -395,7 +395,7 @@ class GovernedCapacityMutationExecutor:
             applied_target_revision=request.target_revision,
         )
 
-    def scale_celery_workers(
+    def scale_worker_pool(
         self,
         *,
         principal: RequestIdentity,
@@ -405,23 +405,23 @@ class GovernedCapacityMutationExecutor:
         delta: int,
         approval_evidence_ref: str | None = None,
     ) -> GovernedCapacityMutationSuccess:
-        operation = "scale_celery_workers"
+        operation = "scale_worker_pool"
         self._require_boundary(operation)
         tenant_resolver = self._require_tenant_resolver(operation)
-        resource_scope = celery_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id)
+        resource_scope = worker_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id)
         validate_ecp_resource_tenant_authority(
             tenant_id=tenant_id,
             tenant_resolver=tenant_resolver,
-            resource_type=CELERY_POOL_RESOURCE_TYPE,
+            resource_type=WORKER_POOL_RESOURCE_TYPE,
             resource_id=pool_id,
             resource_scope=resource_scope,
             principal=principal,
             operation=operation,
             pool_id=pool_id,
         )
-        current_workers = self._provisioner.read_celery_worker_count()
+        current_workers = self._provisioner.read_worker_count()
         target_workers = max(1, current_workers + delta)
-        request = build_scale_celery_workers_mutation_request(
+        request = build_scale_worker_pool_mutation_request(
             principal=principal,
             tenant_id=tenant_id,
             mutation_id=mutation_id,
@@ -430,7 +430,7 @@ class GovernedCapacityMutationExecutor:
             target_workers=target_workers,
             approval_evidence_ref=approval_evidence_ref,
         )
-        return self._authorize_and_apply_celery(
+        return self._authorize_and_apply_worker_pool(
             request=request,
             tenant_resolver=tenant_resolver,
             operation=operation,
@@ -439,7 +439,7 @@ class GovernedCapacityMutationExecutor:
             target_workers=target_workers,
         )
 
-    def resume_celery_workers(
+    def resume_worker_pool(
         self,
         *,
         principal: RequestIdentity,
@@ -447,31 +447,31 @@ class GovernedCapacityMutationExecutor:
         authorization_scope: ControlPlaneMutationAuthorizationScope,
         approval_evidence_ref: str,
     ) -> GovernedCapacityMutationSuccess:
-        operation = "resume_celery_workers"
+        operation = "resume_worker_pool"
         self._require_boundary(operation)
         tenant_resolver = self._require_tenant_resolver(operation)
-        pool_id, current_workers = parse_celery_workers_revision(
+        pool_id, current_workers = parse_worker_pool_workers_revision(
             authorization_scope.current_revision,
         )
-        _, target_workers = parse_celery_workers_revision(authorization_scope.target_revision)
+        _, target_workers = parse_worker_pool_workers_revision(authorization_scope.target_revision)
         if pool_id != authorization_scope.resource_id:
             raise EcpGovernanceBlockedError(
                 "ECP_BLOCKED_SCOPE_MISMATCH",
                 f"{operation} denied by authorization scope mismatch",
                 policy_action=PolicyAction.DENY.value,
             )
-        resource_scope = celery_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id)
+        resource_scope = worker_pool_resource_scope(tenant_id=tenant_id, pool_id=pool_id)
         validate_ecp_resource_tenant_authority(
             tenant_id=tenant_id,
             tenant_resolver=tenant_resolver,
-            resource_type=CELERY_POOL_RESOURCE_TYPE,
+            resource_type=WORKER_POOL_RESOURCE_TYPE,
             resource_id=pool_id,
             resource_scope=resource_scope,
             principal=principal,
             operation=operation,
             pool_id=pool_id,
         )
-        request = build_scale_celery_workers_mutation_request(
+        request = build_scale_worker_pool_mutation_request(
             principal=principal,
             tenant_id=tenant_id,
             mutation_id=authorization_scope.mutation_id,
@@ -480,7 +480,7 @@ class GovernedCapacityMutationExecutor:
             target_workers=target_workers,
             approval_evidence_ref=approval_evidence_ref,
         )
-        return self._authorize_and_apply_celery(
+        return self._authorize_and_apply_worker_pool(
             request=request,
             tenant_resolver=tenant_resolver,
             operation=operation,
@@ -489,7 +489,7 @@ class GovernedCapacityMutationExecutor:
             target_workers=target_workers,
         )
 
-    def _authorize_and_apply_celery(
+    def _authorize_and_apply_worker_pool(
         self,
         *,
         request: ControlPlaneMutationRequest,
@@ -505,14 +505,14 @@ class GovernedCapacityMutationExecutor:
             request=request,
         )
         enforce_ecp_authorization_result(authorization_result, operation=operation)
-        observed_current = self._provisioner.read_celery_worker_count()
+        observed_current = self._provisioner.read_worker_count()
         if observed_current != authorized_current:
             raise StaleCapacityStateError(
                 authorized_current=authorized_current,
                 observed_current=observed_current,
                 pool_id=pool_id,
             )
-        self._provisioner._apply_authorized_celery_target(
+        self._provisioner._apply_authorized_worker_pool_target(
             target_workers=target_workers,
             authorized_current=authorized_current,
         )

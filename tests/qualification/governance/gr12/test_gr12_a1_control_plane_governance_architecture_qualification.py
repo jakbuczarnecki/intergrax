@@ -7,15 +7,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from tests.qualification.governance.gr12.catalog import (
-    GR12_ADR_REQUIRED,
     GR12_A1_NEXT_REMEDIATION,
+    GR12_ADR_REQUIRED,
     GR12_CANONICAL_BOUNDARY_CLASS,
     GR12_CANONICAL_POLICY_PORT,
+    GR12_CONSEQUENTIAL_MUTATION_DEFINITION,
     GR12_CONTRACT_DECISION,
     GR12_CONTROL_PLANE_SURFACES,
-    GR12_CONSEQUENTIAL_MUTATION_DEFINITION,
     GR12_EXECUTION_PLANE_EXCLUSIONS,
     GR12_EXISTING_MECHANISMS,
     Gr12Applicability,
@@ -70,10 +69,7 @@ def test_gr12_a1_contract_decision_variant_a() -> None:
 
 def test_gr12_a1_canonical_contract_modules_exist() -> None:
     assert (_REPO_ROOT / "intergrax/contracts/control_plane_mutation.py").is_file()
-    assert (
-        _REPO_ROOT
-        / "intergrax/runtime/governance/control_plane_mutation_authorization.py"
-    ).is_file()
+    assert (_REPO_ROOT / "intergrax/runtime/governance/control_plane_mutation_authorization.py").is_file()
 
 
 def test_gr12_a1_scenario_cp_remains_gap_in_gov_final_catalog() -> None:
@@ -124,7 +120,7 @@ def test_gr12_a1_inventory_covers_known_mutation_type_constants() -> None:
     mutations = {row.mutation for row in GR12_CONTROL_PLANE_SURFACES}
     for required in (
         "ahi.apply_profile",
-        "ecp.scale_k8s_deployment",
+        "ecp.scale_deployment",
         "task_control.cancel_task_execution",
         "agent_distribution.activate_runtime_revision",
     ):

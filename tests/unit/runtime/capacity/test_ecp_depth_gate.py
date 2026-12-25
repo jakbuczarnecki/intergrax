@@ -154,7 +154,7 @@ def test_kubernetes_provisioner_scale() -> None:
     from intergrax.integrations._shared.p5.clients import KubernetesCloudPlatform
 
     k8s = KubernetesCloudPlatform(_Client(), namespace="lab")
-    provisioner = ScalingProvisioner(kubernetes=k8s)
+    provisioner = ScalingProvisioner(deployment_scaler=k8s)
     from intergrax.runtime.capacity.contracts import ScalingAction
 
     ok = provisioner.apply(
@@ -248,7 +248,7 @@ def test_capacity_approval_queue_flow() -> None:
 
     queue = CapacityApprovalQueue()
     collector = CapacitySignalCollector()
-    provisioner = ScalingProvisioner(kubernetes=_K8s())
+    provisioner = ScalingProvisioner(deployment_scaler=_K8s())
     scheduler = CapacityScheduler(
         collector=collector,
         evaluator=ScalingEvaluator(policy),
@@ -302,10 +302,10 @@ def test_scheduler_skips_hitl_required_plan() -> None:
 
 
 def test_celery_provisioner_scale() -> None:
-    from intergrax.runtime.capacity.production_adapters import CeleryProductionAdapter
+    from intergrax.runtime.capacity.production_adapters import IntentOnlyWorkerPoolScaler
 
-    celery = CeleryProductionAdapter(worker_count=2)
-    provisioner = ScalingProvisioner(celery=celery)
+    celery = IntentOnlyWorkerPoolScaler(worker_count=2)
+    provisioner = ScalingProvisioner(worker_pool_scaler=celery)
     ok = provisioner.apply(
         ScalingAction(
             kind=ScalingActionKind.SCALE_WORKER_POOL,
