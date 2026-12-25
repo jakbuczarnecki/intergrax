@@ -293,7 +293,7 @@ MachineCapabilityAcquisitionResponse (governed CapabilityRecommendation only)
       ↓
 MachineCapabilityAcquisitionSelection (explicit)
       ↓
-MarketplaceDiscoveryHandoffOrchestrator → MarketplaceLifecycleHandoff (RB4)
+MarketplaceDiscoveryHandoffOrchestrator → MarketplaceLifecycleHandoffService (RB4)
       ↓
 Domain lifecycle ports (Agent / Tool / Skill)
 ```

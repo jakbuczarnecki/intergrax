@@ -165,7 +165,7 @@ If the normalized ABI exposes complete `tool_calls` only on FINAL, that is a val
 ### Streaming + iterative tool loop
 
 ```text
-model invocation #1 stream → complete turn → ToolRuntime → ToolResult → CE → model invocation #2 stream → …
+model invocation #1 stream → complete turn → ToolRuntime → ToolExecutionResult → CE → model invocation #2 stream → …
 ```
 
 Each model invocation remains in the same parent Execution unless UEA child criterion is crossed. Final user-visible answer may itself stream.

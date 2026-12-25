@@ -258,7 +258,7 @@ Sources include (non-exhaustive): `RetryRecord`, `PauseRecord`, `RuntimeCheckpoi
 
 | Mechanism | Role |
 | --------- | ---- |
-| **Idempotency keys** | `IdempotentInvoker` + ledger dedupe on mutating tools when `idempotency_key` present |
+| **Idempotency keys** | `IdempotencyPreEffectCoordinator` + ledger dedupe on mutating tools when `idempotency_key` present |
 | **ReliabilityProfile** | `idempotency_enabled`, circuit breaker thresholds |
 | **Policy / HITL** | REQUIRE_HUMAN or DENY before retry of meaningful external effects |
 | **Compensation** | Enqueue reverse/neutralize action when later step fails after successful mutation |
@@ -692,7 +692,7 @@ Normative retry layers - every retry attempt **MUST** map to exactly one layer. 
 
 ### R1 - ToolRuntime retry
 
-**Owner:** ToolRuntime / idempotency policy (`IdempotentInvoker`, ledger stores).
+**Owner:** ToolRuntime / idempotency policy (`IdempotencyPreEffectCoordinator`, ledger stores).
 
 **Use:** Agent-requested tool side effect failed in a retryable way; dedupe via idempotency key.
 

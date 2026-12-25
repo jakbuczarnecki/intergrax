@@ -184,7 +184,7 @@ Engineering detail uses L0–L7 in [Selection detail](#selection-detail-layers);
 4. **Modality / plan narrowing** - modality profile, `ToolAccessPolicy`, selection strategy
 5. **Final per-call invoker check** - `ToolScopePolicy` on `RuntimeToolInvoker`
 
-**Invariant:** each layer may **narrow** access; no downstream layer may expand an upstream allowlist. Explicit per-call or invoker-supplied allow-lists MUST intersect with - not replace - `RuntimePolicyBundle.tool_access` and other stricter policy authorities (`resolve_allowed_tools_from_config` and canonical policy/tool-scope owners).
+**Invariant:** each layer may **narrow** access; no downstream layer may expand an upstream allowlist. Explicit per-call or invoker-supplied allow-lists MUST intersect with - not replace - `RuntimePolicyBundle.tool_access` and other stricter policy authorities (`resolve_allowed_tools` and canonical policy/tool-scope owners).
 
 ## AgentContract vs ToolProfile vs policy
 
@@ -442,7 +442,7 @@ Semantic retrieval may rank/select only within effective allowed scope. A semant
 | ----- | ------ | ----------- |
 | **Selection** | Visible schemas | Narrows authority only - monotonic |
 | **Planning** | `ToolPlanDecision` / `LLMToolCall` | Intent only - not permission |
-| **Execution** | `ToolResult` via `ToolRuntime` | Governed invocation only |
+| **Execution** | `ToolExecutionResult` via `ToolRuntime` | Governed invocation only |
 
 Every actual call crosses: tool intent → `ToolRuntime` → effective permissions → governance/side-effect policy → budget reservation/check → schema validation → `RuntimeToolInvoker` → handler. No agent/model/Nexus direct handler/vendor calls.
 
@@ -697,7 +697,7 @@ Runtime tool engine (Phase O **Done** · **T-EXPAND Done** · **T14–T17 Done**
 | `ToolHandler` / `ToolExecutor` | `intergrax/tools/tool_executor.py` | **Done** |
 | `ToolExecutionRequest` / `ToolExecutionResult` | `intergrax/tools/execution_models.py` | **Done** |
 | `ToolProvider` protocol | `intergrax/tools/core/provider.py` | **Done** - accepts optional `ToolWiringContext` |
-| `ToolCatalog` / `ToolProfile` / `ToolWiringContext` | `intergrax/tools/registry/catalog.py`, `intergrax/tools/contracts/tool_profile.py`, `intergrax/tools/registry/wiring.py` | **Done** - Phase O.2; typed integration slots + `TaskMemoryViewBinding` / `shadow_workspace` (T-EXPAND) |
+| Tool bundle catalog (`register_tool_bundle`, `iter_bundles`) / `ToolProfile` / `ToolWiringContext` | `intergrax/tools/registry/catalog.py`, `intergrax/tools/contracts/tool_profile.py`, `intergrax/tools/registry/wiring.py` | **Done** - Phase O.2; typed integration slots + `TaskMemoryViewBinding` / `shadow_workspace` (T-EXPAND) |
 | `ToolInvocationWiringResolver` | `intergrax/tools/invocation_wiring.py` | **Done** (TOOL-ENG-RX) - per-call overlay merged at invoker; static registration wiring preserved |
 | `runtime_bound_catalog` | `intergrax/runtime/nexus/tools/runtime_bound_catalog.py` | **Done** - runtime-bound **tool id** classification only (physical dispatch via invoker) |
 | `register_default_tools()` / `build_registry_from_profile()` | `intergrax/tools/registry/bootstrap.py`, `factory.py` | **Done** |
@@ -718,7 +718,7 @@ Runtime tool engine (Phase O **Done** · **T-EXPAND Done** · **T14–T17 Done**
 | `catalog_context` | `intergrax/runtime/nexus/tools/catalog_context.py` | **Done** - `rag.retrieve` / `websearch.query` dispatch via `plan_context_invocation` |
 | `ToolAccessPolicy` | `intergrax/runtime/nexus/tools/tool_access_policy.py` | **Done** - plan-level filter (`ToolInvocationPlan`); modality intersect |
 | `StaticToolScopePolicy` | `intergrax/runtime/tools/scope_policy.py` | **Done** - wired via `config.tool_scope_policy` in `RuntimeContext.build()` (TOOL-ENG-3) |
-| `resolve_allowed_tools_from_config` | `intergrax/runtime/policy/tool_policy_resolution.py` | **Done** - merges `RuntimePolicyBundle.tool_access` into `ToolRuntime` / gateway |
+| `resolve_allowed_tools` | `intergrax/runtime/policy/tool_policy_resolution.py` | **Done** - merges `RuntimePolicyBundle.tool_access` into `ToolRuntime` / gateway |
 | Legacy `ToolBase` | `intergrax/tools/tools_base.py` | **Deprecated** - use `ToolContract` (Phase O.7 Done) |
 
 **Naming:** docs use **Tool engine** for the Tier-1 runtime stack below; **`ToolRuntime`** is the enforcement facade agents and Nexus MUST call (§42.12). Catalog types live in Tier-0 `intergrax/tools`.
@@ -778,7 +778,7 @@ flowchart TD
 
 | Phase | Question answered | Primary components | Tier |
 |-------|-------------------|-------------------|------|
-| **1 - Selection** | Which tools exist and which may this run use? | `ToolProfile`, `SkillResolver`, `resolve_allowed_tools_from_config`, `ToolSelectionStrategy`, `CatalogToolPlanner`, `ToolPlanningService`, `ToolAccessPolicy` | Tier-3 bootstrap + Tier-1 |
+| **1 - Selection** | Which tools exist and which may this run use? | `ToolProfile`, `SkillResolver`, `resolve_allowed_tools`, `ToolSelectionStrategy`, `CatalogToolPlanner`, `ToolPlanningService`, `ToolAccessPolicy` | Tier-3 bootstrap + Tier-1 |
 | **2a - Orchestration** | How is a **plan batch** executed (single / parallel / chain / ReAct)? | `ToolInvocationPattern` **Done** (TOOL-ENG-16) via `run_bounded_tool_loop` / `resolve_invocation_pattern()` | Tier-1 |
 | **2b - Atomic invoke** | How is **one** tool call executed safely? | `ToolRuntime`, `RuntimeToolGateway`, `RuntimeToolInvoker`, `ToolExecutor`, `runtime_bound_catalog` | Tier-1 |
 | **3 - Logging** | What happened, for audit and debug? | `trace_event`, `RuntimeEvent` (`TOOL_*`), security middleware, `RunTraceWriter`, agent/tool trace metadata - **must** use spine ([`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine); no private tool trace stores) | Tier-1 + observability |
@@ -805,7 +805,7 @@ Multi-call batches route through **`run_bounded_tool_loop`** / **`ctx.invoke_too
 | **L0 Host catalog** | `ToolProfile` + `build_registry_from_profile()` | Which tools exist in runtime `ToolRegistry` | `RuntimeContext.build()` |
 | **L1 Agent contract** | `AgentContract.allowed_tools` | Declared agent capability | Graph / UAEP bind |
 | **L2 Skill packs** | `SkillResolver` → `tool_ids` on contract | Composed allow-list | Agent registration |
-| **L3 Policy bundle** | `RuntimePolicyBundle.tool_access` (`StaticToolScopePolicy`) | Tier-3 static scope | `resolve_allowed_tools_from_config` |
+| **L3 Policy bundle** | `RuntimePolicyBundle.tool_access` (`StaticToolScopePolicy`) | Tier-3 static scope | `resolve_allowed_tools` |
 | **L4 Modality** | `ModalityProfile` → `filter_tool_ids_by_modality_profile` | Media/ML plane tools | `ToolAccessPolicy.apply_modality_profile` |
 | **L5 Plan filter** | `ToolAccessPolicy.apply` on `ToolInvocationPlan` | `use_rag` / `use_websearch` / `tool_ids` / `use_tools` | `ToolRuntime.invoke` |
 | **L6 Schema narrowing** | `ToolSelectionStrategy` → `resolve_planner_allowed_tool_ids` | Subset passed to `ToolPlanningService` / `to_openai_tools` (see [`satellites/TOOLS_selection_and_plugins.md`](satellites/TOOLS_selection_and_plugins.md)) | `run_bounded_tool_loop` / `ctx.invoke_tool` (TOOL-ENG-5) |

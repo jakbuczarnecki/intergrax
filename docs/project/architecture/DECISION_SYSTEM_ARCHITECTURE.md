@@ -157,7 +157,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 > Porównuje wyniki kwalifikacji bez ponownego wykonywania testów.
 
-**Odpowiedzialność:** `CrossModelBehavioralAnalysisEngine` + `BehaviorAnalyzer` plugins.  
+**Odpowiedzialność:** `run_cross_model_behavioral_analysis` + `BehaviorAnalyzer` plugins.  
 **Czego NIE robi:** Nie kwalifikuje modeli; nie mutuje runtime.  
 **Wejścia:** `CrossModelBehavioralAnalysisRequest` (`ModelQualificationOutcome` rows).  
 **Wyjścia:** `BehavioralComparisonResult`.  
@@ -171,7 +171,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 > Buduje faktyczne profile zdolności z kwalifikacji i opcjonalnej analizy L2.
 
-**Odpowiedzialność:** `CapabilityProfileEngine`, `CapabilityExtractor` plugins.  
+**Odpowiedzialność:** `build_model_capability_profiles`, `CapabilityExtractor` plugins.  
 **Czego NIE robi:** Nie rankinguje biznesowo; nie routuje ani nie wykonuje modeli.  
 **Wejścia:** `CapabilityProfileBuildRequest` (outcomes + optional `BehavioralComparisonResult`).  
 **Wyjścia:** `ModelCapabilityProfile`.  
@@ -249,7 +249,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 **Czego NIE robi:** Nie zastępuje platform Observability spine dla całego runtime.  
 **Wejścia:** Kontekst analityczny, źródła lifecycle/ orchestration.  
 **Wyjścia:** Raporty, metryki, audit metadata.  
-**Punkty rozszerzeń:** `protocol.py` (`MetricsProvider`, `ReportProvider`).  
+**Punkty rozszerzeń:** `protocol.py` (`DecisionMetricsProvider`, `DecisionAnalyticsReportProvider`).  
 **Granice:** `decision_observability_analytics/`.  
 **Task id:** `DS-E2E-15J-L8`.
 
@@ -315,7 +315,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 
 > Stosuje **zatwierdzone** ewolucje z dowodem governance.
 
-**Odpowiedzialność:** `EnterpriseAdaptationEngine` + adaptation providers.  
+**Odpowiedzialność:** `AutonomousEnterpriseAdaptationEngine` + adaptation providers.  
 **Czego NIE robi:** Nie obchodzi L12; nie planuje strategii L16.  
 **Wejścia:** `GovernanceApprovalReference`, `ControlledEvolutionRecord` (from L11).  
 **Wyjścia:** Status wykonania adaptacji (`AdaptationExecutionStatus`).  
@@ -361,7 +361,7 @@ Convention for each layer: **package** = primary module path; **task id** = stab
 **Czego NIE robi:** **Nie** wybiera automatycznie strategii; **nie** mutuje runtime.  
 **Wejścia:** `EvolutionStrategyContext`, `EvolutionStrategyDataSourceRef`.  
 **Wyjścia:** `EvolutionStrategyResult`, `EvolutionStrategicRecommendation`.  
-**Punkty rozszerzeń:** `StrategyAnalyzerProvider`, `ScenarioProvider`, `EnterpriseEvolutionStrategyProvider` (`protocol.py`).  
+**Punkty rozszerzeń:** `EvolutionStrategyAnalyzerProvider`, `EvolutionScenarioProvider`, `EnterpriseEvolutionStrategyProvider` (`protocol.py`).  
 **Granice:** `enterprise_evolution_strategy/`.  
 **Task id:** `DS-E2E-15J-L16.ENTERPRISE-EVOLUTION-STRATEGY`.
 
@@ -605,7 +605,7 @@ Integration answers operational reconstruction at the **mapping** boundary:
 | Adapter / provider id + version | `DecisionAdapterMetadata` (`adapter_id`, `adapter_version`, `mapping_version`) |
 | Integration outcome | `DecisionIntegrationStatus` + `detail` |
 | Audit stamp | `RecordingDecisionIntegrationAuditProvider` → `DecisionIntegrationAuditEnvelope` (`provider_metadata`, full `DecisionIntegrationAuditRecord`) |
-| Correlation to Execution | Platform lifecycle observability and diagnostics use `DecisionExecutionCorrelation` / `DecisionContextProvider` — **Execution** owns execution telemetry; Decision publishes decision identity and audit evidence only |
+| Correlation to Execution | Platform lifecycle observability and diagnostics use `DecisionExecutionCorrelationRecord` / `DecisionContextProvider` — **Execution** owns execution telemetry; Decision publishes decision identity and audit evidence only |
 
 No per-module loggers inside integration contracts; audit flows **Contract → `DecisionIntegrationAuditProvider` → `DecisionAuditSink`**.
 
@@ -683,7 +683,7 @@ Operational tools must not call Execution directly to bypass Decision or governa
 | Decision → contract mapping | `test_decision_system_production_qualification.py` · integration boundary tests |
 | Governance gate | L6 `DecisionOrchestrator` — ALLOW / BLOCK / REQUIRE_APPROVAL |
 | Execution boundary | Integration composition root excludes `intergrax.runtime.execution`; NPSC-5C/R3 decision→execution E2E gate |
-| Lifecycle correlation | L6 `DecisionOrchestrationLifecycleMetadata`; platform `DecisionExecutionCorrelation` (DIAG R4) |
+| Lifecycle correlation | L6 `DecisionOrchestrationLifecycleMetadata`; platform `DecisionExecutionCorrelationRecord` (DIAG R4) |
 | Evidence chain | Integration audit envelopes + execution result references |
 | Composition root | `production_decision_integration_composition_provider()` |
 

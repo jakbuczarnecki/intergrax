@@ -503,7 +503,7 @@ TaskResult (canonical) → host-specific serialization
 
 | Layer | Owner |
 | ----- | ----- |
-| Transport envelope (HTTP status, MCP tool schema, run store payload) | Host adapter (`applications/_shared`, `fastapi_core`, Tier-3 `host/`) |
+| Transport envelope (HTTP status, MCP tool schema, run store payload) | Host adapter (`intergrax/applications/_shared`, `fastapi_core`, Tier-3 `host/`) |
 | Task semantics + identity mint/resume | Platform (`Task`, `resolve_root_execution_context`) |
 | Governance admission | Platform (`DefaultRootExecutionLauncher`, `RootExecutionAuthorityAdmissionPort`) |
 | Execution engine | Platform (`Execution` → `ExecutionRuntime` → strategy router) |

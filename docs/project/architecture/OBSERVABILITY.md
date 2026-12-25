@@ -1226,7 +1226,7 @@ The **Harness Observability Spine** is the universal “bus” through which all
 │                    HARNESS OBSERVABILITY SPINE (HOS)                     │
 ├─────────────────────────────────────────────────────────────────────────┤
 │  EMIT (write)                                                            │
-│    ObservabilityEmitter.emit_step()     ← single developer-facing API    │
+│    ObservabilityEmitter.emit_runtime()  ← single developer-facing API    │
 │    RuntimeState.trace_event()           ← pipeline internal (today)      │
 │    RuntimeEventBus.record() / publish() ← canonical envelope             │
 ├─────────────────────────────────────────────────────────────────────────┤
@@ -1408,7 +1408,7 @@ Need a new signal?
 
 `ProblemReporter` / `report_problem` (`intergrax/runtime/observability/problem_reporter.py`) is the developer-facing helper for building and exporting problems through the existing observability export path (`PlatformProblemSignal` → `ObservabilityExportEnvelope` → `ObservabilityExportPolicy` → `try_export_observability_envelope`). This section defines **where** that helper may be called. It does **not** add automatic runtime emission, routing/fanout, Sentry, Elastic, OTLP, or vendor-specific behavior.
 
-### A. ProblemSignal role
+### A. PlatformProblemSignal role
 
 | Property | Requirement |
 |----------|-------------|
@@ -2359,7 +2359,7 @@ Need a new signal?
 ├── Product/domain fact on bus?      → emit_domain_signal(kind, payload)
 │                                      event_type = DOMAIN_SIGNAL
 ├── Nexus lifecycle transition?      → emit_platform_event(event_type, payload)
-│                                      (platform PR + EventCatalog entry + ADR if new spine)
+│                                      (platform PR + `EventCatalogEntry` + ADR if new spine)
 └── Must trigger platform HITL?      → Tier-3 adapter maps kind → existing spine
                                        (e.g. kind → HUMAN_APPROVAL_REQUESTED)
 ```
@@ -2457,7 +2457,7 @@ All public emit APIs accept a typed **`EmitContext`** carrying `task_id`, `run_i
 
 `emit_domain_signal()` **must** call `payload.redact()` and respect `production_mode` before `RuntimeEventBus.record` - same bar as Plane B `DiagnosticPayload` (SAR-09).
 
-#### 4.4.10 `JournalQuery` (OBS-EVOL-9.5)
+#### 4.4.10 `query_journal` (OBS-EVOL-9.5)
 
 Read-model API over unified journal:
 
@@ -3586,10 +3586,10 @@ Transactional default does **not** eliminate the need for explicit orphan semant
 |--------|------|
 | **A** Canonical knowledge history | Accepted domain facts |
 | **B** Position lifecycle history | `ALLOCATED` / `ACCEPTED` / `UNRESOLVED` / `TERMINAL_NON_COMMITTED` |
-| **C** Resolution audit history | `ResolutionRecord` per terminalization |
+| **C** Resolution audit history | `KnowledgeRevisionResolutionRecord` per terminalization |
 | **D** Storage-integrity / orphan evidence | Fenced-out/orphaned durable write detection |
 
-An orphaned durable write is a storage/integrity event. It is **not** accepted knowledge, a knowledge revision, a new **K**, revision lineage, or a valid-time correction. It **MAY** be linked to `ResolutionRecord`, provider diagnostics, integrity incident/problem signal, or operator audit surfaces.
+An orphaned durable write is a storage/integrity event. It is **not** accepted knowledge, a knowledge revision, a new **K**, revision lineage, or a valid-time correction. It **MAY** be linked to `KnowledgeRevisionResolutionRecord`, provider diagnostics, integrity incident/problem signal, or operator audit surfaces.
 
 **Production-derived decision input (now selected in §8.11).** Transactional allocation is the canonical default because revision position allocation and durable acceptance are coordinated within the same transactional boundary. Alternatives remain valid as qualified providers behind `RevisionOrderingAuthority`.
 

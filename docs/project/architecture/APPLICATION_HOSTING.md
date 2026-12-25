@@ -369,7 +369,7 @@ Evidence maturity:         E4
 | Layer | Artifact |
 | ----- | -------- |
 | Architecture | This hub · [`satellites/APPLICATION_HOSTING_extended_depth.md`](satellites/APPLICATION_HOSTING_extended_depth.md) · [ADR-HOST-001](../technical/adr/entries/2026-07-13/ADR-HOST-001.md) |
-| Unit / contract | Lifecycle transitions, hooks, components, readiness, instance guard, shutdown, restart policy tests under `tests/unit/intergrax/hosting/` |
+| Unit / contract | Lifecycle transitions, hooks, components, readiness, instance guard, shutdown, restart policy tests under `tests/unit/hosting/` |
 | Integration | Engine startup/shutdown, event export, supervisor loops |
 | First adopter live | LKW APP-HOST-8C (single instance), 8D (stop/restart/work), 8E (`ProofReceipt` + reviewer runner) |
 | Public proof route | [`PROOFS.md`](../proofs/PROOFS.md) - `LKW-HOSTING` under Core Platform Proof |

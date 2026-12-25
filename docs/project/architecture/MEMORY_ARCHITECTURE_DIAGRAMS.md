@@ -89,7 +89,7 @@ flowchart TB
     CAP[UserProfileMemoryCapability]
     MGR[UserProfileManager]
     CAN[(UserProfileStore CANONICAL)]
-    PRJ[MemoryProjection PROJECTION]
+    PRJ[UserProfileMemoryProjection PROJECTION]
 
     APP --> CP --> CAP --> MGR --> CAN
     MGR --> PRJ
@@ -106,7 +106,7 @@ sequenceDiagram
     participant Gov as Governance
     participant UPM as UserProfileManager
     participant Store as Canonical Store
-    participant LC as LifecycleCoordinator
+    participant LC as UserProfileMemoryLifecycleCoordinator
     participant Prj as Projection
     participant Diag as Diagnostics
 
