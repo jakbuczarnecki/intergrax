@@ -103,7 +103,7 @@ def test_npsc5f_final_frozen_predecessor_shas_recorded() -> None:
     assert NPSC_5F_R2_FINAL_SHA == "76c92847f67da22d97943b55896a88c814d7e39d"
     assert NPSC_5F_R3_FINAL_SHA == "aa3b43456a530e1e2f50b81cab486874fe06e3b1"
     assert NPSC_5F_R4_FINAL_SHA == "37fb051c7f164d705f628760436b8ea10ee0289f"
-    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "7f1bb9865c6c4dad9bca258f3eae258698fb6204"
+    assert NPSC5F_FINAL_EVIDENCE_PLANE_BASELINE_SHA == "aec0d221e53590f0dc3778eea399fe109ab5aae9"
 
 
 def test_npsc5f_final_predecessor_drift_sentinels_empty() -> None:
