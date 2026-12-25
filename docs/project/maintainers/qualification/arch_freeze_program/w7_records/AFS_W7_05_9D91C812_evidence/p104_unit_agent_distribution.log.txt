@@ -1,0 +1,955 @@
+...FFFFFFFFFFFFFFF.....FF..FFFF.F.F                                      [100%]
+================================== FAILURES ===================================
+______________ test_test_adapter_stages_graph_authorized_closure ______________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_test_adapter_stages_graph0')
+
+    def test_test_adapter_stages_graph_authorized_closure(tmp_path: Path) -> None:
+        materialization_input, _adapter, artifact_provider, agent_digest = _build_fixture(tmp_path)
+        adapter = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider)
+>       output = adapter.materialize(materialization_input)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:103: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:156: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_test_adapter_stages_graph0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_test_adapter_stages_graph0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_______________ test_lock_reference_embedded_in_staged_artifact _______________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_reference_embedded_i0')
+
+    def test_lock_reference_embedded_in_staged_artifact(tmp_path: Path) -> None:
+        materialization_input, _adapter, artifact_provider, _digest = _build_fixture(tmp_path)
+>       output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+            materialization_input
+        )
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:156: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_reference_embedded_i0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_lock_reference_embedded_i0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+________________ test_oci_adapter_uses_injected_docker_runner _________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_oci_adapter_uses_injected0')
+
+    def test_oci_adapter_uses_injected_docker_runner(tmp_path: Path) -> None:
+        materialization_input, _adapter, artifact_provider, _digest = _build_fixture(tmp_path)
+        calls: list[tuple[tuple[str, ...], Path, str]] = []
+    
+        def _fake_runner(args: tuple[str, ...], cwd: Path, image_ref: str) -> str:
+            calls.append((args, cwd, image_ref))
+            return _DIGEST_E
+    
+        adapter = OciImageMaterializationAdapter(
+            package_artifact_provider=artifact_provider,
+            docker_build_runner=_fake_runner,
+        )
+>       output = adapter.materialize(materialization_input)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:139: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:201: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_oci_adapter_uses_injected0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_oci_adapter_uses_injected0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_____________________ test_oci_build_failure_fail_closed ______________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_oci_build_failure_fail_cl0')
+
+    def test_oci_build_failure_fail_closed(tmp_path: Path) -> None:
+        materialization_input, _adapter, artifact_provider, _digest = _build_fixture(tmp_path)
+    
+        def _fail_runner(args: tuple[str, ...], cwd: Path, image_ref: str) -> str:
+            raise MaterializationError("docker build failed: simulated")
+    
+        adapter = OciImageMaterializationAdapter(
+            package_artifact_provider=artifact_provider,
+            docker_build_runner=_fail_runner,
+        )
+        with pytest.raises(MaterializationError):
+>           adapter.materialize(materialization_input)
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:201: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_oci_build_failure_fail_cl0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_oci_build_failure_fail_cl0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+________ test_manifest_contains_enabled_agent_digests_without_secrets _________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_manifest_contains_enabled0')
+
+    def test_manifest_contains_enabled_agent_digests_without_secrets(tmp_path: Path) -> None:
+        materialization_input, _adapter, artifact_provider, _digest = _build_fixture(tmp_path)
+>       output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+            materialization_input
+        )
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:156: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_manifest_contains_enabled0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_manifest_contains_enabled0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+________ test_oci_dockerfile_does_not_use_repository_uv_lock_authority ________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_oci_dockerfile_does_not_u0')
+
+    def test_oci_dockerfile_does_not_use_repository_uv_lock_authority(tmp_path: Path) -> None:
+        materialization_input, _, artifact_provider, _digest = _build_fixture(tmp_path)
+    
+        def _fake_runner(args: tuple[str, ...], cwd: Path, image_ref: str) -> str:
+            return _DIGEST_E
+    
+        OciImageMaterializationAdapter(
+            package_artifact_provider=artifact_provider,
+            docker_build_runner=_fake_runner,
+>       ).materialize(materialization_input)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:231: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:201: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_oci_dockerfile_does_not_u0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_oci_dockerfile_does_not_u0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+________ test_install_manifest_derived_from_materialized_runtime_lock _________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_install_manifest_derived_0')
+
+    def test_install_manifest_derived_from_materialized_runtime_lock(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, candidate_dir, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:245: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_install_manifest_derived_0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_install_manifest_derived_0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+___________ test_lock_package_absent_from_repo_deps_in_install_plan ___________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_package_absent_from_0')
+
+    def test_lock_package_absent_from_repo_deps_in_install_plan(tmp_path: Path) -> None:
+>       materialization_input, build_context, _, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:260: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_package_absent_from_0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_lock_package_absent_from_0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+______________ test_package_absent_from_lock_not_in_install_plan ______________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_package_absent_from_lock_0')
+
+    def test_package_absent_from_lock_not_in_install_plan(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:285: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_package_absent_from_lock_0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_package_absent_from_lock_0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+______________ test_exact_lock_version_preserved_in_install_plan ______________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_exact_lock_version_preser0')
+
+    def test_exact_lock_version_preserved_in_install_plan(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:298: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_exact_lock_version_preser0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_exact_lock_version_preser0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+__________________ test_lock_digest_preserved_when_supported __________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_digest_preserved_whe0')
+
+    def test_lock_digest_preserved_when_supported(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:311: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_digest_preserved_whe0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_lock_digest_preserved_whe0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+______________ test_graph_direct_agent_in_physical_install_plan _______________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_graph_direct_agent_in_phy0')
+
+    def test_graph_direct_agent_in_physical_install_plan(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:339: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_graph_direct_agent_in_phy0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_graph_direct_agent_in_phy0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+________________ test_transitive_lock_package_in_install_plan _________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_transitive_lock_package_i0')
+
+    def test_transitive_lock_package_in_install_plan(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_transitive_lock_package_i0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_transitive_lock_package_i0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_________ test_repository_uv_lock_change_does_not_alter_install_plan __________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_repository_uv_lock_change0')
+
+    def test_repository_uv_lock_change_does_not_alter_install_plan(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:364: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_repository_uv_lock_change0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_repository_uv_lock_change0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_________________ test_missing_artifact_location_fail_closed __________________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_missing_artifact_location0')
+
+    def test_missing_artifact_location_fail_closed(tmp_path: Path) -> None:
+>       materialization_input, build_context, _, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:383: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_missing_artifact_location0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_missing_artifact_location0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+____________ test_artifact_digest_not_caller_supplied_on_oci_path _____________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_artifact_digest_not_calle0')
+
+    def test_artifact_digest_not_caller_supplied_on_oci_path(tmp_path: Path) -> None:
+        materialization_input, _, artifact_provider, _digest = _build_fixture(tmp_path)
+    
+        def _fake_runner(args: tuple[str, ...], cwd: Path, image_ref: str) -> str:
+            return _DIGEST_E
+    
+        output = OciImageMaterializationAdapter(
+            package_artifact_provider=artifact_provider,
+            docker_build_runner=_fake_runner,
+>       ).materialize(materialization_input)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:498: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:201: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_artifact_digest_not_calle0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_artifact_digest_not_calle0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+___________ test_lock_digest_with_matching_artifact_bytes_accepted ____________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_digest_with_matching0')
+
+    def test_lock_digest_with_matching_artifact_bytes_accepted(tmp_path: Path) -> None:
+        materialization_input, _, artifact_provider, agent_digest = _build_fixture(tmp_path)
+>       output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+            materialization_input
+        )
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:506: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:156: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_lock_digest_with_matching0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_lock_digest_with_matching0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_________ test_artifact_provider_used_not_mutable_workspace_directory _________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_artifact_provider_used_no0')
+
+    def test_artifact_provider_used_not_mutable_workspace_directory(tmp_path: Path) -> None:
+        materialization_input, _, artifact_provider, agent_digest = _build_fixture(tmp_path)
+        source_root = Path(materialization_input.application_build_context.source_context_root)
+        mutable_agent_dir = source_root / "agents" / "local_search_agent"
+        mutable_agent_dir.mkdir(parents=True, exist_ok=True)
+        (mutable_agent_dir / "pyproject.toml").write_text("[project]\nname='tampered'\n", encoding="utf-8")
+>       output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+            materialization_input
+        )
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:561: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:156: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_artifact_provider_used_no0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_artifact_provider_used_no0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+________ test_staged_artifact_layout_is_digest_keyed_and_deterministic ________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_staged_artifact_layout_is0')
+
+    def test_staged_artifact_layout_is_digest_keyed_and_deterministic(tmp_path: Path) -> None:
+        materialization_input, _, artifact_provider, agent_digest = _build_fixture(tmp_path)
+>       out_a = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+            materialization_input
+        )
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:573: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:156: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_staged_artifact_layout_is0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_staged_artifact_layout_is0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_____________ test_third_party_without_package_digest_fail_closed _____________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_third_party_without_packa0')
+
+    def test_third_party_without_package_digest_fail_closed(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:586: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_third_party_without_packa0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_third_party_without_packa0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_______ test_unrelated_workspace_source_does_not_alter_install_manifest _______
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_unrelated_workspace_sourc0')
+
+    def test_unrelated_workspace_source_does_not_alter_install_manifest(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, _, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:609: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_unrelated_workspace_sourc0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_unrelated_workspace_sourc0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+_______ test_builtin_agent_not_installed_from_mutable_source_directory ________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_builtin_agent_not_install0')
+
+    def test_builtin_agent_not_installed_from_mutable_source_directory(tmp_path: Path) -> None:
+>       materialization_input, build_context, staged, candidate_dir, staged_artifacts, _ = _stage_fixture_context(tmp_path)
+                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:660: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:199: in _stage_fixture_context
+    staged = stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_builtin_agent_not_install0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_builtin_agent_not_install0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+________ test_post_release_installed_agent_uses_exact_artifact_digest _________
+
+tmp_path = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_post_release_installed_ag0')
+
+    def test_post_release_installed_agent_uses_exact_artifact_digest(tmp_path: Path) -> None:
+        materialization_input, _, artifact_provider, agent_digest = _build_fixture(tmp_path)
+>       output = FakeRuntimeMaterializationAdapter(package_artifact_provider=artifact_provider).materialize(
+            materialization_input
+        )
+
+tests\unit\agent_distribution\test_agent_distribution_materialization_adapter.py:700: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+intergrax\agent_distribution\materialization_adapters.py:156: in materialize
+    stage_graph_authorized_context(
+intergrax\agent_distribution\runtime_context_staging.py:597: in stage_graph_authorized_context
+    staged_artifacts = stage_lock_authorized_package_artifacts(
+intergrax\agent_distribution\runtime_context_staging.py:352: in stage_lock_authorized_package_artifacts
+    rel_path = stage_verified_package_artifact(
+intergrax\agent_distribution\runtime_context_staging.py:330: in stage_verified_package_artifact
+    dest.write_bytes(artifact.local_source_path.read_bytes())
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1036: in write_bytes
+    with self.open(mode='wb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/Projekty/_wt/intergrax/_scratch/p104/unit_agent_distribution/a/test_post_release_installed_ag0/output/...-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac/intergrax_local_search_agent-1.0.0-py3-none-any.whl')
+mode = 'wb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'D:\\Projekty\\_wt\\intergrax\\_scratch\\p104\\unit_agent_distribution\\a\\test_post_release_installed_ag0\\output\\candidate-rev-ap8-1\\.intergrax-artifacts\\sha256-151c449b2e54dfbe6919e07e3c7e2c51a1d142c5b13b5d19a082bb1266df9fac\\intergrax_local_search_agent-1.0.0-py3-none-any.whl'
+
+<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\pathlib.py:1013: FileNotFoundError
+- generated xml file: <worktree>\.tmp\p104\p104_unit_agent_distribution.xml -
+23 failed, 12 passed in 3.19s

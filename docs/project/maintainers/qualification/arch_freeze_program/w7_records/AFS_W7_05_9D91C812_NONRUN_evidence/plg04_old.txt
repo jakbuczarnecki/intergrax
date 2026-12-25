@@ -1,0 +1,146 @@
+## 1 identifier sweep
+applications/local_workspace_application/host/settings.py:238:        if self.document_store_backend not in {"auto", "mongodb", "inmemory"}:
+applications/local_workspace_application/host/settings.py:240:        if self.document_store_backend == "inmemory":
+applications/local_workspace_application/host/settings.py:292:        if backend_id == "otlp":
+applications/local_workspace_application/host/settings.py:308:        elif backend_id == "elasticsearch":
+applications/local_workspace_application/host/settings.py:334:        elif backend_id == "sentry":
+applications/local_workspace_application/host/settings.py:712:        if document_store_backend not in {"auto", "mongodb", "inmemory"}:
+applications/local_workspace_application/model_runtime_proof/aggregation.py:23:    if result.provider == "ollama" and not result.server_model_digest:
+applications/local_workspace_application/model_runtime_proof/config.py:106:    if provider == "ollama":
+applications/local_workspace_application/model_runtime_proof/health.py:261:    if provider == "ollama":
+applications/local_workspace_application/model_runtime_proof/index_identity.py:147:    if identity.embedding.provider == "unknown":
+applications/local_workspace_application/model_runtime_proof/report.py:52:    for provider_name in ("ollama", "vllm"):
+applications/local_workspace_application/model_runtime_proof/report.py:276:    for provider_name in ("ollama", "vllm"):
+applications/local_workspace_application/model_runtime_proof/runner.py:159:        for provider in ("ollama", "vllm"):
+applications/local_workspace_application/model_runtime_proof/runner.py:292:        configured_model = self._config.ollama_model if provider == "ollama" else self._config.vllm_model
+applications/local_workspace_application/scripts/lkw_ollama_embedding_bootstrap.py:130:    if provider != "ollama":
+applications/local_workspace_application/scripts/lkw_ollama_embedding_bootstrap.py:185:    if provider != "ollama":
+applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:291:    if llm_provider == "ollama":
+applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:293:    if embedding_provider == "ollama":
+applications/local_workspace_application/scripts/run-lkw-ask-workspace-live-proof.py:606:        if vector_store_provider != "qdrant":
+applications/local_workspace_application/scripts/run-lkw-background-task-proof.py:502:    if provider != "kafka":
+applications/local_workspace_application/serving/sentry_proof_routes.py:80:    if config.backend_id != "sentry":
+applications/local_workspace_application/serving/workspace_routes.py:542:            if settings.document_store_backend == "auto"
+applications/local_workspace_application/workspaces/document_store_factory.py:26:    if backend == "auto":
+applications/local_workspace_application/workspaces/document_store_factory.py:41:    if configured_backend not in {"auto", "mongodb", "inmemory"}:
+applications/local_workspace_application/workspaces/document_store_factory.py:45:    if configured_backend == "mongodb" or (configured_backend == "auto" and mongo_uri):
+applications/local_workspace_application/workspaces/document_store_factory.py:57:    if configured_backend == "mongodb":
+intergrax/applications/_shared/async_task_index_resolver.py:37:        or integration_slug in ("sqlite", "sql", "redis")
+intergrax/applications/_shared/production_capacity_wiring.py:107:    live = adapters.kubernetes_backend == "live"
+intergrax/applications/_shared/queue_worker_wiring.py:166:    if backend in (ProductionQueueBackend.RABBITMQ, ProductionQueueBackend.KAFKA):
+intergrax/context/providers/builtin.py:297:            if provider_id == "builtin.workspace":
+intergrax/context/tracking/decision_evidence.py:31:        "provider_origin": provenance.provider_origin,
+intergrax/contracts/external_work.py:470:    PROVIDER_OUTCOME_UNCERTAIN = "provider_outcome_uncertain"
+intergrax/integrations/_shared/p4/factories.py:200:            if provider == "pagerduty":
+intergrax/integrations/_shared/p6/factories.py:43:                if provider == "gitlab_ci":
+intergrax/integrations/_shared/p6/factories.py:45:                elif provider == "circleci":
+intergrax/integrations/_shared/p6/factories.py:47:                elif provider == "azure_pipelines":
+intergrax/integrations/_shared/p6/factories.py:52:                elif provider == "codecov":
+intergrax/integrations/_shared/p6/factories.py:61:                if provider == "gitlab_ci":
+intergrax/integrations/_shared/p6/factories.py:66:                elif provider == "circleci":
+intergrax/integrations/_shared/p6/factories.py:71:                elif provider == "azure_pipelines":
+intergrax/integrations/_shared/p6/factories.py:76:                elif provider == "codecov":
+intergrax/integrations/_shared/p7/factories.py:255:                if provider == "argocd":
+intergrax/integrations/_shared/p7/factories.py:257:                elif provider == "buildkite":
+intergrax/integrations/_shared/p7/factories.py:259:                elif provider == "jenkins":
+intergrax/integrations/_shared/p7/factories.py:268:                if provider == "argocd":
+intergrax/integrations/_shared/p7/factories.py:270:                elif provider == "buildkite":
+intergrax/integrations/_shared/p7/factories.py:275:                elif provider == "jenkins":
+intergrax/integrations/_shared/p7/factories.py:322:                if provider == "prefect":
+intergrax/integrations/_shared/p7/factories.py:331:                if provider == "prefect":
+intergrax/integrations/_shared/p7/factories.py:340:                if provider == "prefect":
+intergrax/integrations/_shared/p7/factories.py:351:                if provider == "prefect":
+intergrax/integrations/_shared/p7/factories.py:370:                if provider == "prefect":
+intergrax/integrations/_shared/p7/factories.py:546:                if provider == "salesforce":
+intergrax/integrations/_shared/p7/factories.py:555:                if provider == "salesforce":
+intergrax/integrations/_shared/p7/factories.py:575:                if provider == "salesforce":
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:233:    if slug == "llm_guard":
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:239:    if slug == "presidio":
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:245:    if slug == "guardrails_ai":
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:251:    if slug == "bedrock_guardrails":
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:253:    if slug == "nemo_guardrails":
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:255:    if slug == "llama_guard":
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:257:    if slug in {"openguardrails", "lakera", "azure_content_safety"}:
+intergrax/llm_adapters/_shared/openai_completion_mapping.py:179:    if provider == "vllm":
+intergrax/llm_adapters/registry/profile.py:126:        if slug not in {"ollama", "vllm", "llama_cpp"}:
+intergrax/memory/contracts/provider_admission.py:257:        classification.provider_id != "unknown"
+intergrax/runtime/capacity/production_adapters.py:190:    if adapters.kubernetes_backend == "in_memory":
+intergrax/runtime/observability/elasticsearch_export_wiring.py:34:    if config.backend_id != "elasticsearch":
+intergrax/runtime/observability/operator_wiring.py:119:    if config.backend_id != "otlp":
+intergrax/runtime/observability/sentry_export_wiring.py:31:    if config.backend_id != "sentry":
+intergrax/runtime/persistence/integration_profile_wiring.py:41:    if slug != "sqlite":
+intergrax/runtime/persistence/integration_profile_wiring.py:101:    if doc_slug == "cassandra":
+intergrax/runtime/persistence/integration_profile_wiring.py:123:    if obs_slug == "elasticsearch":
+intergrax/runtime/token_optimization/cache_signal_normalization.py:46:    if provider == "vllm":
+intergrax/runtime/transport/bootstrap.py:36:    if config.backend == "kafka":
+intergrax/runtime/transport/bootstrap.py:52:    if config.backend == "rabbitmq":
+intergrax/runtime/vendor_knowledge/change_approval_contribution.py:36:        source_plugins=(build_change_approval_vendor_knowledge_source_plugin(),),
+intergrax/runtime/vendor_knowledge/governance_approval_contribution.py:38:        source_plugins=(build_governance_approval_vendor_knowledge_source_plugin(),),
+intergrax/runtime/vendor_knowledge/live/change_approval/__init__.py:24:    "build_change_approval_vendor_knowledge_source_plugin",
+intergrax/runtime/vendor_knowledge/live/change_approval/registration.py:53:def build_change_approval_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/governance_approval/__init__.py:24:    "build_governance_approval_vendor_knowledge_source_plugin",
+intergrax/runtime/vendor_knowledge/live/governance_approval/registration.py:55:def build_governance_approval_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:183:def _build_msgraph_vendor_knowledge_source_plugin(
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:235:def build_msgraph_drive_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:236:    return _build_msgraph_vendor_knowledge_source_plugin(
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:243:def build_msgraph_mail_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:244:    return _build_msgraph_vendor_knowledge_source_plugin(
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:252:def build_msgraph_teams_channel_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:253:    return _build_msgraph_vendor_knowledge_source_plugin(
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:261:def build_msgraph_teams_chat_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:262:    return _build_msgraph_vendor_knowledge_source_plugin(
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:270:def build_msgraph_calendar_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/ms365_graph/registration.py:271:    return _build_msgraph_vendor_knowledge_source_plugin(
+intergrax/runtime/vendor_knowledge/live/project_status/__init__.py:24:    "build_project_status_vendor_knowledge_source_plugin",
+intergrax/runtime/vendor_knowledge/live/project_status/registration.py:53:def build_project_status_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/security_status/__init__.py:24:    "build_security_status_vendor_knowledge_source_plugin",
+intergrax/runtime/vendor_knowledge/live/security_status/registration.py:53:def build_security_status_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/live/slack/registration.py:100:def build_slack_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/msgraph_contribution.py:60:            build_msgraph_drive_vendor_knowledge_source_plugin(),
+intergrax/runtime/vendor_knowledge/msgraph_contribution.py:61:            build_msgraph_mail_vendor_knowledge_source_plugin(),
+intergrax/runtime/vendor_knowledge/msgraph_contribution.py:62:            build_msgraph_teams_channel_vendor_knowledge_source_plugin(),
+intergrax/runtime/vendor_knowledge/msgraph_contribution.py:63:            build_msgraph_teams_chat_vendor_knowledge_source_plugin(),
+intergrax/runtime/vendor_knowledge/msgraph_contribution.py:64:            build_msgraph_calendar_vendor_knowledge_source_plugin(),
+intergrax/runtime/vendor_knowledge/plugin_composition.py:29:def build_jira_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/plugin_composition.py:33:def build_confluence_vendor_knowledge_source_plugin() -> VendorKnowledgeSourcePlugin:
+intergrax/runtime/vendor_knowledge/plugin_composition.py:51:    "build_confluence_vendor_knowledge_source_plugin",
+intergrax/runtime/vendor_knowledge/plugin_composition.py:54:    "build_jira_vendor_knowledge_source_plugin",
+intergrax/runtime/vendor_knowledge/project_status_contribution.py:36:        source_plugins=(build_project_status_vendor_knowledge_source_plugin(),),
+intergrax/runtime/vendor_knowledge/security_status_contribution.py:36:        source_plugins=(build_security_status_vendor_knowledge_source_plugin(),),
+intergrax/runtime/vendor_knowledge/slack_contribution.py:37:        source_plugins=(build_slack_vendor_knowledge_source_plugin(),),
+intergrax/speech_adapters/registry/profile.py:91:        if slug == "elevenlabs" and not kwargs.get("api_key"):
+## 2 enum members
+applications/local_workspace_application/model_runtime_proof/stages.py:223:    if getattr(adapter, "provider", None) is LLMProvider.OLLAMA:
+intergrax/model_inference/registry/vision_adapter_registry.py:92:        if key == VisionProvider.STUB.value and (lab_opt_in is None or lab_opt_in.selector != key):
+intergrax/model_inference/registry/vision_profile.py:74:        if self.provider is VisionProvider.STUB and (
+intergrax/model_inference/registry/vision_profile.py:75:            self.lab_opt_in is None or self.lab_opt_in.selector != VisionProvider.STUB.value
+## 3 match/case
+## 4a dict tables
+intergrax/integrations/providers/llm_guardrail/_factory.py:27:_GUARD_FACTORIES: dict[str, Callable[..., LlmGuardrailBackend]] = {
+intergrax/integrations/providers/llm_guardrail/_factory.py:28:    "llm_guard": create_llm_guard_backend,
+intergrax/runtime/integrations/categories/__init__.py:107:PROVIDER_CATEGORY_CONTRACT_REGISTRY: dict[str, type[PlatformIntegrationContract]] = {
+intergrax/runtime/integrations/categories/__init__.py:108:    "relational_store": RelationalStoreIntegrationContract,
+intergrax/runtime/integrations/contract_metadata.py:29:DI_ONLY_CATEGORY_CONTRACT_REGISTRY: dict[str, type[ExternalWorkIntegration]] = {
+intergrax/runtime/integrations/contract_metadata.py:30:    "external_work": ExternalWorkIntegration,
+intergrax/runtime/schema/registry.py:24:RUNTIME_SCHEMA_REGISTRY: dict[str, str] = {
+intergrax/runtime/schema/registry.py:25:    "agent_decision": "agent_decision.v1",
+## 4b table lookups
+applications/local_workspace_application/model_runtime_proof/index_identity.py:33:            provider = registry.get(provider_id)
+applications/local_workspace_application/model_runtime_proof/report.py:53:        provider = result.provider_results.get(provider_name)
+applications/local_workspace_application/model_runtime_proof/report.py:277:        provider_data = provider_results.get(provider_name)
+applications/local_workspace_application/workspaces/tenant_connection_product_orchestration.py:492:        provider = self._auth_providers.get(provider_id)
+intergrax/applications/_shared/guardrail_runtime_bridge.py:34:    slug_options = options.get(slug)
+intergrax/capability_qualification/qualification_registry.py:53:        return self._by_id.get(provider_id)
+intergrax/capability_qualification/qualification_service.py:174:        provider = self._registry.get(provider_id)
+intergrax/context/policy/authority.py:71:        descriptor = descriptors_by_id.get(provider_id)
+intergrax/context/providers/builtin.py:300:            collect_override = _COLLECT_OVERRIDES.get(provider_id)
+intergrax/integrations/_shared/circuit_breaker_registry.py:23:        existing = _registry.get(slug)
+intergrax/integrations/providers/layout.py:235:    secondary = SECONDARY_PROVIDER_CATEGORIES.get(slug, ())
+intergrax/integrations/providers/llm_guardrail/_factory.py:75:    factory = _GUARD_FACTORIES.get(slug)
+intergrax/integrations/providers/llm_guardrail/_factory.py:100:            provider_options=opts_map.get(slug),
+intergrax/integrations/providers/llm_guardrail/_vendor_opens.py:217:    verdict = _VERDICT_PARSERS.get(slug, _generic_verdict)(body) if isinstance(body, dict) else None
+intergrax/integrations/registry/harness_lab_stack.py:136:        meta = catalog.get(slug)
+intergrax/model_inference/registry/core.py:32:        adapter = self._vision_adapters.get(slug)
+intergrax/model_inference/registry/core.py:38:        adapter = self._ml_adapters.get(slug)
+intergrax/runtime/integrations/registry_v2.py:227:    return registry.get(provider_id=provider_id, category=category)
+intergrax/runtime/vendor_knowledge/tenant_connection_auth.py:148:        return self._providers.get(provider_id.strip())

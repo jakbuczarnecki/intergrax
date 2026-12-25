@@ -1,0 +1,9 @@
+#!/bin/sh
+# PLG-04 sweeps of AFS_W7_14_PLG04_PROVIDER_SWITCH_INVENTORY.md, "Method". Run from the root of the tree to scan.
+export MSYS_NO_PATHCONV=1
+r() { rg -n --no-heading --no-ignore --path-separator / --glob '*.py' --glob '!**/tests/**' --glob '!tests/**' "$@" intergrax agents applications | sort -t: -k1,1 -k2,2n; }
+echo "## 1 identifier sweep"; r '\b\w*(slug|vendor|provider|backend)\w*\s*(==|!=|not in|in)\s*["'"'"'{(]'
+echo "## 2 enum members"; r '((\bis( not)?|==|!=|\bin)\s+\(?\s*(LLMProvider|VisionProvider)\.\w+)|((LLMProvider|VisionProvider)\.\w+(\.value)?\s*(==|!=))'
+echo "## 3 match/case"; r '^\s*match\s+[\w.]*(provider|slug)[\w.]*\s*:|case\s+["'"'"'](openai|gemini|ollama|mistral|claude|anthropic|azure_openai|aws_bedrock|groq|vllm|llama_cpp|redis|kafka|rabbitmq|sqlite|postgres\w*|mongodb|qdrant|elasticsearch|sentry|otlp)["'"'"']'
+echo "## 4a dict tables"; r -U '(FACTORIES|BUILDERS|DISPATCH|REGISTRY|HANDLERS|PROVIDERS|BACKENDS|VENDORS)\b[^=\n]*=\s*\{\s*\n?\s*["'"'"']'
+echo "## 4b table lookups"; r '\.get\((slug|vendor|provider|backend)\w*\b|\[(slug|vendor|provider|backend)\w*\]\('

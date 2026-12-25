@@ -1,0 +1,18 @@
+........ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss [ 72%]
+sssssssssssssssssssssssssss                                              [100%]
+============================== warnings summary ===============================
+tests/qualification/ent_audit_x/acceptance/test_e03_semantic_wrappers_fail_not_skip.py::test_certifying_mode_fails_a_skipped_item[call]
+tests/qualification/ent_audit_x/acceptance/test_e03_semantic_wrappers_fail_not_skip.py::test_certifying_mode_fails_a_skipped_item[mark]
+tests/qualification/ent_audit_x/acceptance/test_e03_semantic_wrappers_fail_not_skip.py::test_certifying_mode_fails_a_skipped_module
+tests/qualification/ent_audit_x/acceptance/test_e03_semantic_wrappers_fail_not_skip.py::test_default_mode_keeps_skips
+tests/qualification/ent_audit_x/acceptance/test_e03_semantic_wrappers_fail_not_skip.py::test_certifying_mode_leaves_xfail_unchanged
+  D:\Projekty\_wt\intergrax\p104-clean\.venv\Lib\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+  The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+  
+    warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: <worktree>\.tmp\p104\p104_qualification_ent_audit_x.xml -
+=========================== short test summary info ===========================
+SKIPPED [91] tests\qualification\ent_audit_x\integration\test_semantic_gate_execution.py:31: full manifest gate matrix requires ENT_AUDIT_X_GATE_MATRIX=1
+8 passed, 91 skipped, 5 warnings in 2.49s

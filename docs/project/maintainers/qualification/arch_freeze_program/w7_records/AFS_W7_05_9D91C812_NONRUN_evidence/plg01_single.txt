@@ -1,0 +1,26 @@
+agents/external_contractor_adapter/tests/fakes/external_work_authorization_boundary.py:63:class MeaningfulSideEffectPolicyEvaluator(Protocol):
+intergrax/autonomous_work/goal_evaluation_ports.py:79:class WorkerGoalEvaluator(Protocol):
+intergrax/capability_catalog/governance.py:50:class CapabilityGovernanceEvaluator(Protocol):
+intergrax/contracts/control_plane_mutation.py:334:class ControlPlaneMutationPolicyEvaluator(Protocol):
+intergrax/contracts/decision_authorization.py:469:class DecisionAuthorizationEvaluator(Protocol):
+intergrax/contracts/decision_revision.py:260:class DecisionRevisionPolicyEvaluator(Protocol):
+intergrax/contracts/enterprise_reliability/plugin_spi.py:254:class EvidenceEvaluatorStrategy(Protocol):
+intergrax/contracts/execution_capacity/admission_decision.py:45:class ExecutionCapacityEvaluator(Protocol):
+intergrax/contracts/meaningful_side_effect_policy.py:51:class MeaningfulSideEffectPolicyEvaluator(Protocol):
+intergrax/contracts/multi_agent_coordination_governance.py:261:class MultiAgentCoordinationGovernanceEvaluator(Protocol):
+intergrax/contracts/physical_delegation_governance.py:239:class PhysicalDelegationGovernanceEvaluator(Protocol):
+intergrax/contracts/rule_based_strategy.py:44:class RuleBasedEvaluator(Protocol[InputT_contra, OutputT_co]):
+intergrax/contracts/self_healing/adaptive/registry.py:51:class SelfHealingConfidenceEvaluatorRegistry(Protocol):
+intergrax/contracts/self_healing/adaptive/spi.py:28:class SelfHealingConfidenceEvaluator(Protocol):
+intergrax/contracts/self_healing/autonomy/approval_evaluation.py:50:class HumanApprovalEvaluator(Protocol):
+intergrax/contracts/self_healing/autonomy/decision_evaluator.py:15:class AutonomyDecisionEvaluator(Protocol):
+intergrax/contracts/self_healing/autonomy/policy_evaluation.py:45:class AutonomyPolicyEvaluator(Protocol):
+intergrax/contracts/self_healing/autonomy/risk.py:71:class AutonomyRiskEvaluator(Protocol):
+intergrax/contracts/self_healing/quality_evaluation/evaluator.py:16:class StrategyQualityEvaluator(Protocol):
+intergrax/contracts/trajectory_verification.py:45:class TrajectoryEvaluator(Protocol):
+intergrax/eval/evaluators.py:45:class Evaluator(Protocol):
+intergrax/integrations/contracts/external_contract_compatibility.py:536:class ExternalContractCompatibilityEvaluator(Protocol):
+intergrax/llm_adapters/contracts/routing_evaluator.py:17:class RoutingEvaluator(Protocol):
+intergrax/runtime/governance/multi_agent_coordination_governance.py:36:class MultiAgentCoordinationPolicyEvaluatorPort(Protocol):
+intergrax/runtime/governance/physical_delegation_governance.py:22:class PhysicalDelegationPolicyEvaluatorPort(Protocol):
+intergrax/runtime/policy/meaningful_side_effect.py:19:class MeaningfulSideEffectEvaluator(Protocol):

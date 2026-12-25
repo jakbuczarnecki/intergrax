@@ -1,0 +1,8 @@
+probe, not a repository test
+events emitted: 1
+request.task_id      = task_387f72913991d7d2b0cc37babb85ad38
+metadata['task_id']  = task_ffffffffffffffffffffffffffffffff
+event.task_id        = task_387f72913991d7d2b0cc37babb85ad38
+metadata differs from request.task_id: True
+event.task_id == str(request.task_id): True
+event.task_id == metadata['task_id']:  False

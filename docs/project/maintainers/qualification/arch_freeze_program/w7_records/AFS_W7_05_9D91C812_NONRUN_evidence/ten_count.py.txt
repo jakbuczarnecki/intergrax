@@ -1,0 +1,50 @@
+"""TENANT-X carrier count by an independent AST scan (method of REG05_COUNTER_REVIEW_M3).
+
+Git-tracked files of the three product roots at the given commit, the discovery exclusion rules,
+ClassDef AnnAssign tenant field names. Argument: commit SHA.
+"""
+
+import ast
+import subprocess
+import sys
+
+EXCLUDE = (
+    "/tests/",
+    "/test_",
+    "/qualification/",
+    "/examples/",
+    "/scaffold/",
+    "testing_support/",
+    "docker/runtime-context",
+)
+NAMES = {"tenant_id", "tenant", "tenant_scope", "principal_tenant_id"}
+sha = sys.argv[1]
+
+
+def git(*args, **kwargs):
+    return subprocess.run(["git", *args], capture_output=True, check=True, **kwargs).stdout
+
+
+listing = git("ls-tree", "-r", "--name-only", sha, "--", "intergrax", "agents", "applications").decode()
+paths = [p for p in listing.splitlines() if p.endswith(".py") and not any(part in "/" + p for part in EXCLUDE)]
+out = git("cat-file", "--batch", input="".join(f"{sha}:{p}\n" for p in paths).encode())
+nodes, ids, pos, unparsed = 0, set(), 0, []
+for path in paths:
+    end = out.index(b"\n", pos)
+    size = int(out[pos:end].split()[2])
+    source = out[end + 1 : end + 1 + size].decode("utf-8-sig", "replace")
+    pos = end + 2 + size
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        unparsed.append(path)
+        continue
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef):
+            for stmt in node.body:
+                if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.target.id in NAMES:
+                    nodes += 1
+                    ids.add(f"{path}::{node.name}.{stmt.target.id}")
+print(f"sha={sha} files={len(paths)} unparsed={len(unparsed)} carrier_nodes={nodes} unique_ids={len(ids)}")
+for item in sorted(ids):
+    print(item)

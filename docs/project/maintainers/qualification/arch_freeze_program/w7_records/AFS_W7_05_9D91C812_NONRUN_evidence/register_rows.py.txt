@@ -1,0 +1,24 @@
+"""Field-level difference of the AFS-W7-17 register rows between OLD and NEW."""
+
+import json
+import subprocess
+
+PATH = "docs/project/maintainers/qualification/enterprise_debt_register/register.jsonl"
+OLD = "026479a835588a281517cf302e390e6770b725bc"
+NEW = "9d91c8120c83b6de36e1d7f164f78e351ee97002"
+IDS = ("EDER-D-0296", "EDER-D-0344", "EDER-D-0364", "EDER-D-0393")
+
+
+def rows(sha):
+    text = subprocess.run(["git", "show", f"{sha}:{PATH}"], capture_output=True, check=True).stdout.decode("utf-8")
+    parsed = [(number, json.loads(line)) for number, line in enumerate(text.splitlines(), 1) if line.strip()]
+    return {row["reg_id"]: (number, row) for number, row in parsed if row.get("reg_id") in IDS}
+
+
+old, new = rows(OLD), rows(NEW)
+for reg_id in IDS:
+    before, (number, after) = old[reg_id][1], new[reg_id]
+    changed = sorted(key for key in set(before) | set(after) if before.get(key) != after.get(key))
+    print(f"{reg_id} line_at_new={number} disposition={after.get('disposition')} changed_fields={changed}")
+    for key in changed:
+        print(f"  {key}\n    old: {before.get(key)!r}\n    new: {after.get(key)!r}")

@@ -1,0 +1,12 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.6.0 -- /home/runner/work/intergrax/intergrax/.venv/bin/python
+cachedir: build/pytest/3207-40a0226c/pytest-cache
+rootdir: /home/runner/work/intergrax/intergrax
+configfile: pyproject.toml
+plugins: Intergrax-ai-0.1.0, langsmith-0.6.4, anyio-4.12.1, xdist-3.8.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 1 item
+
+tests/unit/runtime/external_operations/test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store.py::test_l3r8_cross_process_terminal_wins_before_revocation PASSED [100%]
+
+============================== 1 passed in 1.03s ===============================

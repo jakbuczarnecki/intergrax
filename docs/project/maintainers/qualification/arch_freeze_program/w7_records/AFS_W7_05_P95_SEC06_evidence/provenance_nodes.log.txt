@@ -1,0 +1,19 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\_wt\intergrax\p95-m3\.venv\Scripts\python.exe
+cachedir: build\pytest\71552-051738e2\pytest-cache
+rootdir: D:\Projekty\_wt\intergrax\p95-m3
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 8 items
+
+tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1b_strict_environment_wiring_requires_provenance PASSED [ 12%]
+tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1d_product_non_strict_environment_wiring_requires_provenance PASSED [ 25%]
+tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1c_non_strict_environment_wiring_still_loads_defense_plugins PASSED [ 37%]
+tests/unit/runtime/security/test_rw_supply_defense_plugin_provenance_required.py::test_sec_06_1_strict_root_refuses_unattested_defense_plugins PASSED [ 50%]
+tests/unit/runtime/security/test_supply_catalog_entry_point_provenance.py::test_strict_host_wiring_rejects_unattested_integration_and_context_plugins_before_import PASSED [ 62%]
+tests/unit/runtime/security/test_supply_catalog_entry_point_provenance.py::test_context_catalog_requires_a_provenance_policy_when_demanded PASSED [ 75%]
+tests/unit/runtime/security/test_supply_catalog_entry_point_provenance.py::test_strict_context_helpers_do_not_discover_entry_points PASSED [ 87%]
+tests/unit/runtime/security/test_supply_catalog_entry_point_provenance.py::test_the_shipped_context_entry_point_does_not_block_a_strict_catalog PASSED [100%]
+
+============================== 8 passed in 8.94s ==============================

@@ -1,0 +1,5 @@
+s.......                                                                 [100%]
+- generated xml file: <worktree>\.tmp\p104\p104_integration_core.xml -
+=========================== short test summary info ===========================
+SKIPPED [1] tests\integration\core\qualification\test_provider_qualification_execution_postgresql.py:150: PostgreSQL backend unavailable: ProviderQualificationMaterializationError: provider materialization failed
+7 passed, 1 skipped in 3.87s

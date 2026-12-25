@@ -1,0 +1,21 @@
+{
+ "arm": "C",
+ "counts": {
+  "repetitions": 536,
+  "passed": 536
+ },
+ "outcomes_of_failures": {},
+ "signatures": {},
+ "child_exceptions": {},
+ "before_fork_observations": {},
+ "child_after_collect_observations": {},
+ "after_test_call": {
+  "{\"forks\": 0, \"rc\": 0, \"sidecars\": {\"shm\": true, \"wal\": true}}": 536
+ },
+ "start_methods": {
+  "spawn": 536
+ },
+ "logs_with_fork_warning": 0,
+ "failure_logs_copied": 0,
+ "failing_repetitions": []
+}

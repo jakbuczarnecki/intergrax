@@ -1,0 +1,3 @@
+...............................                                          [100%]
+- generated xml file: <worktree>\.tmp\p104\p104_qualification_pdc_x.xml -
+31 passed in 12.31s

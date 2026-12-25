@@ -1,0 +1,6 @@
+{"event": "test_call", "pid": 2514, "start_method": "fork", "gc_enabled": true}
+{"event": "before_fork", "pid": 2514, "fork": 1, "connections": {"live": 0, "open": 0}, "db_fds": {}, "sidecars": {"wal": false, "shm": false}, "threads": 1}
+{"event": "child_after_collect", "pid": 2516, "fork": 1, "connections": {"live": 0, "open": 0}, "db_fds": {}, "sidecars": {"wal": false, "shm": false}}
+{"event": "before_fork", "pid": 2514, "fork": 2, "connections": {"live": 0, "open": 0}, "db_fds": {}, "sidecars": {"wal": false, "shm": false}, "threads": 1}
+{"event": "child_after_collect", "pid": 2517, "fork": 2, "connections": {"live": 0, "open": 0}, "db_fds": {}, "sidecars": {"wal": true, "shm": true}}
+{"event": "after_test_call", "pid": 2514, "sidecars": {"wal": true, "shm": true}, "forks": 2}

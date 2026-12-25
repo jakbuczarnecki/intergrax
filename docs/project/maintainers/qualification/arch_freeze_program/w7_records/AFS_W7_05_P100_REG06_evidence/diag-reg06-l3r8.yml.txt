@@ -1,0 +1,392 @@
+# AFS-W7-05-P100: Linux diagnostic for the intermittent L3-R8 cross-process red (FRZ-REG-06).
+# Runs only from the branch af-diag-reg06-l3r8, which is never merged. No secrets, no services.
+# It repeats one unchanged gate node; all instrumentation is written into the runner's temporary directory.
+
+name: diag-reg06-l3r8
+
+on:
+  push:
+    branches:
+      - af-diag-reg06-l3r8
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  UV_LINK_MODE: copy
+  UV_PYTHON_DOWNLOADS: never
+  NODE_ID: tests/unit/runtime/external_operations/test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store.py::test_l3r8_cross_process_terminal_wins_before_revocation
+  LOOP_BUDGET_SECONDS: 1200
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    name: diag (${{ matrix.arm }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [A0, A, S, B, C]
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (as gate-tests-shard)
+        run: >-
+          uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
+          --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
+          --group platform-proofs-vpi-dataset --frozen
+
+      - name: Write instrumentation
+        run: |
+          mkdir -p "$RUNNER_TEMP/diag" "$RUNNER_TEMP/out/reps" "$RUNNER_TEMP/out/failures"
+          cat > "$RUNNER_TEMP/diag/diag_reg06_plugin.py" <<'PY'
+          """AFS-W7-05-P100 diagnostic pytest plugin. Arm from DIAG_ARM, records appended to DIAG_OUT.
+
+          A: observation only. S: A plus gc.collect() in each child right after fork.
+          B: S plus gc.collect() in the parent right before each fork. C: start method spawn, nothing else.
+          """
+
+          from __future__ import annotations
+
+          import gc
+          import json
+          import multiprocessing as mp
+          import os
+          import sqlite3
+          import sys
+          import threading
+          import traceback
+          from pathlib import Path
+
+          import pytest
+
+          ARM = os.environ["DIAG_ARM"]
+          OUT = os.environ["DIAG_OUT"]
+          PARENT = os.getpid()
+          DB_NAME = "tool_life_durable.db"
+          WORKERS = frozenset({"_worker_terminal_then_barrier", "_worker_revoke_after_terminal"})
+
+          _active = False
+          _db: Path | None = None
+          _forks = 0
+
+
+          def _emit(event: str, **data: object) -> None:
+              line = json.dumps({"event": event, "pid": os.getpid(), **data}, default=str) + "\n"
+              fd = os.open(OUT, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+              try:
+                  os.write(fd, line.encode("utf-8"))
+              finally:
+                  os.close(fd)
+
+
+          def _sidecars() -> dict[str, bool]:
+              if _db is None:
+                  return {}
+              return {"wal": os.path.exists(f"{_db}-wal"), "shm": os.path.exists(f"{_db}-shm")}
+
+
+          def _connections() -> dict[str, int]:
+              live = 0
+              opened = 0
+              for obj in gc.get_objects():
+                  if type(obj) is sqlite3.Connection:
+                      live += 1
+                      try:
+                          obj.total_changes  # raises ProgrammingError on a closed connection
+                      except sqlite3.ProgrammingError:
+                          continue
+                      opened += 1
+              return {"live": live, "open": opened}
+
+
+          def _db_fds() -> dict[str, int]:
+              counts: dict[str, int] = {}
+              for name in os.listdir("/proc/self/fd"):
+                  try:
+                      target = os.readlink(f"/proc/self/fd/{name}")
+                  except OSError:
+                      continue
+                  if DB_NAME in target:
+                      key = os.path.basename(target)
+                      counts[key] = counts.get(key, 0) + 1
+              return counts
+
+
+          def _before_fork() -> None:
+              global _forks
+              if not _active:
+                  return
+              _forks += 1
+              if ARM == "B":
+                  gc.collect()
+              _emit(
+                  "before_fork",
+                  fork=_forks,
+                  connections=_connections(),
+                  db_fds=_db_fds(),
+                  sidecars=_sidecars(),
+                  threads=threading.active_count(),
+              )
+
+
+          def _after_in_child() -> None:
+              if not _active or ARM not in ("S", "B"):
+                  return
+              gc.collect()
+              _emit(
+                  "child_after_collect",
+                  fork=_forks,
+                  connections=_connections(),
+                  db_fds=_db_fds(),
+                  sidecars=_sidecars(),
+              )
+
+
+          def _on_exception_handled(code, offset, exc) -> None:
+              # Fires when a handler is entered; only the two worker functions of the helper are recorded.
+              if code.co_name not in WORKERS or os.getpid() == PARENT:
+                  return
+              if type(exc).__name__ == "WorkerExecutionOwnershipRevocationUnauthorizedError":
+                  return
+              _emit(
+                  "child_exception",
+                  worker=code.co_name,
+                  exc_class=f"{type(exc).__module__}.{type(exc).__qualname__}",
+                  message=str(exc),
+                  sqlite_errorname=getattr(exc, "sqlite_errorname", None),
+                  sqlite_errorcode=getattr(exc, "sqlite_errorcode", None),
+                  sidecars=_sidecars(),
+                  db_fds=_db_fds(),
+                  traceback="".join(traceback.format_exception(exc)),
+              )
+
+
+          def pytest_configure(config: pytest.Config) -> None:
+              if ARM == "C":
+                  mp.set_start_method("spawn", force=True)
+              else:
+                  os.register_at_fork(before=_before_fork, after_in_child=_after_in_child)
+
+
+          @pytest.hookimpl(hookwrapper=True)
+          def pytest_runtest_call(item: pytest.Item):
+              global _active, _db
+              tmp_path = item.funcargs.get("tmp_path")
+              _db = tmp_path / DB_NAME if tmp_path is not None else None
+              _emit("test_call", start_method=mp.get_start_method(), gc_enabled=gc.isenabled())
+              if ARM != "C":
+                  monitoring = sys.monitoring
+                  tool = monitoring.DEBUGGER_ID
+                  monitoring.use_tool_id(tool, "diag_reg06")
+                  monitoring.register_callback(tool, monitoring.events.EXCEPTION_HANDLED, _on_exception_handled)
+                  # Set in the parent before fork, so the children inherit it without extra work at fork time.
+                  monitoring.set_events(tool, monitoring.events.EXCEPTION_HANDLED)
+              _active = True
+              try:
+                  yield
+              finally:
+                  _active = False
+                  if ARM != "C":
+                      sys.monitoring.set_events(sys.monitoring.DEBUGGER_ID, 0)
+                      sys.monitoring.free_tool_id(sys.monitoring.DEBUGGER_ID)
+                  _emit("after_test_call", sidecars=_sidecars(), forks=_forks)
+          PY
+          cat > "$RUNNER_TEMP/diag/summarize.py" <<'PY'
+          """AFS-W7-05-P100 per-arm summary of the repetition logs."""
+
+          from __future__ import annotations
+
+          import json
+          import re
+          import shutil
+          import sys
+          from collections import Counter
+          from pathlib import Path
+
+          arm = sys.argv[1]
+          out = Path(sys.argv[2])
+          reps = out / "reps"
+          MAX_COPIED = 25
+
+
+          def key(value: object) -> str:
+              return json.dumps(value, sort_keys=True)
+
+
+          counts: Counter[str] = Counter()
+          signatures: Counter[str] = Counter()
+          outcomes: Counter[str] = Counter()
+          child_exceptions: Counter[str] = Counter()
+          before_fork: Counter[str] = Counter()
+          child_after_collect: Counter[str] = Counter()
+          after_call: Counter[str] = Counter()
+          start_methods: Counter[str] = Counter()
+          fork_warning = 0
+          failing: list[dict[str, object]] = []
+          copied = 0
+
+          for rc_file in sorted(reps.glob("*.rc")):
+              name = rc_file.stem
+              rc = int(rc_file.read_text().strip())
+              log = (reps / f"{name}.log").read_text(errors="replace")
+              jsonl = reps / f"{name}.jsonl"
+              records = [json.loads(x) for x in jsonl.read_text().splitlines()] if jsonl.exists() else []
+              counts["repetitions"] += 1
+              counts["passed" if rc == 0 else "failed" if rc == 1 else f"other_rc_{rc}"] += 1
+              if "use of fork()" in log:
+                  fork_warning += 1
+              for record in records:
+                  event = record["event"]
+                  if event == "before_fork":
+                      before_fork[key({k: record[k] for k in ("fork", "connections", "db_fds", "sidecars", "threads")})] += 1
+                  elif event == "child_after_collect":
+                      child_after_collect[key({k: record[k] for k in ("fork", "connections", "db_fds", "sidecars")})] += 1
+                  elif event == "after_test_call":
+                      after_call[key({"rc": rc, "sidecars": record["sidecars"], "forks": record["forks"]})] += 1
+                  elif event == "test_call":
+                      start_methods[record["start_method"]] += 1
+                  elif event == "child_exception":
+                      frames = [x.strip() for x in record["traceback"].splitlines() if x.strip().startswith("File ")]
+                      child_exceptions[key({
+                          "worker": record["worker"],
+                          "exc_class": record["exc_class"],
+                          "message": record["message"],
+                          "sqlite_errorname": record["sqlite_errorname"],
+                          "sqlite_errorcode": record["sqlite_errorcode"],
+                          "sidecars": record["sidecars"],
+                          "last_frame": re.sub(r"^.*?/(intergrax|tests)/", r"\1/", frames[-1]) if frames else None,
+                      })] += 1
+              if rc == 0:
+                  continue
+              errors = [x for x in log.splitlines() if x.startswith("E ")]
+              signature = " | ".join(x[1:].strip() for x in errors[:3])
+              signature = re.sub(r"0x[0-9a-f]+", "0x?", signature)
+              signature = re.sub(r"\d{3,}", "N", signature)[:400]
+              signatures[signature] += 1
+              found = re.search(r"outcomes=\(([^)]*)\)", log)
+              outcomes[found.group(1) if found else "<not in log>"] += 1
+              post_exit = reps / f"{name}.files"
+              failing.append({
+                  "rep": name,
+                  "rc": rc,
+                  "signature": signature,
+                  "outcomes": found.group(1) if found else None,
+                  "files_after_exit": post_exit.read_text().split() if post_exit.exists() else [],
+              })
+              if copied < MAX_COPIED:
+                  copied += 1
+                  shutil.copy(reps / f"{name}.log", out / "failures" / f"{name}.log")
+                  if jsonl.exists():
+                      shutil.copy(jsonl, out / "failures" / f"{name}.jsonl")
+
+          summary = {
+              "arm": arm,
+              "counts": counts,
+              "outcomes_of_failures": outcomes,
+              "signatures": signatures,
+              "child_exceptions": {k: v for k, v in child_exceptions.most_common()},
+              "before_fork_observations": {k: v for k, v in before_fork.most_common(20)},
+              "child_after_collect_observations": {k: v for k, v in child_after_collect.most_common(20)},
+              "after_test_call": {k: v for k, v in after_call.most_common(20)},
+              "start_methods": start_methods,
+              "logs_with_fork_warning": fork_warning,
+              "failure_logs_copied": copied,
+              "failing_repetitions": failing,
+          }
+          (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+          first_pass = next((p for p in sorted(reps.glob("*.rc")) if p.read_text().strip() == "0"), None)
+          if first_pass is not None:
+              for suffix in (".log", ".jsonl"):
+                  source = first_pass.with_suffix(suffix)
+                  if source.exists():
+                      shutil.copy(source, out / f"first_pass{suffix}")
+          short = {k: v for k, v in summary.items() if k != "failing_repetitions"}
+          print(json.dumps(short, indent=1))
+          PY
+
+      - name: Record environment
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          {
+            echo "arm=$ARM"
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID attempt=$GITHUB_RUN_ATTEMPT"
+            echo "image=$ImageOS $ImageVersion"
+            echo "kernel=$(uname -sr)"
+            echo "cpus=$(nproc)"
+            echo "workspace_fs=$(df -T . | tail -1 | awk '{print $2}')"
+            uv run --frozen --no-sync python -c 'import multiprocessing as mp, platform, sqlite3, sys; print("python=" + platform.python_version()); print("sqlite=" + sqlite3.sqlite_version); print("default_start_method=" + mp.get_start_method())'
+          } | tee "$RUNNER_TEMP/out/environment.txt"
+
+      - name: Repeat the node
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          set +e
+          reps="$RUNNER_TEMP/out/reps"
+          plugin=()
+          if [ "$ARM" != "A0" ]; then
+            export PYTHONPATH="$RUNNER_TEMP/diag"
+            export DIAG_ARM="$ARM"
+            plugin=(-p diag_reg06_plugin)
+          fi
+          start=$SECONDS
+          i=0
+          failures=0
+          while [ $((SECONDS - start)) -lt "$LOOP_BUDGET_SECONDS" ]; do
+            i=$((i + 1))
+            name=$(printf 'rep%05d' "$i")
+            rm -rf build/pytest
+            DIAG_OUT="$reps/$name.jsonl" timeout 120 uv run --frozen --no-sync pytest "$NODE_ID" \
+              "${plugin[@]}" -vv --tb=short > "$reps/$name.log" 2>&1
+            rc=$?
+            echo "$rc" > "$reps/$name.rc"
+            if [ "$rc" -ne 0 ]; then
+              failures=$((failures + 1))
+              find build/pytest -name 'tool_life_durable.db*' -printf '%f\n' > "$reps/$name.files" 2>/dev/null
+              echo "$name rc=$rc"
+              if [ "$failures" -le 3 ]; then cat "$reps/$name.log"; fi
+              if [ "$i" -eq 3 ] && [ "$failures" -eq 3 ] && [ "$rc" -ne 1 ]; then
+                echo "arm not run: the first three repetitions did not execute the test (rc=$rc)"
+                break
+              fi
+            fi
+          done
+          echo "arm=$ARM repetitions=$i non_zero=$failures seconds=$((SECONDS - start))"
+
+      - name: Summarize
+        if: always()
+        env:
+          ARM: ${{ matrix.arm }}
+        run: uv run --frozen --no-sync python "$RUNNER_TEMP/diag/summarize.py" "$ARM" "$RUNNER_TEMP/out"
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: diag-reg06-${{ matrix.arm }}
+          path: |
+            ${{ runner.temp }}/out/summary.json
+            ${{ runner.temp }}/out/environment.txt
+            ${{ runner.temp }}/out/first_pass.log
+            ${{ runner.temp }}/out/first_pass.jsonl
+            ${{ runner.temp }}/out/failures/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,4 @@
+laboratory posture: no sandbox manager supplied; using the default SandboxSessionManager
+ERROR: TEST ENVIRONMENT PREFLIGHT failed; no test was run. Fix the environment and start the run again:
+  - --basetemp parent: D:\Projekty\_wt\intergrax\_scratch\p87 does not exist and is outside the repository and the temp root, so it is not created automatically; create it or choose a --basetemp inside the worktree
+

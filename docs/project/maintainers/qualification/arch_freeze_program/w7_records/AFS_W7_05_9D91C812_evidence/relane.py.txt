@@ -1,0 +1,15 @@
+import json
+import os
+
+first = json.load(open('.tmp/p70/lane1.json'))
+print('lane1 evolb4:', [s['name'] for s in first if s['name'].startswith('evolb4_')], len(first))
+for old, new in ((2, 5), (3, 6), (4, 7)):
+    done = set()
+    path = f'.tmp/p70/out/lane{old}.jsonl'
+    if os.path.exists(path):
+        done = {json.loads(line)['name'] for line in open(path)}
+    scopes = json.load(open(f'.tmp/p70/lane{old}.json'))
+    rest = [s for s in scopes if not s['name'].startswith('evolb4_') and s['name'] not in done]
+    json.dump(rest, open(f'.tmp/p70/lane{new}.json', 'w'), indent=1)
+    print(old, '->', new, len(scopes), len(rest), 'done', len(done),
+          'removed', [s['name'] for s in scopes if s['name'].startswith('evolb4_')])

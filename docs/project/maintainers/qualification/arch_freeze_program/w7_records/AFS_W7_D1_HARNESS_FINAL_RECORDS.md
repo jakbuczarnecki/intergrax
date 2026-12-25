@@ -49,7 +49,7 @@ CONFIG-X, U and Y to CTRL-X) are carried, not closed.
 
 Source: `enterprise_campaign/ECS-S3-09/FRZ_HRN_03_07_NODE_MAP.jsonl`, collected at `e1214d12ed70fa8330d3bbb82dfb12d964986ebf`.
 The source record states that the HRN-04 assignment is the producer's own (the source record section 7 names no test) and that
-HRN-07 has no test (SUPERSEDED). Re-certification at M3^5 pending.
+HRN-07 has no test (SUPERSEDED). Re-certification at M3^5 pending. 2026-12-24: See the run index at 9d91c8120c.
 
 | Mechanism (test directory under `tests/qualification/`) | HRN-03 | HRN-04 | HRN-05 | HRN-06 | HRN-07 | Run at M3'''' (local evidence) |
 |---|---|---|---|---|---|---|
@@ -72,7 +72,7 @@ HRN-07 has no test (SUPERSEDED). Re-certification at M3^5 pending.
 
 ## 3. External audit (DeepSeek) findings list
 
-Re-certification at M3^5 pending.
+Re-certification at M3^5 pending. 2026-12-24: See the run index at 9d91c8120c.
 
 - The original external audit text is not in the repository. A search of the qualification tree finds only: the roadmap statement
   that such findings only motivate work (`docs/project/maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` line 28), the row text FRZ-HRN-07 ("No open DeepSeek harness audit
@@ -130,7 +130,7 @@ Subject: M3 = `026479a835588a281517cf302e390e6770b725bc`. Sections 1 to 4 above 
 | L | ENTERPRISE QUALIFIED | `gr12_0` 86 and `gr12_1` 53 passed |
 | M | ENTERPRISE QUALIFIED | `x_qualification_memory_behavior` 5 passed |
 | N | ENTERPRISE QUALIFIED | `gr12_0`, `gr12_1`; `hv_r9r3` (clean checkout at M3): 11 passed (the `r9_r3` and `r9_r2` MSE files), JUnit sha256 `e5551657ce1b43c14892e65219bc9674930c0c75e59a34b69229f85b52a7c93d` |
-| O | ENTERPRISE QUALIFIED | INV-27 is mapped path by path in the certification (section "AFS-W7-05 re-audit at M3") and in section 5.6; it is not called covered as a whole, and three absence paths have no node (an unanswered request with no timeout, an abandoned or cancelled request, and any path other than the UAEP tool path and the scheduler) ; 2026-12-22: OD-AF-47 ruling 7 accepts these three paths as residual risk on the M3 probes (`AFS_W7_10_INV27_PROBES_M3_evidence/`; observed at 026479a8, to be repeated at the new M3) |
+| O | ENTERPRISE QUALIFIED | INV-27 is mapped path by path in the certification (section "AFS-W7-05 re-audit at M3") and in section 5.6; it is not called covered as a whole, and three absence paths have no node (an unanswered request with no timeout, an abandoned or cancelled request, and any path other than the UAEP tool path and the scheduler) ; 2026-12-22: OD-AF-47 ruling 7 accepts these three paths as residual risk on the M3 probes (`AFS_W7_10_INV27_PROBES_M3_evidence/`; observed at 026479a8, to be repeated at the new M3) ; 2026-12-24: Repeated at `9d91c8120c83b6de36e1d7f164f78e351ee97002`: 35 passed (non-run evidence record, section A). |
 | P | OUTSIDE FROZEN PLATFORM SCOPE - WITH EVIDENCE | `state_x_0..3`: 135, 440 (5 skipped), 88, 90 passed |
 | Q | ENTERPRISE QUALIFIED | `pdcx_1`: `tests/qualification/pdc_x/d6/test_d6_secrets.py` (23 nodes: late secret resolution, static raw-secret gate, log and trace leak scan). It has no node of its own for "tenant refs" |
 | R | ENTERPRISE QUALIFIED | `x_unit_rag`: the two cited nodes passed (`pgvector` case skipped) |
@@ -250,3 +250,66 @@ The earlier command-line attempt with 0 tests is not evidence and is not cited. 
 | `inv_2330` | the OD-AF-44 files for INV-23 and INV-30 (vendor import guard, circuit breaker, LLM resilience, ingest size policy, retriever resilience, shared context view, CE-01 call-site inventory, effective profile activation, harness host prepare-before-publish, production capability discovery) | 83 | 0 | `c3930612ce7afdad9cb5f87cc2fff297e7498cd6616da8351f0c69c858ab4e5d` |
 
 The same four runs are indexed in `AFS_W7_05_M3_RUN_INDEX.md` section 9 (command, exit code, JUnit digest). INV-27 is mapped path by path in the certification row; it is not called covered beyond what the test bodies assert, and three absence paths have no node. Update 2026-12-22: probes for the three paths are published in [`AFS_W7_10_INV27_PROBES_M3_evidence/`](AFS_W7_10_INV27_PROBES_M3_evidence/README.md) (35 passed at M3, not tests in the suite), and OD-AF-47 ruling 7 accepts the paths as residual risk on them (`docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md`). The probe result is observed at 026479a8, to be repeated at the new M3 (OD-AF-48).
+
+## 6. A-Z scorecard at 9d91c8120c (2026-12-24, append-only)
+
+Subject: `9d91c8120c83b6de36e1d7f164f78e351ee97002`. This commit is the M3 candidate and is not pinned as M3 at the time of writing; the statement is for this SHA only. It rates no row, marks no FRZ-HRN row PASS and changes no status or requirement. No test was run for this section. Item: AFS-W7-05-P99.
+
+### 6.1 Classifications
+
+The classifications of section 4 of the certification (`HARNESS_FINAL_CURRENT_HEAD_CERTIFICATION.md`) are unchanged: the classification column of rows A-Z is identical at `026479a835588a281517cf302e390e6770b725bc` and at this SHA. The evidence or limit text of rows G, M, R and U differs (run notes dated at the previous M3).
+
+The requalification scope record (`AFS_W7_M3_9D91C812_REQUALIFICATION_SCOPE.md`, `changed_files.tsv`) maps four changed product files to the harness family. None alters what a row A-Z classifies:
+
+- `agents/lab/mock_agents.py`: lab mock agents take a `TaskEnvelope` in `can_handle`.
+- `intergrax/agents/authoring/stub_llm.py`: adds the opt-in `OfflineStubHost`.
+- `intergrax/runtime/nexus/context/context_builder.py`: adds the read-only property `source_trust_score`.
+- `intergrax/runtime/hooks/parity.py`: the declared coverage of `BEFORE_LLM_INFERENCE` goes from WIRED to NOT_WIRED (the hook modules that raise it did not change). No row of section 4 names hook coverage.
+
+Product files mapped only to other families were not examined here.
+
+### 6.2 Run references
+
+The run references of section 5.1 are read against the runs of the same names in `AFS_W7_05_9D91C812_RUN_INDEX.md` (branch `afs-w7-05-p70-run-index`, commit `2767e7304731afb86bbdded982fa1ef046fc3fde`; "index" below), with these corrections:
+
+- `hv_posture`, `hv_r9r3` and `inv_2330` are not run names of the index.
+- `ci full` 51553389970 (attempt 2, success) has no uploaded artifact, so no per-node result was read. "ci full" below means: the file carries the `gate` mark (for `tests/unit/llm_adapters`, set by its `conftest.py`), lies in a shard of `.github/workflows/unit-tests.yml` at this SHA, and that shard job succeeded.
+- A run of the same name does not always hold the same files as at the previous M3 (`run_scopes.txt` of both indexes): `toolprov_0` lacks 10 files, `toolprov_1` 6, `invrt` 4, `invapp` 2 (among them the cancel-parity file of row U). Each of these files is `gate`-marked under `tests/unit`, so selected by `ci full`.
+- Index section 4: the runs `bg_01_0`, `config_x_1`, `host_01_0`, `inspect_01_0`, `invrt`, `mcp_server_x_1`, `sec`, `session_01_0`, `state_x_2`, `state_x_3` and `x_qualification_memory_behavior` ended with a modified tree, so their tree was not exactly this SHA.
+
+| Row | Run name | Result at 9d91c8120c | Source |
+|---|---|---|---|
+| A | `harness_01_0` | 134 passed | index |
+| B | `harness_01_0`; `toolprov_0`; `toolprov_1` | 134 passed; 159 passed, 4 skipped; 192 passed | index |
+| C | `plug_03_0`; `plug_04_0`; `harness_01_0` | 18; 4; 134 passed | index |
+| D | `g_apps`; `pdcx_4` | 61; 235 passed | index |
+| E | `session_01_0` | 26 passed | index |
+| F | `ce_01_0`; `ce_02_0` | 20; 21 passed | index |
+| G | `x_integration_runtime`; `hv_posture` file | 81 passed, 11 skipped (reference substrate needs Linux/WSL2); file selected, job success | index; ci full, applications shard |
+| H | `bg_01_0` | 22 passed | index |
+| I | `sched_01_0` | 20 passed | index |
+| J | `pdcx_1` | **red**: 5 failed, 259 passed (CK-DEPS 4, CK-BASETEMP 1); none of the failures is in the cited file; the five nodes passed on targeted re-runs | index, sections 5 and 8 |
+| K | `invrt` | 443 passed | index |
+| L | `gr12_0`; `gr12_1` | 86; 53 passed | index |
+| M | `x_qualification_memory_behavior` | 5 passed | index |
+| N | `gr12_0`, `gr12_1`; `hv_r9r3` files | 86, 53 passed; files selected, job success | index; ci full, runtime shard |
+| O | INV-27 probes (not a suite run) | 35 passed (13 + 17 + 5); see 6.3 | non-run evidence record, section A |
+| P | `state_x_0`..`state_x_3` | 135 passed; 434 passed, 6 skipped; **red**: 1 failed, 87 passed (CK-TREE); **red**: 1 failed, 89 passed (CK-TREE); both nodes passed on the restored tree (`proof_state_x`) | index, sections 5 to 8 |
+| Q | `pdcx_1` | **red**, as row J; none of the failures is in the cited file | index |
+| R | `x_unit_rag` | 592 passed, 3 skipped (the `pgvector` case among them) | index |
+| S | `config_x_0`; `config_x_1`; `config_x_2` | 24; 43; 132 passed | index |
+| T | `inspect_01_0` | 97 passed | index |
+| U | `invapp`; `ctrl_x_0`; cancel-parity file | 86 passed, but the cancel-parity file is **not in this run**; 79 passed; file selected, job success | index; ci full, applications shard |
+| V | `host_01_0`; `mcp_server_x_0`; `mcp_server_x_1` | 20; 109; 74 passed | index |
+| W | none cited | no run; none claimed (outside frozen scope) | section 5.1 |
+| X | `inv_2330` | **no run of this name**; its two discovery composition files are in `x_unit_applications`: 157 passed, 2 skipped (Redis unavailable) | index |
+| Y | `inv_2330` | **no run of this name**; the three breaker files are selected, jobs success; `llm_adapters/test_resilience.py` is also in `llmad_1` (red: 4 CK-DEPS, none in that file) | ci full, integrations shard; index |
+| Z | `sec` | 21 passed | index |
+
+By row: 22 rows have green evidence for what 5.1 cites, from the run or source named above (for G, N, U and Y partly or wholly from `ci full` job results only); 3 rows cite a run that is red (J, P, Q); 1 row cites no run (W).
+
+### 6.3 Row O
+
+The three INV-27 probes were repeated at this SHA, 35 passed: `AFS_W7_05_9D91C812_NONRUN_EVIDENCE.md`, section A (branch `afs-w7-05-p71-nonrun-evidence`, commit `5eb703010a6962aecfd39922f7a37d9c232d8937`): `nexus_hitl` "13 passed", `external_operation_gate` "17 passed", `recovery_human_decision` "5 passed". The same section records that four `nexus_hitl` nodes now refuse with a different exception type (`UnusableHumanAnswerError`).
+
+Section 5.6 names the runs `inv_27u` and `inv_27i`; the index has no run of either name. Three of their files ran at this SHA in `AFS_W7_05_9D91C812_RUN_INDEX_ADDENDUM_3.md` (branch `afs-w7-05-p88-class-e-runs-2`, commit `8e934240c32155b0d6c51f8788e1157950b4aa57`): `test_p16_delayed_resume_human_gate.py` 2, `test_long_running_scheduler_j4.py` 3, `test_declarative_policy_hitl_nexus_e2e.py` 2, all passed. The other files of the two runs were not traced for this section.

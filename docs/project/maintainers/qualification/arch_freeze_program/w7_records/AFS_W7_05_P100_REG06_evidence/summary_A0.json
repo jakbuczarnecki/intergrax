@@ -1,0 +1,17 @@
+{
+ "arm": "A0",
+ "counts": {
+  "repetitions": 690,
+  "passed": 690
+ },
+ "outcomes_of_failures": {},
+ "signatures": {},
+ "child_exceptions": {},
+ "before_fork_observations": {},
+ "child_after_collect_observations": {},
+ "after_test_call": {},
+ "start_methods": {},
+ "logs_with_fork_warning": 0,
+ "failure_logs_copied": 0,
+ "failing_repetitions": []
+}

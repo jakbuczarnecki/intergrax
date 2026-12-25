@@ -1,0 +1,12 @@
+# gh run view <id> --json headSha,conclusion,workflowName,displayTitle,url,attempt
+{"attempt":1,"conclusion":"success","displayTitle":"ci pt_v03 @ 9d91c8120c83b6de36e1d7f164f78e351ee97002","headSha":"280bb9eb19af1df634258d7ad1ae82231a984025","url":"https://github.com/jakbuczarnecki/intergrax/actions/runs/51553964131","workflowName":"Regression gate"}
+{"attempt":1,"conclusion":"success","displayTitle":"Enterprise audit nightly (ENT-AUDIT-X)","headSha":"9d91c8120c83b6de36e1d7f164f78e351ee97002","url":"https://github.com/jakbuczarnecki/intergrax/actions/runs/51549501975","workflowName":"Enterprise audit nightly (ENT-AUDIT-X)"}
+{"attempt":1,"conclusion":"success","displayTitle":"Enterprise audit nightly (ENT-AUDIT-X)","headSha":"9d91c8120c83b6de36e1d7f164f78e351ee97002","url":"https://github.com/jakbuczarnecki/intergrax/actions/runs/51549507150","workflowName":"Enterprise audit nightly (ENT-AUDIT-X)"}
+{"attempt":2,"conclusion":"success","displayTitle":"ci full @ 9d91c8120c83b6de36e1d7f164f78e351ee97002","headSha":"9d91c8120c83b6de36e1d7f164f78e351ee97002","url":"https://github.com/jakbuczarnecki/intergrax/actions/runs/51553389970","workflowName":"Regression gate"}
+{"attempt":1,"conclusion":"failure","displayTitle":"ci full @ 9d91c8120c83b6de36e1d7f164f78e351ee97002","headSha":"9d91c8120c83b6de36e1d7f164f78e351ee97002","url":"https://github.com/jakbuczarnecki/intergrax/actions/runs/51549521490","workflowName":"Regression gate"}
+# gh run view 51553389970 --attempt 1: failed job :: failed step
+gate-tests-shard (runtime-qual-5e) :: Initialize containers
+gate-tests :: Require every shard to pass
+# gh run view 51549521490 --log-failed (test line)
+FAILED tests/unit/runtime/external_operations/test_tool_life_x_l3_r8_sqlite_durable_revocation_shared_store.py::test_l3r8_cross_process_terminal_wins_before_revocation - AssertionError: assert 'unauthorized' in ('error: OperationalError: disk I/O error', 'terminal')
+1 failed, 8106 passed, 3 skipped, 23 warnings in 626.87s (0:10:26)

@@ -1,0 +1,95 @@
+Resolved 50 packages in 881ms
+   Building acme-reference-vk-plugin @ file:///D:/Projekty/_wt/intergrax/p104-clean/examples/platform_plugins/intergrax_reference_vendor_knowledge_plugin
+      Built acme-reference-vk-plugin @ file:///D:/Projekty/_wt/intergrax/p104-clean/examples/platform_plugins/intergrax_reference_vendor_knowledge_plugin
+Prepared 1 package in 5.76s
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 1 package in 23ms
+ + acme-reference-vk-plugin==0.1.0 (from file:///D:/Projekty/_wt/intergrax/p104-clean/examples/platform_plugins/intergrax_reference_vendor_knowledge_plugin)
+........................................................................ [  7%]
+........................................................................ [ 15%]
+F....................................................................... [ 23%]
+........................................................................ [ 31%]
+........................................................................ [ 39%]
+........................................................................ [ 46%]
+........................................................................ [ 54%]
+........................................................................ [ 62%]
+........................................................................ [ 70%]
+........................................................................ [ 78%]
+........................................................................ [ 85%]
+........................................................................ [ 93%]
+...........................................................              [100%]
+================================== FAILURES ===================================
+______________ test_npsc5f_final_head_matches_origin_development ______________
+
+    def test_npsc5f_final_head_matches_origin_development() -> None:
+>       _assert_development_identity(_REPO_ROOT, os.environ)
+
+tests\unit\runtime\architecture\test_npsc5f_final_evidence_plane_qualification.py:325: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+repo_root = WindowsPath('D:/Projekty/_wt/intergrax/p104-clean')
+environ = environ({'AI_AGENT': 'claude-code_2-1-355_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https:/...ku3186y_KEoZqw', 'INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET': 'unit-test-diagnostic-problem-list-cursor-secret'})
+
+    def _assert_development_identity(repo_root: Path, environ: Mapping[str, str]) -> None:
+        """Checkpoint: HEAD is origin/development. Candidate: HEAD is built on the current origin/development."""
+        head = git_head_sha(repo_root)
+        origin = subprocess.run(
+            ["git", "rev-parse", "origin/development"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert origin.returncode == 0, "origin/development is not resolvable"
+        development = origin.stdout.strip()
+        if not _is_candidate_context(environ):
+>           assert head == development, f"checkpoint: HEAD {head} != origin/development {development}"
+E           AssertionError: checkpoint: HEAD 9d91c8120c83b6de36e1d7f164f78e351ee97002 != origin/development 1b75241d537db26073154cef4e86d534bcd75bc6
+E           assert '9d91c8120c83...78e351ee97002' == '1b75241d537d...6d534bcd75bc6'
+E             
+E             - 1b75241d537db26073154cef4e86d534bcd75bc6
+E             + 9d91c8120c83b6de36e1d7f164f78e351ee97002
+
+tests\unit\runtime\architecture\test_npsc5f_final_evidence_plane_qualification.py:313: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Projekty\_wt\intergrax\p104-clean\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/unit/runtime/human/test_afs_w7_05_claim_reentry.py: 82 warnings
+tests/unit/runtime/human/test_afs_w7_05_human_answer_surfaces.py: 58 warnings
+tests/unit/runtime/human/test_afs_w7_05_late_approval.py: 5 warnings
+tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py: 81 warnings
+  D:\Projekty\_wt\intergrax\p104-clean\intergrax\runtime\nexus\uaep\uaep_executor.py:1131: DeprecationWarning: _GatedAgent.get_steps() without a context argument is deprecated; declare get_steps(self, context) (canonical signature).
+    steps = list(resolve_eval_scenario_steps(agent, exec_ctx))
+
+tests/unit/runtime/human/test_afs_w7_05_claim_reentry.py::test_another_approver_after_a_fault_is_refused[principal-type]
+  D:\Projekty\_wt\intergrax\p104-clean\.venv\Lib\site-packages\pydantic\main.py:464: UserWarning: Pydantic serializer warnings:
+    PydanticSerializationUnexpectedValue(Expected `enum` - serialized value may not be as expected [field_name='principal_type', input_value='service', input_type=str])
+    return self.__pydantic_serializer__.to_python(
+
+tests/unit/runtime/human/test_afs_w7_05_human_answer_surfaces.py: 2 warnings
+tests/unit/runtime/human/test_afs_w7_05_late_approval_routes.py: 10 warnings
+  D:\Projekty\_wt\intergrax\p104-clean\.venv\Lib\site-packages\fastapi\routing.py:372: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py::test_same_request_id_gives_two_independent_pauses[t2]
+tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py::test_same_request_id_gives_two_independent_pauses[t1]
+tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py::test_same_request_id_after_the_first_pause_completed
+tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py::test_same_request_id_with_a_durable_store_after_restart
+tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py::test_pause_stored_under_the_old_id_is_answered_by_its_own_task
+tests/unit/runtime/human/test_afs_w7_05_pause_continuation_scope.py::test_pause_stored_under_the_old_id_is_refused_for_a_foreign_task_or_tenant
+  D:\Projekty\_wt\intergrax\p104-clean\intergrax\runtime\nexus\uaep\uaep_executor.py:1131: DeprecationWarning: _SharedRequestIdAgent.get_steps() without a context argument is deprecated; declare get_steps(self, context) (canonical signature).
+    steps = list(resolve_eval_scenario_steps(agent, exec_ctx))
+
+tests/unit/runtime/resilience/test_dependency_attempt_execution_boundary.py::test_ba_f08_shutdown_waits_physical_acquire_not_wrapper_terminal
+  D:\Projekty\_wt\intergrax\p104-clean\intergrax\runtime\resilience\dependency_attempt_execution_boundary.py:459: RuntimeWarning: coroutine 'DependencyAttemptExecutionBoundary._acquire_registered.<locals>._acquire_coro' was never awaited
+    self._pending_acquire_futures.discard(acquire_future)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: <worktree>\.tmp\p104\p104_unit_runtime.xml -
+1 failed, 922 passed, 247 warnings in 937.11s (0:15:37)

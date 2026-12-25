@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="0.860" timestamp="2026-12-24T19:28:58.839281+01:00"><testcase classname="tests.unit.architecture.test_bnd03_tier0_upward_edges_gate" name="test_negative_control_static_upward_import_detected" time="0.212" /></testsuite></testsuites>

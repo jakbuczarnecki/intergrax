@@ -1,0 +1,13 @@
+.............................................                            [100%]
+============================== warnings summary ===============================
+tests/unit/websearch/capture/test_capture_service.py::test_html_success
+tests/unit/websearch/capture/test_capture_service.py::test_xhtml_success
+tests/unit/websearch/capture/test_capture_service.py::test_empty_extracted_text
+tests/unit/websearch/capture/test_capture_service.py::test_basic_extraction_mode
+tests/unit/websearch/capture/test_capture_service.py::test_captured_result_has_no_html_headers_ip
+tests/unit/websearch/capture/test_capture_service.py::test_title_controls_removed
+  <string>:12: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: <worktree>\.tmp\p104\p104_unit_websearch.xml -
+45 passed, 6 warnings in 4.59s
