@@ -8,8 +8,8 @@ from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from typing import Any
 
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.websearch.schemas.query_spec import QuerySpec
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class WebSearchProvider(ABC):

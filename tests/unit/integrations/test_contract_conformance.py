@@ -21,9 +21,9 @@ from intergrax.integrations.contracts.base import HealthStatus
 from intergrax.integrations.contracts.interaction_surface import InteractionAdapter
 from intergrax.integrations.contracts.message_bus import MessageBus, TaskHandle, TaskRequest, TaskResult, TaskStatus
 from intergrax.integrations.contracts.notification_channel import NotificationChannel
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.runtime.interactions.models import InboundInteraction
 from intergrax.runtime.notifications.models import NotificationMessage
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 pytestmark = pytest.mark.unit
 

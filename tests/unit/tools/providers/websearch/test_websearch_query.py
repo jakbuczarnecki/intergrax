@@ -8,7 +8,6 @@ from datetime import UTC, datetime
 
 import pytest
 from intergrax.dev_support.execution_identity_scope import canonical_execution_identity_scope
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.execution_models import ToolExecutionRequest
@@ -21,6 +20,7 @@ from intergrax.tools.registry.factory import build_registry_from_profile
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.websearch.schemas.search_hit import SearchHit
 from intergrax.websearch.schemas.web_search_result import WebSearchResult
 from testing_support.builder import build_runtime_state_for_tests
 

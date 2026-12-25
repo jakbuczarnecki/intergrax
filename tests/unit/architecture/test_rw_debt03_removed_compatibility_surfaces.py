@@ -38,7 +38,6 @@ _REMOVED_MODULES: tuple[str, ...] = (
     "intergrax.runtime.events.phase_coverage",
     "intergrax.runtime.modality.modality_profile",
     "intergrax.runtime.nexus.agents.runtime_tool_helpers",
-    "intergrax.runtime.nexus.responses.response_schema",
     "intergrax.runtime.nexus.tools.catalog_tool_invocation_port",
     "intergrax.runtime.nexus.tools.meaningful_side_effect_authorization_port",
     "intergrax.runtime.observability.functional_validation_evidence",
@@ -49,7 +48,6 @@ _REMOVED_MODULES: tuple[str, ...] = (
     "intergrax.websearch.providers.google_cse_provider",
     "intergrax.websearch.providers.google_places_provider",
     "intergrax.websearch.providers.reddit_search_provider",
-    "intergrax.websearch.schemas.search_hit",
 )
 
 _LKW = "applications/local_workspace_application"
@@ -80,7 +78,6 @@ _REMOVED_NAMES: tuple[tuple[str, str], ...] = (
     ("intergrax/runtime/nexus/context/legacy_assembly_runtime_bridge.py", "try_build_runtime_from_legacy_handles"),
     ("intergrax/runtime/nexus/context/context_builder.py", "SessionRagContextBuilder"),
     ("intergrax/runtime/nexus/context/metadata_keys.py", "AGENT_CONTEXT_KEY"),
-    ("intergrax/runtime/nexus/context/metadata_keys.py", "PRIOR_AGENT_OUTPUTS_KEY"),
     ("intergrax/runtime/nexus/tools/tool_loop.py", "BoundedToolLoopResult"),
     ("intergrax/runtime/nexus/tools/tool_loop.py", "ToolLoopStopReason"),
     ("intergrax/runtime/nexus/tools/tool_planning_service.py", "_prune_messages_for_openai"),

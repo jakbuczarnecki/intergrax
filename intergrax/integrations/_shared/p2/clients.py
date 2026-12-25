@@ -30,9 +30,9 @@ from intergrax.integrations.contracts.observability_backend import (
     MetricSeries,
     TraceQueryResult,
 )
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.contracts.wiki_knowledge import WikiPageRecord, WikiSearchResult
 from intergrax.utils import attribute_access
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class DynamoDBDocumentStore:

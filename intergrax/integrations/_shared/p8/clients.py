@@ -12,7 +12,7 @@ from intergrax.integrations._shared.health import probe_client_health
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
 from intergrax.integrations.contracts.browser_automation import PageContent
 from intergrax.integrations.contracts.document_parser import ParsedDocumentFragment
-from intergrax.integrations.contracts.search_hit import SearchHit
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 def hits_from_generic_results(

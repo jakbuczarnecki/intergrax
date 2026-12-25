@@ -6,9 +6,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.integrations.contracts.search_hit import SearchHit
-
 from .page_content import PageContent
+from .search_hit import SearchHit
 
 
 @dataclass

@@ -5,10 +5,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.providers.search_provider.reddit.config import RedditIntegrationConfig
 from intergrax.integrations.providers.search_provider.reddit.web_client import RedditAPIProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class RedditSearchProvider:

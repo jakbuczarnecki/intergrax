@@ -48,7 +48,6 @@ from intergrax.integrations.contracts.object_storage import ObjectStorage
 from intergrax.integrations.contracts.observability_backend import ObservabilityBackend
 from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.integrations.contracts.sandbox_host import SandboxHostBackend
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.contracts.search_provider import SearchProvider
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.integrations.contracts.security_scanner import SecurityScannerBackend
@@ -72,6 +71,7 @@ from intergrax.rag.vectorstore.providers.native_provider_boundary import (
     validate_scope,
 )
 from intergrax.speech_adapters.contracts.speech_adapter import SpeechAdapter
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 def _security_scanner_factory(

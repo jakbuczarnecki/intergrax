@@ -10,12 +10,12 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.registry import web_search_resolution
 from intergrax.websearch.integration import langgraph_nodes
 from intergrax.websearch.integration.langgraph_nodes import WebSearchNode
 from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
+from intergrax.websearch.schemas.search_hit import SearchHit
 from intergrax.websearch.service import websearch_executor
 from intergrax.websearch.service.websearch_executor import WebSearchExecutor
 

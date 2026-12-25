@@ -11,7 +11,7 @@ from testing_support.architecture.public_contract_boundary.models import Depende
 
 _SHARED_SEMANTIC_CONTRACT_PREFIXES: tuple[str, ...] = (
     "intergrax.llm.messages",
-    "intergrax.integrations.contracts.search_hit",
+    "intergrax.websearch.schemas.search_hit",
 )
 
 _PUBLIC_CONTRACT_COMPAT_REEXPORTS: dict[str, frozenset[str]] = {

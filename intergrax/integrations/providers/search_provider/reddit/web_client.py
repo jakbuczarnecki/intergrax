@@ -11,10 +11,10 @@ from typing import Any
 
 import requests
 
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.utils import attribute_access
 from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class RedditAPIProvider(WebSearchProvider):

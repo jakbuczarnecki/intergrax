@@ -10,7 +10,6 @@ from unittest.mock import MagicMock
 import pytest
 from intergrax.integrations._shared.conformance import assert_search_provider
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.providers.search_provider.bing.adapter import _BingSearchProvider
 from intergrax.integrations.providers.search_provider.bing.bundle import (
     BingIntegrationBundle,
@@ -25,6 +24,7 @@ from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.websearch.schemas.query_spec import QuerySpec
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 pytestmark = pytest.mark.unit
 

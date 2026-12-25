@@ -11,9 +11,9 @@ from urllib.parse import urlparse
 
 import requests
 
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class BingWebProvider(WebSearchProvider):

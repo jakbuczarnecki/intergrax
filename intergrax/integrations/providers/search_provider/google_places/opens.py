@@ -5,10 +5,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from intergrax.integrations.contracts.search_hit import SearchHit
 from intergrax.integrations.providers.search_provider.google_places.config import GooglePlacesIntegrationConfig
 from intergrax.integrations.providers.search_provider.google_places.web_client import GooglePlacesProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
+from intergrax.websearch.schemas.search_hit import SearchHit
 
 
 class GooglePlacesSearchProvider:
