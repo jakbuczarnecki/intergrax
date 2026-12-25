@@ -185,7 +185,7 @@ They are distinct contracts and must not be merged.
 - `HostedApplicationEngine`, `HostedApplicationComponent`, `HostedApplicationHooks`
 - hosting lifecycle events and safe diagnostics
 - aggregate health/readiness
-- `InstanceGuard` / file-lock reference implementation
+- `HostedApplicationInstanceGuardPort` / file-lock reference implementation
 - typed shutdown/restart control and foreground signal bridge
 - in-process `HostedApplicationSupervisor`, exit classification, restart policy
 - `run_hosted_application(profile)`
@@ -329,7 +329,7 @@ run_hosted_application(profile)
 | Engine lifecycle, readiness, rollback | **Shipped** (APP-HOST-2) |
 | Typed events + Observability export | **Shipped** (APP-HOST-3A–3C) |
 | Hosting metrics integration | **Shipped** (APP-HOST-3D); export is opt-in |
-| File-lock `InstanceGuard`, stale recovery | **Shipped** (APP-HOST-4A–4B) |
+| File-lock `FileHostedApplicationInstanceGuard`, stale recovery | **Shipped** (APP-HOST-4A–4B) |
 | Control coordinator, drain/cancel/flush executor | **Shipped** (APP-HOST-4C–4D) - drain via optional `HostedApplicationActiveWorkController` |
 | Foreground signal bridge | **Shipped** (APP-HOST-4E) |
 | Exit classification + restart evaluator | **Shipped** (APP-HOST-5A–5B) |
@@ -495,7 +495,7 @@ profile = HostedApplicationProfile(
 
 1. resolve definition and defaults
 2. create `HostedApplicationContext`
-3. acquire instance ownership (`InstanceGuard`)
+3. acquire instance ownership (`HostedApplicationInstanceGuardPort`)
 4. emit `hosting.application.starting`
 5. run blocking `before_start`
 6. start pre-runtime components (DAG order)

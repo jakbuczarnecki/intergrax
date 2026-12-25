@@ -114,7 +114,7 @@ Reuse Tier-0 `embedding_manager` - distinct from `rag.retrieve` document index.
 3. **Agent `allowed_tools`** - `ToolAccessPolicy` on capability plan; invoker scope via `tool_scope_policy` (TOOL-ENG-3 **Done**).
 4. **Skill packs** - `SkillResolver` at bind; optional `skill_pack` selection mode.
 5. **RAG/web shims** - `rag.retrieve` / `websearch.query` when enabled.
-6. **Plan constraints** - `EnginePlan.tool_ids` intersected with strategy (TOOL-ENG-4 **Done**).
+6. **Plan constraints** - plan tool ids (`ToolSelectionContext.plan_allowed_tool_ids`) intersected with strategy (TOOL-ENG-4 **Done**).
 7. **Reasoning prompts** - `tool_planner_prompt_id` via catalog bridge (TOOL-ENG-0 **Done**).
 
 ### Scale roadmap (200-tool catalog)
@@ -177,7 +177,7 @@ flowchart TD
     IDS --> TPS --> TC
 ```
 
-**Call site:** `ToolsStep.run` → `resolve_selection_strategy(config)` → `strategy.select_tool_ids(ctx)` → intersect with plan ids (TOOL-ENG-26/31).
+**Call site:** `run_tools_context` (`plan_context_invocation.py`) → `resolve_selection_strategy` → `strategy.select_tool_ids(ctx)` → intersect with plan ids (TOOL-ENG-26/31).
 
 ### Base contract
 
@@ -373,9 +373,9 @@ All other **172+** catalog tools require **ToolsStep** (with wired planner), **c
 | `use_tools=True` | runs `run_bounded_tool_loop` / `ctx.invoke_tool` | LLM planner schema ⊆ plan `tool_ids` when non-empty (**TOOL-ENG-4**) |
 
 ```text
-EnginePlan.tool_ids=["jira.search_tasks"]     # catalog dispatch (optional tool_inputs)
-EnginePlan.tool_ids=["rag.retrieve"]          # use_rag → RagStep
-ToolInvocationPlan(use_tools=True)            # ToolsStep → fresh LLM plan
+ToolInvocationPlan(tool_ids=("jira.search_tasks",))  # catalog dispatch (optional tool_inputs)
+ToolInvocationPlan(tool_ids=("rag.retrieve",))       # normalized() sets use_rag
+ToolInvocationPlan(use_tools=True)                   # run_bounded_tool_loop → fresh LLM plan
 ```
 
 **TOOL-ENG-6 Done:** `run_bounded_tool_loop` - multi-iteration native tool messages when `max_tool_iterations > 1`.
@@ -434,7 +434,7 @@ Tracked in [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phas
 | ID | Gap | Priority |
 |----|-----|----------|
 | TOOL-ENG-0 | Wire `CatalogToolPlanner` in `RuntimeContext.build` / catalog bridge | **Done** |
-| TOOL-ENG-4 | Pass `EnginePlan.tool_ids` / plan constraints into `run_bounded_tool_loop` / `ctx.invoke_tool` planner | **Done** |
+| TOOL-ENG-4 | Pass plan `tool_ids` / plan constraints into `run_bounded_tool_loop` / `ctx.invoke_tool` planner | **Done** |
 | TOOL-ENG-5 | `ToolSelectionStrategy` / keyword + skill pre-filter before `generate_with_tools` | **Done** |
 | TOOL-ENG-11 | Implement `tools_context_scope` in `run_bounded_tool_loop` / `ctx.invoke_tool` / planner message assembly | **Done** |
 | TOOL-ENG-13 | Semantic tool index (`ToolCatalogEmbedder`, vector top-k) | **Done** |
@@ -736,7 +736,7 @@ UAEP agents invoke `workspace.*` / `memory.*` via `BoundToolGateway` → `runtim
 | `ToolInvocationPlan.use_rag` | `tool_ids=["rag.retrieve"]` |
 | `ToolInvocationPlan.use_websearch` | `tool_ids=["websearch.query"]` |
 | `ToolInvocationPlan.use_tools` | `use_tools=True` (`CatalogToolPlanner` over registry) |
-| `LegalToolPlan.use_rag` / `use_websearch` | `tool_ids` + legacy booleans (auto-synced) |
+| Plan `use_rag` / `use_websearch` (`ToolPlanLike`) | `tool_ids` + legacy booleans (auto-synced) |
 
 **Rule:** No new platform capability flags - ship as catalog tools. Legacy booleans emit deprecation trace when used without explicit `tool_ids`. See §7.1.7 and Phase O.5 (**Done**).
 

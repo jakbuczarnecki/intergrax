@@ -473,7 +473,7 @@ Activation swap (upgrade): materialize new artifact → health check → atomic 
 Operator: Install agent X for environment E
   1. CatalogSourceProvider.resolve → AgentCatalogEntry
   2. Fetch artifact; compute digest
-  3. AgentPackageTrust.verify(publisher, signature, digest, revocation)
+  3. AgentPackageTrustCoordinator.evaluate(package identity, publisher, policy, revocation state)
   4. Simulate ApplicationRuntimeGraph with candidate package
   5. evaluate_agent_certification / compatibility (as required by policy)
   6. Materialize immutable runtime artifact (image build or venv bundle job)

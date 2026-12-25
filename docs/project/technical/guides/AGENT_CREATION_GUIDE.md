@@ -826,7 +826,7 @@ These are platform features consumed by applications - not agent-creation steps.
 | Feature | Entry point |
 |---------|-------------|
 | Unified run API | `POST /runs` via FastAPI Core + `UnifiedTaskRunner` |
-| Worker queue | `QueuedNexusExecutionAdapter` + `create_nexus_celery_worker_app` |
+| Worker queue | `QueuedHostTaskExecutionAdapter` + `create_nexus_celery_worker_app` |
 | Long-running scheduler | `LongRunningScheduler` + checkpoint store |
 | Partial results | `GET /debug/tasks/{id}/progress` |
 
@@ -949,7 +949,9 @@ Tier-3 factories compose integrations once and pass concrete adapters into `Nexu
 Reference implementation: `applications/lab_application/host/integration_wiring.py` → `wire_lab_integrations()`.
 
 ```python
-from intergrax.integrations import IntegrationCategory, IntegrationProfile, register_default_integrations
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.registry.bootstrap import register_default_integrations
+from intergrax.integrations.registry.profile import IntegrationProfile
 from lab_application.host.integration_wiring import wire_lab_integrations
 
 register_default_integrations()
@@ -965,11 +967,9 @@ await host_bundle.host_execution.execute(execution_request)
 **Custom product profile** - pick slugs per category:
 
 ```python
-from intergrax.integrations import (
-    IntegrationCategory,
-    IntegrationProfile,
-    register_default_integrations,
-)
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.registry.bootstrap import register_default_integrations
+from intergrax.integrations.registry.profile import IntegrationProfile
 
 register_default_integrations()
 profile = IntegrationProfile(
@@ -1116,7 +1116,7 @@ Canon §27 defines five memory **types**; runtime implements **four operational 
 
 | Canon type | Runtime store | Module |
 |------------|---------------|--------|
-| Task memory | Task KV (`TaskMemory` + `MemoryView`) | `runtime/task_memory` |
+| Task memory | Task KV (`TaskMemoryPersistence` + `MemoryView`) | `runtime/task_memory` |
 | Agent local memory | Same task KV namespaces (per-step session) | `PolicyScopedMemoryView` |
 | User / org memory | `UserProfileManager` + `OrganizationProfileManager` | `intergrax/memory`, `runtime/organization` |
 | Long-term knowledge | RAG vectorstore (not agent-mutable memory) | `rag` |
@@ -1132,7 +1132,7 @@ Short-term session history uses `SessionManager` + `SessionStorage` (SQLite when
 |---------|-----------|---------------|
 | Thread / session | `SessionManager` + `session_id` | `INTERGRAX_SESSION_DB` / sqlite bundle |
 | Checkpointer | `SQLiteTaskCheckpointStore` (long-running ACP sessions) | `INTERGRAX_TASK_CHECKPOINTS_DB` |
-| Scoped KV / store | `TaskMemory` + `MemoryView` namespaces | `INTERGRAX_TASK_MEMORY_DB` |
+| Scoped KV / store | `TaskMemoryPersistence` + `MemoryView` namespaces | `INTERGRAX_TASK_MEMORY_DB` |
 
 Use **session** for turn-by-turn chat; **task KV** for per-run agent scratch state; **checkpoints** for resumable `on_next_step` loops - do not mix them.
 
@@ -1184,9 +1184,9 @@ Organization memory in Intergrax is **profile + instructions** (`OrganizationPro
 
 | Store | Module | When to use |
 |-------|--------|-------------|
-| Session history | `SessionManager` / `HistoryStep` | Turn-by-turn chat in one session |
+| Session history | `SessionManager` / `HistoryLayer` | Turn-by-turn chat in one session |
 | User LTM | `UserProfileManager` + vector index | Stable user facts across sessions |
-| Task KV | `TaskMemory` (`INTERGRAX_TASK_MEMORY_DB`) | Per-task scratch state, ACP step session |
+| Task KV | `TaskMemoryPersistence` (`INTERGRAX_TASK_MEMORY_DB`) | Per-task scratch state, ACP step session |
 | Shared graph context | `shared_task_context` metadata | Multi-agent handoff on one Nexus task |
 
 Enable SQLite task memory in Tier-3 via `wire_task_memory_from_profile` and `memory_wiring` (Phase MEM). Lab, `poc_template`, `legal_application`, and `research_application` reference hosts call `ApplicationEnvironmentProfile.with_harness_memory()` (or `lab_defaults`) so `MemoryProfile` drives `RuntimeConfig`.

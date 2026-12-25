@@ -638,18 +638,18 @@ Shared concerns on the base contract: identity (`integration_id`, `provider_id`,
 
 #### Provider identity vs integration kind
 
-**`provider_id`** identifies the shared vendor or backend (for example `elasticsearch`). **`integration_kind`** identifies the category role (for example `observability_vendor`, `vector_store`, `search_provider`). They are **separate**:
+**`provider_id`** identifies the shared vendor or backend (for example `slack`). **`integration_kind`** identifies the category role (for example `observability_vendor`, `vector_store`, `search_provider`). They are **separate**:
 
 - Same **`provider_id`** may appear in many categories.
 - Each category gets its **own integration class** and **`integration_id`** (`{provider_id}:{integration_kind}`).
 - **Do not** build one multi-category “monster” class that inherits unrelated category contracts.
 
-**Example (Elasticsearch):**
+**Example (Slack):**
 
 | Integration class | `provider_id` | `integration_kind` |
 |-------------------|---------------|-------------------|
-| `ElasticsearchObservabilityIntegration` | `elasticsearch` | `observability_vendor` |
-| `ElasticsearchVectorStoreIntegration` | `elasticsearch` | `vector_store` |
+| `SlackConversationChannelIntegration` | `slack` | `conversation_channel` |
+| `SlackNotificationChannelIntegration` | `slack` | `notification_channel` |
 
 Category-specific contracts (for example **`ObservabilityVendorIntegrationContract`**, **`VectorStoreIntegrationContract`**) **derive from** **`PlatformIntegrationContract`** - they do not replace it.
 

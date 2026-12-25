@@ -599,7 +599,7 @@ AVAILABLE ──install──► INSTALLED ──bind──► BOUND_TO_APPLICAT
 
 `INSTALLED` becomes **true** only when **all** hold atomically in one transaction boundary:
 
-1. `AgentPackageTrust.verify` succeeded for the target digest.
+1. `AgentPackageTrustCoordinator.evaluate` returned a trusted decision for the target digest.
 2. Package artifact is **persisted** in the environment artifact store (not merely downloaded to temp).
 3. `AgentInstallationRecord` is committed with `installation_state = installed_active` (or `installed_previous` for rollback retention).
 
@@ -672,7 +672,7 @@ Execution runtime does not branch on provider type after installation - only `in
 1. Operator selects catalog_entry + explicit version (or digest)
 2. CatalogSourceProvider.resolve_package → AgentPackageIdentity candidate
 3. Fetch artifact bytes; compute/confirm package_digest
-4. AgentPackageTrust.verify(publisher, signature, digest, revocation, org policy)
+4. AgentPackageTrustCoordinator.evaluate(package identity, publisher, policy, revocation state, org policy ref)
 5. Persist artifact → installation record (see §11)
 ```
 
@@ -922,7 +922,7 @@ AgentInstallationRecord:
 Operator: Install package P for environment E
   1. CatalogSourceProvider.resolve → AgentCatalogEntry + AgentPackageIdentity candidate
   2. Fetch artifact; confirm package_digest
-  3. AgentPackageTrust.verify
+  3. AgentPackageTrustCoordinator.evaluate
   4. Stage artifact → environment artifact store
   5. Commit AgentInstallationRecord (installed_active)     ← INSTALLED true here
   6. Emit audit: installation.created
