@@ -594,3 +594,91 @@ table.
 | `intergrax/tools/registry/profile.py` | EBH-2D-B/2H/2G gates |
 | `intergrax/tools/registry/shipped_plugins.py` | __getattr__ aliases resolved dynamically; callers not provable |
 | `intergrax/tools/tools_base.py` | deprecated or legacy wording on behaviour with no drop-in replacement |
+
+## Phase A record 2026-12-25 (closure flow, AFS-W7-05-P236)
+
+Specification at `origin/development` `1933c8794e9d55e8439fe81ad98f80205fb0630c`, sections 1.8 to 1.8b. Static reading at `0acf45a0dd2b5463cde888f00a8f318235df892c`; nothing was run. This section supersedes, for what is still owed, the lists of the earlier sections; their history stays. It is no PASS, pin or acceptance.
+
+### One candidate and its parts
+
+One integrated candidate: branch `afs-final-repair-package-2`.
+
+| Part | Head | State |
+| --- | --- | --- |
+| Integration branch, PR 2317 (open) | `0acf45a0dd2b5463cde888f00a8f318235df892c` | implemented, verification pending |
+| Hosts and imports, `afs-w7-05-p235-hosts-imports` (local branch when recorded) | `8d58ed04c7b7b08a38a58a1ccbe5cd6600ae452d` | implemented, verification pending; integration into the candidate owed |
+| Slice pull requests of PR 2317 still open: 2328 (`6c5f840b29`), 2330 (`9cea482a70`) | as listed | subsets of the same candidate; how they are assembled with the single publication: not determined |
+| Provisional G2 pin (OD-AF-71) | `1ff543331f34402cf596a6374491bc7dd8adb8fc` | not ratified; not the final G2 |
+
+### Closure worklist
+
+| Row | Obligation | Class | State |
+| --- | --- | --- | --- |
+| 1 | DF-222: human decision store for three hosts and two templates | remaining implementation, delivered on `afs-w7-05-p235-hosts-imports` | implemented, verification pending |
+| 2 | Review finding 6: absolute imports in three files | remaining implementation, delivered on the same branch | implemented, verification pending |
+| 3 | Regenerate derived inventories (NPSC5F drift pins, PDC and qualification inventories, known-red register, `CROSS_CUTTING_REGISTER.json`, audit check manifest, `ci_manifest.py`, integration USAGE) | remaining implementation, later regeneration | not implemented; generator output or hand-kept, and held or Operator-tier paths: not determined |
+| 4 | Pin-bound manifests and `FINAL_INDEX.json` | context-dependent, phase C | owed |
+| 5 | Five red tests outside the ledger: diagnose from existing output | evidence only, phase B | verification pending |
+| 6 | Tests of the DF-221 and DF-231 repairs, run once | evidence only, phase B | implemented, verification pending |
+| 7 | Rule 4 classification of DF-223 to DF-230 | preparation done (register rows); DF-225 and DF-229 proposed blocker, DF-228 not determined | decision pending |
+| 8 | All owed runs and audits, once | evidence only, phase B | [run manifest](arch_freeze_program/w7_records/AFS_W7_05_PHASE_B_RUN_MANIFEST.md) |
+| 9 | Independent reading of the OD-AF-68 residue (review finding 7) | evidence only, phase B | input prepared: [hunk classification](arch_freeze_program/operator_decisions/OD-AF-68-APPENDIX-RESIDUE-HUNK-CLASSIFICATION-2026-12-25.md) |
+| 10 | PT-Q02 final binding, RB-2, R, FCS, M3, B6 and family verdicts | context-dependent, phase C | owed |
+| 11 | ENTRY, W8 admission, post-freeze policy and baseline, handoff, N13 | context-dependent, phase D | owed |
+| 12 | Items of the decision list below | external decision | decision pending |
+
+Evidence index: section 11 of the [run index](arch_freeze_program/w7_records/AFS_W7_05_M3_RUN_INDEX.md).
+
+### Open items of the phase 1 end record
+
+- Answered: 2 and 4 to 10 by OD-AF-64, 3 by OD-AF-60, 13 by OD-AF-63; OD-AF-62 to OD-AF-65 ratified by OD-AF-67. Item 1 (OD-AF-12) was given for G2 `4b391807e5` only.
+- Still open: item 1 for the final G2, item 11, item 12.
+
+### Caller proof for the breaking changes
+
+No broken caller or importer was found at name level (`intergrax/applications/_shared/scaling_wiring.py:74`, `intergrax/runtime/capacity/queue_depth.py:30-41`, `intergrax/tools/providers/observability/bundle.py`, `tests/unit/architecture/test_rw_debt03_removed_compatibility_surfaces.py`). Keyword renames and behaviour are not proven; callers outside this repository are not determined.
+
+### AFS-G2-01 conditions at the final candidate
+
+All are evidence owed, consumer AFS-G2-01. Earlier results at `ac333eac83` stay bound to that SHA.
+
+| Condition | Manifest scope | State |
+| --- | --- | --- |
+| SCOPE predecessors (AFS-W2-12, PT-V04, PT-B01/B02) | B4, B5, B6 and the predecessor records | verification pending |
+| Pre-G2 phase check 12/12 | B10 | verification pending |
+| Every W3 task landed; every W3G deliverable merged; absorbed scope (AFS-W3-23) | landing records, re-read on the candidate | verification pending |
+| Closed-world `strict-certify` exit 0 | B9 | verification pending |
+| PT-G01 gates green | B11 | verification pending |
+| CI head run green except the exact expected-red set, defined by the probe | B1, B12 | verification pending |
+| S1.6 dispositions | records, re-read on the candidate | verification pending |
+
+### Still-needed Operator decisions and reserved publications
+
+Checked against the decision register on this branch and on `origin/development` (OD-AF-73 there reads PROPOSED; the revised section 1.8 header replaces its provisional pin permission, so it is not listed). OD-AF-61 delegates decisions to the delegate, but its own record states that it does not delegate those section 1.8a rule 3 reserves.
+
+**G1, now**
+
+1. One reserved publication of the integrated candidate (all held changes, one pin record). Whether the publication guard will require the Operator's own action for it: not determined (guard not run).
+2. Open item 11: the AI auditor as the independent B6 auditor (OD-AF-55 covered an earlier M3).
+3. Open item 12: FRZ-FRZ-08, Table A disposition of EX-L-04 and EX-L-14. No record deciding it was found.
+
+**G2, after the final G2 SHA exists**
+
+4. OD-AF-12 for the final G2.
+5. Operator merges of the records the guard reserves.
+
+**G3, conditional**
+
+6. RESIDUAL for any finding so classified. None is proposed among DF-223 to DF-230 (DF-225 only as the alternative to a repair). Register rows that carry an undecided RESIDUAL proposal and for which no decision record was found: DF-151, DF-157, DF-158, DF-161, DF-162, DF-166, DF-168, DF-169, DF-181, DF-186, DF-215, DF-216, DF-219, DF-220; whether each still matters at the final candidate: not determined.
+7. Tolerance of a red test that cannot be repaired (including the known red nodes of manifest scope B12).
+8. FRZ-PLG-02 wording: listed as open by OD-AF-46 and OD-AF-52, no later record found. The specification states X-3 (`N/A WITH EVIDENCE` under SCOPE-03); whether a wording decision is still needed: not determined.
+
+**G4, phase D**
+
+9. ENTRY.
+10. OD-ARCH-FREEZE-01 with the FRZ-FRZ rows and DS-ADM (EDER-D-0170, 0172, 0173).
+11. OD-AF-15.
+12. OD-AF-16b.
+13. CLOSED.
+
+Open pull request 2319 (proposed delegation paragraph): whether it is still wanted after the revision of section 1.8a: not determined.

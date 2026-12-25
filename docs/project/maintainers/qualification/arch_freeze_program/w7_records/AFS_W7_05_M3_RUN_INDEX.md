@@ -319,3 +319,26 @@ Four groups, all exit 0, 219 passed (15 + 115 + 6 + 83), run in the same clean c
 - No statement here that the environment-bound red cases pass in a provisioned environment.
 - No statement that any row, gate or the freeze is accepted or closed.
 - The 2 skips of the CI gate and the local skips are not evidence of passing.
+
+## 11. Evidence index of the closure flow (phase A, 2026-12-25)
+
+Added by AFS-W7-05-P236 (specification at `origin/development` `1933c8794e`, section 1.8a rule 1). Sections 1 to 10 are unchanged and stay bound to M3 `026479a835588a281517cf302e390e6770b725bc`. States: implemented, verification pending, verified, decision pending, accepted. An entry is not a PASS. The closure worklist is in the [G2 readiness record](../../AFS_G2_01_CANDIDATE_GATES_RECORD.md), "Phase A record"; the runs still owed are in the [phase B run manifest](./AFS_W7_05_PHASE_B_RUN_MANIFEST.md). Paths below are relative to `docs/project/maintainers/qualification/` unless they are branches.
+
+| # | Criterion | Content | State | Branch, commit or evidence |
+| --- | --- | --- | --- | --- |
+| E1 | AFS-W7-05; FRZ-DEBT-03, FRZ-CTR-06 | repair package 2 and F2 | implemented, verification pending | `afs-final-repair-package-2` `0acf45a0dd2b5463cde888f00a8f318235df892c` (PR 2317, open) |
+| E2 | AFS-W7-05 (DF-222) | human decision store for three hosts and two templates | implemented, verification pending | `afs-w7-05-p235-hosts-imports` `8d58ed04c7b7b08a38a58a1ccbe5cd6600ae452d` |
+| E3 | AFS-W7-05; FRZ-REG-09 (review finding 6) | absolute imports restored in three files | implemented, verification pending | same commit as E2 |
+| E4 | FRZ-REG-05 | regeneration of derived inventories | not implemented (none of the five states) | closure worklist row 3 |
+| E5 | N1, AFS-G2-01 | provisional G2 pin at `1ff543331f34402cf596a6374491bc7dd8adb8fc` | verification pending | OD-AF-71; commit `0acf45a0dd` |
+| E6 | N9, AFS-W4-02 | OD-AF-12 for G2 `4b391807e539938e657ce26c9d7db6d03ec3a296` | accepted for that SHA only | OD-AF-67; `arch_freeze_program/operator_decisions/OD-AF-12-RB2-ACTIVATION-G8-2026-12-25.md` |
+| E7 | FRZ-DEBT-03 | durability of the retained surfaces (decision; the row verdict is open) | accepted | OD-AF-60, OD-AF-63, OD-AF-67 |
+| E8 | FRZ-HRN-08, CTR-04, REG-04, REG-09, DEBT-02, DOC-06, PLG-08 | scope rulings (points 2 and 4 to 10) | accepted | OD-AF-64, OD-AF-67 |
+| E9 | AFS-W7-05 | lint residue of `f8085e40f4..4b391807e5` | accepted (decision); independent reading verification pending | OD-AF-68, OD-AF-69; hunk classification appendix beside the residue list |
+| E10 | FRZ-FRZ-03 | `ci full` at `4b391807e5` | verified for that SHA only | run 51765087959, success |
+| E11 | AFS-G2-01 | pull request checks at `0acf45a0dd` | verified for that SHA only | runs listed in manifest scope B3; `governance-fast` in 51801148320 |
+| E12 | AFS-G2-01 | checkpoint at the earlier candidate `ac333eac83` (`ci full`, phase check, strict certification) | verified for that SHA only | readiness record; run 51457388850 |
+| E13 | AFS-W6-01 to W6-13, N3, N5, N6 | M3 runs | verified for `026479a835` only; reuse by input equivalence not established | sections 1 to 9 above |
+| E14 | AFS-W4-01 | PT-Q02 audit | verified for G2 `f8085e40` only; owed at the final G2 | `arch_freeze_program/audits/PT_Q02_W4_01_AUDIT_a73d15ab3_f8085e40f.md` |
+| E15 | AFS-W7-05 (DF-223 to DF-230) | rule 4 classification proposals | decision pending | `arch_freeze_program/ARCH_FREEZE_DEFERRED_FINDINGS.md` |
+| E16 | N2, N4, N7, N8, N10, N11, N12, N13 | final conditions | verification pending or decision pending | no new evidence recorded here |
