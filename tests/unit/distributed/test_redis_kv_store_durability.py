@@ -29,7 +29,7 @@ pytestmark = pytest.mark.unit
 
 
 def _attestation(
-    mechanism: KVDurabilityMechanism = KVDurabilityMechanism.REDIS_AOF_FSYNC_ALWAYS,
+    mechanism: KVDurabilityMechanism = KVDurabilityMechanism.APPEND_ONLY_LOG_SYNC_EVERY_WRITE,
 ) -> KVDurabilityAttestation:
     return KVDurabilityAttestation(
         mechanism=mechanism,
@@ -44,7 +44,7 @@ def test_redis_kv_store_default_is_not_attested() -> None:
     assert store.survives_process_restart is False
 
 
-@pytest.mark.parametrize("bad", [True, {"mechanism": "redis_aof_fsync_always"}, "attested", 1])
+@pytest.mark.parametrize("bad", [True, {"mechanism": "append_only_log_sync_every_write"}, "attested", 1])
 def test_redis_kv_store_rejects_untyped_attestation(bad: object) -> None:
     with pytest.raises(TypeError):
         RedisKVStore(SimpleNamespace(), durability_attestation=bad)  # type: ignore[arg-type]

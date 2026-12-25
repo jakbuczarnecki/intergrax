@@ -416,7 +416,7 @@ In production mode (STRICT or PRODUCT composition) the skill execution pin store
 
 | Field | Meaning |
 |-------|---------|
-| `mechanism` | A `KVDurabilityMechanism` member: `REDIS_AOF_FSYNC_ALWAYS` or `REDIS_AOF_FSYNC_EVERYSEC`. The `everysec` mode can lose up to about one second of acknowledged writes on a crash; that loss window is accepted for pin state only when the attester states this mechanism explicitly. |
+| `mechanism` | A `KVDurabilityMechanism` member: `APPEND_ONLY_LOG_SYNC_EVERY_WRITE` (Redis: `appendonly yes` with `appendfsync always`) or `APPEND_ONLY_LOG_SYNC_EVERY_SECOND` (Redis: `appendonly yes` with `appendfsync everysec`). The every-second mode can lose up to about one second of acknowledged writes on a crash; that loss window is accepted for pin state only when the attester states this mechanism explicitly. |
 | `attested_by` | Non-empty reference of the party that states persistence is configured on the Redis deployment. |
 | `procedure_ref` | Non-empty repository path or ticket id of the evidence the attester relies on (for example the deployment configuration record showing append-only persistence enabled). |
 

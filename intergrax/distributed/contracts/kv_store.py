@@ -11,10 +11,14 @@ from typing import Protocol, runtime_checkable
 
 
 class KVDurabilityMechanism(StrEnum):
-    """Closed set of persistence mechanisms an operator may attest for a KV backend."""
+    """
+    Closed set of persistence mechanisms an operator may attest for a KV backend.
 
-    REDIS_AOF_FSYNC_ALWAYS = "redis_aof_fsync_always"
-    REDIS_AOF_FSYNC_EVERYSEC = "redis_aof_fsync_everysec"
+    Members describe the durability property; each provider states which of its own settings satisfies them.
+    """
+
+    APPEND_ONLY_LOG_SYNC_EVERY_WRITE = "append_only_log_sync_every_write"
+    APPEND_ONLY_LOG_SYNC_EVERY_SECOND = "append_only_log_sync_every_second"
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +51,7 @@ class DistributedKVStore(ABC):
     - atomic write primitives
     - crash-safe semantics (backend dependent)
 
-    This contract is backend-agnostic (Redis, Dragonfly, etc.).
+    This contract is backend-agnostic.
     """
 
     @property

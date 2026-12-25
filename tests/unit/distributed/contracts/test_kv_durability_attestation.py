@@ -4,9 +4,13 @@
 
 from __future__ import annotations
 
+import ast
+import inspect
+import re
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.distributed.contracts import kv_store as kv_contract_module
 from intergrax.distributed.contracts.kv_store import (
     DistributedKVStore,
     KVDurabilityAttestation,
@@ -94,7 +98,7 @@ def test_document_store_capability_truthy_non_bool_is_not_durable() -> None:
 def test_attestation_rejects_empty_attested_by() -> None:
     with pytest.raises(ValueError):
         KVDurabilityAttestation(
-            mechanism=KVDurabilityMechanism.REDIS_AOF_FSYNC_ALWAYS,
+            mechanism=KVDurabilityMechanism.APPEND_ONLY_LOG_SYNC_EVERY_WRITE,
             attested_by="  ",
             procedure_ref="x",
         )
@@ -103,7 +107,7 @@ def test_attestation_rejects_empty_attested_by() -> None:
 def test_attestation_rejects_empty_procedure_ref() -> None:
     with pytest.raises(ValueError):
         KVDurabilityAttestation(
-            mechanism=KVDurabilityMechanism.REDIS_AOF_FSYNC_EVERYSEC,
+            mechanism=KVDurabilityMechanism.APPEND_ONLY_LOG_SYNC_EVERY_SECOND,
             attested_by="x",
             procedure_ref="",
         )
@@ -112,7 +116,7 @@ def test_attestation_rejects_empty_procedure_ref() -> None:
 def test_attestation_rejects_non_enum_mechanism() -> None:
     with pytest.raises(ValueError):
         KVDurabilityAttestation(
-            mechanism="redis_aof_fsync_always",  # type: ignore[arg-type]
+            mechanism="append_only_log_sync_every_write",  # type: ignore[arg-type]
             attested_by="x",
             procedure_ref="y",
         )
@@ -126,8 +130,8 @@ def test_attestation_accepts_both_aof_mechanisms(mechanism: KVDurabilityMechanis
 
 def test_mechanism_set_is_the_two_decided_aof_modes() -> None:
     assert {m.value for m in KVDurabilityMechanism} == {
-        "redis_aof_fsync_always",
-        "redis_aof_fsync_everysec",
+        "append_only_log_sync_every_write",
+        "append_only_log_sync_every_second",
     }
 
 
@@ -136,3 +140,45 @@ def test_duck_typed_kv_without_member_is_not_durable() -> None:
         pass
 
     assert kv_store_survives_process_restart(Duck()) is False  # type: ignore[arg-type]
+
+
+_BACKEND_PRODUCT = re.compile(
+    r"redis|valkey|dragonfly|memcache|etcd|consul|dynamo|cosmos|cassandra|mongo|postgres|mysql|sqlite|aof|rdb"
+)
+
+
+def _backend_names_declared(source: str) -> list[str]:
+    """Declared names and non-docstring string values of a module that name a concrete backend."""
+    tree = ast.parse(source)
+    docstrings = {
+        id(node.body[0].value)
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef))
+        and node.body
+        and isinstance(node.body[0], ast.Expr)
+    }
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef)):
+            text = node.name
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            text = node.id
+        elif isinstance(node, ast.arg):
+            text = node.arg
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
+            text = node.value
+        else:
+            continue
+        if _BACKEND_PRODUCT.search(text.lower()):
+            found.append(text)
+    return found
+
+
+def test_kv_contract_declares_no_concrete_backend_name() -> None:
+    assert _backend_names_declared(inspect.getsource(kv_contract_module)) == []
+
+
+def test_backend_name_detector_catches_seeded_member_and_value() -> None:
+    seeded = 'class Mechanism(StrEnum):\n    REDIS_AOF_FSYNC_ALWAYS = "redis_aof_fsync_always"\n'
+    assert sorted(_backend_names_declared(seeded)) == ["REDIS_AOF_FSYNC_ALWAYS", "redis_aof_fsync_always"]
+    assert _backend_names_declared('Mode = Literal["valkey"]\n') == ["valkey"]
