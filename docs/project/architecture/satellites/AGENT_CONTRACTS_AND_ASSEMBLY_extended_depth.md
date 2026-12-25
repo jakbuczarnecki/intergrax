@@ -33,7 +33,7 @@ A **single run** materializes:
 ```text
 ApplicationEnvironmentProfile (Tier-3)
     + AgentRegistry entry (Tier-2 class + contract)
-    + Resolved LLMProfile, ToolProfile, MemoryProfile, PolicyRules
+    + Resolved LLMProfile, ToolProfile, MemoryProfile, PolicyRulesProfile
     + Task (capability, metadata, tenant_id)
         → UnifiedTaskRunner → NexusLoop → AgentEngine → acp_run
             → agent.run(AgentRunRequest) → on_next_step loop (§29 · §38)
@@ -517,7 +517,7 @@ decide_after_step: COMPLETE | FAIL | REQUEST_HUMAN per evaluate
 
 **Integration:** Plane 3 `CatalogToolPlanner` may assist tool selection; `ReActAgent` MAY call `ctx.invoke_tool` directly with schemas from `contract.allowed_tools`.
 
-**Cross-plan:** [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) **TOOL-ENG-6** (bounded ReAct tool loop) - `ReActAgent` MUST use shared budget keys in `acp.state.v1.budget`.
+**Cross-plan:** [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) **TOOL-ENG-6** (bounded ReAct tool loop) - `ReActAgent` MUST use shared budget keys in `acp.state.v1.budget`.
 
 **Stop conditions:**
 
@@ -801,8 +801,8 @@ Developer code path:
 | [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §22–§23 · §22.6 | Application shell + profile injection §30 · hierarchical bundles (ADR-APP-003) |
 | [`MEMORY.md`](../MEMORY.md) · [`RAG.md`](../RAG.md) · [`TOOLS.md`](../TOOLS.md) | Per-agent resource planes §30 |
 | [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) | **Appendix AC** - author `run()` + patterns |
-| [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) TOOL-ENG-6 | Tool loop for ReActAgent |
-| [`plan/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) | ReflectionAgent critic hooks |
+| [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) TOOL-ENG-6 | Tool loop for ReActAgent |
+| [`maintainers/plans/CRITIC_VERIFICATION.md`](../../maintainers/plans/CRITIC_VERIFICATION.md) | ReflectionAgent critic hooks |
 
 **Implementation:** Phase **ACP** **Done** (2026-06-11). **ACP-CLOSE** + **ACP-FINISH** **Done** (2026-06-13) - mutating platform gates green (`check_agent_acp_close_ci.py`). ADR-AGENT-001/002/003 accepted.
 
@@ -914,7 +914,7 @@ AgentRunResult:
 | `identity.user_id` | `str /| null` | End-user when `principal_type=user`; required for default user-scoped memory |
 | `identity.principal_type` | enum | `user` (interactive), `service` (daemon), `org_system` (org-wide background agent) |
 | `input` | `str /| dict` | Domain payload after application normalization; immutable for session |
-| `metadata` | `dict[str, JSONValue]` | External params; read-only for agent; host-owned schema per product |
+| `metadata` | `dict[str, Any]` | External params; read-only for agent; host-owned schema per product |
 | `state` | `dict /| null` | Wire/checkpoint blob of `acp.state.v1` on resume; authors use `AcpSessionState` §32.0 - not raw dict in Tier-2 |
 | `environment_overrides` | `AgentEnvironmentOverrides /| null` | Per-run narrow of tools/memory/RAG/LLM slices §30; policy-bound |
 | `execution_options` | `AgentExecutionOptions /| null` | See below |
@@ -1127,7 +1127,7 @@ Implementation: at `run()` merge → `RuntimeExecutionContext.memory_view` scope
 
 ## 30.4 `EffectiveAgentRunEnvironment` (runtime materialized)
 
-Single object built once per `run()` and passed through `RuntimeExecutionContext.domain_context` or metadata key `agent_run_env.v1`:
+Single object built once per `run()` and passed through `RuntimeExecutionContext.domain_context` or metadata key `agent_run_env.v1` (target key, not in code):
 
 ```text
 EffectiveAgentRunEnvironment:
@@ -1181,7 +1181,7 @@ Factory MUST NOT import `applications.*` from `agents` package.
 
 ### Pattern D - Multi-database / multi-knowledge
 
-Agent uses **multiple tools** bound to different integration slugs (`postgres.legal`, `qdrant.research`) - all via `ctx.invoke_tool`; contract declares `required_integration_slugs`; host `IntegrationProfile` maps slugs to backends.
+Agent uses **multiple tools** bound to different integration slugs (`postgres.legal`, `qdrant.research`) - all via `ctx.invoke_tool`; contract declares `required_integration_slugs` (target field, not in code); host `IntegrationProfile` maps slugs to backends.
 
 ## 30.6 STRICT vs BALANCED enforcement
 
@@ -1221,7 +1221,7 @@ Agent uses **multiple tools** bound to different integration slugs (`postgres.le
 4. Register `BudgetReactionHook` on `HarnessHostRuntime` when `custom_hook` is used.
 5. Leave limits **unset** for lab agents that should only use advisory metering - authors implement reactions in code.
 
-**Cross-plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) COST-1 extension · ACP-TOK-2.
+**Cross-plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) COST-1 extension · ACP-TOK-2.
 | ENV-AP-07 | Compliance checked only post-hoc in app code | `PolicyVerdictRecord` on every step §39.5 |
 
 ## 30.8 Code map (target)
@@ -1618,7 +1618,7 @@ Scaffold (`new-agent`) MUST emit: typed state subclass stub, `on_next_step` skel
 | `StepOutcome.continue_with(...)` | Next iteration; updated `acp.state.v1` in checkpoint |
 | `StepOutcome.replan(...)` | Session ends `terminal_reason=replanned`; graph may MODIFY_PLAN |
 
-Domain narrative belongs in `diagnostics` (typed `StepDiagnostics` model) - optional, redacted in prod traces.
+Domain narrative belongs in `diagnostics` (a typed model you define, e.g. `StepDiagnostics`) - optional, redacted in prod traces.
 
 ### 32.0.7 Implementation modules (target)
 
@@ -1768,8 +1768,8 @@ Authors MUST use **one mode per step** - never mix for the same tool/RAG/LLM cal
 
 | Mode | Author API | Harness timing |
 |------|------------|------------------|
-| **`immediate`** (default) | Call `tool_gateway.invoke`, `rag_gateway.retrieve`, `llm_router.complete` **inside** `on_next_step` | Trace records calls as they occur; policy enforced at invoke |
-| **`declarative`** | Return `StepOutcome.requested_actions: list[StepActionRequest]` | Harness executes actions **after** `on_next_step` returns, before next step |
+| **`immediate`** (default) | Call `tool_gateway.invoke`, `rag_gateway.retrieve` (target, not in code), `llm_router.complete` **inside** `on_next_step` | Trace records calls as they occur; policy enforced at invoke |
+| **`declarative`** | Return `StepOutcome.requested_actions` (`list[dict[str, Any]]` in code; the typed `StepActionRequest` is target) | Harness executes actions **after** `on_next_step` returns, before next step |
 
 ```text
 StepActionRequest:
@@ -1916,7 +1916,7 @@ Canonical scenarios - all supported by **same** agent class + environment merge 
 | **UC-4** | Notebook / pytest iteration | Direct `run()` | Any | `LabHarnessContext` merge |
 | **UC-5** | HITL approval mid-run | `Task` + HITL runner | `StepOutcome.pause_hitl` | Policy profile STRICT |
 | **UC-6** | Per-step local vs frontier LLM | Direct or Nexus | `StepLLMRouter` hints §33 | `LLMProfile` with multiple allowed models |
-| **UC-7** | Per-agent memory + RAG isolation | Any | Namespace in `memory_view` / `rag_gateway` | `AgentBinding` slices §30 |
+| **UC-7** | Per-agent memory + RAG isolation | Any | Namespace in `memory_view` (`rag_gateway` is target, not in code) | `AgentBinding` slices §30 |
 | **UC-8** | Resume after checkpoint | Nexus checkpoint | Same agent; `request.state` blob | Task store + agent state |
 | **UC-9** | Legal / research prod host | `Task` | Contract-declared capabilities | Tier-3 manifest roster |
 | **UC-10** | Eval harness on traces | Batch direct `run()` | Any | Fixture profiles; assert on `result.trace` |
@@ -1988,7 +1988,7 @@ Canonical scenarios - all supported by **same** agent class + environment merge 
 | [ADR-AGENT-001](../../technical/adr/entries/2026-06-11/ADR-AGENT-001.md) | ACP patterns; Nexus stays |
 | [ADR-AGENT-002](../../technical/adr/entries/2026-06-11/ADR-AGENT-002.md) | `run()` facade |
 | [ADR-AGENT-003](../../technical/adr/entries/2026-06-11/ADR-AGENT-003.md) | Step loop + dual observability |
-| [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) | ACP-DX, ACP-STEP, ACP-OBS, ACP-LLM, ACP-STATE, ACP-CON |
+| [`maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) | ACP-DX, ACP-STEP, ACP-OBS, ACP-LLM, ACP-STATE, ACP-CON |
 
 ---
 
@@ -2014,7 +2014,7 @@ Full field matrix: §29.2.1. Implementation MUST use **Pydantic models** with `e
 |------|-----------|
 | **Merge model** | `state_delta` is a **JSON Merge Patch** (RFC 7396): shallow merge into current `acp.state.v1` |
 | **Delete** | Key present with JSON `null` in delta ⇒ remove key from state |
-| **Replace subtree** | Replace entire sub-object by supplying new object at key (no deep merge below first level unless `state_patch_depth=deep` in options - default **shallow**) |
+| **Replace subtree** | Replace entire sub-object by supplying new object at key (no deep merge below first level unless `state_patch_depth=deep` in options, a target option that is not implemented - default **shallow**) |
 | **No full replace via delta** | `state_delta` MUST NOT replace entire state root in one step unless `is_terminal` and explicit migration hook |
 | **Version** | Harness maintains `acp.state.v1._version: int`, incremented after each successful apply |
 | **Checkpoint** | When `checkpoint_every_step=true` (default), persist `{state, step_index, run_id}` after each step for resume |
@@ -2024,7 +2024,7 @@ Full field matrix: §29.2.1. Implementation MUST use **Pydantic models** with `e
 | **Author write** | `StepOutcome.*(state_delta=…)` only - merge patch keys from typed `model_dump` subset |
 
 ```text
-StateDelta = dict[str, JSONValue]   # wire format for merge engine - authors build via session_state_delta() §32.0
+StateDelta = dict[str, Any]   # wire format for merge engine - authors build via session_state_delta() §32.0
 ```
 
 ## 37.3 Side-effect boundary

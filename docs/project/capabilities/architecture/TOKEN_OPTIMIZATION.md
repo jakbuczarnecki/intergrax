@@ -196,7 +196,7 @@ No Tier-2 agent may import these internals directly for prompt assembly. Agents 
 
 ---
 
-## 7. Core capability model
+## 7. Core capability model (conceptual; policy names without a class in code are not implemented)
 
 ```text
 TokenOptimizationPolicy
@@ -354,7 +354,7 @@ operator/application configuration
 
 **TOKEN-8** through **TOKEN-9** closed the deterministic execution engine and LLM router. **TOKEN-10** wires cache-stable assembly, provider prefix-cache signals, cache-aware orchestration, in-cache compaction policy, and the universal proof harness into this lifecycle.
 
-### 8.2 Mechanism catalog
+### 8.2 Mechanism catalog (source-category names describe the model; those without a counterpart in code are planned)
 
 Each mechanism class below is a **policy-selectable optimization surface**. Savings must be measured, when applicable, as:
 
@@ -1161,13 +1161,13 @@ accepted or rejected before **RISK-2** and **RISK-3** are complete.
 
 #### 2. TOKEN-10E responsibility inside UCL
 
-TOKEN-10E owns **only** the durable compaction contribution implemented through Token Optimization **typed artifact executors** under Nexus UCL coordination. Durable compaction **reuses** existing valid `MessageSequenceArtifact` instances via the Reusable Optimization Artifact Catalog before creating new candidates.
+TOKEN-10E owns **only** the durable compaction contribution implemented through Token Optimization **typed artifact executors** under Nexus UCL coordination. Durable compaction **reuses** existing valid message-sequence artifacts (`ReusableOptimizationArtifact`) via the Reusable Optimization Artifact Catalog before creating new candidates.
 
 ```text
 policy evaluation for compaction targets
 artifact lookup by ArtifactLookupKey (reuse-before-create)
 creation reservation coordination on lookup miss (single-flight)
-MessageSequenceArtifact candidate construction (CREATE_ARTIFACT only on reservation ACQUIRED)
+message-sequence artifact candidate construction (CREATE_ARTIFACT only on reservation ACQUIRED)
 INTERNAL_OPTIMIZATION_CALL for LLM summarizer (non-recursive bounded path)
 candidate schema/structural/protected/quality validation contracts
 receipt and rollback-metadata compilation
@@ -1175,17 +1175,17 @@ cache-lineage transition calculation
 safe result reporting
 ```
 
-TOKEN-10E does **not** own: ConversationLedger; SessionContextRevision persistence; ActiveContextRevisionPointer; revision activation; rollback execution; global prompt budget; application authorization; **artifact catalog persistence, lookup, or reservation coordination** (reuses UCL `OptimizationArtifactRepository` contracts).
+TOKEN-10E does **not** own: ConversationLedger (target type, not in code); SessionContextRevision persistence; ActiveContextRevisionPointer; revision activation; rollback execution; global prompt budget; application authorization; **artifact catalog persistence, lookup, or reservation coordination** (reuses UCL `OptimizationArtifactRepository` contracts).
 
-#### 3. MessageSequenceArtifact requirement
+#### 3. Message-sequence artifact requirement
 
-Conversation history compaction **requires** MessageSequenceArtifactExecutor (CTX-UCL-4). TOKEN-10E may **not**:
+Conversation history compaction **requires** `MessageSequenceArtifactExecutor` (CTX-UCL-4). TOKEN-10E may **not**:
 
 - flatten the complete conversation to one string for structural history compaction;
 - use line-level deduplication as the structural history engine;
 - wrap the existing string TextArtifact pipeline as the conversation-history executor.
 
-Executor model:
+Executor model (only `MessageSequenceArtifactExecutor` exists in code; the other executor names are target):
 
 ```text
 Token Optimization executor framework
@@ -1228,7 +1228,7 @@ Candidate-first transaction model (Token Optimization boundary):
 CompactionRequest
   → policy validation
   → immutable snapshot validation
-  → MessageSequenceArtifact candidate construction (no in-place mutation)
+  → message-sequence artifact candidate construction (no in-place mutation)
   → candidate schema / structural / protected / quality validation
   → receipt and rollback-metadata construction
   → acceptance decision (candidate level)
@@ -1261,7 +1261,7 @@ Nexus UCL coordinator
 
 **Application host** chooses and wires the persistence adapter, authorizes the action, configures retention, and presents review/rollback UX. Application does **not** own revision persistence, CAS activation, rollback execution, or a summary cache.
 
-Rollback **metadata** is compiled by Token Optimization; rollback **execution** changes ActiveContextRevisionPointer to a prior eligible SessionContextRevision and **reuses** artifact references already associated with that revision without mutating the ConversationLedger or regenerating artifact content.
+Rollback **metadata** is compiled by Token Optimization; rollback **execution** changes ActiveContextRevisionPointer to a prior eligible SessionContextRevision and **reuses** artifact references already associated with that revision without mutating the ConversationLedger (target type, not in code) or regenerating artifact content.
 
 #### 7. Cache-lineage boundary
 
@@ -1281,10 +1281,10 @@ Do **not** claim provider KV cache mutation, deletion, or inferred TTL.
 
 #### 9. Link to canonical UCL architecture
 
-Full ephemeral (EPHEMERAL_ASSEMBLY) and durable (DURABLE_COMPACTION) flows, domain ownership tables, validation ordering (candidate → CE compilation → final model-facing integrity → preflight → exact send), and ConversationLedger vs SessionContextRevision definitions:
+Full ephemeral (EPHEMERAL_ASSEMBLY) and durable (DURABLE_COMPACTION) flows, domain ownership tables, validation ordering (candidate → CE compilation → final model-facing integrity → preflight → exact send), and ConversationLedger (target type, not in code) vs SessionContextRevision definitions:
 
 → [UNIFIED_CONTEXT_LIFECYCLE.md](../../architecture/UNIFIED_CONTEXT_LIFECYCLE.md)
-→ [plan/UNIFIED_CONTEXT_LIFECYCLE.md](../../maintainers/plans/UNIFIED_CONTEXT_LIFECYCLE.md)
+→ [maintainers/plans/UNIFIED_CONTEXT_LIFECYCLE.md](../../maintainers/plans/UNIFIED_CONTEXT_LIFECYCLE.md)
 → [ADR-UCL-001](../../technical/adr/entries/2026-08-01/ADR-UCL-001.md)
 
 **Compaction target model** (policy allowlist - unchanged semantics): DYNAMIC_TAIL, COLD_HISTORY, SELECTED_HISTORY_RANGE, FULL_THREAD with review defaults for high-risk targets. See plan §TOKEN-10E for task decomposition.
@@ -1362,7 +1362,7 @@ Rules:
 - token estimates are recalculated after optimization,
 - validation can force fallback to original content,
 - provenance records both original source and compression receipt,
-- existing `ContextCompiler`, `ContextBudgetPolicy`, `DegradationLadder`, and adapter-token preflight are extended, not duplicated.
+- existing `ContextCompiler`, `ContextBudgetPolicy`, the degradation ladder (`intergrax/runtime/nexus/context/degradation_ladder.py`), and adapter-token preflight are extended, not duplicated.
 
 ---
 

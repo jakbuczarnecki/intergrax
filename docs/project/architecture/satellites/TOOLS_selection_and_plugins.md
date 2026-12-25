@@ -254,7 +254,7 @@ Final pass: ToolPlanningService on leaf tool_ids only
 
 | Input | Source |
 |-------|--------|
-| Tree nodes | `ToolContract.category`, bundle membership, optional host `ToolCategoryTaxonomy` |
+| Tree nodes | `ToolContract.category`, bundle membership, optional host category taxonomy (target, not in code) |
 | Pass budget | `RuntimeConfig.tool_selection_max_hierarchy_passes` |
 
 ### Custom strategy - three extension surfaces
@@ -427,7 +427,7 @@ Raises `ToolsRequiredError` when no tool traces (**TOOL-ENG-8** **Done**).
 
 ## Engine gap register (canon)
 
-Tracked in [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG**. Summary (updated 2026-06-12 - invocation-pattern audit):
+Tracked in [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG**. Summary (updated 2026-06-12 - invocation-pattern audit):
 
 ### Selection & planning (L6–L6b)
 
@@ -557,7 +557,7 @@ Status legend: **Done** = registered handler in catalog. **Beta** = bundle statu
 |---------|--------|-------------|----------|
 | `sandbox.exec` | **Done** | Execute allowlisted operation in runtime sandbox | `sandbox_session` via `ToolWiringContext`; optional `sandbox_host` integration → `HostedSandboxSession` bridge (M.6 P6) |
 
-**Orchestrated ephemeral codegen** (`codecraft.*`) is **not** owned by this catalog - see [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md). Low-level primitives (`code.exec`, `script.run`, `sandbox.exec`) remain substrate for ECC and direct agent use.
+**Orchestrated ephemeral codegen** (`codecraft.*`) is **not** owned by this catalog - see [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`maintainers/plans/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md). Low-level primitives (`code.exec`, `script.run`, `sandbox.exec`) remain substrate for ECC and direct agent use.
 
 ### Security (M.6 P6)
 
@@ -971,7 +971,7 @@ Alphabetical reference - all **150** first-party catalog tools (Phase O + M.6 P6
 6. Update this catalog and Phase O tracker in the implementation plan.
 7. Wire in one Tier-3 application via `ToolProfile` + `ToolWiringContext`.
 
-Delivery checklist: [plan/TOOLS.md) - Phase O.4 workflow.
+Delivery checklist: [maintainers/plans/TOOLS.md) - Phase O.4 workflow.
 
 ---
 

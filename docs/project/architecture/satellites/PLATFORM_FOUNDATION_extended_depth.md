@@ -125,7 +125,7 @@ Category contracts MUST be **backend-agnostic**: same method names and DTOs whet
 
 #### RAG stack (Tier-0)
 
-**Canonical domain pair:** [`architecture/RAG.md`](../RAG.md) ↔ [`plan/RAG.md`](../../maintainers/plans/RAG.md) - `RetrievalService`, `IngestPipeline`, `RagProfile`, M-RAG register, golden harness, integration boundaries.
+**Canonical domain pair:** [`architecture/RAG.md`](../RAG.md) ↔ [`maintainers/plans/RAG.md`](../../maintainers/plans/RAG.md) - `RetrievalService`, `IngestPipeline`, `RagProfile`, M-RAG register, golden harness, integration boundaries.
 
 Summary: one retrieval path (`rag.retrieve` + Nexus `rag.retrieve` (catalog)); vector stores and parsers via Integration Library catalog bridges; Knowledge vs user memory boundary in [`architecture/MEMORY.md`](../MEMORY.md).
 
@@ -133,7 +133,7 @@ Do **not** add an `llm_provider` category or LLM slugs to the Integration Catalo
 
 #### Ephemeral Code Craft (ECC)
 
-**Canonical domain pair:** [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md) - harness-orchestrated dynamic codegen loop; `codecraft.*` catalog tools; `CodeCraftProfile`; execution substrate `runtime/sandbox`. ADR: [`adr/entries/2026-06-10/ADR-CODECRAFT-001.md`](../../technical/adr/entries/2026-06-10/ADR-CODECRAFT-001.md).
+**Canonical domain pair:** [`architecture/CODE_CRAFT.md`](../CODE_CRAFT.md) ↔ [`maintainers/plans/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md) - harness-orchestrated dynamic codegen loop; `codecraft.*` catalog tools; `CodeCraftProfile`; execution substrate `runtime/sandbox`. ADR: [`adr/entries/2026-06-10/ADR-CODECRAFT-001.md`](../../technical/adr/entries/2026-06-10/ADR-CODECRAFT-001.md).
 
 ### 7.1.3 Integration Catalog (Initial Backlog)
 
@@ -143,18 +143,18 @@ Status legend: **Exists** = implemented elsewhere in Tier-0 today; **Catalog** =
 
 | Slug | Category | Status | Rationale |
 |------|----------|--------|-----------|
-| `sqlite` | relational_store | **Done** | `providers/sqlite` - **single entry** `create_sqlite_integration()` (trace, events, checkpoints, HITL, task memory, experiments, idempotency, session, org) |
+| `sqlite` | relational_store | **Done** | `providers/relational_store/sqlite` - **single entry** `create_sqlite_relational_store_integration()` (trace, events, checkpoints, HITL, task memory, experiments, idempotency, session, org) |
 | `postgresql` | relational_store | Beta | Production relational store (`RelationalStore` via psycopg3); multi-tenant `tenant_schema` |
-| `redis` | key_value_cache | **Done** | `providers/redis` - **single entry** `create_redis_integration()` wraps KV, idempotency, rate limit, semaphore, rerank cache |
+| `redis` | key_value_cache | **Done** | `providers/key_value_cache/redis` - **single entry** `create_redis_integration()` wraps KV, idempotency, rate limit, semaphore, rerank cache |
 | `kafka` | message_bus | **Done** (+ adopcja) | `providers/kafka` - runtime transport delegates here |
 | `celery` | message_bus | **Done** | `providers/celery` - `create_celery_integration()` + `create_celery_worker_app()` |
-| `google_cse` | search_provider | **Done** | `providers/google_cse` - `create_google_cse_integration()` |
-| `bing` | search_provider | **Done** | `providers/bing` - `create_bing_integration()` |
-| `slack` | notification_channel + interaction_surface | **Done** (+ adopcja) | `providers/slack` - runtime wiring delegates here |
-| `teams` | notification_channel + interaction_surface | **Done** (+ adopcja) | `providers/teams` - runtime wiring delegates here |
-| `webhook` | notification_channel | **Done** (+ adopcja) | `providers/webhook` - generic HTTP outbound |
-| `log` | notification_channel | **Done** (+ adopcja) | `providers/log` - process log; lab profile default |
-| `lab_json` | interaction_surface | **Done** (+ adopcja) | `providers/lab_json` - laboratory JSON intake |
+| `google_cse` | search_provider | **Done** | `providers/search_provider/google_cse` - `create_google_cse_integration()` |
+| `bing` | search_provider | **Done** | `providers/search_provider/bing` - `create_bing_integration()` |
+| `slack` | notification_channel + interaction_surface | **Done** (+ adopcja) | `providers/notification_channel/slack` - runtime wiring delegates here |
+| `teams` | notification_channel + interaction_surface | **Done** (+ adopcja) | `providers/notification_channel/teams` - runtime wiring delegates here |
+| `webhook` | notification_channel | **Done** (+ adopcja) | `providers/notification_channel/webhook` - generic HTTP outbound |
+| `log` | notification_channel | **Done** (+ adopcja) | `providers/notification_channel/log` - process log; lab profile default |
+| `lab_json` | interaction_surface | **Done** (+ adopcja) | `intergrax/runtime/interactions/adapters/lab_json_adapter.py` - laboratory JSON intake |
 | `rabbitmq` | message_bus | **Done** (+ adopcja) | `providers/rabbitmq` - runtime transport delegates here |
 
 #### P1 - Common enterprise stack
@@ -270,7 +270,7 @@ integrations:
   search_provider: google_cse
 ```
 
-**Forbidden:** hard-coding `import redis` or `psycopg2` inside `agents/<name>`. **Required:** `register_default_integrations()` in Tier-3 factory, then `resolve()`, `create_redis_integration()`, `create_sqlite_integration()`, or other factories from `integrations/providers/<slug>`; agents use ToolRuntime for tools.
+**Forbidden:** hard-coding `import redis` or `psycopg2` inside `agents/<name>`. **Required:** `register_default_integrations()` in Tier-3 factory, then `resolve()`, `create_redis_integration()`, `create_sqlite_relational_store_integration()`, or other factories from `integrations/providers/<slug>`; agents use ToolRuntime for tools.
 
 ### 7.1.5 Provider Maintenance Model
 
@@ -318,7 +318,7 @@ bootstrap_catalogs(
 - **Runtime Nexus plugins** (`RuntimePlugin`, `plugin_bootstrap.py`) are a **separate** extensibility plane from Tier-0 catalog plugins.
 - Tool execution observability (trace, scope policy, error mapping) lives in `RuntimeToolInvoker` - not in plugin registration.
 
-Author guide: [`guides/EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md). Implementation tracker: [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase P-Ext + Appendix I.
+Author guide: [`guides/EXTENSION_AUTHOR_GUIDE.md`](../../technical/guides/EXTENSION_AUTHOR_GUIDE.md). Implementation tracker: [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase P-Ext + Appendix I.
 
 ### 7.1.6 Tool Library - Canonical Catalog
 
@@ -347,7 +347,7 @@ Tier-0  Integration Library   →  vendor/backend Protocols (swappable at deploy
 ```text
 intergrax/tools/
 ├── core/                   # ToolContract, execution models, ToolProvider protocol (exists)
-├── registry/               # ToolCatalog, register_default_tools(), ToolProfile (Phase O - Done)
+├── registry/               # tool bundle catalog, register_default_tools(), ToolProfile (Phase O - Done)
 ├── exporters/              # OpenAI / Anthropic / MCP schema export (Phase O)
 ├── _shared/                # schema helpers, LLM description lint, JQL/query builders
 └── providers/
@@ -395,7 +395,7 @@ intergrax/tools/
 | **LLM providers** | `intergrax/llm_adapters` | Not tools - separate registry (§5.2.2) |
 | **Agent business logic** | `agents/<name>` | Domain steps; may *call* tools, not define platform catalog entries |
 | **Orchestration / planning** | Tier-1 Nexus | Selects tools; does not implement tool handlers |
-| **Cursor-style skill files** | `intergrax/skills/importers` | Import via **`SkillImporter`** → validated `SkillManifest`; MUST NOT register as `ToolContract` |
+| **Cursor-style skill files** | `intergrax/skills/importers` | Import via **`CursorSkillImporter`** / **`LangGraphSkillPackImporter`** → validated `SkillManifest`; MUST NOT register as `ToolContract` |
 
 **Dual export (agent + MCP):**
 
@@ -407,7 +407,7 @@ Every catalog tool MUST be exportable as:
 
 Single source of truth: `ToolContract` in the catalog - not parallel schema definitions per surface.
 
-**Catalog reference:** [`architecture/TOOLS.md`](../TOOLS.md) - 11 first-party tools **Done** (Phase O.4, 2026-05-30) · Implementation: Phase O in [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md).
+**Catalog reference:** [`architecture/TOOLS.md`](../TOOLS.md) - 11 first-party tools **Done** (Phase O.4, 2026-05-30) · Implementation: Phase O in [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md).
 
 ### 7.1.7 Unified Tool Model - Everything Is a Tool
 
@@ -491,7 +491,7 @@ A **skill** is a **versioned, declarative capability pack** that groups:
 Skills are **not** invoked by the LLM as functions. The runtime **resolves** skills at **agent registration** (`AgentRegistry.register`) into:
 
 - merged `allowed_tools` (skill `tool_ids` ∪ `extra_tools`; then intersected with `ToolProfile` / `ToolAccessPolicy` at runtime),
-- `prompt_instruction_ids` and `policy_fragment_id` in `ResolvedSkillPack` (trace + capability graph; **automatic** `ContextManager` / `RuntimePolicyBundle` merge - **SK-BRIDGE.*** in [`plan/SKILLS.md`](../../maintainers/plans/SKILLS.md), not yet shipped).
+- `prompt_instruction_ids` and `policy_fragment_id` in `ResolvedSkillPack` (trace + capability graph; **automatic** `ContextManager` / `RuntimePolicyBundle` merge - **SK-BRIDGE.*** in [`maintainers/plans/SKILLS.md`](../../maintainers/plans/SKILLS.md), not yet shipped).
 
 #### What a skill is not
 
@@ -516,7 +516,7 @@ Skills are **not** invoked by the LLM as functions. The runtime **resolves** ski
 External ecosystems (e.g. Cursor `SKILL.md`, internal markdown packs) MAY be attached **only** through:
 
 ```text
-External file  →  SkillImporter.validate()  →  SkillManifest  →  SkillRegistry
+External file  →  CursorSkillImporter.import_file()  →  SkillManifest  →  SkillRegistry
 ```
 
 Rejected imports MUST emit `SKILL_IMPORT_FAILED` (trace) and MUST NOT partially attach tool access.
@@ -621,8 +621,8 @@ Designed for **market-standard production CV** and portable classical ML - same 
 
 | Subsystem | Role |
 |-----------|------|
-| `model_inference/contracts` | `VisionInferenceAdapter`, `ModelInferenceAdapter`, DTOs (`DetectionResult`, …) |
-| `model_inference/registry` | `VisionInferenceRegistry`, `ModelInferenceRegistry`, profiles |
+| `model_inference/contracts` | `VisionInferenceAdapter`, `ModelInferenceAdapter`, DTOs (`VisionInferenceResult`, …) |
+| `model_inference/registry` | `VisionAdapterRegistry`, `ModelInferenceRegistry`, profiles |
 | `model_inference/providers/<slug>` | Backend-specific bridges (thin; no business logic) |
 | `model_inference/execution` | `ModalityInferenceExecutor`, thread-pool offload for heavy vision slugs |
 | `model_inference/workers` | Optional distributed workers via Tier-3 `message_bus` (Celery/Kafka) |
@@ -651,8 +651,8 @@ Designed for **market-standard production CV** and portable classical ML - same 
 
 ```text
 Agent step  →  ToolRuntime.invoke("vision.detect")
-           →  VisionInferenceRegistry.resolve(profile)
-           →  yolo_ultralytics adapter  →  DetectionResult JSON
+           →  VisionAdapterRegistry (resolve by profile)
+           →  yolo_ultralytics adapter  →  VisionInferenceResult JSON
            →  trace + modality_metrics  →  optional LLM step (Plane A) for narrative only
 ```
 
@@ -665,7 +665,7 @@ Agent step  →  ToolRuntime.invoke("vision.detect")
 #### Speech and audio output (SaaS)
 
 - **Category (planned):** `speech_provider` in Integration Library.
-- **Examples:** `elevenlabs`, `azure_speech`, `deepgram`, `openai_tts` (slug placeholders until W-ML.2).
+- **Examples:** `elevenlabs`, `azure_speech`, `deepgram`, `openai_tts` (slug placeholders until W-ML.2; not all are implemented).
 - **Tools:** `speech.synthesize`, `speech.transcribe` - output URIs via `object_storage` contract.
 - **Ingest STT** may continue via `document_parser/whisper` (Plane B); SaaS STT is optional Plane C via integration.
 
@@ -735,7 +735,7 @@ Extend V-COST envelopes: `inference_ms`, `media_bytes`, `tts_characters`.
 
 #### Implementation tracker
 
-Phase **W-ML** in [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md). Existing Plane B assets: M.6 (`whisper`, `yt_dlp`), image/audio smart loaders, HF embeddings.
+Phase **W-ML** in [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md). Existing Plane B assets: M.6 (`whisper`, `yt_dlp`), image/audio smart loaders, HF embeddings.
 
 ---
 
@@ -867,7 +867,7 @@ An application MUST contain:
 An application SHOULD contain (when scaffolded via `new-application`):
 
 - **`manifest.py`** - `ApplicationManifest`: declarative roster, integration profile hints, feature flags (Phase N)
-- optional `integrations.yaml` - ops-friendly profile overlay (env still authoritative in code)
+- optional `integrations.yaml` (target, no loader in code) - ops-friendly profile overlay (env still authoritative in code)
 
 An application MUST NOT contain:
 
@@ -903,7 +903,7 @@ Canonical split (reference implementation):
 agents/legal/
     legal_agent.py          # LegalAgent(Agent)
     domain/                 # legal domain models
-    pipeline/               # LegalPipeline, execution loop
+    pipeline/               # execution loop
     steps/                  # extract, normalize, recommend, ...
     governance/             # agent-local policy ports
     runtime/                # agent-local tool bridge
@@ -1059,7 +1059,7 @@ The manifest is the **roster contract** (who is mounted). **Instance creation** 
 - Reference: ``AgentBinding.mount(EchoAgent)`` + ``LAB_AGENT_BUILDERS`` keyed by type; ``AgentBinding.mount(LegalAgent, factory=build_legal_agent_from_context)``.
 - `python -m intergrax.scaffold new-application` generates manifest + builders skeleton (Phase N.3).
 
-See [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase N for step-by-step delivery.
+See [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) Phase N for step-by-step delivery.
 
 **Usage guides:** composition engine - [`intergrax/applications/USAGE.md`](../../../../applications/USAGE.md); application hosts - [`applications/USAGE.md`](../../../../applications/USAGE.md).
 

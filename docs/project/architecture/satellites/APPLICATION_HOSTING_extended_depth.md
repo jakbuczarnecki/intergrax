@@ -4,7 +4,7 @@
 **Plan:** [`../../maintainers/plans/APPLICATION_HOSTING.md`](../../maintainers/plans/APPLICATION_HOSTING.md)
 **ADR:** [`ADR-HOST-001`](../../technical/adr/entries/2026-07-13/ADR-HOST-001.md)
 
-> Load this satellite only for `APP-HOST-*` contract, engine, event, component, policy, supervisor, OS-adapter, author-DX, or LKW-adoption work.
+> **Status:** contracts and names in this satellite that have no counterpart in `intergrax/hosting/` are target, not implemented (see the hub for what is shipped). Load this satellite only for `APP-HOST-*` contract, engine, event, component, policy, supervisor, OS-adapter, author-DX, or LKW-adoption work.
 
 ---
 

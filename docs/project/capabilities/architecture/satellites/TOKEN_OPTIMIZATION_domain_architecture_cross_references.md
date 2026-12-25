@@ -29,14 +29,14 @@ After direct domain architecture documents are updated, this file remains useful
 Each participating domain architecture should contain a concise line or section near the header/read-scope block:
 
 ```markdown
-**Cross-feature - Token Optimization:** [`features/architecture/TOKEN_OPTIMIZATION.md`](../../features/architecture/TOKEN_OPTIMIZATION.md) · [`features/plan/TOKEN_OPTIMIZATION.md`](../../features/plan/TOKEN_OPTIMIZATION.md). <DOMAIN-SPECIFIC OWNERSHIP SENTENCE>
+**Cross-feature - Token Optimization:** [`capabilities/architecture/TOKEN_OPTIMIZATION.md`](../capabilities/architecture/TOKEN_OPTIMIZATION.md) · [`capabilities/plan/TOKEN_OPTIMIZATION.md`](../capabilities/plan/TOKEN_OPTIMIZATION.md). <DOMAIN-SPECIFIC OWNERSHIP SENTENCE>
 ```
 
 Use relative links appropriate to `docs/project/architecture/<DOMAIN>.md`:
 
 ```markdown
-[`features/architecture/TOKEN_OPTIMIZATION.md`](../features/architecture/TOKEN_OPTIMIZATION.md)
-[`features/plan/TOKEN_OPTIMIZATION.md`](../features/plan/TOKEN_OPTIMIZATION.md)
+[`capabilities/architecture/TOKEN_OPTIMIZATION.md`](../capabilities/architecture/TOKEN_OPTIMIZATION.md)
+[`capabilities/plan/TOKEN_OPTIMIZATION.md`](../capabilities/plan/TOKEN_OPTIMIZATION.md)
 ```
 
 ---
@@ -114,8 +114,8 @@ Optional edit scope, only before starting the corresponding TOKEN slice:
 - docs/project/architecture/RAG.md
 
 In each file, add one concise `Cross-feature - Token Optimization` entry in the header/read-scope area, with links to:
-- ../features/architecture/TOKEN_OPTIMIZATION.md
-- ../features/plan/TOKEN_OPTIMIZATION.md
+- ../capabilities/architecture/TOKEN_OPTIMIZATION.md
+- ../capabilities/plan/TOKEN_OPTIMIZATION.md
 
 Use the domain-specific ownership sentence from this checklist.
 
@@ -138,7 +138,7 @@ When auditing TOKEN-10 implementation, verify:
 - provider cache evidence from LLM_ADAPTERS (TOKEN-LLM-2, TOKEN-LLM-3)
 - vLLM proof reproducibility (cold/warm/changed-prefix controls)
 - metric-family separation (content reduction vs prefix-cache reuse)
-- universal proof ownership under intergrax/runtime/token_optimization/proof/ (not LKW)
+- universal proof ownership under intergrax/runtime/token_optimization/proofs/ (not LKW)
 - no LKW duplication of router, pipeline, cache gate, or proof harness
 - README promotion gate - only TOKEN-10H after TOKEN-10G passes
 

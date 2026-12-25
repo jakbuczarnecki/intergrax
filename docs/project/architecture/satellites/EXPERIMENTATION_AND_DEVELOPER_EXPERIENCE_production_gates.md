@@ -26,7 +26,7 @@ Architecture health MUST be measured, not inferred.
 | `scripts/ci/test.bat` / `pytest -m gate` | Mandatory merge gates |
 | `guides/AGENT_CREATION_GUIDE.md` | Author workflow |
 
-**TTFRun** (idea → first Nexus run) is the primary DX metric. **Plan:** Phase DX, AA, W-OPS in [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md).
+**TTFRun** (idea → first Nexus run) is the primary DX metric. **Plan:** Phase DX, AA, W-OPS in [`maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md).
 
 ## 43.3 Operational L3 evidence
 
@@ -187,6 +187,6 @@ MVP iteration MUST feed the Harness - not only the product:
 
 **Cross-ref:** L4 adaptive loop [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md) · agent lifecycle [`AGENT_CONTRACTS_AND_ASSEMBLY.md`](../AGENT_CONTRACTS_AND_ASSEMBLY.md) §20.
 
-**Plan:** [`plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase MVP-EVOL.
+**Plan:** [`maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md`](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) Phase MVP-EVOL.
 
 ---

@@ -30,7 +30,6 @@ SYMBOLS: tuple[str, ...] = (
     "DecisionRecord",
     "IntegrationProfile",
     "ContextEngine",
-    "RetrievalEngine",
     "StepLLMRouter",
     "EffectiveAgentRunEnvironment",
 )
@@ -81,7 +80,7 @@ def main() -> None:
             "| Nexus core | `intergrax/runtime/nexus/` |",
             "| Orchestration | `intergrax/runtime/nexus/orchestration/` |",
             "| Tool runtime | `intergrax/tools/` |",
-            "| Agent contracts | `intergrax/runtime/nexus/agent/` |",
+            "| Agent contracts | `intergrax/contracts/agent_contract_meta.py` |",
             "| Tier-3 hosts | `applications/` |",
             "| Tier-2 agents | `agents/` |",
             "",

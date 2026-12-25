@@ -79,7 +79,7 @@ Long-running and asynchronous work uses the Tier-0 queueing plane - not ad-hoc t
 
 **Elastic capacity (replicas, workers, provisioning):** [`ELASTIC_CAPACITY_AND_SCALING.md`](../ELASTIC_CAPACITY_AND_SCALING.md) - ECP consumes `GRAPH_BACKPRESSURE` and queue signals; this section covers in-process scheduling only.
 
-**Plan:** [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) Phase ORCH.
+**Plan:** [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) Phase ORCH.
 
 ---
 
@@ -96,7 +96,7 @@ Canonical enum: `CoordinationPattern` in `intergrax/runtime/architecture/multi_a
 | **Hierarchical** | Top-down plan; planner delegates to specialized executors | `graph_spec` + `DELEGATES_TO` ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md)) | [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §13 |
 | **Orchestrator–worker** | Central Nexus plan; workers are graph nodes with capabilities | `TaskPlanner` / `graph_spec` → sequential or batched nodes | §12 UC-4, §42.43 |
 | **Supervisor–worker** | Quality/policy supervision over workers; re-plan on failure | HITL + `AgentDecision.INTERRUPT` + policy hooks | UAEP §42.8, FLOW §11 |
-| **Peer-to-peer** | Independent subtasks; parallel decomposition | Topological **batches** + `MergePolicy` | §51 below |
+| **Peer-to-peer** | Independent subtasks; parallel decomposition | Topological **batches** + `MergeStrategy` | §51 below |
 | **Swarm** | Many lightweight explorers; aggregate under budget | Parallel batch + cost/step caps (catalog + selection matrix) | **Done** - ORCH-5.1 + CFG-17 sim |
 | **Evaluator-loop** | Critique–revise before finalize | `CoordinationPattern.EVALUATOR_LOOP` + `EvaluatorLoopSpec` | [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) |
 
@@ -131,7 +131,7 @@ Agents MUST NOT call each other directly - all collaboration via **SharedTaskCon
 
 | Layer | Domain doc | Orchestrates | Examples |
 |-------|------------|--------------|----------|
-| **Agent graph** | This file §50–§56 | Agents, delegation, merge, parallel **nodes** | `ExecutionGraph`, `GraphExecutor`, `MergePolicy` |
+| **Agent graph** | This file §50–§56 | Agents, delegation, merge, parallel **nodes** | `ExecutionGraph`, `GraphExecutor`, `MergeStrategy` |
 | **Tool invocation pattern** | [`TOOLS.md`](../TOOLS.md) | Multi-call **tool** batches within one agent step | `ToolInvocationPattern` **Done** (TOOL-ENG-16) - single-pass, parallel batch, bounded ReAct, deterministic chain |
 | **Atomic tool invoke** | [`TOOLS.md`](../TOOLS.md) §42.12 | One `tool_id` call | `RuntimeToolInvoker` |
 
@@ -231,7 +231,7 @@ Not orchestration scheduling - but required for resilient orchestration at scale
 
 | Mechanism | Domain |
 |-----------|--------|
-| Side-effect idempotency | W-OPS.1 / `IdempotentToolInvoker` |
+| Side-effect idempotency | W-OPS.1 / `IdempotencyPreEffectCoordinator` |
 | Integration circuit breaker | W-OPS.2 |
 | HITL escalation | [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) |
 
@@ -275,7 +275,7 @@ Planning depth: [`REASONING_AND_COGNITION.md`](../REASONING_AND_COGNITION.md) §
 
 - Cross-agent data via `SharedTaskContext` / artifacts - **never** direct agent imports.
 - Nexus passes **bounded** context per node (`ContextManager`).
-- Delegation budgets: optional `budget_envelope` on `SubtaskContract` (FLOW-15).
+- Delegation budgets: optional `max_llm_calls` / `max_tool_calls` on `SubtaskContract` (FLOW-15).
 
 ## 53.4 Authoring
 
@@ -383,14 +383,14 @@ Both dimensions apply to the **same** `NexusLoop.handle_task()` path.
 | One host route without `capability` for production chat | Falls through to `SINGLE_AGENT_DEFAULT` | L1 explicit cap or L3 classifier (COG-3) |
 | Parallel nodes without merge strategy | User gets opaque multi-block text | Set `merge_strategy`; plan ORCH-5.4 semantic merge |
 
-**Plan:** [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) ORCH-DOC.3 · full implementation register **Phase ORCH-CONFIG** (from §56.11).
+**Plan:** [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) ORCH-DOC.3 · full implementation register **Phase ORCH-CONFIG** (from §56.11).
 
 ---
 
 # 56. Platform Interaction & Multi-Agent Configuration Canon
 
 **Status:** Canonical architecture (2026-06-09) - **single source of truth** for configurable platform behaviour across postures, routing layers, agent counts, and coordination strategies.  
-**Plan (1:1):** [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) Phase **ORCH-CONFIG** · cross-domain: [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) H-APP-DOC.* · [`plan/REASONING_AND_COGNITION.md`](../../maintainers/plans/REASONING_AND_COGNITION.md) COG-3.*  
+**Plan (1:1):** [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) Phase **ORCH-CONFIG** · cross-domain: [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) H-APP-DOC.* · [`maintainers/plans/REASONING_AND_COGNITION.md`](../../maintainers/plans/REASONING_AND_COGNITION.md) COG-3.*  
 **Runtime narrative:** [`NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §3.1 · **Host posture summary:** [`TIER3_APPLICATION_ENVIRONMENT.md`](../TIER3_APPLICATION_ENVIRONMENT.md) §23  
 **ADR:** [`ADR-FLOW-004`](../../technical/adr/entries/2026-06-09/ADR-FLOW-004.md) for seed guard (ORCH-CONFIG.2); other gaps scheduled in ORCH-CONFIG.
 
@@ -428,7 +428,7 @@ flowchart TB
         TE["TaskEnvelope → Task"]
     end
     subgraph T1["Tier-1 Nexus (same for all)"]
-        INTK["IntakeRunner"]
+        INTK["NexusIntakeRunner"]
         CLS["Classifier"]
         PLN["Planner + graph_spec seed"]
         GR["GraphExecutor"]
@@ -699,11 +699,11 @@ Honest platform readiness derived from §56.7. **This table is the direct input 
 
 | ORCH-CONFIG ID | Also tracked in |
 |----------------|-----------------|
-| ORCH-CONFIG.1 | `plan/REASONING_AND_COGNITION.md` COG-3.* |
-| ORCH-CONFIG.2 | `plan/TIER3_APPLICATION_ENVIRONMENT.md` H-APP-DOC.2 |
-| ORCH-CONFIG.4 | `plan/TIER3_APPLICATION_ENVIRONMENT.md` H-APP-DOC.4 |
-| ORCH-CONFIG.5 | `plan/NEXUS_EXECUTION_FLOW.md` FLOW-8 |
-| ORCH-CONFIG.8 | `plan/ORCHESTRATION.md` ORCH-5.1 |
+| ORCH-CONFIG.1 | `maintainers/plans/REASONING_AND_COGNITION.md` COG-3.* |
+| ORCH-CONFIG.2 | `maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md` H-APP-DOC.2 |
+| ORCH-CONFIG.4 | `maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md` H-APP-DOC.4 |
+| ORCH-CONFIG.5 | `maintainers/plans/NEXUS_EXECUTION_FLOW.md` FLOW-8 |
+| ORCH-CONFIG.8 | `maintainers/plans/ORCHESTRATION.md` ORCH-5.1 |
 
 **ADR policy:** ORCH-CONFIG.2 → [`ADR-FLOW-004`](../../technical/adr/entries/2026-06-09/ADR-FLOW-004.md); ORCH-CONFIG.3 → no ADR (suffix convention only).
 
@@ -850,7 +850,7 @@ Nexus MUST NOT block the global event loop on agent-internal polling - async age
 | Background batch (S5) | No | **Required** | Queue + scheduler |
 | HITL pause/resume (S7) | Yes | Yes | `resume_token` works in both |
 
-**Plan:** [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) Phase ORCH-6.
+**Plan:** [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) Phase ORCH-6.
 
 ## 57.5 Implementation coverage note (sync/async)
 
@@ -954,7 +954,7 @@ CFG-01–13, 15–16, 18–19: **runtime Done** at harness + reference-host leve
 
 **Product-gated (§6.3):** FLOW-8 product host · CFG-14 LKW hybrid daemon · GOV-PROD.1 dashboard · new `applications/<product>`.
 
-**Not in the maintenance queue:** Band 3 business agents (K.1/K.2) - [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.3.
+**Not in the maintenance queue:** Band 3 business agents (K.1/K.2) - [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.3.
 
 ---
 

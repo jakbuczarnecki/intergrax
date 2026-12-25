@@ -175,7 +175,7 @@ BudgetReactionProfile:
 |------|-----------|-----------------|---------------|
 | **Soft** | usage ≥ limit × ratio | `BUDGET_THRESHOLD` event | `notify_channels`; update `budget.warn_emitted` |
 | **Hard agent** | agent scope ≥ limit, `enforcement=hard` | Block LLM; `on_agent_limit_exceeded` | HITL ticket / webhook / `custom_hook_id` |
-| **Hard environment** | env scope ≥ limit | Block graph LLM; `on_environment_limit_exceeded` | May `pause_graph` + operator alert |
+| **Hard environment** | env scope ≥ limit | Block graph LLM; `on_environment_limit_exceeded` | May `pause_graph` (target, not in code) + operator alert |
 | **Advisory** | limit set, `enforcement=advisory` | Meter only | Agent soft strategy in `on_next_step` |
 
 ## 43.5 Reaction semantics (kernel + host)
@@ -187,9 +187,9 @@ BudgetReactionProfile:
 | **`degrade_model`** | `StepLLMRouter` cheapest allowed model | Trace warning |
 | **`notify_only`** | Continue if advisory; always emit events | Slack/webhook/in_app via integration slugs |
 | **`custom_hook`** | Emit payload to host registry | Billing, paging, CRM - **no vendor SDK in Tier-2** |
-| **`pause_graph`** | Environment exceed only - freeze graph | Task status + summary |
+| **`pause_graph`** (target, not in code) | Environment exceed only - freeze graph | Task status + summary |
 
-## 43.6 Acceptance tests (gates)
+## 43.6 Acceptance tests (gates; `test_*` names are target, no test carries them)
 
 | Test | Asserts | Gate |
 |------|---------|------|
@@ -455,7 +455,7 @@ EnvironmentSnapshot:
 Logical release of a Tier-3 host - ties together manifest semver, container image tag, and optional changelog:
 
 ```text
-ApplicationVersion:
+ApplicationVersion:                    # conceptual shape, no class in code
     app_id: str
     version: semver
     git_ref: str | null
@@ -575,7 +575,7 @@ CapabilityAlias:                         # APP-EVOL-3 Done
     canonical: str                         # research.orchestrate
     sunset_at: datetime | null
 
-CapabilityDeprecation:
+CapabilityDeprecation:                 # conceptual shape, no class in code
     capability: str
     version: semver
     notice_ref: str
@@ -619,11 +619,11 @@ AgentApprovalPolicy:
     allowed_states_for_strict: list[AgentLifecycleState]   # default: [production]
     allow_staging_in_balanced: bool
 
-AgentPromotionPolicy:
+AgentPromotionPolicy:                  # target, no class in code
     required_gates: list[str]              # e.g. ACP-PROD-1, eval golden id
     min_eval_pass_rate: float | null
 
-AgentCertification:
+AgentCertificationRecord:
     agent_id: str
     agent_version: semver
     certified_at: datetime
@@ -655,7 +655,7 @@ Reliability primitives exist (`ReliabilityProfile`, checkpoints, idempotency, co
 | Scenario | Detection | Tier-3 host responsibility |
 |----------|-----------|----------------------------|
 | **Host process crash** | K8s / supervisor restart | Factory idempotent bootstrap; scheduler resumes pending tasks |
-| **Container restart** | Lifespan hook | `wire_long_running_scheduler` + checkpoint store |
+| **Container restart** | Lifespan hook | `wire_long_running_scheduler_with_host_execution` + checkpoint store |
 | **Partial graph execution** | Graph node failure | Nexus retry policy; `ApplicationRunSummary` partial status |
 | **Node failure (single agent)** | Agent run FAILED | Orchestration retry / alternate binding (graph policy) |
 | **HITL pause** | `HitlEscalationState` §42 | `mount_harness_task_routes` resume endpoint |
@@ -799,7 +799,7 @@ graph_spec nodes            → roster capabilities satisfied
 | APP-EVOL-1 | `EnvironmentSnapshot` + snapshot capture on intake | **Done** | `test_environment_snapshot_wiring.py` · ADR-APP-002 |
 | APP-EVOL-2 | `ApplicationMigration` schema + validator CLI | **Done** | `check_application_migrations.py` |
 | APP-EVOL-3 | `CapabilityAlias` registry + sunset routing | **Done** | `check_capability_alias_registry.py` |
-| APP-EVOL-4 | `AgentCertification` + STRICT roster gate | **Done** | `check_agent_certification_roster.py` |
+| APP-EVOL-4 | `AgentCertificationRecord` + STRICT roster gate | **Done** | `check_agent_certification_roster.py` |
 | APP-EVOL-5 | `ApplicationRecoveryContract` on `ReliabilityProfile` | **Done** | `check_application_recovery_contract.py` |
 | APP-EVOL-6 | `ApplicationEnvironmentDiff` + `doctor diff-app` | **Done** | `check_application_environment_diff.py` |
 | APP-EVOL-7 | `ApplicationPackage` + dependency resolver | **Done** | `check_application_package.py` · `package.json` from scaffold |
@@ -1136,7 +1136,7 @@ Shared        → CapabilityGraph (ACP §19), routing (UAEP §42.27), registries
 
 ---
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - [fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) · [APP-* master backlog](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#master-implementation-backlog-app-unified) · phases H-APP-CON · H-APP-EVOL · H-APP-OPS · H-APP-FREEZE  
+**Plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - [fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) · [APP-* master backlog](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#master-implementation-backlog-app-unified) · phases H-APP-CON · H-APP-EVOL · H-APP-OPS · H-APP-FREEZE  
 **Consistency audit:** [`guides/GOVERNANCE_CONSISTENCY_AUDIT.md`](../../../audit_results/legacy/GOVERNANCE_CONSISTENCY_AUDIT.md)
 
 ---

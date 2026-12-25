@@ -210,7 +210,7 @@ Canonical payload families (canon §42.23.1):
 1. `uv run python scripts/maintenance/check_observability_gates.py` green  
 2. Payload registry includes all `RuntimeEventType` mappings  
 3. Tenant propagation on hot-path events (`check_runtime_event_tenant_propagation.py`)  
-4. Product dashboards deferred to [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.3a (Phase K) - **OBS-MAINT-02**
+4. Product dashboards deferred to [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) §6.3a (Phase K) - **OBS-MAINT-02**
 
 ### 8.3 Extension rules for developers
 
@@ -495,9 +495,9 @@ Unsigned v2 remains available when signing is disabled. Golden vector: `applicat
 
 ## Observability & Evaluation Control Plane
 
-**Status:** Target architecture (canonical decision) · **2026-06-24**  
-**Audit source:** [`audit/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md`](../../../audit_results/legacy/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md)
-**Plan:** [`plan/satellites/OBSERVABILITY_eval_control_plane.md`](../../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md)
+**Status:** Target architecture (canonical decision) · **2026-06-24. This status covers every section from here to the end of this document: names in these sections that have no counterpart in code (classes, profile fields, event and mode values) are target, not implemented.**  
+**Audit source:** [`audit_results/legacy/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md`](../../../audit_results/legacy/OBSERVABILITY_EVALUATION_CONTROL_PLANE_AUDIT.md)
+**Plan:** [`maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md`](../../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md)
 
 OECP sits **above** the Harness Observability Spine (HOS). It **consumes** `RuntimeEvent`, `TraceEvent`, unified journal, and evidence refs. It **must not** introduce a parallel trace system, private eval database, or vendor-owned semantics.
 
@@ -641,7 +641,7 @@ TelemetryProvider -> DiagnosticPayload/RuntimeEventPayload -> HOS -> Journal -> 
 
 ---
 
-## TelemetryProvider and TelemetryEnricher contracts
+## TelemetryProvider and TelemetryEnricher contracts (target, not implemented)
 
 ```python
 class TelemetryProvider(Protocol):

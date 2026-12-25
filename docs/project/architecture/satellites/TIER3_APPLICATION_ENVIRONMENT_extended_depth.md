@@ -190,7 +190,7 @@ Every Tier-3 application MUST:
 2. wire through `wire_application_environment` (no ad-hoc `getattr` profile access),
 3. keep business logic in Tier-2 agents - hosts only compose harness.
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - Phase H-APP **Done** · [Architecture fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) for §20–§51 implementation status.
+**Plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - Phase H-APP **Done** · [Architecture fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) for §20–§51 implementation status.
 
 ## 22.5 Related documents
 
@@ -285,7 +285,7 @@ Effective per-agent config remains **`EnvironmentProfile ⊕ AgentBinding.merge_
 | BND-AP-03 | Merge `OrganizationalPolicyEnvelope` into `CapabilityBundle` | Org envelope stays in `SecurityEnvelope` (§41 primitive) |
 | BND-AP-04 | Per-agent overrides in host bundles | Use `AgentBinding` + `merge_environment()` |
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - `APP-EVOL-8` · `P1-ARCH-01`.
+**Plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - `APP-EVOL-8` · `P1-ARCH-01`.
 
 ---
 
@@ -363,7 +363,7 @@ flowchart LR
     end
     subgraph T1["Tier-1 Nexus"]
         CLS["TaskClassifier"]
-        PLN["NexusTaskPlanner"]
+        PLN["NexusTaskPlannerProtocol"]
         GRF["GraphSpecSeedingPlanner"]
         GE["GraphExecutor"]
     end
@@ -451,7 +451,7 @@ Copy a row when designing a new Tier-3 host. Adjust profile fields; do not fork 
 5. Set `execution_mode=strict` in production; configure `DecisionProfile` for high-risk capabilities.
 6. Do not implement business orchestration loops in Tier-2 - use Nexus graph + UAEP steps.
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP-DOC · platform cases **ORCH-CONFIG** in [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md).
+**Plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP-DOC · platform cases **ORCH-CONFIG** in [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md).
 
 ## 23.7 Tier-3 host wiring audit (as-built 2026-06-09)
 

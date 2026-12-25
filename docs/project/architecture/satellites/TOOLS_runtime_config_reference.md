@@ -146,7 +146,7 @@ Distinct ways catalog capabilities reach a backend - not all equivalent.
 ## Tool invocation patterns (production orchestration)
 
 **Audit basis:** Full-stack invocation-pattern audit 2026-06-12.  
-**Plan register:** [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG** - TOOL-ENG-16–30.
+**Plan register:** [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG** - TOOL-ENG-16–30.
 
 Modern agent systems support multiple **orchestration patterns** for executing tool plans. Intergrax canon names four production patterns plus an extensibility contract. These patterns answer: *given a `ToolCallPlan`, how are multiple invocations ordered, parallelized, chained, or re-planned?*
 

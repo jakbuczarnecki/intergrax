@@ -8,7 +8,7 @@ Catalog tools **Done** (ECC-1…ECC-5) - all route through `ToolRuntime`:
 
 | tool_id | Role |
 |---------|------|
-| `codecraft.start` | Open session: `goal`, `input_artifacts`, `constraints` |
+| `codecraft.start` | Open session: `goal`, `initial_code`, `constraints` |
 | `codecraft.run` | Single-shot: generate + gate + exec (lightweight) |
 | `codecraft.iterate` | One loop iteration: optional patch + exec + test |
 | `codecraft.get_state` | Session state, logs, files, iteration metrics |
@@ -284,7 +284,7 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 | **DECISION_VERIFICATION** | Verification stages and verdict semantics |
 | **RELIABILITY_FAILURE_AND_HITL** | Sandbox/shadow substrate, cleanup, HITL |
 | **OBSERVABILITY** | Event spine |
-| **NEXUS_EXECUTION_FLOW** | Optional `CodeCraftNode` in graph specs |
+| **NEXUS_EXECUTION_FLOW** | Optional `CodeCraftNode` (target, not in code) in graph specs |
 | **ORCHESTRATION** | Subtask / branch delegation |
 | **TIER3_APPLICATION_ENVIRONMENT** | `CodeCraftProfile` wiring |
 | **ADAPTIVE_HARNESS_INTELLIGENCE** | L4 trigger: when to invoke craft (ECC-6) |
@@ -331,7 +331,7 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 
 | Document | Role |
 |----------|------|
-| [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md) | Full audit register + ECC-0…ECC-6 implementation phases |
+| [`maintainers/plans/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md) | Full audit register + ECC-0…ECC-6 implementation phases |
 | [`TOOLS.md`](../TOOLS.md) | Catalog primitives `code.exec`, `sandbox.exec` |
 | [`SKILLS.md`](../SKILLS.md) | `sandbox.code_exec`, `sandbox.refactor_loop` compositions |
 | [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md) | Sandbox/shadow isolation |
@@ -355,7 +355,7 @@ Before adding or modifying CodeCraft behavior, Cursor must verify:
 | ECC-8 | Single-shot sandbox routing parity on `codecraft.run` | **Done** (2026-06-13, S9) |
 | ECC-9 | `health.check_codecraft` probe + `check_codecraft_layer.py` gate | **Done** (2026-06-13, S10) |
 
-Detail: [`plan/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md).
+Detail: [`maintainers/plans/CODE_CRAFT.md`](../../maintainers/plans/CODE_CRAFT.md).
 
 ---
 
