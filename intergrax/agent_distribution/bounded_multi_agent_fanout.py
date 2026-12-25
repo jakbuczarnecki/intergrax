@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Final, Generic, NewType, Protocol, TypeVar
+from typing import Final, NewType, Protocol
 
 from intergrax.agent_distribution.errors import AgentDistributionError
 from intergrax.agent_distribution.multi_agent_coordination import (
@@ -26,9 +26,6 @@ MAX_FAN_OUT_ITEMS: Final = 256
 
 FanOutId = NewType("FanOutId", str)
 FanOutItemId = NewType("FanOutItemId", str)
-
-RequestT = TypeVar("RequestT")
-ResultT = TypeVar("ResultT")
 
 
 def _strip_required(value: str) -> str:
@@ -101,7 +98,7 @@ class FanOutItemStatus(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutItemFailure(Generic[ResultT]):  # noqa: UP046
+class FanOutItemFailure[ResultT]:
     """Typed per-item failure projected from coordination errors."""
 
     failure_code: CoordinationFailureCode
@@ -123,7 +120,7 @@ class FanOutItemFailure(Generic[ResultT]):  # noqa: UP046
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutItem(Generic[RequestT]):  # noqa: UP046
+class FanOutItem[RequestT]:
     """One bounded specialist contribution within a fan-out operation."""
 
     item_id: FanOutItemId
@@ -132,7 +129,7 @@ class FanOutItem(Generic[RequestT]):  # noqa: UP046
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutRequest(Generic[RequestT]):  # noqa: UP046
+class FanOutRequest[RequestT]:
     """Parent intent for bounded parallel specialist coordination."""
 
     fan_out_id: FanOutId
@@ -141,7 +138,7 @@ class FanOutRequest(Generic[RequestT]):  # noqa: UP046
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutItemOutcome(Generic[ResultT]):  # noqa: UP046
+class FanOutItemOutcome[ResultT]:
     """Deterministic per-item fan-out result aligned to request identity."""
 
     item_id: FanOutItemId
@@ -166,7 +163,7 @@ class FanOutItemOutcome(Generic[ResultT]):  # noqa: UP046
 
 
 @dataclass(frozen=True, slots=True)
-class FanOutResult(Generic[ResultT]):  # noqa: UP046
+class FanOutResult[ResultT]:
     """Aggregate fan-out outcome in stable request order."""
 
     fan_out_id: FanOutId
@@ -181,7 +178,7 @@ class FanOutResult(Generic[ResultT]):  # noqa: UP046
         return any(item.status is FanOutItemStatus.FAILURE for item in self.items)
 
 
-class FanOutOrchestrationPort(Protocol[RequestT, ResultT]):
+class FanOutOrchestrationPort[RequestT, ResultT](Protocol):
     """Submit validated multi-specialist fan-out intent to canonical orchestration."""
 
     async def orchestrate_fan_out(
@@ -228,7 +225,7 @@ def validate_fan_out_request(request: FanOutRequest[object]) -> None:
         seen_item_ids.add(item.item_id)
 
 
-def _normalize_orchestration_outcomes(  # noqa: UP047
+def _normalize_orchestration_outcomes[RequestT, ResultT](
     request_items: tuple[FanOutItem[RequestT], ...],
     outcomes: tuple[FanOutItemOutcome[ResultT], ...],
 ) -> tuple[FanOutItemOutcome[ResultT], ...]:
@@ -258,7 +255,7 @@ def _normalize_orchestration_outcomes(  # noqa: UP047
     return tuple(ordered)
 
 
-class BoundedMultiAgentFanOutService(Generic[RequestT, ResultT]):  # noqa: UP046
+class BoundedMultiAgentFanOutService[RequestT, ResultT]:
     """Validate fan-out intent and project deterministic fan-in from orchestration."""
 
     __slots__ = ("_orchestration",)

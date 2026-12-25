@@ -1849,36 +1849,38 @@ Mapped to: FRZ-DEBT-03 F2: module runtime.context_lifecycle.message_sequence_exe
 - e0239fb82d AFS-W7-05: FRZ-DEBT-03 remove the federation completeness compatibility re-export
 - e9e59974f2 AFS-W7-05-P145: move sanctioned redrive effect declarations and bindings out of contracts
 
-## B. Lint exemption comments added in f8085e40f4..4b391807e5 (held and not held)
+## B. Lint exemption comments added in f8085e40f4..4b391807e5, and their removal
 
-25 added; 1 further `noqa` comment on a changed line already existed in the old file and is not listed. `droppable` was tested by removing that one comment from the 4b391807e5 content and running `ruff check` on it.
+Corrected by AFS-W7-05-P215. Comment lines added to non-Markdown files between f8085e40f4 and 4b391807e5: 26 lines carry `noqa`, of which 25 are new exemptions (15 line comments and 10 file-wide `# ruff: noqa: E501`) and 1, in `tests/qualification/plug_03/test_plug_03_gates.py`, was already in the old file on a line that changed. All 25 new exemptions are removed after 4b391807e5; none is kept. The pre-existing one stays.
 
-| path | line | comment | scope | held | droppable without touching other lines |
-| --- | --- | --- | --- | --- | --- |
-| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 104 | `# noqa: UP046` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP046@104); other lines or code must change |
-| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 126 | `# noqa: UP046` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP046@126); other lines or code must change |
-| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 135 | `# noqa: UP046` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP046@135); other lines or code must change |
-| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 144 | `# noqa: UP046` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP046@144); other lines or code must change |
-| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 169 | `# noqa: UP046` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP046@169); other lines or code must change |
-| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 231 | `# noqa: UP047` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP047@231); other lines or code must change |
-| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 261 | `# noqa: UP046` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP046@261); other lines or code must change |
-| `intergrax/integrations/core/slug.py` | 14 | `# noqa: UP007` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP007@14); other lines or code must change |
-| `intergrax/integrations/providers/relational_store/sqlite/plugin.py` | 3 | `# ruff: noqa: E501` | file-wide | held | no: dropping it alone raises 1 ruff violation(s) (E501@19); other lines or code must change |
-| `intergrax/memory/provider_qualification/runner.py` | 175 | `# noqa: UP047` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP047@175); other lines or code must change |
-| `intergrax/memory/user_profile_manager.py` | 45 | `# noqa: E402` | line | held | no: dropping it alone raises 1 ruff violation(s) (E402@45); other lines or code must change |
-| `intergrax/memory/user_profile_manager.py` | 46 | `# noqa: E402` | line | held | no: dropping it alone raises 1 ruff violation(s) (E402@46); other lines or code must change |
-| `intergrax/memory/user_profile_manager.py` | 47 | `# noqa: E402` | line | held | no: dropping it alone raises 1 ruff violation(s) (E402@47); other lines or code must change |
-| `intergrax/runtime/integrations/registry_v2.py` | 3 | `# ruff: noqa: E501` | file-wide | held | yes: ruff check reports nothing new without it |
-| `intergrax/runtime/integrations/registry_v2.py` | 42 | `# noqa: UP040` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP040@42); other lines or code must change |
-| `intergrax/runtime/integrations/registry_v2.py` | 43 | `# noqa: UP040` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP040@43); other lines or code must change |
-| `intergrax/runtime/integrations/registry_v2.py` | 44 | `# noqa: UP040` | line | held | no: dropping it alone raises 1 ruff violation(s) (UP040@44); other lines or code must change |
-| `platform_proofs/scenarios/verified_product_identification/arena/integration/embedding_port.py` | 1 | `# ruff: noqa: E501` | file-wide | not held | no: dropping it alone raises 1 ruff violation(s) (E501@9); other lines or code must change |
-| `platform_proofs/scenarios/verified_product_identification/dataset/data_pack/application/embedding_diagnostics/analyzer.py` | 1 | `# ruff: noqa: E501` | file-wide | not held | no: dropping it alone raises 8 ruff violation(s) (E501@21, E501@32, E501@40, E501@48, E501@52, E501@58); other lines or code must change |
-| `platform_proofs/scenarios/verified_product_identification/qualification/integration/microbenchmark.py` | 1 | `# ruff: noqa: E501` | file-wide | not held | no: dropping it alone raises 1 ruff violation(s) (E501@80); other lines or code must change |
-| `scripts/docs/generate_integration_usage_docs.py` | 3 | `# ruff: noqa: E501` | file-wide | held | no: dropping it alone raises 1 ruff violation(s) (E501@983); other lines or code must change |
-| `scripts/docs/redistribute_architecture_canon.py` | 2 | `# ruff: noqa: E501` | file-wide | held | no: dropping it alone raises 24 ruff violation(s) (E501@19, E501@24, E501@25, E501@26, E501@27, E501@30); other lines or code must change |
-| `tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_arena_execution_environment.py` | 1 | `# ruff: noqa: E501` | file-wide | not held | no: dropping it alone raises 2 ruff violation(s) (E501@8, E501@196); other lines or code must change |
-| `tests/unit/platform_proofs/scenarios/verified_product_identification/test_platform_vector_search_adapter.py` | 1 | `# ruff: noqa: E501` | file-wide | not held | no: dropping it alone raises 4 ruff violation(s) (E501@18, E501@30, E501@33, E501@45); other lines or code must change |
-| `tests/unit/runtime/integrations/test_contract_registry_v2.py` | 2 | `# ruff: noqa: E501` | file-wide | not held | yes: ruff check reports nothing new without it |
+The count of 39 reported by the review of 07edacd261 is the number of added lines containing the text `# noqa` in the whole diff: 16 in code and 23 in the text of this appendix itself. It does not include the 10 `# ruff: noqa` lines.
 
-`pyproject.toml` is unchanged in this range, so no per-file or global ignore was added there.
+Limits of the removal: the long imports of three `platform_proofs` source files are now relative (the dotted module name alone exceeds 120 characters and the formatter joins a continued line), so an architecture test that matches `ImportFrom.module` by absolute name no longer sees the module name of those lines. The PEP 695 classes infer variance, where the removed `TypeVar`s were declared invariant (static typing only). Sections A1 and A2 describe the content at 4b391807e5; the line numbers of the files changed here differ afterwards.
+
+| path | line at 4b391807e5 | comment | after AFS-W7-05-P215 |
+| --- | --- | --- | --- |
+| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 104 | `# noqa: UP046` | removed: type parameter syntax (PEP 695) |
+| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 126 | `# noqa: UP046` | removed: type parameter syntax (PEP 695) |
+| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 135 | `# noqa: UP046` | removed: type parameter syntax (PEP 695) |
+| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 144 | `# noqa: UP046` | removed: type parameter syntax (PEP 695) |
+| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 169 | `# noqa: UP046` | removed: type parameter syntax (PEP 695) |
+| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 231 | `# noqa: UP047` | removed: type parameter syntax (PEP 695) |
+| `intergrax/agent_distribution/bounded_multi_agent_fanout.py` | 261 | `# noqa: UP046` | removed: type parameter syntax (PEP 695) |
+| `intergrax/integrations/core/slug.py` | 14 | `# noqa: UP007` | removed: `X | Y` union |
+| `intergrax/integrations/providers/relational_store/sqlite/plugin.py` | 3 | `# ruff: noqa: E501` | removed: long strings wrapped, value unchanged |
+| `intergrax/memory/provider_qualification/runner.py` | 175 | `# noqa: UP047` | removed: type parameter syntax (PEP 695) |
+| `intergrax/memory/user_profile_manager.py` | 45 | `# noqa: E402` | removed: import moved to the top block |
+| `intergrax/memory/user_profile_manager.py` | 46 | `# noqa: E402` | removed: import moved to the top block |
+| `intergrax/memory/user_profile_manager.py` | 47 | `# noqa: E402` | removed: import moved to the top block |
+| `intergrax/runtime/integrations/registry_v2.py` | 3 | `# ruff: noqa: E501` | removed: no long line was left under it |
+| `intergrax/runtime/integrations/registry_v2.py` | 42 | `# noqa: UP040` | removed: plain assignment alias instead of `TypeAlias` |
+| `intergrax/runtime/integrations/registry_v2.py` | 43 | `# noqa: UP040` | removed: plain assignment alias instead of `TypeAlias` |
+| `intergrax/runtime/integrations/registry_v2.py` | 44 | `# noqa: UP040` | removed: plain assignment alias instead of `TypeAlias` |
+| `platform_proofs/scenarios/verified_product_identification/arena/integration/embedding_port.py` | 1 | `# ruff: noqa: E501` | removed: the over-long imports are relative imports |
+| `platform_proofs/scenarios/verified_product_identification/dataset/data_pack/application/embedding_diagnostics/analyzer.py` | 1 | `# ruff: noqa: E501` | removed: the over-long imports are relative imports |
+| `platform_proofs/scenarios/verified_product_identification/qualification/integration/microbenchmark.py` | 1 | `# ruff: noqa: E501` | removed: the over-long imports are relative imports |
+| `scripts/docs/generate_integration_usage_docs.py` | 3 | `# ruff: noqa: E501` | removed: long strings wrapped, value unchanged |
+| `scripts/docs/redistribute_architecture_canon.py` | 2 | `# ruff: noqa: E501` | removed: long strings wrapped, value unchanged |
+| `tests/unit/platform_proofs/scenarios/verified_product_identification/test_embedding_arena_execution_environment.py` | 1 | `# ruff: noqa: E501` | removed: module imported from its parent package, long strings split |
+| `tests/unit/platform_proofs/scenarios/verified_product_identification/test_platform_vector_search_adapter.py` | 1 | `# ruff: noqa: E501` | removed: module imported from its parent package, long strings split |
+| `tests/unit/runtime/integrations/test_contract_registry_v2.py` | 2 | `# ruff: noqa: E501` | removed: no long line was left under it |

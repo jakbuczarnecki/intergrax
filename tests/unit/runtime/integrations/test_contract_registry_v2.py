@@ -1,5 +1,4 @@
 # © Artur Czarnecki. All rights reserved.
-# ruff: noqa: E501
 
 """Contract registry v2 guards — INTEGRATIONS-3A."""
 

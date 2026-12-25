@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Embedding diagnostic execution and controlled experiment orchestration."""
 
 from __future__ import annotations
@@ -18,56 +17,17 @@ from platform_proofs.scenarios.verified_product_identification.application.confi
     load_vpi_embedding_configuration,
     validate_resolved_provider_dimension,
 )
-from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
-    VpiEmbeddingProviderExecutionConfiguration,
-    assert_execution_device_available,
-    load_vpi_embedding_provider_execution_configuration,
-)
 from platform_proofs.scenarios.verified_product_identification.application.domain.wdc_source_offer import (
     parse_wdc_source_offer_json,
 )
 from platform_proofs.scenarios.verified_product_identification.data_package.identity import (
     CANONICAL_CATALOG_ID,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.contracts import (
-    BatchLatencyMeasurement,
-    DiagnosticExperimentKind,
-    EmbeddingDiagnosticReport,
-    EmbeddingExperimentResult,
-    RecordRepresentationMeasurement,
-    TokenDistributionReport,
-)
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.metrics import (
-    batch_size_for_experiment,
-    build_embedding_performance_metrics,
-    build_token_distribution_report,
-    classify_embedding_bottleneck,
-    resolve_requested_experiments,
-    validate_record_limit,
-)
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.ports import (
-    GpuTelemetryPort,
-    TokenCounterPort,
-)
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.embedding_diagnostics.telemetry import (
-    create_gpu_telemetry,
-)
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.application.sample_selection import (
     SelectedDatasetRow,
 )
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.build_execution_profiles import (
-    PRODUCTION_LOCAL_GPU_PROFILE_ID,
-    apply_data_pack_build_execution_profile,
-    resolve_data_pack_build_execution_profile,
-)
 from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.contracts.ports import (
     DataPackEmbeddingPort,
-)
-from platform_proofs.scenarios.verified_product_identification.dataset.data_pack.integration.selected_dataset_reader import (
-    SelectedDatasetShardReaderPort,
-)
-from platform_proofs.scenarios.verified_product_identification.embedding_materialization.orchestration.embedding_batches import (
-    iter_embedding_slices,
 )
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.bootstrap import (
     ensure_embedding_provider_integrations_registered,
@@ -77,6 +37,46 @@ from platform_proofs.scenarios.verified_product_identification.integrations.embe
 )
 from platform_proofs.scenarios.verified_product_identification.integrations.embedding.model_identity import (
     resolve_embedding_model_identity,
+)
+
+from .....application.config.embedding_execution_configuration import (
+    VpiEmbeddingProviderExecutionConfiguration,
+    assert_execution_device_available,
+    load_vpi_embedding_provider_execution_configuration,
+)
+from .....embedding_materialization.orchestration.embedding_batches import (
+    iter_embedding_slices,
+)
+from ...contracts.build_execution_profiles import (
+    PRODUCTION_LOCAL_GPU_PROFILE_ID,
+    apply_data_pack_build_execution_profile,
+    resolve_data_pack_build_execution_profile,
+)
+from ...integration.selected_dataset_reader import (
+    SelectedDatasetShardReaderPort,
+)
+from .contracts import (
+    BatchLatencyMeasurement,
+    DiagnosticExperimentKind,
+    EmbeddingDiagnosticReport,
+    EmbeddingExperimentResult,
+    RecordRepresentationMeasurement,
+    TokenDistributionReport,
+)
+from .metrics import (
+    batch_size_for_experiment,
+    build_embedding_performance_metrics,
+    build_token_distribution_report,
+    classify_embedding_bottleneck,
+    resolve_requested_experiments,
+    validate_record_limit,
+)
+from .ports import (
+    GpuTelemetryPort,
+    TokenCounterPort,
+)
+from .telemetry import (
+    create_gpu_telemetry,
 )
 
 

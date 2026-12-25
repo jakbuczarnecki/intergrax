@@ -31,6 +31,12 @@ from intergrax.memory.user_profile_memory_lifecycle import UserProfileMemoryLife
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.rag.profiles.rag_profile import RagProfile
 from intergrax.rag.retrieval.retrieval_request import RetrievalRequest
+from intergrax.rag.retrieval.retrieval_service import RetrievalService
+from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
+from intergrax.rag.vectorstore.contracts.native_vectorstore import (
+    MetadataFilter,
+    VectorStoreScope,
+)
 
 
 def _require_user_identity_match(identity: RequestIdentity, user_id: str) -> RequestIdentity:
@@ -40,14 +46,6 @@ def _require_user_identity_match(identity: RequestIdentity, user_id: str) -> Req
     if canonical != requested:
         raise ValueError("identity.user_id conflicts with user_id")
     return identity
-
-
-from intergrax.rag.retrieval.retrieval_service import RetrievalService  # noqa: E402
-from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager  # noqa: E402
-from intergrax.rag.vectorstore.contracts.native_vectorstore import (  # noqa: E402
-    MetadataFilter,
-    VectorStoreScope,
-)
 
 
 def _require_non_empty_tenant_id(tenant_id: str) -> str:

@@ -172,7 +172,7 @@ def _aggregate_status(
     return MemoryProviderQualificationStatus.QUALIFIED
 
 
-async def _qualify_typed_capability(  # noqa: UP047
+async def _qualify_typed_capability[T](
     *,
     capability: MemoryProviderCapabilityKind,
     factory: MemoryProviderInstanceFactory[T],

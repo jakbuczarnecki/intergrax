@@ -1,6 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
-# ruff: noqa: E501
 
 """Contract registry projection derived from the canonical integration catalog.
 
@@ -17,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import TypeAlias, cast
+from typing import cast
 
 from intergrax.integrations.contracts.base import UnknownIntegrationError
 from intergrax.integrations.contracts.catalog_factory import IntegrationFactory
@@ -39,9 +38,9 @@ from intergrax.runtime.integrations.contracts import (
     PlatformIntegrationSecurityPosture,
 )
 
-IntegrationCapability: TypeAlias = PlatformIntegrationCapability  # noqa: UP040
-IntegrationSecurityPosture: TypeAlias = PlatformIntegrationSecurityPosture  # noqa: UP040
-RegistrationKey: TypeAlias = tuple[str, str]  # noqa: UP040
+IntegrationCapability = PlatformIntegrationCapability
+IntegrationSecurityPosture = PlatformIntegrationSecurityPosture
+RegistrationKey = tuple[str, str]
 
 
 class IntegrationRegistryError(ValueError):

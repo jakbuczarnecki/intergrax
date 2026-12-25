@@ -1,6 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
-# ruff: noqa: E501
 
 """SQLite integration plugin — type-based registration alternative to manifest-only."""
 
@@ -16,7 +15,8 @@ from intergrax.integrations.registry.contract_spec import IntegrationContractSpe
 
 
 class SqliteIntegrationPlugin:
-    """Register via :func:`register_integration_plugin` or ``IntegrationProfile(relational_store=SqliteIntegrationPlugin)``."""
+    """Register via :func:`register_integration_plugin` or \
+``IntegrationProfile(relational_store=SqliteIntegrationPlugin)``."""
 
     @classmethod
     def integration_manifest(cls) -> IntegrationManifest:

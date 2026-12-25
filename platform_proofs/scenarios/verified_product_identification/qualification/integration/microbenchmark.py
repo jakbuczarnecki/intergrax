@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Provider batch microbenchmark — integration-side torch usage allowed."""
 
 from __future__ import annotations
@@ -77,7 +76,7 @@ def build_embedding_execution_port(
     provider_batch_size: int,
     device: str | None,
 ) -> IntergraxEmbeddingBootstrapAdapter:
-    from platform_proofs.scenarios.verified_product_identification.application.config.embedding_execution_configuration import (
+    from ...application.config.embedding_execution_configuration import (
         VpiEmbeddingProviderExecutionConfiguration,
     )
 

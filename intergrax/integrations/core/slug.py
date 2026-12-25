@@ -5,18 +5,11 @@
 
 from __future__ import annotations
 
-from typing import Union
-
 from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.core.plugin import IntegrationPlugin
 
-SlugInput = Union[  # noqa: UP007
-    IntegrationManifest,
-    type[IntegrationPlugin],
-    IntegrationBinding,
-    str,
-]
+SlugInput = IntegrationManifest | type[IntegrationPlugin] | IntegrationBinding | str
 
 
 def coerce_slug(value: SlugInput) -> str:
