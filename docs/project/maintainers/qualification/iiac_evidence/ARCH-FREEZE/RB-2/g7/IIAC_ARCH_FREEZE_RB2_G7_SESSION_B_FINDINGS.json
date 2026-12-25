@@ -1,0 +1,107 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W7-05",
+  "audit_type": "arch_freeze_rb2_g7_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "aed9407bdd783b333",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "PASS",
+  "candidate": {
+    "audited_implementation_sha": "f8085e40f474460bf00fa8cc0357d539f4cecd53",
+    "audited_tree": "b98703dd6ed735b4cfa1b2fb7a8e4a9f3db9c625",
+    "prior_audited_sha": "ac333eac83a428f0db1f986fe63234cfb826320f"
+  },
+  "proofs": [
+    {
+      "id": "P1",
+      "title": "Product paths changed since G6 assessed for IIAC authority impact",
+      "result": "PASS",
+      "evidence": "64 held-path files (+1284/-556) read as a diff; no IIAC governance file in the delta; git grep at G2C finds no intergrax/applications/agents import in iiac_*.py, verify_iiac_*.py, held_paths.py or iiac_activation_gate.py. No IIAC authority impact."
+    },
+    {
+      "id": "P2",
+      "title": "IIAC governance material paths unchanged since G6",
+      "result": "PASS",
+      "evidence": "The only scripts change is scripts/maintenance/check_arch_freeze_manifest_drift.py (not an IIAC file); .github, pyproject.toml, uv.lock and the protocol document are unchanged."
+    },
+    {
+      "id": "P3",
+      "title": "Replay (a)",
+      "result": "PASS",
+      "evidence": "at f8085e40, exit 0: 117 passed, 1 skipped in 631.53s (0:10:31), wall 640s"
+    },
+    {
+      "id": "P4",
+      "title": "Replay (b)",
+      "result": "PASS",
+      "evidence": "at f8085e40, exit 0: 82 passed in 283.46s (0:04:43), wall 287s"
+    },
+    {
+      "id": "P5",
+      "title": "verify_iiac_policy_activation at G2C",
+      "result": "PASS",
+      "evidence": "exit 0: IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from ecae3ff92e969a63870ce9e362105e6d0fa900a4; IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_NOT_CERTIFIED (63 product paths since ac333eac83a428f0db1f986fe63234cfb826320f). The activation record still binds G6; this round does not move it."
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py -q --basetemp .tmp/pt/rb2g7/a",
+      "exit_code": 0,
+      "passed": 117,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "command": "uv run pytest tests/unit/governance/test_iiac_new_verifiers.py -q --basetemp .tmp/pt/rb2g7/b",
+      "exit_code": 0,
+      "passed": 82,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "uv run python -m scripts.governance.verify_iiac_policy_activation",
+      "exit_code": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-G7-01",
+      "severity": "INFO",
+      "title": "Retrieval-poisoning filter quarantines nothing on the default ingest path (accepted limitation OD-AF-49, carried from g6)",
+      "mandatory_condition": "Security control behaviour (retrieval poisoning defence): a documented limitation accepted by the Operator, not a new defect.",
+      "evidence": "At f8085e40 intergrax/rag/retrieval/retrieval_result.py:16-23 reads trust only from source_trust_score metadata; git grep SOURCE_TRUST_METADATA_KEY over intergrax and scripts finds no producer besides scripts/maintenance/check_rag_catalog_poisoning_defense.py. git diff G6..G2C over intergrax/rag/retrieval and intergrax/runtime/architecture is empty."
+    },
+    {
+      "id": "F-G7-02",
+      "severity": "INFO",
+      "title": "Merge guard debt-ruling novelty is decided on the citation text; the independent review remains the substantive check (carried from g6)",
+      "mandatory_condition": "Merge guard debt register rule.",
+      "evidence": "git diff --name-only G6..G2C -- scripts lists only scripts/maintenance/check_arch_freeze_manifest_drift.py, so the guard code assessed in g6 (F-G6-02) is unchanged. Carried from the g6 reading; not re-read in this round."
+    },
+    {
+      "id": "F-G7-03",
+      "severity": "INFO",
+      "title": "Three public plugin helpers take no provenance parameter; no caller in the repository",
+      "mandatory_condition": "FRZ-SEC-06 (entry-point provenance).",
+      "evidence": "intergrax/core/plugins/discovery.py: load_entry_point_plugins, load_plugin_types (line 304) and register_plugins (line 427) accept discover_entry_points without provenance or require flag; exported by intergrax/core/plugins/__init__.py. register_plugins defaults discover_entry_points=False. grep over intergrax, applications, agents and scripts finds no caller outside discovery.py. discovery.py is not in the delta. An external caller that opts into discovery through these helpers gets no admission step."
+    },
+    {
+      "id": "F-G7-04",
+      "severity": "INFO",
+      "title": "Three commit subjects do not describe the product change they carry",
+      "mandatory_condition": "Traceability of the audited delta (audit record only; no control is affected).",
+      "evidence": "git show --stat: c7a77c2abb ('apply the formatter to the admission step test') changes admission.py, first_party.py and host wiring; f32bcdfd82 ('sort imports in the two provenance test files') changes context_wiring.py and integration_wiring.py; 97a22094ce ('format the changed files') moves assert_sanctioned_class_b_catalog_tool_provenance out of the contracts module."
+    }
+  ],
+  "counts": {
+    "BLOCKER": 0,
+    "CRITICAL": 0,
+    "MAJOR": 0,
+    "MINOR": 0,
+    "INFO": 4
+  }
+}
