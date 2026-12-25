@@ -4,31 +4,41 @@
 
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime
-import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from intergrax.runtime.events.emit_context import EmitContext
     from intergrax.runtime.task.task import Task
 
-import urllib.request
 import urllib.error
+import urllib.request
+
 import numpy as np
 import pytest
-from numpy.typing import NDArray
+from intergrax.contracts.execution_identity import TaskId
+from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.runtime_execution_context import (
+    RuntimeExecutionContext,
+    ToolGateway,
+)
+from intergrax.dev_support import (
+    execution_identity_scope as _dev_execution_identity_scope,
+)
 from intergrax.fastapi_core.runs.models import RunResponse, RunStatus
 from intergrax.fastapi_core.runs.store_base import RunStore
+from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
+from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import (
     build_adapter_response,
 )
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult
-from intergrax.llm.messages import ChatMessage
 from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
 from intergrax.rag.embedding.embedding_manager import EmbeddingManager
 from intergrax.rag.embedding.engine.embedding_engine import EmbeddingEngine
@@ -36,8 +46,8 @@ from intergrax.rag.embedding.pipeline.embedding_pipeline import EmbeddingPipelin
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import (
     BaseVectorstoreManager,
 )
-from intergrax.rag.vectorstore.providers.inmemory_vectorstore import InMemoryVectorStore
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.governance.execution_guard import (
     ExecutionGuard,
     GovernanceEvaluation,
@@ -45,7 +55,6 @@ from intergrax.runtime.governance.execution_guard import (
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.session.in_memory_session_storage import (
     InMemorySessionStorage,
 )
@@ -53,21 +62,11 @@ from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.replay.metrics import ExecutionMetrics
 from intergrax.runtime.replay.policy import PolicyDecision, PolicyDecisionType
 from intergrax.runtime.replay.regression import RegressionSignals
-from intergrax.contracts.execution_identity import TaskId
-from intergrax.contracts.idempotency_store import IdempotencyStore
-from intergrax.contracts.runtime_execution_context import (
-    RuntimeExecutionContext,
-    ToolGateway,
-)
 from intergrax.tools.core.contracts import ToolContract
-from intergrax.dev_support import (
-    execution_identity_scope as _dev_execution_identity_scope,
-)
+from numpy.typing import NDArray
 
 canonical_run_id_for_tests = _dev_execution_identity_scope.canonical_run_id_for_tests
-canonical_execution_identity_scope = (
-    _dev_execution_identity_scope.canonical_execution_identity_scope
-)
+canonical_execution_identity_scope = _dev_execution_identity_scope.canonical_execution_identity_scope
 
 
 class FakeLLMAdapter(BaseLLMAdapter):
@@ -92,7 +91,7 @@ class FakeLLMAdapter(BaseLLMAdapter):
         self,
         *,
         fixed_text: str = "OK",
-        fake_structured_data: Optional[Any] = None,
+        fake_structured_data: Any | None = None,
     ) -> None:
         super().__init__()
         self._fixed_text = fixed_text
@@ -105,9 +104,9 @@ class FakeLLMAdapter(BaseLLMAdapter):
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         # Deterministic response for tests.
         # Keep it simple: do NOT depend on message content.
@@ -128,9 +127,9 @@ class FakeLLMAdapter(BaseLLMAdapter):
         messages: Sequence[ChatMessage],
         output_model: type,
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMStructuredResult[Any]:
         call = self.usage.begin_call(run_id=run_id)
 
@@ -139,9 +138,7 @@ class FakeLLMAdapter(BaseLLMAdapter):
                 obj = self._fake_structured_data
 
                 if not isinstance(obj, output_model):
-                    raise TypeError(
-                        "FakeLLMAdapter: fake_structured_data must be instance of output_model"
-                    )
+                    raise TypeError("FakeLLMAdapter: fake_structured_data must be instance of output_model")
 
                 parsed = obj
             else:
@@ -166,9 +163,9 @@ class MeteringFakeLLMAdapter(FakeLLMAdapter):
         self,
         messages: Sequence[ChatMessage],
         *,
-        temperature: Optional[float] = None,
-        max_tokens: Optional[int] = None,
-        run_id: Optional[str] = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
     ) -> LLMAdapterResponse:
         from intergrax.llm_adapters.contracts.token_usage import LLMTokenUsage
 
@@ -233,7 +230,7 @@ class FakeEmbeddingProvider(EmbeddingProvider):
     def __init__(
         self,
     ) -> None:
-        self._dim: Optional[int] = None
+        self._dim: int | None = None
 
     def provider_name(self) -> str:
         return "fake"
@@ -264,7 +261,7 @@ class FakeEmbeddingProvider(EmbeddingProvider):
 
 def require_ollama_reachable(
     *,
-    base_url: Optional[str] = None,
+    base_url: str | None = None,
     timeout_sec: float = 3.0,
 ) -> None:
     """
@@ -277,11 +274,7 @@ def require_ollama_reachable(
     """
 
     default_ollama_base_url = "http://127.0.0.1:11434"
-    raw = (
-        (base_url or os.environ.get("OLLAMA_HOST") or default_ollama_base_url)
-        .strip()
-        .rstrip("/")
-    )
+    raw = (base_url or os.environ.get("OLLAMA_HOST") or default_ollama_base_url).strip().rstrip("/")
     tags_url = f"{raw}/api/tags"
     try:
         urllib.request.urlopen(tags_url, timeout=timeout_sec)
@@ -291,7 +284,7 @@ def require_ollama_reachable(
 
 def require_vllm_reachable(
     *,
-    base_url: Optional[str] = None,
+    base_url: str | None = None,
     timeout_sec: float = 5.0,
 ) -> None:
     """
@@ -305,15 +298,7 @@ def require_vllm_reachable(
     """
 
     default_vllm_base_url = "http://127.0.0.1:8000/v1"
-    raw = (
-        (
-            base_url
-            or os.environ.get("INTERGRAX_DEFAULT_VLLM_BASE_URL")
-            or default_vllm_base_url
-        )
-        .strip()
-        .rstrip("/")
-    )
+    raw = (base_url or os.environ.get("INTERGRAX_DEFAULT_VLLM_BASE_URL") or default_vllm_base_url).strip().rstrip("/")
     models_url = f"{raw}/models"
     try:
         urllib.request.urlopen(models_url, timeout=timeout_sec)
@@ -323,7 +308,7 @@ def require_vllm_reachable(
 
 def require_vllm_embed_reachable(
     *,
-    base_url: Optional[str] = None,
+    base_url: str | None = None,
     timeout_sec: float = 5.0,
 ) -> None:
     """
@@ -356,7 +341,7 @@ def require_vllm_embed_reachable(
 
 def require_llama_cpp_reachable(
     *,
-    base_url: Optional[str] = None,
+    base_url: str | None = None,
     timeout_sec: float = 5.0,
     hard_fail: bool = False,
 ) -> None:
@@ -372,11 +357,7 @@ def require_llama_cpp_reachable(
 
     default_llama_cpp_base_url = "http://127.0.0.1:8102/v1"
     raw = (
-        (
-            base_url
-            or os.environ.get("INTERGRAX_DEFAULT_LLAMA_CPP_BASE_URL")
-            or default_llama_cpp_base_url
-        )
+        (base_url or os.environ.get("INTERGRAX_DEFAULT_LLAMA_CPP_BASE_URL") or default_llama_cpp_base_url)
         .strip()
         .rstrip("/")
     )
@@ -392,7 +373,7 @@ def require_llama_cpp_reachable(
 
 def require_llama_cpp_embed_reachable(
     *,
-    base_url: Optional[str] = None,
+    base_url: str | None = None,
     timeout_sec: float = 5.0,
     hard_fail: bool = False,
 ) -> None:
@@ -432,9 +413,7 @@ def build_in_memory_session_manager() -> SessionManager:
     return SessionManager(storage)
 
 
-def build_in_memory_vectorstore_manager(
-    *, tenant_id: Optional[str] = None
-) -> BaseVectorstoreManager:
+def build_in_memory_vectorstore_manager(*, tenant_id: str | None = None) -> BaseVectorstoreManager:
     if tenant_id is None:
         tenant_id = "in_memory_tenant_id"
 
@@ -452,7 +431,7 @@ def build_fake_embedding_manager() -> EmbeddingManager:
 def build_runtime_config_for_tests(
     *,
     llm_text: str = "OK",
-    idempotency_store: Optional[IdempotencyStore] = None,
+    idempotency_store: IdempotencyStore | None = None,
     production_mode: bool = False,
     trace_db_path: str | None = None,
 ) -> RuntimeConfig:
@@ -599,16 +578,8 @@ def build_runtime_request_for_tests(
     """Build a contract-valid ``RuntimeRequest`` for unit tests."""
     from intergrax.contracts.execution_identity import validate_run_id, validate_task_id
 
-    resolved_task_id = (
-        validate_task_id(task_id)
-        if task_id is not None
-        else canonical_task_id_for_tests(seed)
-    )
-    resolved_run_id = (
-        validate_run_id(run_id)
-        if run_id is not None
-        else canonical_run_id_for_tests(seed)
-    )
+    resolved_task_id = validate_task_id(task_id) if task_id is not None else canonical_task_id_for_tests(seed)
+    resolved_run_id = validate_run_id(run_id) if run_id is not None else canonical_run_id_for_tests(seed)
     request = RuntimeRequest(
         tenant_id=tenant_id,
         agent_id=agent_id,
@@ -648,24 +619,10 @@ def build_runtime_execution_context_for_tests(
         validate_task_id,
     )
 
-    resolved_task_id = (
-        validate_task_id(task_id)
-        if task_id is not None
-        else canonical_task_id_for_tests(seed)
-    )
-    resolved_run_id = (
-        validate_run_id(run_id)
-        if run_id is not None
-        else canonical_run_id_for_tests(seed)
-    )
-    resolved_attempt_id = (
-        validate_attempt_id(attempt_id) if attempt_id is not None else mint_attempt_id()
-    )
-    resolved_execution_id = (
-        validate_execution_id(execution_id)
-        if execution_id is not None
-        else mint_execution_id()
-    )
+    resolved_task_id = validate_task_id(task_id) if task_id is not None else canonical_task_id_for_tests(seed)
+    resolved_run_id = validate_run_id(run_id) if run_id is not None else canonical_run_id_for_tests(seed)
+    resolved_attempt_id = validate_attempt_id(attempt_id) if attempt_id is not None else mint_attempt_id()
+    resolved_execution_id = validate_execution_id(execution_id) if execution_id is not None else mint_execution_id()
     from intergrax.contracts.agent_run import RequestIdentity
     from intergrax.contracts.agent_run_enums import PrincipalType
 
@@ -830,15 +787,11 @@ class DummyRunStore(RunStore):
             run_id=current.run_id,
             status=status,
             error_type=error_type if error_type is not None else current.error_type,
-            error_message=error_message
-            if error_message is not None
-            else current.error_message,
+            error_message=error_message if error_message is not None else current.error_message,
             started_at=started_at if started_at is not None else current.started_at,
             finished_at=finished_at if finished_at is not None else current.finished_at,
             duration_ms=duration_ms if duration_ms is not None else current.duration_ms,
-            result_payload=result_payload
-            if result_payload is not None
-            else current.result_payload,
+            result_payload=result_payload if result_payload is not None else current.result_payload,
         )
 
         self._runs[run_id] = updated

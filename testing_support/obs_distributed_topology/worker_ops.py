@@ -44,7 +44,7 @@ from intergrax.runtime.diagnostics.problem_grouping import (
     ProblemGroupingStrategyRegistry,
 )
 from intergrax.runtime.events.event_bus import RuntimeEventBus
-from intergrax.runtime.events.phase_coverage import phase_for_event
+from intergrax.runtime.events.event_catalog import phase_for_event
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.runtime_event_history import RuntimeEventHistoryPolicy
 from intergrax.runtime.observability.memory_causal_evidence_persistence import (

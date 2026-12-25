@@ -9,9 +9,6 @@ import os
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
-
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.agents.authoring.patterns.react import ReActAgent
 from intergrax.agents.authoring.patterns.reflex import ReflexAgent
 from intergrax.agents.authoring.patterns.types import (
@@ -28,11 +25,6 @@ from intergrax.agents.reference_harness import (
     LabHarnessContext,
     default_reference_harness,
 )
-from intergrax.runtime.nexus.agents.reference_harness_runtime import (
-    build_lab_agent_runtime_config,
-    build_lab_agent_runtime_context,
-)
-from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     OrchestrationProfile,
@@ -43,14 +35,13 @@ from intergrax.applications.contracts.graph_spec import (
     GraphEdgeKind,
     GraphNode,
 )
-from intergrax.applications.contracts.intent_route import IntentRoute
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
 from intergrax.contracts.agent_run_enums import CognitivePattern
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.capability import CapabilityMatchResult
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
@@ -61,24 +52,19 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
 )
+from intergrax.contracts.intent_route import IntentRoute
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.providers.native_ollama_adapter import NativeOllamaAdapter
 from intergrax.runtime.execution import ExecutionCapability, ExecutionRequest, ExecutionResult, ExecutionStatus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.agentic import AgentExecutor
-from intergrax.runtime.execution.boundary import ExecutionAdmissionHook
 from intergrax.runtime.execution.budget.ledger import (
     InMemoryExecutionBudgetLedger,
     create_execution_budget_ledger,
     fixed_execution_budget_ledger_factory,
 )
-from intergrax.runtime.execution.budget.models import BudgetUsageTotals
 from intergrax.runtime.execution.facade import Execution
-from testing_support.inference_governance_wiring import (
-    default_test_inference_evidence_persistence,
-    governed_inference_executor,
-    governed_root_execution_options,
-)
 from intergrax.runtime.execution.orchestration import (
     OrchestrationExecutor,
     TaskBoundOrchestrationDelegate,
@@ -86,10 +72,14 @@ from intergrax.runtime.execution.orchestration import (
 from intergrax.runtime.execution.runtime import ExecutionRuntime, RootExecutionOptions
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
 from intergrax.runtime.execution.task_adapter import TaskExecutionInput, execution_request_from_task
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
+from intergrax.runtime.nexus.agents.reference_harness_runtime import (
+    build_lab_agent_runtime_config,
+    build_lab_agent_runtime_context,
+)
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
-from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.tracing.persistence_models import PersistedRun, RunMetadata, RunStats
@@ -99,7 +89,15 @@ from intergrax.tools.providers.harness.bundle import register_harness_tools
 from intergrax.tools.providers.harness.service import HARNESS_LIST_RUNS_TOOL_ID
 from intergrax.tools.registry import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel, ConfigDict
+
 from testing_support.builder import require_ollama_reachable
+from testing_support.inference_governance_wiring import (
+    default_test_inference_evidence_persistence,
+    governed_inference_executor,
+    governed_root_execution_options,
+)
+from testing_support.nexus_loop_from_environment import build_nexus_loop_from_environment
 
 UE_11B_PIPELINE_CAPABILITY = "ue11b.orchestration.pipeline"
 UE_11B_EXTRACT_CAPABILITY = "ue11b.extract.fact"
@@ -345,8 +343,7 @@ class Ue11bToolReActAgent(ReActAgent):
         observation: Observation,
     ) -> ReasoningResult:
         prompt = (
-            "Reply with one short sentence confirming you received this platform proof input: "
-            f"{observation.summary}"
+            f"Reply with one short sentence confirming you received this platform proof input: {observation.summary}"
         )
         thought = await _llm_thought_async(
             self._adapter,
@@ -604,8 +601,7 @@ def build_orchestration_stack() -> Ue11bOrchestrationStack:
             adapter=adapter,
             harness=harness,
             prompt_template=(
-                "If the prior agent output contains the word canonical, reply YES-canonical. "
-                "Input context: {message}"
+                "If the prior agent output contains the word canonical, reply YES-canonical. Input context: {message}"
             ),
         )
     )
