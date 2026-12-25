@@ -396,3 +396,25 @@ Held-path difference G2..M, exit 0, output empty:
 `git diff --name-only ac333eac83a428f0db1f986fe63234cfb826320f 1a692da773424d3700d69147d25af202a8f65042 -- intergrax agents applications scripts .github pyproject.toml uv.lock docs/project/maintainers/qualification/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md`
 
 The `governance-fast` job concluded success and the held-path difference is empty, so the AFS-G2-01 checkpoint verification is met at both stages: candidate stage at S3 (runs above), development stage at M (this run). This is the checkpoint verification only; it is not a G2 PASS or a qualification status.
+
+### Development stage at M for G2 f8085e40 (AFS-W7-05-P137)
+
+The candidate stage for this G2 (`f8085e40f474460bf00fa8cc0357d539f4cecd53`) is recorded in [OD-AF-58](arch_freeze_program/operator_decisions/OD-AF-58-G2-REPIN-FINAL-REPAIR-PACKAGE-S3-2026-12-25.md), section "Checkpoint". The development stage is recorded here, at M = `e7d7c26ae38af0bfecbbb71fc3e5db3a3cc26f8c`, the merge commit of pull request 2314.
+
+| Run | Event, ref, run `headSha` | Conclusion | Job and artifact |
+| --- | --- | --- | --- |
+| [51694359741](https://github.com/jakbuczarnecki/intergrax/actions/runs/51694359741) (Regression gate) | `push`, `development`, `e7d7c26ae38af0bfecbbb71fc3e5db3a3cc26f8c` | success | `governance-fast` job 159800294885 success (00:30:36Z to 00:38:47Z, 2026-12-25); JUnit artifact `governance-fast-e7d7c26ae38af0bfecbbb71fc3e5db3a3cc26f8c-51694359741-1` (id 17811414597), digest `sha256:327b352505a1b8de34407c3dadd9d972779c8c14c8547b5ed63737adf00b13b1` |
+
+Other jobs of the same run that were not skipped, all success: `ci-smoke` 159800294377, `evol-x-b4-preflight` 159800294011, `governance-policy-pin` 159800294248, `adas-tests` 159800294494. The `boundary-gates` push run 51694359824 at the same `headSha` concluded success.
+
+Held-path difference G2..M, exit 0, output empty:
+
+`git diff --name-only f8085e40f474460bf00fa8cc0357d539f4cecd53 e7d7c26ae38af0bfecbbb71fc3e5db3a3cc26f8c -- intergrax agents applications scripts .github pyproject.toml uv.lock docs/project/maintainers/qualification/INTEGRAX_INTERNAL_INDEPENDENT_AGENT_CERTIFICATION_PROTOCOL.md`
+
+`git merge-base --is-ancestor f8085e40f474460bf00fa8cc0357d539f4cecd53 e7d7c26ae38af0bfecbbb71fc3e5db3a3cc26f8c` exited 0.
+
+The `governance-fast` job concluded success and the held-path difference is empty, so the AFS-G2-01 checkpoint verification is met at both stages for this G2: candidate stage per OD-AF-58, development stage at M (this run). This is the checkpoint verification only; it is not a G2 PASS or a qualification status.
+
+Facts of the merge: pull request 2314, head `ca667beac20905e70f92bf31c66a56cc40b120e0`; its description carries the review record line `Review: PASS @ ca667beac20905e70f92bf31c66a56cc40b120e0` and `Reviewer session: cli_29bba33b-2fd9-4850-9d80-1357d99f64c0`. It was merged by the merge guard as `e7d7c26ae38af0bfecbbb71fc3e5db3a3cc26f8c` on 2026-12-25T00:30:28Z (class elevated, guard session `cli_2b0e497f-15f7-4334-b0a2-84e089b93a43`). The G2 is pinned by the delegate under OD-AF-51.
+
+Not at this stage: PT-B01, PT-B02 and PT-V03 are owed at their own rungs; the `pt_b01` run 51681767544 at the earlier candidate `67d5041ee` was red for missing replay-X disposition rows (repaired on the test side by item AFS-W7-05-P134, pull request 2315, open and not merged when this was written); no PASS is claimed for them here.
