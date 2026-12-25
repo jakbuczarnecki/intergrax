@@ -42,7 +42,7 @@ Each read by the delegate with `gh run view` or `gh run list` (`headSha` = S5). 
 
 | Run | Event, name | Conclusion |
 | --- | --- | --- |
-| [51765087959](https://github.com/jakbuczarnecki/intergrax/actions/runs/51765087959) | `workflow_dispatch`, `ci full @ S5` | success: 16 jobs success (all eight `gate-tests` shards, `gate-tests`, governance tier and wiring, `gate-closeout`), 14 skipped, none failed |
+| [51765087959](https://github.com/jakbuczarnecki/intergrax/actions/runs/51765087959) | `workflow_dispatch`, `ci full @ S5` | success: 16 jobs success (all nine `gate-tests` shards, `gate-tests`, governance tier and wiring, `gate-closeout`), 14 skipped, none failed |
 | [51764809870](https://github.com/jakbuczarnecki/intergrax/actions/runs/51764809870) | `pull_request`, Regression gate | success |
 | 51764809938 | `pull_request`, boundary-gates | success |
 | 51764809832 | `pull_request`, Enterprise audit (ENT-AUDIT-X) | success |
@@ -88,7 +88,7 @@ The delta changes runtime, memory, RAG, integration, tool, application host and 
 
 `git diff --name-only f8085e40f474460bf00fa8cc0357d539f4cecd53 S5 -- intergrax agents applications scripts .github pyproject.toml uv.lock` names 320 paths. Each is listed below under exactly one line; a path touched by more than one repair is listed under the earliest. Findings are those of the W7 row auditors (FRZ-DEBT-03 F2 is `DEBT03-UNINVENTORIED-SHIMS`); the delegate takes the repairs as BLOCKER repairs (section 1.8a rule 4). The repairs are **not** re-rated by a row auditor at S5: the rows are not claimed to pass. Formatting and lint hunks forced by the commit gate sit inside mapped files.
 
-Accepted by [OD-AF-65](./OD-AF-65-G2-DELTA-COMMIT-GATE-RESIDUE-2026-12-25.md) (delegate decision under OD-AF-61, not signed by the Operator):
+Accepted by [OD-AF-65](./OD-AF-65-G2-DELTA-COMMIT-GATE-RESIDUE-2026-12-25.md) (decided by the delegate, ratified by the Operator on 2026-12-25 (OD-AF-67)):
 
 - the 11 paths under the commit-gate residue line below, which repair no named finding;
 - three hunks of `86fa92ccf7` inside otherwise mapped paths, which repair no named finding: the lazy export `BingSearchProvider` in `search_provider/bing/__init__.py` returns the imported `_BingSearchProvider` instead of an undefined name (behaviour fix); the same correction for `GoogleCSESearchProvider` in `search_provider/google_cse/__init__.py`; the dead import of `IntegrationContractFactory` in `integrations/registry/contract_spec.py` is dropped.

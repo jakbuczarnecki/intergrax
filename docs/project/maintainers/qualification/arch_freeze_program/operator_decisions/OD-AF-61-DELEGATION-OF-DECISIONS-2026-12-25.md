@@ -43,3 +43,5 @@ It ratifies by itself no SHA, pin, verdict or RESIDUAL; each of those is a later
 ## Delegate's note (not part of the decision)
 
 This record does not change the delivery specification. Its section 1.8a rule 3 still reads "Silence, or a general order to work autonomously, is not a ratification" and still lists the reserved decisions as not delegated.
+
+This record is not a delegation of the decisions that section 1.8a rule 3 reserves to the Operator (two reviews, as the orchestrator reports them; pull request 2319, which proposes such a delegation, is not merged); the basis for OD-AF-62 to OD-AF-65 is the Operator's ratification, [OD-AF-67](./OD-AF-67-OPERATOR-RATIFICATION-2026-12-25.md).

@@ -1,6 +1,6 @@
 # DECISION - OD-AF-62 (AFS-W7-05) repair of the phase 2 candidate reds
 
-**Decided by the delegate under OD-AF-61 on 2026-12-25; not signed by the Operator.**
+**Decided by the delegate, ratified by the Operator on 2026-12-25 (OD-AF-67).** The delegate took this decision first, under OD-AF-61.
 
 | Field | Value |
 | --- | --- |
@@ -12,7 +12,7 @@
 
 ## Status
 
-DECIDED BY THE DELEGATE. Decided by the delegate under OD-AF-61 on 2026-12-25; not signed by the Operator. Publication of this record is not evidence.
+RATIFIED: decided by the delegate, ratified by the Operator on 2026-12-25 (OD-AF-67) ([record](./OD-AF-67-OPERATOR-RATIFICATION-2026-12-25.md)). The delegate took this decision first, under OD-AF-61, on 2026-12-25. Publication of this record is not evidence.
 
 ## Option taken
 
