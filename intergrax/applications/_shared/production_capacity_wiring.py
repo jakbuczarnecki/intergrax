@@ -99,12 +99,12 @@ def resolve_production_capacity_wiring(
             adapters,
             principal=resolved_governance.principal,
             tenant_id=resolved_governance.tenant_id,
-            k8s_mutation_id="probe-k8s-scale",
-            celery_mutation_id="probe-celery-scale",
+            deployment_mutation_id="probe-k8s-scale",
+            worker_pool_mutation_id="probe-celery-scale",
         )
     except EcpGovernanceBlockedError:
         probe_passed = False
-    live = adapters.kubernetes_backend == "live"
+    live = adapters.deployment_backend == "live"
     return ProductionCapacityWiring(
         enabled=True,
         adapters=adapters,

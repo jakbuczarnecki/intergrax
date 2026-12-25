@@ -44,7 +44,7 @@ ECP is the Harness **capacity architecture and governed scaling layer** - not an
 | **HITL** | Optional `require_hitl_for_scale_up` → in-memory `CapacityApprovalQueue` |
 | **Provisioner** | `ScalingProvisioner` → K8s / Celery / orchestration ceiling backends |
 | **K8s backend** | REST `KubernetesDeploymentScaleClient` + protocol; reference `wire_application_scaling()` does **not** inject it |
-| **Celery backend** | `CeleryProductionAdapter` records intents; reference wiring does **not** inject it |
+| **Celery backend** | `IntentOnlyWorkerPoolScaler` records intents; reference wiring does **not** inject it |
 | **Runtime ceiling** | `BoundedOrchestrationCeilingPatcher` - in-process, bounded raise; not durable across restart |
 | **Scale-down safety** | No guaranteed graceful drain for external workers/replicas in ECP core |
 | **HPA / Celery autoscale** | Complementary infrastructure mechanisms - ECP does not replace them by default |
@@ -174,11 +174,11 @@ ECP **complements** native autoscalers. It understands harness signals (`GRAPH_B
 
 | Backend | Contract implemented? | Concrete adapter? | Reference `wire_application_scaling()`? | Production evidence? |
 | ------- | --------------------- | ----------------- | --------------------------------------- | ---------------------- |
-| **K8s replicas** | `KubernetesScaler` protocol | `KubernetesDeploymentScaleClient` REST; `InMemoryKubernetesScaler` only for the explicit `CapacityBackendPosture.CI_DETERMINISTIC` | **No** - inject via host or `production_adapters_enabled` path | Mock/REST unit tests; live cluster **not** established in public proofs |
-| **Celery workers** | `CeleryScaler` protocol | `CeleryProductionAdapter` (intent counter, reported as `intent_only`; no live Celery scaler exists) | **No** | Gate tests only |
+| **K8s replicas** | `DeploymentScaler` protocol | `KubernetesDeploymentScaleClient` REST; `InMemoryDeploymentScaler` only for the explicit `CapacityBackendPosture.CI_DETERMINISTIC` | **No** - inject via host or `production_adapters_enabled` path | Mock/REST unit tests; live cluster **not** established in public proofs |
+| **Celery workers** | `WorkerPoolScaler` protocol | `IntentOnlyWorkerPoolScaler` (intent counter, reported as `intent_only`; no live Celery scaler exists) | **No** | Gate tests only |
 | **Orchestration ceiling** | `OrchestrationCeilingPatcher` | `BoundedOrchestrationCeilingPatcher` | **Yes** | Gate tests; in-memory only |
 
-**Missing backend behavior:** when `ScalingProvisioner` receives `SCALE_DEPLOYMENT` or `SCALE_WORKER_POOL` without a configured backend, it records failure (`kubernetes backend not configured` / `celery backend not configured`), emits `platform.capacity.scale_failed`, and returns `False` - **no silent success**.
+**Missing backend behavior:** when `ScalingProvisioner` receives `SCALE_DEPLOYMENT` or `SCALE_WORKER_POOL` without a configured backend, it records failure (`deployment backend not configured` / `worker pool backend not configured`), emits `platform.capacity.scale_failed`, and returns `False` - **no silent success**.
 
 Product hosts may enable `ScalingProfile.production_adapters_enabled` on `ApplicationProfile.PRODUCT` via `resolve_production_capacity_wiring()` - separate from default shared wiring. Without `INTERGRAX_KUBERNETES_URL` the wiring reports `CapacityQualification.UNQUALIFIED_NO_CLUSTER`, builds no adapters and capacity mutations are refused (`GovernedExecutionRequiredError`); the in-memory scaler is selected only through the explicit `CapacityBackendPosture.CI_DETERMINISTIC` and never reports a passed probe. No `CapacityQualification` member claims live Celery scaling; live capacity qualification stays PROD-Q.
 
@@ -341,7 +341,7 @@ runtime events / queue index / optional host providers
 ```
 
 - **`CapacityEventBridge`** subscribes to `RuntimeEventType.GRAPH_BACKPRESSURE` and calls `collector.record_backpressure()` when `wire_application_scaling(..., event_bus=...)` attaches it (lab host passes Nexus `event_bus`).
-- **Queue depth:** `make_queue_depth_provider(kv_store, tenant_id)` counts `TaskStatus.PENDING` rows for provider `celery`.
+- **Queue depth:** `make_queue_depth_provider(kv_store, tenant_id, provider=...)` counts `TaskStatus.PENDING` rows for the named provider; `wire_application_scaling()` passes `celery`.
 - **Prometheus:** `prometheus_bridge.query_gauge()` reads `INTERGRAX_PROMETHEUS_URL` - standalone helper; **not** automatically merged into collector samples today.
 
 On collect, optional `publish` emits `platform.capacity.capacity_signal_collected`.
@@ -422,8 +422,8 @@ HITL applies when `require_hitl_for_scale_up=true` and plan contains scale-up (`
 
 | `ScalingActionKind` | Backend | Reference wiring |
 | ------------------- | ------- | ---------------- |
-| `SCALE_DEPLOYMENT` | `KubernetesScaler.scale_workload` | Not injected by default |
-| `SCALE_WORKER_POOL` | `CeleryScaler.scale_workers` | Not injected by default |
+| `SCALE_DEPLOYMENT` | `DeploymentScaler.scale_workload` | Not injected by default |
+| `SCALE_WORKER_POOL` | `WorkerPoolScaler.scale_workers` | Not injected by default |
 | `RAISE_ORCHESTRATION_CEILING` | `BoundedOrchestrationCeilingPatcher.raise_ceiling` | Injected |
 | `REQUEST_HITL` | No-op at provisioner | - |
 
@@ -431,15 +431,15 @@ HITL applies when `require_hitl_for_scale_up=true` and plan contains scale-up (`
 
 | Component | Role |
 | --------- | ---- |
-| `KubernetesScaler` (Protocol) | Contract in `provisioner.py` |
+| `DeploymentScaler` (Protocol) | Contract in `provisioner.py` |
 | `KubernetesDeploymentScaleClient` | REST GET/PATCH deployment replicas |
 | `KubernetesCloudPlatform` | Integration wrapper |
-| `InMemoryKubernetesScaler` | CI/deterministic only for `CapacityBackendPosture.CI_DETERMINISTIC` |
-| `resolve_kubernetes_backend()` | Live when env URL set; raises `CapacityBackendNotConfiguredError` otherwise (default `PRODUCTION` posture) |
+| `InMemoryDeploymentScaler` | CI/deterministic only for `CapacityBackendPosture.CI_DETERMINISTIC` |
+| `resolve_deployment_backend()` | Live when env URL set; raises `CapacityBackendNotConfiguredError` otherwise (default `PRODUCTION` posture) |
 
 #### Celery implementation
 
-`CeleryProductionAdapter` adjusts an in-memory `worker_count` - records scale **intent** for gates/probes; not broker-autoscale by itself.
+`IntentOnlyWorkerPoolScaler` adjusts an in-memory `worker_count` - records scale **intent** for gates/probes; not broker-autoscale by itself.
 
 #### Orchestration ceiling patcher
 

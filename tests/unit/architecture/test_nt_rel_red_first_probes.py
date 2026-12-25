@@ -37,19 +37,19 @@ def test_nt_rel_10_in_memory_kubernetes_scaler_must_not_substitute_when_cluster_
 ) -> None:
     """NT-REL-10 / FRZ-REL-10: unset cluster URL must not silently use in-memory Kubernetes scaler."""
     monkeypatch.delenv("INTERGRAX_KUBERNETES_URL", raising=False)
-    from intergrax.runtime.capacity.production_adapters import resolve_kubernetes_backend
+    from intergrax.runtime.capacity.production_adapters import resolve_deployment_backend
 
-    if "posture" in inspect.signature(resolve_kubernetes_backend).parameters:
+    if "posture" in inspect.signature(resolve_deployment_backend).parameters:
         from intergrax.runtime.capacity.production_adapters import (
             CapacityBackendNotConfiguredError,
             CapacityBackendPosture,
         )
 
         with pytest.raises(CapacityBackendNotConfiguredError, match="in-memory scaler"):
-            resolve_kubernetes_backend(posture=CapacityBackendPosture.PRODUCTION)
+            resolve_deployment_backend(posture=CapacityBackendPosture.PRODUCTION)
         return
 
-    _backend, kind = resolve_kubernetes_backend()
+    _backend, kind = resolve_deployment_backend()
     assert kind != "in_memory", (
         "NT-REL-10 resource saturation fail-closed: in-memory Kubernetes scaler "
         "must not substitute when INTERGRAX_KUBERNETES_URL is unset"

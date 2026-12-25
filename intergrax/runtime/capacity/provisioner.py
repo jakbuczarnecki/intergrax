@@ -20,19 +20,19 @@ class ProvisionerExecutionMode(StrEnum):
     GOVERNED_ONLY = "governed_only"
 
 
-class KubernetesCapacityReader(Protocol):
+class DeploymentCapacityReader(Protocol):
     def get_replicas(self, *, deployment: str) -> int: ...
 
 
-class CeleryCapacityReader(Protocol):
+class WorkerPoolCapacityReader(Protocol):
     def get_worker_count(self) -> int: ...
 
 
-class KubernetesScaler(KubernetesCapacityReader, Protocol):
+class DeploymentScaler(DeploymentCapacityReader, Protocol):
     def scale_workload(self, *, deployment: str, replicas: int) -> int: ...
 
 
-class CeleryScaler(CeleryCapacityReader, Protocol):
+class WorkerPoolScaler(WorkerPoolCapacityReader, Protocol):
     def scale_workers(self, *, delta: int) -> int: ...
 
 
@@ -70,16 +70,16 @@ class ScalingProvisioner:
     def __init__(
         self,
         *,
-        kubernetes: KubernetesScaler | None = None,
-        celery: CeleryScaler | None = None,
+        deployment_scaler: DeploymentScaler | None = None,
+        worker_pool_scaler: WorkerPoolScaler | None = None,
         ceiling_patcher: OrchestrationCeilingPatcher | None = None,
         action_gate: CapacityActionGate | None = None,
         publish: PublishFn | None = None,
         execution_mode: ProvisionerExecutionMode = ProvisionerExecutionMode.UNRESTRICTED,
         tenant_id: str | None = None,
     ) -> None:
-        self._kubernetes = kubernetes
-        self._celery = celery
+        self._deployment_scaler = deployment_scaler
+        self._worker_pool_scaler = worker_pool_scaler
         self._ceiling_patcher = ceiling_patcher
         self._action_gate = action_gate or CapacityActionGate()
         self._publish = publish
@@ -103,43 +103,43 @@ class ScalingProvisioner:
         if publish is not None:
             self._publish = publish
 
-    def read_k8s_replicas(self, *, deployment: str) -> int:
-        if self._kubernetes is None:
-            raise RuntimeError("kubernetes backend not configured")
-        return self._kubernetes.get_replicas(deployment=deployment)
+    def read_deployment_replicas(self, *, deployment: str) -> int:
+        if self._deployment_scaler is None:
+            raise RuntimeError("deployment backend not configured")
+        return self._deployment_scaler.get_replicas(deployment=deployment)
 
-    def read_celery_worker_count(self) -> int:
-        if self._celery is None:
-            raise RuntimeError("celery backend not configured")
-        return self._celery.get_worker_count()
+    def read_worker_count(self) -> int:
+        if self._worker_pool_scaler is None:
+            raise RuntimeError("worker pool backend not configured")
+        return self._worker_pool_scaler.get_worker_count()
 
-    def _apply_authorized_k8s_target(
+    def _apply_authorized_deployment_target(
         self,
         *,
         deployment: str,
         replicas: int,
         authorized_current: int,
     ) -> int:
-        if self._kubernetes is None:
-            raise RuntimeError("kubernetes backend not configured")
-        observed_current = self._kubernetes.get_replicas(deployment=deployment)
+        if self._deployment_scaler is None:
+            raise RuntimeError("deployment backend not configured")
+        observed_current = self._deployment_scaler.get_replicas(deployment=deployment)
         if observed_current != authorized_current:
             raise StaleCapacityStateError(
                 authorized_current=authorized_current,
                 observed_current=observed_current,
                 deployment=deployment,
             )
-        return self._kubernetes.scale_workload(deployment=deployment, replicas=replicas)
+        return self._deployment_scaler.scale_workload(deployment=deployment, replicas=replicas)
 
-    def _apply_authorized_celery_target(
+    def _apply_authorized_worker_pool_target(
         self,
         *,
         target_workers: int,
         authorized_current: int,
     ) -> int:
-        if self._celery is None:
-            raise RuntimeError("celery backend not configured")
-        observed_current = self._celery.get_worker_count()
+        if self._worker_pool_scaler is None:
+            raise RuntimeError("worker pool backend not configured")
+        observed_current = self._worker_pool_scaler.get_worker_count()
         if observed_current != authorized_current:
             raise StaleCapacityStateError(
                 authorized_current=authorized_current,
@@ -147,7 +147,7 @@ class ScalingProvisioner:
                 pool_id="default",
             )
         delta = target_workers - authorized_current
-        return self._celery.scale_workers(delta=delta)
+        return self._worker_pool_scaler.scale_workers(delta=delta)
 
     def apply(self, action: ScalingAction, *, deployment: str = "nexus-host") -> bool:
         if self._requires_governed_execution(action):
@@ -164,25 +164,25 @@ class ScalingProvisioner:
             return False
         try:
             if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
-                if self._kubernetes is None:
-                    reason = "kubernetes backend not configured"
+                if self._deployment_scaler is None:
+                    reason = "deployment backend not configured"
                     self.failures.append(reason)
                     if self._publish is not None:
                         publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
                     return False
-                current = self._kubernetes.get_replicas(deployment=deployment)
-                self._kubernetes.scale_workload(
+                current = self._deployment_scaler.get_replicas(deployment=deployment)
+                self._deployment_scaler.scale_workload(
                     deployment=deployment,
                     replicas=max(0, current + action.delta),
                 )
             elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
-                if self._celery is None:
-                    reason = "celery backend not configured"
+                if self._worker_pool_scaler is None:
+                    reason = "worker pool backend not configured"
                     self.failures.append(reason)
                     if self._publish is not None:
                         publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
                     return False
-                self._celery.scale_workers(delta=action.delta)
+                self._worker_pool_scaler.scale_workers(delta=action.delta)
             elif action.kind is ScalingActionKind.RAISE_ORCHESTRATION_CEILING:
                 if self._ceiling_patcher is None:
                     reason = "orchestration ceiling patcher not configured"

@@ -53,7 +53,7 @@ async def test_sustained_backpressure_scales_k8s_deployment() -> None:
     scheduler = CapacityScheduler(
         collector=collector,
         evaluator=ScalingEvaluator(policy),
-        provisioner=ScalingProvisioner(kubernetes=kubernetes),
+        provisioner=ScalingProvisioner(deployment_scaler=kubernetes),
     )
     await scheduler.tick()
     assert kubernetes.replicas == 3

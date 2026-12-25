@@ -71,7 +71,7 @@ def wire_application_scaling(
         # The task index is tenant-partitioned: no tenant, no read (never a default tenant).
         if resolved_tenant_id is None:
             raise ValueError("kv_store queue depth requires an explicit tenant_id")
-        resolved_queue_depth = make_queue_depth_provider(kv_store, resolved_tenant_id)
+        resolved_queue_depth = make_queue_depth_provider(kv_store, resolved_tenant_id, provider="celery")
     approval_coordinator: ControlPlaneMutationApprovalCoordinator | None = None
     approval_queue: CapacityApprovalQueue | None = None
     if policy.require_hitl_for_scale_up or requires_governed_execution:
@@ -98,8 +98,8 @@ def wire_application_scaling(
         provisioner = None
     else:
         provisioner = ScalingProvisioner(
-            kubernetes=None,
-            celery=None,
+            deployment_scaler=None,
+            worker_pool_scaler=None,
             action_gate=CapacityActionGate(),
             ceiling_patcher=ceiling_patcher,
             publish=publish,

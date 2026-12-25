@@ -4,10 +4,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
-
 from intergrax.applications._shared.task_control_governance import (
     MUTATION_TYPE_CANCEL_TASK_EXECUTION,
     build_cancel_task_execution_mutation_request,
@@ -15,14 +14,14 @@ from intergrax.applications._shared.task_control_governance import (
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
-from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.runtime_policy_bundle import (
     PolicyBundleRule,
     build_immutable_runtime_policy_bundle,
 )
 from intergrax.runtime.capacity.control_plane_governance import (
-    MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
-    build_scale_k8s_deployment_mutation_request,
+    MUTATION_TYPE_SCALE_DEPLOYMENT,
+    build_scale_deployment_mutation_request,
 )
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
@@ -38,7 +37,7 @@ from intergrax.runtime.task.task import TaskState
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
-_T0 = datetime(2026, 8, 24, 0, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 8, 24, 0, 0, 0, tzinfo=UTC)
 _TENANT = "tenant-policy-adapter"
 
 
@@ -78,7 +77,7 @@ def test_control_plane_mutation_maps_mutation_type_to_match_action() -> None:
 
 
 def test_standalone_ecp_scale_maps_without_execution_identity() -> None:
-    request = build_scale_k8s_deployment_mutation_request(
+    request = build_scale_deployment_mutation_request(
         principal=_principal(user_id="scheduler"),
         tenant_id=_TENANT,
         mutation_id="mut-scale",
@@ -87,7 +86,7 @@ def test_standalone_ecp_scale_maps_without_execution_identity() -> None:
         target_replicas=3,
     )
     match_input = control_plane_mutation_bundle_match_input(request)
-    assert match_input.action == MUTATION_TYPE_SCALE_K8S_DEPLOYMENT
+    assert match_input.action == MUTATION_TYPE_SCALE_DEPLOYMENT
     assert match_input.context["task_id"] is None
     assert match_input.context["run_id"] is None
 
@@ -120,13 +119,13 @@ def test_bundle_backed_evaluator_standalone_ecp_allow_without_execution_identity
     bundle = _bundle(
         PolicyBundleRule(
             rule_id="ecp.scale_k8s",
-            match_action=MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
+            match_action=MUTATION_TYPE_SCALE_DEPLOYMENT,
             effect="allow",
         ),
     )
     bundle_evaluator = RuntimePolicyBundleEvaluator(bundle, clock=lambda: _T0)
     evaluator = BundleBackedControlPlaneMutationEvaluator(bundle_evaluator=bundle_evaluator)
-    request = build_scale_k8s_deployment_mutation_request(
+    request = build_scale_deployment_mutation_request(
         principal=_principal(user_id="capacity-scheduler"),
         tenant_id=_TENANT,
         mutation_id="mut-ecp-allow",
@@ -167,14 +166,14 @@ def test_bundle_backed_evaluator_standalone_ecp_explicit_deny() -> None:
     bundle = _bundle(
         PolicyBundleRule(
             rule_id="ecp.scale_k8s",
-            match_action=MUTATION_TYPE_SCALE_K8S_DEPLOYMENT,
+            match_action=MUTATION_TYPE_SCALE_DEPLOYMENT,
             effect="deny",
         ),
     )
     evaluator = BundleBackedControlPlaneMutationEvaluator(
         bundle_evaluator=RuntimePolicyBundleEvaluator(bundle, clock=lambda: _T0),
     )
-    request = build_scale_k8s_deployment_mutation_request(
+    request = build_scale_deployment_mutation_request(
         principal=_principal(),
         tenant_id=_TENANT,
         mutation_id="mut-ecp-deny",
@@ -216,7 +215,7 @@ def test_boundary_fail_closed_on_evaluator_exception() -> None:
             raise RuntimeError("policy backend unavailable")
 
     boundary = ControlPlaneMutationAuthorizationBoundary(evaluator=_BrokenEvaluator())
-    request = build_scale_k8s_deployment_mutation_request(
+    request = build_scale_deployment_mutation_request(
         principal=_principal(),
         tenant_id=_TENANT,
         mutation_id="mut-exc",

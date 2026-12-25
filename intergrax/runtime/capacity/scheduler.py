@@ -20,8 +20,8 @@ from intergrax.runtime.capacity.contracts import ScalingAction, ScalingActionKin
 from intergrax.runtime.capacity.control_plane_governance import (
     EcpGovernanceBlockedError,
     EcpTenantScopeDenial,
-    parse_celery_workers_revision,
-    parse_k8s_replicas_revision,
+    parse_deployment_replicas_revision,
+    parse_worker_pool_workers_revision,
 )
 from intergrax.runtime.capacity.evaluator import ScalingEvaluator
 from intergrax.runtime.capacity.events import PublishFn, publish_scale_applied, publish_scale_failed
@@ -67,8 +67,8 @@ class CapacityScheduler:
         execution_identity: RequestIdentity | None = None,
         governed_capacity_executor: GovernedCapacityMutationExecutor | None = None,
         tenant_id: str | None = None,
-        k8s_deployment: str = "nexus-host",
-        celery_pool_id: str = "default",
+        deployment_name: str = "nexus-host",
+        worker_pool_id: str = "default",
         requires_governed_execution: bool = False,
     ) -> None:
         self._collector = collector
@@ -80,8 +80,8 @@ class CapacityScheduler:
         self._execution_identity = execution_identity
         self._governed_capacity_executor = governed_capacity_executor
         self._tenant_id = tenant_id
-        self._k8s_deployment = k8s_deployment
-        self._celery_pool_id = celery_pool_id
+        self._deployment_name = deployment_name
+        self._worker_pool_id = worker_pool_id
         self._requires_governed_execution = requires_governed_execution
         self._task: asyncio.Task[None] | None = None
         self._blocked_outcomes: list[SchedulerCapacityMutationBlocked] = []
@@ -98,13 +98,13 @@ class CapacityScheduler:
     async def _apply_action(self, action: ScalingAction) -> None:
         if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
             if self._requires_governed_execution:
-                self._apply_governed_k8s(action)
+                self._apply_governed_deployment(action)
                 return
-            self._require_provisioner().apply(action, deployment=self._k8s_deployment)
+            self._require_provisioner().apply(action, deployment=self._deployment_name)
             return
         if action.kind is ScalingActionKind.SCALE_WORKER_POOL:
             if self._requires_governed_execution:
-                self._apply_governed_celery(action)
+                self._apply_governed_worker_pool(action)
                 return
             self._require_provisioner().apply(action)
             return
@@ -121,7 +121,7 @@ class CapacityScheduler:
         if action.kind is ScalingActionKind.REQUEST_HITL:
             return
 
-    def _apply_governed_k8s(self, action: ScalingAction) -> None:
+    def _apply_governed_deployment(self, action: ScalingAction) -> None:
         try:
             principal = self._require_service_identity()
             tenant_id = self._require_tenant_id()
@@ -134,11 +134,11 @@ class CapacityScheduler:
             )
             return
         try:
-            executor.scale_k8s_deployment(
+            executor.scale_deployment(
                 principal=principal,
                 tenant_id=tenant_id,
                 mutation_id=action.action_id,
-                deployment=self._k8s_deployment,
+                deployment=self._deployment_name,
                 delta=action.delta,
             )
             self._record_applied_action(action)
@@ -158,7 +158,7 @@ class CapacityScheduler:
                 governance_error=exc,
             )
 
-    def _apply_governed_celery(self, action: ScalingAction) -> None:
+    def _apply_governed_worker_pool(self, action: ScalingAction) -> None:
         try:
             principal = self._require_service_identity()
             tenant_id = self._require_tenant_id()
@@ -171,11 +171,11 @@ class CapacityScheduler:
             )
             return
         try:
-            executor.scale_celery_workers(
+            executor.scale_worker_pool(
                 principal=principal,
                 tenant_id=tenant_id,
                 mutation_id=action.action_id,
-                pool_id=self._celery_pool_id,
+                pool_id=self._worker_pool_id,
                 delta=action.delta,
             )
             self._record_applied_action(action)
@@ -218,14 +218,14 @@ class CapacityScheduler:
             return
         try:
             if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
-                executor.resume_k8s_deployment(
+                executor.resume_deployment(
                     principal=principal,
                     tenant_id=tenant_id,
                     authorization_scope=scope,
                     approval_evidence_ref=resumable.approval_evidence_ref,
                 )
             elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
-                executor.resume_celery_workers(
+                executor.resume_worker_pool(
                     principal=principal,
                     tenant_id=tenant_id,
                     authorization_scope=scope,
@@ -275,9 +275,9 @@ class CapacityScheduler:
             return
         try:
             if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
-                deployment, current_replicas = parse_k8s_replicas_revision(scope.current_revision)
-                _, target_replicas = parse_k8s_replicas_revision(scope.target_revision)
-                observed = self._require_provisioner().read_k8s_replicas(deployment=deployment)
+                deployment, current_replicas = parse_deployment_replicas_revision(scope.current_revision)
+                _, target_replicas = parse_deployment_replicas_revision(scope.target_revision)
+                observed = self._require_provisioner().read_deployment_replicas(deployment=deployment)
                 if observed != current_replicas:
                     raise StaleCapacityStateError(
                         authorized_current=current_replicas,
@@ -285,10 +285,10 @@ class CapacityScheduler:
                         deployment=deployment,
                     )
                 from intergrax.runtime.capacity.control_plane_governance import (
-                    build_scale_k8s_deployment_mutation_request,
+                    build_scale_deployment_mutation_request,
                 )
 
-                mutation_request = build_scale_k8s_deployment_mutation_request(
+                mutation_request = build_scale_deployment_mutation_request(
                     principal=resumable.service_principal,
                     tenant_id=scope.tenant_id,
                     mutation_id=scope.mutation_id,
@@ -308,15 +308,15 @@ class CapacityScheduler:
                         blocker_code="ECP_SCHEDULER_SCOPE_MISMATCH",
                     )
                     return
-                self._require_provisioner()._apply_authorized_k8s_target(
+                self._require_provisioner()._apply_authorized_deployment_target(
                     deployment=deployment,
                     replicas=target_replicas,
                     authorized_current=current_replicas,
                 )
             elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
-                pool_id, current_workers = parse_celery_workers_revision(scope.current_revision)
-                _, target_workers = parse_celery_workers_revision(scope.target_revision)
-                observed = self._require_provisioner().read_celery_worker_count()
+                pool_id, current_workers = parse_worker_pool_workers_revision(scope.current_revision)
+                _, target_workers = parse_worker_pool_workers_revision(scope.target_revision)
+                observed = self._require_provisioner().read_worker_count()
                 if observed != current_workers:
                     raise StaleCapacityStateError(
                         authorized_current=current_workers,
@@ -324,10 +324,10 @@ class CapacityScheduler:
                         pool_id=pool_id,
                     )
                 from intergrax.runtime.capacity.control_plane_governance import (
-                    build_scale_celery_workers_mutation_request,
+                    build_scale_worker_pool_mutation_request,
                 )
 
-                mutation_request = build_scale_celery_workers_mutation_request(
+                mutation_request = build_scale_worker_pool_mutation_request(
                     principal=resumable.service_principal,
                     tenant_id=scope.tenant_id,
                     mutation_id=scope.mutation_id,
@@ -347,7 +347,7 @@ class CapacityScheduler:
                         blocker_code="ECP_SCHEDULER_SCOPE_MISMATCH",
                     )
                     return
-                self._require_provisioner()._apply_authorized_celery_target(
+                self._require_provisioner()._apply_authorized_worker_pool_target(
                     target_workers=target_workers,
                     authorized_current=current_workers,
                 )
@@ -429,11 +429,11 @@ class CapacityScheduler:
             if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
                 if executor is not None:
                     try:
-                        pending = executor.prepare_k8s_pending_authorization(
+                        pending = executor.prepare_deployment_pending_authorization(
                             principal=principal,
                             tenant_id=tenant_id,
                             mutation_id=action.action_id,
-                            deployment=self._k8s_deployment,
+                            deployment=self._deployment_name,
                             delta=action.delta,
                             translate_local_hitl=True,
                         )
@@ -456,11 +456,11 @@ class CapacityScheduler:
             elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
                 if executor is not None:
                     try:
-                        pending = executor.prepare_celery_pending_authorization(
+                        pending = executor.prepare_worker_pool_pending_authorization(
                             principal=principal,
                             tenant_id=tenant_id,
                             mutation_id=action.action_id,
-                            pool_id=self._celery_pool_id,
+                            pool_id=self._worker_pool_id,
                             delta=action.delta,
                             translate_local_hitl=True,
                         )
@@ -496,30 +496,30 @@ class CapacityScheduler:
         )
         from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
         from intergrax.runtime.capacity.control_plane_governance import (
-            build_scale_celery_workers_mutation_request,
-            build_scale_k8s_deployment_mutation_request,
+            build_scale_deployment_mutation_request,
+            build_scale_worker_pool_mutation_request,
         )
         from intergrax.runtime.capacity.governed_capacity_mutation import LOCAL_HITL_POLICY_RULE_ID
 
         if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
-            current = self._require_provisioner().read_k8s_replicas(deployment=self._k8s_deployment)
+            current = self._require_provisioner().read_deployment_replicas(deployment=self._deployment_name)
             target = max(0, current + action.delta)
-            request = build_scale_k8s_deployment_mutation_request(
+            request = build_scale_deployment_mutation_request(
                 principal=principal,
                 tenant_id=tenant_id,
                 mutation_id=action.action_id,
-                deployment=self._k8s_deployment,
+                deployment=self._deployment_name,
                 current_replicas=current,
                 target_replicas=target,
             )
         elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
-            current = self._require_provisioner().read_celery_worker_count()
+            current = self._require_provisioner().read_worker_count()
             target = max(1, current + action.delta)
-            request = build_scale_celery_workers_mutation_request(
+            request = build_scale_worker_pool_mutation_request(
                 principal=principal,
                 tenant_id=tenant_id,
                 mutation_id=action.action_id,
-                pool_id=self._celery_pool_id,
+                pool_id=self._worker_pool_id,
                 current_workers=current,
                 target_workers=target,
             )
