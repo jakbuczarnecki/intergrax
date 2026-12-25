@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.agents.reference_harness import default_reference_harness
 from intergrax.applications._shared.application_composition_context import (
     composition_for_factory_context,
@@ -17,19 +16,20 @@ from intergrax.applications._shared.catalog_runtime_bridge import (
     apply_tool_engine_settings_from_environment,
     apply_tool_profile_to_runtime_config,
 )
-from intergrax.contracts.reasoning_profile import ReasoningProfile
 from intergrax.applications._shared.environment_wiring import wire_application_environment
+from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
 from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.applications._shared.lab_environment_profile import build_lab_environment_profile
+from intergrax.contracts.reasoning_profile import ReasoningProfile
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.tools.registry.profile import ToolProfile
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate, pytest.mark.no_ci]
 

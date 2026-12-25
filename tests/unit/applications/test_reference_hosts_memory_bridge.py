@@ -13,7 +13,7 @@ from intergrax.applications._shared.memory_wiring import resolve_memory_platform
 from intergrax.applications._shared.runtime_config_bridge import materialize_runtime_config
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests

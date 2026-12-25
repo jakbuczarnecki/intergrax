@@ -15,6 +15,7 @@ from intergrax.integrations.contracts.base import (
     IntegrationEntry,
     IntegrationStatus,
 )
+from intergrax.integrations.contracts.shipped_manifests import KAFKA
 from intergrax.integrations.providers.message_bus.celery.integration import (
     CeleryMessageBusIntegration,
 )
@@ -23,7 +24,6 @@ from intergrax.integrations.providers.message_bus.kafka.integration import (
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, register_integration
-from intergrax.integrations.registry.catalog_manifests import KAFKA
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.tools.registry.wiring import ToolWiringContext

@@ -42,7 +42,7 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.contracts.validation import ValidationResult
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.integrations.registry.catalog_manifests import QDRANT
+from intergrax.integrations.contracts.shipped_manifests import QDRANT
 from intergrax.memory.contracts.provider_admission_evidence import (
     MemoryProviderAdmissionEvidenceContext,
 )

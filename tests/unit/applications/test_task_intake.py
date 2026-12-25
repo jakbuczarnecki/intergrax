@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.task_intake import (
     apply_long_running_enabled,
-    apply_long_running_from_profile,
     apply_orchestration_graph_id,
     apply_orchestration_task_defaults,
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.task_metadata_keys import TaskOrchestrationMetadataKey
 from intergrax.runtime.task.task import Task, TaskContext
-from intergrax.runtime.task.task_metadata_keys import TaskOrchestrationMetadataKey
 
 pytestmark = pytest.mark.gate
 

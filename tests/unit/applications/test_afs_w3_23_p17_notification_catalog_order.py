@@ -8,7 +8,7 @@ import pytest
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.providers.notification_channel.log.manifest import MANIFEST as LOG
 from intergrax.integrations.registry import bootstrap, catalog
 from intergrax.integrations.registry.profile import IntegrationProfile

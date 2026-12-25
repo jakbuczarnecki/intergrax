@@ -28,9 +28,9 @@ from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.sandbox_profile import SandboxProfile
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
 from intergrax.integrations.contracts.ref import normalize_integration_binding
+from intergrax.integrations.contracts.shipped_manifests import INMEMORY, QDRANT
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog, iter_entries
-from intergrax.integrations.registry.catalog_manifests import INMEMORY, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.rag.embedding.contracts.runtime_binding import EmbeddingProviderConfigurationError
 from intergrax.tools.contracts.tool_profile import ToolProfile

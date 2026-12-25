@@ -21,8 +21,8 @@ from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.rag.bootstrap.rag_stack_bootstrap import create_default_rag_stack
 from intergrax.rag.embedding.registry.provider_authority import lab_embedding_provider_slug
 from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import lab_inmemory_vector_store_slug
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.tools.providers.rag.scope import (
     resolve_tenant_scoped_vectorstore,
     vectorstore_tenant_id,

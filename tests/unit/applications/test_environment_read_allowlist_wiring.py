@@ -21,7 +21,7 @@ from intergrax.applications._shared.production_platform_persistence import (
 from intergrax.applications._shared.roster_agent_contract_authority import (
     materialize_manifest_contract_authority_lab_compat,
 )
-from intergrax.integrations.registry.catalog_manifests import OTEL, SQLITE
+from intergrax.integrations.contracts.shipped_manifests import OTEL, SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.governance.orchestration_decision_bound_effect_composition import (
     lab_orchestration_decision_requirement_policy,

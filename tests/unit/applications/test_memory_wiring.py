@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.memory_wiring import (
     build_session_manager_from_environment,
     resolve_memory_platform_wiring,
@@ -17,14 +16,11 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     MemoryProfile,
 )
-from intergrax.runtime.persistence.sqlite_composition import (
-    create_sqlite_runtime_persistence,
-)
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.memory.memory_vector_errors import MemoryVectorBackendUnavailableError
 from intergrax.memory.stores.in_memory_user_profile_store import (
     InMemoryUserProfileStore,
 )
-from intergrax.memory.memory_vector_errors import MemoryVectorBackendUnavailableError
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
 from intergrax.runtime.nexus.session.document_store_session_storage import (
     DocumentStoreSessionStorage,
@@ -35,6 +31,9 @@ from intergrax.runtime.nexus.session.in_memory_session_storage import (
 from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
 from intergrax.runtime.organization.stores.sqlite_organization_profile_store import (
     SQLiteOrganizationProfileStore,
+)
+from intergrax.runtime.persistence.sqlite_composition import (
+    create_sqlite_runtime_persistence,
 )
 from tests.unit.integrations.providers.document_store.test_mongodb import (
     _collection_factory,
@@ -61,9 +60,7 @@ def test_resolve_memory_platform_wiring_uses_sqlite_when_relational_store_sqlite
     assert isinstance(wiring.organization_profile_store, SQLiteOrganizationProfileStore)
 
 
-def test_resolve_memory_platform_wiring_falls_back_to_in_memory_without_sqlite() -> (
-    None
-):
+def test_resolve_memory_platform_wiring_falls_back_to_in_memory_without_sqlite() -> None:
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.wiring.inmem")
     env.integration_profile = IntegrationProfile()
 
@@ -76,10 +73,8 @@ def test_resolve_memory_platform_wiring_falls_back_to_in_memory_without_sqlite()
     assert wiring.organization_profile_store is None
 
 
-def test_resolve_memory_platform_wiring_uses_mongodb_document_store_for_user_ltm() -> (
-    None
-):
-    from intergrax.integrations.core.binding import IntegrationBinding
+def test_resolve_memory_platform_wiring_uses_mongodb_document_store_for_user_ltm() -> None:
+    from intergrax.integrations.contracts.binding import IntegrationBinding
     from intergrax.integrations.providers.document_store.mongodb.manifest import (
         MANIFEST,
     )

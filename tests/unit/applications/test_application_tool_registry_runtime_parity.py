@@ -5,9 +5,6 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
-from echo.echo_agent import EchoAgent
 from intergrax.applications._shared.application_composition_context import (
     ApplicationCompositionContext,
     composition_for_factory_context,
@@ -17,11 +14,11 @@ from intergrax.applications._shared.runtime_config_bridge import (
     materialize_runtime_config,
 )
 from intergrax.applications.contracts.build_context import ApplicationBuildContext
-from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
 from intergrax.contracts.tool_request import ToolRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.catalog_dispatch import (
     is_registered_catalog_tool,
     resolve_tool_registry,
@@ -31,7 +28,10 @@ from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.tools.registry.profile import ToolProfile
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.tool_executor import ToolHandler
-from testing_support.builder import FakeLLMAdapter, tools_agent_make_contract, build_runtime_request_for_tests
+from pydantic import BaseModel
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests, tools_agent_make_contract
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

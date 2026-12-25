@@ -29,6 +29,7 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_identity_authority import MintedExecutionIdentity
 from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.ledger import (
     ExecutionBudgetLedger,
     ExecutionBudgetLedgerFactory,
@@ -39,7 +40,6 @@ from intergrax.runtime.execution.identity_authority import RootTaskIdentity
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
 from tests.unit.agents.conftest import make_acp_host_context
 

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 
