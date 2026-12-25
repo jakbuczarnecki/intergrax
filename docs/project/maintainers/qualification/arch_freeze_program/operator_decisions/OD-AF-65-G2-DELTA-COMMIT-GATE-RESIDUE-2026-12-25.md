@@ -12,7 +12,7 @@
 
 ## Status
 
-RATIFIED: decided by the delegate, ratified by the Operator on 2026-12-25 (OD-AF-67) ([record](./OD-AF-67-OPERATOR-RATIFICATION-2026-12-25.md)). The delegate took this decision first, under OD-AF-61, on 2026-12-25. Publication of this record is not evidence.
+RATIFIED: decided by the delegate, ratified by the Operator on 2026-12-25 (OD-AF-67) ([record](./OD-AF-67-OPERATOR-RATIFICATION-2026-12-25.md)). The delegate took this decision first, under OD-AF-61, on 2026-12-25. The Operator accepted it again, together with OD-AF-68, on 2026-12-25 (OD-AF-69) ([record](./OD-AF-69-OPERATOR-ACCEPTANCE-OD-AF-65-68-2026-12-25.md)). Publication of this record is not evidence.
 
 ## Finding
 

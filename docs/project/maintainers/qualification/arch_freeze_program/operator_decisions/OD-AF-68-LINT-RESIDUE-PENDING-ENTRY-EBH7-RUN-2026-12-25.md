@@ -10,7 +10,7 @@
 
 ## Status
 
-decided by the delegate by the recommended option on the Operator's direct reply to the question naming these three decisions; not the Operator's signature. Publication of this record is not evidence.
+decided by the delegate; accepted by the Operator on 2026-12-25 (OD-AF-69) ([record](./OD-AF-69-OPERATOR-ACCEPTANCE-OD-AF-65-68-2026-12-25.md)). The delegate took it first, by the recommended option on the Operator's direct reply to the question naming these three decisions; that reply, described below, was not the Operator's signature. Publication of this record is not evidence.
 
 ## Question
 
