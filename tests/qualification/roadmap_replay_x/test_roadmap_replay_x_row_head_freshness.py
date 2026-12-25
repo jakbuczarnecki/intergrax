@@ -243,7 +243,7 @@ def test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths() -> No
     expected = rp6_paths | p53_paths | rp7_paths | _PENDING_PATHS
     assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (59, 155)
+    assert (len(stale), len(unrowed)) == (59, 156)
 
 
 def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
@@ -272,7 +272,7 @@ def test_real_ledger_with_a_stale_rp6_head_is_red() -> None:
 
 def test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths() -> None:
     """Seeded negative on the real repository (RP7): dropping the RP7 rows brings back exactly the 12 paths they
-    cover (10 stale row heads, 2 unrowed paths) on top of the pending path, and nothing else."""
+    cover (10 stale row heads, 2 unrowed paths) on top of the pending paths, and nothing else."""
     from tests.qualification.roadmap_replay_x._ecs_s2_01_rp7_prod_delta import (
         ECS_S2_01_RP7_PROD_DELTA_BATCHES,
         ECS_S2_01_RP7_QUALIFICATION_HEAD,
@@ -292,7 +292,7 @@ def test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths() -> No
     expected = rp7_paths | _PENDING_PATHS
     assert stale | unrowed == expected, sorted((stale | unrowed) ^ expected)
     assert not stale & unrowed
-    assert (len(stale), len(unrowed)) == (10, 3)
+    assert (len(stale), len(unrowed)) == (10, 4)
 
 
 def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
@@ -302,7 +302,7 @@ def test_real_ledger_with_a_stale_rp7_head_is_red() -> None:
 
     repo_root = Path(__file__).resolve().parents[3]
     older = "01ba0eda4c89f77166d63f49c862324d357a9fbc"
-    victim = "intergrax/runtime/nexus/uaep/uaep_executor.py"
+    victim = "intergrax/runtime/adaptive/agent_design_search/promotion_bridge.py"  # covered only by its RP7 row
     rows = tuple(
         ProdDeltaDisposition(
             path=r.path,
