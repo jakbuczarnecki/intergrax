@@ -322,7 +322,7 @@ Full matrix: [satellite §55](satellites/ORCHESTRATION_production_gates.md#55-in
 
 ### Applications (Tier-3) configure
 
-- `ApplicationEnvironmentProfile.orchestration` and `graph_spec`
+- `ApplicationEnvironmentProfile.orchestration_profile` and `graph_spec`
 - Host presets - via profile, not bespoke orchestration runtimes
 
 ## Orchestration-specific invariants (ORCH-INV-*)

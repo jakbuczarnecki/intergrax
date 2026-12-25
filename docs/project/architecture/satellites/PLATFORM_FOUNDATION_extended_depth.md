@@ -231,9 +231,9 @@ New integrations require **human approval** when they introduce a new **category
 Applications (Tier-3) **compose** integrations at startup - agents stay vendor-agnostic.
 
 ```text
-applications/legal_application/settings.py
+applications/legal_application/host/settings.py
     → declares IntegrationProfile (enabled slugs + env)
-    → IntegrationRegistry.resolve(IntegrationCategory.RELATIONAL_STORE) → PostgreSQL adapter
+    → resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE) → PostgreSQL adapter
     → wire_nexus_observability(trace_store=…, event_store=…)
     → create_notification_adapter("slack")
     → create_interaction_adapter("teams")

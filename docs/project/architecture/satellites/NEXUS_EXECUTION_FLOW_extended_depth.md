@@ -205,7 +205,7 @@ plan: research step → summarize step (depends_on)
 
 ### UC-7 - Runtime handoff
 
-**Config:** agent returns `AgentDecision.HANDOFF` with `AgentHandoff` payload.
+**Config:** agent returns an `AgentDecision` whose `handoff` field carries the `AgentHandoff` payload.
 
 ```text
 GraphExecutor._maybe_execute_handoff → new node appended → executed before batch ends
@@ -296,7 +296,7 @@ resume restores plan/graph/UAEP cursor from SQLite
 |-----------|------|---------------------|--------------|
 | `DEPENDS_ON` | Declarative graph | Plan → separate graph node | Shared context via `ContextManager` |
 | `DELEGATES_TO` | Declarative graph | Plan expansion → child node ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md)) | Child node + `DelegationSpec` via `SubtaskContract` |
-| `AgentDecision.HANDOFF` | Runtime | `HandoffCoordinator` inserts node | Handoff payload in shared context |
+| `AgentDecision.handoff` | Runtime | `HandoffCoordinator` inserts node | Handoff payload in shared context |
 | UAEP steps | Inside one node | Same agent | Agent-local + shared read |
 
 ### 13.2 Runtime semantics (post FLOW-2/14)
@@ -332,7 +332,7 @@ Accepted and implemented: [`adr/entries/2026-06-07/ADR-FLOW-001.md`](../../techn
 | Layer | Component | Trigger | Scope | Who decides | Default |
 |-------|-----------|---------|-------|-------------|---------|
 | **A - Graph node** | `RetryEngine` | `NexusValidationEngine` fails node result | Same graph node; may switch agent | Runtime (`decide()` alternate agent) | `max_retries=1`; factory sets 3 or 1 (`strict`) |
-| **B - ACP / agent run** | `AgentEngine`, `HarnessKernel`, `AgentDecision.RETRY` | LLM/tool transient, agent requests retry via `StepOutcome` | **Inside one node** - `on_next_step` loop | Runtime policy (`max_run_retries` on `RuntimeConfig`) | Per agent host |
+| **B - ACP / agent run** | `AgentEngine`, `HarnessKernel`, `AgentDecisionType.RETRY` | LLM/tool transient, agent requests retry via `AgentDecision` | **Inside one node** - `on_next_step` loop | Runtime policy (`max_run_retries` on `RuntimeConfig`) | Per agent host |
 | **C - Whole run** | `RetryCoordinator` in `NexusGraphRunner` | Re-execute entire graph after failure | Full plan / all nodes | Runtime coordinator | **`max_run_retries=0` - disabled** |
 
 ```mermaid
@@ -343,7 +343,7 @@ flowchart TD
         RE -->|max exceeded| F1[Node FAILED]
     end
     subgraph LayerB["Layer B - ACP agent run retry"]
-        AD[StepOutcome.retry or AgentDecision.RETRY] --> AE[AgentEngine / HarnessKernel policy]
+        AD[AgentDecisionType.RETRY] --> AE[AgentEngine / HarnessKernel policy]
         AE --> STEP[Re-run on_next_step iteration]
     end
     subgraph LayerC["Layer C - Whole run retry"]
@@ -353,7 +353,7 @@ flowchart TD
     F1 --> G[Graph may stop]
 ```
 
-**Agent rule:** agents emit `AgentDecision.RETRY` - they do **not** loop `for attempt in range(n)` over adapters (canon §31, §42.34).
+**Agent rule:** agents emit `AgentDecisionType.RETRY` - they do **not** loop `for attempt in range(n)` over adapters (canon §31, §42.34).
 
 ### 14.2 Abandonment triggers
 
@@ -555,7 +555,7 @@ Quality and benchmarking are **not** a separate pipeline - they attach to the sa
 flowchart TD
     RUN[Nexus run completes] --> FIN[_finish_task]
     FIN --> EVAL_HOOKS{Evaluation profile enabled?}
-    EVAL_HOOKS -->|shadow_eval| SHADOW[RuntimeArchitectureGovernanceBridge.record_shadow_observation]
+    EVAL_HOOKS -->|shadow_eval| SHADOW[RuntimeArchitectureGovernanceBridge.record_shadow_run_evaluation]
     EVAL_HOOKS -->|online_registry| REG[OnlineEvaluationRegistry observations]
     EVAL_HOOKS -->|adaptive observe+| SIG[SignalCollector / HarnessOutcomeSignal]
     FIN --> OFFLINE[Offline EvalRunner / benchmarks - optional host]

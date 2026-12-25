@@ -1306,7 +1306,7 @@ Auto-promotion is allowed only for future low-risk lab profiles and only after e
 
 ### 22.1 Active registration semantics
 
-**Active registration** is the post-approval outcome that makes a promoted candidate routable in production. It is a **composite** - not a single implicit write. Implementers MUST declare which layers apply in `AgentCandidatePromotionRequest.promotion_mode`.
+**Active registration** is the post-approval outcome that makes a promoted candidate routable in production. It is a **composite** - not a single implicit write. Implementers MUST declare which layers apply in each promotion (the current `AgentCandidatePromotionRequest` carries `stage` and has no mode field).
 
 | Mode | Layer | What changes | Default v1 |
 |------|-------|--------------|------------|

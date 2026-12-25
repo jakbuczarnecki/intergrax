@@ -805,7 +805,7 @@ sequenceDiagram
 ```mermaid
 flowchart TD
     A[AdaptationScheduler tick] --> B[Load signals window]
-    B --> C[AdaptationEngine.analyze]
+    B --> C[AdaptationEngine.run]
     C --> D{Proposals generated?}
     D -- No --> Z[End]
     D -- Yes --> E[ProposalBuilder]

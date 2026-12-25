@@ -79,7 +79,7 @@ Pause is a **runtime state**, not an agent implementation detail.
 
 ### 42.9.1 Pause Triggers
 
-- `AgentDecision.REQUEST_HUMAN`
+- `AgentDecisionType.REQUEST_HUMAN`
 - `PolicyDecision.require_human`
 - External operator pause (API/CLI)
 - Cost / safety hook BLOCK with pause semantics
@@ -123,7 +123,7 @@ resume(task_id, resume_token, operator_input?)
 Human approval is a **first-class runtime phase**, not ad-hoc agent logic.
 
 ```text
-AgentDecision.REQUEST_HUMAN | Interrupt → HUMAN_JUDGMENT_REQUIRED
+AgentDecisionType.REQUEST_HUMAN | Interrupt → HUMAN_JUDGMENT_REQUIRED
     → emit HUMAN_APPROVAL_REQUESTED
     → Middleware: BEFORE_HUMAN_APPROVAL
     → PauseRecord created; task → waiting_for_human (§23)
@@ -229,7 +229,7 @@ RuntimePolicyBundle:
 
 **Composition rules:**
 
-- Tier-3 application factory builds the bundle once at startup → `ApplicationBuildContext.policy_bundle` → `RuntimeConfig.policy_bundle` / `RuntimeContext.policy_bundle` via `applications/_shared/runtime_config_bridge.py` (also maps `RuntimePolicyBundle.tool_access` → `RuntimeConfig.tool_scope_policy` when the bundle carries a `ToolScopePolicy` implementation).
+- Tier-3 application factory builds the bundle once at startup → `ApplicationEnvironmentWiring.policy_bundle` → `RuntimeConfig.policy_bundle` / `RuntimeContext.policy_bundle` via `applications/_shared/runtime_config_bridge.py` (also maps `RuntimePolicyBundle.tool_access` → `RuntimeConfig.tool_scope_policy` when the bundle carries a `ToolScopePolicy` implementation).
 - Nexus and UAEP read from the bundle - agents MUST NOT construct parallel policy objects.
 - Skill `policy_fragment_id` (§7.1.8) merges into `domain_fragments` or tool policy - never bypasses `ToolRuntime`.
 
@@ -241,8 +241,8 @@ For a single task/run, policy is **composed once** at Tier-3 startup and read do
 
 | Step | What to inspect | Where |
 |------|-----------------|--------|
-| 1 | Application bundle | `ApplicationBuildContext.policy_bundle` → `RuntimePolicyBundle` (tool access, budget, HITL, plan-loop, `domain_fragments`) |
-| 2 | Agent + skills | `AgentContract.skill_ids` → resolved `allowed_tools` + `policy_fragment_ids` (`SKILL_RESOLVED` event) |
+| 1 | Application bundle | `ApplicationEnvironmentWiring.policy_bundle` → `RuntimePolicyBundle` (tool access, HITL, plan-loop, `domain_fragments`) |
+| 2 | Agent + skills | `AgentContract.skills` → resolved `allowed_tools` + `policy_fragment_ids` (`SKILL_RESOLVED` event) |
 | 3 | Nexus execution | `ToolAccessPolicy` / `ToolRuntime` enforce allow-list per step (`resolve_allowed_tools_from_runtime_config` reads bundle + agent contract); `BudgetPolicy` on token/cost ceilings |
 | 4 | Legal / org overlays | `domain_fragments` keys (e.g. `legal.contract_review.policy`) - org settings may clamp flags before runtime |
 | 5 | Human gates | `PolicyDecision.action == REQUIRE_HUMAN` → HITL pause; resume via checkpoint / approval metadata |
@@ -385,7 +385,6 @@ RuntimeExecutionContext:
     tool_gateway: ToolGateway        # ToolRuntime facade ONLY
     event_emitter: EventEmitter      # emit agent-scoped events (wrapped → EventBus)
     memory_view: MemoryView          # policy-scoped memory (§42.35)
-    trace: TraceWriter
     metadata: dict
 ```
 
@@ -1522,7 +1521,7 @@ Cost control MUST be enforceable at runtime (AUDIT_MAP §24):
 | `cost_forecast.py` | Forecasting |
 | `cost_optimization.py` | Optimization loops |
 
-`RuntimePolicyBundle.budget` merges into Nexus and UAEP. Observability emits cost signals (see [`OBSERVABILITY.md`](../OBSERVABILITY.md)).
+Budgets are set on `RuntimeConfig` (`run_budget`, `budget_policy`), not on `RuntimePolicyBundle`. Observability emits cost signals (see [`OBSERVABILITY.md`](../OBSERVABILITY.md)).
 
 **Plan:** [`maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase COST.
 

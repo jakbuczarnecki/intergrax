@@ -433,7 +433,7 @@ Tier-3 ContextProfile + ContextEnginePreset + context_plugins[]
   → context_runtime_bridge / context_wiring
   → ContextEngine.assemble(ContextAssemblyRequest)
   → messages_for_llm + AssembledContext (provenance, budget diag)
-  → CoreLLMStep / Agent.run step
+  → IntergraxAgent.run_step
 ```
 
 ---

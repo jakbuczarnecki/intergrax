@@ -40,7 +40,7 @@ Before claiming production-ready for mutating hosts:
 1. `execution_mode=strict`
 2. `ReliabilityProfile` idempotency + checkpoints enabled
 3. `DecisionProfile` for high-risk capabilities
-4. `mount_harness_task_routes` when HITL/long-running required
+4. `mount_canonical_harness_task_routes` when HITL/long-running required
 5. Product `ARCHITECTURE.md` documents §23.7 gaps closed or deferred
 
 ---
@@ -65,7 +65,7 @@ Rules        → OrganizationalPolicyEnvelope + PolicyRulesProfile
 Per-agent    → AgentBinding → merge_environment()
 Reactions    → ApplicationHost.on_hook()
 Catalogs     → ApplicationEnvironmentProfile → CapabilityBundle (§22.6) or flat sub-profiles (§22.1)
-Cognition    → Agent.on_next_step() ONLY
+Cognition    → IntergraxAgent.on_next_step() ONLY
 ```
 
 ---
@@ -270,7 +270,7 @@ A Tier-3 host MAY be labeled **production-ready** only when **all** mandatory ro
 
 | Capability | Additional criteria |
 |------------|---------------------|
-| Long-running / HITL | `ReliabilityProfile` + `mount_harness_task_routes` + checkpoint store |
+| Long-running / HITL | `ReliabilityProfile` + `mount_canonical_harness_task_routes` + checkpoint store |
 | Multi-agent | `graph_spec` or documented pipeline token + `ApplicationRunSummary` test |
 | Interaction intake | `wire_interaction_intake_service` + signature tests |
 | Virtual org (UC-A7) | `OrganizationalPolicyEnvelope` + eval golden zero `POLICY_DENIED` on happy path |
@@ -344,7 +344,7 @@ A Tier-3 host MAY be labeled **production-ready** only when **all** mandatory ro
 | `ReliabilityProfile` idempotency + checkpoints | |
 | `DecisionProfile` for high-risk caps | |
 | `budget_reaction` when cost-sensitive | |
-| `mount_harness_task_routes` for HITL | |
+| `mount_canonical_harness_task_routes` for HITL | |
 | Pass `check_application_production_gates.py` | |
 
 **Rule of thumb:** if it **thinks**, it belongs in **`agents`**. If it **composes, constrains, or reacts**, it belongs in **`applications`** profile/manifest/hooks.
@@ -658,7 +658,7 @@ Reliability primitives exist (`ReliabilityProfile`, checkpoints, idempotency, co
 | **Container restart** | Lifespan hook | `wire_long_running_scheduler_with_host_execution` + checkpoint store |
 | **Partial graph execution** | Graph node failure | Nexus retry policy; `ApplicationRunSummary` partial status |
 | **Node failure (single agent)** | Agent run FAILED | Orchestration retry / alternate binding (graph policy) |
-| **HITL pause** | `HitlEscalationState` §42 | `mount_harness_task_routes` resume endpoint |
+| **HITL pause** | `HitlEscalationState` §42 | `mount_canonical_harness_task_routes` resume endpoint |
 | **Budget hard exceed** | §43 | Terminal or HITL per `BudgetReactionProfile` |
 
 ### 49.5.2 Recovery actions (normative)

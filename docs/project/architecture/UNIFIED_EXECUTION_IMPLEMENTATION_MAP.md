@@ -58,7 +58,7 @@ IMPLEMENTATION ORDER
 |---------|--------------|---------|----------------------|---------------------|-------------|----------------|
 | `UnifiedTaskRunner.run_task` / `run_runtime_request` | De facto public harness entry; always routes to `NexusLoop` | `applications/*/serving/*`, `harness_task_routes`, `task_control`, MCP servers, LKW host | Yes (compat shim during migration) | Internal adapter behind `execution.execute` for orchestration-capable workloads only | **KEEP_AND_REWIRE** | High - universal Nexus coupling |
 | `NexusLoop.handle_task` | Full classify→plan→graph→agent pipeline | `UnifiedTaskRunner` | Yes (orchestration strategy internals) | Orchestration strategy executor only | **KEEP_AND_REWIRE** | High - mistaken as universal entry |
-| `AgentEngine.execute` / `_execute_agent_impl` | Direct agent execution (UAEP/ACP) | `GraphExecutor`, tests, some tooling | Yes (agentic strategy) | Agentic strategy executor behind boundary | **KEEP_AND_REWIRE** | Medium - bypass if not behind boundary |
+| `AgentEngine.run_agent` / `_execute_agent_impl` | Direct agent execution (UAEP/ACP) | `GraphExecutor`, tests, some tooling | Yes (agentic strategy) | Agentic strategy executor behind boundary | **KEEP_AND_REWIRE** | Medium - bypass if not behind boundary |
 | `HarnessKernel.execute_step` | ACP session step boundary | ACP agents via `on_next_step` bridge | Yes (ACP path) | ACP-specific; not universal entry | **KEEP** | Low if scoped to ACP |
 | Application HTTP `/v1/*/run` routes | Product-shaped task submission | Tier-3 apps | Yes | Project `Task`/`TaskResult` → neutral execution request | **TRANSFORM** | Medium - product result leakage (SHM-FIX-C) |
 | `WorkerRuntime` + `execute_logical_task` | Background task dispatch | Queue workers | Yes | Re-enter boundary with transport envelope | **KEEP_AND_REWIRE** | High - identity drift on redelivery |
@@ -194,7 +194,7 @@ Boundary → model invocation → canonical result; **no Nexus, no AgentEngine**
 | LLM adapters `generate` / `generate_structured` / `stream_messages` | **Yes** - core invocation | `intergrax/llm_adapters/contracts/llm_adapter.py` |
 | `RoutingEvaluatingLLMAdapter` | Partial - routing wrapper | `intergrax/applications/_shared/routing_evaluating_adapter.py` |
 | Nexus planner/model calls | **No** - coupled to orchestration | Nexus planning runners |
-| UAEP | **No** - agent contract | `uaep.py` |
+| UAEP | **No** - agent contract | `uaep_protocol.py` |
 
 **Smallest proof path:** New `InferenceExecutor` behind boundary calling adapter registry with governance/budget/event hooks; reuse adapter streaming ABI.
 
@@ -216,12 +216,12 @@ Boundary → AgentExecutor → AgentEngine → UAEP.
 |-------|------|------|-------------|
 | `GraphExecutor` | `graph_executor.py` | Outer facade calling `AgentEngine` per node | **SPLIT_RESPONSIBILITY** - orchestration node runner vs agentic executor |
 | `AgentEngine` | `agent_engine.py` | Routes UAEP/ACP/legacy | **KEEP** |
-| `UAEPExecutor` | `uaep.py` | Step loop, governance, checkpoint | **KEEP** |
+| `UAEPExecutor` | `uaep_executor.py` | Step loop, governance, checkpoint | **KEEP** |
 | `AgentRuntime` | `intergrax/agents/authoring/step_loop.py` | Authoring helper | **KEEP** (Tier-2) |
 | `HarnessKernel` | `step_kernel.py` | ACP `on_next_step` boundary | **KEEP** (ACP only) |
 | Nexus→agent bridge | `graph_executor.py` `_execute_node` path | Direct engine invoke | **KEEP_AND_REWIRE** → child Execution |
 
-**Duplicate session loops:** UAEP step loop (`uaep.py`) vs ACP `HarnessKernel`/`on_next_step` vs `run_bounded_tool_loop` - **not duplicates of same responsibility** but overlapping iteration surfaces. Target: UAEP owns agent progression; ToolInvocationPattern owns tool mechanics; ACP remains parallel session protocol.
+**Duplicate session loops:** UAEP step loop (`uaep_executor.py`) vs ACP `HarnessKernel`/`on_next_step` vs `run_bounded_tool_loop` - **not duplicates of same responsibility** but overlapping iteration surfaces. Target: UAEP owns agent progression; ToolInvocationPattern owns tool mechanics; ACP remains parallel session protocol.
 
 ---
 
@@ -236,7 +236,7 @@ One `ExecutionId`; LLM → ToolRuntime → ToolExecutionResult → CE → LLM.
 | Path | Mechanism | Evidence |
 |------|-----------|----------|
 | Bounded ReAct | `run_bounded_tool_loop` + `ToolInvocationPattern` | `tool_loop.py:361`, `tool_invocation_pattern.py` |
-| UAEP tool steps | Agent step tools via `RuntimeExecutionContext` gateway | `uaep.py`, `runtime_execution_context.py` |
+| UAEP tool steps | Agent step tools via `RuntimeExecutionContext` gateway | `uaep_executor.py`, `runtime_execution_context.py` |
 | Nexus `ToolRuntime` | Capability invocation / plan context | `tool_runtime.py` |
 | Planner integration | `ToolPlannerProtocol` inside tool loop | `tool_loop.py` |
 
@@ -282,7 +282,7 @@ ToolExecutionResult → typed context fragment → Context Engineering → bound
 | `AgentStepContext` | ACP step context | **KEEP** (ACP) |
 | Direct prompt concat | Legacy heuristics in compiler | **DEPRECATE** paths using string heuristics over CE fragments |
 
-**Note:** `ToolOutputContextProvider` is a **target CE role**; closest current implementation is `fragment_bridge` + `ContextCompiler.classify_candidates` (`context_compiler.py:53-76`).
+**Note:** `ToolOutputContextProvider` is a **target CE role**; closest current implementation is `fragment_bridge` + `classify_candidates` (`context_compiler.py:48`).
 
 **Gap:** Tool results not consistently routed through CE fragments on all paths.
 
@@ -348,7 +348,7 @@ Nexus owns **what executes next**; requests child Executions through canonical b
 | `AgentExecutionResult` per node | **Local step identity** (agent run) | `agent_execution_result.py` |
 | `graph_node_id` in metadata/checkpoint | Bridge field | `runtime_checkpoint.py` |
 | `HANDOFF_*` / delegation metadata | **Future Execution relation** | `graph_executor.py`, delegation contracts |
-| `Task.run_id` | Run scope | `task.py` |
+| `Task.to_runtime_request(run_id=...)` | Run scope | `task.py` |
 | Broker `TaskRequest` ids | **Transport** - not RunId | `bootstrap.py` docstring |
 
 **Transformation:** Single canonical tree from `ExecutionId` + `parent_execution_id`. No competing trees in DIAG or Nexus private ledgers.

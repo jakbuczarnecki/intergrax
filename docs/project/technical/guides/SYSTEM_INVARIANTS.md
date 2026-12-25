@@ -248,7 +248,7 @@ Responsibility split - **who decides vs who executes vs who orchestrates**:
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ each iteration
 ┌───────────────────────────────▼─────────────────────────────────────────┐
-│ L2  Agent.on_next_step() - author domain hook                             │
+│ L2  IntergraxAgent.on_next_step() - author domain hook                    │
 │     READ typed state · UPDATE state_delta · DECIDE StepOutcome            │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ StepOutcome
@@ -398,7 +398,7 @@ Do not reintroduce - full rationale in domain §21.3 / §28.2:
 ```text
 REJECTED: NexusLoop responsibilities inside IntergraxAgent base class
 REJECTED: Agent owns PolicyEngine, GraphExecutor, or AgentRegistry
-REJECTED: Application.on_next_orchestration_step() mirroring Agent.on_next_step
+REJECTED: Application.on_next_orchestration_step() mirroring IntergraxAgent.on_next_step
 REJECTED: Tier-3 multi-agent pipelines in factory.py while-loops
 REJECTED: Private while-True agent loops without UAEP step boundaries
 REJECTED: nexus.run() / NexusLoop as agent plan brain

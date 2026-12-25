@@ -774,7 +774,7 @@ UAEPAgent (framework-wired, not author boilerplate):
 
 ```text
 Agent.run()                    = agent decision loop (many iterations)
-Agent.on_next_step()           = agent decides: plan? tool? model? terminal? HITL?
+IntergraxAgent.on_next_step()           = agent decides: plan? tool? model? terminal? HITL?
 AgentRuntime.advance_step()    = one iteration glue (calls on_next_step + kernel)
 HarnessKernel.execute_step()   = deterministic harness cycle (NO domain planning)
 NexusLoop.handle_task()        = application / multi-agent orchestration ONLY
@@ -1079,7 +1079,7 @@ REJECTED: Move NexusLoop responsibilities into IntergraxAgent base class
 REJECTED: Agent owns PolicyEngine, GraphExecutor, or AgentRegistry
 REJECTED: All RuntimeConfig / ApplicationEnvironmentProfile fields hardcoded in agent source
 REJECTED: Private while-True agent loops without UAEP step boundaries
-REJECTED: nexus.run() / NexusLoop as agent plan brain - planning lives in Agent.on_next_step (§38)
+REJECTED: nexus.run() / NexusLoop as agent plan brain - planning lives in IntergraxAgent.on_next_step (§38)
 REJECTED: Nexus "run" naming for agent session step executor - blurs Agent OS vs step kernel
 ```
 

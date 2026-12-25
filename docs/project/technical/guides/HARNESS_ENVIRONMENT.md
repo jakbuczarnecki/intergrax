@@ -164,7 +164,7 @@ Runtime events: `GET /debug/tasks/{id}/events` when SQLite runtime events DB is 
 | `harness.policy_smoke` | `rag.retrieve`, `websearch.query` | Policy bundle smoke (W-OPS.8) |
 | `harness.stack_demo` | requires `harness.tool_smoke` | `requires_skills` chain demo (W-OPS.9) |
 
-Reference harness agents **must** set `AgentContract.skill_ids` - echo and signoff_probe use `harness.tool_smoke`; do not duplicate tool lists in agent code.
+Reference harness agents **must** set `AgentContract.skills` - echo and signoff_probe use `harness.tool_smoke`; do not duplicate tool lists in agent code.
 
 ---
 

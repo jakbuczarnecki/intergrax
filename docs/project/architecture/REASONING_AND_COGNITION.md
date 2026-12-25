@@ -88,7 +88,7 @@ Intergrax implements cognition at **three nested scopes**. All three converge on
 | ----- | -------- | ------------ | -------- |
 | **1 - Nexus task** | Which agents, in what order, with what dependencies? | `NexusPlan` | `plan_to_execution_graph()` / `GraphExecutor` |
 | **2 - UAEP step** | What does this agent do inside one graph node? | `AgentExecutionResult`, `DecisionRecord` | Node completion, handoff |
-| **3 - Tool** | Which tools does this step invoke this iteration? | `ToolPlanDecision` | `ToolRuntime.execute` |
+| **3 - Tool** | Which tools does this step invoke this iteration? | `ToolPlanDecision` | `ToolRuntime.invoke` |
 
 ```text
 PLANE 1   Task → classification → planner → NexusPlan
@@ -565,7 +565,7 @@ Intergrax implements cognition at **three nested scopes**. All three converge on
 |-------|-------------------|----------------|------------------------|
 | **1 - Nexus task** | Which agents, in what order, with what dependencies? | `NexusPlan` | `plan_to_execution_graph()` |
 | **2 - UAEP step** | What does this agent do inside one graph node? | `AgentExecutionResult`, `DecisionRecord` | Node completion, handoff |
-| **3 - Tool** | Which tools does the LLM invoke this iteration? | `ToolPlanDecision` | `ToolRuntime.execute` |
+| **3 - Tool** | Which tools does the LLM invoke this iteration? | `ToolPlanDecision` | `ToolRuntime.invoke` |
 
 **Rule:** Do not collapse planes - Nexus MUST NOT micromanage tool-level loops; agents MUST NOT rewrite global multi-agent topology without Nexus delegation contracts.
 

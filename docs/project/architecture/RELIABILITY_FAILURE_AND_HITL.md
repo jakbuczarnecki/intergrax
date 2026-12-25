@@ -43,7 +43,7 @@ Reliability keeps recovery **bounded**, **layered**, and **evidence-backed**.
 | **Failure classifier** | Raw exceptions and runtime codes → `ErrorClassifier` / `FailureClass` → recovery policy input |
 | **Recovery policy** | Host `ReliabilityProfile.resilience_policy` (`ResiliencePolicy`) → `FailureResponse` actions |
 | **Retry taxonomy** | Semantic layers **R0–R4**; every retry maps to exactly one layer |
-| **Agent authority** | Agent may emit `AgentDecision.RETRY` / `REQUEST_HUMAN` **intent**; runtime owns budget, layer, and stop condition |
+| **Agent authority** | Agent may emit `AgentDecisionType.RETRY` / `REQUEST_HUMAN` **intent**; runtime owns budget, layer, and stop condition |
 | **Retry budgets** | Per-layer `max_attempts`, `max_run_retries`, graph retry policy - no unbounded loops |
 | **Attempt Ledger** | Logical reconstruction from `RuntimeEvent`, retry metadata, pause/checkpoint records - **not** a second source of truth |
 | **Side-effect safety** | Idempotency keys, compensation queue, explicit policy, or HITL before blind retry |
@@ -314,7 +314,7 @@ approve | reject | escalate | correct
 UER resumes SAME Execution identity → strategy continues or terminates
 ```
 
-Direct inference or agentic Executions may use HITL without Nexus. Agents use `AgentDecision.REQUEST_HUMAN` or interrupt decisions - **not** ad-hoc approval channels.
+Direct inference or agentic Executions may use HITL without Nexus. Agents use `AgentDecisionType.REQUEST_HUMAN` or interrupt decisions - **not** ad-hoc approval channels.
 
 `HumanResponseVerdict`: `approve`, `reject`, `escalate`. Store: `SQLiteHumanDecisionStore` (durable records; **not** a full production operator workflow or distributed queue).
 
@@ -623,7 +623,7 @@ Intergrax has **two primary runtime retry mechanisms** plus protocol-level (R0) 
 
 **`RetryCoordinator`** (`runtime/nexus/retry/coordinator.py`) - **shipped**: unifies run retry policy checks and retry event emission; used from `graph_runner`. It does **not** replace layer ownership - it coordinates scheduling evidence across run/graph scopes.
 
-Agents emit **intent** (`AgentDecision.RETRY`); runtime executes policy - no agent-internal unbounded loops.
+Agents emit **intent** (`AgentDecisionType.RETRY`); runtime executes policy - no agent-internal unbounded loops.
 
 **Full retry-layer taxonomy (R0–R4):** [Attempt Ledger](#attempt-ledger) below.
 
@@ -863,7 +863,7 @@ Human approval may be required for:
 
 **TARGET ARCHITECTURE:** Governance/HITL owns human decision; UER/Execution owns pause/wait/resume; Reliability may escalate; Nexus orchestration continuation applies only when the paused Execution uses orchestration strategy.
 
-Agents may request approval via `AgentDecision.REQUEST_HUMAN`. **CURRENT IMPLEMENTATION:** wired Nexus harness paths coordinate interrupt/resume with graph orchestration (§42.10) - not a claim that Nexus owns human approval on all strategies.
+Agents may request approval via `AgentDecisionType.REQUEST_HUMAN`. **CURRENT IMPLEMENTATION:** wired Nexus harness paths coordinate interrupt/resume with graph orchestration (§42.10) - not a claim that Nexus owns human approval on all strategies.
 
 Agents MUST NOT implement ad-hoc human gates or send approval messages directly.
 

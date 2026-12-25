@@ -126,7 +126,7 @@ The agent does **not** invoke a Jira client directly.
 ### Host provider selection
 
 1. Tier-3 application or host composes an **`IntegrationProfile`** with typed category slots (manifest, plugin class, slug, or pre-built instance).
-2. **`IntegrationProfile.resolve(category)`** calls **`resolve_from_profile`** → open catalog resolution.
+2. **`resolve_from_profile(profile, category)`** → open catalog resolution.
 3. Resolution order for slug selection: **explicit slug** → **profile binding** → **cloud-platform defaults (when configured)** → **`INTERGRAX_INTEGRATION_<CATEGORY>` env** → **configuration error**.
 4. Catalog **`get_entry(slug)`** validates category membership and invokes the provider **`factory`** (compatibility shim delegating to the Integration class).
 5. Tool handlers receive wired Integration instances through **`ToolWiringContext`** - not through agent code.
@@ -829,7 +829,7 @@ Integrations are **infrastructure/provider backends** - databases, caches, objec
 | Methods | `integration_manifest()` · `create_integration(**kwargs)` |
 | Register | `register_integration_plugin()` |
 | EP group | `intergrax.integrations` |
-| Runtime | `IntegrationProfile.resolve(IntegrationCategory.…)` |
+| Runtime | `resolve_from_profile(profile, IntegrationCategory.…)` |
 
 **Not the third-party path:** first-party shipped providers use internal `manifest.py` + `create_*` factory + `register_from_manifest` bootstrap at scale. External authors implement `IntegrationPlugin` only.
 

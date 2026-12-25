@@ -1451,7 +1451,7 @@ Savings must be attributable by:
 
 ## 13. First-class implementation invariants
 
-1. Do not build a second LLM token counter. Use `LLMAdapter.count_messages_tokens()` when an adapter is in scope.
+1. Do not build a second LLM token counter. Use `BaseLLMAdapter.count_messages_tokens()` when an adapter is in scope.
 
 ### LLM tool-calling router (TOKEN-9 / TOKEN-9-R1 / TOKEN-9-R2)
 

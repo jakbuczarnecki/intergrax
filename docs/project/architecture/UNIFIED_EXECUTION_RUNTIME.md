@@ -280,7 +280,7 @@ Pause/resume is **not** retry. Whole-Run retry mints a new `AttemptId` and new r
 </picture>
 </a>
 
-**CURRENT IMPLEMENTATION:** Run-level retry mints a new `AttemptId` as wired today. Two independent retry layers exist (graph/validation `RetryEngine` and run-level `AgentEngine`/`HarnessKernel`) plus protocol-level backend retries. Agents emit `AgentDecision.RETRY` intent; runtime owns policy and counts.
+**CURRENT IMPLEMENTATION:** Run-level retry mints a new `AttemptId` as wired today. Two independent retry layers exist (graph/validation `RetryEngine` and run-level `AgentEngine`/`HarnessKernel`) plus protocol-level backend retries. Agents emit `AgentDecisionType.RETRY` intent; runtime owns policy and counts.
 
 ### Cancellation
 

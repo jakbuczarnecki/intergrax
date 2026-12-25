@@ -527,7 +527,7 @@ Where Collaborative Work MP-2+ semantics are not implemented yet, Autonomous Wor
 **AW-4C bridge (implemented):**
 
 ```text
-GoalEvaluationDecision.ACTION_REQUIRED
+GoalEvaluationDisposition.ACTION_REQUIRED
         ↓
 WorkerCollaborativeWorkBridge
         ↓

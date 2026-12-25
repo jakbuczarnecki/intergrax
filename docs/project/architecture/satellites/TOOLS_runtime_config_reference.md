@@ -203,7 +203,7 @@ flowchart TD
 | Component | Status |
 |-----------|--------|
 | Catalog + schema export | **Done** |
-| `ToolSelectionMode.full_catalog` / `static` | **Done** |
+| `ToolSelectionMode.FULL_CATALOG` / `STATIC` | **Done** |
 | Multi-call in one planner response | **Done** |
 | Shipped as named pattern class | **Done** - `SinglePassPattern` (TOOL-ENG-17) |
 
@@ -226,7 +226,7 @@ flowchart TD
 ```text
 query → SemanticToolIndexSelectionStrategy (or keyword) → top-k tool_ids
      → ParallelBatchPattern.execute(calls) - asyncio.gather, max_parallel_tools
-     → ToolInvocationAggregate → inject_tool_traces_system_context / CoreLLMStep
+     → ToolInvocationAggregate → RuntimeState.tools_context_parts
 ```
 
 ### Pattern 3 - Bounded ReAct (plan→invoke→observe)
