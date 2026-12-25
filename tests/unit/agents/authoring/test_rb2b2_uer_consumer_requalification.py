@@ -27,10 +27,10 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     reset_active_execution_identity,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.kernel.step_kernel import HarnessKernel, StepKernelContext
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.tools.core.contracts import ToolContract, ToolRiskLevel
 from intergrax.tools.tool_execution_profile import build_profile_map

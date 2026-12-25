@@ -5,8 +5,6 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.contracts.agent_step import AgentStep, StepExecutionResult, StepOutput
 from intergrax.contracts.decision_revision import decision_revision_policy
 from intergrax.contracts.execution_identity import (
@@ -27,8 +25,9 @@ from intergrax.runtime.execution.active_decision_lifecycle_host import (
     bind_active_decision_lifecycle_host,
     reset_active_decision_lifecycle_host,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.decision_lifecycle_host import CanonicalDecisionLifecycleHost
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.task.task_contract import TaskExecutionOptions
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
 

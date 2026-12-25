@@ -8,7 +8,6 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.memory_vector_wiring import (
     build_session_turn_index_store,
     resolve_plugin_session_turn_index_provider_identity,
@@ -17,7 +16,7 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     MemoryProfile,
 )
-from intergrax.integrations.registry.catalog_manifests import QDRANT
+from intergrax.integrations.contracts.shipped_manifests import QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.provider_admission import (
     MemoryProviderAdmissionError,

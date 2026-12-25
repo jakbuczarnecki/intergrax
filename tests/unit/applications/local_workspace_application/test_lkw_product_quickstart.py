@@ -1994,8 +1994,8 @@ def test_graph_assembly_request_uses_active_run_id() -> None:
 
 def test_uaep_task_stub_prefers_runtime_request_task_id() -> None:
     from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
+    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
     from intergrax.runtime.nexus.context.uaep_assemble import _task_stub_from_request
-    from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 
     task_id = mint_task_id()
     run_id = mint_run_id()

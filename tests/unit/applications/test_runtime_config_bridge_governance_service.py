@@ -23,8 +23,8 @@ from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyPolicyBinding,
 )
 from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (
     build_agent_runtime_governance_boundary,
     default_lab_capability_grants,

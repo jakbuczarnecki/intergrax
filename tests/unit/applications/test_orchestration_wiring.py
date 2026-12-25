@@ -17,7 +17,7 @@ from intergrax.applications.contracts.environment_profile import (
     OrchestrationProfile,
 )
 from intergrax.applications.contracts.graph_spec import ApplicationGraphSpec, GraphNode
-from intergrax.applications.contracts.intent_route import IntentRoute
+from intergrax.contracts.intent_route import IntentRoute
 from intergrax.runtime.execution.host_orchestration_planner_classifier_wiring import (
     GraphSpecSeedingPlanner,
 )

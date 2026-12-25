@@ -42,7 +42,7 @@ def _product(memory: MemoryProfile) -> ApplicationEnvironmentProfile:
 
 
 def _mongo_profile() -> IntegrationProfile:
-    from intergrax.integrations.core.binding import IntegrationBinding
+    from intergrax.integrations.contracts.binding import IntegrationBinding
     from intergrax.integrations.providers.document_store.mongodb.manifest import MANIFEST
 
     factory, _ = _collection_factory()

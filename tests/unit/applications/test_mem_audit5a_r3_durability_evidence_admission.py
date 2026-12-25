@@ -43,6 +43,7 @@ from intergrax.memory.contracts.provider_qualification import (
 from intergrax.memory.contracts.provider_qualification_evidence import (
     qualification_evidence_from_result,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.provider_qualification import (
     InMemoryMemoryProviderDurabilityEvidenceRegistry,
     InMemoryMemoryProviderQualificationEvidenceRegistry,
@@ -52,7 +53,6 @@ from intergrax.memory.provider_qualification import (
 )
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
 from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
-from intergrax.memory.user_profile_store import UserProfileStore
 from tests.unit.applications.test_mem_audit5a_production_provider_admission import (
     _durability_for_provider,
     _evidence_for_provider,

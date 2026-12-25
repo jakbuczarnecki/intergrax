@@ -6,11 +6,11 @@ import re
 from unittest.mock import patch
 
 import pytest
-
 from intergrax.agents.authoring.acp_run import run_acp_session
 from intergrax.agents.authoring.acp_session_host import ACP_HOST_CONTEXT_KEY
 from intergrax.agents.authoring.base import IntergraxAgent
 from intergrax.agents.authoring.step_outcome import StepOutcome
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.org_policy import lab_strict_org_envelope
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
@@ -27,11 +27,10 @@ from intergrax.contracts.execution_identity import (
     validate_task_id,
 )
 from intergrax.contracts.execution_identity_authority import MintedExecutionIdentity
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.identity_authority import RootTaskIdentity
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from testing_support.builder import (
     FakeLLMAdapter,
     build_in_memory_session_manager,
@@ -41,9 +40,7 @@ from tests.unit.agents.conftest import make_acp_host_context
 
 _CANONICAL_ID = re.compile(r"^(task|run|attempt)_[0-9a-f]{32}$")
 
-_ACP_MINT_PATCH = (
-    "intergrax.agents.authoring.acp_run.default_execution_identity_authority.mint_execution_identity"
-)
+_ACP_MINT_PATCH = "intergrax.agents.authoring.acp_run.default_execution_identity_authority.mint_execution_identity"
 
 
 def _minted_identity(root: RootTaskIdentity) -> MintedExecutionIdentity:

@@ -7,12 +7,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL, SQLITE
 
 from governed_contractor_application.host.collaborative_work_integration_profile import (
     resolve_governed_contractor_collaborative_work_integration_profile,
 )
 from governed_contractor_application.manifest import build_governed_contractor_manifest
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, SQLITE
 
 pytestmark = pytest.mark.unit
 

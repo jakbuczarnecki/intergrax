@@ -45,13 +45,13 @@ from intergrax.memory.contracts.provider_qualification_evidence import (
     MemoryProviderQualificationEvidence,
     MemoryProviderQualificationEvidenceResolveStatus,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.provider_qualification import (
     InMemoryMemoryProviderDurabilityEvidenceRegistry,
     InMemoryMemoryProviderQualificationEvidenceRegistry,
 )
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
 from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
-from intergrax.memory.user_profile_store import UserProfileStore
 from tests.fixtures.memory_durable_session_storage import (
     DurableDeclaredSessionStoragePlugin,
     with_durable_session_plugin,

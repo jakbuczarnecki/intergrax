@@ -11,6 +11,7 @@ from intergrax.llm.messages import (
     ChatMessage,
     build_model_input_messages_envelope,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.agents.runtime_request_bridge import (
     acp_session_enabled,
@@ -18,7 +19,6 @@ from intergrax.runtime.nexus.agents.runtime_request_bridge import (
 )
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager, build_runtime_request_for_tests
 
 

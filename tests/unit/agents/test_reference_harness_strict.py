@@ -24,13 +24,13 @@ from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyAdmissionConfiguration,
 )
-from intergrax.runtime.modality.modality_profile import lab_default_modality_profile
+from intergrax.contracts.modality_profile import lab_default_modality_profile
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.agents.reference_harness_runtime import (
     build_lab_agent_runtime_config,
     build_lab_agent_runtime_context,
     lab_harness_context_from_modality_tooling,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.runtime_tool_invoker_composition import (
     ProductionRuntimeToolInvokerCompositionError,
 )

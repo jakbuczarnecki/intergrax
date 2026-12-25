@@ -12,8 +12,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-
-from echo.echo_agent import EchoAgent
 from intergrax.agent_distribution.binding import AgentBindingFactoryReference
 from intergrax.agent_distribution.roster import EffectiveRoster, EffectiveRosterEntry
 from intergrax.agent_distribution.runtime_context_staging import (
@@ -46,10 +44,12 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
 from intergrax.contracts.agent_run_enums import AgentRunStatus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
+
+from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -120,9 +120,7 @@ def _local_manifest_factory(
     _ctx: ApplicationBuildContext,
     _binding: AgentBinding,
 ) -> EchoAgent:
-    raise AssertionError(
-        "LOCAL manifest factory must not run in revision-bound production"
-    )
+    raise AssertionError("LOCAL manifest factory must not run in revision-bound production")
 
 
 def _local_manifest_binding(contract_id: str) -> AgentBinding:
@@ -141,9 +139,7 @@ def _manifest(
         _local_manifest_binding("search"),
         _local_manifest_binding("indexer"),
     ]
-    return ApplicationManifest.lab(
-        app_id=_APP, name="AC5 Phase 3", agents=roster_agents
-    )
+    return ApplicationManifest.lab(app_id=_APP, name="AC5 Phase 3", agents=roster_agents)
 
 
 def _entry(
@@ -282,9 +278,7 @@ def test_multi_agent_exact_factory_identity_per_entry() -> None:
     probe_b = _FactoryProbe(marker="FACTORY-B")
     roster = _roster(
         (
-            _entry(
-                "search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE
-            ),
+            _entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),
             _entry("indexer", package_digest=_DIGEST_B, factory_reference=_REF_OTHER),
         )
     )
@@ -294,9 +288,7 @@ def test_multi_agent_exact_factory_identity_per_entry() -> None:
         (_DIGEST_B, _REF_OTHER, _immutable_factory(probe_b)),
     )
 
-    projection = _project(
-        _bundle(roster=roster, revision=revision, factory_resolver=resolver)
-    )
+    projection = _project(_bundle(roster=roster, revision=revision, factory_resolver=resolver))
 
     assert projection.agent_registry.list_agent_ids() == ["indexer", "search"]
     assert probe_a.calls == 1
@@ -319,9 +311,7 @@ def test_wrong_package_digest_fails_before_invocation() -> None:
     revision = _revision(package_digests=(_DIGEST_A,))
     resolver = _resolver((_DIGEST_B, _REF_IMMUTABLE, _immutable_factory(probe)))
 
-    with pytest.raises(
-        RegistryProjectionError, match="is not trusted by runtime revision"
-    ):
+    with pytest.raises(RegistryProjectionError, match="is not trusted by runtime revision"):
         _project(_bundle(roster=roster, revision=revision, factory_resolver=resolver))
     assert probe.calls == 0
 
@@ -356,9 +346,7 @@ def test_internal_typeerror_invoked_once_no_fallback() -> None:
         calls += 1
         raise TypeError("internal factory failure")
 
-    roster = _roster(
-        (_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),)
-    )
+    roster = _roster((_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),))
     revision = _revision(package_digests=(_DIGEST_A,))
     resolver = _resolver((_DIGEST_A, _REF_IMMUTABLE, _broken_factory))
 
@@ -374,9 +362,7 @@ def test_invalid_factory_result_fails_before_registry_projection() -> None:
     ) -> object:
         return object()
 
-    roster = _roster(
-        (_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),)
-    )
+    roster = _roster((_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),))
     revision = _revision(package_digests=(_DIGEST_A,))
     resolver = _resolver((_DIGEST_A, _REF_IMMUTABLE, _bad_factory))
 
@@ -387,9 +373,7 @@ def test_invalid_factory_result_fails_before_registry_projection() -> None:
 def test_host_builders_present_cannot_override_resolver() -> None:
     probe = _FactoryProbe(marker=_IMMUTABLE_MARKER)
     conflicting = _FactoryProbe(marker="BUILDERS")
-    roster = _roster(
-        (_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),)
-    )
+    roster = _roster((_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),))
     revision = _revision(package_digests=(_DIGEST_A,))
     resolver = _resolver((_DIGEST_A, _REF_IMMUTABLE, _immutable_factory(probe)))
     bundle = _bundle(roster=roster, revision=revision, factory_resolver=resolver)
@@ -411,15 +395,11 @@ def test_host_builders_present_cannot_override_resolver() -> None:
 
 def test_manifest_factory_present_cannot_override_resolver() -> None:
     probe = _FactoryProbe(marker=_IMMUTABLE_MARKER)
-    roster = _roster(
-        (_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),)
-    )
+    roster = _roster((_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),))
     revision = _revision(package_digests=(_DIGEST_A,))
     resolver = _resolver((_DIGEST_A, _REF_IMMUTABLE, _immutable_factory(probe)))
 
-    projection = _project(
-        _bundle(roster=roster, revision=revision, factory_resolver=resolver)
-    )
+    projection = _project(_bundle(roster=roster, revision=revision, factory_resolver=resolver))
 
     assert projection.agent_registry.has("search")
     assert probe.calls == 1
@@ -466,9 +446,7 @@ def test_wrong_agent_type_from_factory_fails_closed() -> None:
     ) -> _OtherAgent:
         return _OtherAgent()
 
-    roster = _roster(
-        (_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),)
-    )
+    roster = _roster((_entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),))
     revision = _revision(package_digests=(_DIGEST_A,))
     resolver = _resolver((_DIGEST_A, _REF_IMMUTABLE, _wrong_type_factory))
 
@@ -480,9 +458,7 @@ def test_disabled_roster_entry_not_materialized() -> None:
     probe = _FactoryProbe(marker=_IMMUTABLE_MARKER)
     roster = _roster(
         (
-            _entry(
-                "search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE
-            ),
+            _entry("search", package_digest=_DIGEST_A, factory_reference=_REF_IMMUTABLE),
             _entry(
                 "indexer",
                 package_digest=_DIGEST_B,
@@ -497,9 +473,7 @@ def test_disabled_roster_entry_not_materialized() -> None:
         (_DIGEST_B, _REF_OTHER, _immutable_factory(_FactoryProbe(marker="SKIP"))),
     )
 
-    projection = _project(
-        _bundle(roster=roster, revision=revision, factory_resolver=resolver)
-    )
+    projection = _project(_bundle(roster=roster, revision=revision, factory_resolver=resolver))
 
     assert projection.agent_registry.list_agent_ids() == ["search"]
     assert probe.calls == 1
@@ -510,9 +484,7 @@ def test_resolver_catalog_knowledge_not_revision_authority() -> None:
     resolver = _resolver((_DIGEST_A, _REF_IMMUTABLE, _immutable_factory(probe)))
     revision = _revision(revision_id="rev-unauthorized", package_digests=())
 
-    with pytest.raises(
-        RuntimeAgentFactoryResolutionError, match="is not part of runtime revision"
-    ):
+    with pytest.raises(RuntimeAgentFactoryResolutionError, match="is not part of runtime revision"):
         resolver.resolve_factory(
             runtime_revision=revision,
             package_digest=_DIGEST_A,
@@ -591,9 +563,7 @@ def test_venv_bundle_production_projection_e2e(tmp_path: Path) -> None:
             _entry(
                 "search",
                 package_digest=_DIGEST_A,
-                factory_reference=AgentBindingFactoryReference(
-                    factory_path="example_agent.factory.build_agent"
-                ),
+                factory_reference=AgentBindingFactoryReference(factory_path="example_agent.factory.build_agent"),
             ),
         )
     )

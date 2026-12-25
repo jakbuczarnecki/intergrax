@@ -20,9 +20,9 @@ from intergrax.memory.contracts.memory_control import (
     MemoryControlRecallResult,
     MemoryControlScopeRef,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.task_memory import InMemoryTaskMemoryStore
 from intergrax.tools.registry.wiring import ToolWiringContext

@@ -23,9 +23,9 @@ from intergrax.contracts.agent_run_enums import (
     TerminalReason,
 )
 from intergrax.contracts.agent_step_context import AgentStepContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
 from tests.unit.agents.conftest import make_acp_host_context
 

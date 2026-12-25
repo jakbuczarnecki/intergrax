@@ -30,10 +30,10 @@ from intergrax.http_auth.harness_principal import (
     reject_identity_assertion_conflicts,
 )
 from intergrax.integrations.contracts.identity_provider import IdentityUser
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.interactions.actor_resolution import resolve_actor_from_envelope
 from intergrax.runtime.nexus.agents.runtime_request_bridge import runtime_request_to_agent_run
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task import Task
 
 from legal_application.serving.fastapi_router import DefaultLegalAgentService, LegalAgentServingConfig

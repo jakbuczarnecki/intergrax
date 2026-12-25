@@ -22,8 +22,8 @@ from intergrax.applications.contracts.manifest import AgentBinding, ApplicationM
 from intergrax.runtime.agent_governance.authorization_boundary import (
     AgentRuntimeGovernanceBoundary,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.wiring.agent_runtime_governance_factory import (

@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications._shared.prompt_wiring import (
     DEFAULT_PROMPT_CATALOG,
@@ -20,12 +19,12 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PromptProfile,
 )
-from intergrax.prompts.registry.prompt_registry_protocol import PromptRegistryProtocol
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
-from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

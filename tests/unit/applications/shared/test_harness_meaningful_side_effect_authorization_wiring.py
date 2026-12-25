@@ -36,7 +36,7 @@ from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
-from intergrax.integrations.registry.catalog_manifests import SQLITE
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.governance.decision_requirement_policy import (
     PermissiveDecisionRequirementPolicy,

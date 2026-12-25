@@ -5,16 +5,15 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.applications._shared.graph_spec_to_plan import (
-    application_graph_spec_to_nexus_plan,
-    should_seed_plan_from_graph_spec,
-)
 from intergrax.applications.contracts.graph_spec import (
     ApplicationGraphSpec,
     GraphEdge,
     GraphEdgeKind,
     GraphNode,
+)
+from intergrax.runtime.execution.application_graph_spec_to_plan import (
+    application_graph_spec_to_nexus_plan,
+    should_seed_plan_from_graph_spec,
 )
 from intergrax.runtime.task.task import Task, TaskContext
 
