@@ -736,13 +736,15 @@ Runs that exist:
 | 51844243779 | Regression gate (`pull_request`, PR 2317) | `9305bd03e9` | success; `ci-smoke`, `adas-tests`, `governance-changes`, `governance-policy-pin`; **`governance-fast` and the full shards skipped** |
 | 51844243833, 51844243839, 51844243859, 51844243897, 51844243803, 51844243836, 51844243843 | `boundary-gates`, `held-path-freeze`, `arch-freeze-manifest-drift`, `enterprise-debt-register`, ENT-AUDIT-X, LLM adapters guard, RAG guard | `9305bd03e9` | success |
 | 51846270206, 51846270209, 51846270218 | `push`: `held-path-freeze`, `arch-freeze-manifest-drift`, `enterprise-debt-register` | `aec0d221e5` | success |
-| 51846270185, 51846270293 | `push`: Regression gate (with `governance-fast`), `boundary-gates` | `aec0d221e5` | Regression gate 51846270185: **`governance-fast` red** (1 failed, 4997 passed, 2 skipped), as reported in PT-Q02 observation N-1; `boundary-gates` 51846270293: in progress when read once for this record, no result claimed |
+| 51846270185, 51846270293 | `push`: Regression gate (with `governance-fast`), `boundary-gates` | `aec0d221e5` | Regression gate 51846270185: **`governance-fast` red** (1 failed, 4997 passed, 2 skipped), as reported in PT-Q02 observation N-1; `boundary-gates` 51846270293: success (read later) |
+| 51849443973 | `push`: Regression gate, `development` after PR 2333 | `f80f04b6e2` | success, attempt 1; `governance-fast` job 160298571318 success (21:18:35Z to 21:24:20Z, 2026-12-25); `ci-smoke`, `adas-tests`, `governance-policy-pin`, `evol-x-b4-preflight` success; the other jobs, the full shards among them, skipped |
+| 51849443929, 51849443954, 51849443963, 51849443894 | `push`: `boundary-gates`, `enterprise-debt-register`, `held-path-freeze`, `arch-freeze-manifest-drift` | `f80f04b6e2` | success |
 
 Expected-red set at the candidate:
 
 - `known_red_register.v1.json` holds **0 rows of class EXPECTED-RED-UNTIL** (57 rows: FIXED 38, PROVEN-ENV 8, OUT 6, PENDING-ENV 5). The union of their node sets, and so the expected-red set, is **empty**. The task block's wording "ACT-N11 red until RB-2" has no register row of that class behind it.
 - Known red outside that set: `test_b6_f10_normative_certification_computed` and `test_b6_f10_matrix_markdown_matches_generated` (`tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py`). Last run red at `38cf29a50c`; not re-run since. Cause recorded: the executed tree differs from `TEST_EXECUTION_SHA` (DF-029, DF-044); they are expected to stay red until the M3 rebind. They are not register rows of class EXPECTED-RED-UNTIL, and by the task block any other red node fails the condition.
-- `tests/unit/governance/test_igx_goal_spec.py::test_real_specification_is_read_deterministically` is red in the `governance-fast` push run at the candidate (PT-Q02 observation N-1, not a product or IIAC defect). It is outside the empty expected-red set. A repair under `tests/` only is in PR 2333, open when this text was written.
+- `tests/unit/governance/test_igx_goal_spec.py::test_real_specification_is_read_deterministically` is red in the `governance-fast` push run at the candidate (PT-Q02 observation N-1, not a product or IIAC defect). It is outside the empty expected-red set. PR 2333 (tests only) is merged as `f80f04b6e2f3fa568d88cab9bd67560113ca8f0d`, and `governance-fast` of the push run at that SHA (51849443973) concluded success. The held paths at that SHA equal G2.
 - `ci full` selects no file under `tests/qualification/`, so its green result says nothing about those two nodes.
 - The five provider runtime cutover tests were not selected by `ci full` (the file is not `gate`-marked). They passed only locally (6 passed with the locked `integrations-postgresql` and `dev-ci` extras, tree committed as `71e62c8590`).
 - The closure worklist's "five red tests outside the ledger" are not identified by any record read for this text.
@@ -753,12 +755,12 @@ Expected-red set at the candidate:
 
 - The whole-diff review verdict of PR 2317 is **FAIL**. The pull request was published under OD-AF-75, which does not override the verdict and does not tolerate red tests.
 - PT-Q02 (AFS-W4-01) verdict for G2: **PASS**, 0 blocking findings, with the limits of its section 10. It does not ratify G2 and declares nothing about RB-2, FCS, M3 or CLOSED. OD-AF-74 was written before it and names no independent auditor of the pin.
-- Checkpoint verification (section 1.8): `ci full` exists only at `2faaf6edf6` (equivalence confirmed as above); the `governance-fast` push run at the candidate is red (N-1), so a green run and its JUnit artifact are owed.
+- Checkpoint verification (section 1.8): `ci full` exists only at `2faaf6edf6` (equivalence confirmed as above); the `governance-fast` push run at `aec0d221e5` is red (N-1); the push run at `f80f04b6e2` (51849443973) is green, JUnit artifact `governance-fast-f80f04b6e2f3fa568d88cab9bd67560113ca8f0d-51849443973-1` (id 17873995560), digest `sha256:0c75a384a8b6e4e52f4de85755a1637f8cac589e8f44e9ba6124c7c4ab812801`. No checkpoint PASS is claimed here.
+- RB-2 (AFS-W4-02): the g8 Session B audit of G2 is PASS and certified with limitations ([certifier record](iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_CERTIFIER_RECORD_ARCH_FREEZE_RB2_G8.md)). No activation or R re-bind is recorded.
 - Held-path freeze check and manifest drift check at `aec0d221e5`: both exit 0.
 
 ### Still owed for acceptance
 
 1. Independent equivalence confirmation under section 1.8a rule 2 for rows 2 and 4, and for the replay-gate files excluded from the confirmation of the four runs, or runs at the candidate.
 2. PT-V04, and the PT-B01 and PT-B02 rows outside the CI profiles, for this G2.
-3. A green `governance-fast` run after the N-1 repair, with its JUnit artifact digest, and the result of push run 51846270293.
-4. The expected-red probe, and a disposition of the two EBH-7 nodes against the condition (empty expected-red set).
+3. The expected-red probe, and a disposition of the two EBH-7 nodes against the condition (empty expected-red set).
