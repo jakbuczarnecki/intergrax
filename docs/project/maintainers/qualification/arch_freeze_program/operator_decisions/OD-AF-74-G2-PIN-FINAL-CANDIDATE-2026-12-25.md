@@ -10,7 +10,7 @@
 
 ## Status
 
-G2 = `75879377930b61c29c420ae3ab7aad2db47abc4e` (tree `895bfb5020d92a8e2c7980a1fb78819ed95e0a55`), **pinned by the delegate under OD-AF-51** (section 1.8a rule 3). Not ratified by the Operator; no Operator statement names this SHA. It takes effect only when the carrying pull request (PR 2317) is merged as a merge commit. It is void if a held path changes before that. This record declares no PASS of G2, of the checkpoint, of any FRZ row or of any qualification status.
+G2 = `75879377930b61c29c420ae3ab7aad2db47abc4e` (tree `895bfb5020d92a8e2c7980a1fb78819ed95e0a55`), **pinned by the delegate under OD-AF-51** (section 1.8a rule 3), and afterwards **ratified by the Operator** together with OD-AF-12 for this G2 ([OD-AF-75](./OD-AF-75-OPERATOR-OPTION-A-PR-2317-2026-12-25.md)). It takes effect only when the carrying pull request (PR 2317) is merged as a merge commit. It is void if a held path changes before that. This record declares no PASS of G2, of the checkpoint, of any FRZ row or of any qualification status.
 
 It is the one final G2 of this publication. It supersedes the provisional implementation-phase pin `1ff543331f34402cf596a6374491bc7dd8adb8fc` ([OD-AF-71](./OD-AF-71-G2-PROVISIONAL-PIN-IMPLEMENTATION-PHASE-2026-12-25.md)), and through it `4b391807e539938e657ce26c9d7db6d03ec3a296`. It is the last commit that changes a held path: no held path differs between it and `96e72d1696ddc176a0d6db5f3a6becaa86d103af`, the head the checks below ran on.
 
@@ -67,9 +67,7 @@ No CI run has G2 itself as its candidate. The runs below have `2faaf6edf6e52eabd
 
 ## Open, not decided and not signed here
 
-- Operator ratification of this G2.
-- OD-AF-12 and IIAC activation (RB-2) for this G2, and the R re-bind; the recorded activation belongs to an earlier G2.
+- IIAC activation (RB-2) evidence for this G2 and the R re-bind; the recorded activation belongs to an earlier G2. OD-AF-12 itself is ratified by OD-AF-75.
 - RESIDUAL acceptances.
 - AFS-G2-01 acceptance and the checkpoint, including the development-stage `governance-fast` run after the merge.
-- The replay gate rule change of AFS-W7-05-P242 (orchestrator decision, not an Operator ratification).
 - FCS, M3, `TEST_EXECUTION_SHA` rebind (EBH-7 identity and F10 matrix, DF-029 and DF-044, stay red until then), ENTRY, CLOSED.
