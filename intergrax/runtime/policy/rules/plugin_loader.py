@@ -11,10 +11,12 @@ from intergrax.core.plugins.admission import (
     DomainPluginLoadReport,
     PluginAdmissionReasonCode,
     PluginAdmissionRejection,
+    PluginProvenanceAdmission,
+    admit_entry_point_specs,
 )
 from intergrax.core.plugins.discovery import (
-    ConflictPolicy,
     EP_POLICY_RULES,
+    ConflictPolicy,
     EntryPointLoadResult,
     EntryPointSpec,
     LoadIsolation,
@@ -45,10 +47,10 @@ class PolicyRuleLoadPolicy:
     on_load_failure: LoadIsolation = "isolate"
     allowed_handler_ids: frozenset[str] | None = None
     require_production_admission: bool = False
-    package_qualification_lookup: (
-        Callable[[EntryPointSpec], PluginQualificationResult | None] | None
-    ) = None
+    package_qualification_lookup: Callable[[EntryPointSpec], PluginQualificationResult | None] | None = None
     platform_version: str | None = None
+    provenance: PluginProvenanceAdmission | None = None
+    require_provenance: bool = True
 
 
 def _production_admission_rejections(
@@ -92,8 +94,15 @@ def load_policy_rule_plugin_report(
     """Load ``intergrax.policy_rules`` EPs with structured evidence."""
     chosen = policy if policy is not None else PolicyRuleLoadPolicy()
     skip_names, production_rejected = _production_admission_rejections(chosen)
+    _, provenance_rejected = admit_entry_point_specs(
+        iter_entry_point_specs(EP_POLICY_RULES),
+        group=EP_POLICY_RULES,
+        provenance=chosen.provenance,
+        require_provenance=chosen.require_provenance,
+    )
+    skip_names = skip_names.union(item.spec.name for item in provenance_rejected)
     accepted: list[EntryPointSpec] = []
-    rejected: list[PluginAdmissionRejection] = list(production_rejected)
+    rejected: list[PluginAdmissionRejection] = [*production_rejected, *provenance_rejected]
     failed: list[EntryPointLoadResult] = []
     handler_provenance: list[PolicyHandlerProvenance] = []
 
@@ -114,9 +123,7 @@ def load_policy_rule_plugin_report(
             failed.append(EntryPointLoadResult(spec=result.spec, error=exc))
             continue
         if not isinstance(instance, PolicyRuleHandler):
-            message = (
-                f"Policy rule entry point {result.spec.name!r} must return PolicyRuleHandler"
-            )
+            message = f"Policy rule entry point {result.spec.name!r} must return PolicyRuleHandler"
             if chosen.on_load_failure == "fail_fast":
                 raise TypeError(message)
             rejected.append(
@@ -130,17 +137,12 @@ def load_policy_rule_plugin_report(
             continue
 
         handler_id = instance.rule_id
-        if (
-            chosen.allowed_handler_ids is not None
-            and handler_id not in chosen.allowed_handler_ids
-        ):
+        if chosen.allowed_handler_ids is not None and handler_id not in chosen.allowed_handler_ids:
             rejected.append(
                 PluginAdmissionRejection(
                     spec=result.spec,
                     reason_code=PluginAdmissionReasonCode.NOT_IN_ALLOWLIST,
-                    reason=(
-                        f"Policy handler {handler_id!r} is not in configured allowlist."
-                    ),
+                    reason=(f"Policy handler {handler_id!r} is not in configured allowlist."),
                     plugin_id=handler_id,
                     fail_closed=True,
                 )
@@ -152,8 +154,7 @@ def load_policy_rule_plugin_report(
             rejected.append(
                 PluginAdmissionRejection(
                     spec=result.spec,
-                    reason_code=registration.reason_code
-                    or PluginAdmissionReasonCode.PLUGIN_ID_COLLISION,
+                    reason_code=registration.reason_code or PluginAdmissionReasonCode.PLUGIN_ID_COLLISION,
                     reason=registration.reason or "handler registration rejected",
                     plugin_id=handler_id,
                     fail_closed=True,
@@ -162,25 +163,17 @@ def load_policy_rule_plugin_report(
             continue
 
         accepted.append(result.spec)
-        handler_provenance.append(
-            handler_provenance_from_spec(handler_id, result.spec)
-        )
+        handler_provenance.append(handler_provenance_from_spec(handler_id, result.spec))
 
     accepted_tuple = tuple(sorted(accepted, key=lambda spec: (spec.name, spec.value)))
     report = DomainPluginLoadReport(
         group=EP_POLICY_RULES,
         accepted=accepted_tuple,
-        rejected=tuple(
-            sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))
-        ),
-        failed=tuple(
-            sorted(failed, key=lambda item: (item.spec.name, item.spec.value))
-        ),
+        rejected=tuple(sorted(rejected, key=lambda item: (item.spec.name, item.spec.value))),
+        failed=tuple(sorted(failed, key=lambda item: (item.spec.name, item.spec.value))),
         registered_count=len(accepted_tuple),
     )
     return PolicyRulePluginLoadOutcome(
         report=report,
-        handler_provenance=tuple(
-            sorted(handler_provenance, key=lambda item: item.rule_id)
-        ),
+        handler_provenance=tuple(sorted(handler_provenance, key=lambda item: item.rule_id)),
     )

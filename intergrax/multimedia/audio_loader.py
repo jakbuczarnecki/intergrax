@@ -1,22 +1,21 @@
 # © Artur Czarnecki. All rights reserved.
 # Intergrax framework – proprietary and confidential.
 
-"""Backward-compatible shims — vendor imports live in ``integrations``."""
+"""Backward-compatible shims — providers are resolved through the integration catalog."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from intergrax.globals.settings import GLOBAL_SETTINGS
-from intergrax.integrations.providers.document_parser.whisper.config import WhisperIntegrationConfig
-from intergrax.integrations.providers.document_parser.whisper.opens import transcribe_audio_file
-from intergrax.integrations.providers.document_parser.yt_dlp.config import YtDlpIntegrationConfig
-from intergrax.integrations.providers.document_parser.yt_dlp.opens import download_youtube_audio
+from intergrax.integrations.registry.media_resolution import (
+    resolve_media_downloader,
+    resolve_media_transcriber,
+)
 
 
 def yt_download_audio(youtube_url: str, out_dir: str | Path, audio_format: str = "mp3") -> Path:
-    config = YtDlpIntegrationConfig(out_dir=Path(out_dir), audio_format=audio_format)
-    return download_youtube_audio(config, youtube_url)
+    return resolve_media_downloader().download_audio(youtube_url, out_dir, audio_format=audio_format)
 
 
 def translate_audio(
@@ -24,5 +23,4 @@ def translate_audio(
     model: str = "medium",
     language: str = GLOBAL_SETTINGS.default_language,
 ):
-    config = WhisperIntegrationConfig(model=model, language=language, translate=True)
-    return transcribe_audio_file(config, audio_path)
+    return resolve_media_transcriber().translate_audio(audio_path, model=model, language=language)

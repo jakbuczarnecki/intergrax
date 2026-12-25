@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from intergrax.contracts.meaningful_side_effect_authorization import (
         MeaningfulSideEffectAuthorizationPort,
     )
+    from intergrax.core.plugins.admission import PluginProvenanceAdmission
     from intergrax.integrations.registry.profile import IntegrationProfile
     from intergrax.llm_adapters.tracking.llm_usage_track import LLMUsageTracker
     from intergrax.runtime.adaptive.profile_resolution import ResolvedProfileVersions
@@ -306,6 +307,11 @@ class RuntimeConfig:
     # ``declared_tool_ids`` (empty when not declared) instead of allowing every tool.
     tool_access_fail_closed: bool = False
     declared_tool_ids: Sequence[str] | None = None
+
+    # SEC-06: admission for third-party entry points resolved by id at run time. The default
+    # requires it, so a config without a posture refuses an unattested third-party plugin.
+    plugin_provenance: Optional["PluginProvenanceAdmission"] = None
+    require_plugin_provenance: bool = True
 
     # NPSC-4 pre-execution agent governance (required when production_mode=True).
     agent_runtime_governance: Optional["AgentRuntimeGovernancePort"] = None

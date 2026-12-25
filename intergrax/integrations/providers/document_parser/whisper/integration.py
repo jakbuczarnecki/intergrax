@@ -5,14 +5,14 @@
 
 from __future__ import annotations
 
-from typing import Sequence
-
-from pydantic import PrivateAttr
+from pathlib import Path
+from typing import Any
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
-from intergrax.integrations.contracts.document_parser import DocumentParser
-from intergrax.runtime.integrations.categories.ai import DocumentParserIntegrationContract
+from intergrax.integrations.contracts.document_parser import DocumentParser, MediaTranscriber
 from intergrax.runtime.integrations.categories._base import CategoryIntegrationConfig
+from intergrax.runtime.integrations.categories.ai import DocumentParserIntegrationContract
+from pydantic import PrivateAttr
 
 WHISPER_DOCUMENT_PARSER_PROVIDER_ID = "whisper"
 
@@ -25,6 +25,7 @@ class WhisperDocumentParserIntegrationConfig(CategoryIntegrationConfig):
 
 WhisperDocumentParserClient = DocumentParser
 
+
 class WhisperDocumentParserIntegration(DocumentParserIntegrationContract):
     """
     Single public Whisper document parser entrypoint.
@@ -34,7 +35,6 @@ class WhisperDocumentParserIntegration(DocumentParserIntegrationContract):
 
     config: WhisperDocumentParserIntegrationConfig = WhisperDocumentParserIntegrationConfig()
     _client: WhisperDocumentParserClient | None = PrivateAttr(default=None)
-    
 
     def is_available(self):
         return self._require_client().is_available()
@@ -45,13 +45,35 @@ class WhisperDocumentParserIntegration(DocumentParserIntegrationContract):
     def parser_id(self):
         return self._require_client().parser_id()
 
+    def translate_audio(self, audio_path: str, *, model: str, language: str) -> dict[str, Any]:
+        return self._require_transcriber().translate_audio(audio_path, model=model, language=language)
+
+    def transcribe_to_vtt(
+        self,
+        input_media_path: Path,
+        output_vtt_path: Path,
+        *,
+        model: str,
+        language: str,
+    ) -> Path:
+        return self._require_transcriber().transcribe_to_vtt(
+            input_media_path, output_vtt_path, model=model, language=language
+        )
+
+    def _require_transcriber(self) -> MediaTranscriber:
+        client = self._require_client()
+        if not isinstance(client, MediaTranscriber):
+            raise IntegrationConfigurationError(
+                f"{type(self).__name__} requires a catalog client with media transcription",
+            )
+        return client
+
     def _require_client(self) -> DocumentParser:
         if self._client is None:
             raise IntegrationConfigurationError(
                 f"{type(self).__name__} requires a catalog client for operations",
             )
         return self._client
-
 
     @classmethod
     def from_client(
@@ -71,5 +93,6 @@ class WhisperDocumentParserIntegration(DocumentParserIntegrationContract):
     @property
     def client(self) -> WhisperDocumentParserClient | None:
         return self._client
+
 
 DocumentParser.register(WhisperDocumentParserIntegration)

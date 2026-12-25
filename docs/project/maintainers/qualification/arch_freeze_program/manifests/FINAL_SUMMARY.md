@@ -2,14 +2,14 @@
 
 > Generated; not accepted. Do not edit by hand: rerun the generator.
 
-- Generated from commit: `ac333eac83a428f0db1f986fe63234cfb826320f` (tree `0d24673a8c6912150763e363e8e57d82e831c000`)
-- Generator SHA-256: `003818fc4a5348fe9f35e4d6c65363b5f3a199c6e622cccbc9f5e1cd2812aa61`
+- Generated from commit: `f8085e40f474460bf00fa8cc0357d539f4cecd53` (tree `b98703dd6ed735b4cfa1b2fb7a8e4a9f3db9c625`)
+- Generator SHA-256: `f61fc8a5184c2a1647422caf74b6c3b51d6502f308ff2c0560b3135d2f30c732`
 
 ## Layer manifest (FRZ-FRZ-06)
 
-- Units: 91; forbidden import edges (R1+R2+R4): 6 in 6 files
-- Of those files, inside the scan roots of the gate that enforces the rule: 6; outside: 0
-- Edges by rule: R1 0, R2 0, R4 6; files by rule: R1 0, R2 0, R4 6
+- Units: 91; forbidden import edges (R1+R2+R4): 0 in 0 files
+- Of those files, inside the scan roots of the gate that enforces the rule: 0; outside: 0
+- Edges by rule: R1 0, R2 0, R4 0; files by rule: R1 0, R2 0, R4 0
 - Unparsable product files: 0
 
 ## Contract manifest (FRZ-FRZ-05)
@@ -22,9 +22,9 @@
 
 - CONFIG-X rows: 54 (19 literal + 35 integration categories)
 - VBN platform records: 16; fixed substrate decisions: 5
-- Registered paths missing in the tree: 2
+- Registered paths missing in the tree: 1
 
 ## Composition manifest (FRZ-FRZ-08)
 
 - Strict production roots: 7; composition modules by pattern: 227
-- NOT_COMPOSED entries: 11 (each non-composition gate PENDING)
+- NOT_COMPOSED entries: 11 (non-composition gate PENDING: 3)

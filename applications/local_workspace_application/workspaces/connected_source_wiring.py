@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
     MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
@@ -184,6 +185,8 @@ def build_default_remote_resource_discovery_registry(
     msgraph_teams_channel_team_id: str | None = None,
     contribution_catalog: VendorKnowledgeContributionCatalog | None = None,
     discover_entry_points: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> RemoteResourceDiscoveryStrategyRegistry:
     """Compose discovery strategies from application-owned contribution hooks."""
     context = VendorKnowledgeApplicationExtensionContext(
@@ -198,6 +201,8 @@ def build_default_remote_resource_discovery_registry(
     catalog = contribution_catalog or build_default_vendor_knowledge_application_contribution_catalog(
         context,
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     strategies = tuple(
         hook.factory(context)
@@ -225,6 +230,8 @@ def build_connected_source_wiring(
     msgraph_mailbox_user_id: str | None = None,
     msgraph_teams_channel_team_id: str | None = None,
     discover_vendor_knowledge_entry_points: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
     tenant_connection_rehydrator: TenantConnectionRehydrator | None = None,
 ) -> ConnectedSourceWiring:
     registry = connection_registry or KnowledgeConnectionRegistry()
@@ -244,6 +251,8 @@ def build_connected_source_wiring(
     contribution_catalog = build_default_vendor_knowledge_application_contribution_catalog(
         contribution_context,
         discover_entry_points=discover_vendor_knowledge_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     discovery_strategy_registry = build_default_remote_resource_discovery_registry(
         connection_registry=registry,
@@ -255,6 +264,8 @@ def build_connected_source_wiring(
         msgraph_teams_channel_team_id=msgraph_teams_channel_team_id,
         contribution_catalog=contribution_catalog,
         discover_entry_points=discover_vendor_knowledge_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     discovery = WorkspaceRemoteResourceDiscoveryService(
         workspace_lookup=workspace_service,
@@ -326,6 +337,8 @@ def build_connected_source_wiring(
 
         resolved_materializer_registry = default_connected_source_materializer_registry(
             discover_entry_points=discover_vendor_knowledge_entry_points,
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=require_plugin_provenance,
         )
 
     connected_sync = ManagedWorkspaceConnectedSourceSyncService(

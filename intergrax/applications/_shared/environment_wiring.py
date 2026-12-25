@@ -403,6 +403,7 @@ def wire_application_environment(
             tenant_id=normalized_tenant_id,
             integration_profile=resolved_integration,
             llm_adapter=rag_llm_adapter,
+            plugin_provenance=plugin_provenance,
         )
         assert_memory_vector_backend_available(env, rag_stack)
 
@@ -489,6 +490,7 @@ def wire_application_environment(
         tenant_id=normalized_tenant_id,
         qualification_evidence_registry=memory_qualification_registry,
         durability_evidence_registry=memory_durability_registry,
+        plugin_provenance=plugin_provenance,
     )
     assert_strict_memory_bootstrap_acceptable(env, memory_wiring)
     from intergrax.applications._shared.memory_wiring import (
@@ -509,6 +511,7 @@ def wire_application_environment(
             rag_stack=rag_stack,
             qualification_evidence_registry=memory_qualification_registry,
             durability_evidence_registry=memory_durability_registry,
+            plugin_provenance=plugin_provenance,
         )
         user_profile_manager = build_user_profile_manager(
             memory_wiring.user_profile_store,
@@ -619,6 +622,7 @@ def wire_application_environment(
             },
         ),
         package_qualifications=platform_plugin_package_qualifications,
+        plugin_provenance=plugin_provenance,
     )
     assert_strict_policy_bootstrap_acceptable(env, policy_bundle)
     prompt_registry = resolve_prompt_registry(env.prompt_profile)
@@ -676,6 +680,7 @@ def wire_application_environment(
         runtime_event_bus=resolved_runtime_event_bus,
         prompt_registry=prompt_registry,
         boundary_event_buffer=boundary_event_buffer,
+        plugin_provenance=plugin_provenance,
     )
 
     registry_snapshot = resolve_registry_snapshot(composition)

@@ -43,7 +43,7 @@
 | Current HEAD Platform Revalidation | `1b130296b883d2f92761c5232b63fb3976ee3e0e` | PASS (R13 U5-P0 child import surface) | 1 |
 | Current HEAD Platform Revalidation (pin moved, per-commit review) | `08e5755368aaf9d52410b4a11cd2c4f16ff59cb9` | Execution core drift since `1b130296b` reviewed commit by commit (176 commits) in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md`; implementer-authored, not an independent audit; open points are listed there | 1 |
 | Current HEAD Platform Revalidation (pin moved again, per-commit review) | `df28b1895593e63ef7c58b4da2d50d5c3ec871ec` | Execution core drift since `1b130296b` reviewed commit by commit (188 commits) in `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md`; rows 177-181 added by AFS-W3-22-P22, rows 182-188 by AFS-W3-22-P27; implementer-authored, not an independent audit; open points are listed there | 1 |
-| Current HEAD Platform Revalidation (pin moved, AFS-W7-05) | `8f22371805743e10135795d5af66ca9ab1a62fc6` | Execution core drift since `df28b1895` reviewed commit by commit (rows 189-195 of `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md`); implementer-authored, not an independent audit | 1 |
+| Current HEAD Platform Revalidation (pin moved, AFS-W7-05) | `131214eb216661fbb7726a9fd9be3d1b7a4d2b83` | Execution core drift since `df28b1895` reviewed commit by commit (rows 189-197 of `EE_FINAL_EXECUTION_CORE_DRIFT_REVIEW.md`); implementer-authored, not an independent audit | 1 |
 
 Ancestor checks: `git merge-base --is-ancestor <SHA> HEAD` → **YES** for all rows on certification HEAD.
 

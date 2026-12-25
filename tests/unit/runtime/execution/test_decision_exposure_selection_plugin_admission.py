@@ -8,7 +8,6 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.application_decision_composition import (
     compose_application_decision_exposure_selection,
 )
@@ -18,8 +17,7 @@ from intergrax.applications.contracts.environment_profile import (
     DecisionProfile,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
-from intergrax.contracts.decision_authoritative_exposure import DecisionEvaluationScope
-from intergrax.contracts.decision_authoritative_exposure import ExposureAccepted
+from intergrax.contracts.decision_authoritative_exposure import DecisionEvaluationScope, ExposureAccepted
 from intergrax.contracts.decision_exposure_selection import (
     DecisionExposureCandidate,
     DecisionExposurePublicationPolicy,
@@ -53,7 +51,6 @@ from intergrax.runtime.execution.decision_exposure_selection_validation import (
 )
 from intergrax.runtime.execution.host_terminal_decision_exposure_selector import (
     HOST_TERMINAL_DECISION_EXPOSURE_SELECTOR_ID,
-    HostTerminalDecisionExposureSelector,
     default_decision_exposure_selection_strategy,
 )
 from tests.unit.runtime.execution.test_decision_exposure_selection import (
@@ -164,8 +161,12 @@ def _mock_distribution(monkeypatch: pytest.MonkeyPatch, manifest_toml: str) -> N
     monkeypatch.setattr(
         importlib.metadata,
         "distribution",
-        lambda name: dist if name == _PACKAGE else (_ for _ in ()).throw(
-            importlib.metadata.PackageNotFoundError(name),
+        lambda name: (
+            dist
+            if name == _PACKAGE
+            else (_ for _ in ()).throw(
+                importlib.metadata.PackageNotFoundError(name),
+            )
         ),
     )
 
@@ -225,6 +226,7 @@ def test_requested_valid_external_selector_passes(monkeypatch: pytest.MonkeyPatc
     policy = DecisionPluginLoadPolicy(
         require_manifest_capability_binding=True,
         requested_exposure_selection_strategy_plugins=(ref,),
+        require_provenance=False,
     )
     composition = compose_decision_exposure_selection(policy=policy, selection_ref=ref)
     assert composition.activated_plugin_id == _PLUGIN_ID
@@ -249,7 +251,7 @@ def test_invalid_manifest_fail_before_load(
     loads = _track_entry_point_loads(monkeypatch)
     ref = _selection_ref(_PLUGIN_ID)
     _install_eps(monkeypatch, [_exposure_ep("external_selector", _DELEGATE_TARGET)])
-    _mock_distribution(monkeypatch, "[project]\nname = \"broken\"\n")
+    _mock_distribution(monkeypatch, '[project]\nname = "broken"\n')
     with pytest.raises(DecisionExposureSelectionCompositionError):
         compose_decision_exposure_selection(
             policy=DecisionPluginLoadPolicy(
@@ -269,7 +271,9 @@ def test_manifest_plugin_id_mismatch_fail_before_load(
     _install_eps(monkeypatch, [_exposure_ep("external_selector", _DELEGATE_TARGET)])
     _mock_distribution(
         monkeypatch,
-        _manifest_for(entries=(("external_selector", "manifest.other", DECISION_EXPOSURE_SELECTION_STRATEGY_CAPABILITY_ID),)),
+        _manifest_for(
+            entries=(("external_selector", "manifest.other", DECISION_EXPOSURE_SELECTION_STRATEGY_CAPABILITY_ID),)
+        ),
     )
     with pytest.raises(DecisionExposureSelectionCompositionError):
         compose_decision_exposure_selection(
@@ -314,13 +318,13 @@ def test_runtime_strategy_id_mismatch_after_load(monkeypatch: pytest.MonkeyPatch
         policy=DecisionPluginLoadPolicy(
             require_manifest_capability_binding=True,
             requested_exposure_selection_strategy_plugins=(ref,),
+            require_provenance=False,
         ),
         selection_ref=ref,
     )
     assert outcome.strategy is None
     assert any(
-        item.reason_code is PluginAdmissionReasonCode.PLUGIN_IDENTITY_MISMATCH
-        for item in outcome.report.rejected
+        item.reason_code is PluginAdmissionReasonCode.PLUGIN_IDENTITY_MISMATCH for item in outcome.report.rejected
     )
 
 
@@ -381,11 +385,7 @@ class _IntermediatePicker:
         policy: DecisionExposurePublicationPolicy,
         candidates: tuple[DecisionExposureCandidate[object], ...],
     ) -> DecisionExposureSelectionDecision[object]:
-        intermediate = next(
-            c
-            for c in candidates
-            if c.host_publication_class is HostPublicationClass.INTERMEDIATE
-        )
+        intermediate = next(c for c in candidates if c.host_publication_class is HostPublicationClass.INTERMEDIATE)
         return DecisionExposureSelectionDecision(
             selected=intermediate.exposure,
             reason_code=DecisionExposureSelectionSuccessReason.HOST_TERMINAL_SINGLE_ELIGIBLE_CANDIDATE,
@@ -430,9 +430,7 @@ class _UaepScopePicker:
         policy: DecisionExposurePublicationPolicy,
         candidates: tuple[DecisionExposureCandidate[object], ...],
     ) -> DecisionExposureSelectionDecision[object]:
-        uaep = next(
-            c for c in candidates if c.evaluation_scope is DecisionEvaluationScope.UAEP_STEP
-        )
+        uaep = next(c for c in candidates if c.evaluation_scope is DecisionEvaluationScope.UAEP_STEP)
         return DecisionExposureSelectionDecision(
             selected=uaep.exposure,
             reason_code=DecisionExposureSelectionSuccessReason.HOST_TERMINAL_SINGLE_ELIGIBLE_CANDIDATE,

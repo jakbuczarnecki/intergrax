@@ -19,6 +19,7 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
 )
 from intergrax.contracts.model_visible_evidence import ModelVisibleEvidenceReference
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
 from intergrax.runtime.agent_governance.errors import ToolGovernanceApprovalRequiredError
@@ -517,12 +518,16 @@ def resolve_tool_invocation_pattern(
     max_iterations: int,
     pattern: ToolInvocationPattern | None = None,
     entry_point_pattern_id: str | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> ToolInvocationPattern:
     return resolve_invocation_pattern(
         mode=invocation_mode,
         max_iterations=max_iterations,
         pattern_override=pattern,
         entry_point_pattern_id=entry_point_pattern_id,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
 
 
@@ -553,6 +558,8 @@ def run_bounded_tool_loop(
         max_iterations=max_iterations,
         pattern=pattern or state.context.config.tool_invocation_pattern,
         entry_point_pattern_id=state.context.config.tool_invocation_pattern_id,
+        plugin_provenance=state.context.config.plugin_provenance,
+        require_plugin_provenance=state.context.config.require_plugin_provenance,
     )
     from intergrax.runtime.nexus.tools.patterns.bounded_react import BoundedReactPattern
 

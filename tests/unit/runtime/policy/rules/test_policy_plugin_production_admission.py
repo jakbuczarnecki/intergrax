@@ -8,10 +8,9 @@ import importlib.metadata
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.applications._shared.policy_wiring import build_runtime_policy_bundle
-from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.environment_profile import PolicyRulesProfile
+from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.core.distribution import PlatformCompatibility, check_platform_compatibility
 from intergrax.core.plugins.admission import PluginAdmissionReasonCode
 from intergrax.core.plugins.discovery import (
@@ -25,7 +24,6 @@ from intergrax.core.plugins.platform_qualification import (
     build_external_package_subject,
     build_qualification_result,
     compatibility_evidence,
-    resolve_installed_distribution_platform_compatibility,
 )
 from intergrax.core.qualification import QualificationEvidence, QualificationStatus
 from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
@@ -214,6 +212,7 @@ def test_production_entry_point_distribution_none_rejected_before_import(
             require_production_admission=True,
             package_qualification_lookup=None,
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
     ).report
     assert load_calls == []
@@ -243,6 +242,7 @@ def test_production_external_plugin_missing_qualification_not_registered(
             require_production_admission=True,
             package_qualification_lookup=None,
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
     ).report
     assert registry.resolve(_HANDLER_ID) is None
@@ -285,6 +285,7 @@ def test_production_external_plugin_not_production_qualified_not_registered(
             require_production_admission=True,
             package_qualification_lookup=_lookup_for(qualification),
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
     ).report
     assert registry.resolve(_HANDLER_ID) is None
@@ -315,6 +316,7 @@ def test_production_external_plugin_incompatible_platform_not_registered(
             require_production_admission=True,
             package_qualification_lookup=_lookup_for(qualification),
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
     ).report
     assert registry.resolve(_HANDLER_ID) is None
@@ -342,6 +344,7 @@ def test_production_external_plugin_valid_qualification_registers(
             require_production_admission=True,
             package_qualification_lookup=_lookup_for(qualification),
             platform_version=_PLATFORM_VERSION,
+            require_provenance=False,
         ),
     )
     assert registry.resolve(_HANDLER_ID) is not None
@@ -360,7 +363,7 @@ def test_non_production_path_preserves_plugin_loading(
     registry = PolicyRuleRegistry()
     report = load_policy_rule_plugin_report(
         registry,
-        policy=PolicyRuleLoadPolicy(require_production_admission=False),
+        policy=PolicyRuleLoadPolicy(require_production_admission=False, require_provenance=False),
     ).report
     assert registry.resolve(_HANDLER_ID) is not None
     assert report.registered_count == 1
@@ -382,13 +385,12 @@ def test_strict_wiring_blocks_external_plugin_without_lookup(
         policy_rules=_inline_profile(),
         execution_mode=ExecutionMode.STRICT,
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
     assert runtime.registry.resolve(_HANDLER_ID) is None
-    assert runtime.load_report.rejected[0].reason_code is (
-        PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED
-    )
+    assert runtime.load_report.rejected[0].reason_code is (PluginAdmissionReasonCode.PRODUCTION_ADMISSION_DENIED)
 
 
 def test_balanced_wiring_preserves_external_plugin_loading(
@@ -402,6 +404,7 @@ def test_balanced_wiring_preserves_external_plugin_loading(
         policy_rules=_inline_profile(),
         execution_mode=ExecutionMode.BALANCED,
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     runtime = bundle.declarative_policy_runtime
     assert runtime is not None
@@ -418,7 +421,7 @@ def test_shipped_handler_protection_still_works(
     registry = PolicyRuleRegistry()
     report = load_policy_rule_plugin_report(
         registry,
-        policy=PolicyRuleLoadPolicy(require_production_admission=False),
+        policy=PolicyRuleLoadPolicy(require_production_admission=False, require_provenance=False),
     ).report
     assert registry.resolve("deny_tool") is not None
     assert report.rejected[0].reason_code is PluginAdmissionReasonCode.SHIPPED_ID_COLLISION
@@ -440,6 +443,7 @@ def test_allowlist_behavior_still_works(
         policy=PolicyRuleLoadPolicy(
             require_production_admission=False,
             allowed_handler_ids=frozenset({"beta-rule"}),
+            require_provenance=False,
         ),
     ).report
     assert registry.resolve(_HANDLER_ID) is None

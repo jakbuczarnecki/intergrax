@@ -31,3 +31,21 @@ def discover_plugins_admitted(plugin_provenance: object | None) -> bool:
         )
         return False
     return True
+
+
+def resolve_entry_point_discovery(
+    discover_entry_points: bool | None,
+    *,
+    plugin_provenance: object | None,
+    require_plugin_provenance: bool,
+) -> bool:
+    """Discovery switch for builders whose caller may leave ``discover_entry_points`` unset.
+
+    An explicit value is returned unchanged. Unset: with ``require_plugin_provenance`` entry
+    points are discovered only with a provenance policy; without it the environment flag decides.
+    """
+    if discover_entry_points is not None:
+        return discover_entry_points
+    if require_plugin_provenance:
+        return discover_plugins_admitted(plugin_provenance)
+    return discover_plugins_enabled()

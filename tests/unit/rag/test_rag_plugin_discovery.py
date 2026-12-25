@@ -334,6 +334,7 @@ def test_external_chunker_entry_point_uses_normal_splitter_and_profile(
     splitter = create_default_document_splitter(
         registry=ChunkingStrategyRegistry(),
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     profile = RagProfile(chunking_strategy_id="external_chunker")
 
@@ -375,7 +376,7 @@ def test_external_chunker_entry_point_flows_through_ingest_and_retrieval(
         store=InMemoryVectorStore(tenant_id=scope.tenant_id),
         scope=scope,
     )
-    splitter = create_default_document_splitter(discover_entry_points=True)
+    splitter = create_default_document_splitter(discover_entry_points=True, require_plugin_provenance=False)
     source = tmp_path / "plugin.txt"
     source.write_text("plugin fixture", encoding="utf-8")
     pipeline = IngestPipeline(
@@ -454,6 +455,7 @@ def test_external_retriever_entry_point_uses_retrieval_service(
         registry=registry,
         profile=profile,
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     service = RetrievalService(retriever_manager=manager, profile=profile)
 
@@ -497,6 +499,7 @@ def test_external_reranker_entry_point_uses_retrieval_service(
         embedding_manager=embedding_manager,
         registry=reranker_registry,
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     reranker_manager = ReRankerManager(engine=reranker_engine)
     service = RetrievalService(
@@ -543,6 +546,7 @@ def test_rag_entry_point_discovery_uses_canonical_environment_flag(
     )
     splitter = create_default_document_splitter(
         registry=ChunkingStrategyRegistry(),
+        require_plugin_provenance=False,
     )
 
     chunks = splitter.split_documents(
@@ -566,6 +570,7 @@ def test_rag_entry_point_id_collisions_do_not_override(
     create_default_document_splitter(
         registry=registry,
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     assert registry.resolve("recursive") is builtin
 
@@ -575,7 +580,9 @@ def test_rag_entry_point_id_collisions_do_not_override(
         {"intergrax.rag.chunkers": (_DuplicateChunker, _DuplicateChunker)},
     )
     dup_registry = ChunkingStrategyRegistry()
-    report = register_rag_chunker_entry_points(dup_registry, discover_entry_points=True)
+    report = register_rag_chunker_entry_points(
+        dup_registry, discover_entry_points=True, require_plugin_provenance=False
+    )
     assert dup_registry.resolve("duplicate_chunker").strategy_id() == "duplicate_chunker"
     assert len(report.failed) == 1
     assert "duplicate_chunker" in str(report.failed[0].error)

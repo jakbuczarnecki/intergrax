@@ -7,7 +7,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.runtime.vendor_knowledge.connections import KnowledgeConnectionRegistry
 from intergrax.runtime.vendor_knowledge.live.bootstrap import (
     build_vendor_knowledge_live_registration_registry,
@@ -16,9 +18,9 @@ from intergrax.runtime.vendor_knowledge.plugin_composition import (
     build_default_vendor_knowledge_source_plugin_registry,
 )
 from intergrax.runtime.vendor_knowledge.provider_composition import (
+    VendorKnowledgeLegacyLocalBootstrap,
     build_default_vendor_knowledge_connection_factory_registry,
     build_default_vendor_knowledge_legacy_local_bootstrap,
-    VendorKnowledgeLegacyLocalBootstrap,
 )
 from intergrax.runtime.vendor_knowledge.source_catalog import (
     TenantVendorKnowledgeSourceCatalog,
@@ -33,11 +35,11 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_document_store import 
 )
 from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
     TenantConnectionIntegrationFactory,
-    TenantConnectionRehydrator,
     TenantConnectionRehydrationStatus,
+    TenantConnectionRehydrator,
 )
-from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.utils import attribute_access
+
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.workspaces.connected_source_models import (
     ConnectedSourceReadinessState,
@@ -164,6 +166,8 @@ def build_connected_source_host_bundle(
     msgraph_mailbox_user_id: str | None = None,
     msgraph_teams_channel_team_id: str | None = None,
     discover_vendor_knowledge_entry_points: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> ConnectedSourceHostBundle:
     registry = KnowledgeConnectionRegistry()
     connection_repository = DocumentStoreTenantConnectionRepository(repository.document_store)
@@ -173,6 +177,8 @@ def build_connected_source_host_bundle(
     )
     build_vendor_knowledge_live_registration_registry(
         discover_entry_points=discover_vendor_knowledge_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     ).publish_to_tenant_catalog(
         live_capability_catalog,
     )
@@ -180,14 +186,15 @@ def build_connected_source_host_bundle(
         connection_port=connection_port,
         plugin_registry=build_default_vendor_knowledge_source_plugin_registry(
             discover_entry_points=discover_vendor_knowledge_entry_points,
+            plugin_provenance=plugin_provenance,
+            require_plugin_provenance=require_plugin_provenance,
         ),
     )
-    factory_registry = (
-        tenant_connection_factory_registry
-        or build_default_vendor_knowledge_connection_factory_registry(
-            discover_entry_points=discover_vendor_knowledge_entry_points,
-            tenant_connection_secrets_store=tenant_connection_secrets_store,
-        )
+    factory_registry = tenant_connection_factory_registry or build_default_vendor_knowledge_connection_factory_registry(
+        discover_entry_points=discover_vendor_knowledge_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
+        tenant_connection_secrets_store=tenant_connection_secrets_store,
     )
     tenant_connection_rehydrator: TenantConnectionRehydrator | None = None
     if tenant_connection_secrets_store is not None:
@@ -198,14 +205,10 @@ def build_connected_source_host_bundle(
             connection_registry=registry,
         )
     legacy_local_integration = legacy_local_integration or slack_integration
-    legacy_local_bootstrap = legacy_local_bootstrap or _bootstrap_from_legacy_integration(
-        legacy_local_integration
-    )
+    legacy_local_bootstrap = legacy_local_bootstrap or _bootstrap_from_legacy_integration(legacy_local_integration)
     production_tenant_ids = tuple(
         dict.fromkeys(
-            tenant_id.strip()
-            for tenant_id in settings.tenant_connection_bootstrap_tenant_ids
-            if tenant_id.strip()
+            tenant_id.strip() for tenant_id in settings.tenant_connection_bootstrap_tenant_ids if tenant_id.strip()
         )
     )
     if production_tenant_ids:
@@ -260,9 +263,7 @@ def build_connected_source_host_bundle(
                 except Exception:
                     continue
                 registered_results.extend(
-                    result
-                    for result in rehydration
-                    if result.status is TenantConnectionRehydrationStatus.REGISTERED
+                    result for result in rehydration if result.status is TenantConnectionRehydrationStatus.REGISTERED
                 )
         elif tenant_id and connection_ref:
             persisted_connection = connection_repository.get(
@@ -279,8 +280,7 @@ def build_connected_source_host_bundle(
                             result.connection.tenant_id == tenant_id
                             and result.connection.connection_ref == connection_ref
                             and result.connection.provider_id == persisted_connection.provider_id
-                            and result.connection.integration_kind
-                            == persisted_connection.integration_kind
+                            and result.connection.integration_kind == persisted_connection.integration_kind
                             and result.status is TenantConnectionRehydrationStatus.REGISTERED
                         )
                     ),
@@ -313,14 +313,9 @@ def build_connected_source_host_bundle(
 
     # LEGACY_LOCAL_BOOTSTRAP: local injected/env Slack compatibility fallback.
     if not rehydrated and not production_tenant_ids:
-        legacy_local_bootstrap = (
-            legacy_local_bootstrap
-            or build_default_vendor_knowledge_legacy_local_bootstrap()
-        )
+        legacy_local_bootstrap = legacy_local_bootstrap or build_default_vendor_knowledge_legacy_local_bootstrap()
         integration = integration or (
-            legacy_local_bootstrap.integration
-            if legacy_local_bootstrap is not None
-            else None
+            legacy_local_bootstrap.integration if legacy_local_bootstrap is not None else None
         )
 
     if integration is None and not rehydrated:
@@ -372,12 +367,12 @@ def build_connected_source_host_bundle(
         msgraph_mailbox_user_id=msgraph_mailbox_user_id,
         msgraph_teams_channel_team_id=msgraph_teams_channel_team_id,
         discover_vendor_knowledge_entry_points=discover_vendor_knowledge_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
         tenant_connection_rehydrator=tenant_connection_rehydrator,
     )
     if not rehydrated:
-        legacy_local_bootstrap = legacy_local_bootstrap or _bootstrap_from_legacy_integration(
-            integration
-        )
+        legacy_local_bootstrap = legacy_local_bootstrap or _bootstrap_from_legacy_integration(integration)
         if legacy_local_bootstrap is None:
             return ConnectedSourceHostBundle(
                 wiring=None,

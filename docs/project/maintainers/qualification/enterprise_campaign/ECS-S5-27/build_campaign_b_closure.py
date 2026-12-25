@@ -1318,17 +1318,17 @@ MERGED_SINCE_VERDICT = "none in the repository: the record cites independent rev
 A4_027_SITES = (
     (
         "applications/lab_application/serving/fastapi_router.py",
-        23,
+        27,
         'tenant_id: str = Field(min_length=1, pattern=r"\\S")',
     ),
     (
         "applications/intergrax_assistant_application/serving/fastapi_router.py",
-        17,
+        19,
         'tenant_id: str = Field(min_length=1, pattern=r"\\S")',
     ),
     (
         "applications/poc_template_application/serving/fastapi_router.py",
-        17,
+        19,
         'tenant_id: str = Field(min_length=1, pattern=r"\\S")',
     ),
     ("applications/lab_application/host/tool_wiring.py", 106, 'host_tenant_id = (tenant_id or "").strip()'),

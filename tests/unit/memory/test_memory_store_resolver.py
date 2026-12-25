@@ -4,25 +4,41 @@
 
 from __future__ import annotations
 
+import base64
 import importlib.metadata
+from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
-
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from intergrax.agent_distribution.ed25519_package_attestation_verifier import (
+    Ed25519PackageAttestationVerifier,
+)
+from intergrax.agent_distribution.identity import AgentPackageIdentity
+from intergrax.agent_distribution.package_attestation import (
+    AgentPackageAttestationStatement,
+    StaticPublisherVerificationKeyProvider,
+)
+from intergrax.agent_distribution.trust import AgentPackageTrustPolicy
 from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     MemoryProfile,
 )
+from intergrax.core.memory_bootstrap import discover_session_turn_index_plugin_types
+from intergrax.core.plugins.admission import (
+    PluginAdmissionReasonCode,
+    PluginProvenanceAdmission,
+    PluginProvenanceAttestation,
+)
+from intergrax.core.plugins.discovery import EP_MEMORY_STORES, reset_entry_point_spec_cache_for_tests
+from intergrax.core.plugins.errors import PluginLoadError
+from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.contracts.memory_store_creation_context import (
     TenantScopedMemoryStoreCreationContext,
     UserProfileStoreCreationContext,
 )
 from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStoreCreationContext
-from intergrax.core.memory_bootstrap import discover_session_turn_index_plugin_types
-from intergrax.core.plugins.admission import PluginAdmissionReasonCode
-from intergrax.core.plugins.discovery import EP_MEMORY_STORES, reset_entry_point_spec_cache_for_tests
-from intergrax.core.plugins.errors import PluginLoadError
-from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.memory.resolver import (
     MemoryStoreMaterializationContext,
     MemoryStorePluginCatalog,
@@ -36,6 +52,7 @@ from intergrax.memory.resolver import (
     materialize_session_storage,
     materialize_user_profile_store,
 )
+from intergrax.memory.resolver.discovery import index_classified_memory_store_plugins
 from intergrax.memory.stores.in_memory_entity_temporal_memory_plugin import (
     InMemoryEntityTemporalMemoryStorePlugin,
 )
@@ -45,7 +62,6 @@ from intergrax.memory.stores.in_memory_long_horizon_memory_plugin import (
 from intergrax.memory.stores.in_memory_procedural_memory_plugin import (
     InMemoryProceduralMemoryStorePlugin,
 )
-from intergrax.memory.resolver.discovery import index_classified_memory_store_plugins
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
@@ -66,6 +82,49 @@ def _reset_entry_point_spec_cache() -> None:
     reset_entry_point_spec_cache_for_tests()
     yield
     reset_entry_point_spec_cache_for_tests()
+
+
+_DISTRIBUTION = "memory-resolver-test-plugin"
+_VERSION = "1.0.0"
+_DIGEST = "sha256:" + "a" * 64
+_PUBLISHER = "memory-resolver-publisher"
+_KEY_ID = "memory-resolver-key-1"
+
+
+class _AttributedEntryPoint(_EntryPoint):
+    """Entry point that names its distribution, so an attestation can be matched to it."""
+
+    dist = SimpleNamespace(name=_DISTRIBUTION)
+
+
+def _attesting_admission() -> PluginProvenanceAdmission:
+    """Strict admission with a signed Ed25519 attestation for ``_DISTRIBUTION``."""
+    private_key = Ed25519PrivateKey.generate()
+    provider = StaticPublisherVerificationKeyProvider(
+        {(_PUBLISHER, _KEY_ID): private_key.public_key().public_bytes_raw()}
+    )
+    identity = AgentPackageIdentity(
+        distribution_package_id=_DISTRIBUTION, package_version=_VERSION, package_digest=_DIGEST
+    )
+    statement = AgentPackageAttestationStatement.from_package_identity(
+        package_identity=identity, publisher_id=_PUBLISHER, key_id=_KEY_ID
+    )
+    attestation = PluginProvenanceAttestation(
+        distribution=_DISTRIBUTION,
+        package_version=_VERSION,
+        package_digest=_DIGEST,
+        publisher_id=_PUBLISHER,
+        attestation_id="att-memory-resolver",
+        key_id=_KEY_ID,
+        signature_b64=base64.b64encode(private_key.sign(statement.canonical_bytes())).decode(),
+    )
+    return PluginProvenanceAdmission(
+        trust_policy=AgentPackageTrustPolicy(),
+        attestation_verifier=Ed25519PackageAttestationVerifier(key_provider=provider),
+        attestations={_DISTRIBUTION: attestation},
+        installed_version_resolver=lambda _name: _VERSION,
+        clock=lambda: datetime(2026, 12, 24, 9, 0, tzinfo=UTC),
+    )
 
 
 class _WrongKindSessionPlugin:
@@ -175,13 +234,9 @@ def test_catalog_load_report_unchanged_after_index_mutation_attempts() -> None:
 
 def test_classifier_recognizes_fixture_plugins() -> None:
     assert (
-        classify_memory_store_plugin(ExternalInMemoryUserProfileStorePlugin)
-        is MemoryStorePluginKind.USER_PROFILE_STORE
+        classify_memory_store_plugin(ExternalInMemoryUserProfileStorePlugin) is MemoryStorePluginKind.USER_PROFILE_STORE
     )
-    assert (
-        classify_memory_store_plugin(ExternalInMemorySessionStoragePlugin)
-        is MemoryStorePluginKind.SESSION_STORAGE
-    )
+    assert classify_memory_store_plugin(ExternalInMemorySessionStoragePlugin) is MemoryStorePluginKind.SESSION_STORAGE
 
 
 def test_classifier_rejects_unsupported_target() -> None:
@@ -201,7 +256,6 @@ def test_duplicate_plugin_id_fails_closed() -> None:
 
 
 def test_materialize_external_user_profile_store() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.user")
     ctx = MemoryStoreMaterializationContext(
         tenant_id="tenant-a",
         integration_profile=IntegrationProfile(),
@@ -215,7 +269,6 @@ def test_materialize_external_user_profile_store() -> None:
 
 
 def test_materialize_external_session_storage() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.session")
     ctx = MemoryStoreMaterializationContext(
         tenant_id="tenant-a",
         integration_profile=IntegrationProfile(),
@@ -383,7 +436,6 @@ def test_resolve_memory_platform_wiring_explicit_duplicate_id_fails() -> None:
 
 
 def test_materialize_invalid_return_fails() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.invalid")
     ctx = MemoryStoreMaterializationContext(
         tenant_id=None,
         integration_profile=IntegrationProfile(),
@@ -397,7 +449,6 @@ def test_materialize_invalid_return_fails() -> None:
 
 
 def test_materialize_exception_fails() -> None:
-    env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.resolver.broken")
     ctx = MemoryStoreMaterializationContext(
         tenant_id=None,
         integration_profile=IntegrationProfile(),
@@ -423,8 +474,8 @@ def test_fixture_ep_discovery_materializes_external_stores(
     )
     entries = _EntryPoints(
         [
-            _EntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES),
-            _EntryPoint("external_session_storage", session_storage_ep, EP_MEMORY_STORES),
+            _AttributedEntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES),
+            _AttributedEntryPoint("external_session_storage", session_storage_ep, EP_MEMORY_STORES),
         ]
     )
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
@@ -435,7 +486,7 @@ def test_fixture_ep_discovery_materializes_external_stores(
         user_profile_store_plugin_id="external.in_memory_user_profile",
         session_storage_plugin_id="external.in_memory_session_storage",
     )
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
+    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True, plugin_provenance=_attesting_admission())
 
     assert isinstance(wiring.user_profile_store, FixtureExternalUserProfileStore)
     assert isinstance(wiring.session_storage, FixtureExternalSessionStorage)
@@ -472,12 +523,10 @@ def test_discovery_healthy_ep_accepted_report(monkeypatch: pytest.MonkeyPatch) -
         "tests.fixtures.plugin_packages.memory_store_plugin.memory_store_plugin.plugin:"
         "ExternalInMemoryUserProfileStorePlugin"
     )
-    entries = _EntryPoints(
-        [_EntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_EntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert len(result.plugins) == 1
     assert len(result.load_report.accepted) == 1
@@ -485,12 +534,10 @@ def test_discovery_healthy_ep_accepted_report(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_discovery_broken_ep_isolated_into_failed_report(monkeypatch: pytest.MonkeyPatch) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("broken_ep", "not-a-valid-target", EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_EntryPoint("broken_ep", "not-a-valid-target", EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert result.plugins == ()
     assert len(result.load_report.failed) == 1
@@ -509,26 +556,21 @@ def test_discovery_unsupported_target_rejected(monkeypatch: pytest.MonkeyPatch) 
     )
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert result.plugins == ()
     assert len(result.load_report.rejected) == 1
-    assert (
-        result.load_report.rejected[0].reason_code
-        is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
-    )
+    assert result.load_report.rejected[0].reason_code is PluginAdmissionReasonCode.INVALID_TARGET_TYPE
 
 
 def test_discovery_factory_resolution_failure_isolated(monkeypatch: pytest.MonkeyPatch) -> None:
     def _broken_factory() -> type:
         raise RuntimeError("factory boom")
 
-    entries = _EntryPoints(
-        [_EntryPoint("broken_factory", f"{__name__}:_broken_factory", EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_EntryPoint("broken_factory", f"{__name__}:_broken_factory", EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
-    result = discover_classified_memory_store_plugins(discover_entry_points=True)
+    result = discover_classified_memory_store_plugins(discover_entry_points=True, require_provenance=False)
 
     assert result.plugins == ()
     assert len(result.load_report.failed) == 1
@@ -536,22 +578,20 @@ def test_discovery_factory_resolution_failure_isolated(monkeypatch: pytest.Monke
 
 
 def test_selected_failed_ep_precise_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    entries = _EntryPoints(
-        [_EntryPoint("failed.plugin", "not-a-valid-target", EP_MEMORY_STORES)]
-    )
+    entries = _EntryPoints([_AttributedEntryPoint("failed.plugin", "not-a-valid-target", EP_MEMORY_STORES)])
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
 
     env = ApplicationEnvironmentProfile.product_defaults(profile_id="mem.wiring.failed_ep")
     env.integration_profile = IntegrationProfile()
     env.memory_profile = MemoryProfile(user_profile_store_plugin_id="failed.plugin")
     with pytest.raises(MemoryStorePluginResolutionError, match="failed during entry-point loading"):
-        resolve_memory_platform_wiring(env, discover_entry_points=True)
+        resolve_memory_platform_wiring(env, discover_entry_points=True, plugin_provenance=_attesting_admission())
 
 
 def test_selected_rejected_ep_precise_error(monkeypatch: pytest.MonkeyPatch) -> None:
     entries = _EntryPoints(
         [
-            _EntryPoint(
+            _AttributedEntryPoint(
                 "rejected.plugin",
                 f"{__name__}:_UnsupportedMemoryStoreTarget",
                 EP_MEMORY_STORES,
@@ -564,7 +604,7 @@ def test_selected_rejected_ep_precise_error(monkeypatch: pytest.MonkeyPatch) -> 
     env.integration_profile = IntegrationProfile()
     env.memory_profile = MemoryProfile(user_profile_store_plugin_id="rejected.plugin")
     with pytest.raises(MemoryStorePluginResolutionError, match="was rejected"):
-        resolve_memory_platform_wiring(env, discover_entry_points=True)
+        resolve_memory_platform_wiring(env, discover_entry_points=True, plugin_provenance=_attesting_admission())
 
 
 def test_unrelated_failed_sibling_does_not_block_selected_plugin(
@@ -576,8 +616,8 @@ def test_unrelated_failed_sibling_does_not_block_selected_plugin(
     )
     entries = _EntryPoints(
         [
-            _EntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES),
-            _EntryPoint("broken_sibling", "not-a-valid-target", EP_MEMORY_STORES),
+            _AttributedEntryPoint("external_user_profile", user_profile_ep, EP_MEMORY_STORES),
+            _AttributedEntryPoint("broken_sibling", "not-a-valid-target", EP_MEMORY_STORES),
         ]
     )
     monkeypatch.setattr(importlib.metadata, "entry_points", lambda: entries)
@@ -587,7 +627,7 @@ def test_unrelated_failed_sibling_does_not_block_selected_plugin(
     env.memory_profile = MemoryProfile(
         user_profile_store_plugin_id="external.in_memory_user_profile",
     )
-    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True)
+    wiring = resolve_memory_platform_wiring(env, discover_entry_points=True, plugin_provenance=_attesting_admission())
 
     assert isinstance(wiring.user_profile_store, FixtureExternalUserProfileStore)
     assert len(wiring.memory_store_plugin_load_report.failed) == 1

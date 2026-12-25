@@ -305,6 +305,7 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requ
     secrets = _RecordingSecretsStore(json.dumps({"api_key": "qualification-key"}))
     factory_registry = build_default_vendor_knowledge_connection_factory_registry(
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     indexing = WorkspaceDocumentIndexingService(repo, task_executor)
     llm = _RecordingFakeLLM(
@@ -326,6 +327,7 @@ def acme_reference_e2e_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requ
         tenant_connection_secrets_store=secrets,
         tenant_connection_factory_registry=factory_registry,
         discover_vendor_knowledge_entry_points=True,
+        require_plugin_provenance=False,
     )
     app = FastAPI()
     mount_managed_workspace_routes(
@@ -462,6 +464,7 @@ def test_acme_reference_restart_rehydration_search_ask(acme_reference_e2e_env) -
     secrets = acme_reference_e2e_env["secrets"]
     factory_registry = build_default_vendor_knowledge_connection_factory_registry(
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     lifecycle = LocalWorkspaceHostLifecycle()
     lifecycle.transition_to_ready()
@@ -482,6 +485,7 @@ def test_acme_reference_restart_rehydration_search_ask(acme_reference_e2e_env) -
         tenant_connection_secrets_store=secrets,
         tenant_connection_factory_registry=factory_registry,
         discover_vendor_knowledge_entry_points=True,
+        require_plugin_provenance=False,
     )
     restarted = FastAPI()
     llm: _RecordingFakeLLM = acme_reference_e2e_env["llm"]
@@ -530,6 +534,7 @@ def test_builtin_parity_and_live_unchanged_with_external_plugin() -> None:
     disabled = build_default_vendor_knowledge_contribution_catalog()
     enabled = build_default_vendor_knowledge_contribution_catalog(
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     assert len(build_default_vendor_knowledge_adapter_registry().registered_keys()) == 12
     # 12 adapter-backed sources + 4 live-only sources (change_approval, governance_approval,
@@ -540,5 +545,6 @@ def test_builtin_parity_and_live_unchanged_with_external_plugin() -> None:
     live_disabled = build_vendor_knowledge_live_registration_registry()
     live_enabled = build_vendor_knowledge_live_registration_registry(
         discover_entry_points=True,
+        require_plugin_provenance=False,
     )
     assert len(live_disabled.list_registrations()) == len(live_enabled.list_registrations())

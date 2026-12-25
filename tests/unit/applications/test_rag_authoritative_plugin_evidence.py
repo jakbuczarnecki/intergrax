@@ -7,7 +7,6 @@ from __future__ import annotations
 import importlib.metadata
 
 import pytest
-
 from intergrax.applications._shared.environment_wiring import wire_application_environment
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -18,14 +17,15 @@ from intergrax.applications.contracts.platform_plugin_evidence import (
     PLATFORM_PLUGIN_DOMAIN_RAG_RETRIEVERS,
 )
 from intergrax.core.plugins.discovery import EP_RAG_RETRIEVERS, reset_entry_point_spec_cache_for_tests
-from intergrax.rag.bootstrap import rag_stack_bootstrap
 from intergrax.rag.bootstrap import entry_point_load as entry_point_load_module
+from intergrax.rag.bootstrap import rag_stack_bootstrap
 from intergrax.rag.retrievers.contracts.base_retriever import (
     BaseRetriever,
     BaseRetrieverPlugin,
     RetrievalHit,
     RetrieverQuery,
 )
+
 from lab_application.host.settings import LabApplicationSettings
 from lab_application.manifest import build_lab_manifest
 
@@ -82,9 +82,7 @@ def test_wire_application_environment_skips_host_rag_bootstrap_when_stack_is_aut
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def _forbidden(**kwargs: object) -> object:
-        raise AssertionError(
-            "host RAG evidence bootstrap must not run when rag_stack already captured evidence"
-        )
+        raise AssertionError("host RAG evidence bootstrap must not run when rag_stack already captured evidence")
 
     monkeypatch.setattr(
         entry_point_load_module,
@@ -137,8 +135,7 @@ def test_wire_application_environment_rag_report_matches_rag_stack_bootstrap(
     evidence = captured[0]
     assert evidence is not None
     assert (
-        wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_RAG_RETRIEVERS)
-        is evidence.retriever_report
+        wiring.platform_plugin_evidence.report_for(PLATFORM_PLUGIN_DOMAIN_RAG_RETRIEVERS) is evidence.retriever_report
     )
 
 
@@ -161,7 +158,7 @@ def test_wire_application_environment_rag_factory_invoked_once(
         lambda: True,
     )
     monkeypatch.setattr(
-        "intergrax.rag.retrievers.bootstrap.retriever_bootstrap.discover_plugins_enabled",
+        "intergrax.core.plugin_env.discover_plugins_enabled",
         lambda: True,
     )
     settings = LabApplicationSettings.from_env()
@@ -182,7 +179,6 @@ def test_wire_application_environment_rag_factory_invoked_once(
 
 
 def _rag_enabled_lab_env(profile_id: str) -> ApplicationEnvironmentProfile:
-    settings = LabApplicationSettings.from_env()
     env = ApplicationEnvironmentProfile.lab_defaults(profile_id=profile_id)
     return env.model_copy(
         update={
@@ -207,7 +203,7 @@ def _install_counting_retriever_ep(monkeypatch: pytest.MonkeyPatch) -> None:
         lambda: True,
     )
     monkeypatch.setattr(
-        "intergrax.rag.retrievers.bootstrap.retriever_bootstrap.discover_plugins_enabled",
+        "intergrax.core.plugin_env.discover_plugins_enabled",
         lambda: True,
     )
 

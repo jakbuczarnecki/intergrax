@@ -8,8 +8,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationDependencyError
 from intergrax.integrations.contracts.secrets_store import SecretsStore
+from intergrax.integrations.providers.change_approval.config import ChangeApprovalIntegrationConfig
+from intergrax.integrations.providers.change_approval.knowledge_read import (
+    CHANGE_APPROVAL_PROVIDER_ID,
+)
+from intergrax.integrations.providers.change_approval.tenant_connection_factory import (
+    ChangeApprovalTenantConnectionIntegrationFactory,
+)
 from intergrax.integrations.providers.collaboration_suite.google_workspace.contracts import (
     GoogleWorkspaceClientFactory,
 )
@@ -34,20 +42,6 @@ from intergrax.integrations.providers.conversation_channel.slack.tenant_connecti
     SlackRuntimeBuilder,
     SlackTenantConnectionIntegrationFactory,
 )
-from intergrax.integrations.providers.issue_tracker.jira.config import JiraIntegrationConfig
-from intergrax.integrations.providers.issue_tracker.jira.integration import (
-    JIRA_ISSUE_TRACKER_PROVIDER_ID,
-)
-from intergrax.integrations.providers.issue_tracker.jira.tenant_connection_factory import (
-    JiraTenantConnectionIntegrationFactory,
-)
-from intergrax.integrations.providers.change_approval.config import ChangeApprovalIntegrationConfig
-from intergrax.integrations.providers.change_approval.knowledge_read import (
-    CHANGE_APPROVAL_PROVIDER_ID,
-)
-from intergrax.integrations.providers.change_approval.tenant_connection_factory import (
-    ChangeApprovalTenantConnectionIntegrationFactory,
-)
 from intergrax.integrations.providers.governance_approval.config import (
     GovernanceApprovalIntegrationConfig,
 )
@@ -57,6 +51,13 @@ from intergrax.integrations.providers.governance_approval.knowledge_read import 
 from intergrax.integrations.providers.governance_approval.tenant_connection_factory import (
     GovernanceApprovalTenantConnectionIntegrationFactory,
 )
+from intergrax.integrations.providers.issue_tracker.jira.config import JiraIntegrationConfig
+from intergrax.integrations.providers.issue_tracker.jira.integration import (
+    JIRA_ISSUE_TRACKER_PROVIDER_ID,
+)
+from intergrax.integrations.providers.issue_tracker.jira.tenant_connection_factory import (
+    JiraTenantConnectionIntegrationFactory,
+)
 from intergrax.integrations.providers.project_status.config import ProjectStatusIntegrationConfig
 from intergrax.integrations.providers.project_status.knowledge_read import (
     PROJECT_STATUS_PROVIDER_ID,
@@ -64,18 +65,18 @@ from intergrax.integrations.providers.project_status.knowledge_read import (
 from intergrax.integrations.providers.project_status.tenant_connection_factory import (
     ProjectStatusTenantConnectionIntegrationFactory,
 )
+from intergrax.integrations.providers.relational_store.databricks.integration import (
+    DATABRICKS_RELATIONAL_STORE_PROVIDER_ID,
+)
+from intergrax.integrations.providers.relational_store.databricks.tenant_connection_factory import (
+    DatabricksTenantConnectionIntegrationFactory,
+)
 from intergrax.integrations.providers.security_status.config import SecurityStatusIntegrationConfig
 from intergrax.integrations.providers.security_status.knowledge_read import (
     SECURITY_STATUS_PROVIDER_ID,
 )
 from intergrax.integrations.providers.security_status.tenant_connection_factory import (
     SecurityStatusTenantConnectionIntegrationFactory,
-)
-from intergrax.integrations.providers.relational_store.databricks.integration import (
-    DATABRICKS_RELATIONAL_STORE_PROVIDER_ID,
-)
-from intergrax.integrations.providers.relational_store.databricks.tenant_connection_factory import (
-    DatabricksTenantConnectionIntegrationFactory,
 )
 from intergrax.integrations.providers.wiki_knowledge.confluence.config import (
     ConfluenceIntegrationConfig,
@@ -86,15 +87,15 @@ from intergrax.integrations.providers.wiki_knowledge.confluence.integration impo
 from intergrax.integrations.providers.wiki_knowledge.confluence.tenant_connection_factory import (
     ConfluenceTenantConnectionIntegrationFactory,
 )
-from intergrax.runtime.vendor_knowledge.tenant_connection_factory_registry import (
-    TenantConnectionIntegrationFactoryRegistry,
-)
 from intergrax.runtime.vendor_knowledge.contribution import (
     VendorKnowledgeConnectionFactoryContribution,
 )
 from intergrax.runtime.vendor_knowledge.contribution_catalog import (
     build_default_vendor_knowledge_contribution_catalog,
     build_vendor_knowledge_connection_factory_registry,
+)
+from intergrax.runtime.vendor_knowledge.tenant_connection_factory_registry import (
+    TenantConnectionIntegrationFactoryRegistry,
 )
 
 
@@ -127,11 +128,11 @@ def build_default_vendor_knowledge_connection_factory_registry(
     project_status_http_client_factory: Callable[[ProjectStatusIntegrationConfig], Any] | None = None,
     security_status_http_client_factory: Callable[[SecurityStatusIntegrationConfig], Any] | None = None,
     change_approval_http_client_factory: Callable[[ChangeApprovalIntegrationConfig], Any] | None = None,
-    governance_approval_http_client_factory: Callable[
-        [GovernanceApprovalIntegrationConfig], Any
-    ] | None = None,
+    governance_approval_http_client_factory: Callable[[GovernanceApprovalIntegrationConfig], Any] | None = None,
     databricks_connection_factory: Callable[[], Any] | None = None,
     discover_entry_points: bool = False,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> TenantConnectionIntegrationFactoryRegistry:
     """Compose provider-owned factories through the contribution catalog."""
     overrides = {
@@ -162,8 +163,7 @@ def build_default_vendor_knowledge_connection_factory_registry(
             provider_id=GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID,
             integration_category=IntegrationCategory.COLLABORATION_SUITE,
             factory=GoogleWorkspaceTenantConnectionIntegrationFactory(
-                client_factory=google_client_factory
-                or _UnavailableGoogleWorkspaceClientFactory(),
+                client_factory=google_client_factory or _UnavailableGoogleWorkspaceClientFactory(),
                 secrets_store=tenant_connection_secrets_store,
             ),
         ),
@@ -240,10 +240,10 @@ def build_default_vendor_knowledge_connection_factory_registry(
     }
     catalog = build_default_vendor_knowledge_contribution_catalog(
         discover_entry_points=discover_entry_points,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
-    return build_vendor_knowledge_connection_factory_registry(
-        catalog.with_connection_factory_overrides(overrides)
-    )
+    return build_vendor_knowledge_connection_factory_registry(catalog.with_connection_factory_overrides(overrides))
 
 
 def build_default_vendor_knowledge_legacy_local_bootstrap(
@@ -263,9 +263,7 @@ def build_default_vendor_knowledge_legacy_local_bootstrap(
     try:
         config = SlackConversationChannelIntegrationConfig.from_env(enabled=True)
         config.validate_for_runtime()
-        integration = (slack_runtime_builder or SlackConversationChannelIntegration.from_config)(
-            config
-        )
+        integration = (slack_runtime_builder or SlackConversationChannelIntegration.from_config)(config)
     except Exception:
         return None
     return VendorKnowledgeLegacyLocalBootstrap(

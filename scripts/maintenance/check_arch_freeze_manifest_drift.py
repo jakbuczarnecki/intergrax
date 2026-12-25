@@ -39,12 +39,23 @@ SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
 RESIDUAL_DOC = "docs/project/maintainers/qualification/PDC_TO_ARCH_FREEZE_RESIDUAL_QUALIFICATION.md"
 FRZ_MATRIX_DOC = "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md"
+OWNER_LIST_DOC = (
+    "docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_08_R6_SEMANTIC_OWNER_LIST.md"
+)
 LAYER_GATE = "scripts/maintenance/check_intergrax_no_applications_imports.py"
 STRICT_ROOTS_FILE = "tests/qualification/prod_q/_prod_q_r1_r7_q_p1_strict_reachability.py"
 CONFIG_X_FILE = "tests/qualification/config_x/_config_x_concern_inventory.py"
 VBN_PLATFORM_FILE = "tests/qualification/ebh_5/_runtime_platform_concerns.py"
 FIXED_SUBSTRATE_FILE = "tests/qualification/ebh_5/_fixed_substrate_registry.py"
 INTEGRATION_BASE_FILE = "intergrax/integrations/contracts/base.py"
+NOT_COMPOSED_GATE = "scripts/gates/check_not_composed_reachability.py --closed-world"
+NOT_COMPOSED_DECLARATIONS_FILE = "scripts/gates/not_composed_declarations.py"
+# Import subtree that check_agent_registry_bypass.py accepts from Tier-2 (R4).
+AGENT_CONTRACT_PREFIX = "intergrax.integrations.contracts"
+QUOTE_AGE_NOTE = (
+    "Quoted as written in the matrix row before the generated manifests existed; a 'none exists' clause "
+    "describes that earlier state, not this tree."
+)
 INPUT_FILES = (
     RESIDUAL_DOC,
     FRZ_MATRIX_DOC,
@@ -54,6 +65,7 @@ INPUT_FILES = (
     VBN_PLATFORM_FILE,
     FIXED_SUBSTRATE_FILE,
     INTEGRATION_BASE_FILE,
+    NOT_COMPOSED_DECLARATIONS_FILE,
 )
 
 PRODUCT_ROOTS = ("intergrax", "agents", "applications")
@@ -324,6 +336,8 @@ def build_layer(ctx: Ctx, files: dict[str, dict]) -> dict:
                 and rel.startswith("agents/")
                 and rel != "agents/__init__.py"
                 and target.startswith(("intergrax.integrations.", "intergrax.tools."))
+                and target != AGENT_CONTRACT_PREFIX
+                and not target.startswith(AGENT_CONTRACT_PREFIX + ".")
             ):
                 violations.append(
                     {
@@ -400,8 +414,9 @@ def build_layer(ctx: Ctx, files: dict[str, dict]) -> dict:
             {
                 "id": "R4",
                 "text": (
-                    "Tier-2 agents/ must not import intergrax.integrations.* or intergrax.tools.* directly "
-                    "(registry bypass); agents/__init__.py is allowlisted"
+                    "Tier-2 agents/ must not import intergrax.integrations.* other than "
+                    "intergrax.integrations.contracts leaves, or intergrax.tools.*, directly (registry bypass); "
+                    "agents/__init__.py is allowlisted"
                 ),
                 "source": (
                     "scripts/maintenance/check_agent_registry_bypass.py (gate-defined; not one of the three "
@@ -494,7 +509,29 @@ def resolve(ctx: Ctx, text: str) -> list[dict]:
     return [{"path": p, "exists_at_baseline": path_exists(ctx.tracked, ctx.dirs, p)} for p in path_tokens(text)]
 
 
+def gated_not_composed_ids(ctx: Ctx) -> set[str]:
+    """EX ids that have an entry in the closed-world non-composition declarations (none when absent)."""
+    if NOT_COMPOSED_DECLARATIONS_FILE not in ctx.blobs:
+        return set()
+    for node in ctx.parse_input(NOT_COMPOSED_DECLARATIONS_FILE).body:
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "DECLARATIONS"
+            and isinstance(node.value, ast.Dict)
+        ):
+            return {str(literal(key)) for key in node.value.keys if key is not None}
+    raise GateError(f"{NOT_COMPOSED_DECLARATIONS_FILE} has no DECLARATIONS dict")
+
+
+def non_composition_gate(row_id: str, gated: set[str], pending: str) -> str:
+    if row_id in gated:
+        return f"{NOT_COMPOSED_GATE} (entry symbols declared in {NOT_COMPOSED_DECLARATIONS_FILE})"
+    return pending
+
+
 def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
+    gated = gated_not_composed_ids(ctx)
     out = {
         "NOT_COMPOSED": [],
         "NOT_CLAIMED": [],
@@ -521,9 +558,11 @@ def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
                 {
                     **base,
                     "mark": "NOT_COMPOSED",
-                    "non_composition_gate": (
-                        "PENDING (plan section E policy: a fail-closed non-composition gate is required; not built "
-                        "here)"
+                    "non_composition_gate": non_composition_gate(
+                        row["EXCEPTION_ID"],
+                        gated,
+                        "PENDING (plan section E policy: a fail-closed non-composition gate is required; no entry "
+                        f"in {NOT_COMPOSED_DECLARATIONS_FILE})",
                     ),
                 }
             )
@@ -541,9 +580,11 @@ def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
                     {
                         **base,
                         "mark": "NOT_COMPOSED",
-                        "non_composition_gate": (
+                        "non_composition_gate": non_composition_gate(
+                            row["EXCEPTION_ID"],
+                            gated,
                             "PENDING (plan section E: dormant item accepted only with a fail-closed non-composition "
-                            "gate)"
+                            f"gate; no entry in {NOT_COMPOSED_DECLARATIONS_FILE})",
                         ),
                     }
                 )
@@ -696,12 +737,18 @@ def build_ownership(ctx: Ctx) -> dict:
     cats = integration_categories(ctx)
     integ_rows = []
     for cat in cats:
+        surface = f"intergrax/integrations/providers/{cat}/*"
+        if not path_exists(ctx.tracked, ctx.dirs, surface):
+            surface = f"none: no provider package for category {cat} in the tree"
+            contract = f"intergrax/integrations/contracts/{cat}.py"
+            if contract in ctx.tracked:
+                surface += f"; contract {contract}"
         integ_rows.append(
             {
                 "concern_id": f"integration.{cat}",
                 "domain": "INTEGRATIONS",
                 "composition_owner": "intergrax/integrations/registry/factory.py (resolve_slug / resolve_from_profile)",
-                "provider_surface": f"intergrax/integrations/providers/{cat}/*",
+                "provider_surface": surface,
                 "basis": (
                     "expanded from the _integration_row template in the CONFIG-X inventory (one row per "
                     "IntegrationCategory member)"
@@ -758,6 +805,7 @@ def build_ownership(ctx: Ctx) -> dict:
         rec.setdefault("concern_id", "<dynamic>")
         vbn_rows.append(rec)
     fs_tree = ctx.parse_input(FIXED_SUBSTRATE_FILE)
+    concerns = {str(r["concern_id"]): r for r in vbn_rows}
     fixed = []
     for call in calls_named(fs_tree, {"FixedSubstrateDecisionRecord"}):
         rec = kw_record(call)
@@ -766,6 +814,25 @@ def build_ownership(ctx: Ctx) -> dict:
                 {"path": p, "exists_at_baseline": path_exists(ctx.tracked, ctx.dirs, p)}
                 for p in path_tokens(str(rec.get("scope_paths", "")))
             ]
+            rec["scope_paths_note"] = (
+                "scope_paths is the register text, quoted verbatim; a token with exists_at_baseline false matches no "
+                "tracked file. The surfaces named by the concern records are in inventory_concern_surfaces."
+            )
+            ids = rec.get("inventory_concern_ids", ())
+            surfaces = []
+            for concern_id in ids if isinstance(ids, (list, tuple)) else (ids,):
+                concern = concerns.get(str(concern_id))
+                if concern is None:
+                    surfaces.append({"concern_id": concern_id, "surface": "no concern record"})
+                    continue
+                paths = path_tokens(f"{concern.get('vendor_path', '')} {concern.get('vendor_code_location', '')}")
+                if not paths:
+                    surfaces.append({"concern_id": concern_id, "surface": "the concern record names no path"})
+                surfaces.extend(
+                    {"concern_id": concern_id, "path": p, "exists_at_baseline": path_exists(ctx.tracked, ctx.dirs, p)}
+                    for p in paths
+                )
+            rec["inventory_concern_surfaces"] = surfaces
             fixed.append(rec)
     matrix = ctx.read(FRZ_MATRIX_DOC)
     gap = ""
@@ -784,6 +851,9 @@ def build_ownership(ctx: Ctx) -> dict:
         "known_ownership_gaps_quoted": {
             "text": gap,
             "source": f"{FRZ_MATRIX_DOC} row FRZ-FRZ-07, column PASS_condition (quoted)",
+            "note": (
+                f"{QUOTE_AGE_NOTE} The existing owner of each quoted gap is listed in {OWNER_LIST_DOC} section 3A."
+            ),
         },
         "config_x_literal_records": sorted(cfg_rows, key=lambda r: str(r["concern_id"])),
         "config_x_integration_rows": integ_rows,
@@ -852,7 +922,7 @@ def build_composition(ctx: Ctx, files: dict[str, dict], marks: dict[str, list[di
             "Composition manifest = the strict production roots, the composition/wiring/resolver modules of the "
             "Tier-3 shared layer and the per-application host entry points found by file pattern, plus the items "
             "that are deliberately NOT_COMPOSED. A `NOT_COMPOSED` mark is valid only together with a fail-closed "
-            "non-composition gate (plan section E policy); every gate here is PENDING."
+            "non-composition gate (plan section E policy); each entry names its gate or states PENDING."
         ),
         "selection_rule": (
             "tracked non-test .py under intergrax/applications/_shared/ ending in "
@@ -868,6 +938,7 @@ def build_composition(ctx: Ctx, files: dict[str, dict], marks: dict[str, list[di
         "open_composition_questions_quoted": {
             "text": open_q,
             "source": f"{FRZ_MATRIX_DOC} row FRZ-FRZ-08, column PASS_condition (quoted)",
+            "note": QUOTE_AGE_NOTE,
         },
     }
 
@@ -899,6 +970,7 @@ def dumps(obj: dict) -> str:
 
 def summary(ctx: Ctx, layer: dict, contract: dict, ownership: dict, composition: dict, gen_sha: str) -> str:
     vc = layer["violation_counts"]
+    pending = sum(1 for e in composition["not_composed"] if e["non_composition_gate"].startswith("PENDING"))
     lines = [
         "# Manifests (FINAL): generated summary",
         "",
@@ -937,7 +1009,7 @@ def summary(ctx: Ctx, layer: dict, contract: dict, ownership: dict, composition:
         "",
         f"- Strict production roots: {len(composition['strict_production_roots'])}; composition modules by "
         f"pattern: {len(composition['composition_modules'])}",
-        f"- NOT_COMPOSED entries: {len(composition['not_composed'])} (each non-composition gate PENDING)",
+        f"- NOT_COMPOSED entries: {len(composition['not_composed'])} (non-composition gate PENDING: {pending})",
         "",
     ]
     return "\n".join(lines)

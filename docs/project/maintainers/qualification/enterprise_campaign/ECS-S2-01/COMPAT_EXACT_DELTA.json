@@ -260,6 +260,23 @@
       ],
       "removed": [],
       "cause": "Module moved to the execution runtime and now imports the engine adapters; new tenant-scoped handler base that imports the wiring adapter. Heuristic hits, class TRANSLATION_ONLY, not compatibility shims."
+    },
+    {
+      "repin": "AFS-W7-05-P126",
+      "repin_commit": "PR 2314 (merge commit is set by the merge)",
+      "decision": "PENDING OPERATOR DECISION (not accepted by the Operator); see EVIDENCE.md",
+      "measured_at_sha": "fca028eaa196ae85e531a765109afaaebdbe738c",
+      "added": [
+        {
+          "path": "intergrax/integrations/contracts/document_parser.py",
+          "evidence_kinds": [
+            "source.contains:translate"
+          ],
+          "introduced_by": "725e71e123"
+        }
+      ],
+      "removed": [],
+      "cause": "New media download and transcription contracts; the method name translate_audio fires the heuristic. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
     }
   ],
   "classifier_source": {

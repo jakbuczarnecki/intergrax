@@ -9,41 +9,45 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from intergrax.applications._shared.cost_wiring import wire_application_cost
+from intergrax.applications._shared.evaluation_wiring import wire_application_evaluation
 from intergrax.applications._shared.governance_permission_preset import (
     resolve_require_human_on_critical,
 )
-from intergrax.applications._shared.cost_wiring import wire_application_cost
-from intergrax.applications._shared.evaluation_wiring import wire_application_evaluation
+from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     PolicyRulesProfile,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
-from intergrax.runtime.policy.execution_mode_defaults import runtime_policies_for_execution_mode
+from intergrax.contracts.policy_catalog import PolicyDefinition
 from intergrax.core.plugin_env import discover_plugins_enabled
-from intergrax.core.plugins.admission import DomainPluginLoadReport
+from intergrax.core.plugins.admission import (
+    DomainPluginLoadReport,
+    PluginProvenanceAdmission,
+)
 from intergrax.core.plugins.discovery import EP_POLICY_RULES, EntryPointSpec
 from intergrax.core.plugins.platform_qualification import (
     PlatformPluginPackageQualificationBundle,
     PluginQualificationResult,
     resolve_host_platform_version,
 )
-from intergrax.contracts.policy_catalog import PolicyDefinition
 from intergrax.runtime.policy.builtin_catalog import (
     build_builtin_policy_catalog,
     build_policy_catalog,
 )
 from intergrax.runtime.policy.catalog import PolicyCatalog
-from intergrax.runtime.policy.contribution import (
-    GovernancePolicyContribution,
-    build_composed_configuration_contract_registry,
-    load_policy_definition_plugin_report,
-)
 from intergrax.runtime.policy.configuration_contract import (
     ConfigurationContractRegistry,
     build_builtin_configuration_contract_registry,
     validate_builtin_policy_contract_consistency,
 )
+from intergrax.runtime.policy.contribution import (
+    GovernancePolicyContribution,
+    build_composed_configuration_contract_registry,
+    load_policy_definition_plugin_report,
+)
+from intergrax.runtime.policy.execution_mode_defaults import runtime_policies_for_execution_mode
 from intergrax.runtime.policy.policy_bundle import (
     DeclarativePolicyRuntime,
     RuntimePolicyBundle,
@@ -82,8 +86,7 @@ def policy_plugin_bootstrap_errors(report: DomainPluginLoadReport) -> tuple[str,
     for item in report.rejected:
         if item.fail_closed:
             errors.append(
-                "policy plugin admission rejected: "
-                f"{item.spec.name}: {item.reason_code.value}",
+                f"policy plugin admission rejected: {item.spec.name}: {item.reason_code.value}",
             )
     if not errors:
         errors.append("policy plugin bootstrap admission is not acceptable")
@@ -120,9 +123,9 @@ def build_runtime_policy_bundle(
     execution_mode: ExecutionMode | None = None,
     policy_rules: PolicyRulesProfile | None = None,
     discover_entry_points: bool | None = None,
-    package_qualification_lookup: (
-        Callable[[EntryPointSpec], PluginQualificationResult | None] | None
-    ) = None,
+    package_qualification_lookup: (Callable[[EntryPointSpec], PluginQualificationResult | None] | None) = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
+    require_plugin_provenance: bool = True,
 ) -> RuntimePolicyBundle:
     """Default harness policy bundle for lab and product hosts."""
     fragments = dict(domain_fragments or {})
@@ -134,6 +137,8 @@ def build_runtime_policy_bundle(
         discover_entry_points=discover_entry_points,
         execution_mode=execution_mode,
         package_qualification_lookup=package_qualification_lookup,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     return RuntimePolicyBundle(
         require_human_on_critical=require_human_on_critical,
@@ -148,15 +153,12 @@ def wire_policy_bundle(
     env: ApplicationEnvironmentProfile,
     *,
     package_qualifications: PlatformPluginPackageQualificationBundle | None = None,
+    plugin_provenance: PluginProvenanceAdmission | None = None,
 ) -> RuntimePolicyBundle:
     """Merge policy rules, domain fragments, execution mode, cost, and evaluation governance."""
     cost_wiring = wire_application_cost(env)
     evaluation_wiring = wire_application_evaluation(env)
-    qualification_lookup = (
-        package_qualifications.lookup_for_entry_point
-        if package_qualifications is not None
-        else None
-    )
+    qualification_lookup = package_qualifications.lookup_for_entry_point if package_qualifications is not None else None
     return build_runtime_policy_bundle(
         require_human_on_critical=resolve_require_human_on_critical(env),
         domain_fragments={
@@ -168,6 +170,8 @@ def wire_policy_bundle(
         policy_rules=env.policy_rules,
         discover_entry_points=discover_plugins_enabled(),
         package_qualification_lookup=qualification_lookup,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
 
 
@@ -176,9 +180,9 @@ def _compose_policy_bundle(
     *,
     discover_entry_points: bool | None,
     execution_mode: ExecutionMode | None = None,
-    package_qualification_lookup: (
-        Callable[[EntryPointSpec], PluginQualificationResult | None] | None
-    ) = None,
+    package_qualification_lookup: (Callable[[EntryPointSpec], PluginQualificationResult | None] | None) = None,
+    plugin_provenance: PluginProvenanceAdmission | None,
+    require_plugin_provenance: bool,
 ) -> tuple[DeclarativePolicyRuntime | None, PolicyCatalog, ConfigurationContractRegistry]:
     if policy_rules is None:
         catalog = build_builtin_policy_catalog()
@@ -190,6 +194,8 @@ def _compose_policy_bundle(
         discover_entry_points=discover_entry_points,
         execution_mode=execution_mode,
         package_qualification_lookup=package_qualification_lookup,
+        plugin_provenance=plugin_provenance,
+        require_plugin_provenance=require_plugin_provenance,
     )
     policy_catalog = build_policy_catalog(
         plugin_definitions=composition.plugin_definitions,
@@ -206,9 +212,9 @@ def _build_declarative_policy_composition(
     *,
     discover_entry_points: bool | None,
     execution_mode: ExecutionMode | None = None,
-    package_qualification_lookup: (
-        Callable[[EntryPointSpec], PluginQualificationResult | None] | None
-    ) = None,
+    package_qualification_lookup: (Callable[[EntryPointSpec], PluginQualificationResult | None] | None) = None,
+    plugin_provenance: PluginProvenanceAdmission | None,
+    require_plugin_provenance: bool,
 ) -> _DeclarativePolicyComposition:
     if policy_rules is None:
         raise ValueError("policy_rules is required for declarative policy composition")
@@ -216,11 +222,7 @@ def _build_declarative_policy_composition(
     enforcement_mode = policy_rules.policy_enforcement_mode
     allowlist = _resolve_handler_allowlist(policy_rules)
     registry = PolicyRuleRegistry()
-    discover = (
-        discover_plugins_enabled()
-        if discover_entry_points is None
-        else discover_entry_points
-    )
+    discover = discover_plugins_enabled() if discover_entry_points is None else discover_entry_points
     require_production_admission = execution_mode is ExecutionMode.STRICT
     load_policy = PolicyRuleLoadPolicy(
         on_load_failure=_STANDARD_POLICY_LOAD_POLICY.on_load_failure,
@@ -228,6 +230,8 @@ def _build_declarative_policy_composition(
         require_production_admission=require_production_admission,
         package_qualification_lookup=package_qualification_lookup,
         platform_version=resolve_host_platform_version(),
+        provenance=plugin_provenance,
+        require_provenance=require_plugin_provenance,
     )
     if discover:
         handler_outcome = load_policy_rule_plugin_report(registry, policy=load_policy)
@@ -238,10 +242,7 @@ def _build_declarative_policy_composition(
             external_handler_provenance,
             policy=load_policy,
         )
-        plugin_definitions = tuple(
-            contribution.definition
-            for contribution in definition_outcome.contributions
-        )
+        plugin_definitions = tuple(contribution.definition for contribution in definition_outcome.contributions)
         plugin_contributions = definition_outcome.contributions
     else:
         load_report = DomainPluginLoadReport.empty(EP_POLICY_RULES)
@@ -301,13 +302,7 @@ def _build_provenance(
         source_kind = "inline"
 
     rules_digest = _rules_digest(profile, rules)
-    rejected_handler_ids = tuple(
-        sorted(
-            item.plugin_id
-            for item in load_report.rejected
-            if item.plugin_id is not None
-        )
-    )
+    rejected_handler_ids = tuple(sorted(item.plugin_id for item in load_report.rejected if item.plugin_id is not None))
     return PolicyBundleProvenance(
         source_kind=source_kind,
         rules_path=str(profile.rules_path) if profile.rules_path is not None else None,
@@ -326,6 +321,6 @@ def _rules_digest(
     if profile.rules_path is not None and profile.inline_rules:
         file_digest = digest_policy_rules_file(Path(profile.rules_path))
         inline_digest = digest_inline_rules(rules)
-        combined = f"{file_digest}:{inline_digest}".encode("utf-8")
+        combined = f"{file_digest}:{inline_digest}".encode()
         return hashlib.sha256(combined).hexdigest()
     return digest_inline_rules(rules)

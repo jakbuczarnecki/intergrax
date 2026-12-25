@@ -132,6 +132,8 @@ _KNOWN_GROUPS = frozenset(
         "G-ee2624951",
         "G-57a4b66a2",
         "G-88d3b8981",
+        # AFS-W7-05-P126 re-pin of the final repair package
+        "G-725e71e12",
     }
 )
 
@@ -239,7 +241,7 @@ def test_the_legacy_projected_pin_matches_the_reconciliation_closure() -> None:
 def test_the_accepted_shim_delta_is_the_previous_paths_plus_the_four_heuristic_hits() -> None:
     fx = _fx()
     hits = tuple(h["path"] for h in fx["shim_heuristic_hits"])
-    assert len(hits) == len(set(hits)) == 31
+    assert len(hits) == len(set(hits)) == 32
     previous = tuple(fx["previous"]["shim_delta_added_paths"])
     assert len(previous) == 25
     assert not set(hits) & set(previous)
@@ -268,6 +270,17 @@ def test_each_new_shim_path_reproduces_as_a_heuristic_hit_not_a_compatibility_sh
     assert line.strip().startswith(hit["evidence_text"][:40])
 
 
+def test_the_media_contract_hit_reproduces_as_a_heuristic_hit_not_a_compatibility_shim() -> None:
+    (hit,) = [h for h in _fx()["shim_heuristic_hits"] if h["signal"] == "source.contains:translate"]
+    source = (Path(__file__).resolve().parents[3] / hit["path"]).read_text(encoding="utf-8")
+    candidates = _shim_candidates_for_module(hit["path"], source)
+    assert [c.discovered_signal for c in candidates] == [hit["signal"]]
+    assert classify_shim_module(hit["path"], source).value == hit["class"] == "TRANSLATION_ONLY"
+    assert hit["classification"] == "heuristic hit, not a compatibility shim"
+    assert source.splitlines()[hit["evidence_line"] - 1].strip() == hit["evidence_text"]
+    assert "def translate_audio(" in hit["evidence_text"]
+
+
 # ------------------------------------------------------------------ evidence guards (a count cannot hide a defect)
 
 
@@ -283,7 +296,7 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
         == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
     )
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 29
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 30
     # An added defect row is allowed only when the reconciliation table assesses that exact class as not a schema.
     reconciled = {
         f"defect.persisted.{row.module_path.replace('/', '.')}::{row.class_name}"

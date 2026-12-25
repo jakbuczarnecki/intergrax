@@ -150,6 +150,8 @@ def materialize_runtime_config(
         integration_profile=integration_profile,
         llm_routing_context=routing_context,
         metadata={"run_id": str(request.run_id)},
+        plugin_provenance=composition.plugin_provenance if composition is not None else None,
+        require_plugin_provenance=wiring_fails_closed(env),
     )
     init_llm_routing_on_config(config, routing_context, request)
     context_provider = make_config_routing_context_provider(config)
@@ -236,7 +238,12 @@ def materialize_runtime_config(
             if active_composition.tool_wiring_context is not None:
                 tool_wiring_context = active_composition.tool_wiring_context
     rag_wiring_context = tool_wiring_context
-    apply_rag_for_environment(config, env, tool_wiring_context=rag_wiring_context)
+    apply_rag_for_environment(
+        config,
+        env,
+        tool_wiring_context=rag_wiring_context,
+        plugin_provenance=composition.plugin_provenance if composition is not None else None,
+    )
     from intergrax.runtime.execution.llm_routing_surface_composition import (
         wire_secondary_llm_routing_surfaces,
     )
@@ -311,16 +318,19 @@ def build_runtime_context_from_environment(
         composition=composition,
     )
     integration_profile = config.integration_profile or env.integration_profile
+    plugin_provenance = composition.plugin_provenance if composition is not None else None
     memory_wiring = resolve_memory_platform_wiring(
         env,
         integration_profile=integration_profile,
         tenant_id=config.tenant_id,
+        plugin_provenance=plugin_provenance,
     )
     rag_stack = resolve_rag_stack_for_memory_wiring(
         env,
         tenant_id=config.tenant_id,
         integration_profile=integration_profile,
         llm_adapter=config.llm_adapter,
+        plugin_provenance=plugin_provenance,
     )
     assert_memory_vector_backend_available(env, rag_stack)
     session_manager = build_session_manager_from_environment(
@@ -329,6 +339,7 @@ def build_runtime_context_from_environment(
         integration_profile=integration_profile,
         memory_wiring=memory_wiring,
         rag_stack=rag_stack,
+        plugin_provenance=plugin_provenance,
     )
     if config.tool_wiring_context is not None:
         extras = dict(config.tool_wiring_context.extras)

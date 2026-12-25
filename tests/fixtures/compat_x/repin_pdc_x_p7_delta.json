@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "8f22371805743e10135795d5af66ca9ab1a62fc6",
+  "measured_at_sha": "fca028eaa196ae85e531a765109afaaebdbe738c",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,11 +40,11 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7642,
-    "remainder_raw_candidates": 7641,
-    "remainder_fingerprint_sha256": "43c50d400450a8c2cdfff7e4edfc7b709b87f89c98e2a415781c27a5217300dc",
-    "semantic_surfaces": 2132,
-    "legacy_projected_semantic_surfaces": 2035,
+    "raw_candidates": 7643,
+    "remainder_raw_candidates": 7642,
+    "remainder_fingerprint_sha256": "d8c5c8a55664eb3ea72283440c60acf8680223b3da19dff4bb4805ed2bf4d8d4",
+    "semantic_surfaces": 2133,
+    "legacy_projected_semantic_surfaces": 2036,
     "exclusions": 5510,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
@@ -71,6 +71,7 @@
       "intergrax/contracts/host_orchestration_environment.py",
       "intergrax/contracts/sanctioned_external_work_operation.py",
       "intergrax/contracts/structured_inference_pre_model_gate.py",
+      "intergrax/integrations/contracts/document_parser.py",
       "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
       "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
       "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
@@ -113,7 +114,7 @@
   "evidence_guards": {
     "unclassified_candidate_ids": 0,
     "defect_persisted_without_version_candidates": 20,
-    "compat_shim_candidates": 527
+    "compat_shim_candidates": 528
   },
   "groups": {
     "D1": "B-D1 bc7739c07 (T-IGX-036-J); B-P6-M 4dbe68452 (T-IGX-036-U); repair f38a91f14 (T-IGX-041-A, PR #574)",
@@ -183,7 +184,8 @@
     "G-1f7073d0a": "1f7073d0a AFS-W3-23-P16: a due schedule never approves a pending human gate (#2042)",
     "G-008513a0e": "008513a0e AFS-W3-22-P23: LKW write approval through the canonical HITL gate, checkpoint and resume route (#1999)",
     "G-57a4b66a2": "57a4b66a2 refactor(autonomous-work): move recovery fulfillment composition to the execution runtime",
-    "G-88d3b8981": "88d3b8981 AFS-W7-10: refuse a sandbox session to a run of another tenant (EX-D4-04)"
+    "G-88d3b8981": "88d3b8981 AFS-W7-10: refuse a sandbox session to a run of another tenant (EX-D4-04)",
+    "G-725e71e12": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract"
   },
   "added_candidate_ids": [
     {
@@ -2138,6 +2140,12 @@
       "kind": "compat.shim",
       "group": "G-88d3b8981",
       "owning_change": "88d3b8981 AFS-W7-10: refuse a sandbox session to a run of another tenant (EX-D4-04)"
+    },
+    {
+      "id": "shim.intergrax.integrations.contracts.document_parser.py",
+      "kind": "compat.shim",
+      "group": "G-725e71e12",
+      "owning_change": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract"
     }
   ],
   "removed_candidate_ids": [
@@ -2412,7 +2420,8 @@
     "semantic.shim:intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
     "semantic.shim:intergrax/runtime/security/security_audit_trail.py",
     "semantic.shim:intergrax/runtime/task/root_execution_port.py",
-    "semantic.shim:intergrax/tools/core/run_tenant_handler.py"
+    "semantic.shim:intergrax/tools/core/run_tenant_handler.py",
+    "semantic.shim:intergrax/integrations/contracts/document_parser.py"
   ],
   "removed_surface_ids": [
     "semantic.class.field:intergrax/applications/contracts/application_artifacts.py:RunArtifactBundle:schema_version",
@@ -3734,15 +3743,15 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:294:3",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:295:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:308:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:309:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:286:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:287:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3831,6 +3840,10 @@
     },
     {
       "id": "exclusion.wire.intergrax.tools.providers.harness.service.py::module_level.model_dump:195:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications._shared.policy_wiring.py::module_level.model_validate:276:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
@@ -4506,6 +4519,10 @@
     {
       "id": "exclusion.wire.intergrax.tools.providers.harness.service.py::module_level.model_dump:196:1",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.applications._shared.policy_wiring.py::module_level.model_validate:275:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
   "shim_heuristic_hits": [
@@ -4755,6 +4772,14 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 12,
       "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
+      "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/integrations/contracts/document_parser.py",
+      "signal": "source.contains:translate",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 57,
+      "evidence_text": "def translate_audio(self, audio_path: str, *, model: str, language: str) -> dict[str, Any]:",
       "classification": "heuristic hit, not a compatibility shim"
     }
   ],
