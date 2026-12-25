@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from intergrax.globals.settings import GLOBAL_SETTINGS
-from intergrax.integrations.registry.web_search_resolution import resolve_default_web_search_providers
 from intergrax.websearch.cache.query_cache import InMemoryQueryCache, QueryCacheKey
 from intergrax.websearch.pipeline.search_and_read import SearchAndReadPipeline
 from intergrax.websearch.providers.base import WebSearchProvider
@@ -32,8 +31,6 @@ class WebSearchExecutor:
     def __init__(
         self,
         providers: list[WebSearchProvider] | None = None,
-        enable_google_cse: bool = True,
-        enable_bing_web: bool = True,
         http_rate_per_sec: float = 2.0,
         http_capacity: int = 5,
         default_top_k: int = 8,
@@ -46,9 +43,8 @@ class WebSearchExecutor:
     ) -> None:
         """
         Parameters:
-          providers        : explicit list of providers. If None, they are built from flags.
-          enable_google_cse: if True and no explicit providers, include Google CSE.
-          enable_bing_web  : if True and no explicit providers, include Bing Web Search.
+          providers        : required, non-empty, ordered selection of providers. See
+                             ``resolve_web_search_providers`` for catalog slugs.
           http_rate_per_sec: HTTP token refill rate for the pipeline.
           http_capacity    : HTTP token bucket capacity.
           default_top_k    : default number of search hits to request.
@@ -67,16 +63,8 @@ class WebSearchExecutor:
         self.max_text_chars = max_text_chars
         self._query_cache = query_cache
 
-        if providers is None:
-            providers = resolve_default_web_search_providers(
-                enable_google_cse=enable_google_cse,
-                enable_bing_web=enable_bing_web,
-            )
-
         if not providers:
-            raise ValueError(
-                "WebSearchExecutor: no providers configured. Check API key configuration or pass providers explicitly."
-            )
+            raise ValueError("WebSearchExecutor: no web search provider selection, pass a non-empty providers list.")
 
         self.pipeline = SearchAndReadPipeline(
             providers=providers,
@@ -90,8 +78,8 @@ class WebSearchExecutor:
         """
         Builds a simple, deterministic signature of the provider configuration.
 
-        Used as part of the cache key so that changing providers (e.g. enabling/disabling
-        Bing or Google CSE) naturally invalidates previous cached entries.
+        Used as part of the cache key so that changing providers
+        naturally invalidates previous cached entries.
         """
         names = sorted(p.__class__.__name__ for p in providers)
         return "+".join(names)

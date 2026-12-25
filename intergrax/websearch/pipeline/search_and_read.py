@@ -3,21 +3,18 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 from __future__ import annotations
-from typing import Iterable, List, Optional, Sequence
 
 import asyncio
+from collections.abc import Iterable, Sequence
 
+from intergrax.websearch.fetcher.extractor import extract_advanced, extract_basic
+from intergrax.websearch.fetcher.http_fetcher import fetch_page
+from intergrax.websearch.providers.base import WebSearchProvider
 from intergrax.websearch.schemas.query_spec import QuerySpec
 from intergrax.websearch.schemas.search_hit import SearchHit
 from intergrax.websearch.schemas.web_document import WebDocument
-
-from intergrax.websearch.providers.base import WebSearchProvider
-
-from intergrax.websearch.fetcher.http_fetcher import fetch_page
-from intergrax.websearch.fetcher.extractor import extract_basic, extract_advanced
-
-from intergrax.websearch.utils.rate_limit import TokenBucket
 from intergrax.websearch.utils.dedupe import simple_dedupe_key
+from intergrax.websearch.utils.rate_limit import TokenBucket
 
 
 class SearchAndReadPipeline:
@@ -43,7 +40,7 @@ class SearchAndReadPipeline:
         http_rate_per_sec: float = 2.0,
         http_capacity: int = 5,
     ) -> None:
-        self._providers: List[WebSearchProvider] = list(providers)
+        self._providers: list[WebSearchProvider] = list(providers)
         self._bucket = TokenBucket(
             rate_per_sec=http_rate_per_sec,
             capacity=http_capacity,
@@ -56,7 +53,7 @@ class SearchAndReadPipeline:
         """
         return tuple(self._providers)
 
-    def search_all(self, spec: QuerySpec) -> List[SearchHit]:
+    def search_all(self, spec: QuerySpec) -> list[SearchHit]:
         """
         Executes the given query against all configured providers.
 
@@ -67,23 +64,18 @@ class SearchAndReadPipeline:
             perform complex cross-provider fusion (caller can add it later).
 
         Failures:
-          - Provider-level exceptions are swallowed; failed providers
-            contribute zero results. Logging should be added at integration time.
+          - A provider exception propagates to the caller; a selected provider
+            is never left out of the result.
         """
-        hits: List[SearchHit] = []
+        hits: list[SearchHit] = []
         for provider in self._providers:
-            try:
-                provider_hits = provider.search(spec)
-                hits.extend(provider_hits)
-            except Exception:
-                # Intentionally silent here; integration layer should add logging if needed.
-                continue
+            hits.extend(provider.search(spec))
 
         # Preserve provider ordering and rank while still returning a deterministic list.
         hits.sort(key=lambda h: (h.provider, h.rank))
         return hits
 
-    async def _fetch_one(self, hit: SearchHit) -> Optional[WebDocument]:
+    async def _fetch_one(self, hit: SearchHit) -> WebDocument | None:
         """
         Fetches and extracts a single SearchHit into a WebDocument.
 
@@ -129,9 +121,9 @@ class SearchAndReadPipeline:
 
     async def fetch_and_extract(
         self,
-        hits: List[SearchHit],
+        hits: list[SearchHit],
         top_n_fetch: int = 8,
-    ) -> List[WebDocument]:
+    ) -> list[WebDocument]:
         """
         Fetches and processes the top-N hits into WebDocument objects.
 
@@ -147,15 +139,15 @@ class SearchAndReadPipeline:
         if not hits:
             return []
 
-        limited_hits = hits[:max(0, top_n_fetch)]
+        limited_hits = hits[: max(0, top_n_fetch)]
         tasks = [self._fetch_one(h) for h in limited_hits]
         results = await asyncio.gather(*tasks, return_exceptions=False)
 
-        docs: List[WebDocument] = [d for d in results if d and d.is_valid()]
+        docs: list[WebDocument] = [d for d in results if d and d.is_valid()]
 
         # Deduplicate by dedupe_key, keeping the first occurrence.
         seen_keys = set()
-        unique_docs: List[WebDocument] = []
+        unique_docs: list[WebDocument] = []
         for doc in docs:
             key = doc.dedupe_key or ""
             if key and key in seen_keys:
@@ -175,7 +167,7 @@ class SearchAndReadPipeline:
         self,
         spec: QuerySpec,
         top_n_fetch: int = 8,
-    ) -> List[WebDocument]:
+    ) -> list[WebDocument]:
         """
         Full pipeline execution for a single query.
 
@@ -199,7 +191,7 @@ class SearchAndReadPipeline:
         self,
         spec: QuerySpec,
         top_n_fetch: int = 8,
-    ) -> List[WebDocument]:
+    ) -> list[WebDocument]:
         """
         Synchronous convenience wrapper around the async 'run' method.
 
