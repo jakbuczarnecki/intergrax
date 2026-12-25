@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.runtime.events.phase_coverage import phase_for_event
+from intergrax.runtime.events.event_catalog import phase_for_event
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.events.trace_bridge import (
     _CRITIC_STEP_EVALUATOR_LOOP,

@@ -13,8 +13,6 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -35,16 +33,16 @@ from intergrax.contracts.execution_identity import (
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
-from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.investigation_proof import (
     build_completed_observation_reference_index,
     collect_available_evidence_ids,
 )
+from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.native_planner_action_context import (
     PLANNER_ACTION_CONTEXT_TOOL_ID,
     NativePlannerProtocolConfig,
@@ -63,6 +61,7 @@ from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult
 from intergrax.tools.registry import ToolRegistry
+from pydantic import BaseModel
 from testing_support.builder import (
     build_in_memory_session_manager,
     build_runtime_state_for_tests,
@@ -412,13 +411,13 @@ class ToolLoopExecutionDelegate:
         self._max_parallel_read_only = max_parallel_read_only
 
     async def execute(self, request: RuntimeRequest) -> AgentExecutionResult:
+        from intergrax.contracts.execution_identity import require_active_execution_id
         from intergrax.runtime.execution.active_execution_budget import (
             bind_root_execution_budget,
             peek_active_execution_budget,
             reset_active_execution_budget,
         )
         from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
-        from intergrax.contracts.execution_identity import require_active_execution_id
 
         budget_token = None
         if peek_active_execution_budget() is None:
@@ -566,10 +565,7 @@ def test_parallel_read_only_workers_share_execution_id() -> None:
     identity = _identity_binding()
     state = _runtime_state(run_id=identity.run_id)
     invoker = _recording_invoker(handler=_SlowReadOnlyHandler())
-    calls = [
-        PlannedToolCall(step_id=f"s{index}", tool_id="probe.read", input=_In(value=index))
-        for index in range(3)
-    ]
+    calls = [PlannedToolCall(step_id=f"s{index}", tool_id="probe.read", input=_In(value=index)) for index in range(3)]
 
     token, budget_token = _bind_canonical_execution_context(identity)
     try:
@@ -679,10 +675,7 @@ def test_worker_thread_pool_reuse_does_not_retain_copied_context() -> None:
     identity = _identity_binding()
     state = _runtime_state(run_id=identity.run_id)
     invoker = _recording_invoker(handler=_SlowReadOnlyHandler())
-    calls = [
-        PlannedToolCall(step_id=f"s{index}", tool_id="probe.read", input=_In(value=index))
-        for index in range(3)
-    ]
+    calls = [PlannedToolCall(step_id=f"s{index}", tool_id="probe.read", input=_In(value=index)) for index in range(3)]
 
     token, budget_token = _bind_canonical_execution_context(identity)
     try:

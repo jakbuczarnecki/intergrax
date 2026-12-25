@@ -7,7 +7,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.sandbox_host import SandboxArtifact, SandboxHostBackend, SandboxSession
 from intergrax.runtime.sandbox.contracts import (
     SandboxSecurityCapabilities,
@@ -17,7 +17,6 @@ from intergrax.runtime.sandbox.contracts import (
 )
 from intergrax.runtime.sandbox.execution_environment import FilesystemAccess, ProcessExecution
 from intergrax.runtime.sandbox.hosted_session import HostedSandboxSession
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

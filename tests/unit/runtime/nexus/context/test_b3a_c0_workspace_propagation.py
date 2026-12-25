@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.agents.authoring.context_assembly_bridge import build_acp_assembly_request
 from intergrax.context.contracts import (
     ContextAssemblyRequest,
@@ -14,10 +13,6 @@ from intergrax.context.contracts import (
 )
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
-from intergrax.runtime.nexus.context.graph_assembly import build_graph_assembly_request
-from intergrax.runtime.nexus.context.uaep_assemble import build_uaep_assembly_request
-from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,
@@ -26,6 +21,10 @@ from intergrax.contracts.execution_identity import (
     reset_active_execution_identity,
 )
 from intergrax.contracts.task_envelope import TaskEnvelope
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.nexus.context.graph_assembly import build_graph_assembly_request
+from intergrax.runtime.nexus.context.uaep_assemble import build_uaep_assembly_request
+from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
 from intergrax.runtime.task.task import Task
 
 pytestmark = pytest.mark.unit

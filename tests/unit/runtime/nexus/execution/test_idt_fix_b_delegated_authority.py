@@ -4,12 +4,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Iterator
 
 import pytest
-from pydantic import ValidationError
-
 from intergrax.contracts.actor_identity import ActorIdentity, ActorKind
 from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.contracts.delegation import DelegationSpec
@@ -38,25 +36,26 @@ from intergrax.contracts.subtask_contract import SubtaskContract
 from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEventType
-from intergrax.runtime.interactions.actor_resolution import narrow_delegation_scopes
-from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph, ExecutionNode
-from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
-from intergrax.runtime.governance.active_execution_authority import (
-    bind_active_execution_authority,
-    reset_active_execution_authority,
-)
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     reset_active_execution_budget,
 )
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.governance.active_execution_authority import (
+    bind_active_execution_authority,
+    reset_active_execution_authority,
+)
+from intergrax.runtime.interactions.actor_resolution import narrow_delegation_scopes
+from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph, ExecutionNode
+from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
 from intergrax.runtime.nexus.subagents.delegation_contract_enforcer import (
     DelegationToolPolicyError,
     enforce_subtask_tool_allowlist,
 )
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
+from pydantic import ValidationError
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -244,11 +243,7 @@ async def test_delegation_granted_reports_effective_authority() -> None:
     executor = GraphExecutor(registry, event_bus=bus)
     with _bound_execution_identity(authority=task.execution_authority):
         await executor.execute(graph, task)
-    granted = [
-        event
-        for event in bus.history
-        if event.event_type is RuntimeEventType.DELEGATION_GRANTED
-    ]
+    granted = [event for event in bus.history if event.event_type is RuntimeEventType.DELEGATION_GRANTED]
     assert len(granted) == 1
     payload = granted[0].payload
     assert payload["requested_permission_scopes"] == ["read"]
@@ -335,9 +330,7 @@ async def test_rejected_delegation_does_not_emit_granted() -> None:
     executor = GraphExecutor(registry, event_bus=bus)
     with _bound_execution_identity(authority=task.execution_authority):
         await executor.execute(graph, task)
-    assert not any(
-        event.event_type is RuntimeEventType.DELEGATION_GRANTED for event in bus.history
-    )
+    assert not any(event.event_type is RuntimeEventType.DELEGATION_GRANTED for event in bus.history)
 
 
 def test_idt_fix_a_actor_identity_remains_identity_only() -> None:
@@ -430,9 +423,7 @@ async def test_a2_metadata_cannot_self_grant_unrestricted() -> None:
     with _bound_execution_identity(authority=task.execution_authority):
         await executor.execute(graph, task)
     assert UaepPipelineStubAgent.run_log == []
-    assert not any(
-        event.event_type is RuntimeEventType.DELEGATION_GRANTED for event in bus.history
-    )
+    assert not any(event.event_type is RuntimeEventType.DELEGATION_GRANTED for event in bus.history)
 
 
 @pytest.mark.asyncio
@@ -687,9 +678,7 @@ async def test_b3_graph_depends_on_does_not_create_execution_parent() -> None:
     assert grandchild_node.execution_result.status is AgentExecutionStatus.COMPLETED
     assert grandchild.last_request is not None
     assert grandchild.last_request.effective_delegation_authority is not None
-    assert grandchild.last_request.effective_delegation_authority.effective_permission_scopes == (
-        "admin",
-    )
+    assert grandchild.last_request.effective_delegation_authority.effective_permission_scopes == ("admin",)
     assert len(executions) == 3
 
 
@@ -752,9 +741,7 @@ async def test_r2_3_caller_metadata_and_envelope_cannot_grant_authority() -> Non
     with _bound_execution_identity():
         executions, _, _, _ = await executor.execute(graph, task)
     assert UaepPipelineStubAgent.run_log == []
-    assert not any(
-        event.event_type is RuntimeEventType.DELEGATION_GRANTED for event in bus.history
-    )
+    assert not any(event.event_type is RuntimeEventType.DELEGATION_GRANTED for event in bus.history)
     assert executions
     assert executions[0].status is AgentExecutionStatus.FAILED
     assert "conflict" in executions[0].errors[0].lower()
@@ -807,9 +794,7 @@ async def test_r2_5_trusted_unrestricted_host_authority() -> None:
     registry = AgentRegistry()
     registry.register(child)
     envelope = TaskEnvelope(tenant_id="t1", user_id="u1", message="go")
-    task = Task.from_envelope(envelope).with_trusted_execution_authority(
-        ParentExecutionAuthority.unrestricted_root()
-    )
+    task = Task.from_envelope(envelope).with_trusted_execution_authority(ParentExecutionAuthority.unrestricted_root())
     graph = ExecutionGraph(
         graph_id="g1",
         task_id=task.task_id,

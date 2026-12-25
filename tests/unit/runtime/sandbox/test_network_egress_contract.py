@@ -5,8 +5,7 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.runtime.sandbox.network_egress import (
+from intergrax.contracts.sandbox_network_egress import (
     NetworkEgressScopeError,
     allowlist_enforcement_satisfies_request,
     canonicalize_network_egress_allowlist,

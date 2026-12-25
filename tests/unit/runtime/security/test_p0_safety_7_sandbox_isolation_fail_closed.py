@@ -427,7 +427,7 @@ def test_plugin_isolated_tool_continues_with_valid_sandbox(sandbox_session: Sand
 
 
 def test_container_tier_without_hosted_backend_fails_closed(sandbox_session: SandboxSession) -> None:
-    from intergrax.codecraft.profile import CodeCraftProfile
+    from intergrax.contracts.codecraft_profile import CodeCraftProfile
     from intergrax.runtime.codecraft.sandbox_resolver import resolve_craft_sandbox_session
 
     profile = CodeCraftProfile(mode="autonomous", isolation_tier="container")
@@ -437,7 +437,7 @@ def test_container_tier_without_hosted_backend_fails_closed(sandbox_session: San
 
 
 def test_cloud_tier_without_hosted_backend_fails_closed(sandbox_session: SandboxSession) -> None:
-    from intergrax.codecraft.profile import CodeCraftProfile
+    from intergrax.contracts.codecraft_profile import CodeCraftProfile
     from intergrax.runtime.codecraft.sandbox_resolver import resolve_craft_sandbox_session
 
     profile = CodeCraftProfile(mode="autonomous", isolation_tier="cloud")

@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -22,18 +21,12 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
-from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.structured_result import LLMStructuredResult
 from intergrax.runtime.execution import ExecutionCapability, ExecutionRequest, ExecutionStatus
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.agentic import AgentExecutor
-from testing_support.inference_governance_wiring import (
-    bind_test_inference_governance_identity,
-    default_test_inference_evidence_persistence,
-    governed_inference_executor,
-    reset_test_inference_governance_identity,
-)
 from intergrax.runtime.execution.orchestration import (
     OrchestrationExecutor,
     TaskBoundOrchestrationDelegate,
@@ -41,11 +34,16 @@ from intergrax.runtime.execution.orchestration import (
 from intergrax.runtime.execution.strategy import ExecutionStrategy, StrategyResolver
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
 from intergrax.runtime.execution.task_adapter import execution_request_from_task
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import Task, TaskContext, TaskResult, TaskState
+from testing_support.inference_governance_wiring import (
+    bind_test_inference_governance_identity,
+    default_test_inference_evidence_persistence,
+    governed_inference_executor,
+    reset_test_inference_governance_identity,
+)
 
 pytestmark = pytest.mark.unit
 

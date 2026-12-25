@@ -10,7 +10,6 @@ from unittest.mock import MagicMock
 
 import pytest
 from intergrax.codecraft.codegen_adapter import CodeGenerationAdapter
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.capability_catalog.kind import CapabilityKind
 from intergrax.contracts.capability_catalog.need import CapabilityNeed
 from intergrax.contracts.capability_qualification.qualification_request import (
@@ -20,6 +19,7 @@ from intergrax.contracts.codecraft.gap_synthesis import (
     CodeCraftGapSynthesisOutcome,
     CodeCraftGapSynthesisRequest,
 )
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     mint_attempt_id,

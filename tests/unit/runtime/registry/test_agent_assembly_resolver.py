@@ -1,8 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
-from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
+from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
 from intergrax.runtime.registry.agent_assembly_resolver import (
     AgentAssemblyError,
@@ -136,9 +135,9 @@ def test_agent_registry_runs_assembly_validation_at_register() -> None:
     from intergrax.agents.agent_contract import Agent
     from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
     from intergrax.contracts.capability import CapabilityMatchResult
+    from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
     from intergrax.runtime.nexus.config import RuntimeConfig
     from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
-    from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
     from intergrax.runtime.task.task import TaskContext
     from testing_support.builder import FakeLLMAdapter, build_in_memory_session_manager
 

@@ -5,25 +5,19 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id, mint_task_id
+from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.debug.hitl_service import DebugHitlResumeService
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.human.declarative_hitl_grant import (
     DeclarativeHitlGrantCoordinator,
     DeclarativeHitlGrantError,
 )
-from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.pause import HumanPauseCoordinator
 from intergrax.runtime.long_running.checkpoint_builder import (
     should_resume_uaep_step,
     should_skip_uaep_step,
-)
-from intergrax.runtime.long_running.models import TaskCheckpoint
-from intergrax.runtime.long_running.runtime_checkpoint import (
-    RuntimeCheckpoint,
-    UaepStepCursor,
-    UaepStepOutput,
 )
 from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionCheckpointEntry,
@@ -31,20 +25,24 @@ from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionTreeSnapshot,
     minimal_runtime_checkpoint,
 )
-from intergrax.runtime.registry.agent_registry import AgentRegistry
-from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
-    terminal_task_result_exposure_no_decision_gate,
+from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.runtime_checkpoint import (
+    RuntimeCheckpoint,
+    UaepStepCursor,
+    UaepStepOutput,
 )
 from intergrax.runtime.task.task import Task, TaskState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.task.task_contract import (
-    HumanApprovalResolution,
     TASK_CONTRACT_METADATA_KEY,
+    HumanApprovalResolution,
     TaskContractPayload,
     TaskGovernanceState,
     TaskHumanInput,
     TaskPauseRecord,
     TaskRuntimeState,
+)
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
 )
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -271,7 +269,11 @@ async def test_debug_service_submits_exact_pause_request_identity() -> None:
         from intergrax.runtime.task.task import TaskResult
 
         return TaskResult(
-            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),task_id=task_arg.task_id, run_id=RUN_ID, state=TaskState.COMPLETED)
+            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+            task_id=task_arg.task_id,
+            run_id=RUN_ID,
+            state=TaskState.COMPLETED,
+        )
 
     host_execution.execute = AsyncMock(side_effect=_execute)
     service = DebugHitlResumeService(host_execution=host_execution, checkpoint_store=store)
