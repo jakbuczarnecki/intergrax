@@ -709,19 +709,21 @@ No held path differs, so product code, scripts, workflows, `pyproject.toml` and 
 
 The independent PT-Q02 auditor has recorded an equivalence confirmation ([PT-Q02 report](arch_freeze_program/audits/PT_Q02_W4_01_AUDIT_a73d15ab3_758793779.md) section 5) for four runs: `ci full` 51830315458, PT-B02 51830330728 and PT-V03 51832108288 at `2faaf6edf6`, and PT-B01 51835542491 at `96e72d1696`. It accepts them for product and held-path inputs at G2, **not for the replay-gate files** under `tests/qualification/roadmap_replay_x/` that differ from G2. No confirmation exists for any other result carried from another SHA; a row resting on one stays pending under rule 2. No CI run has G2 itself as its candidate.
 
+Since PR 2335 (merged as `4e074fd845151799299c94334b71129343fc4fd5`) the `development` head differs from G2 outside the held paths also in `testing_support/npsc5f_final_evidence_plane_drift.py`, `testing_support/npsc5f_r3_h1_upstream_event_drift.py`, `tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py`, `tests/unit/runtime/architecture/test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation.py` and `tests/unit/testing_support/test_npsc5f_final_protected_drift.py`. `git diff --name-only <G2> 4e074fd845` outside `docs/` lists 11 files: these five and the six `tests/` files of the R diff record. No held path differs. R (`e1e44ad2f24916e84a1274033b0e51b6302b3744`) is unchanged.
+
 ### Conditions of the task block
 
 | # | Condition | Evidence | Run on | State |
 |---|---|---|---|---|
 | 1 | SCOPE predecessors: AFS-W2-04, -06, -08, -10, -12 | `git merge-base --is-ancestor` of `32e2c6d11`, `43a2fe956`, `45e2b73cb`, `69d1b2495`, `73835a889` against G2: all exit 0 | G2 | Landings evidenced |
 | 1a | PT-V04 (via AFS-W2-08) | Only the historical result of `AFS_W2_08_DIAGNOSTIC_RUNS_RECORD.md` (`69278d769`) | `69278d769` | **GAP:** not run for this G2, no equivalence shown |
-| 1b | PT-B01 (via AFS-W2-08) | CI profile `pt_b01` (`tenant_x`, `dup_x`, `trace_x`, R15 node), run 51835542491: success. It failed at `2faaf6edf6` (51830323264) on the replay closure counter, repaired under `tests/` | `96e72d1696` | Equivalence confirmed for this run (PT-Q02 section 5). **GAP:** the PT-B01 rows outside this profile were not re-run for this G2 |
-| 1c | PT-B02 (via AFS-W2-08) | CI profile `pt_b02` (`harness_01`), run 51830330728: success, 134 passed | `2faaf6edf6` | Equivalence confirmed for this run (PT-Q02 section 5). **GAP:** the PT-B02 rows outside this profile were not re-run for this G2 |
+| 1b | PT-B01 (via AFS-W2-08) | CI profile `pt_b01` (`tenant_x`, `dup_x`, `trace_x`, R15 node), run 51835542491: success. It failed at `2faaf6edf6` (51830323264) on the replay closure counter, repaired under `tests/`. Rows outside the profile, run once each: R00, R01a, R01b, R02, R03, R05, R06, R07, R09, R10, R11, R12, R13, R14 exit 0; R17 exit 1 (`STALE`); R04 not run ([P256 results](AFS_G2_01_PT_B_ROWS_RESULTS_2026-12-26.md)) | `96e72d1696`; other rows `f80f04b6e2` | Equivalence confirmed for the CI run (PT-Q02 section 5). **Open:** R04 not run; R17 `STALE`, expected until the M3 rebind; no rule 2 confirmation for the rows run at `f80f04b6e2` |
+| 1c | PT-B02 (via AFS-W2-08) | CI profile `pt_b02` (`harness_01`), run 51830330728: success, 134 passed. Rows outside the profile, run once each: R20, R21, R22, R23, S01, S02 exit 0; R24 and R25 not run ([P256 results](AFS_G2_01_PT_B_ROWS_RESULTS_2026-12-26.md)) | `2faaf6edf6`; other rows `f80f04b6e2` | Equivalence confirmed for the CI run (PT-Q02 section 5). **Open:** R24 and R25 not run; no rule 2 confirmation for the rows run at `f80f04b6e2` |
 | 2 | Pre-G2 phase check 12/12 (AFS-W3-24) | `verify_rw_plan_phase_check3 --pre-g2`, exit 0, `CODE_FIX_OWNERSHIP=39/39`, `NAMED_NEGATIVE_TESTS=39/39`, `RED_FIRST_EVIDENCE=COMPLETE` (OD-AF-74) | `96e72d1696` | Pending rule 2 (the check reads documents, and documents changed since) |
 | 3 | Every W3 task landed; every W3G deliverable merged | Ancestry of the landing commits of the earlier record's row 6a against G2: 28 of 28 exit 0 (33 commits with row 1) | G2 | Landings evidenced; later reverts were not searched for |
 | 4 | Closed-world `strict-certify` exit 0 | `arch_freeze_b1_closed_world_inventory.py --strict-certify`: exit 0, `strict_pass=true`, `execution_sha=96e72d1696` (OD-AF-74; summary under `.tmp/proof/p243/b1/`, not committed) | `96e72d1696` | Pending rule 2 |
 | 5 | PT-G01 gates green | `boundary-gates` run 51844243833 (`pull_request`), JUnit of the PT-G01 gate set: 154 tests, 0 failures, 0 errors, 0 skipped | PR head `9305bd03e9`, tree equal to the candidate | Evidenced at the candidate tree; not at the G2 tree (5 test files and documents differ) |
-| 6 | CI head run green except the exact expected-red set, defined by the probe | See the next section | several | **GAP:** not evidenced |
+| 6 | CI head run green except the exact expected-red set, defined by the probe | `ci full` 51865523492: success. See the next section | `4e074fd845` (`development` head; held paths equal G2) | CI head run evidenced at that head, not at G2 itself. **Open:** the expected-red probe was not run; the two EBH-7 nodes are not selected and have no disposition |
 | 7 | S1.6 dispositions recorded | `ARCH_FREEZE_NODE_LEDGER.md` section "S1.6c node dispositions" is present (line 218). It does not make its RESIDUAL rows green | candidate | Recorded |
 | 8 | Absorbed scope landed or dispositioned (AFS-W3-23) | `AFS_W3_23_ABSORBED_SCOPE_DISPOSITION.md`, closure check: 0 rows without disposition; its commit `0b80b7744` is an ancestor of G2 | record read at candidate | Recorded; the rows were not re-assessed against this G2 |
 
@@ -740,6 +742,15 @@ Runs that exist:
 | 51849443973 | `push`: Regression gate, `development` after PR 2333 | `f80f04b6e2` | success, attempt 1; `governance-fast` job 160298571318 success (21:18:35Z to 21:24:20Z, 2026-12-25); `ci-smoke`, `adas-tests`, `governance-policy-pin`, `evol-x-b4-preflight` success; the other jobs, the full shards among them, skipped |
 | 51849443929, 51849443954, 51849443963, 51849443894 | `push`: `boundary-gates`, `enterprise-debt-register`, `held-path-freeze`, `arch-freeze-manifest-drift` | `f80f04b6e2` | success |
 
+`ci full` after the candidate (both `workflow_dispatch`, ref `development`, held paths equal to G2):
+
+| Run | Head | Result |
+|---|---|---|
+| 51861745311 | `f80f04b6e2` | **failure**: job `gate-tests-shard (runtime)` 160338102675, `4 failed, 8112 passed, 3 skipped`; `gate-tests` failed with it |
+| 51865523492 | `4e074fd845` | success: all 16 jobs that were not skipped, among them `gate-tests-shard (runtime)` 160350245409 (`8116 passed, 3 skipped`), `gate-tests` and `gate-closeout` |
+
+The four red nodes of 51861745311 were NPSC-5F protected-drift sentinels (`test_npsc5f_final_mandatory_regression_matrix_passes`, `test_npsc5f_final_predecessor_drift_sentinels_empty`, `test_npsc5f_final_qualification_gate`, `test_npsc5f_r3_h1_integrated_head_pin_recorded`). Cause: the FRZ-DEBT-03 commits `088c969ddf` and `9d0e184a1d`, both inside G2, changed five protected paths and the drift pin was not rebound; the sentinels compare with `origin/development`, which received the commits with the merge of PR 2317. It was not a product drift. PR 2335 (head `84bfcec0fd`; `tests/`, `testing_support/` and one record; independent review PASS) rebound the pin ([V8 record](HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V8.md)). No independent confirmation under section 1.8a rule 2 is recorded for using run 51865523492, whose test inputs differ from G2, as evidence for G2.
+
 Expected-red set at the candidate:
 
 - `known_red_register.v1.json` holds **0 rows of class EXPECTED-RED-UNTIL** (57 rows: FIXED 38, PROVEN-ENV 8, OUT 6, PENDING-ENV 5). The union of their node sets, and so the expected-red set, is **empty**. The task block's wording "ACT-N11 red until RB-2" has no register row of that class behind it.
@@ -755,12 +766,15 @@ Expected-red set at the candidate:
 
 - The whole-diff review verdict of PR 2317 is **FAIL**. The pull request was published under OD-AF-75, which does not override the verdict and does not tolerate red tests.
 - PT-Q02 (AFS-W4-01) verdict for G2: **PASS**, 0 blocking findings, with the limits of its section 10. It does not ratify G2 and declares nothing about RB-2, FCS, M3 or CLOSED. OD-AF-74 was written before it and names no independent auditor of the pin.
-- Checkpoint verification (section 1.8): `ci full` exists only at `2faaf6edf6` (equivalence confirmed as above); the `governance-fast` push run at `aec0d221e5` is red (N-1); the push run at `f80f04b6e2` (51849443973) is green, JUnit artifact `governance-fast-f80f04b6e2f3fa568d88cab9bd67560113ca8f0d-51849443973-1` (id 17873995560), digest `sha256:0c75a384a8b6e4e52f4de85755a1637f8cac589e8f44e9ba6124c7c4ab812801`. No checkpoint PASS is claimed here.
+- Checkpoint verification (section 1.8): `ci full` is green at `2faaf6edf6` (equivalence confirmed as above) and at `4e074fd845` (51865523492, after the red run 51861745311 and its repair); the `governance-fast` push run at `aec0d221e5` is red (N-1); the push run at `f80f04b6e2` (51849443973) is green, JUnit artifact `governance-fast-f80f04b6e2f3fa568d88cab9bd67560113ca8f0d-51849443973-1` (id 17873995560), digest `sha256:0c75a384a8b6e4e52f4de85755a1637f8cac589e8f44e9ba6124c7c4ab812801`. No checkpoint PASS is claimed here.
 - RB-2 (AFS-W4-02): the g8 Session B audit of G2 is PASS and certified with limitations ([certifier record](iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_CERTIFIER_RECORD_ARCH_FREEZE_RB2_G8.md)). RB-2 is activated at this G2 by the commits of PR 2334, which takes effect on `development` only through a merge commit: phase 1 (P1) `70e2f27fbcbf79b807cb9bf04ec0fcdb15e8d745`, phase 2 (R) `e1e44ad2f24916e84a1274033b0e51b6302b3744`, policy `IIAC-2026-11-05.1`, basis [OD-AF-75](arch_freeze_program/operator_decisions/OD-AF-75-OPERATOR-OPTION-A-PR-2317-2026-12-25.md) point 2 ([activation decision](IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G8_2026-12-25.md); that answer was given before the g8 audit). At `4d0bbe0f54`, `verify_iiac_policy_activation.py --require-in-force` exits 0 with `IN_FORCE` and product qualification `IN_FORCE_PRODUCT_CERTIFIED`, and `verify_held_path_freeze` reports 0 held paths changed. R is re-bound to the phase-2 commit, but `git diff G2 R` is not documentation only (6 paths under `tests/`), so invariant I-3 is not met and no AFS-W4-03 PASS is claimed ([R diff record](arch_freeze_program/AFS_W4_03_R_DIFF_RECORD.md), DF-233). The activation sets no FCS, M3, ENTRY or closure.
 - Held-path freeze check and manifest drift check at `aec0d221e5`: both exit 0.
 
 ### Still owed for acceptance
 
-1. Independent equivalence confirmation under section 1.8a rule 2 for rows 2 and 4, and for the replay-gate files excluded from the confirmation of the four runs, or runs at the candidate.
-2. PT-V04, and the PT-B01 and PT-B02 rows outside the CI profiles, for this G2.
-3. The expected-red probe, and a disposition of the two EBH-7 nodes against the condition (empty expected-red set).
+1. Independent equivalence confirmation under section 1.8a rule 2 for rows 2 and 4, for the replay-gate files excluded from the confirmation of the four runs, for run 51865523492 and for the PT-B rows run at `f80f04b6e2`; or runs at the candidate.
+2. PT-V04 for this G2.
+3. PT-B01 row R04 and PT-B02 rows R24 and R25 (not run: overlay probe pack, `/_wt/` worktree path, Ollama extra).
+4. PT-B01 row R17 (`STALE`), expected until the M3 rebind.
+5. The expected-red probe, and a disposition of the two EBH-7 nodes against the condition. The register set is empty; waiving the probe for that reason is a reading of the criteria left to the Operator.
+6. Invariant I-3: `git diff G2 R` is not documentation only (DF-233).
