@@ -2276,14 +2276,16 @@ AFS_W7_P233_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         _H_088C969DDF,
         "applications/governed_contractor_application/host/environment_profile.py",
         "AFS-W7-05-P241 DEBT03 088c969ddf: later change of a settled EC03 residual, import statements only; "
-        "additive to the settled row; the evidence test imports the path and was not run for this row",
+        "additive to the settled row; the evidence test loads the path at import "
+        "and passed at f56da7b3bb (AFS-W7-05-P244: 3 passed)",
         "applications/governed_contractor_application/tests/host/test_governed_contractor_host_smoke.py",
     ),
     (
         _H_088C969DDF,
         "intergrax/runtime/execution/lab_reference_agent_runtime.py",
         "AFS-W7-05-P241 DEBT03 088c969ddf: later change of a settled EC03 residual, import statements only; "
-        "additive to the settled row; the evidence test imports the path and was not run for this row",
+        "additive to the settled row; the evidence test loads the path at import "
+        "and passed at f56da7b3bb (AFS-W7-05-P244: 2 passed)",
         "tests/unit/runtime/nexus/test_routing_hooks_through_evidence_wrapper.py",
     ),
 )
