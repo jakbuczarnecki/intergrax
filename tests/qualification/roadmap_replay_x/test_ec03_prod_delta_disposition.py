@@ -18,6 +18,7 @@ from tests.qualification.roadmap_replay_x._afs_w7_05_closure_prod_delta import (
     AFS_W7_SETTLED_LAB_ROUTER_HEAD,
     AFS_W7_SETTLED_LAB_ROUTER_PATH,
 )
+from tests.qualification.roadmap_replay_x._afs_w7_05_final_pkg_prod_delta import AFS_W7_FINAL_PKG_QUALIFICATION_HEADS
 from tests.qualification.roadmap_replay_x._ec03_prod_delta import (
     EC03_LKW_POLICY_WIRING_PATH,
     EC03_LKW_REPLAY_QUALIFICATION_HEAD,
@@ -68,6 +69,7 @@ _ADDITIVE_HEADS: Final[frozenset[str]] = frozenset(
         ECS_S2_01_RP7_QUALIFICATION_HEAD,
         *AFS_W3_22_P27_QUALIFICATION_HEADS,
         *AFS_W7_CLOSURE_QUALIFICATION_HEADS,
+        *AFS_W7_FINAL_PKG_QUALIFICATION_HEADS,
     }
 )
 
