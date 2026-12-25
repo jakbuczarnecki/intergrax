@@ -136,7 +136,7 @@ def create_lab_application(
         checkpoint_store=integrations.checkpoint_store,
         agent_checkpoint_store=integrations.agent_checkpoint_store,
         notification_adapter=integrations.notification_adapter,
-        disable_human_decision_persistence=True,
+        human_decision_store=integrations.sqlite_bundle.human_decision_store,
     )
     host_execution = (
         LabHostTenantExecutionPort(runtime.execution, tenant_id=sandbox_tenant) if sandbox_tenant else runtime.execution

@@ -7,6 +7,7 @@ from secrets import token_bytes
 
 import pytest
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 from intergrax.tools.providers.rag.index_lifecycle_service import (
     RAG_CHECK_INDEX_STATUS_TOOL_ID,
     RAG_GET_DOCUMENT_TOOL_ID,
@@ -63,7 +64,7 @@ def test_factory_runtime_receives_web_url_staging_read_root(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=SqliteFileDocumentStore(tmp_path / "runtime.sqlite", cursor_secret=token_bytes(32)),
-        disable_human_decision_persistence=True,  # the product host's explicit acknowledgement
+        human_decision_store=create_sqlite_human_decision_store(data_dir=tmp_path),
         runtime_events_db_path=tmp_path / "events.db",
         execution_continuation_state_store=open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API

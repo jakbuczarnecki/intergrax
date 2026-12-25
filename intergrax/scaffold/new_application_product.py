@@ -539,6 +539,7 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
             wire_harness_product_observability_dashboard,
         )
         from intergrax.debug.store import open_default_task_checkpoint_persistence
+        from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
         from {pkg}.host.host_runtime_composition import {pascal}HostRuntimeComposition
         from {pkg}.host.orchestration_decision_requirement_policy import (
             resolve_{short}_harness_orchestration_decision_requirement_policy,
@@ -581,7 +582,9 @@ def factory_py(names: ScaffoldApplicationNames) -> str:
                         resolved_host_runtime.orchestration_decision_requirement_policy,
                     )
                 ),
-                disable_human_decision_persistence=True,
+                human_decision_store=create_sqlite_human_decision_store(
+                    data_dir=checkpoints_db_path.parent if checkpoints_db_path is not None else None
+                ),
                 checkpoint_store=checkpoint_store,
             )
             host_execution = runtime.execution
