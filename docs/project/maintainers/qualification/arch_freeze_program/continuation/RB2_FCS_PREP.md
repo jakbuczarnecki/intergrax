@@ -1,97 +1,30 @@
-# RB-2 / FCS — operator-signature package (draft only)
+# RB-2 / R / FCS preparation note
 
-**Banner:** Prep artefact for the Operator or a recorded delegate. **Not** an approval, **not** RB-2 activation, **not** FCS, **not** G2, **not** M3, **not** ARCH-FREEZE CLOSED.
+**DRAFT — no outcome claimed.** Prep note only: no approval, activation, pin, merge or status. No line in this file is a guard approval line.
 
-**Worktree:** `D:/Projekty/_wt/intergrax/af-fc-rb2` · branch `af-fc/rb2-prep`  
-**Ticket (commit trailer):** `T-IGX-050-N` (operator-signature prep only; does not execute PT-Q03).
+Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, AFS-W4-02..04, sections 1.8, 1.8a, 1.8b phase C.
 
-## Register rows (read-only cite)
+## State read at `0acf45a0dd`
 
-| Row | MEP milestone | Register state | Effect for this package |
-|-----|---------------|----------------|-------------------------|
-| **OD-AF-12** | M4 — RB-2 activation line at G2 | **OPEN** — not yet decided; to be written by the Operator or a recorded delegate | Draft activation line below; **not signed** |
-| **OD-AF-22** | Packet-3 train approvals (DECIDED) | Includes: the merge of the train into `development` (**FCS**) **stays the Operator's decision** | Draft FCS merge description below; **not executed** |
+| Item | Value |
+| --- | --- |
+| G2 in the ladder | `1ff543331f34402cf596a6374491bc7dd8adb8fc`, provisional pin (OD-AF-71), not the final G2 |
+| final G2 | open |
+| RB-2 activation decision on record | OD-AF-12 for G2 `4b391807e5` only (OD-AF-67) |
+| R in the ladder | `f91e0e77f1`, bound to G2 `ac333eac8` |
+| FCS in the ladder | `913a48767b` (g6 round, G2 `ac333eac8`) |
 
-Sources: [`ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md`](../../ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md); [`MEP-AF2_v2.1.md`](../MEP-AF2_v2.1.md) (M4 / M5 decision list; §L RB-2 field map; ladder rung `FCS`; node `T-AF2-RW-MERGE`).
+## Order and drafts
 
-## Candidate train tip (not G2, not FCS)
+| Step | Draft | Needs first |
+| --- | --- | --- |
+| PT-Q02 audit of the final G2 (AFS-W4-01) | [`PT_Q02_W4_01_AUDITOR_INPUT_DRAFT.md`](PT_Q02_W4_01_AUDITOR_INPUT_DRAFT.md) | final G2 pin |
+| RB-2 round and activation (AFS-W4-02) | [`OD_AF_12_RB2_ACTIVATION_DRAFT.md`](OD_AF_12_RB2_ACTIVATION_DRAFT.md) | PT-Q02 verdict PASS; RB-2 evidence; reserved decision |
+| R (AFS-W4-03) | [`R_DIFF_RECORD_DRAFT.md`](R_DIFF_RECORD_DRAFT.md) | activation record |
+| FCS (AFS-W4-04) | [`FCS_RECORD_DRAFT.md`](FCS_RECORD_DRAFT.md) | R; checkpoint evidence |
 
-| Field | Value |
-|-------|-------|
-| Branch | `arch-freeze/fc-train` (worktree application branch when cut) |
-| **Candidate tip SHA** | `ea923cf03d88fc9d22637796e9002eb9d68e6e59` |
-| Role | **Candidate** RW / fc-train head for RB-2 prep only — **not** recorded as **G2**, **not** recorded as **FCS** |
+The earlier text of this note (train branch `arch-freeze/fc-train`, candidate `ea923cf03d`, OD-AF-12 shown as OPEN for all SHAs) is superseded and remains in git history.
 
-Future **G2** is the wave-audited SHA once PT-Q02 and train closure criteria are met (`MEP-AF2_v2.1` ladder). This pin is cited only to anchor the prep package.
+## Not determined
 
----
-
-## OD-AF-12 — RB-2 activation line (draft)
-
-**Decision status:** **UNSIGNED**
-
-Register: OD-AF-12 remains **OPEN** until the Operator or a recorded delegate authorizes RB-2 activation at **G2**. No delegation or closure is claimed in this file.
-
-**Operator decision file** (future path pattern): `docs/project/maintainers/qualification/IIIC_OD_ACTIVATION_ARCH_FREEZE_RB2_*.md` or successor named in PT-Q03 handoff.
-
-**Required activation line** (`MEP-AF2_v2.1` §L — operator decision file, `iiac_activation_gate.py` grammar):
-
-```text
-Approved IIAC policy activation IIAC-2026-11-05.1: operator @ <timestamp>
-```
-
-| Subfield | Prep value |
-|----------|------------|
-| Policy version | `IIAC-2026-11-05.1` |
-| Line form | Exact regex line above; `<timestamp>` = ISO-8601 at signature time |
-| `Decision status` (companion file) | **DRAFT** until Operator/delegate signs — target **AUTHORIZED** only after mandate |
-| `audited_implementation_sha` / G2 binding | **Unset in this package** — binds at **G2**, not at candidate tip |
-
-**Signature slot (placeholder — do not treat as Operator approval):**
-
-```text
-Approved IIAC policy activation IIAC-2026-11-05.1: operator @ ________________
-```
-
-(Correct policy id in production line: `IIAC-2026-11-05.1` per MEP §L; placeholder row retained for handoff editing.)
-
----
-
-## OD-AF-22 / FCS — merge into `development` (draft)
-
-**Merge status:** **NOT_MERGED**
-
-OD-AF-22 (**DECIDED**): train ticket approval packets and the signing delegate handle `Approved:` lines on the train; **the merge of the train into `development` (FCS) stays the Operator's decision**. This package does **not** record that decision as taken.
-
-**FCS merge description** (`MEP-AF2_v2.1` ladder rung `FCS`, node **T-AF2-RW-MERGE**, §N2 product-tree rule):
-
-| Item | Specification |
-|------|----------------|
-| Source branch | `arch-freeze/fc-train` |
-| Target branch | `development` |
-| Commit kind | **Merge commit** (not fast-forward-only product rewrite) |
-| Product-path constraint | `intergrax/`, `agents/`, `applications/` tree at **FCS** must be **identical** to the **future G2** pin (same trees as at FCS ≡ G2 per ladder) |
-| Non-product | Docs-only delta allowed on rung **R** (`git diff G2 R` docs only); FCS itself is the train→`development` merge |
-| Operator gate | Explicit Operator decision required per OD-AF-22 before merge is performed |
-| IIAC | `verify_iiac_policy_activation.py --require-in-force` exit 0 at FCS is a separate W4 gate (`MEP-AF2_v2.1` W4 table) — **not claimed here** |
-
-**Draft merge record (unexecuted):**
-
-```text
-FCS: merge arch-freeze/fc-train → development @ merge commit <TBD>
-Product tree @ FCS ≡ G2 @ <future G2 SHA TBD>
-Candidate train tip (prep cite only): ea923cf03d88fc9d22637796e9002eb9d68e6e59
-```
-
----
-
-## Package verdict
-
-| Layer | Verdict |
-|-------|---------|
-| Operator-signature prep | **DRAFT** — lines packaged for future signing |
-| OD-AF-12 activation | **UNSIGNED** |
-| FCS merge | **NOT_MERGED** |
-| G2 / FCS / M3 ladder | **Not set** by this artefact |
-
-No agent may sign any decision. OD-AF-AUTO-05: no autonomous FCS, G2, or CLOSED claims.
+The final G2, the RB-2 round number, the IIAC policy version of the next activation, the delegate and auditor identities.
