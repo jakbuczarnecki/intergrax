@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import time
-from typing import Mapping, Optional
+from collections.abc import Mapping
 from urllib.parse import quote
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
@@ -33,14 +33,14 @@ class OpenSearchRestClient:
     def config(self) -> OpenSearchIntegrationConfig:
         return self._config
 
-    def _index_path(self, index: Optional[str] = None) -> str:
+    def _index_path(self, index: str | None = None) -> str:
         name = index or self._config.index
         return f"/{quote(name, safe='*,.-')}"
 
-    def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> MetricQueryResult:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
         body = {
             "size": 0,
-            "query": {"query_string": {"query": promql or "*"}},
+            "query": {"query_string": {"query": query or "*"}},
             "aggs": {"count": {"value_count": {"field": "_id"}}},
         }
         response = self._http.post(f"{self._index_path()}/_search", json=body)
@@ -54,18 +54,22 @@ class OpenSearchRestClient:
         ts = float(eval_time if eval_time is not None else time.time())
         return MetricQueryResult(
             result_type="vector",
-            series=[MetricSeries(metric={"provider": "opensearch"}, points=[MetricPoint(timestamp=ts, value=float(value or 0))])],
+            series=[
+                MetricSeries(
+                    metric={"provider": "opensearch"}, points=[MetricPoint(timestamp=ts, value=float(value or 0))]
+                )
+            ],
         )
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
-        _ = promql, step
+        _ = query, step
         body = {
             "size": 0,
             "query": {"range": {self._config.timestamp_field: {"gte": int(start * 1000), "lte": int(end * 1000)}}},
@@ -96,13 +100,13 @@ class OpenSearchRestClient:
             series=[MetricSeries(metric={"provider": "opensearch"}, points=points)],
         )
 
-    def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+    def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
         _ = limit, name
         raise IntegrationConfigurationError(
             "OpenSearch REST client does not support trace queries",
         )
 
-    def index_document(self, *, index: str, document: Mapping[str, object], doc_id: Optional[str] = None) -> str:
+    def index_document(self, *, index: str, document: Mapping[str, object], doc_id: str | None = None) -> str:
         path = self._index_path(index)
         if doc_id:
             response = self._http.put(f"{path}/_doc/{quote(doc_id, safe='')}", json=dict(document))

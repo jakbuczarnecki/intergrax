@@ -575,10 +575,10 @@ def create_otel_observability_backend(
 
     def _open() -> Any:
         class _NoopExporter:
-            def query_instant(self, promql: str, *, eval_time: float | None = None) -> float:
+            def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
                 return 0.0
 
-            def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+            def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
                 return []
 
         return _NoopExporter()

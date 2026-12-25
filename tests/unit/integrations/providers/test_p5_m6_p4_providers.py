@@ -84,13 +84,13 @@ def _clean_catalog() -> Generator[None, None, None]:
 
 
 class _FakeObsClient:
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
         return MetricQueryResult(
             result_type="vector",
             series=[MetricSeries(metric={}, points=[MetricPoint(timestamp=1.0, value=3.0)])],
         )
 
-    def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+    def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
         return [{"timestamp": start, "value": 3.0}]
 
     def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:

@@ -53,15 +53,17 @@ def register_observability_tools(registry: ToolRegistry, ctx: ToolWiringContext)
         ToolContract(
             tool_id=METRICS_QUERY_INSTANT_TOOL_ID,
             name=METRICS_QUERY_INSTANT_TOOL_ID,
-            description="Run an instant PromQL metrics query against the configured observability backend.",
-            description_short="Query metrics (PromQL).",
+            description=(
+                "Run an instant metrics query, written in the query language of the configured observability backend."
+            ),
+            description_short="Query metrics.",
             input_schema=MetricsQueryInstantInput,
             output_schema=MetricsQueryInstantOutput,
             error_mapping={},
             side_effects=False,
             category="observability",
             risk_level=ToolRiskLevel.LOW,
-            tags=("metrics", "prometheus", "observability"),
+            tags=("metrics", "observability"),
         ),
         MetricsQueryInstantHandler(ctx),
     )
@@ -69,7 +71,9 @@ def register_observability_tools(registry: ToolRegistry, ctx: ToolWiringContext)
         ToolContract(
             tool_id=METRICS_QUERY_RANGE_TOOL_ID,
             name=METRICS_QUERY_RANGE_TOOL_ID,
-            description="Run a range PromQL metrics query against the configured observability backend.",
+            description=(
+                "Run a range metrics query, written in the query language of the configured observability backend."
+            ),
             description_short="Query metrics range.",
             input_schema=MetricsQueryRangeInput,
             output_schema=MetricsQueryRangeOutput,
@@ -77,7 +81,7 @@ def register_observability_tools(registry: ToolRegistry, ctx: ToolWiringContext)
             side_effects=False,
             category="observability",
             risk_level=ToolRiskLevel.LOW,
-            tags=("metrics", "prometheus", "observability"),
+            tags=("metrics", "observability"),
         ),
         MetricsQueryRangeHandler(ctx),
     )

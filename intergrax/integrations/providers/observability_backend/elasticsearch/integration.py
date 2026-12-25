@@ -7,14 +7,13 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-
 from pydantic import PrivateAttr
 
+from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
 )
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.runtime.integrations.observability import (
     ObservabilityVendorIntegrationConfig,
     ObservabilityVendorIntegrationContract,
@@ -34,6 +33,7 @@ _ELASTICSEARCH_SUPPORTED_SIGNALS: tuple[ObservabilityVendorSignal, ...] = (
 
 ELASTICSEARCH_SUPPORTED_SIGNALS = _ELASTICSEARCH_SUPPORTED_SIGNALS
 
+
 class ElasticsearchObservabilityIntegrationConfig(ObservabilityVendorIntegrationConfig):
     """Typed config for Elasticsearch observability vendor integration."""
 
@@ -48,11 +48,14 @@ class ElasticsearchObservabilityTransport(Protocol):
         """Deliver a policy-sanitized vendor payload to Elasticsearch."""
 
 
-class ElasticsearchObservabilityIntegration(ObservabilityVendorIntegrationContract[ElasticsearchObservabilityIntegrationConfig]):
+class ElasticsearchObservabilityIntegration(
+    ObservabilityVendorIntegrationContract[ElasticsearchObservabilityIntegrationConfig]
+):
     """
     Single public Elasticsearch observability entrypoint.
 
-    Legacy catalog factory (create_elasticsearch_integration) owns catalog query behavior; legacy factories use from_client().
+    Legacy catalog factory (create_elasticsearch_integration) owns catalog query behavior;
+    legacy factories use from_client().
     """
 
     config: ElasticsearchObservabilityIntegrationConfig = ElasticsearchObservabilityIntegrationConfig()
@@ -81,19 +84,19 @@ class ElasticsearchObservabilityIntegration(ObservabilityVendorIntegrationContra
     def client(self) -> ObservabilityCatalogClient | None:
         return self._client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        return self._require_client().query_instant(promql, eval_time=eval_time)
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        return self._require_client().query_instant(query, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         return self._require_client().query_range(
-            promql,
+            query,
             start=start,
             end=end,
             step=step,
@@ -113,7 +116,6 @@ class ElasticsearchObservabilityIntegration(ObservabilityVendorIntegrationContra
 
     def _require_client(self) -> ObservabilityCatalogClient:
         return require_observability_catalog_client(self, self._client)
-
 
     @classmethod
     def from_transport(
@@ -141,5 +143,3 @@ class ElasticsearchObservabilityIntegration(ObservabilityVendorIntegrationContra
             msg = "ElasticsearchObservabilityIntegration requires an injected transport for delivery"
             raise RuntimeError(msg)
         await self._transport.send_observability_payload(payload)
-
-

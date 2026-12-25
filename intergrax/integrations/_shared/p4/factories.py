@@ -4,21 +4,17 @@
 """Phase M.8 harness gap integration factories."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
-from intergrax.integrations._shared.p2.clients import RestIssueTracker
 from intergrax.integrations._shared.p2.configs import HttpIntegrationConfig
-from intergrax.integrations._shared.p2.factories import _open_httpx_client, _resolve
-from intergrax.integrations._shared.p3.clients import HttpNotificationChannel, RestVectorStoreIntegration
-from intergrax.integrations._shared.p3.configs import VectorIntegrationConfig
+from intergrax.integrations._shared.p2.factories import _open_httpx_client
+from intergrax.integrations._shared.p3.clients import HttpNotificationChannel
 from intergrax.integrations._shared.p3.factories import _create_http_observability
-from intergrax.integrations._shared.p4.configs import OpenSearchIntegrationConfig
-from intergrax.integrations.contracts.issue_tracker import IssueTracker
 from intergrax.integrations.contracts.notification_channel import NotificationChannel
 from intergrax.integrations.contracts.observability_backend import ObservabilityBackend, TraceQueryResult, TraceRecord
-from intergrax.integrations.contracts.vector_store import VectorStore
+from intergrax.utils import attribute_access
 
 
 def _lazy_bundle(module_path: str, factory_name: str) -> Callable[..., Any]:
@@ -42,7 +38,11 @@ def _trace_rows(payload: Any, *, limit: int) -> TraceQueryResult:
                 trace_id=str(item.get("id") or item.get("trace_id") or item.get("traceId") or ""),
                 name=str(item.get("name") or item.get("run_name") or ""),
                 timestamp=str(item.get("timestamp") or item.get("created_at") or item.get("createdAt") or "") or None,
-                metadata={k: v for k, v in item.items() if k not in {"id", "trace_id", "traceId", "name", "timestamp", "created_at", "createdAt"}},
+                metadata={
+                    k: v
+                    for k, v in item.items()
+                    if k not in {"id", "trace_id", "traceId", "name", "timestamp", "created_at", "createdAt"}
+                },
             )
         )
     return TraceQueryResult(traces=traces)
@@ -54,13 +54,13 @@ def _http_obs_factory(
     provider: str,
     default_url: str,
     instant_path: str = "/metrics",
-    traces_path: Optional[str] = None,
+    traces_path: str | None = None,
 ) -> Callable[..., ObservabilityBackend]:
     def factory(
         *,
-        observability_backend: Optional[ObservabilityBackend] = None,
-        client: Optional[Any] = None,
-        client_factory: Optional[Callable[[], Any]] = None,
+        observability_backend: ObservabilityBackend | None = None,
+        client: Any | None = None,
+        client_factory: Callable[[], Any] | None = None,
         **config_overrides: object,
     ) -> ObservabilityBackend:
         config = HttpIntegrationConfig.from_env(env_prefix, **config_overrides)
@@ -69,25 +69,25 @@ def _http_obs_factory(
             http = _open_httpx_client(config, default_url=config.base_url or default_url)
 
             class _Client:
-                def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
-                    response = http.get(instant_path, params={"query": promql or "up"})
+                def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+                    response = http.get(instant_path, params={"query": query or "up"})
                     response.raise_for_status()
                     payload = response.json()
                     if isinstance(payload, dict):
                         return float(payload.get("value") or payload.get("count") or len(payload.get("data") or []))
                     return float(payload) if isinstance(payload, (int, float)) else 0.0
 
-                def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+                def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
                     response = http.get(
                         f"{instant_path}/range",
-                        params={"query": promql, "start": start, "end": end, "step": step},
+                        params={"query": query, "start": start, "end": end, "step": step},
                     )
                     if response.status_code >= 400:
-                        return [{"timestamp": start, "value": self.query_instant(promql)}]
+                        return [{"timestamp": start, "value": self.query_instant(query)}]
                     response.raise_for_status()
                     return list(response.json().get("series") or [])
 
-                def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+                def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
                     if traces_path is None:
                         return TraceQueryResult()
                     params: dict[str, object] = {"limit": limit}
@@ -183,12 +183,14 @@ create_wandb_observability_backend = _http_obs_factory(
 )
 
 
-def _escalation_channel_factory(*, env_prefix: str, provider: str, default_url: str) -> Callable[..., NotificationChannel]:
+def _escalation_channel_factory(
+    *, env_prefix: str, provider: str, default_url: str
+) -> Callable[..., NotificationChannel]:
     def factory(
         *,
-        notification_channel: Optional[NotificationChannel] = None,
-        client: Optional[Any] = None,
-        client_factory: Optional[Callable[[], Any]] = None,
+        notification_channel: NotificationChannel | None = None,
+        client: Any | None = None,
+        client_factory: Callable[[], Any] | None = None,
         **config_overrides: object,
     ) -> NotificationChannel:
         if notification_channel is not None:

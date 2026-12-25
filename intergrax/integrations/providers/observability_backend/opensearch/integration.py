@@ -5,23 +5,23 @@
 
 from __future__ import annotations
 
-from typing import Mapping, Protocol, runtime_checkable
+from collections.abc import Mapping
+from typing import Protocol, runtime_checkable
 
 from pydantic import PrivateAttr
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
+from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.integrations.providers.observability_backend._catalog_client import (
     ObservabilityCatalogClient,
     require_observability_catalog_client,
 )
-from intergrax.integrations.contracts.observability_backend import MetricQueryResult, TraceQueryResult
 from intergrax.runtime.integrations.observability import (
     ObservabilityVendorIntegrationConfig,
     ObservabilityVendorIntegrationContract,
     ObservabilityVendorPayload,
     ObservabilityVendorSignal,
 )
-
 
 OPENSEARCH_OBSERVABILITY_PROVIDER_ID = "opensearch"
 
@@ -33,6 +33,7 @@ _OPENSEARCH_SUPPORTED_SIGNALS: tuple[ObservabilityVendorSignal, ...] = (
 )
 
 OPENSEARCH_SUPPORTED_SIGNALS = _OPENSEARCH_SUPPORTED_SIGNALS
+
 
 class OpensearchObservabilityIntegrationConfig(ObservabilityVendorIntegrationConfig):
     """Typed config for Opensearch observability vendor integration."""
@@ -67,11 +68,14 @@ class OpenSearchIndexCatalogClient(ObservabilityCatalogClient, Protocol):
         ...
 
 
-class OpensearchObservabilityIntegration(ObservabilityVendorIntegrationContract[OpensearchObservabilityIntegrationConfig]):
+class OpensearchObservabilityIntegration(
+    ObservabilityVendorIntegrationContract[OpensearchObservabilityIntegrationConfig]
+):
     """
     Single public Opensearch observability entrypoint.
 
-    Legacy catalog factory (create_opensearch_observability_backend) owns catalog query behavior; legacy factories use from_client().
+    Legacy catalog factory (create_opensearch_observability_backend) owns catalog query behavior;
+    legacy factories use from_client().
     """
 
     config: OpensearchObservabilityIntegrationConfig = OpensearchObservabilityIntegrationConfig()
@@ -100,19 +104,19 @@ class OpensearchObservabilityIntegration(ObservabilityVendorIntegrationContract[
     def client(self) -> ObservabilityCatalogClient | None:
         return self._client
 
-    def query_instant(self, promql: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        return self._require_client().query_instant(promql, eval_time=eval_time)
+    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
+        return self._require_client().query_instant(query, eval_time=eval_time)
 
     def query_range(
         self,
-        promql: str,
+        query: str,
         *,
         start: float,
         end: float,
         step: str = "15s",
     ) -> MetricQueryResult:
         return self._require_client().query_range(
-            promql,
+            query,
             start=start,
             end=end,
             step=step,
@@ -155,7 +159,6 @@ class OpensearchObservabilityIntegration(ObservabilityVendorIntegrationContract[
     def _require_client(self) -> ObservabilityCatalogClient:
         return require_observability_catalog_client(self, self._client)
 
-
     @classmethod
     def from_transport(
         cls,
@@ -182,5 +185,3 @@ class OpensearchObservabilityIntegration(ObservabilityVendorIntegrationContract[
             msg = "OpensearchObservabilityIntegration requires an injected transport for delivery"
             raise RuntimeError(msg)
         await self._transport.send_observability_payload(payload)
-
-

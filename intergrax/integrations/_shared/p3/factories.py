@@ -4,14 +4,18 @@
 """Phase M.7 integration factories (recommended harness providers)."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from intergrax.integrations._shared.catalog_object_storage import CatalogObjectStorage
 from intergrax.integrations._shared.p2.clients import SqlRelationalStore
-from intergrax.integrations._shared.p2.configs import HttpIntegrationConfig, QueueIntegrationConfig, SqlIntegrationConfig
+from intergrax.integrations._shared.p2.configs import (
+    HttpIntegrationConfig,
+    QueueIntegrationConfig,
+    SqlIntegrationConfig,
+)
 from intergrax.integrations._shared.p2.factories import (
     _create_cloud_message_bus,
     _open_httpx_client,
@@ -51,16 +55,16 @@ from intergrax.integrations.contracts.relational_store import RelationalStore
 from intergrax.integrations.contracts.search_provider import SearchProvider
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.integrations.contracts.vector_store import VectorStore
-
+from intergrax.utils import attribute_access
 
 # --- search_provider ---
 
 
 def create_tavily_search_provider(
     *,
-    search_provider: Optional[SearchProvider] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    search_provider: SearchProvider | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SearchProvider:
     config = HttpIntegrationConfig.from_env("INTERGRAX_TAVILY", **config_overrides)
@@ -103,9 +107,9 @@ def create_google_cse_search_provider(**config_overrides: object) -> SearchProvi
 
 def create_exa_search_provider(
     *,
-    search_provider: Optional[SearchProvider] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    search_provider: SearchProvider | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SearchProvider:
     config = HttpIntegrationConfig.from_env("INTERGRAX_EXA", **config_overrides)
@@ -146,9 +150,9 @@ def create_exa_search_provider(
 
 def create_inmemory_vector_store(
     *,
-    vector_store: Optional[VectorStore] = None,
-    store: Optional[Any] = None,
-    store_factory: Optional[Callable[[], Any]] = None,
+    vector_store: VectorStore | None = None,
+    store: Any | None = None,
+    store_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> VectorStore:
     if vector_store is not None:
@@ -166,9 +170,9 @@ def create_inmemory_vector_store(
 
 def create_weaviate_vector_store(
     *,
-    vector_store: Optional[VectorStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    vector_store: VectorStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> VectorStore:
     if vector_store is not None:
@@ -182,9 +186,9 @@ def create_weaviate_vector_store(
 
 def create_milvus_vector_store(
     *,
-    vector_store: Optional[VectorStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    vector_store: VectorStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> VectorStore:
     if vector_store is not None:
@@ -201,9 +205,9 @@ def create_milvus_vector_store(
 
 def create_vault_secrets_store(
     *,
-    secrets_store: Optional[SecretsStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    secrets_store: SecretsStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> SecretsStore:
     config = VaultIntegrationConfig.from_env(**config_overrides)
@@ -216,7 +220,7 @@ def create_vault_secrets_store(
         c = hvac.Client(url=config.addr, token=config.token or None, namespace=config.namespace or None)
 
         class _Facade:
-            def read_secret(self, mount: str, path: str, *, version: Optional[str] = None) -> str:
+            def read_secret(self, mount: str, path: str, *, version: str | None = None) -> str:
                 resp = c.secrets.kv.v2.read_secret_version(path=path, mount_point=mount)
                 return str(resp["data"]["data"].get("value") or list(resp["data"]["data"].values())[0])
 
@@ -248,9 +252,9 @@ def create_vault_secrets_store(
 
 def _create_http_observability(
     *,
-    observability_backend: Optional[ObservabilityBackend],
-    client: Optional[Any],
-    client_factory: Optional[Callable[[], Any]],
+    observability_backend: ObservabilityBackend | None,
+    client: Any | None,
+    client_factory: Callable[[], Any] | None,
     config: HttpIntegrationConfig,
     provider: str,
     open_fn: Callable[[], Any],
@@ -259,20 +263,20 @@ def _create_http_observability(
         return observability_backend
     resolved = client if client is not None else (client_factory() if client_factory else open_fn())
 
-    def _instant(promql: str, eval_time: Optional[float]) -> float:
-        return float(resolved.query_instant(promql, eval_time=eval_time))
+    def _instant(query: str, eval_time: float | None) -> float:
+        return float(resolved.query_instant(query, eval_time=eval_time))
 
-    def _range(promql: str, start: float, end: float, step: str) -> list[dict[str, float]]:
-        return list(resolved.query_range(promql, start=start, end=end, step=step))
+    def _range(query: str, start: float, end: float, step: str) -> list[dict[str, float]]:
+        return list(resolved.query_range(query, start=start, end=end, step=step))
 
     return HttpObservabilityBackend(resolved, provider=provider, instant_fn=_instant, range_fn=_range)
 
 
 def create_langfuse_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_LANGFUSE", **config_overrides)
@@ -281,21 +285,21 @@ def create_langfuse_observability_backend(
         http = _open_httpx_client(config, default_url=config.base_url or "https://cloud.langfuse.com")
 
         class _Client:
-            def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
-                response = http.get("/api/public/metrics", params={"query": promql})
+            def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+                response = http.get("/api/public/metrics", params={"query": query})
                 response.raise_for_status()
                 payload = response.json()
                 return float(payload.get("value") or 0.0)
 
-            def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+            def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
                 response = http.get(
                     "/api/public/metrics/range",
-                    params={"query": promql, "start": start, "end": end, "step": step},
+                    params={"query": query, "start": start, "end": end, "step": step},
                 )
                 response.raise_for_status()
                 return list(response.json().get("series") or [])
 
-            def query_traces(self, *, limit: int = 20, name: Optional[str] = None) -> TraceQueryResult:
+            def query_traces(self, *, limit: int = 20, name: str | None = None) -> TraceQueryResult:
                 params: dict[str, object] = {"limit": limit}
                 if name:
                     params["name"] = name
@@ -312,7 +316,11 @@ def create_langfuse_observability_backend(
                             trace_id=str(item.get("id") or item.get("traceId") or ""),
                             name=str(item.get("name") or ""),
                             timestamp=str(item.get("timestamp") or item.get("createdAt") or "") or None,
-                            metadata={k: v for k, v in item.items() if k not in {"id", "traceId", "name", "timestamp", "createdAt"}},
+                            metadata={
+                                k: v
+                                for k, v in item.items()
+                                if k not in {"id", "traceId", "name", "timestamp", "createdAt"}
+                            },
                         )
                     )
                 return TraceQueryResult(traces=traces)
@@ -336,9 +344,9 @@ def create_langfuse_observability_backend(
 
 def create_datadog_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_DATADOG", **config_overrides)
@@ -348,8 +356,8 @@ def create_datadog_observability_backend(
         http = _open_httpx_client(config, default_url=base)
 
         class _Client:
-            def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
-                response = http.get("/api/v1/query", params={"query": promql})
+            def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+                response = http.get("/api/v1/query", params={"query": query})
                 response.raise_for_status()
                 series = response.json().get("series") or []
                 if not series:
@@ -357,10 +365,10 @@ def create_datadog_observability_backend(
                 point = (series[0].get("pointlist") or [[0, 0]])[-1]
                 return float(point[1])
 
-            def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+            def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
                 response = http.get(
                     "/api/v1/query_range",
-                    params={"query": promql, "from": int(start), "to": int(end)},
+                    params={"query": query, "from": int(start), "to": int(end)},
                 )
                 response.raise_for_status()
                 series = response.json().get("series") or []
@@ -381,9 +389,9 @@ def create_datadog_observability_backend(
 
 def create_clickhouse_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_CLICKHOUSE", **config_overrides)
@@ -392,18 +400,18 @@ def create_clickhouse_observability_backend(
         http = _open_httpx_client(config, default_url=config.base_url or "http://localhost:8123")
 
         class _Client:
-            def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
-                response = http.post("", params={"query": f"SELECT value FROM metrics WHERE name = '{promql}' LIMIT 1"})
+            def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+                response = http.post("", params={"query": f"SELECT value FROM metrics WHERE name = '{query}' LIMIT 1"})
                 response.raise_for_status()
                 lines = [line for line in response.text.splitlines() if line.strip()]
                 return float(lines[0]) if lines else 0.0
 
-            def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+            def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
                 response = http.post(
                     "",
                     params={
                         "query": (
-                            f"SELECT ts, value FROM metrics WHERE name = '{promql}' "
+                            f"SELECT ts, value FROM metrics WHERE name = '{query}' "
                             f"AND ts >= {int(start)} AND ts <= {int(end)}"
                         )
                     },
@@ -437,9 +445,9 @@ def create_clickhouse_observability_backend(
 
 def create_sentry_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     config = SentryIntegrationConfig.from_env(**config_overrides)
@@ -464,10 +472,10 @@ def create_sentry_observability_backend(
             )
 
         class _Client:
-            def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
+            def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
                 if http is None:
                     return 0.0
-                query = promql if promql.strip() else "is:unresolved"
+                query = query if query.strip() else "is:unresolved"
                 response = http.get(
                     f"/api/0/organizations/{config.org}/issues/",
                     params={"query": query, "statsPeriod": "24h"},
@@ -478,8 +486,8 @@ def create_sentry_observability_backend(
                     return float(len(payload))
                 return float(payload.get("count") or 0)
 
-            def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
-                return [{"timestamp": start, "value": self.query_instant(promql)}]
+            def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+                return [{"timestamp": start, "value": self.query_instant(query)}]
 
             def capture_exception(self, exc: BaseException, *, tags: dict[str, str]) -> str:
                 if sdk is None:
@@ -506,9 +514,9 @@ def create_sentry_observability_backend(
 
 def create_temporal_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    message_bus: MessageBus | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     config = QueueIntegrationConfig.from_env("INTERGRAX_TEMPORAL", **config_overrides)
@@ -524,9 +532,9 @@ def create_temporal_message_bus(
 
 def create_nats_message_bus(
     *,
-    message_bus: Optional[MessageBus] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    message_bus: MessageBus | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> MessageBus:
     config = QueueIntegrationConfig.from_env("INTERGRAX_NATS", **config_overrides)
@@ -563,7 +571,7 @@ def _open_temporal_client(config: QueueIntegrationConfig) -> Any:
         def get_message_status(self, message_id: str) -> str:
             return self._handles.get(message_id, "pending")
 
-        def get_message_result(self, message_id: str) -> Optional[bytes]:
+        def get_message_result(self, message_id: str) -> bytes | None:
             return None
 
     return _Facade(config.connection_string)
@@ -585,7 +593,7 @@ def _open_nats_client(config: QueueIntegrationConfig) -> Any:
         def get_message_status(self, message_id: str) -> str:
             return "pending"
 
-        def get_message_result(self, message_id: str) -> Optional[bytes]:
+        def get_message_result(self, message_id: str) -> bytes | None:
             return None
 
     _ = (nats, servers)
@@ -597,9 +605,9 @@ def _open_nats_client(config: QueueIntegrationConfig) -> Any:
 
 def create_neo4j_graph_store(
     *,
-    graph_store: Optional[GraphStore] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    graph_store: GraphStore | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> GraphStore:
     config = HttpIntegrationConfig.from_env("INTERGRAX_NEO4J", **config_overrides)
@@ -615,9 +623,7 @@ def create_neo4j_graph_store(
             driver = GraphDatabase.driver(uri, auth=auth)
             driver.verify_connectivity()
         except Exception as exc:  # noqa: BLE001 - provider-open boundary
-            raise IntegrationConfigurationError(
-                f"Neo4j connection failed for {uri}"
-            ) from exc
+            raise IntegrationConfigurationError(f"Neo4j connection failed for {uri}") from exc
 
         class _Facade:
             def __init__(self, drv: Any) -> None:
@@ -625,18 +631,23 @@ def create_neo4j_graph_store(
 
             def run(self, statement: str, parameters: dict[str, Any]) -> list[dict[str, Any]]:
                 with self._drv.session() as session:
+
                     def _execute(tx: Any) -> list[dict[str, Any]]:
                         result = tx.run(statement, parameters)
                         return [dict(record) for record in result]
 
                     return session.execute_write(_execute)
 
-            def get_node(self, node_id: str) -> Optional[dict[str, Any]]:
+            def get_node(self, node_id: str) -> dict[str, Any] | None:
                 rows = self.run("MATCH (n) WHERE elementId(n) = $id RETURN n AS node", {"id": node_id})
                 if not rows:
                     return None
                 node = rows[0].get("node")
-                return {"id": node_id, "labels": list(attribute_access.optional(node, "labels", []) or []), "properties": dict(node or {})}
+                return {
+                    "id": node_id,
+                    "labels": list(attribute_access.optional(node, "labels", []) or []),
+                    "properties": dict(node or {}),
+                }
 
             def close(self) -> None:
                 self._drv.close()
@@ -657,9 +668,9 @@ def create_neo4j_graph_store(
 
 def create_snowflake_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     config = SqlIntegrationConfig.from_env("INTERGRAX_SNOWFLAKE", **config_overrides)
@@ -668,9 +679,9 @@ def create_snowflake_relational_store(
 
 def create_supabase_relational_store(
     *,
-    relational_store: Optional[RelationalStore] = None,
-    connection: Optional[Any] = None,
-    connection_factory: Optional[Callable[[], Any]] = None,
+    relational_store: RelationalStore | None = None,
+    connection: Any | None = None,
+    connection_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> RelationalStore:
     config = SqlIntegrationConfig.from_env("INTERGRAX_SUPABASE", **config_overrides)
@@ -678,9 +689,9 @@ def create_supabase_relational_store(
 
 
 def _resolve_sql(
-    implementation: Optional[RelationalStore],
-    connection: Optional[Any],
-    connection_factory: Optional[Callable[[], Any]],
+    implementation: RelationalStore | None,
+    connection: Any | None,
+    connection_factory: Callable[[], Any] | None,
     config: SqlIntegrationConfig,
     factory_name: str,
 ) -> RelationalStore:
@@ -703,9 +714,9 @@ def _resolve_sql(
 
 def create_minio_object_storage(
     *,
-    object_storage: Optional[ObjectStorage] = None,
-    s3_client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    object_storage: ObjectStorage | None = None,
+    s3_client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObjectStorage:
     if object_storage is not None:
@@ -731,9 +742,9 @@ def create_minio_object_storage(
 
 def create_filesystem_object_storage(
     *,
-    object_storage: Optional[ObjectStorage] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    object_storage: ObjectStorage | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObjectStorage:
     if object_storage is not None:
@@ -752,9 +763,9 @@ def create_filesystem_object_storage(
 
 def create_discord_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    notification_channel: NotificationChannel | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     config = HttpIntegrationConfig.from_env("INTERGRAX_DISCORD", **config_overrides)
@@ -775,9 +786,9 @@ def create_discord_notification_channel(
 
 def create_twilio_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    notification_channel: NotificationChannel | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     config = HttpIntegrationConfig.from_env("INTERGRAX_TWILIO", **config_overrides)
@@ -803,16 +814,18 @@ def create_twilio_notification_channel(
 
 def create_firecrawl_browser_automation(
     *,
-    browser_automation: Optional[BrowserAutomation] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    browser_automation: BrowserAutomation | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> BrowserAutomation:
     config = FirecrawlIntegrationConfig.from_env(**config_overrides)
 
     def _open() -> Any:
         http = _open_httpx_client(
-            HttpIntegrationConfig(base_url=config.base_url, api_key=config.api_key, timeout_seconds=config.timeout_seconds),
+            HttpIntegrationConfig(
+                base_url=config.base_url, api_key=config.api_key, timeout_seconds=config.timeout_seconds
+            ),
             default_url=config.base_url,
         )
 
@@ -836,9 +849,9 @@ def create_firecrawl_browser_automation(
 
 def create_selenium_browser_automation(
     *,
-    browser_automation: Optional[BrowserAutomation] = None,
-    browser: Optional[Any] = None,
-    browser_factory: Optional[Callable[[], Any]] = None,
+    browser_automation: BrowserAutomation | None = None,
+    browser: Any | None = None,
+    browser_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> BrowserAutomation:
     config = SeleniumIntegrationConfig.from_env(**config_overrides)

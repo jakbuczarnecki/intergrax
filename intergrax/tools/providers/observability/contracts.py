@@ -3,14 +3,14 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 
 class MetricsQueryInstantInput(BaseModel):
-    query: str = Field(..., min_length=1, description="PromQL instant query.")
-    eval_time: Optional[float] = Field(default=None, description="Optional evaluation timestamp (epoch seconds).")
+    query: str = Field(..., min_length=1, description="Instant query in the query language of the configured backend.")
+    eval_time: float | None = Field(default=None, description="Optional evaluation timestamp (epoch seconds).")
 
 
 class MetricPointOutput(BaseModel):
@@ -29,7 +29,7 @@ class MetricsQueryInstantOutput(BaseModel):
 
 
 class MetricsQueryRangeInput(BaseModel):
-    query: str = Field(..., min_length=1, description="PromQL range query.")
+    query: str = Field(..., min_length=1, description="Range query in the query language of the configured backend.")
     start: float = Field(..., description="Range start timestamp (epoch seconds).")
     end: float = Field(..., description="Range end timestamp (epoch seconds).")
     step: str = Field(default="15s", min_length=1, description="Query resolution step.")
@@ -48,7 +48,7 @@ class LogsSearchInput(BaseModel):
 class LogHitOutput(BaseModel):
     id: str = ""
     message: str = ""
-    timestamp: Optional[str] = None
+    timestamp: str | None = None
     source: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -71,13 +71,13 @@ class LogsTailOutput(BaseModel):
 
 class TracesQueryInput(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
-    name: Optional[str] = Field(default=None, description="Optional trace name filter.")
+    name: str | None = Field(default=None, description="Optional trace name filter.")
 
 
 class TraceRecordOutput(BaseModel):
     trace_id: str = ""
     name: str = ""
-    timestamp: Optional[str] = None
+    timestamp: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 

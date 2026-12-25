@@ -5,18 +5,23 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from intergrax.integrations._shared.health import http_ping_ok
 from intergrax.integrations._shared.p2.configs import HttpIntegrationConfig
 from intergrax.integrations._shared.p2.factories import _open_httpx_client, _resolve
 from intergrax.integrations._shared.p3.clients import HttpNotificationChannel
-from intergrax.integrations._shared.p5.clients import HttpCiCdBackend, HttpObservabilityClientAdapter, KubernetesCloudPlatform
+from intergrax.integrations._shared.p5.clients import (
+    HttpCiCdBackend,
+    HttpObservabilityClientAdapter,
+    KubernetesCloudPlatform,
+)
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.ci_cd import CiCdBackend
 from intergrax.integrations.contracts.cloud_platform import CloudPlatform
 from intergrax.integrations.contracts.notification_channel import NotificationChannel
-from intergrax.integrations.contracts.observability_backend import ObservabilityBackend, TraceQueryResult
+from intergrax.integrations.contracts.observability_backend import ObservabilityBackend
 
 
 def _create_ci_cd_backend(
@@ -24,9 +29,9 @@ def _create_ci_cd_backend(
     env_prefix: str,
     provider: str,
     default_url: str,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     health_path: str = "/",
     **config_overrides: object,
 ) -> CiCdBackend:
@@ -107,9 +112,9 @@ def _create_ci_cd_backend(
 
 def create_gitlab_ci_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     return _create_ci_cd_backend(
@@ -126,9 +131,9 @@ def create_gitlab_ci_ci_cd(
 
 def create_circleci_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     return _create_ci_cd_backend(
@@ -145,9 +150,9 @@ def create_circleci_ci_cd(
 
 def create_azure_pipelines_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     return _create_ci_cd_backend(
@@ -164,9 +169,9 @@ def create_azure_pipelines_ci_cd(
 
 def create_codecov_ci_cd(
     *,
-    ci_cd: Optional[CiCdBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    ci_cd: CiCdBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CiCdBackend:
     return _create_ci_cd_backend(
@@ -183,9 +188,9 @@ def create_codecov_ci_cd(
 
 def create_mailpit_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    notification_channel: NotificationChannel | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     if notification_channel is not None:
@@ -211,9 +216,9 @@ def create_mailpit_notification_channel(
 
 def create_localstack_cloud_platform(
     *,
-    cloud_platform: Optional[CloudPlatform] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    cloud_platform: CloudPlatform | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> CloudPlatform:
     config = HttpIntegrationConfig.from_env("INTERGRAX_LOCALSTACK", **config_overrides)
@@ -239,9 +244,9 @@ def create_localstack_cloud_platform(
 
 def create_grafana_oncall_notification_channel(
     *,
-    notification_channel: Optional[NotificationChannel] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    notification_channel: NotificationChannel | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> NotificationChannel:
     if notification_channel is not None:
@@ -278,9 +283,9 @@ def create_grafana_oncall_notification_channel(
 
 def create_opentelemetry_collector_observability_backend(
     *,
-    observability_backend: Optional[ObservabilityBackend] = None,
-    client: Optional[Any] = None,
-    client_factory: Optional[Callable[[], Any]] = None,
+    observability_backend: ObservabilityBackend | None = None,
+    client: Any | None = None,
+    client_factory: Callable[[], Any] | None = None,
     **config_overrides: object,
 ) -> ObservabilityBackend:
     config = HttpIntegrationConfig.from_env("INTERGRAX_OPENTELEMETRY_COLLECTOR", **config_overrides)
@@ -289,12 +294,12 @@ def create_opentelemetry_collector_observability_backend(
         http = _open_httpx_client(config, default_url=config.base_url or "http://localhost:13133")
 
         class _Client:
-            def query_instant(self, promql: str, *, eval_time: Optional[float] = None) -> float:
-                del promql, eval_time
+            def query_instant(self, query: str, *, eval_time: float | None = None) -> float:
+                del query, eval_time
                 return 1.0 if http_ping_ok(http, path="/") else 0.0
 
-            def query_range(self, promql: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
-                del promql, step
+            def query_range(self, query: str, *, start: float, end: float, step: str) -> list[dict[str, float]]:
+                del query, step
                 value = 1.0 if http_ping_ok(http, path="/") else 0.0
                 return [{"timestamp": start, "value": value}, {"timestamp": end, "value": value}]
 
