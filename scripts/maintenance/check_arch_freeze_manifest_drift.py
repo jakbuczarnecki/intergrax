@@ -50,6 +50,9 @@ FIXED_SUBSTRATE_FILE = "tests/qualification/ebh_5/_fixed_substrate_registry.py"
 INTEGRATION_BASE_FILE = "intergrax/integrations/contracts/base.py"
 NOT_COMPOSED_GATE = "scripts/gates/check_not_composed_reachability.py --closed-world"
 NOT_COMPOSED_DECLARATIONS_FILE = "scripts/gates/not_composed_declarations.py"
+LATER_FACTS_HEADING = "## Facts at M3"
+LATER_FACTS_POINTER = "facts differ at M3"
+SEE_BLOCK_CELL = "See the dedicated block below."
 # Import subtree that check_agent_registry_bypass.py accepts from Tier-2 (R4).
 AGENT_CONTRACT_PREFIX = "intergrax.integrations.contracts"
 QUOTE_AGE_NOTE = (
@@ -509,10 +512,78 @@ def resolve(ctx: Ctx, text: str) -> list[dict]:
     return [{"path": p, "exists_at_baseline": path_exists(ctx.tracked, ctx.dirs, p)} for p in path_tokens(text)]
 
 
-def gated_not_composed_ids(ctx: Ctx) -> set[str]:
-    """EX ids that have an entry in the closed-world non-composition declarations (none when absent)."""
+def later_facts(ctx: Ctx) -> dict[str, dict[str, str]]:
+    """EX id to the fact the residual document records after Table A (no section, no facts)."""
+    lines = ctx.read(RESIDUAL_DOC).splitlines()
+    start = next((i for i, line in enumerate(lines) if line.startswith(LATER_FACTS_HEADING)), None)
+    if start is None:
+        return {}
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    section = lines[start + 1 : end]
+    out: dict[str, dict[str, str]] = {}
+    for line in section:
+        if not line.startswith("| EX-"):
+            continue
+        cells = [c.strip() for c in line.strip()[1:-1].split(" | ")]
+        if len(cells) != 5:
+            raise GateError(f"later fact row column mismatch ({len(cells)}): {line[:60]}")
+        for row_id in (i.strip() for i in cells[0].split(",")):
+            if row_id in out:
+                raise GateError(f"later fact stated twice: {row_id}")
+            quoted = cells[2]
+            where = f"table row {cells[0]}, column 'Corrected fact at M3'"
+            if quoted == SEE_BLOCK_CELL:
+                bullets = [b[2:] for b in section if b.startswith("- ") and f"({row_id}," in b]
+                if not bullets:
+                    raise GateError(f"later fact of {row_id} points to a block that does not name it")
+                quoted = " ".join(bullets)
+                where = f"dedicated block, bullets naming {row_id}"
+            out[row_id] = {
+                "trigger_occurred": cells[1],
+                "fact_quoted": quoted,
+                "fact_source": f"{RESIDUAL_DOC} section '{lines[start][3:]}', {where}",
+            }
+    return out
+
+
+def reopen_trigger_occurred(row_id: str, fact: dict[str, str] | None, declared: bool) -> bool:
+    """True when the later fact removes the NOT_COMPOSED mark; a value the rule does not know fails closed.
+
+    A declared (gated) id keeps its mark on a partial or block value, which the gate proves for its symbols.
+    """
+    if fact is None:
+        return False
+    value = fact["trigger_occurred"]
+    if value == "no":
+        return False
+    if declared and (value == "see block" or re.fullmatch(r"yes for .+; no for .+", value)):
+        return False
+    if not declared and value == "yes":
+        return True
+    gate = "with" if declared else "without"
+    raise GateError(f"cannot classify {row_id} ({gate} a declared gate): Trigger occurred = {value!r}")
+
+
+def entry_symbol(row_id: str, node: ast.expr) -> str:
+    """Readable name of one declared ``Entry(kind, name, sites, owner=, keyword=)`` call."""
+    if isinstance(node, ast.Call) and len(node.args) >= 2 and isinstance(node.args[0], ast.Name):
+        kind, name = node.args[0].id, literal(node.args[1])
+        extra = kw_record(node)
+        if kind == "KIND_SYMBOL":
+            return f"{name}"
+        if kind == "KIND_METHOD" and "owner" in extra:
+            return f"{extra['owner']}.{name}"
+        if kind == "KIND_KEYWORD" and "keyword" in extra:
+            return f"{name}({extra['keyword']}=)"
+        if kind == "KIND_ATTR_ASSIGN" and "keyword" in extra:
+            return f"{name}.{extra['keyword']} assignment"
+    raise GateError(f"{NOT_COMPOSED_DECLARATIONS_FILE}: unreadable entry of {row_id}")
+
+
+def declared_not_composed(ctx: Ctx) -> dict[str, list[str]]:
+    """EX id to the entry symbols of the closed-world non-composition declarations (none when absent)."""
     if NOT_COMPOSED_DECLARATIONS_FILE not in ctx.blobs:
-        return set()
+        return {}
     for node in ctx.parse_input(NOT_COMPOSED_DECLARATIONS_FILE).body:
         if (
             isinstance(node, ast.AnnAssign)
@@ -520,20 +591,28 @@ def gated_not_composed_ids(ctx: Ctx) -> set[str]:
             and node.target.id == "DECLARATIONS"
             and isinstance(node.value, ast.Dict)
         ):
-            return {str(literal(key)) for key in node.value.keys if key is not None}
+            out = {}
+            for key, value in zip(node.value.keys, node.value.values):
+                if key is None or not isinstance(value, ast.Tuple) or not value.elts:
+                    raise GateError(f"{NOT_COMPOSED_DECLARATIONS_FILE}: DECLARATIONS values must be entry tuples")
+                row_id = str(literal(key))
+                out[row_id] = list(dict.fromkeys(entry_symbol(row_id, e) for e in value.elts))
+            return out
     raise GateError(f"{NOT_COMPOSED_DECLARATIONS_FILE} has no DECLARATIONS dict")
 
 
-def non_composition_gate(row_id: str, gated: set[str], pending: str) -> str:
+def non_composition_gate(row_id: str, gated: dict[str, list[str]], pending: str) -> str:
     if row_id in gated:
         return f"{NOT_COMPOSED_GATE} (entry symbols declared in {NOT_COMPOSED_DECLARATIONS_FILE})"
     return pending
 
 
 def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
-    gated = gated_not_composed_ids(ctx)
+    gated = declared_not_composed(ctx)
+    facts = later_facts(ctx)
     out = {
         "NOT_COMPOSED": [],
+        "REOPEN_TRIGGER_OCCURRED": [],
         "NOT_CLAIMED": [],
         "OUTSIDE_FROZEN_SCOPE": [],
         "TRANSFER_TO_LIVE_PROD_Q": [],
@@ -553,18 +632,11 @@ def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
                 "disposition)"
             ),
         }
+        pending = None
         if d.startswith("ACCEPTABLE_SCOPED_WITH_EVIDENCE"):
-            out["NOT_COMPOSED"].append(
-                {
-                    **base,
-                    "mark": "NOT_COMPOSED",
-                    "non_composition_gate": non_composition_gate(
-                        row["EXCEPTION_ID"],
-                        gated,
-                        "PENDING (plan section E policy: a fail-closed non-composition gate is required; no entry "
-                        f"in {NOT_COMPOSED_DECLARATIONS_FILE})",
-                    ),
-                }
+            pending = (
+                "PENDING (plan section E policy: a fail-closed non-composition gate is required; no entry "
+                f"in {NOT_COMPOSED_DECLARATIONS_FILE})"
             )
         elif d.startswith("ACCEPTABLE_OUTSIDE_FROZEN_SCOPE"):
             out["OUTSIDE_FROZEN_SCOPE"].append({**base, "mark": "OUTSIDE_FROZEN_SCOPE"})
@@ -576,20 +648,32 @@ def residual_marks(ctx: Ctx) -> dict[str, list[dict]]:
             if "NOT_CLAIMED" in impact or "not claimed" in impact:
                 out["NOT_CLAIMED"].append({**base, "mark": "NOT_CLAIMED"})
             elif "dormant" in impact:
-                out["NOT_COMPOSED"].append(
-                    {
-                        **base,
-                        "mark": "NOT_COMPOSED",
-                        "non_composition_gate": non_composition_gate(
-                            row["EXCEPTION_ID"],
-                            gated,
-                            "PENDING (plan section E: dormant item accepted only with a fail-closed non-composition "
-                            f"gate; no entry in {NOT_COMPOSED_DECLARATIONS_FILE})",
-                        ),
-                    }
+                pending = (
+                    "PENDING (plan section E: dormant item accepted only with a fail-closed non-composition "
+                    f"gate; no entry in {NOT_COMPOSED_DECLARATIONS_FILE})"
                 )
             else:
                 out["UNMARKED_OPERATOR_DECISION"].append({**base, "mark": "NONE (no mark derivable)"})
+        if pending is None:
+            continue
+        row_id = row["EXCEPTION_ID"]
+        fact = facts.get(row_id)
+        if fact is None and any(LATER_FACTS_POINTER in cell for cell in row.values()):
+            raise GateError(f"{row_id} points to a later fact that the residual document does not state")
+        later = {} if fact is None else {"later_fact": fact}
+        if reopen_trigger_occurred(row_id, fact, row_id in gated):
+            out["REOPEN_TRIGGER_OCCURRED"].append({**base, **later, "mark": "NONE (reopen trigger occurred)"})
+            continue
+        covers = {"mark_covers": gated[row_id]} if row_id in gated else {}
+        out["NOT_COMPOSED"].append(
+            {
+                **base,
+                **later,
+                **covers,
+                "mark": "NOT_COMPOSED",
+                "non_composition_gate": non_composition_gate(row_id, gated, pending),
+            }
+        )
     return out
 
 
@@ -922,7 +1006,10 @@ def build_composition(ctx: Ctx, files: dict[str, dict], marks: dict[str, list[di
             "Composition manifest = the strict production roots, the composition/wiring/resolver modules of the "
             "Tier-3 shared layer and the per-application host entry points found by file pattern, plus the items "
             "that are deliberately NOT_COMPOSED. A `NOT_COMPOSED` mark is valid only together with a fail-closed "
-            "non-composition gate (plan section E policy); each entry names its gate or states PENDING."
+            "non-composition gate (plan section E policy); each entry names its gate or states PENDING. A gated "
+            "entry's mark covers only the symbols in `mark_covers`, not everything under `affected_paths`. "
+            "`later_fact` quotes the residual document. An item whose reopen trigger it records as occurred is "
+            "listed in `reopen_trigger_occurred` and is not marked."
         ),
         "selection_rule": (
             "tracked non-test .py under intergrax/applications/_shared/ ending in "
@@ -935,6 +1022,7 @@ def build_composition(ctx: Ctx, files: dict[str, dict], marks: dict[str, list[di
         "module_kind_counts": dict(sorted(kinds.items())),
         "composition_modules": modules,
         "not_composed": nc,
+        "reopen_trigger_occurred": marks["REOPEN_TRIGGER_OCCURRED"],
         "open_composition_questions_quoted": {
             "text": open_q,
             "source": f"{FRZ_MATRIX_DOC} row FRZ-FRZ-08, column PASS_condition (quoted)",
@@ -1010,6 +1098,7 @@ def summary(ctx: Ctx, layer: dict, contract: dict, ownership: dict, composition:
         f"- Strict production roots: {len(composition['strict_production_roots'])}; composition modules by "
         f"pattern: {len(composition['composition_modules'])}",
         f"- NOT_COMPOSED entries: {len(composition['not_composed'])} (non-composition gate PENDING: {pending})",
+        f"- Not marked because the reopen trigger occurred: {len(composition['reopen_trigger_occurred'])}",
         "",
     ]
     return "\n".join(lines)
