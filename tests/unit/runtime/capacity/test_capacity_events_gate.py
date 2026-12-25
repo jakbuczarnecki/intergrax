@@ -1,7 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
 import pytest
-
 from intergrax.runtime.capacity.action_gate import CapacityActionGate
 from intergrax.runtime.capacity.collector import CapacitySignalCollector
 from intergrax.runtime.capacity.contracts import (
@@ -40,11 +39,11 @@ def test_scale_evaluated_event_emitted() -> None:
         rules=[
             ScalingRule(
                 rule_id="q",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=5.0,
                 scale_down_threshold=1.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             )
         ],
     )
@@ -55,15 +54,14 @@ def test_scale_evaluated_event_emitted() -> None:
     evaluator.evaluate(
         [
             CapacitySignal(
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 value=8.0,
             )
         ]
     )
     assert any(
-        event.event_type is RuntimeEventType.DOMAIN_SIGNAL
-        and event.event_kind == "platform.capacity.scale_evaluated"
+        event.event_type is RuntimeEventType.DOMAIN_SIGNAL and event.event_kind == "platform.capacity.scale_evaluated"
         for event in events
     )
 
@@ -75,8 +73,8 @@ def test_capacity_action_gate_denies_scale_up() -> None:
     provisioner = ScalingProvisioner(action_gate=gate)
     denied = provisioner.apply(
         ScalingAction(
-            kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-            target=ScalingTarget.CELERY_POOL,
+            kind=ScalingActionKind.SCALE_WORKER_POOL,
+            target=ScalingTarget.WORKER_POOL,
             delta=1,
         )
     )
@@ -93,14 +91,13 @@ def test_scale_failed_event_on_denied_action() -> None:
     )
     provisioner.apply(
         ScalingAction(
-            kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-            target=ScalingTarget.CELERY_POOL,
+            kind=ScalingActionKind.SCALE_WORKER_POOL,
+            target=ScalingTarget.WORKER_POOL,
             delta=1,
         )
     )
     assert any(
-        event.event_type is RuntimeEventType.DOMAIN_SIGNAL
-        and event.event_kind == "platform.capacity.scale_failed"
+        event.event_type is RuntimeEventType.DOMAIN_SIGNAL and event.event_kind == "platform.capacity.scale_failed"
         for event in events
     )
     assert HookPoint.BEFORE_CAPACITY_ACTION.value == "before_capacity_action"

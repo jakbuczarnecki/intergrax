@@ -625,7 +625,7 @@ def test_ecp_cpm17_production_adapters_block_raw_exact_target_mutation() -> None
     with pytest.raises(GovernedExecutionRequiredError):
         provisioner.apply(
             ScalingAction(
-                kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                kind=ScalingActionKind.SCALE_DEPLOYMENT,
                 target=ScalingTarget.NEXUS_HOST,
                 delta=1,
             ),
@@ -633,8 +633,8 @@ def test_ecp_cpm17_production_adapters_block_raw_exact_target_mutation() -> None
     with pytest.raises(GovernedExecutionRequiredError):
         provisioner.apply(
             ScalingAction(
-                kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-                target=ScalingTarget.CELERY_POOL,
+                kind=ScalingActionKind.SCALE_WORKER_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 delta=1,
             ),
         )
@@ -698,15 +698,15 @@ def _build_governed_scheduler(
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             ),
             ScalingRule(
                 rule_id="celery",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             ),
         ],
     )
@@ -762,8 +762,8 @@ def test_ecp_cpm21_automatic_scheduler_celery_allow() -> None:
 
     scheduler, _k8s, celery, executor, recording = _build_governed_scheduler()
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
@@ -787,8 +787,8 @@ def test_ecp_cpm22_automatic_scheduler_celery_deny() -> None:
         evaluator=evaluator,
     )
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
@@ -836,7 +836,7 @@ def test_ecp_cpm25_scheduler_mutation_id_uses_action_id() -> None:
     scheduler, _k8s, _celery, executor, recording = _build_governed_scheduler()
     action = ScalingAction(
         action_id="stable-scheduler-action-id",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -915,7 +915,7 @@ def test_ecp_cpm29_require_human_scheduler_preserves_governance_outcome() -> Non
     )
     action = ScalingAction(
         action_id="scheduler-require-human-action",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -948,14 +948,14 @@ def test_ecp_cpm30_deny_scheduler_preserves_canonical_evidence() -> None:
     )
     k8s_action = ScalingAction(
         action_id="scheduler-deny-k8s",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     celery_action = ScalingAction(
         action_id="scheduler-deny-celery",
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(
@@ -1007,7 +1007,7 @@ def test_ecp_cpm32_stale_state_scheduler_blocked_without_cpm_evidence() -> None:
     )
     action = ScalingAction(
         action_id="scheduler-stale-k8s",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -1092,15 +1092,15 @@ def _build_hitl_governed_scheduler(
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             ),
             ScalingRule(
                 rule_id="celery",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             ),
         ],
     )
@@ -1228,13 +1228,13 @@ def test_ecp_cpm37_wrong_mutation_approval_cannot_resume_other_action() -> None:
     )
     action_a = ScalingAction(
         action_id="hitl-action-a",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     action_b = ScalingAction(
         action_id="hitl-action-b",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -1302,14 +1302,14 @@ def test_ecp_cpm38_resource_mismatch_k8s_approval_not_celery() -> None:
     )
     k8s_action = ScalingAction(
         action_id="hitl-k8s-only",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     celery_action = ScalingAction(
         action_id="hitl-celery-only",
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(
@@ -1363,7 +1363,7 @@ def test_ecp_cpm40_target_mismatch_cannot_execute() -> None:
     )
     action = ScalingAction(
         action_id="target-mismatch",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -1444,7 +1444,7 @@ def test_ecp_cpm42_missing_approval_dependency_fail_closed() -> None:
     )
     action = ScalingAction(
         action_id="missing-approval",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -1485,14 +1485,14 @@ def test_ecp_cpm43_multi_action_per_action_approval_scope() -> None:
     )
     k8s_action = ScalingAction(
         action_id="multi-k8s",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
     celery_action = ScalingAction(
         action_id="multi-celery",
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(
@@ -1545,7 +1545,7 @@ def test_ecp_cpm45_scheduler_require_human_routable_to_pending_flow() -> None:
     )
     action = ScalingAction(
         action_id="route-hitl-action",
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
@@ -1648,15 +1648,15 @@ def _build_production_scaling_wiring(
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             ),
             ScalingRule(
                 rule_id="celery",
-                target=ScalingTarget.CELERY_POOL,
+                target=ScalingTarget.WORKER_POOL,
                 metric_name="queue_depth",
                 scale_up_threshold=10.0,
                 scale_down_threshold=2.0,
-                action_kind=ScalingActionKind.SCALE_CELERY_WORKERS,
+                action_kind=ScalingActionKind.SCALE_WORKER_POOL,
             ),
         ],
     )
@@ -1709,8 +1709,8 @@ def test_ecp_cpm51_production_scheduler_celery_through_governed_executor() -> No
     assert wiring.provisioner is None
     scheduler = wiring.scheduler
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
@@ -1830,8 +1830,8 @@ def test_ecp_cpm57_production_scheduler_celery_through_governed_executor() -> No
     scheduler = wiring.scheduler
     assert scheduler is not None
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_CELERY_WORKERS,
-        target=ScalingTarget.CELERY_POOL,
+        kind=ScalingActionKind.SCALE_WORKER_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
     plan = ScalingActionPlan(actions=(action,), evaluation_status="planned")
@@ -1877,7 +1877,7 @@ def test_ecp_cpm59_governed_only_remains_fail_closed_for_legacy_apply_path() -> 
     with pytest.raises(GovernedExecutionRequiredError):
         legacy_provisioner.apply(
             ScalingAction(
-                kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                kind=ScalingActionKind.SCALE_DEPLOYMENT,
                 target=ScalingTarget.NEXUS_HOST,
                 delta=1,
             ),

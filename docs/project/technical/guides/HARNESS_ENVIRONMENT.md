@@ -427,11 +427,11 @@ Lab hosts wire `ScalingProfile` via `wire_application_scaling()` - **no-op** whe
   "rules": [
     {
       "rule_id": "celery_queue",
-      "target": "celery_pool",
+      "target": "worker_pool",
       "metric_name": "queue_depth",
       "scale_up_threshold": 10,
       "scale_down_threshold": 2,
-      "action_kind": "scale_celery_workers",
+      "action_kind": "scale_worker_pool",
       "delta": 1,
       "cooldown_seconds": 120
     }

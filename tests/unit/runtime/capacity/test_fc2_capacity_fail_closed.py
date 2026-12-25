@@ -66,7 +66,7 @@ def _scaling_env() -> ApplicationEnvironmentProfile:
                 metric_name="graph_backpressure_rate",
                 scale_up_threshold=1.0,
                 scale_down_threshold=0.0,
-                action_kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+                action_kind=ScalingActionKind.SCALE_DEPLOYMENT,
             ),
         ],
     )
@@ -116,7 +116,7 @@ def test_unqualified_capacity_refuses_scale_mutation_through_application_scaling
     )
     assert scaling.provisioner is not None
     action = ScalingAction(
-        kind=ScalingActionKind.SCALE_K8S_DEPLOYMENT,
+        kind=ScalingActionKind.SCALE_DEPLOYMENT,
         target=ScalingTarget.NEXUS_HOST,
         delta=1,
     )
