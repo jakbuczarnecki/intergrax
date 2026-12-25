@@ -9,7 +9,7 @@ Tool-related fields on `RuntimeConfig` (`intergrax/runtime/nexus/config.py`). Ti
 | Field | Type | Default | Role |
 |-------|------|---------|------|
 | `tool_planner` | `ToolPlannerProtocol /| None` | `None` | `CatalogToolPlanner` / custom; **required** for `run_bounded_tool_loop` / `ctx.invoke_tool` |
-| `tool_invoker` | `RuntimeToolInvoker /| IdempotentToolInvoker /| None` | built in `RuntimeContext.build()` | Execution enforcement |
+| `tool_invoker` | `RuntimeToolInvoker /| None` | built in `RuntimeContext.build()` | Execution enforcement |
 | `tools_mode` | `"off" /| "auto" /| "required"` | `"auto"` | See [§tools_mode](.#tools_mode) |
 | `tools_context_scope` | `ToolsContextScope` | `CURRENT_MESSAGE_ONLY` | Planner input assembly ([§tools_context_scope](.#tools_context_scope); TOOL-ENG-11) |
 | `tool_profile` | `ToolProfile /| None` | `None` | Host catalog subset |

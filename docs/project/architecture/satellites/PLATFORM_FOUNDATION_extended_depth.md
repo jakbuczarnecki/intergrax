@@ -242,11 +242,9 @@ applications/legal_application/settings.py
 `IntegrationProfile` uses catalog manifests, plugin classes, or validated slug strings plus typed categories (`IntegrationCategory`) in application code. YAML/env may use strings; Tier-2 agents must not import provider packages.
 
 ```python
-from intergrax.integrations import (
-    IntegrationCategory,
-    IntegrationProfile,
-    register_default_integrations,
-)
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.registry.bootstrap import register_default_integrations
+from intergrax.integrations.registry.profile import IntegrationProfile
 
 register_default_integrations()
 profile = IntegrationProfile(
@@ -401,7 +399,7 @@ intergrax/tools/
 
 Every catalog tool MUST be exportable as:
 
-1. OpenAI-compatible function schema (for `ToolsAgent` / native tool-calling LLMs),
+1. OpenAI-compatible function schema (for native tool-calling LLMs),
 2. MCP tool definition (for `applications/<app>/mcp/server.py`),
 3. `ToolRequest.tool_name` value (for UAEP / `RuntimeToolGateway`).
 
@@ -438,7 +436,7 @@ Agent / planner
 1. **No new boolean capability flags** - new platform capabilities MUST ship as catalog tools with `ToolContract`.
 2. **`ToolInvocationPlan`** uses `tool_ids: Sequence[str]` as canonical - **Done** at runtime bridge (PF-MAINT-LEG-02); gateway payload booleans map to ids only.
 3. **`rag.retrieve` (catalog) / `websearch.query` (catalog)** become thin **compatibility shims** that delegate to `rag.retrieve` / `websearch.query` handlers until all callers migrate.
-4. **`LegalToolPlan` / engine plan models** replace `use_rag` / `use_websearch` with `tools: list[str]` (or structured `PlannedToolCall`).
+4. **Engine plan models** replace `use_rag` / `use_websearch` with `tool_ids` (or structured `PlannedToolCall`).
 5. **Context injection tools:** `rag.retrieve` and `websearch.query` MAY declare `injects_context: true` so Nexus knows to merge results into LLM prompt context (replaces implicit step behavior) - see §22.1.
 
 **Why unify:**

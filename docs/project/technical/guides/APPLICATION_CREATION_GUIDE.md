@@ -34,8 +34,10 @@ Tier-3 **wires** the Harness; Tier-2 **thinks**. Pick one recipe:
 
 ```python
 # applications/<app>/host/factory.py - opt-in when ORCH-MAINT-01 applies
-from intergrax.queueing.nexus_task_worker import QueuedNexusExecutionAdapter
+from intergrax.applications._shared.queue_worker_wiring import wire_optional_queue_execution
 ```
+
+Pass the setting `include_queue_worker` (`{ENV_PREFIX}INCLUDE_QUEUE_WORKER`) as `enabled`.
 
 See [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md) §6.1av ORCH-MAINT-01/04 and [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) T3-MAINT-02.
 
