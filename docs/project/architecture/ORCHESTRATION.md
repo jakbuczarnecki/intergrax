@@ -322,7 +322,7 @@ Full matrix: [satellite §55](satellites/ORCHESTRATION_production_gates.md#55-in
 
 ### Applications (Tier-3) configure
 
-- `ApplicationEnvironmentProfile.orchestration` and `graph_spec`
+- `ApplicationEnvironmentProfile.orchestration_profile` and `graph_spec`
 - Host presets - via profile, not bespoke orchestration runtimes
 
 ## Orchestration-specific invariants (ORCH-INV-*)
@@ -409,7 +409,7 @@ Remediation: **ORCH-CONTRACT-INTEGRITY**, **ORCH-DELEGATION-INTEGRITY** in [plan
 | `ApplicationGraphSpec` | Declarative topology (**CURRENT**) |
 | `planner_kind` / `classifier_kind` | Platform planner/classifier selection |
 | `CoordinationPattern` + merge strategies | Named patterns |
-| Queue/async helpers | `run_async`, `QueuedNexusExecutionAdapter` |
+| Queue/async helpers | `run_async`, `QueuedHostTaskExecutionAdapter` |
 
 Do not expose private graph executors or agent-to-agent RPC as public orchestration APIs.
 

@@ -41,7 +41,7 @@ RoutingEvaluation (selected_profile, policy_route_hint, routing_reason)
       ↓
 ModelRouter (order primary + fallback_profiles per policy hint)
       ↓
-LLMProfile.create_adapter_with_failover()  - or single adapter when no chain
+create_adapter_with_failover()  - or single adapter when no chain
       ↓
 FailoverLLMAdapter (when chain length > 1)
       ↓
@@ -147,7 +147,7 @@ Layer 3 - AHI ROUTING_TUNING (optional)                  → bandit proposes Pro
 | `quality` | primary, then fallbacks reversed |
 | (none) | primary, then fallbacks in declaration order |
 
-`LLMProfile.create_adapter_with_failover()` builds `ModelRouter.from_profiles(primary, fallbacks=fallback_profiles, policy_route_hint=…)`, materializes one adapter per ordered profile, and wraps with `FailoverLLMAdapter` when `len(adapters) > 1`.
+`create_adapter_with_failover()` builds `ModelRouter.from_profiles(primary, fallbacks=fallback_profiles, policy_route_hint=…)`, materializes one adapter per ordered profile, and wraps with `FailoverLLMAdapter` when `len(adapters) > 1`.
 
 `routing_policy_hint` may come from `LLMProfile.routing_policy_hint` or from rule `RoutingTarget.hint`.
 
@@ -173,7 +173,7 @@ Within a single Nexus run (hub canon - not reordered here):
 ```text
 1. RuntimeConfig.llm_adapter           - primary producer
 2. resolve_planner_llm_adapter()       - optional separate planner adapter (Reasoning)
-3. CriticProfile / EvaluationProfile   - separate LLMProfile for judge paths
+3. DecisionProfile.verification / EvaluationProfile   - separate LLMProfile for judge paths
 4. ModelRouter + fallback_profiles     - runtime selection before adapter create (Done - M-LLM-X.4)
 ```
 
@@ -203,7 +203,7 @@ retriable provider failure?
    no  → raise - failure remains visible; do not mask
 ```
 
-**Implementation:** `FailoverLLMAdapter` (`intergrax/llm_adapters/registry/failover_adapter.py`) + `LLMProfile.create_adapter_with_failover()` (**Done** - AUDIT-IDEAL-6.5 / LC-3).
+**Implementation:** `FailoverLLMAdapter` (`intergrax/llm_adapters/registry/failover_adapter.py`) + `create_adapter_with_failover()` (**Done** - AUDIT-IDEAL-6.5 / LC-3).
 
 Retriability uses `is_retriable_provider_error()` (`intergrax/llm_adapters/_shared/retry.py`):
 

@@ -79,7 +79,7 @@ Pause is a **runtime state**, not an agent implementation detail.
 
 ### 42.9.1 Pause Triggers
 
-- `AgentDecision.REQUEST_HUMAN`
+- `AgentDecisionType.REQUEST_HUMAN`
 - `PolicyDecision.require_human`
 - External operator pause (API/CLI)
 - Cost / safety hook BLOCK with pause semantics
@@ -123,7 +123,7 @@ resume(task_id, resume_token, operator_input?)
 Human approval is a **first-class runtime phase**, not ad-hoc agent logic.
 
 ```text
-AgentDecision.REQUEST_HUMAN | Interrupt → HUMAN_JUDGMENT_REQUIRED
+AgentDecisionType.REQUEST_HUMAN | Interrupt → HUMAN_JUDGMENT_REQUIRED
     → emit HUMAN_APPROVAL_REQUESTED
     → Middleware: BEFORE_HUMAN_APPROVAL
     → PauseRecord created; task → waiting_for_human (§23)
@@ -229,11 +229,11 @@ RuntimePolicyBundle:
 
 **Composition rules:**
 
-- Tier-3 application factory builds the bundle once at startup → `ApplicationBuildContext.policy_bundle` → `RuntimeConfig.policy_bundle` / `RuntimeContext.policy_bundle` via `applications/_shared/runtime_config_bridge.py` (also maps `RuntimePolicyBundle.tool_access` → `RuntimeConfig.tool_scope_policy` when the bundle carries a `ToolScopePolicy` implementation).
+- Tier-3 application factory builds the bundle once at startup → `ApplicationEnvironmentWiring.policy_bundle` → `RuntimeConfig.policy_bundle` / `RuntimeContext.policy_bundle` via `applications/_shared/runtime_config_bridge.py` (also maps `RuntimePolicyBundle.tool_access` → `RuntimeConfig.tool_scope_policy` when the bundle carries a `ToolScopePolicy` implementation).
 - Nexus and UAEP read from the bundle - agents MUST NOT construct parallel policy objects.
 - Skill `policy_fragment_id` (§7.1.8) merges into `domain_fragments` or tool policy - never bypasses `ToolRuntime`.
 
-Implementation: [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) R-Policy (Done).
+Implementation: [`maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) R-Policy (Done).
 
 ### 42.11.5 How to read policy for a run (operator)
 
@@ -241,9 +241,9 @@ For a single task/run, policy is **composed once** at Tier-3 startup and read do
 
 | Step | What to inspect | Where |
 |------|-----------------|--------|
-| 1 | Application bundle | `ApplicationBuildContext.policy_bundle` → `RuntimePolicyBundle` (tool access, budget, HITL, plan-loop, `domain_fragments`) |
-| 2 | Agent + skills | `AgentContract.skill_ids` → resolved `allowed_tools` + `policy_fragment_ids` (`SKILL_RESOLVED` event) |
-| 3 | Nexus execution | `ToolAccessPolicy` / `ToolRuntime` enforce allow-list per step (`resolve_allowed_tools_from_config` reads bundle + agent contract); `BudgetPolicy` on token/cost ceilings |
+| 1 | Application bundle | `ApplicationEnvironmentWiring.policy_bundle` → `RuntimePolicyBundle` (tool access, HITL, plan-loop, `domain_fragments`) |
+| 2 | Agent + skills | `AgentContract.skills` → resolved `allowed_tools` + `policy_fragment_ids` (`SKILL_RESOLVED` event) |
+| 3 | Nexus execution | `ToolAccessPolicy` / `ToolRuntime` enforce allow-list per step (`resolve_allowed_tools_from_runtime_config` reads bundle + agent contract); `BudgetPolicy` on token/cost ceilings |
 | 4 | Legal / org overlays | `domain_fragments` keys (e.g. `legal.contract_review.policy`) - org settings may clamp flags before runtime |
 | 5 | Human gates | `PolicyDecision.action == REQUIRE_HUMAN` → HITL pause; resume via checkpoint / approval metadata |
 
@@ -267,9 +267,9 @@ For a single task/run, policy is **composed once** at Tier-3 startup and read do
 | **Prompt injection (input)** | pre-LLM, intake | `prompt_security.py` + optional `llm_guardrail` integration | `PromptInspectionResult` → DENY | Profile-driven |
 | **Context / memory write** | pre-store | `MemoryWritePolicy` | DENY | Fail-closed |
 | **Plan / step policy** | pre-step, plan loop | `PlanLoopPolicy`, `plan_validator` | MODIFY / DENY | MANDATORY on strict hosts |
-| **Structural output (L0)** | post-step, post-node | `NexusValidationEngine`, CVL `L0Gateway` | `ValidationResult` | Retry / FAIL |
-| **Semantic output (L1)** | post-step, completion | CVL `eval.judge`, `CriticOrchestrator` | Score + policy consequence | Opt-in by `CriticProfile` |
-| **Human gate (L2)** | interrupt, completion | `PolicyEngine` + `HitlRunner` | `REQUIRE_HUMAN` | Pause until resume |
+| **Structural output (L0)** | post-step, post-node | `NexusValidationEngine`, `StructuralVerificationStage` | `ValidationResult` | Retry / FAIL |
+| **Semantic output (L1)** | post-step, completion | `SemanticVerificationStage` (`eval.judge`) | Score + policy consequence | Opt-in by `DecisionProfile.verification` |
+| **Human gate (L2)** | interrupt, completion | `PolicyEngine` + `NexusHitlRunner` | `REQUIRE_HUMAN` | Pause until resume |
 | **Provider safety** | post-LLM | `LLM_ADAPTERS` envelope | `refusal`, `finish_reason=content_filter` | Surface to PolicyEngine |
 | **Retrieval poisoning** | pre-RAG inject | `retrieval_security.py` | Quarantine / deny chunk | Tenant-scoped |
 | **Tenant isolation** | all paths | `tenant_security.py` | DENY cross-tenant | Fail-closed |
@@ -292,14 +292,14 @@ Per UAEP step:
     post-LLM    → refusal/content_filter + optional llm_guardrail.scan_output()
     before_tool_call → ToolAccessPolicy + tool_security
     after_tool_call  → trace + policy hooks
-    post-step   → NexusValidationEngine (L0) → CVL L1 if enabled
+    post-step   → NexusValidationEngine (L0) → semantic verification if enabled
 
 Terminal:
     PolicyEngine (unresolved interrupts) → REQUIRE_HUMAN or FAIL
-    CVL final verification if require_critic_on_completion
+    Decision final verification if verify_graph_final
 ```
 
-**Verification safety:** L0 / L1 / L2 authority, high-risk side-effect rules, and disallowed patterns - [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8
+**Verification safety:** L0 / L1 / L2 authority, high-risk side-effect rules, and disallowed patterns - [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) · [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8
 
 #### What is explicitly not a guardrail layer
 
@@ -308,9 +308,9 @@ Terminal:
 | Agent-local `if` checks without trace | Untestable, bypasses PolicyEngine |
 | Direct vendor guardrail SDK in Tier-2 | Violates tier boundaries - use Integration → middleware |
 | Duplicate policy objects per agent | Use `RuntimePolicyBundle` only (§42.11.4) |
-| CVL rubrics in Nexus for domain logic | Tier-2 owns rubric content; Nexus orchestrates only |
+| Verification rubrics in Nexus for domain logic | Tier-2 owns rubric content; Nexus orchestrates only |
 
-**Implementation plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase **GR-DOC** (documentation) + [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) Phase **M.12** (vendor adapters).
+**Implementation plan:** [`maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase **GR-DOC** (documentation) + [`maintainers/plans/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) Phase **M.12** (vendor adapters).
 
 ---
 
@@ -346,7 +346,7 @@ ToolResponse:
 2. `ToolAccessPolicy` MUST filter against `AgentContract.allowed_tools`.
 3. Every invoke MUST emit `TOOL_REQUESTED` and terminal `TOOL_*` event.
 4. Denied tools return `ToolResponse(status=DENIED)` - agents MUST handle gracefully via `AgentDecision`.
-5. Sandbox-required tools MUST route through `SandboxAdapter` policy.
+5. Sandbox-required tools MUST route through the sandbox isolation check of `ToolRuntime` (`ToolContract.requires_sandbox_isolation`).
 6. Retries for tools are **runtime-managed** (§42.34), not agent loops.
 
 ---
@@ -385,7 +385,6 @@ RuntimeExecutionContext:
     tool_gateway: ToolGateway        # ToolRuntime facade ONLY
     event_emitter: EventEmitter      # emit agent-scoped events (wrapped → EventBus)
     memory_view: MemoryView          # policy-scoped memory (§42.35)
-    trace: TraceWriter
     metadata: dict
 ```
 
@@ -455,7 +454,7 @@ Harness literature describes **subagents** as autonomous units with their own ru
 
 **Declarative `DELEGATES_TO` (implemented):** Tier-3 `ApplicationGraphSpec` may declare `DELEGATES_TO` as authoring sugar; `graph_spec_to_plan.py` **expands** it to a **child `PlanStep` / `ExecutionNode`** with `DelegationSpec` on the **child** node ([ADR-FLOW-001](../../technical/adr/entries/2026-06-07/ADR-FLOW-001.md) Option C). `SubtaskContract` supplies objective, scopes, and budget envelope on the child delegation path (FLOW-14/15).
 
-Implementation: R-Delegate (**Done**) for contracts and memory namespace; graph expansion (**Done**, Phase FLOW) in [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) · operational narrative [`architecture/NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §13.
+Implementation: R-Delegate (**Done**) for contracts and memory namespace; graph expansion (**Done**, Phase FLOW) in [`maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) · operational narrative [`architecture/NEXUS_EXECUTION_FLOW.md`](../NEXUS_EXECUTION_FLOW.md) §13.
 
 ```text
 DelegationSpec:
@@ -525,7 +524,7 @@ ValidationResult:
 
 ### 42.16.2 Validation Stages (ordered)
 
-1. **Step-local** - agent `validate_step()` (optional)
+1. **Step-local** - agent `validate_step()` (optional; target, not implemented)
 2. **Agent-local** - agent `validate()` (§13, required)
 3. **Runtime** - `NexusValidationEngine`
 4. **Dedicated ValidatorAgent** - graph node (§42.30)
@@ -716,7 +715,7 @@ Extensions are allowed only through **approved extension points**:
 2. `ToolRegistry` - new tools (Tier-0 + registration)
 3. `AgentRegistry` - new agents (Tier-2)
 4. `PolicyEngine` rules - Tier-3 config + `intergrax.policy_rules` EP (S3)
-5. `ValidationEngine` rules - registered validators
+5. `NexusValidationEngine` rules - registered validators
 6. Middleware plugins - Tier-3 bootstrap (`RuntimePlugin`)
 7. **Security defense plugins** - `intergrax.security_defenses` EP → S2 middleware (Phase SEC-PLANES; §42.45.3)
 8. **Integration catalog** - vendor security backends (`llm_guardrail`, `secrets_store`, `identity_provider`, `security_scanner`) - S1/S2 via Tier-3 profile slugs
@@ -898,7 +897,7 @@ RuntimeVersion:
 - Nexus rejects agents with incompatible contract versions at registration time
 - Event consumers MUST ignore unknown fields
 
-**Code (2026-05-27):** `intergrax/runtime/schema/registry.py` exposes `RUNTIME_SCHEMA_REGISTRY`, `current_runtime_version()`, and `validate_schema_version()`. `intergrax/runtime/events/phase_coverage.py` maps every `RuntimeEventType` to an `ExecutionPhase`. Persistence enforces both via `ValidatingRuntimeEventPersistence` (wrapped by `resolve_runtime_event_persistence()`).
+**Code (2026-05-27):** `intergrax/runtime/schema/registry.py` exposes `RUNTIME_SCHEMA_REGISTRY`, `current_runtime_version()`, and `validate_schema_version()`. `intergrax/runtime/events/event_catalog.py` maps every `RuntimeEventType` to an `ExecutionPhase`. Persistence enforces both via `ValidatingRuntimeEventPersistence` (wrapped by `resolve_runtime_event_persistence()`).
 
 ---
 
@@ -1069,7 +1068,7 @@ Governance layers:
     1. AgentContract (static declaration)
     2. ToolAccessPolicy (per-invocation)
     3. PolicyEngine (decision/interrupt)
-    4. ValidationEngine (multi-stage)
+    4. NexusValidationEngine (multi-stage)
     5. HookRegistry (cross-cutting rules)
     6. Tier-3 application config (industry rules)
     7. Optional llm_guardrail integration (vendor scanners - §42.11.6, INTEGRATIONS §47)
@@ -1288,7 +1287,7 @@ Every execution MUST carry identity, scope, and data boundaries (AUDIT_MAP §4).
 | `integrations/providers/.../identity_*` | Auth0, Keycloak, WorkOS hosts |
 | `tools/providers/identity` | `identity.*` tools |
 
-Tier-3 declares posture in `IdentityProfile`; Tier-1 enforces on execution path. **Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) V-REM-SEC, SEC.
+Tier-3 declares posture in `IdentityProfile`; Tier-1 enforces on execution path. **Plan:** [`maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) V-REM-SEC, SEC.
 
 ---
 
@@ -1383,7 +1382,7 @@ Modularity is delivered through **four extension surfaces** - not a monolithic e
 | Surface | Entry point / mechanism | Plane | Shipped examples | Author extension |
 |---------|-------------------------|-------|------------------|------------------|
 | **Integration catalog** | `IntegrationPlugin` + profile slug | S1, S2 | Vault, Auth0, LLM Guard, Trivy, Semgrep | New integration EP |
-| **Policy rules** | `intergrax.policy_rules` | S3 | `harness_lab.yaml` | Custom `PolicyRuleHandlerPlugin` |
+| **Policy rules** | `intergrax.policy_rules` | S3 | `harness_lab.yaml` | Custom `PolicyRuleHandler` |
 | **Native defenses** | Profile toggles → middleware | S2 | `PromptDefenseMiddleware`, `ToolInjectionDefenseMiddleware` | Enable via `ApplicationSecurityProfile` |
 | **Runtime plugins** | `RuntimePlugin` at Tier-3 bootstrap | S2, S3 | Metrics, persistence hooks | `register(bus, hooks, policy)` |
 | **Security defense plugins** | `intergrax.security_defenses` | S2 | `harness.strict_injection` | `SecurityDefensePlugin` on declared `HookPoint`s |
@@ -1411,7 +1410,7 @@ PER UAEP STEP (see §42.11.6 for full guardrail table)
   after_tool      → trace + policy hooks
   pre-RAG inject  → S2: retrieval_security (tenant-scoped)
   pre-memory      → S3: MemoryWritePolicy
-  post-step       → S3: ValidationEngine (L0) → CVL L1 if enabled
+  post-step       → S3: NexusValidationEngine (L0) → semantic verification if enabled
 
 TERMINAL
   S3: unresolved interrupts → HITL or FAIL
@@ -1522,8 +1521,8 @@ Cost control MUST be enforceable at runtime (AUDIT_MAP §24):
 | `cost_forecast.py` | Forecasting |
 | `cost_optimization.py` | Optimization loops |
 
-`RuntimePolicyBundle.budget` merges into Nexus and UAEP. Observability emits cost signals (see [`OBSERVABILITY.md`](../OBSERVABILITY.md)).
+Budgets are set on `RuntimeConfig` (`run_budget`, `budget_policy`), not on `RuntimePolicyBundle`. Observability emits cost signals (see [`OBSERVABILITY.md`](../OBSERVABILITY.md)).
 
-**Plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase COST.
+**Plan:** [`maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase COST.
 
 ---

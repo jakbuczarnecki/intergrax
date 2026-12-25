@@ -43,7 +43,7 @@ Reliability keeps recovery **bounded**, **layered**, and **evidence-backed**.
 | **Failure classifier** | Raw exceptions and runtime codes → `ErrorClassifier` / `FailureClass` → recovery policy input |
 | **Recovery policy** | Host `ReliabilityProfile.resilience_policy` (`ResiliencePolicy`) → `FailureResponse` actions |
 | **Retry taxonomy** | Semantic layers **R0–R4**; every retry maps to exactly one layer |
-| **Agent authority** | Agent may emit `AgentDecision.RETRY` / `REQUEST_HUMAN` **intent**; runtime owns budget, layer, and stop condition |
+| **Agent authority** | Agent may emit `AgentDecisionType.RETRY` / `REQUEST_HUMAN` **intent**; runtime owns budget, layer, and stop condition |
 | **Retry budgets** | Per-layer `max_attempts`, `max_run_retries`, graph retry policy - no unbounded loops |
 | **Attempt Ledger** | Logical reconstruction from `RuntimeEvent`, retry metadata, pause/checkpoint records - **not** a second source of truth |
 | **Side-effect safety** | Idempotency keys, compensation queue, explicit policy, or HITL before blind retry |
@@ -54,7 +54,7 @@ Reliability keeps recovery **bounded**, **layered**, and **evidence-backed**.
 | **Governance boundary** | Reliability recommends recovery; Governance authorizes consequential action |
 | **Observability boundary** | Reliability emits transitions; Observability owns journal and as-of history |
 | **HITL / Decision boundary** | HITL is **not** L2 Critic - invoked by Decision Lifecycle for approver/adjudicator; approval binds exact Decision Version; technical retry = Nexus Reliability; semantic revision = Decision Lifecycle - see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) |
-| **Critic boundary** | Critic emits verdict; Reliability chooses response - Critic does not own retry loop - **TARGET:** Decision System verification → Lifecycle; see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) |
+| **Verification boundary** | Decision Verification emits the verdict; Reliability chooses the technical response - verification does not own the retry loop; semantic revision = Decision Lifecycle - see [`DECISION_SYSTEM.md`](DECISION_SYSTEM.md) (legacy Critic runtime retired) |
 | **Production state** | Core retry/HITL/compensation wired on Nexus harness path; durable operator queue and production chaos **not** claimed |
 | **Maturity** | **A5 / I4 / P2 / E3** - see [Current maturity](#current-maturity) |
 
@@ -119,7 +119,7 @@ every meaningful recovery decision
 
 ## How recovery works
 
-1. **Failure occurs** - dependency timeout, validation rejection, policy denial, tool error, critic fail, human rejection, or side-effect uncertainty.
+1. **Failure occurs** - dependency timeout, validation rejection, policy denial, tool error, verification fail, human rejection, or side-effect uncertainty.
 2. **Classify** - `ErrorClassifier` maps exceptions to `RuntimeErrorCode`; policy resolution uses `FailureClass` (`USER_ERROR`, `POLICY_ERROR`, `DEPENDENCY_ERROR`, `RUNTIME_ERROR`, `QUALITY_ERROR`). Taxonomy is **extensible** - not a closed public enum of every future failure.
 3. **Resolve policy** - `ReliabilityProfile` supplies `ResiliencePolicy`; `resolve_failure_action` returns a bounded `FailureResponse`.
 4. **Execute recovery** - retry at the correct **R-layer**, degrade/partial result, enqueue compensation, escalate to HITL, or terminate with explicit stop reason.
@@ -136,7 +136,7 @@ Public grouping (mapping is illustrative - runtime codes remain authoritative):
 | Category | Typical sources | Recovery posture |
 | -------- | ---------------- | ---------------- |
 | **Dependency / transient** | `ConnectionError`, rate limits, provider blips | R0/R2 retry when idempotent; bounded backoff |
-| **Quality / validation** | Malformed output, schema fail, critic reject | R2/R3 retry, alternate agent, replan |
+| **Quality / validation** | Malformed output, schema fail, verification reject | R2/R3 retry, alternate agent, replan |
 | **Policy / security** | Guardrail BLOCK, permission deny, budget policy | Usually no blind retry; HITL or stop |
 | **Resource / budget / time** | `BudgetExceededError`, `TimeoutError` | Stop, degrade, or policy-specific retry |
 | **Human / operator** | Rejection, cancellation, HITL timeout | R4 human-mediated continuation or terminal stop |
@@ -248,7 +248,7 @@ Attempt 3 → success
 
 > **Attempt Ledger is not another source of truth.** Canonical execution evidence remains `RuntimeEvent` / HOS ([`OBSERVABILITY.md`](OBSERVABILITY.md#observability-event-spine)).
 
-Sources include (non-exhaustive): `RetryRecord`, `PauseRecord`, `RuntimeCheckpoint`, `RETRY_*` / `TOOL_*` / HITL events, `ToolCallTrace`, validation and critic payloads, correlation fields on the observability spine.
+Sources include (non-exhaustive): `RetryRecord`, `PauseRecord`, `RuntimeCheckpoint`, `RETRY_*` / `TOOL_*` / HITL events, `ToolCallTrace`, validation and verification payloads, correlation fields on the observability spine.
 
 ---
 
@@ -258,7 +258,7 @@ Sources include (non-exhaustive): `RetryRecord`, `PauseRecord`, `RuntimeCheckpoi
 
 | Mechanism | Role |
 | --------- | ---- |
-| **Idempotency keys** | `IdempotentInvoker` + ledger dedupe on mutating tools when `idempotency_key` present |
+| **Idempotency keys** | `IdempotencyPreEffectCoordinator` + ledger dedupe on mutating tools when `idempotency_key` present |
 | **ReliabilityProfile** | `idempotency_enabled`, circuit breaker thresholds |
 | **Policy / HITL** | REQUIRE_HUMAN or DENY before retry of meaningful external effects |
 | **Compensation** | Enqueue reverse/neutralize action when later step fails after successful mutation |
@@ -314,7 +314,7 @@ approve | reject | escalate | correct
 UER resumes SAME Execution identity → strategy continues or terminates
 ```
 
-Direct inference or agentic Executions may use HITL without Nexus. Agents use `AgentDecision.REQUEST_HUMAN` or interrupt decisions - **not** ad-hoc approval channels.
+Direct inference or agentic Executions may use HITL without Nexus. Agents use `AgentDecisionType.REQUEST_HUMAN` or interrupt decisions - **not** ad-hoc approval channels.
 
 `HumanResponseVerdict`: `approve`, `reject`, `escalate`. Store: `SQLiteHumanDecisionStore` (durable records; **not** a full production operator workflow or distributed queue).
 
@@ -425,7 +425,7 @@ Reliability answers: **given a failure/outcome, what bounded recovery action is 
 | **Governance / HITL** | ALLOW / DENY / REQUIRE_HUMAN; canonical human decision store | Retry loop execution, attempt history, lifecycle pause/resume mechanics |
 | **UER / Execution** | Lifecycle transitions, pause/resume, cancellation tree, checkpoint coordination interfaces | Policy definitions, recovery policy semantics |
 | **Observability** | `RuntimeEvent` journal, as-of reconstruction, export | Recovery policy decisions |
-| **Critic** | Verdict on correctness | Retry orchestration - Reliability responds to verdict |
+| **Decision System / Verification** | Verdict on correctness | Retry orchestration - Reliability responds to verdict |
 | **LLM adapters** | Provider/model failover on retriable provider errors | Workflow-level graph retry (separate concern) |
 | **Nexus** | Orchestration scheduling/continuation when strategy is orchestration | Human decision authority; canonical recovery identity |
 
@@ -450,7 +450,7 @@ Do not treat this hub as the Governance hub - see [`GOVERNED_EXECUTION.md`](GOVE
 | [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) | Nexus orchestrates graph retry, alternate agents, partial completion |
 | [`OBSERVABILITY.md`](OBSERVABILITY.md) | Attempt identity, `RETRY_*` projection rules, HOS |
 | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) | Policy authorization vs recovery |
-| [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) | Verdict → Reliability response |
+| [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) | Verdict → Reliability response |
 | [`TOOLS.md`](TOOLS.md) | Tool idempotency, side-effect contracts |
 | [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) | Profile failover - provider routing, not workflow retry |
 
@@ -623,7 +623,7 @@ Intergrax has **two primary runtime retry mechanisms** plus protocol-level (R0) 
 
 **`RetryCoordinator`** (`runtime/nexus/retry/coordinator.py`) - **shipped**: unifies run retry policy checks and retry event emission; used from `graph_runner`. It does **not** replace layer ownership - it coordinates scheduling evidence across run/graph scopes.
 
-Agents emit **intent** (`AgentDecision.RETRY`); runtime executes policy - no agent-internal unbounded loops.
+Agents emit **intent** (`AgentDecisionType.RETRY`); runtime executes policy - no agent-internal unbounded loops.
 
 **Full retry-layer taxonomy (R0–R4):** [Attempt Ledger](#attempt-ledger) below.
 
@@ -655,7 +655,7 @@ Attempt Ledger **SHOULD** allow an operator to reconstruct:
 - idempotency key if applicable,
 - side effects already performed,
 - validation result,
-- critic / verification result if applicable,
+- verification result if applicable,
 - HITL request / approval / rejection if applicable,
 - degradation decision,
 - final stop reason,
@@ -671,7 +671,7 @@ Attempt Ledger **SHOULD** allow an operator to reconstruct:
 - Integrations **MAY** perform protocol-level retries only when safe and compatible with runtime retry policy.
 - Runtime / Reliability owns recovery choice and retry layer mapping; UER owns lifecycle consequences; Governance authorizes consequential recovery actions.
 - Nexus owns orchestration-level scheduling/retry on orchestration paths - **not** human approval authority.
-- Validation / critic failures must be recorded as retry inputs, not hidden inside final narrative.
+- Validation / verification failures must be recorded as retry inputs, not hidden inside final narrative.
 - Retry decisions must be traceable through `RuntimeEvent` / observability spine.
 - High-risk side effects require idempotency or explicit policy exception before retry.
 - A retry layer **MUST** be identifiable for every retry attempt and **MUST** map to UEA identity semantics (§10).
@@ -692,7 +692,7 @@ Normative retry layers - every retry attempt **MUST** map to exactly one layer. 
 
 ### R1 - ToolRuntime retry
 
-**Owner:** ToolRuntime / idempotency policy (`IdempotentInvoker`, ledger stores).
+**Owner:** ToolRuntime / idempotency policy (`IdempotencyPreEffectCoordinator`, ledger stores).
 
 **Use:** Agent-requested tool side effect failed in a retryable way; dedupe via idempotency key.
 
@@ -841,7 +841,7 @@ Before adding or modifying retry/failure/HITL behavior, Cursor must verify:
 - [ ] Are side effects idempotent or protected by policy?
 - [ ] Is the failure type explicit?
 - [ ] Is the failure source explicit?
-- [ ] Are validation and critic failures visible to the runtime?
+- [ ] Are validation and verification failures visible to the runtime?
 - [ ] Is HITL handled by Nexus / HITL runtime, not an agent-local flow?
 - [ ] Are `RuntimeEvent` / observability identifiers preserved?
 - [ ] Is the terminal stop reason explicit?
@@ -863,7 +863,7 @@ Human approval may be required for:
 
 **TARGET ARCHITECTURE:** Governance/HITL owns human decision; UER/Execution owns pause/wait/resume; Reliability may escalate; Nexus orchestration continuation applies only when the paused Execution uses orchestration strategy.
 
-Agents may request approval via `AgentDecision.REQUEST_HUMAN`. **CURRENT IMPLEMENTATION:** wired Nexus harness paths coordinate interrupt/resume with graph orchestration (§42.10) - not a claim that Nexus owns human approval on all strategies.
+Agents may request approval via `AgentDecisionType.REQUEST_HUMAN`. **CURRENT IMPLEMENTATION:** wired Nexus harness paths coordinate interrupt/resume with graph orchestration (§42.10) - not a claim that Nexus owns human approval on all strategies.
 
 Agents MUST NOT implement ad-hoc human gates or send approval messages directly.
 

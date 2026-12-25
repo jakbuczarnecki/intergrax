@@ -119,7 +119,7 @@ Workflows: `unit-tests.yml`, `llm-adapters-guard.yml`, optional `llm-network-smo
 
 ### Current state
 
-- `ModelRouter` + `FailoverLLMAdapter` wired via `resolve_llm_adapter()` and `LLMProfile.create_adapter_with_failover()` (**Done** LC-3).
+- `ModelRouter` + `FailoverLLMAdapter` wired via `resolve_llm_adapter()` and `create_adapter_with_failover()` (**Done** LC-3).
 - `resolve_live_model_routing_wiring()` applies routing hints on product hosts; decision drives adapter creation (**Done** LC-3).
 - `LLMCallConfig` - retry, circuit breaker, rate limit; cross-provider failover via profile chain (**Done**).
 

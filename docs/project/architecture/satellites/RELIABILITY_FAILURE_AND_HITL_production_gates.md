@@ -44,11 +44,11 @@ effective_autonomy = min(
 
 | Autonomy | Tool execution | Planning | HITL |
 |----------|----------------|----------|------|
-| MANUAL | `PolicyDecision.DENY` except allowlisted reads; `REQUEST_HUMAN` before writes | Plan visible; execute only after approval | Default for most steps |
+| MANUAL | `PolicyAction.DENY` except allowlisted reads; `REQUEST_HUMAN` before writes | Plan visible; execute only after approval | Default for most steps |
 | ASK | Risk-scored: auto vs queue | Auto plan; confirm on `risk >= threshold` | Queue for gated tools |
 | AUTONOMOUS | Policy + budget only | Auto plan and execute | On interrupt types only (§42.8) |
 
-**Implementation anchors:** `PolicyEngine.evaluate_tool_call`, `AgentDecision.REQUEST_HUMAN`, `HumanDecisionStore`, `hitl.*` tools - UAEP §42.10.
+**Implementation anchors:** `ToolAccessPolicy.is_tool_allowed`, `AgentDecisionType.REQUEST_HUMAN`, `HumanDecisionStore`, `hitl.*` tools - UAEP §42.10.
 
 ## 35.4 UX contract (platform)
 
@@ -56,10 +56,10 @@ effective_autonomy = min(
 - Downgrade (AUTONOMOUS → MANUAL) MUST be **immediate** for new steps; in-flight tool calls follow cancel-or-complete policy per `CancellationCoordinator`.
 - Upgrade (MANUAL → AUTONOMOUS) MUST NOT bypass unresolved HITL items.
 
-**As-built (2026-06-09):** `AutonomyLevel` on `TaskExecutionOptions`; effective level via `autonomy_resolver` + `AutonomyGovernanceMiddleware`; trace events `AUTONOMY_LEVEL_SET` / `AUTONOMY_LEVEL_CHANGED`. **Mid-run HTTP API** (`POST …/tasks/{id}/autonomy`) mounted on **lab host only** - runtime downgrade/upgrade works on all paths when set on task envelope.
+**As-built (2026-06-09):** `AutonomyLevel` on `TaskExecutionOptions`; effective level via `autonomy_resolver` + `AutonomyGovernanceMiddleware`; trace events `AUTONOMY_LEVEL_SET` / `AUTONOMY_LEVEL_CHANGED`. **Mid-run HTTP API** (`POST …/tasks/{id}/autonomy`) mounted on the lab host and on product hosts with `INCLUDE_TASK_CONTROL` on (default) - runtime downgrade/upgrade works on all paths when set on task envelope.
 
-**Tier-3 debt:** product hosts without `mount_harness_task_routes` require client to set `autonomy_level` on task create or resume payload.
+**Tier-3 debt:** product hosts with task control off (no `mount_canonical_harness_task_routes`) require client to set `autonomy_level` on task create or resume payload.
 
-**Plan:** [`plan/RELIABILITY_FAILURE_AND_HITL.md`](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) Phase REL-ADV (**Done**); surface parity → H-APP-WIRING.1.
+**Plan:** [`maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md`](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) Phase REL-ADV (**Done**); surface parity → H-APP-WIRING.1.
 
 ---

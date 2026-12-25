@@ -126,8 +126,8 @@ ScalingRule:
 
 | Action | Integration path | Status (as-built) |
 |--------|------------------|-------------------|
-| `SCALE_K8S_DEPLOYMENT` | `kubernetes` cloud_platform → workload replicas | **Scaffold** - works with injected client; default factory has no scale API (ECP-PROD.3) |
-| `SCALE_CELERY_WORKERS` | `celery` message_bus → worker pool | **Stub** - `pass` in provisioner (ECP-PROD.4) |
+| `SCALE_DEPLOYMENT` | `kubernetes` cloud_platform → workload replicas | **Scaffold** - works with injected client; default factory has no scale API (ECP-PROD.3) |
+| `SCALE_WORKER_POOL` | `celery` message_bus → worker pool | **Stub** - `pass` in provisioner (ECP-PROD.4) |
 | `RAISE_ORCHESTRATION_CEILING` | Patch `OrchestrationProfile.max_inflight_nodes` | **Stub** - not applied (ECP-PROD.5) |
 | `SCALE_MODALITY_POOL` | `ModalityExecutionProfile` / W-OPS.12 Celery env | **Manual** - operator env; not ECP loop |
 | `NGINX_UPSTREAM_ADJUST` | - | **Cancelled** (ADR-SCALE-002) |
@@ -158,7 +158,7 @@ Agents **MUST NOT** invoke high-risk scale tools by default - ECP control plane 
 | Today | `create_kubernetes_cloud_platform()` - **health-only default client**; `KubernetesCloudPlatform.scale_workload` / `get_replicas` delegate to **injected** client |
 | Target (ECP-PROD.3) | REST scale subresource on default factory when `INTERGRAX_KUBERNETES_*` configured |
 
-**Plan reference:** [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) H-INT-5 M-P4.20 - extend for scale API (ECP-4.* cross-ref).
+**Plan reference:** [`maintainers/plans/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) H-INT-5 M-P4.20 - extend for scale API (ECP-4.* cross-ref).
 
 ### 12.4 nginx / ingress (not in catalog)
 
@@ -192,7 +192,7 @@ Recommended escalation:
 
 ```text
 1. GRAPH_BACKPRESSURE sustained → ECP evaluates
-2. If replicas < max AND policy allows → SCALE_K8S_DEPLOYMENT
+2. If replicas < max AND policy allows → SCALE_DEPLOYMENT
 3. Else if ceiling headroom → RAISE_ORCHESTRATION_CEILING (bounded)
 4. Else → NOTIFY_ONLY + HITL
 ```
@@ -212,7 +212,7 @@ Tier-0 async plane - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §49:
 
 Workers consume logical tasks via `register_dispatcher_task` - **fixed pool** unless operator or ECP scales Celery workers.
 
-**ECP target:** correlate `task_index` depth with worker count; emit `SCALE_CELERY_WORKERS` when depth exceeds threshold for N windows.
+**ECP target:** correlate `task_index` depth with worker count; emit `SCALE_WORKER_POOL` when depth exceeds threshold for N windows.
 
 **Modality Celery scale-out (as-built):** W-OPS.12 - `INTERGRAX_MODALITY_EXECUTION=celery` documented in [`guides/HARNESS_ENVIRONMENT.md`](../../technical/guides/HARNESS_ENVIRONMENT.md). ECP generalizes this pattern beyond modality.
 
@@ -260,7 +260,7 @@ class ScalingProfile(BaseModel):
 
 **Policy hooks (target):** `BEFORE_CAPACITY_ACTION`, `AFTER_CAPACITY_ACTION` - analogous to FLOW-11 planning hooks.
 
-**Cost:** integrate `RuntimePolicyBundle.budget` - block scale-up when budget exhausted ([`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) cost section).
+**Cost:** integrate `RuntimeConfig.budget_policy` - block scale-up when budget exhausted ([`UNIFIED_EXECUTION_RUNTIME.md`](../UNIFIED_EXECUTION_RUNTIME.md) cost section).
 
 ---
 
@@ -380,7 +380,7 @@ sequenceDiagram
 
 **FAUDIT-32 §30** (Operational Excellence) - SLOs **production**; **elastic closed-loop** **L3** when profile enabled.
 
-All tasks: [`plan/ELASTIC_CAPACITY_AND_SCALING.md`](../../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md).
+All tasks: [`maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md`](../../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md).
 
 ---
 

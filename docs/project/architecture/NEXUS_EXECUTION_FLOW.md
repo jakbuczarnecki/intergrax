@@ -158,7 +158,7 @@ Same Run / Attempt unless a lifecycle boundary explicitly changes them. Safety l
 
 | Layer | Core question | Owns |
 | ----- | ------------- | ---- |
-| **Orchestration** | How is work **structured**? | Accepted topology / `OrchestrationDefinition`, profile configuration, planner proposal → acceptance |
+| **Orchestration** | How is work **structured**? | Accepted topology / `OrchestrationDefinition` (target), profile configuration, planner proposal → acceptance |
 | **Nexus** | What executes **next**? | Topology traversal, readiness, scheduling child Executions, fan-out/fan-in, orchestration-level failure coordination |
 | **UER** | How does an **Execution** behave? | Run/Attempt lifecycle, Execution identity, strategy resolution mechanics, retry/cancel/checkpoint identity |
 
@@ -503,7 +503,7 @@ Configuration surfaces (not frozen internal class APIs):
 - `ApplicationGraphSpec` / `AgentGraph` - **CURRENT** declarative graphs
 - `OrchestrationProfile` - planner, classifier, merge, parallelism, resilience
 - Planners (`TaskPlanner`, `EngineBackedNexusPlanner`, graph-spec seeding)
-- Merge policy / `FinalResponseComposerProfile`
+- Merge policy / `FinalResponseComposer`
 - Host wiring (`host_orchestration_backend_spec_builder`, `orchestration_wiring`)
 
 Authoring: [`satellites/ORCHESTRATION_production_gates.md`](satellites/ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56.
@@ -661,7 +661,7 @@ All three converge through `ToolRuntime` for side effects and `PolicyEngine` for
 | Policy / security | `harness_lab.yaml`, relaxed bundles | Full `RuntimePolicyBundle` + V-SEC middleware |
 | HITL | Debug APIs, manual resume | Operator queue + audit trail |
 | Evaluation | `shadow_eval_enabled=True`, observe-only adaptive | `require_baseline_for_release`, trend gates (when CI enforced) |
-| Merge / final answer | `FinalResponseComposer` string concat OK | Needs `MergePolicy` for multi-agent (FLOW-7) |
+| Merge / final answer | `FinalResponseComposer` string concat OK | Needs a merge policy for multi-agent (FLOW-7) |
 | Planner | Deterministic `TaskPlanner` | LLM `engine` planner expected (FLOW-1) |
 | Proof level | Gate + acceptance tests | Product graph apps + ops evidence (W-OPS) |
 
@@ -719,7 +719,7 @@ flowchart TB
     end
 
     subgraph T2["Tier-2 - Agents"]
-        AG["Agent.get_steps / run_step / decide_after_step"]
+        AG["IntergraxAgent.get_steps / run_step / decide_after_step"]
         UAEP --> AG
     end
 
@@ -747,7 +747,7 @@ flowchart TB
 
 | Entry | Module | Same path as HTTP? |
 |-------|--------|-------------------|
-| HTTP `POST /runs` or `/v1/*/run` | `NexusTaskExecutionAdapter` → `UnifiedTaskRunner` | Baseline |
+| HTTP `POST /runs` or `/v1/*/run` | `UnifiedTaskRunner` → `HostTaskExecutionRunAdapter` → `HostTaskExecutionPort` | Baseline |
 | Lab harness | `lab_fastapi.py` | Yes |
 | MCP server | `mcp_nexus_server.py` | Yes |
 | Eval runner | `nexus_eval_runner.py` | Yes |
@@ -790,7 +790,7 @@ Every scenario below uses **`UnifiedTaskRunner.run_task()`** on the **CURRENT** 
 | **S4 - Multi-agent parallel** | On demand | One `Task`, graph with independent nodes | `max_parallel_nodes`, `merge_strategy` | Batch gather in `GraphExecutor` |
 | **S5 - Background batch** | Always-on worker | Queue/scheduler enqueues `Task` | `long_running_enabled`, checkpoints | Same graph rules; notify on complete |
 | **S6 - Hybrid daemon** | Always-on + workers | Interactive tasks + cron index jobs | Separate capabilities per job type | Independent Nexus runs per `Task` |
-| **S7 - HITL pause/resume** | Any | Agent `REQUEST_HUMAN` or planning gate | `require_human_approval`, critic L2 | `WAITING_FOR_HUMAN` → resume token → same path |
+| **S7 - HITL pause/resume** | Any | Agent `REQUEST_HUMAN` or planning gate | `require_human_approval`, Decision flow `PENDING_HUMAN` | `WAITING_FOR_HUMAN` → resume token → same path |
 
 **Harness proof (CFG-06 / S3):** `tests/integration/runtime/test_orchestration_cfg_simulation.py` · canon [`satellites/ORCHESTRATION_production_gates.md`](satellites/ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56.13.
 

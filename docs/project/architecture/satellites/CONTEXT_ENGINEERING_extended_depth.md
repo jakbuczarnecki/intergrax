@@ -31,7 +31,7 @@ class ContextRanker(Protocol):
     ) -> list[ContextFragment]: ...
 
 class ContextBudgetAllocator(Protocol):
-    """Default: ContextCompiler + DegradationLadder."""
+    """Default: ContextCompiler + degradation ladder."""
     def allocate(
         self,
         fragments: list[ContextFragment],
@@ -114,7 +114,7 @@ Legacy `runtime_steps` pipeline (`HistoryLayer` → `CompileContextStep`) was **
 | `builtin.policy_overlay` | POLICY_OVERLAY | `builtin.py` + `legacy_bridge.py` | **live (handle-gated)** | CE-PROV-11 **Done** |
 | `builtin.workspace` | WORKSPACE | `workspace.py` | **live** (`workspace_files` handle) | - (CE-7.2) |
 
-**Plan:** [`plan/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) phase **CE-PROV-WIRE** · sprints B1–B4. Handle key contract documented in plan §CE-PROV-WIRE (2026-06-14).
+**Plan:** [`maintainers/plans/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) phase **CE-PROV-WIRE** · sprints B1–B4. Handle key contract documented in plan §CE-PROV-WIRE (2026-06-14).
 
 ### 8.5 Engine presets (Tier-3)
 
@@ -217,7 +217,7 @@ sequenceDiagram
 | Budget | Child `RunBudget` capped; parent receives synthesis only |
 | Namespace | Providers read delegation-scoped memory only |
 | Preset | `explore_child` disables websearch by default |
-| Return | `DelegationResult.context_summary` - not full child window |
+| Return | `ExploreDelegationResult.synthesis_text` - not full child window |
 
 ### 9.4 ACP direct run (Tier-2)
 
@@ -274,9 +274,9 @@ Parallel ad-hoc paths - agent-local prompt building, UAEP/session prompt assembl
 | Path | Role | Notes |
 |------|------|-------|
 | **`ContextCompiler` / `ContextEngine`** | **Canonical production path** | Collect → rank → budget → format → validate → emit; see §7–§11 |
-| **Prompt Registry / approved prompt mechanism** | Source of reusable prompt **fragments** | `SystemInstructionsProvider`; **not** a full replacement for context compilation |
-| **`MemoryView` / approved memory services** | Memory **access** path | Session, LTM, task KV reads; CE consumes via `MemoryContextProvider` |
-| **RAG service / catalog tools** | Knowledge **retrieval** path | `rag.retrieve` and Nexus retrieval steps; CE consumes via `RagContextProvider` |
+| **Prompt Registry / approved prompt mechanism** | Source of reusable prompt **fragments** | context provider `builtin.system_instructions`; **not** a full replacement for context compilation |
+| **`MemoryView` / approved memory services** | Memory **access** path | Session, LTM, task KV reads; CE consumes via context provider `builtin.longterm_memory` |
+| **RAG service / catalog tools** | Knowledge **retrieval** path | `rag.retrieve` and Nexus retrieval steps; CE consumes via context provider `builtin.rag` |
 | **Test fixtures / lab shortcuts** | Non-production only | Allowed when explicitly marked **test** or **lab**; **MUST NOT** become production paths |
 
 ### 12.2 Disallowed context paths
@@ -381,12 +381,12 @@ Registered in `hook_registry.py` parity map · UAEP `run_before` / `run_after`.
 
 | Event | Phase | Payload schema | Storage | Path |
 |-------|-------|----------------|---------|------|
-| `CONTEXT_ASSEMBLED` | `CONTEXT_BUILDING` | `context_assembly.v2` (preferred) | TraceStore | Graph + UAEP (CE-3.11, CE-4.5) |
-| `CONTEXT_TRIMMED` | `CONTEXT_BUILDING` | `context_assembly.v2` | TraceStore | Graph |
-| `CONTEXT_BUILT` | `CONTEXT_BUILDING` | `context_assembly.v1` (alias registry) | TraceStore | **Deprecated** - use `CONTEXT_ASSEMBLED` |
-| `CONTEXT_CANDIDATE_COLLECTED` | `CONTEXT_BUILDING` | `context_candidate.v1` | TraceStore | `DefaultNexusContextEngine` when `event_bus` in provider handles (CE-9.1) |
-| `CONTEXT_CANDIDATE_DROPPED` | `CONTEXT_BUILDING` | `context_candidate.v1` | TraceStore | Dedup phase + counters (`context_counters.py`) |
-| `CONTEXT_VALIDATION_FAILED` | `CONTEXT_BUILDING` | `validation.v1` | TraceStore | Policy/validator failures before `assemble()` raises |
+| `CONTEXT_ASSEMBLED` | `CONTEXT_BUILDING` | `context_assembly.v2` (preferred) | `RunTraceStore` | Graph + UAEP (CE-3.11, CE-4.5) |
+| `CONTEXT_TRIMMED` | `CONTEXT_BUILDING` | `context_assembly.v2` | `RunTraceStore` | Graph |
+| `CONTEXT_BUILT` | `CONTEXT_BUILDING` | `context_assembly.v1` (alias registry) | `RunTraceStore` | **Deprecated** - use `CONTEXT_ASSEMBLED` |
+| `CONTEXT_CANDIDATE_COLLECTED` | `CONTEXT_BUILDING` | `context_candidate.v1` | `RunTraceStore` | `DefaultNexusContextEngine` when `event_bus` in provider handles (CE-9.1) |
+| `CONTEXT_CANDIDATE_DROPPED` | `CONTEXT_BUILDING` | `context_candidate.v1` | `RunTraceStore` | Dedup phase + counters (`context_counters.py`) |
+| `CONTEXT_VALIDATION_FAILED` | `CONTEXT_BUILDING` | `validation.v1` | `RunTraceStore` | Policy/validator failures before `assemble()` raises |
 
 Payload fields (assembled):
 
@@ -434,18 +434,18 @@ For Cursor-class behaviour, CE ships an **optional orchestration loop** (CE-8 - 
 ```text
 ContextOrchestrator (max_hops=3, latency_budget_ms)
   hop 1: coarse workspace index search → candidate paths
-  hop 2: read symbols / chunks via ToolOutputProvider
+  hop 2: read symbols / chunks via context provider `builtin.tool_output`
   hop 3: re-rank + assemble
 ```
 
 | Component | Role |
 |-----------|------|
-| `WorkspaceContextProvider` | Merkle + chunks (`context/providers/workspace_index.py`) |
+| `WorkspaceContextProvider` | Merkle + chunks (`context/providers/workspace.py`) |
 | `rag.retrieve` | Semantic fallback |
 | `explore` delegation | Wide search child agent |
 | `ContextOrchestrator` | Bounded loop - not unbounded agent while-true |
 
-**Guardrails:** `max_hops`, `max_collect_latency_ms`, policy on total tool reads per assembly.
+**Guardrails:** `max_hops`, `max_collect_latency_ms` (target, not in code), policy on total tool reads per assembly.
 
 ---
 
@@ -542,7 +542,7 @@ profile = ApplicationEnvironmentProfile(
 | GAP-CTX-19 | **Closed** | Registry formatter unused | `BuiltinContextPlugin` sets `DefaultContextFormatter` |
 | GAP-CTX-20 | **Closed** | 8 builtin stub `collect()` returned `[]` on engine path | **CE-PROV-WIRE** B1–B4 Done (2026-06-14) |
 
-**Traceability:** [`plan/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) · **CE-ALIGN** Done · **CE-PROV-WIRE** Done.
+**Traceability:** [`maintainers/plans/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) · **CE-ALIGN** Done · **CE-PROV-WIRE** Done.
 
 ---
 
@@ -579,7 +579,7 @@ profile = ApplicationEnvironmentProfile(
 | `intergrax/runtime/policy/context_assembly_policy.py` | 1 | `run_pre_context_policy_gate()` |
 | `intergrax/runtime/observability/context_counters.py` | 1 | Opt-in assembly metrics |
 | `intergrax/runtime/nexus/tools/plan_context_invocation.py` | 1 | ACP catalog context injection |
-| `intergrax/runtime/architecture/context_engineering.py` | 1 | Quality scoring shim |
+| `intergrax/context/quality` | 1 | Quality scoring |
 | `intergrax/runtime/architecture/context_regression_benchmark.py` | 1 | Regression harness |
 | `intergrax/memory/workspace_index_spike.py` | 0 | Legacy RFC - superseded by `context/providers/workspace_index.py` |
 | `intergrax/contracts/context_assembly.py` | 0 | `TaskContextAssemblyOptions` |
@@ -615,7 +615,7 @@ profile = ApplicationEnvironmentProfile(
 |----------|--------------|
 | [`architecture/MEMORY.md`](../MEMORY.md) | Stores + lifecycle - CE consumes via providers |
 | [`architecture/RAG.md`](../RAG.md) | Retrieval - CE consumes chunks |
-| [`plan/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) | Implementation register |
+| [`maintainers/plans/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md) | Implementation register |
 | [`guides/AGENT_CREATION_GUIDE.md`](../../technical/guides/AGENT_CREATION_GUIDE.md) Appendix L | Author control plane |
 | [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §16 | Target vision |
 | [`ADR-CTX-001`](../../technical/adr/entries/2026-06-12/ADR-CTX-001.md) | Domain split decision |

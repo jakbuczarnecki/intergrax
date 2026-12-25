@@ -78,7 +78,7 @@ CodeCraft addresses this through `CodeCraftOrchestrator`, typed `CodeCraftProfil
                     ↓
               Execute + test
                     ↓
-             Critic / CVL verdict
+                 CVL verdict
                     ↓
              ┌──────┴──────┐
              ↓             ↓
@@ -293,9 +293,9 @@ Budget controls (profile):
 | Owner | Responsibility |
 | ----- | -------------- |
 | **CodeCraft** | Orchestrates verification steps in the craft loop |
-| **Critic / CVL** | Owns evaluation contracts and verdict semantics |
+| **Decision System / Decision Verification** | Owns evaluation contracts and verdict semantics |
 
-ECC uses `CriticOrchestrator` / L0Gateway - not a parallel critic stack. Optional L1 semantic pass via configured judge profile.
+The ECC iteration verdict comes from `iteration_cvl_verdict` (`intergrax/runtime/codecraft/cv_bridge.py`) - not a parallel verification stack. The `CriticOrchestrator` / L0Gateway runtime is retired. Optional L1 semantic pass via configured judge profile.
 
 **Judge separation:** `codegen_llm_profile_ref` MUST differ from the producer agent profile (same invariant as CVL). A second LLM does **not** guarantee correctness.
 
@@ -369,8 +369,8 @@ See [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) for the governance plane; C
 
 - `supervised` mode requires HITL before exec when `require_hitl_before_exec` is set (default posture for supervised),
 - `autonomous` may still trigger HITL on policy violation or high-risk paths,
-- HITL lifecycle belongs to UER / Governed Execution / `HitlRunner` - not CodeCraft alone,
-- **canonical source:** `resolve_codecraft_exec_authorization` reads `HumanDecisionStore` records scoped to tenant/task/run and `codecraft_exec:{craft_id}` notes — tool inputs cannot assert `hitl_approved`.
+- HITL lifecycle belongs to UER / Governed Execution / `NexusHitlRunner` - not CodeCraft alone,
+- **canonical source:** `resolve_codecraft_exec_authorization` reads `SQLiteHumanDecisionStore` records scoped to tenant/task/run and `codecraft_exec:{craft_id}` notes — tool inputs cannot assert `hitl_approved`.
 
 Not every CodeCraft execution uses HITL.
 
@@ -532,7 +532,7 @@ CodeCraft / Sandbox / Tools / Governance / CVL ownership unchanged. `CodeCraftOr
 | **Skills** | [`SKILLS.md`](SKILLS.md) - composition vs orchestration |
 | **Sandbox / platform** | [`PLATFORM_FOUNDATION.md`](PLATFORM_FOUNDATION.md) §7.4.9 |
 | **Governed Execution** | [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) |
-| **Critic / CVL** | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) |
+| **Decision System / Verification** | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) |
 | **UER** | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) |
 | **Maturity taxonomy** | [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) |
 | **Target architecture** | [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.6 |
@@ -663,7 +663,7 @@ Tier-3  ApplicationEnvironmentProfile.codecraft_profile
         ToolProfile + SkillProfile (codecraft.* enabled)
         │
 Tier-1  CodeCraftOrchestrator          intergrax/runtime/codecraft/
-        UAEP BoundToolGateway · PolicyEngine · HitlRunner · CVL hooks
+        UAEP BoundToolGateway · PolicyEngine · NexusHitlRunner · CVL hooks
         │
 Tier-0  intergrax/codecraft/           engine + codecraft.* tool providers
         intergrax/tools/providers/codecraft/
@@ -746,7 +746,7 @@ Typed profile on `ApplicationEnvironmentProfile`:
 | `require_hitl_before_exec` | Force human gate (supervised default) |
 | `security_scan_before_exec` | Invoke `security.scan` when true |
 
-Wiring **Done** (ECC-3): `wire_application_codecraft()` → `RuntimeConfig` → `RuntimePolicyBundle` fragment `codecraft_governance` (`applications/_shared/codecraft_wiring.py`).
+Wiring **Done** (ECC-3): `wire_application_codecraft()` → `RuntimeConfig` → `RuntimePolicyBundle` fragment `codecraft_governance` (`intergrax/applications/_shared/codecraft_wiring.py`).
 
 ### 6.3 Craft modes
 

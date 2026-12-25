@@ -9,7 +9,7 @@ Tool-related fields on `RuntimeConfig` (`intergrax/runtime/nexus/config.py`). Ti
 | Field | Type | Default | Role |
 |-------|------|---------|------|
 | `tool_planner` | `ToolPlannerProtocol /| None` | `None` | `CatalogToolPlanner` / custom; **required** for `run_bounded_tool_loop` / `ctx.invoke_tool` |
-| `tool_invoker` | `RuntimeToolInvoker /| IdempotentToolInvoker /| None` | built in `RuntimeContext.build()` | Execution enforcement |
+| `tool_invoker` | `RuntimeToolInvoker /| None` | built in `RuntimeContext.build()` | Execution enforcement |
 | `tools_mode` | `"off" /| "auto" /| "required"` | `"auto"` | See [§tools_mode](.#tools_mode) |
 | `tools_context_scope` | `ToolsContextScope` | `CURRENT_MESSAGE_ONLY` | Planner input assembly ([§tools_context_scope](.#tools_context_scope); TOOL-ENG-11) |
 | `tool_profile` | `ToolProfile /| None` | `None` | Host catalog subset |
@@ -83,7 +83,7 @@ Distinct ways catalog capabilities reach a backend - not all equivalent.
 | **C - Capability gateway** | `ToolRequest` → `RuntimeToolGateway` | Partial | hooks + `ToolAccessPolicy` on plan | legacy capability aliases; prefer explicit `tool_ids` |
 | **D - MCP catalog mount** | `mount_catalog_tools_on_mcp` | **Schema only** | N/A | `list_catalog_tools` / `describe_catalog_tool`; no default live handler |
 | **E - Direct invoker** | tests, conformance | **Yes** | full invoker stack | provider validation path |
-| **F - Critic L1 client** | `CriticEvalToolClient` | **Yes** | eval tools | `eval.judge` / `eval.trajectory`; parallel to agent loop |
+| **F - Verification eval bridge** | `ToolWiringEvalVerificationBridge` | **Yes** | eval tools | `eval.judge` / `eval.trajectory`; parallel to agent loop |
 
 ---
 
@@ -146,7 +146,7 @@ Distinct ways catalog capabilities reach a backend - not all equivalent.
 ## Tool invocation patterns (production orchestration)
 
 **Audit basis:** Full-stack invocation-pattern audit 2026-06-12.  
-**Plan register:** [`plan/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG** - TOOL-ENG-16–30.
+**Plan register:** [`maintainers/plans/TOOLS.md`](../../maintainers/plans/TOOLS.md) Phase **TOOL-ENG** - TOOL-ENG-16–30.
 
 Modern agent systems support multiple **orchestration patterns** for executing tool plans. Intergrax canon names four production patterns plus an extensibility contract. These patterns answer: *given a `ToolCallPlan`, how are multiple invocations ordered, parallelized, chained, or re-planned?*
 
@@ -203,7 +203,7 @@ flowchart TD
 | Component | Status |
 |-----------|--------|
 | Catalog + schema export | **Done** |
-| `ToolSelectionMode.full_catalog` / `static` | **Done** |
+| `ToolSelectionMode.FULL_CATALOG` / `STATIC` | **Done** |
 | Multi-call in one planner response | **Done** |
 | Shipped as named pattern class | **Done** - `SinglePassPattern` (TOOL-ENG-17) |
 
@@ -226,7 +226,7 @@ flowchart TD
 ```text
 query → SemanticToolIndexSelectionStrategy (or keyword) → top-k tool_ids
      → ParallelBatchPattern.execute(calls) - asyncio.gather, max_parallel_tools
-     → ToolInvocationAggregate → inject_tool_traces_system_context / CoreLLMStep
+     → ToolInvocationAggregate → RuntimeState.tools_context_parts
 ```
 
 ### Pattern 3 - Bounded ReAct (plan→invoke→observe)

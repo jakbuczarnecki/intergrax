@@ -32,7 +32,7 @@ UCL is **not** another Context Engine, Memory store, summarizer, Token Optimizat
 | Concern | Summary |
 | -------- | -------- |
 | **Problem solved** | Competing context-reduction authorities without shared lifecycle, budget, or reuse semantics |
-| **Durable source of truth** | Memory - `ConversationLedger`, `SessionContextRevision`, artifact catalog contracts |
+| **Durable source of truth** | Memory - `ConversationLedger` (target concept, §9.0), `SessionContextRevision`, artifact catalog contracts |
 | **Budget authority** | Context Engineering - one global input budget + final `ChatMessage[]` assembly |
 | **Transformation executor** | Token Optimization - typed executors on `CREATE_ARTIFACT` only |
 | **Lifecycle coordinator** | Nexus - lookup, reuse/create decision, reservation coordination |
@@ -302,7 +302,7 @@ None cited for the UCL domain - do not claim **P4** or **E5**.
 | Task | **CTX-UCL-CLOSEOUT-1** - **ACCEPTED / CLOSED** |
 | Implemented phases | **CTX-UCL-1** through **CTX-UCL-6D** **ACCEPTED / CLOSED** |
 | Runtime implementation | **EPHEMERAL_ASSEMBLY** integrated - `ContextEngine` → `resolve_ucl_context_plan()` → repository lookup/reservation → `MessageSequenceArtifactExecutor` on `CREATE_ARTIFACT` only |
-| Legacy migration | **Complete** for model-facing conversation history - `HistoryLayer.OFF` raw-only; non-OFF strategies fail-closed; legacy provider slicing/flattening disabled; legacy compression profiles canonical or fail-closed; history summary prompt builder/YAML removed; no application-local summary caches; no direct conversation-summary bypass |
+| Legacy migration | **Complete** for model-facing conversation history - `HistoryCompressionStrategy.OFF` raw-only; non-OFF strategies fail-closed; legacy provider slicing/flattening disabled; legacy compression profiles canonical or fail-closed; history summary prompt builder/YAML removed; no application-local summary caches; no direct conversation-summary bypass |
 | TOKEN-10E | **ACCEPTED / CLOSED** - durable compaction runtime over UCL contracts (**TOKEN-10E-1…4** closed; **TOKEN-10E-CLOSEOUT-1** ready for review) |
 | TOKEN-10E-1 | **ACCEPTED / CLOSED** - durable policy, source identity, eligibility, and activation safety contracts |
 | TOKEN-10E-2 | **ACCEPTED / CLOSED** - durable candidate flow with reuse-before-create |
@@ -338,14 +338,14 @@ Audit performed by tracing call sites and wiring (2026-08-01). **Existence of co
 |------------------|---------------------|--------------------------|-------------------|-------------|----------------------|-----------------|------------------------|----------------------------|---------|----------|------------------------|----------|----------------|-----------------|
 | `ConversationalMemory._trim_if_needed` (`intergrax/memory/conversational_memory.py`) | Memory | **No** | No - mutates active in-memory session state | messages in RAM | **No** (dropped from active view) | Yes (remaining) | Not validated | No | No | No | `threading.RLock` on aggregate | Active when `max_messages` set | in-memory retention / bounded active history | **retain** with explicit semantics; not durable retention, not ConversationLedger mutation, not token optimization |
 | `InMemorySessionStorage` FIFO (`intergrax/runtime/nexus/session/in_memory_session_storage.py`) | Memory / Session | **Yes** | No | messages | **No** (dropped) | Yes | Not validated | No | No | No | per-session dict | Dev/test default path | retention-only | **retain** dev/test only; document as retention |
-| `SqliteConversationalMemoryStore` max_messages (`intergrax/memory/stores/sqlite_conversational_memory_store.py`) | Memory | **Yes** | No | messages | Partial | Yes | Not validated | No | No | No | store-dependent | Active on SQLite conv path | retention-only | **adapt** - retention policy, not compaction |
+| `SQLiteConversationalMemoryStore` max_messages (`intergrax/memory/stores/sqlite_conversational_memory_store.py`) | Memory | **Yes** | No | messages | Partial | Yes | Not validated | No | No | No | store-dependent | Active on SQLite conv path | retention-only | **adapt** - retention policy, not compaction |
 | `SessionManager.append_message` docs (`session_manager.py`) | Memory | Delegates to storage | No | messages | Depends on store | Yes | Depends on store | No | No | No | storage-dependent | Active | canonical write path | **retain** - append-only contract target |
 | `fragments_from_session_history` (`intergrax/context/providers/legacy_bridge.py`) | Context Engineering | No | **Yes** | strings (`role: text`) | **No** (synthetic `source_id`) | Partial (flattened) | **No** | No | No | No | None | **Active** - `builtin.session_history` on CE collect | legacy/compatibility | **replace** - structured `ConversationSnapshot` + refs |
 | `builtin.session_history` max_entries (`intergrax/context/providers/builtin.py`) | Context Engineering | No | **Yes** | `messages[-N:]` → fragments | **No** | Partial | **No** | No | No | No | None | **Active** on CE graph/UAEP when handle wired | legacy slicing | **deprecate** pre-`ContextPlan` slicing |
 | `DefaultContextFormatter` (`intergrax/context/formatter.py`) | Context Engineering | No | **Yes** | synthetic system strings | **No** | Lost in flatten | **No** | No | No | No | None | Active on CE format path | compatibility flattening | **adapt** - injection format only; not canonical history |
 | `HistoryLayer` (`intergrax/runtime/nexus/context/engine_history_layer.py`) | Nexus (legacy) | No (ephemeral to `state.base_history`) | **Yes** | tokens/messages | Partial | Yes | Not validated | No | No | No | None | **Dormant** - constructed in `RuntimeContext.build()` but `build_base_history()` has **no production call sites** | legacy | **deprecate** → UCL `EPHEMERAL_ASSEMBLY` |
-| `HistoryCompressionStrategy` (`intergrax/runtime/nexus/responses/response_schema.py`) | Nexus / Application | No | Intended model-facing | enum | N/A | N/A | N/A | No | No | No | None | **Dormant** with HistoryLayer; mapped from `legal_application` bridge | legacy config | **adapt** - map to `ContextOptimizationPolicy` |
-| `ContextCompiler` + `DegradationLadder` (`context_compiler.py`, `degradation_ladder.py`) | Context Engineering | No | **Yes** | tokens/messages | Partial | Yes | Partial (index-based) | No | No | No | None | **Active** - ACP `compile_service`, `DefaultNexusContextEngine.assemble` | canonical budget path (partial) | **adapt** - sole global budget under UCL; trim rules frozen below |
+| `HistoryCompressionStrategy` (`intergrax/runtime/execution/agent_runtime_io.py`) | Nexus / Application | No | Intended model-facing | enum | N/A | N/A | N/A | No | No | No | None | **Dormant** with HistoryLayer; mapped from `legal_application` bridge | legacy config | **adapt** - map to `ContextOptimizationPolicy` |
+| `ContextCompiler` + `apply_degradation_ladder` (`context_compiler.py`, `degradation_ladder.py`) | Context Engineering | No | **Yes** | tokens/messages | Partial | Yes | Partial (index-based) | No | No | No | None | **Active** - ACP `compile_service`, `DefaultNexusContextEngine.assemble` | canonical budget path (partial) | **adapt** - sole global budget under UCL; trim rules frozen below |
 | `TOKENIZER_HARD_TRIM` (`degradation_ladder.py`) | Context Engineering | No | **Yes** | tokens/strings | Partial | Yes | **No** | No | No | No | None | Active as last ladder step | legacy overflow behavior | **replace** - `trim_safe` segments only; fail-closed otherwise |
 | `ContextManager` legacy char trim (`context_manager.py`) | Context Engineering | No | **Yes** | chars | Partial | Yes | Not validated | No | No | No | None | Active when engine not wired | legacy | **deprecate** after CE-3 full wiring |
 | `verify_context_preflight` (`context_preflight.py`) | Context Engineering | No | Validates only | tokens | N/A | N/A | N/A | No | No | No | None | Active post-compile | canonical preflight | **retain** - final boundary before adapter |
@@ -367,25 +367,25 @@ Post-migration runtime disposition for each historical mechanism. Scope: **PRIMA
 | Classification | Meaning |
 |----------------|---------|
 | `LEGACY_COMPATIBILITY_PRESENTATION` | Active compatibility path outside UCL-managed PRIMARY_MODEL_CALL; model-presentation trim only; not a UCL decision point |
-| `LEGACY_COMPILER_LADDER` | Legacy `DegradationLadder` step; may mutate message shape; post-UCL-resolution mutation rejected on managed primary path |
+| `LEGACY_COMPILER_LADDER` | Legacy degradation-ladder (`apply_degradation_ladder`) step; may mutate message shape; post-UCL-resolution mutation rejected on managed primary path |
 | `SEPARATE_TOKEN_OPTIMIZATION_PIPELINE` | Distinct TextArtifact/string Token Optimization mechanism; not invoked by UCL summary `CREATE_ARTIFACT`; not repository owner |
 
 | Mechanism | Final classification | Final runtime status | Owner | UCL authority impact | Proof / test |
 |-----------|---------------------|----------------------|-------|----------------------|--------------|
 | `ConversationalMemory._trim_if_needed` | RETENTION_ONLY | Active in-RAM bounded active history only | Memory | None - not model-facing optimization | Memory retention contracts |
 | `InMemorySessionStorage` FIFO | RETENTION_ONLY | Dev/test storage FIFO | Memory / Session | None - retention, not compaction | Session storage tests |
-| `SqliteConversationalMemoryStore` max_messages | RETENTION_ONLY | Active on SQLite path | Memory | None - retention policy | Memory store tests |
+| `SQLiteConversationalMemoryStore` max_messages (mechanism key `SqliteConversationalMemoryStore`) | RETENTION_ONLY | Active on SQLite path | Memory | None - retention policy | Memory store tests |
 | `SessionManager.append_message` | RAW_COMPATIBILITY_ONLY | Canonical append-only write path | Memory / Session | Durable source preserved; no optimization side effect | Session manager tests |
 | `fragments_from_session_history` | DISABLED_FAIL_CLOSED | Raises `SessionHistorySnapshotRequiredError` | Context Engineering | Removed legacy slicing/flattening authority | `test_legacy_bridge_providers` |
 | `builtin.session_history` `[-N:]` slicing | REMOVED_LEGACY_AUTHORITY | Canonical `SessionHistorySnapshot` path only | Context Engineering | CE collects structured snapshot refs | `test_context_runtime_bridge`, CE provider tests |
 | `DefaultContextFormatter` | MODEL_PRESENTATION_ONLY | Active on CE format/injection path | Context Engineering | Presentation only - not canonical history transport | CE formatter tests |
 | `HistoryLayer` | RAW_COMPATIBILITY_ONLY | **OFF** loads raw `SessionManager.get_history()`; non-OFF fail-closed | Nexus | No compression authority | `test_engine_history_layer` |
 | `HistoryCompressionStrategy` | DISABLED_FAIL_CLOSED | Non-OFF modes mapped at bridge; non-OFF raises `LegacyHistoryCompressionDisabledError` | Nexus / Application | Fail-closed before planner/model | `test_engine_history_layer` |
-| `ContextCompiler` + `DegradationLadder` | CANONICAL_UCL | Active CE global budget/compiler path; not a second UCL optimization decision point | Context Engineering | Sole global input budget authority | `test_context_plan_integration`, `test_uaep_assemble` |
-| `TOKENIZER_HARD_TRIM` | LEGACY_COMPILER_LADDER | Last legacy `DegradationLadder` step; may reconstruct `ChatMessage` without full `entry_id` / `name` / `tool_calls` / `tool_call_id` | Context Engineering | Remains in compiler ladder; on UCL-managed planned context, post-resolution mutation is rejected by final compile integrity fence (`FINAL_COMPILE_MUTATED_PLAN`) | Degradation ladder / compiler tests |
+| `ContextCompiler` + `apply_degradation_ladder` | CANONICAL_UCL | Active CE global budget/compiler path; not a second UCL optimization decision point | Context Engineering | Sole global input budget authority | `test_context_plan_integration`, `test_uaep_assemble` |
+| `TOKENIZER_HARD_TRIM` | LEGACY_COMPILER_LADDER | Last legacy degradation-ladder (`apply_degradation_ladder`) step; may reconstruct `ChatMessage` without full `entry_id` / `name` / `tool_calls` / `tool_call_id` | Context Engineering | Remains in compiler ladder; on UCL-managed planned context, post-resolution mutation is rejected by final compile integrity fence (`FINAL_COMPILE_MUTATED_PLAN`) | Degradation ladder / compiler tests |
 | `ContextManager` | LEGACY_COMPATIBILITY_PRESENTATION | Active compatibility sync fallback via `build_agent_context()` → `_build_agent_context_core()` → `trim_message_to_budget()` char-budget model-presentation trim; **outside UCL-managed PRIMARY_MODEL_CALL** when Context Engine is not wired. Does not create conversation summary; does not use `OptimizationArtifactRepository`; not canonical UCL decision point; UCL closeout claim does not cover this fallback; future migration is a separate architectural task | Nexus / CE | Presentation-only fallback - not UCL-managed primary path | Nexus context manager tests |
 | `verify_context_preflight` | CANONICAL_UCL | Active post-compile final boundary | Context Engineering | Mandatory pre-adapter validation | CE preflight tests |
-| Token Optimization pipeline | SEPARATE_TOKEN_OPTIMIZATION_PIPELINE | Active for string `TextArtifact` transforms via `CacheAwareTokenOptimizationRuntime.run()`; **not** invoked by current UCL summary `CREATE_ARTIFACT`; not repository owner; not a second conversation-history summarizer | Token Optimization | Separate TO mechanism - not UCL summary executor | TO pipeline tests |
+| Token Optimization pipeline | SEPARATE_TOKEN_OPTIMIZATION_PIPELINE | Active for string transforms via `CacheAwareTokenOptimizationRuntime.run()`; **not** invoked by current UCL summary `CREATE_ARTIFACT`; not repository owner; not a second conversation-history summarizer | Token Optimization | Separate TO mechanism - not UCL summary executor | TO pipeline tests |
 | `protected_regions.py` | SEPARATE_TOKEN_OPTIMIZATION_PIPELINE | Validation component for generic TextArtifact pipeline; used by `TokenOptimizationPipelineRunner`; **not** invoked by `resolve_ucl_context_plan()`; not part of `MessageSequenceArtifactExecutor`; not conversation-summary authority; not a second repository or decision point | Token Optimization | Protected-region validation on transforms - not UCL summary executor | TO validation tests |
 | `budget_aware_packing` / `context_pack.py` | SEPARATE_TOKEN_OPTIMIZATION_PIPELINE | Prototype char-budget packing for RAG/retrieved evidence; generic Token Optimization pipeline layer; **not** invoked by UCL summary `CREATE_ARTIFACT`; not Context Engine global budget authority; does not create conversation-history summary | Token Optimization | Packing under pipeline layers - not UCL summary executor | TO packing tests |
 | `semantic_compression_enabled` + metadata | DISABLED_FAIL_CLOSED | Fail-closed or maps `summarize_oldest` → canonical `ContextOptimizationPolicy` only | Application / Runtime wiring | No standalone `semantic_compression.v1` consumer | `test_context_runtime_bridge` |
@@ -405,7 +405,7 @@ Surfaces discovered during UCL migration that are **not** part of the 19-mechani
 | Direct conversation-summary model-call bypass | REMOVED_LEGACY_AUTHORITY | **None** - all summary creation via UCL reservation path | Nexus / TO | Single creation path enforced | `test_ucl_orchestration`, source guard |
 | `MessageSequenceArtifactExecutor` | CANONICAL_UCL | Sole conversation-summary executor on UCL path: consumes structured `SessionHistoryMessage`; builds `INTERNAL_OPTIMIZATION_CALL`; creates message-sequence artifact via `resolve_ucl_context_plan()` → executor (not generic TextArtifact pipeline) | Token Optimization / Nexus | Canonical UCL summary creation authority | `test_message_sequence_artifact`, `test_ucl_orchestration` |
 | `HistorySummaryDiagV1` / trace summaries | SEPARATE_TRACE_OR_RESPONSE_LIFECYCLE | Diagnostic trace payloads only | Nexus tracing | **Out of UCL** - trace/response lifecycle | History layer trace tests |
-| `TRUNCATE_OLDEST_HISTORY` | LEGACY_COMPILER_LADDER | Remains in legacy `DegradationLadder`; on UCL-managed planned context, post-resolution mutation rejected by final compile integrity fence | Context Engineering | Compiler ladder step - not UCL optimization decision point | Degradation ladder tests |
+| `TRUNCATE_OLDEST_HISTORY` | LEGACY_COMPILER_LADDER | Remains in the legacy degradation ladder (`apply_degradation_ladder`); on UCL-managed planned context, post-resolution mutation rejected by final compile integrity fence | Context Engineering | Compiler ladder step - not UCL optimization decision point | Degradation ladder tests |
 
 **UCL-managed compile integrity fence:** On the UCL-managed Context Engine path, Context Engine compares planned model-facing hash vs compiled model-facing hash; mutation after UCL resolution raises `FINAL_COMPILE_MUTATED_PLAN` (fail-closed). `TRUNCATE_OLDEST_HISTORY` and `TOKENIZER_HARD_TRIM` remain in the legacy compiler ladder but are not accepted as post-UCL-resolution mutators on the managed primary path.
 
@@ -413,7 +413,7 @@ Surfaces discovered during UCL migration that are **not** part of the 19-mechani
 
 ```text
 PRIMARY_MODEL_CALL
-→ ContextEngine.resolve_ucl_context_plan()
+→ resolve_ucl_context_plan()
 → OptimizationArtifactRepository.lookup()
 → REUSE_ARTIFACT | CREATE_ARTIFACT (ArtifactCreationReservation)
 → MessageSequenceArtifactExecutor (CREATE + ACQUIRED only)
@@ -450,7 +450,7 @@ PRIMARY_MODEL_CALL
 
 ### 5.1 Memory / Session - durable source of truth
 
-**Owns:** `ConversationLedger` (append-only raw messages and events); stable message IDs; sequence numbers; tool-call/tool-result relationships; attachments and message metadata; `SessionContextRevision` manifests; `ActiveContextRevisionPointer`; revision persistence contracts; revision activation through compare-and-swap; rollback execution; retention and archival lifecycle; optimistic concurrency; **Reusable Optimization Artifact Catalog** and **`OptimizationArtifactRepository`** contracts (persistence contract, lookup contract, single-flight creation reservation, content-addressed catalog, artifact availability and lifecycle state, artifact retention, artifact invalidation persistence); **`InMemoryOptimizationArtifactRepository`** reference implementation (**CTX-UCL-2**); artifact references from `SessionContextRevision`; tenant/session scoping for artifacts.
+**Owns:** `ConversationLedger` (target concept, §9.0; append-only raw messages and events); stable message IDs; sequence numbers; tool-call/tool-result relationships; attachments and message metadata; `SessionContextRevision` manifests; `ActiveContextRevisionPointer`; revision persistence contracts; revision activation through compare-and-swap; rollback execution; retention and archival lifecycle; optimistic concurrency; **Reusable Optimization Artifact Catalog** and **`OptimizationArtifactRepository`** contracts (persistence contract, lookup contract, single-flight creation reservation, content-addressed catalog, artifact availability and lifecycle state, artifact retention, artifact invalidation persistence); **`InMemoryOptimizationArtifactRepository`** reference implementation (**CTX-UCL-2**); artifact references from `SessionContextRevision`; tenant/session scoping for artifacts.
 
 **Does not own:** global prompt budget; optimization algorithms; strategy selection; model-facing context composition; application authorization or UX; **whether an artifact should be used for the current model call** (Nexus orchestrates lookup-before-create; CE supplies requirements).
 
@@ -656,7 +656,7 @@ Canonical compatibility contract (exact field names may be finalized in **CTX-UC
 | `strategy_version` | Yes |
 | `policy_version` | Yes |
 | `validation_contract_version` | Yes |
-| `compression_target` or `target_budget_class` | Yes |
+| `compression_target` | Yes |
 | `lossiness_profile` | Yes |
 | protected-region policy version | When applicable |
 | model-family constraint | When artifact compatibility depends on it |
@@ -799,8 +799,8 @@ Conceptual recursion guard preventing infinite optimization recursion and duplic
 | `operation_id` | Current operation identity |
 | `parent_operation_id` | Parent operation when nested |
 | `optimization_depth` | Depth in optimization chain |
-| `active_artifact_lookup_key` | Key currently being created (if any) |
-| `active_strategy_id` | Strategy currently executing (if any) |
+| `active_artifact_lookup_key_hashes` | Key currently being created (if any) |
+| `active_strategy_ids` | Strategy currently executing (if any) |
 
 **Normative invariants:**
 
@@ -901,6 +901,8 @@ Do not change TOKEN-10D router/timing result semantics in this architecture pass
 ## 9. Canonical data model (CTX-UCL-1 contracts)
 
 Implemented in `intergrax/runtime/context_lifecycle` - contracts only; no repository or runtime integration.
+
+**Names that are target concepts.** No class is named `ConversationLedger`, `ConversationSnapshot`, `ConversationMessageRef`, `MessageGroup`, `OptimizationArtifact`, `TextArtifact`, `MessageSequenceArtifact`, `FragmentSetArtifact`, `ToolCatalogArtifact`, `StructuredDataArtifact`, `TextArtifactExecutor` or `OptimizationCandidate`; where this page uses these names (and the fields listed under them) they describe the target model. Existing code: `ReusableOptimizationArtifact`, `MessageSequenceArtifactExecutor`, `TokenOptimizationPipelineRunner`, `SessionContextRevision`, `ActiveContextRevisionPointer`.
 
 **Module ownership (OPD-04).** Basis: Operator decision OPD-04 ("Owner: ARCH-FREEZE", the four WB08 modules) in [`OPERATOR_DECISIONS_2026-12-14.md`](../maintainers/qualification/enterprise_campaign/OPERATOR_DECISIONS_2026-12-14.md). ARCH-FREEZE, as the owner named there, assigned `intergrax/runtime/context_lifecycle/default_ucl_reference_reader.py` to the Unified Context Lifecycle domain; the assignment records ownership only and claims no maturity. Fact read from the code: the file (200 lines) defines `DefaultUclReferenceReader` and `UclReferenceReadCapabilityBinding`, a scoped catalog projection that reads optimization-artifact references without payload hydration. No product code in `intergrax/`, `agents/` or `applications/` imports it; tests under `tests/unit/ucl/` do.
 
@@ -1099,7 +1101,7 @@ candidate validation
 
 ## 13. Storage and revision architecture
 
-### 13.1 Append-only conversation ledger (`ConversationLedger` - preferred)
+### 13.1 Append-only conversation ledger (`ConversationLedger` - preferred, target concept §9.0)
 
 ```text
 tenant_id
@@ -1169,7 +1171,7 @@ Explicit separation:
 
 ## 16. Observability and safe reporting
 
-Safe event model - **no raw conversation content** in standard events.
+Safe event model - **no raw conversation content** in standard events. The event names in the table below are target names.
 
 | Event | Allowed fields |
 |-------|----------------|

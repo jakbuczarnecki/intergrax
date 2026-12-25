@@ -1126,7 +1126,7 @@ Bounded public proof routes: [`PROOFS.md`](../proofs/PROOFS.md) - LKW Core Platf
 | Extended depth (OECP target) | [`satellites/OBSERVABILITY_extended_depth.md`](satellites/OBSERVABILITY_extended_depth.md) |
 | Implementation plan | [`maintainers/plans/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md) |
 | OECP plan | [`maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md`](../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md) |
-| UER · Nexus · Reliability · Governance · Tools · Integrations · Critic | Neighbor hubs linked above |
+| UER · Nexus · Reliability · Governance · Tools · Integrations · Decision Verification | Neighbor hubs linked above |
 | Maturity taxonomy | [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) |
 | Public proofs | [`PROOFS.md`](../proofs/PROOFS.md) |
 
@@ -1172,7 +1172,7 @@ Large § blocks moved out of the architecture hub to reduce Cursor context use. 
 
 This is the **canonical architecture authority** for how observability and embedded DIAG semantics work across the Intergrax Harness - not the runtime lifecycle owner of execution identity (UEA/UER):
 
-- **Harness (Tier-0 / Tier-1)** - Nexus, AgentEngine, ToolRuntime, policy, critic, adaptive loops
+- **Harness (Tier-0 / Tier-1)** - Nexus, AgentEngine, ToolRuntime, policy, decision verification, adaptive loops
 - **Applications (Tier-3)** - composition roots that wire stores and profiles; no parallel telemetry stack
 - **Agents (Tier-2)** - domain logic that **extends** platform contracts; never implements a private trace pipeline
 
@@ -1187,7 +1187,7 @@ For every user interaction (question → answer), an operator MUST be able to re
 | What plan was produced? | Plan events + planner diagnostics |
 | What context was assembled? | Context/RAG/memory events (metadata; content redacted in prod) |
 | What did each step do? | Step start/complete/fail, tool calls, LLM calls |
-| What did policy/critic decide? | Policy decisions, validation layers, verdicts |
+| What did policy/verification decide? | Policy decisions, validation layers, verdicts |
 | What failed or retried? | Error taxonomy, retry schedule/start, handoff |
 | What did it cost? | Token/cost aggregation per run |
 | Why did the run stop? | Terminal event + reason codes |
@@ -1226,7 +1226,7 @@ The **Harness Observability Spine** is the universal “bus” through which all
 │                    HARNESS OBSERVABILITY SPINE (HOS)                     │
 ├─────────────────────────────────────────────────────────────────────────┤
 │  EMIT (write)                                                            │
-│    ObservabilityEmitter.emit_step()     ← single developer-facing API    │
+│    ObservabilityEmitter.emit_runtime()  ← single developer-facing API    │
 │    RuntimeState.trace_event()           ← pipeline internal (today)      │
 │    RuntimeEventBus.record() / publish() ← canonical envelope             │
 ├─────────────────────────────────────────────────────────────────────────┤
@@ -1408,7 +1408,7 @@ Need a new signal?
 
 `ProblemReporter` / `report_problem` (`intergrax/runtime/observability/problem_reporter.py`) is the developer-facing helper for building and exporting problems through the existing observability export path (`PlatformProblemSignal` → `ObservabilityExportEnvelope` → `ObservabilityExportPolicy` → `try_export_observability_envelope`). This section defines **where** that helper may be called. It does **not** add automatic runtime emission, routing/fanout, Sentry, Elastic, OTLP, or vendor-specific behavior.
 
-### A. ProblemSignal role
+### A. PlatformProblemSignal role
 
 | Property | Requirement |
 |----------|-------------|
@@ -1536,7 +1536,7 @@ await reporter.report(
 - Do **not** map LKW or domain code directly to Sentry, Elastic, or OTLP - use the platform export envelope and policy.
 - Do **not** emit the same failure from tool internals, agent helper, **and** endpoint (pick one owning boundary).
 - Do **not** serialize raw exception objects, raw context dicts, or query/content into problem fields.
-- Do **not** turn every `RuntimeEvent` (or every `ObservabilityEmitter.emit_step`) into a `PlatformProblemSignal`.
+- Do **not** turn every `RuntimeEvent` (or every `ObservabilityEmitter.emit_runtime`) into a `PlatformProblemSignal`.
 - Do **not** add `ObservabilityEmitter.emit_problem`, automatic global exception hooks, or `RuntimeEventBus` subscribers that auto-emit problems (deferred / out of scope for OBS-PROBLEM-3).
 
 **Code references:** Canonical contracts — `intergrax/contracts/platform_problem_signal.py` · `intergrax/contracts/functional_validation_evidence.py`. Runtime export/safety — `problem_export.py` · `problem_reporter.py` · `export_boundary.py` · `export_policy.py`. **Plan:** OBS-PROBLEM-3 in [`plan/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md).
@@ -2015,7 +2015,7 @@ business execution completes
   ↓
 terminal RuntimeEvent persisted (canonical)
   ↓
-TerminalExecutionDiagnosticPort.dispatch (neutral contract)
+TerminalExecutionDiagnosticPort.dispatch_terminal_execution (neutral contract)
   ↓
 Central diagnostic adapter → DiagnosticOrchestrator (derived)
   ↓
@@ -2323,7 +2323,7 @@ Intergrax observability deliberately separates three planes (pattern: event sour
 | `payload` | Structured facts (**today:** `dict`; **target:** typed `RuntimeEventPayload`) |
 | `schema_version` | Envelope version (`runtime_event.v1`) |
 
-**Code:** `intergrax/runtime/events/runtime_event.py`, `phase_coverage.py`, `event_bus.py`
+**Code:** `intergrax/runtime/events/runtime_event.py`, `event_catalog.py`, `event_bus.py`
 
 **Catalog:** **60** `RuntimeEventType` spine members (publication budget; OBS-EVOL-9.7). Platform adaptive/capacity/hook/recovery signals emit on `DOMAIN_SIGNAL` + `platform.*` `event_kind` - see §4.4.13.
 
@@ -2359,7 +2359,7 @@ Need a new signal?
 ├── Product/domain fact on bus?      → emit_domain_signal(kind, payload)
 │                                      event_type = DOMAIN_SIGNAL
 ├── Nexus lifecycle transition?      → emit_platform_event(event_type, payload)
-│                                      (platform PR + EventCatalog entry + ADR if new spine)
+│                                      (platform PR + `EventCatalogEntry` + ADR if new spine)
 └── Must trigger platform HITL?      → Tier-3 adapter maps kind → existing spine
                                        (e.g. kind → HUMAN_APPROVAL_REQUESTED)
 ```
@@ -2447,7 +2447,7 @@ Each spine type is described by a single **`EventCatalogEntry`** in `event_catal
 | `retention_class` | `operational` \| `audit` \| `debug` - ties to data classification retention (IDEAL-23.5) |
 | `consolidation_kind` | Target `platform.*` kind when spine member moves to `DOMAIN_SIGNAL` (OBS-EVOL-9.7) |
 
-`phase_coverage.py` is a **deprecated view** - import catalog helpers instead.
+`event_catalog.py` is the single source of phase coverage; import the catalog helpers from it.
 
 #### 4.4.8 `EmitContext` (OBS-EVOL-9.3)
 
@@ -2457,7 +2457,7 @@ All public emit APIs accept a typed **`EmitContext`** carrying `task_id`, `run_i
 
 `emit_domain_signal()` **must** call `payload.redact()` and respect `production_mode` before `RuntimeEventBus.record` - same bar as Plane B `DiagnosticPayload` (SAR-09).
 
-#### 4.4.10 `JournalQuery` (OBS-EVOL-9.5)
+#### 4.4.10 `query_journal` (OBS-EVOL-9.5)
 
 Read-model API over unified journal:
 
@@ -2477,7 +2477,7 @@ Optional `traceparent` / `tracestate` on `RuntimeEvent` for external APM correla
 
 #### 4.4.13 Spine consolidation shim (OBS-EVOL-9.7)
 
-Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. Persisted journals with legacy `event_type` values are coerced on read via `migrate_legacy_spine_payload()` (payload retains `legacy_spine_type`). Publication gate: `assert_publication_spine_budget()` (max 60; OBS-EVOL-9.7 set 56, later additions are recorded in ADR-OBS-003, the 59th being `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, TRACE-X P5-R2-P4, and the 60th `POLICY_ENFORCEMENT_AUDIT`, M-002). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
+Nineteen legacy flat spine members (adaptive, capacity/scale, autonomy, recovery, hook) were removed from `RuntimeEventType`. Emitters use `build_platform_signal_event()` → `DOMAIN_SIGNAL` + namespaced `platform.*` kind. A persisted `event_type` that is no longer a `RuntimeEventType` member is not coerced on read: `parse_runtime_event_payload` validates it and fails closed. Publication gate: `assert_publication_spine_budget()` (max 60; OBS-EVOL-9.7 set 56, later additions are recorded in ADR-OBS-003, the 59th being `INTEGRATION_CONFIGURATION_PROVENANCE_REQUIREMENT_COMMITTED`, TRACE-X P5-R2-P4, and the 60th `POLICY_ENFORCEMENT_AUDIT`, M-002). **Code:** `spine_consolidation.py`, `scripts/maintenance/check_event_catalog.py`.
 
 ### 4.2 Plane B - Diagnostic trace (`TraceEvent` + `DiagnosticPayload`)
 
@@ -2487,7 +2487,7 @@ Fine-grained, append-only timeline optimized for **reconstruction** and **evalua
 |-------|------|
 | `seq` | Monotonic per `run_id` |
 | `component` | `TraceComponent` (ENGINE, TOOLS, RAG, CRITIC, …) |
-| `step` | Stable step identifier (e.g. `tool_invocation_start`, `critic.l1_judge`) |
+| `step` | Stable step identifier (e.g. `tool_invocation_start`) |
 | `payload` | `DiagnosticPayload` instance (typed, `schema_id`, `redact()`) |
 | `tags` | Correlation metadata (`tenant_id`, `task_id`, `agent_id`) |
 
@@ -3586,10 +3586,10 @@ Transactional default does **not** eliminate the need for explicit orphan semant
 |--------|------|
 | **A** Canonical knowledge history | Accepted domain facts |
 | **B** Position lifecycle history | `ALLOCATED` / `ACCEPTED` / `UNRESOLVED` / `TERMINAL_NON_COMMITTED` |
-| **C** Resolution audit history | `ResolutionRecord` per terminalization |
+| **C** Resolution audit history | `KnowledgeRevisionResolutionRecord` per terminalization |
 | **D** Storage-integrity / orphan evidence | Fenced-out/orphaned durable write detection |
 
-An orphaned durable write is a storage/integrity event. It is **not** accepted knowledge, a knowledge revision, a new **K**, revision lineage, or a valid-time correction. It **MAY** be linked to `ResolutionRecord`, provider diagnostics, integrity incident/problem signal, or operator audit surfaces.
+An orphaned durable write is a storage/integrity event. It is **not** accepted knowledge, a knowledge revision, a new **K**, revision lineage, or a valid-time correction. It **MAY** be linked to `KnowledgeRevisionResolutionRecord`, provider diagnostics, integrity incident/problem signal, or operator audit surfaces.
 
 **Production-derived decision input (now selected in §8.11).** Transactional allocation is the canonical default because revision position allocation and durable acceptance are coordinated within the same transactional boundary. Alternatives remain valid as qualified providers behind `RevisionOrderingAuthority`.
 

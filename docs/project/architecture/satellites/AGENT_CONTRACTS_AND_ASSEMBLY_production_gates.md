@@ -20,7 +20,7 @@ Builds on §37.2 `state_delta` and Nexus task checkpoints.
 
 | Scope | Store | Contents | Owner |
 |-------|-------|----------|-------|
-| **Step checkpoint** | Agent run store | `{run_id, step_index, acp.state.v1, side_effect_ledger[], trace_cursor}` | Harness after successful kernel cycle |
+| **Step checkpoint** | Agent run store | `{run_id, step_index, acp.state.v1, side_effect_ledger[], trace_cursor}` (`trace_cursor` is target, not in code) | Harness after successful kernel cycle |
 | **Task checkpoint** | Nexus checkpoint DB | Graph cursor, `SharedContextView` snapshot ref, node run_ids | NexusLoop on pause/HITL/node complete |
 | **Session checkpoint** | Optional host store | User thread metadata | Tier-3 |
 
@@ -89,7 +89,7 @@ SideEffectRecord:
     committed_at: datetime | null
     external_ref: str | null         # provider message id, ticket id, etc.
 
-StepActionRequest (declarative - §32.8):
+StepActionRequest (target type, not in code; declarative - §32.8):
     ... existing fields ...
     idempotency_key: str             # REQUIRED for mutating kind
     side_effect_id: str | null        # assigned by harness if omitted
@@ -111,12 +111,12 @@ Authors MAY supply explicit keys for business-level dedupe (e.g. `email:{case_id
 | **Mutating idempotent** | **Effective exactly-once** via key + store | Dedupe on retry/resume |
 | **Mutating non-idempotent** | **Blocked in STRICT prod** unless tool declares idempotency support | Register gate ACP-PROD-2 |
 
-**Dedupe policy:** `ReliabilityProfile.idempotency_store` (see [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md)) - TTL ≥ max task duration.
+**Dedupe policy:** `ReliabilityProfile.idempotency_enabled` with the wired `IdempotencyStore` (see [`RELIABILITY_FAILURE_AND_HITL.md`](../RELIABILITY_FAILURE_AND_HITL.md)) - TTL ≥ max task duration.
 
 ### 40.2.3 Retry policy (side effects)
 
 ```text
-SideEffectRetryPolicy:
+SideEffectRetryPolicy:                  # target, no class in code
     max_attempts: int
     backoff_ms: list[int]
     retriable_codes: list[AgentRunErrorCode]   # TOOL_FAILED, LLM_FAILED
@@ -206,9 +206,9 @@ Extends §34 `SharedContextView`.
 ### 40.5.2 SharedContextView concurrency
 
 ```text
-SharedContextEntry:
+SharedContextEntry:                     # conceptual shape, no class in code
     key: str
-    value: JSONValue
+    value: Any
     version: int                       # monotonic per key
     updated_by: str                   # run_id or node_id
     visibility: node | subgraph | task
@@ -317,7 +317,7 @@ Host **`ObservabilityProfile`** + **`MemoryProfile`** declare default classifica
 
 | Data plane | Requirement |
 |------------|-------------|
-| **Trace (Plane B)** | PII fields hashed or truncated; raw prompts optional per `store_raw_prompts` flag (default **false** prod) |
+| **Trace (Plane B)** | PII fields hashed or truncated; raw prompts optional per `store_raw_prompts` flag (target, not in code) (default **false** prod) |
 | **Trace (Plane A)** | Summaries only; join via `trace_id` |
 | **Memory** | Tenant namespace; retention TTL; right-to-delete API on host |
 | **RAG** | Collection ACL; no cross-tenant retrieval |
@@ -327,8 +327,8 @@ Host **`ObservabilityProfile`** + **`MemoryProfile`** declare default classifica
 ### 40.8.3 Redaction
 
 - Intake redaction before `AgentRunRequest.metadata` persisted.
-- `AgentStepRecord.state_snapshot` - redacted view of `acp.state.v1`.
-- `PolicyVerdictRecord.message` - no raw user content.
+- A redacted `acp.state.v1` view on the step record is not implemented (`AgentStepRecord` has no snapshot field).
+- `PolicyVerdictRecord.reason` - no raw user content.
 
 **Plan:** ACP-PROD-8 (**Done** - `privacy_redaction.py` on policy verdict reasons).
 
@@ -350,7 +350,7 @@ Mandatory before **production_mode** promotion (extends §20 lifecycle).
 | **Cost regression** | Token/$ budget vs baseline | Block if > threshold |
 | **Latency regression** | p95 step duration | Warn/block per profile |
 | **Trace completeness** | All steps have tool/LLM records when used | §40.10 |
-| **Evidence / hallucination** | RAG citations required when configured | CVL hooks §CRITIC |
+| **Evidence / hallucination** | RAG citations required when configured | Decision Verification |
 
 Register in **Evaluation registry**; wired via Tier-3 host before roster `production_mode`.
 
@@ -452,7 +452,7 @@ Waivers require ADR + operator sign-off - not silent skip.
 
 **Purpose:** One typed **`AgentProductionReadinessReport`** per agent - 10 dimensions scored **0–100%**, rolling up to `overall_pct` and `production_eligible_recommendation`. Replaces scattered gate knowledge for roster promotion decisions.
 
-**Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) §6.1az · implementation **ACP-PROD-12**.
+**Plan:** [`maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) §6.1az · implementation **ACP-PROD-12**.
 
 | Dimension | Canon |
 |-----------|--------|

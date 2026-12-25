@@ -117,7 +117,7 @@ Tier-3 hosts are configured through **`ApplicationEnvironmentProfile`** - a type
 | `ReliabilityProfile` | Idempotency, circuit breaker, checkpoint |
 | `ObservabilityProfile` | Trace, OTEL, metrics plugins |
 | `CostProfile` / `ComplianceProfile` | Budgets, reactions, compliance domain class |
-| `EvaluationProfile` / `CriticProfile` / `AdaptiveProfile` | Eval, PEV, L4 adaptive loop (when enabled) |
+| `EvaluationProfile` / `DecisionProfile` / `AdaptiveProfile` | Eval, PEV, L4 adaptive loop (when enabled) |
 | `ReasoningProfile` | Planner/classifier LLM ids, denied models |
 | `OrchestrationProfile` | Planner/classifier kinds, delegation depth, long-running |
 | `ScalingProfile` / `HostDeploymentProfile` | ECP cross-ref, deploy posture |
@@ -190,7 +190,7 @@ Every Tier-3 application MUST:
 2. wire through `wire_application_environment` (no ad-hoc `getattr` profile access),
 3. keep business logic in Tier-2 agents - hosts only compose harness.
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - Phase H-APP **Done** · [Architecture fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) for §20–§51 implementation status.
+**Plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - Phase H-APP **Done** · [Architecture fidelity matrix](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md#architecture-fidelity-matrix--20-51) for §20–§51 implementation status.
 
 ## 22.5 Related documents
 
@@ -222,7 +222,7 @@ ApplicationEnvironmentProfile                    # composition root (unchanged n
 ├── meta: HostMeta                               # host identity posture
 ├── security: SecurityEnvelope                   # trust boundary + org rules
 ├── capabilities: CapabilityBundle               # Tier-0 catalogs (tools/skills/LLM/…)
-├── cognition: CognitionBundle                   # reasoning, orchestration, critic, eval
+├── cognition: CognitionBundle                   # reasoning, orchestration, decision, eval
 ├── governance: GovernanceBundle                 # reliability, observability, cost, ops
 ├── topology: TopologyBundle                     # declarative multi-agent graph
 ├── isolation: IsolationBundle                   # shadow workspace + sandbox
@@ -234,7 +234,7 @@ ApplicationEnvironmentProfile                    # composition root (unchanged n
 | **`HostMeta`** | `profile_id`, `spec_version`, `application_profile`, `execution_mode`, `features` | *What kind of host is this?* |
 | **`SecurityEnvelope`** | `identity_profile` → `identity`; `security_profile` → `application_security`; `guardrail_profile` → `guardrails`; `policy_rules`; `compliance_profile` → `compliance`; `organizational_policy` | *Who may run, under which rules?* |
 | **`CapabilityBundle`** | `integration_profile` → `integrations`; `tool_profile` → `tools`; `skill_profile` → `skills`; `llm_profile` → `llm`; `modality_profile` → `modality`; `prompt_profile` → `prompt`; `context_profile` → `context`; `memory_profile` → `memory`; `tool_selection_*` + `tool_invocation_*` + `max_parallel_tool_calls` → `tool_selection` / `tool_invocation` | *What catalogs and context planes are enabled?* |
-| **`CognitionBundle`** | `reasoning_profile` → `reasoning`; `orchestration_profile` → `orchestration`; `critic_profile` → `critic`; `adaptive_profile` → `adaptive`; `evaluation_profile` → `evaluation`; `codecraft_profile` → `codecraft` | *How does the harness plan, verify, and adapt?* |
+| **`CognitionBundle`** | `reasoning_profile` → `reasoning`; `orchestration_profile` → `orchestration`; `decision_profile` → `decision`; `adaptive_profile` → `adaptive`; `evaluation_profile` → `evaluation`; `codecraft_profile` → `codecraft` | *How does the harness plan, verify, and adapt?* |
 | **`GovernanceBundle`** | `reliability_profile` → `reliability`; `observability_profile` → `observability`; `cost_profile` → `cost`; `scaling_profile` → `scaling`; `governance_profile` → `platform`; `capability_governance_profile` → `capability`; `agent_governance_profile` → `agent`; `integration_governance_profile` → `integration_marketplace`; `host_deployment_profile` → `deployment`; `execution_boundary_export_profile` → `boundary_export` | *SRE, budget, deploy, platform ops* |
 | **`TopologyBundle`** | `graph_spec` | *Declarative agent topology (§41 primitive)* |
 | **`IsolationBundle`** | `shadow_workspace`; `sandbox` | *Safe experiment / code-exec isolation (§20–§21)* |
@@ -285,7 +285,7 @@ Effective per-agent config remains **`EnvironmentProfile ⊕ AgentBinding.merge_
 | BND-AP-03 | Merge `OrganizationalPolicyEnvelope` into `CapabilityBundle` | Org envelope stays in `SecurityEnvelope` (§41 primitive) |
 | BND-AP-04 | Per-agent overrides in host bundles | Use `AgentBinding` + `merge_environment()` |
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - `APP-EVOL-8` · `P1-ARCH-01`.
+**Plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) - `APP-EVOL-8` · `P1-ARCH-01`.
 
 ---
 
@@ -363,7 +363,7 @@ flowchart LR
     end
     subgraph T1["Tier-1 Nexus"]
         CLS["TaskClassifier"]
-        PLN["NexusTaskPlanner"]
+        PLN["NexusTaskPlannerProtocol"]
         GRF["GraphSpecSeedingPlanner"]
         GE["GraphExecutor"]
     end
@@ -436,11 +436,11 @@ Copy a row when designing a new Tier-3 host. Adjust profile fields; do not fork 
 | Dispute prep: intake → analyze → strategy → scenario | Reactive / hybrid | 4 | Sequential graph | `graph_spec` + `*.pipeline` token · product example §6.3 (DSW) · harness: CFG-06 sim |
 | Parallel doc review shards | Background + reactive | N | Peer-to-peer (parallel batch) | `graph_spec` without inter-node `depends_on`; `max_parallel_nodes` |
 | PM delegates to specialists | Reactive | 3+ | Hierarchical | `DELEGATES_TO` edges + `max_delegation_depth` |
-| Quality gate before answer | Reactive | 2+ | Evaluator-loop | CVL hooks + `CoordinationPattern.EVALUATOR_LOOP` |
+| Quality gate before answer | Reactive | 2+ | Evaluator-loop | Decision flow gate + `CoordinationPattern.EVALUATOR_LOOP` |
 | Index corpus continuously | Hybrid daemon | 1 | Scheduled single-agent | Queue + `dispute.intake`; notify on batch complete |
-| Legal draft review + HITL | Reactive | 1–2 | Supervisor–worker | `require_human_approval`, shadow workspace, L2 critic |
+| Legal draft review + HITL | Reactive | 1–2 | Supervisor–worker | `require_human_approval`, shadow workspace, Decision human review |
 
-**Cross-ref:** pattern names and parallelism rules - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§51; completion policy - [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md).
+**Cross-ref:** pattern names and parallelism rules - [`ORCHESTRATION.md`](../ORCHESTRATION.md) §50–§51; completion policy - [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md).
 
 ## 23.6 Host checklist (every Tier-3 application)
 
@@ -448,10 +448,10 @@ Copy a row when designing a new Tier-3 host. Adjust profile fields; do not fork 
 2. Wire **all** chosen surfaces to `UnifiedTaskRunner` (HTTP, MCP, interaction intake if needed).
 3. For multi-agent: set `graph_spec` **or** document `*.pipeline` capability **or** enable `planner_kind=engine`.
 4. Set `merge_strategy` for multi-node UX (`concat` vs `last_wins` vs `structured_json`).
-5. Set `execution_mode=strict` in production; wire critic profile for high-risk capabilities.
+5. Set `execution_mode=strict` in production; configure `DecisionProfile` for high-risk capabilities.
 6. Do not implement business orchestration loops in Tier-2 - use Nexus graph + UAEP steps.
 
-**Plan:** [`plan/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP-DOC · platform cases **ORCH-CONFIG** in [`plan/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md).
+**Plan:** [`maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md`](../../maintainers/plans/TIER3_APPLICATION_ENVIRONMENT.md) Phase H-APP-DOC · platform cases **ORCH-CONFIG** in [`maintainers/plans/ORCHESTRATION.md`](../../maintainers/plans/ORCHESTRATION.md).
 
 ## 23.7 Tier-3 host wiring audit (as-built 2026-06-09)
 
@@ -461,7 +461,7 @@ Phase H-APP (**Done**) delivered unified `ApplicationEnvironmentProfile` and `wi
 
 | Gap ID | Symptom | Affected hosts | Plan |
 |--------|---------|----------------|------|
-| T3-GAP-01 | No `mount_harness_task_routes` | LKW, dispute_sim, assistant (opt-in) | **Closed** on lab/legal/research/poc · H-APP-WIRING.1 **Done** |
+| T3-GAP-01 | No `mount_canonical_harness_task_routes` | LKW, dispute_sim, assistant (opt-in) | **Closed** on lab/legal/research/poc · H-APP-WIRING.1 **Done** |
 | T3-GAP-02 | Reliability task enricher not in factory | LKW, dispute_sim, assistant | **Closed** on reference hosts · runner `task_enricher` |
 | T3-GAP-03 | Long-running scheduler not wired | LKW (opt-in) | **Closed** on reference hosts (legal/research/poc/dispute_sim/lab default on) |
 | T3-GAP-04 | Interaction intake not enabled | LKW (opt-in) | **Closed** on reference hosts incl. dispute_sim (`INCLUDE_INTERACTIONS` default on) |
@@ -474,7 +474,7 @@ Phase H-APP (**Done**) delivered unified `ApplicationEnvironmentProfile` and `wi
 
 | Topic | Architecture says | Current code | Debt |
 |-------|-------------------|--------------|------|
-| Unified task control API | ORCH §57, FLOW §28, REL §35 | `mount_harness_task_routes` on reference hosts + scaffold | LKW opt-in only |
+| Unified task control API | ORCH §57, FLOW §28, REL §35 | `mount_canonical_harness_task_routes` on reference hosts + scaffold | Per host `INCLUDE_TASK_CONTROL` (default on) |
 | Async batch | ORCH-6 `run_async` | Reference hosts mount `/v1/tasks/run-async` | Durable queue opt-in (`INCLUDE_QUEUE_WORKER`) |
 | Strict multi-agent | `with_reference_host_platform_defaults()` | legal/research/poc/dispute_sim presets | Product E1+E3 demo **Deferred** §6.3 |
 | Free-text routing | `classifier_kind=rules` | Reference host presets enable rules classifier | LKW/assistant per-host opt-in |
@@ -530,7 +530,7 @@ AgentBinding:
     config: dict                       # lightweight factory options - not secrets
 ```
 
-**Routing invariant (normative - §37.4):** Nexus selects agents by **`capabilities[]`** match on `Task.required_capability` - **not** by Python class name in the task payload. Class name appears **only** in `AgentBinding` for wiring.
+**Routing invariant (normative - §37.4):** Nexus selects agents by **`capabilities[]`** match on `Task.context.capability` - **not** by Python class name in the task payload. Class name appears **only** in `AgentBinding` for wiring.
 
 ## 24.3 Application vs product vs agent
 
@@ -575,7 +575,7 @@ result = await task_runner.run_task(task: Task) -> TaskResult
 app = (
     HarnessApplication("my_lab")
     .agents(EchoAgent, ResearchAgent)
-    .integrations(IntegrationProfile.lab_stack())
+    .integrations(lab_stack())
     .environment(ApplicationEnvironmentProfile.lab_defaults())
     .graph(AgentGraph()...)
     .mode(ExecutionMode.BALANCED)
@@ -628,7 +628,7 @@ A future author facade may expose hosting through `HarnessApplication.hosting(..
 
 ### 25.3.1 Hooks are event reactions - not a cognitive loop (normative)
 
-Tier-3 applications **do not** receive `on_next_orchestration_step()` or any session step loop analogous to `Agent.on_next_step()`. That would duplicate **NexusLoop** (L3/L4 confusion) and bypass graph policy, parallel caps, and Plane A trace.
+Tier-3 applications **do not** receive `on_next_orchestration_step()` or any session step loop analogous to `IntergraxAgent.on_next_step()`. That would duplicate **NexusLoop** (L3/L4 confusion) and bypass graph policy, parallel caps, and Plane A trace.
 
 | Mechanism | What it controls | Loop? |
 |-----------|------------------|-------|
@@ -637,7 +637,7 @@ Tier-3 applications **do not** receive `on_next_orchestration_step()` or any ses
 | **`OrganizationalPolicyEnvelope`** | Org-wide **rules** and channels | No - declarative + policy engine |
 | **`AgentBinding`** | Per-agent runtime **slices** at merge | No - declarative |
 | **`ApplicationHost.on_hook`** | **Event reactions** at Nexus boundaries | No - callback per `HookPoint` |
-| **`Agent.on_next_step`** | Domain **cognition** per agent iteration | Yes - agent-only (ACP §32) |
+| **`IntergraxAgent.on_next_step`** | Domain **cognition** per agent iteration | Yes - agent-only (ACP §32) |
 
 **Full environment customization** combines: profile + graph spec + policy envelope + roster + hooks + shadow/sandbox - **never** a private orchestration `while` loop in Tier-3.
 

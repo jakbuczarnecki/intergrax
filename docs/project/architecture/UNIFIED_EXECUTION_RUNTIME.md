@@ -280,7 +280,7 @@ Pause/resume is **not** retry. Whole-Run retry mints a new `AttemptId` and new r
 </picture>
 </a>
 
-**CURRENT IMPLEMENTATION:** Run-level retry mints a new `AttemptId` as wired today. Two independent retry layers exist (graph/validation `RetryEngine` and run-level `AgentEngine`/`HarnessKernel`) plus protocol-level backend retries. Agents emit `AgentDecision.RETRY` intent; runtime owns policy and counts.
+**CURRENT IMPLEMENTATION:** Run-level retry mints a new `AttemptId` as wired today. Two independent retry layers exist (graph/validation `RetryEngine` and run-level `AgentEngine`/`HarnessKernel`) plus protocol-level backend retries. Agents emit `AgentDecisionType.RETRY` intent; runtime owns policy and counts.
 
 ### Cancellation
 
@@ -817,7 +817,9 @@ TASK_COMPLETED | TASK_FAILED
 
 ### 42.1.5 Runtime event catalog (ops filters)
 
-**Phase DX-5.7.** Canonical mapping: `intergrax.runtime.events.phase_coverage`. Gate: `test_all_runtime_event_types_have_execution_phase` and `test_all_runtime_event_types_have_ops_filter_hint`.
+**Phase DX-5.7.** Canonical mapping: `intergrax.runtime.events.event_catalog`. Gate: `test_all_runtime_event_types_have_execution_phase` and `test_all_runtime_event_types_have_ops_filter_hint`.
+
+In the subscriber column, `TraceStore` means the run trace store (`RunTraceStore`).
 
 | `RuntimeEventType` | `ExecutionPhase` | Ops filter hint | Typical subscriber |
 |--------------------|------------------|-----------------|-------------------|
@@ -901,9 +903,9 @@ TASK_COMPLETED | TASK_FAILED
 The **Runtime Event Bus** is the Tier-1 pub/sub backbone for runtime signals.
 
 ```text
-Producer (execution lifecycle, AgentEngine, ToolRuntime, ValidationEngine, NexusLoop)
+Producer (execution lifecycle, AgentEngine, ToolRuntime, NexusValidationEngine, NexusLoop)
     → RuntimeEventBus.publish(RuntimeEvent)
-        → subscribers: HookRegistry, TraceStore, PolicyEngine, Metrics, RecoveryCoordinator
+        → subscribers: HookRegistry, RunTraceStore, PolicyEngine, Metrics, recovery handling (no `RecoveryCoordinator` class)
 ```
 
 ### 42.2.1 Event Bus Contract
@@ -911,8 +913,8 @@ Producer (execution lifecycle, AgentEngine, ToolRuntime, ValidationEngine, Nexus
 ```text
 interface RuntimeEventBus:
     publish(event: RuntimeEvent) -> None
-    subscribe(event_types: list[RuntimeEventType], handler: EventHandler) -> SubscriptionId
-    unsubscribe(subscription_id: SubscriptionId) -> None
+    subscribe(handler: EventHandler, *, event_types: set[RuntimeEventType] | None) -> str
+    unsubscribe(subscription_id: str) -> None
 ```
 
 ### 42.2.2 Delivery Semantics
@@ -958,7 +960,7 @@ BEFORE_TRACE_PERSIST | AFTER_TRACE_PERSIST
 HookContext:
     task_id, run_id, node_id, agent_id, step_id
     phase: ExecutionPhase
-    mutable_runtime_state: RuntimeStateView
+    runtime_state: dict[str, Any]
     event: RuntimeEvent | null
 
 HookResult:
@@ -1001,23 +1003,23 @@ Agent lifecycle is **not** the same as Execution lifecycle. One Attempt may cont
 **CURRENT IMPLEMENTATION - agentic strategy path only.** UAEP is **not** the universal Execution Runtime contract (**UER-INV-005**).
 
 ```text
-protocol UnifiedAgentExecution:
+sequence (pseudocode, agentic path):
 
     1. Agent selected (orchestration or direct agentic admission)
-    2. AgentEngine.prepare_execution(agent, RuntimeExecutionContext)
+    2. AgentEngine hands the run to UAEPExecutor.execute(...)
     3. Middleware: BEFORE_CONTEXT_BUILD hooks
     4. agent.build_context(request) → context
     5. Middleware: AFTER_CONTEXT_BUILD hooks
     6. FOR each AgentStep:
            a. Middleware: BEFORE_STEP
-           b. AgentEngine.execute_step(agent, step, context)
+           b. UAEPExecutor.execute_step(agent, step, context)
            c. emit STEP_* events
            d. collect AgentDecision from step
            e. Middleware: AFTER_STEP
            f. IF decision != CONTINUE: break loop
     7. agent.validate(output, context) → ValidationResult
     8. Middleware: BEFORE_VALIDATION / AFTER_VALIDATION
-    9. AgentEngine.build_execution_result(...) → AgentExecutionResult
+    9. AgentEngine returns AgentExecutionResult
    10. Return AgentDecision + result to caller
 ```
 

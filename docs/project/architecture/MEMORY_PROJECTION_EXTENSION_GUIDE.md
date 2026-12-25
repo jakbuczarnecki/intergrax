@@ -32,7 +32,7 @@ For `reconcile`, the **lifecycle coordinator** supplies `UserProfileMemoryReconc
 
 ## Reference implementation
 
-`EntityIndexerUserProfileMemoryProjection` (`applications/_shared/entity_user_profile_memory_projection.py`):
+`EntityIndexerUserProfileMemoryProjection` (`intergrax/applications/_shared/entity_user_profile_memory_projection.py`):
 
 - Passes `context.identity` to `EntityMemoryIndexer`
 - Reconcile compares `entity_capability.get_entity` revision vs canonical `entry.revision`
