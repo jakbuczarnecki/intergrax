@@ -4,9 +4,8 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.codecraft.static_gate import StaticCodeGate
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 
 pytestmark = pytest.mark.unit
 

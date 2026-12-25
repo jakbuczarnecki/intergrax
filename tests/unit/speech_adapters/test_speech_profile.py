@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.integrations._shared.speech_integration_bridge import IntegrationSpeechAdapter
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
 from intergrax.speech_adapters import SpeechProfile, speech_profile_from_env
@@ -9,7 +9,6 @@ from intergrax.speech_adapters.contracts.io import SpeechSynthesizeInput
 from intergrax.speech_adapters.providers.elevenlabs_speech import ElevenLabsSpeechAdapter
 from intergrax.speech_adapters.providers.stub_speech import StubSpeechAdapter
 from intergrax.speech_adapters.registry.speech_adapter_registry import SpeechAdapterRegistry
-from intergrax.integrations._shared.speech_integration_bridge import IntegrationSpeechAdapter
 
 
 @pytest.fixture(autouse=True)
@@ -92,8 +91,8 @@ def test_speech_profile_catalog_slug_deepgram() -> None:
         def health(self) -> bool:
             return True
 
+    from intergrax.integrations.contracts.binding import IntegrationBinding
     from intergrax.integrations.providers.speech_provider.deepgram.bundle import create_deepgram_speech_provider
-    from intergrax.integrations.core.binding import IntegrationBinding
 
     profile = SpeechProfile.from_binding(
         IntegrationBinding.from_instance(create_deepgram_speech_provider(client=_FakeSpeech())),

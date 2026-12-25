@@ -7,9 +7,8 @@ from __future__ import annotations
 import inspect
 
 import pytest
-
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 
 pytestmark = pytest.mark.gate
 

@@ -32,6 +32,7 @@ from intergrax.collaborative_work.repository import (
     WorkItemExecutionLinkRepository,
     WorkItemRepository,
 )
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL, SQLITE
 from intergrax.integrations.providers.relational_store.postgresql.register import (
     register_postgresql_integration,
 )
@@ -40,7 +41,6 @@ from intergrax.integrations.providers.relational_store.sqlite.register import (
 )
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 pytestmark = pytest.mark.unit

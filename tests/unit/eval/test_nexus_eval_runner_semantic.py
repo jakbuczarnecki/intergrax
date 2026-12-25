@@ -5,16 +5,15 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.eval.eval_case import EvalCase
 from intergrax.eval.nexus_eval_runner import NexusEvalRunner
-from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
-from intergrax.runtime.task.task import TaskResult, TaskState
 from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]

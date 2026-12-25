@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import pytest
-
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from intergrax.integrations.contracts.sandbox_host import SandboxExecResult
 from intergrax.integrations.providers.sandbox_host.e2b.backend import E2bSandboxHostBackend
 from intergrax.integrations.providers.sandbox_host.e2b.client import E2bCreatedSandbox
@@ -18,7 +18,6 @@ from intergrax.integrations.providers.sandbox_host.e2b.network_policy import (
     E2bProviderNetworkState,
 )
 from intergrax.runtime.sandbox.contracts import SandboxSecurityRequirements
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
 
 pytestmark = pytest.mark.unit
 

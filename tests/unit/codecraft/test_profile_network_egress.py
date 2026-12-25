@@ -5,10 +5,9 @@
 from __future__ import annotations
 
 import pytest
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
+from intergrax.contracts.sandbox_network_egress import parse_network_egress_host
 from pydantic import ValidationError
-
-from intergrax.codecraft.profile import CodeCraftProfile
-from intergrax.runtime.sandbox.network_egress import parse_network_egress_host
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

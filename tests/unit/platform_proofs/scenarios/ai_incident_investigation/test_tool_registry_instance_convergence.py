@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from platform_proofs.scenarios.ai_incident_investigation.application import investigator_agent
 from platform_proofs.scenarios.ai_incident_investigation.application.investigator_agent import (

@@ -15,10 +15,10 @@ from intergrax.applications._shared.uca6c_codecraft_qualified_execution_composit
     bootstrap_uca6c_code_exec_catalog_tools,
     build_production_codecraft_qualified_capability_execution_handler,
 )
-from intergrax.codecraft.profile import CodeCraftProfile
 from intergrax.contracts.codecraft.bound_capability_execution import (
     CodeCraftBoundCapabilityExecutionRequest,
 )
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.contracts.collaborative_work import (
     CollaborativeWorkEnforcementRequest,
     CollaborativeWorkEnforcementResult,

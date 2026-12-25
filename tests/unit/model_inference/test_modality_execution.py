@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.contracts.modality_profile import ModalityProfile
 from intergrax.model_inference.contracts import (
     AuthorizedLocalMedia,
     ModelArtifact,
@@ -14,7 +15,6 @@ from intergrax.model_inference.execution.in_process_executor import InProcessMod
 from intergrax.model_inference.execution.profile import ModalityExecutionMode, ModalityExecutionProfile
 from intergrax.model_inference.execution.thread_pool_executor import ThreadPoolModalityInferenceExecutor
 from intergrax.model_inference.registry import ModelInferenceRegistry
-from intergrax.runtime.modality.modality_profile import ModalityProfile
 from intergrax.tools.providers.vision.inference_support import assert_media_within_limit
 
 

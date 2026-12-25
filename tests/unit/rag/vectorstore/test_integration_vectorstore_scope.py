@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 from intergrax.integrations.contracts.base import IntegrationConfigurationError, LabSelectorOptIn
+from intergrax.integrations.contracts.shipped_manifests import INMEMORY
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import (
     InMemoryVectorStore,
 )
-from intergrax.integrations.registry.catalog_manifests import INMEMORY
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import (
     create_default_vectorstore_manager,

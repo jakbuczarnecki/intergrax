@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from intergrax.codecraft.profile import CodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile
 from intergrax.runtime.codecraft.trace import (
     CODECRAFT_STEP_DISPOSED,
     CODECRAFT_STEP_EXEC,

@@ -15,10 +15,10 @@ from intergrax.contracts.runtime_execution_context import RuntimeExecutionContex
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
 from intergrax.runtime.execution.active_execution_budget import bind_root_execution_budget
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.governance.active_execution_authority import bind_active_execution_authority
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from intergrax.runtime.nexus.tools.tool_invoker_protocol import ToolInvokerProtocol
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent
 from intergrax.tools.execution_models import ToolExecutionRequest

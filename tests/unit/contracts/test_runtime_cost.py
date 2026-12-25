@@ -8,12 +8,12 @@ from intergrax.contracts.runtime_cost import (
 )
 from intergrax.llm_adapters.base.usage_log import LLMRunStats
 from intergrax.llm_adapters.contracts.llm_usage_report import LLMUsageReport
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer, RuntimeStats
 from intergrax.runtime.nexus.agents.runtime_answer_mapping import (
     extract_cost_from_runtime_answer,
     extract_duration_seconds_from_runtime_answer,
     runtime_answer_to_agent_result,
 )
-from intergrax.runtime.nexus.responses.response_schema import RuntimeAnswer, RuntimeStats
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

@@ -8,14 +8,13 @@ import ast
 from pathlib import Path
 
 import pytest
-
-from intergrax.contracts.platform_problem_signal import PlatformProblemSignal
 from intergrax.contracts.functional_validation_evidence import (
     FunctionalValidationEvidence,
 )
-from intergrax.runtime.observability.functional_validation_evidence import (
+from intergrax.contracts.functional_validation_evidence import (
     FunctionalValidationEvidence as LegacyFunctionalValidationEvidence,
 )
+from intergrax.contracts.platform_problem_signal import PlatformProblemSignal
 from intergrax.runtime.observability.problem_signal import (
     PlatformProblemSignal as LegacyPlatformProblemSignal,
 )
@@ -30,9 +29,7 @@ _CONTRACT_CLUSTER_ROOTS = (
 )
 _DIAG_ROOT = _REPO_ROOT / "intergrax" / "runtime" / "diagnostics"
 _FORBIDDEN_DIAG_SIGNAL_IMPORT = "intergrax.runtime.observability.problem_signal"
-_FORBIDDEN_DIAG_FVE_IMPORT = (
-    "intergrax.runtime.observability.functional_validation_evidence"
-)
+_FORBIDDEN_DIAG_FVE_IMPORT = "intergrax.runtime.observability.functional_validation_evidence"
 
 
 def _import_modules_in_file(path: Path) -> list[str]:
@@ -63,9 +60,9 @@ def test_canonical_platform_problem_signal_module_has_no_runtime_imports() -> No
     forbidden_prefix = "intergrax.runtime"
     for path in _CONTRACT_CLUSTER_ROOTS:
         for module in _import_modules_in_file(path):
-            assert not (
-                module == forbidden_prefix or module.startswith(f"{forbidden_prefix}.")
-            ), f"{path.relative_to(_REPO_ROOT)} imports forbidden module {module}"
+            assert not (module == forbidden_prefix or module.startswith(f"{forbidden_prefix}.")), (
+                f"{path.relative_to(_REPO_ROOT)} imports forbidden module {module}"
+            )
 
 
 def test_diagnostics_core_does_not_import_runtime_problem_signal_dto() -> None:
@@ -84,14 +81,8 @@ def test_diagnostics_core_does_not_import_runtime_problem_signal_dto() -> None:
 
 
 def test_single_canonical_platform_problem_signal_definition() -> None:
-    assert (
-        PlatformProblemSignal.__module__
-        == "intergrax.contracts.platform_problem_signal"
-    )
+    assert PlatformProblemSignal.__module__ == "intergrax.contracts.platform_problem_signal"
 
 
 def test_single_canonical_functional_validation_evidence_definition() -> None:
-    assert (
-        FunctionalValidationEvidence.__module__
-        == "intergrax.contracts.functional_validation_evidence"
-    )
+    assert FunctionalValidationEvidence.__module__ == "intergrax.contracts.functional_validation_evidence"

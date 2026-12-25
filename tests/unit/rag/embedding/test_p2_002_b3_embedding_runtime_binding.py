@@ -5,15 +5,12 @@
 from __future__ import annotations
 
 import ast
-import inspect
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import cast
 
 import numpy as np
 import pytest
-
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.providers.embedding_provider.register_all import (
@@ -31,19 +28,19 @@ from intergrax.rag.embedding.bootstrap.default_embedding_engine import (
     create_default_embedding_pipeline,
 )
 from intergrax.rag.embedding.contracts.embedding_provider import EmbeddingProvider
+from intergrax.rag.embedding.contracts.execution_config import EmbeddingProviderExecutionConfig
 from intergrax.rag.embedding.contracts.runtime_binding import (
     EmbeddingProviderConfigurationError,
+    EmbeddingProviderRuntimeBinder,
     EmbeddingProviderRuntimeBindingContext,
     EmbeddingProviderRuntimeBindingError,
-    EmbeddingProviderRuntimeBinder,
 )
 from intergrax.rag.embedding.contracts.runtime_binding_spec import (
     EmbeddingProviderRuntimeBindingSpec,
 )
 from intergrax.rag.embedding.engine.embedding_engine import EmbeddingEngine
 from intergrax.rag.embedding.pipeline.embedding_pipeline import EmbeddingPipeline
-from intergrax.rag.embedding.registry.execution_config import EmbeddingProviderExecutionConfig
-from intergrax.rag.embedding.registry.profile import EmbeddingProfile, embedding_profile_from_env
+from intergrax.rag.embedding.registry.profile import EmbeddingProfile
 from intergrax.rag.embedding.registry.provider_authority import validate_embedding_provider_slug
 from intergrax.rag.embedding.runtime.resolver import (
     bind_embedding_provider,

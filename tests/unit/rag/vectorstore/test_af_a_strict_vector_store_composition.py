@@ -12,16 +12,16 @@ from intergrax.integrations.contracts.base import (
     IntegrationConfigurationError,
     IntegrationStatus,
 )
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.contracts.integration_profile import IntegrationProfile
+from intergrax.integrations.contracts.shipped_manifests import QDRANT
 from intergrax.integrations.contracts.vector_store import VectorStore as IntegrationVectorStore
-from intergrax.integrations.core.binding import IntegrationBinding
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
 from intergrax.integrations.registry.bootstrap import (
     register_default_integrations,
     reset_default_integrations_state,
 )
 from intergrax.integrations.registry.catalog import clear_catalog, iter_entries
-from intergrax.integrations.registry.catalog_manifests import QDRANT
 from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import create_vectorstore_manager
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]

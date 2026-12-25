@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.applications._shared.rag_runtime_bridge import resolve_rag_profile_for_environment
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     ContextProfile,
 )
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.rag.profiles.rag_profile import (

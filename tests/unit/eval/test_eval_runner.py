@@ -3,23 +3,18 @@
 # Use, modification, or distribution without written permission is prohibited.
 
 import pytest
-
-from intergrax.eval.eval_runner import EvalRunner
 from intergrax.eval.eval_case import EvalCase
 from intergrax.eval.eval_result import EvalResult
-
-from intergrax.runtime.nexus.responses.response_schema import (
-    RuntimeRequest,
+from intergrax.eval.eval_runner import EvalRunner
+from intergrax.runtime.execution.agent_runtime_io import (
     RuntimeAnswer,
+    RuntimeRequest,
     RuntimeStats,
 )
-
+from intergrax.runtime.replay.metrics import ExecutionMetrics
 from intergrax.runtime.replay.models import (
     ReconstructedRun,
 )
-
-from intergrax.runtime.replay.metrics import ExecutionMetrics
-
 from testing_support.builder import build_runtime_request_for_tests
 
 pytestmark = pytest.mark.unit
@@ -29,8 +24,8 @@ pytestmark = pytest.mark.unit
 # Test Stubs (minimal, explicit)
 # -----------------------------
 
-class StubRuntimeEngine:
 
+class StubRuntimeEngine:
     async def run(self, request: RuntimeRequest) -> RuntimeAnswer:
         return RuntimeAnswer(
             answer="expected",
@@ -46,7 +41,6 @@ class StubRuntimeEngine:
 
 
 class StubReplayEngine:
-
     def reconstruct(self, run_id: str) -> ReconstructedRun:
         return ReconstructedRun(
             run_id=run_id,
@@ -59,7 +53,6 @@ class StubReplayEngine:
 
 
 class StubMetricsEngine:
-
     def compute(self, reconstructed: ReconstructedRun) -> ExecutionMetrics:
         return ExecutionMetrics(
             step_count=1,
@@ -76,6 +69,7 @@ class StubMetricsEngine:
 # -----------------------------
 # Test
 # -----------------------------
+
 
 @pytest.mark.asyncio
 async def test_run_case_success_exact_match():
@@ -120,7 +114,6 @@ async def test_run_case_success_exact_match():
 async def test_run_case_failure_exact_mismatch():
 
     class StubReplayEngineMismatch:
-
         def reconstruct(self, run_id: str) -> ReconstructedRun:
             return ReconstructedRun(
                 run_id=run_id,
@@ -171,7 +164,6 @@ async def test_run_case_failure_exact_mismatch():
 async def test_run_case_missing_run_id():
 
     class StubRuntimeEngineNoRunId:
-
         async def run(self, request: RuntimeRequest) -> RuntimeAnswer:
             return RuntimeAnswer(
                 answer="expected",
