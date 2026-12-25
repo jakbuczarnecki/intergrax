@@ -4,21 +4,21 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class ScalingTarget(str, Enum):
+class ScalingTarget(StrEnum):
     NEXUS_HOST = "nexus_host"
-    CELERY_POOL = "celery_pool"
+    WORKER_POOL = "worker_pool"
     MODALITY_POOL = "modality_pool"
     ORCHESTRATION_CEILING = "orchestration_ceiling"
 
 
-class ScalingActionKind(str, Enum):
-    SCALE_K8S_DEPLOYMENT = "scale_k8s_deployment"
-    SCALE_CELERY_WORKERS = "scale_celery_workers"
+class ScalingActionKind(StrEnum):
+    SCALE_DEPLOYMENT = "scale_deployment"
+    SCALE_WORKER_POOL = "scale_worker_pool"
     RAISE_ORCHESTRATION_CEILING = "raise_orchestration_ceiling"
     REQUEST_HITL = "request_hitl"
 

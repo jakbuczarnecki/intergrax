@@ -96,13 +96,13 @@ class CapacityScheduler:
             await self._apply_action(action)
 
     async def _apply_action(self, action: ScalingAction) -> None:
-        if action.kind is ScalingActionKind.SCALE_K8S_DEPLOYMENT:
+        if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
             if self._requires_governed_execution:
                 self._apply_governed_k8s(action)
                 return
             self._require_provisioner().apply(action, deployment=self._k8s_deployment)
             return
-        if action.kind is ScalingActionKind.SCALE_CELERY_WORKERS:
+        if action.kind is ScalingActionKind.SCALE_WORKER_POOL:
             if self._requires_governed_execution:
                 self._apply_governed_celery(action)
                 return
@@ -217,14 +217,14 @@ class CapacityScheduler:
             )
             return
         try:
-            if action.kind is ScalingActionKind.SCALE_K8S_DEPLOYMENT:
+            if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
                 executor.resume_k8s_deployment(
                     principal=principal,
                     tenant_id=tenant_id,
                     authorization_scope=scope,
                     approval_evidence_ref=resumable.approval_evidence_ref,
                 )
-            elif action.kind is ScalingActionKind.SCALE_CELERY_WORKERS:
+            elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
                 executor.resume_celery_workers(
                     principal=principal,
                     tenant_id=tenant_id,
@@ -274,7 +274,7 @@ class CapacityScheduler:
             )
             return
         try:
-            if action.kind is ScalingActionKind.SCALE_K8S_DEPLOYMENT:
+            if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
                 deployment, current_replicas = parse_k8s_replicas_revision(scope.current_revision)
                 _, target_replicas = parse_k8s_replicas_revision(scope.target_revision)
                 observed = self._require_provisioner().read_k8s_replicas(deployment=deployment)
@@ -313,7 +313,7 @@ class CapacityScheduler:
                     replicas=target_replicas,
                     authorized_current=current_replicas,
                 )
-            elif action.kind is ScalingActionKind.SCALE_CELERY_WORKERS:
+            elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
                 pool_id, current_workers = parse_celery_workers_revision(scope.current_revision)
                 _, target_workers = parse_celery_workers_revision(scope.target_revision)
                 observed = self._require_provisioner().read_celery_worker_count()
@@ -426,7 +426,7 @@ class CapacityScheduler:
         for action in plan.actions:
             if action.delta <= 0:
                 continue
-            if action.kind is ScalingActionKind.SCALE_K8S_DEPLOYMENT:
+            if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
                 if executor is not None:
                     try:
                         pending = executor.prepare_k8s_pending_authorization(
@@ -453,7 +453,7 @@ class CapacityScheduler:
                         principal=principal,
                         tenant_id=tenant_id,
                     )
-            elif action.kind is ScalingActionKind.SCALE_CELERY_WORKERS:
+            elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
                 if executor is not None:
                     try:
                         pending = executor.prepare_celery_pending_authorization(
@@ -501,7 +501,7 @@ class CapacityScheduler:
         )
         from intergrax.runtime.capacity.governed_capacity_mutation import LOCAL_HITL_POLICY_RULE_ID
 
-        if action.kind is ScalingActionKind.SCALE_K8S_DEPLOYMENT:
+        if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
             current = self._require_provisioner().read_k8s_replicas(deployment=self._k8s_deployment)
             target = max(0, current + action.delta)
             request = build_scale_k8s_deployment_mutation_request(
@@ -512,7 +512,7 @@ class CapacityScheduler:
                 current_replicas=current,
                 target_replicas=target,
             )
-        elif action.kind is ScalingActionKind.SCALE_CELERY_WORKERS:
+        elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
             current = self._require_provisioner().read_celery_worker_count()
             target = max(1, current + action.delta)
             request = build_scale_celery_workers_mutation_request(

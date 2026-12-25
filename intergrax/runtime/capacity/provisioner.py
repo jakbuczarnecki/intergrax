@@ -163,7 +163,7 @@ class ScalingProvisioner:
                 publish_scale_failed(self._publish, action, reason=reason, tenant_id=self._tenant_id)
             return False
         try:
-            if action.kind is ScalingActionKind.SCALE_K8S_DEPLOYMENT:
+            if action.kind is ScalingActionKind.SCALE_DEPLOYMENT:
                 if self._kubernetes is None:
                     reason = "kubernetes backend not configured"
                     self.failures.append(reason)
@@ -175,7 +175,7 @@ class ScalingProvisioner:
                     deployment=deployment,
                     replicas=max(0, current + action.delta),
                 )
-            elif action.kind is ScalingActionKind.SCALE_CELERY_WORKERS:
+            elif action.kind is ScalingActionKind.SCALE_WORKER_POOL:
                 if self._celery is None:
                     reason = "celery backend not configured"
                     self.failures.append(reason)
@@ -209,6 +209,6 @@ class ScalingProvisioner:
         if self._execution_mode is not ProvisionerExecutionMode.GOVERNED_ONLY:
             return False
         return action.kind in (
-            ScalingActionKind.SCALE_K8S_DEPLOYMENT,
-            ScalingActionKind.SCALE_CELERY_WORKERS,
+            ScalingActionKind.SCALE_DEPLOYMENT,
+            ScalingActionKind.SCALE_WORKER_POOL,
         )

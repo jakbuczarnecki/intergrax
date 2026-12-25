@@ -108,10 +108,10 @@ Do not conflate throttling with provisioning.
 | Capacity type | What changes | What does NOT change |
 | ------------- | ------------ | -------------------- |
 | **Runtime concurrency** | `max_inflight_nodes` via `RAISE_ORCHESTRATION_CEILING` | physical replicas, CPU/RAM |
-| **Worker pool** | worker count via `SCALE_CELERY_WORKERS` | graph topology, agent roster |
-| **Host replicas** | deployment replicas via `SCALE_K8S_DEPLOYMENT` | agent logic, orchestration structure |
+| **Worker pool** | worker count via `SCALE_WORKER_POOL` | graph topology, agent roster |
+| **Host replicas** | deployment replicas via `SCALE_DEPLOYMENT` | agent logic, orchestration structure |
 
-Exact action kinds: `SCALE_K8S_DEPLOYMENT`, `SCALE_CELERY_WORKERS`, `RAISE_ORCHESTRATION_CEILING`, `REQUEST_HITL`.
+Exact action kinds: `SCALE_DEPLOYMENT`, `SCALE_WORKER_POOL`, `RAISE_ORCHESTRATION_CEILING`, `REQUEST_HITL`.
 
 ## Responsibility boundaries
 
@@ -178,7 +178,7 @@ ECP **complements** native autoscalers. It understands harness signals (`GRAPH_B
 | **Celery workers** | `CeleryScaler` protocol | `CeleryProductionAdapter` (intent counter, reported as `intent_only`; no live Celery scaler exists) | **No** | Gate tests only |
 | **Orchestration ceiling** | `OrchestrationCeilingPatcher` | `BoundedOrchestrationCeilingPatcher` | **Yes** | Gate tests; in-memory only |
 
-**Missing backend behavior:** when `ScalingProvisioner` receives `SCALE_K8S_DEPLOYMENT` or `SCALE_CELERY_WORKERS` without a configured backend, it records failure (`kubernetes backend not configured` / `celery backend not configured`), emits `platform.capacity.scale_failed`, and returns `False` - **no silent success**.
+**Missing backend behavior:** when `ScalingProvisioner` receives `SCALE_DEPLOYMENT` or `SCALE_WORKER_POOL` without a configured backend, it records failure (`kubernetes backend not configured` / `celery backend not configured`), emits `platform.capacity.scale_failed`, and returns `False` - **no silent success**.
 
 Product hosts may enable `ScalingProfile.production_adapters_enabled` on `ApplicationProfile.PRODUCT` via `resolve_production_capacity_wiring()` - separate from default shared wiring. Without `INTERGRAX_KUBERNETES_URL` the wiring reports `CapacityQualification.UNQUALIFIED_NO_CLUSTER`, builds no adapters and capacity mutations are refused (`GovernedExecutionRequiredError`); the in-memory scaler is selected only through the explicit `CapacityBackendPosture.CI_DETERMINISTIC` and never reports a passed probe. No `CapacityQualification` member claims live Celery scaling; live capacity qualification stays PROD-Q.
 
@@ -319,7 +319,7 @@ Treat ECP as capacity architecture and governed scaling scaffold unless implemen
 ```python
 # intergrax/runtime/capacity/contracts.py (abridged)
 class CapacitySignal(BaseModel):
-    target: ScalingTarget          # nexus_host | celery_pool | modality_pool | orchestration_ceiling
+    target: ScalingTarget          # nexus_host | worker_pool | modality_pool | orchestration_ceiling
     metric_name: str
     value: float
     collected_at: datetime
@@ -329,8 +329,8 @@ class CapacitySignal(BaseModel):
 
 | `metric_name` | Source | `ScalingTarget` |
 | ------------- | ------ | --------------- |
-| `graph_backpressure_rate` | Collector counter / optional override | `ORCHESTRATION_CEILING` (signal) - may trigger `SCALE_K8S_DEPLOYMENT` per rule |
-| `queue_depth` | Task index pending count (`celery` provider default) | `CELERY_POOL` |
+| `graph_backpressure_rate` | Collector counter / optional override | `ORCHESTRATION_CEILING` (signal) - may trigger `SCALE_DEPLOYMENT` per rule |
+| `queue_depth` | Task index pending count (`celery` provider default) | `WORKER_POOL` |
 
 #### Collector and live bridge
 
@@ -422,8 +422,8 @@ HITL applies when `require_hitl_for_scale_up=true` and plan contains scale-up (`
 
 | `ScalingActionKind` | Backend | Reference wiring |
 | ------------------- | ------- | ---------------- |
-| `SCALE_K8S_DEPLOYMENT` | `KubernetesScaler.scale_workload` | Not injected by default |
-| `SCALE_CELERY_WORKERS` | `CeleryScaler.scale_workers` | Not injected by default |
+| `SCALE_DEPLOYMENT` | `KubernetesScaler.scale_workload` | Not injected by default |
+| `SCALE_WORKER_POOL` | `CeleryScaler.scale_workers` | Not injected by default |
 | `RAISE_ORCHESTRATION_CEILING` | `BoundedOrchestrationCeilingPatcher.raise_ceiling` | Injected |
 | `REQUEST_HITL` | No-op at provisioner | - |
 

@@ -39,14 +39,14 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 def _action() -> ScalingAction:
     return ScalingAction(
         kind=ScalingActionKind.RAISE_ORCHESTRATION_CEILING,
-        target=ScalingTarget.CELERY_POOL,
+        target=ScalingTarget.WORKER_POOL,
         delta=1,
     )
 
 
 def _publish_all(publish: capacity_events.PublishFn) -> None:
     plan = ScalingActionPlan(evaluation_status="planned", actions=[_action()])
-    signal = CapacitySignal(target=ScalingTarget.CELERY_POOL, metric_name="queue_depth", value=1.0)
+    signal = CapacitySignal(target=ScalingTarget.WORKER_POOL, metric_name="queue_depth", value=1.0)
     capacity_events.publish_capacity_signal_collected(publish, signal, tenant_id="tenant-ecp")
     capacity_events.publish_scale_evaluated(publish, plan, tenant_id="tenant-ecp")
     capacity_events.publish_scale_applied(publish, _action(), tenant_id="tenant-ecp")
