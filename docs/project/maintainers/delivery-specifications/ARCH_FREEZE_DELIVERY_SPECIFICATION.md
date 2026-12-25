@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent document:** [`ARCH_FREEZE_ROADMAP.md`](../qualification/ARCH_FREEZE_ROADMAP.md) – defines the goal and the scope of the undertaking.
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for ARCH-FREEZE. Any other task list, WBS, DAG or plan is historical or derived; where it disagrees with this document, this document wins.
-**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register; point corrections 2026-12-11 (Operator decision of that date): gap ownership in AFS-W2-04, and AFS-W2-10 / AFS-W4E-04 aligned with AF-SPEC-C3; point corrections 2026-12-11 (Operator decision package of that date, items D1, D2, D3 and D6): AFS-W2-04 goal and results, AFS-W2-06 historical delegation residue and review ownership, AFS-W2-08 PT-V03 sets and PT-V06 withdrawal; closure contract correction 2026-12-23 (section 1.8a, OD-AF-51, GitHub issue 2300); G2 candidate checkpoint stages 2026-12-23 (section 1.8, OD-AF-53). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
+**Spec baseline:** `development` at `0d6fad1e8` (2026-12-10). **Revision:** 2026-12-10 compatibility correction against the Execution Environment (decisions AF-SPEC-C1..C7) in the decision register; point corrections 2026-12-11 (Operator decision of that date): gap ownership in AFS-W2-04, and AFS-W2-10 / AFS-W4E-04 aligned with AF-SPEC-C3; point corrections 2026-12-11 (Operator decision package of that date, items D1, D2, D3 and D6): AFS-W2-04 goal and results, AFS-W2-06 historical delegation residue and review ownership, AFS-W2-08 PT-V03 sets and PT-V06 withdrawal; closure contract correction 2026-12-23 (section 1.8a, OD-AF-51, GitHub issue 2300); G2 candidate checkpoint stages 2026-12-23 (section 1.8, OD-AF-53); execution phases 2026-12-25 (section 1.8b, OD-AF-59). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
 ---
 
@@ -70,7 +70,7 @@ In scope (all of it is mandatory for `CLOSED`):
 |---|---|
 | Q1 | History is preserved; no rewriting of published history; evidence is append-only. |
 | Q2 | Independence: every audit, acceptance and certification is performed by a party independent of the producer of the audited change; the certifier is distinct from the activation delegate; the four independent audit results PT-Q02 (AFS-W4-01), ECAP-2C (AFS-W7-03), PT-VBN (AFS-W7-04) and W8-INDEP-CONFIRM (AFS-W8-03) are distinct from each other. |
-| Q3 | Red-first: every product remediation is preceded by a failing (red) test or gate proving the defect, then turned green by the fix. |
+| Q3 | Red-first: every product remediation is preceded by a failing (red) test or gate proving the defect, then turned green by the fix. The test is written with the change; its red run (at the commit before the fix) and its green run are executed in phase 2 (section 1.8b), and no result is claimed before them. |
 | Q4 | Reproducibility: every PASS is reproducible at its pinned SHA from a clean checkout. |
 | Q5 | One consolidated verification: FRZ PASS is granted only at M3 with an independent audit row; PARTIAL, SCOPED or COMPENSATING is never final. |
 | Q6 | Invalidating outcomes (MEP-AF2 section O causes 1–15) return the undertaking to the stage named by the cause; no PASS survives an invalidating outcome. |
@@ -104,6 +104,7 @@ In scope (all of it is mandatory for `CLOSED`):
 
 - **PASS** – row or gate accepted at its pinned SHA with recorded evidence and, for FRZ rows, an independent audit row at M3.
 - **OPEN / BLOCKED** – not yet accepted / cannot proceed; both must be 0 for architecture-scoped FRZ rows at ENTRY (except the W8 set FRZ-FRZ-01, 02, 09, 10, 13 which close in W8).
+- **IMPLEMENTED — PENDING VERIFICATION** – the change of a task, repair or row exists on a branch and its required tests are written, and no required run, audit or verdict has been produced for it at the SHA the task requires. It is not PASS: it counts as neither complete nor accepted, satisfies no Acceptance criterion and changes no FRZ row status (section 1.8b).
 - **N/A WITH EVIDENCE** – non-applicability recorded with evidence and decision source.
 - **Independent** – performed by a party that did not produce the audited artifact (Q2).
 - **Evidence bundle** – the verifiable output of a task: pinned SHA, command(s), exit codes, produced artifacts, reviewer verdict where required.
@@ -122,9 +123,9 @@ In scope (all of it is mandatory for `CLOSED`):
 
 These rules add to sections 1.6–1.8 and lower no criterion: every FRZ requirement, N1–N13, the independent audit and the FRZ evidence at the final M3 (Q5) stay as written.
 
-**1. Pre-freeze stabilization.** Before the final G2 the readiness record of AFS-G2-01 carries one closed list of all known blockers of mandatory criteria, with the change-impact analysis of each, the EDER and known-red state, the environment evidence and the missing audits. Every listed blocker that can be repaired or produced before G2 is repaired and verified on the integrated candidate (one tree holding all the repairs); an item that only a later rung can produce is named with that rung. Audits and evidence may be prepared in parallel; preparation is not the formal verdict, which is given on the SHA the task requires. After the list is closed only a BLOCKER (rule 4) is added. A failed or unfinished execution stage is never a PASS. The list does not widen the scope of tests or architecture.
+**1. Pre-freeze stabilization.** Before the final G2 the readiness record of AFS-G2-01 carries one closed list of all known blockers of mandatory criteria, with the change-impact analysis of each, the EDER and known-red state, the environment evidence and the missing audits. Every listed blocker that can be repaired or produced before G2 is repaired and verified on the integrated candidate (one tree holding all the repairs); an item that only a later rung can produce is named with that rung. Audits and evidence may be prepared in parallel; preparation is not the formal verdict, which is given on the SHA the task requires. After the list is closed only a BLOCKER (rule 4) is added. A failed or unfinished execution stage is never a PASS. The list does not widen the scope of tests or architecture. Order (section 1.8b): the repairs are made in phase 1; their verification on the integrated candidate and the preparation of audits and evidence start in phase 2.
 
-**2. Selective requalification (Q4, Q5, Q6, I-1, I-2).** Evidence produced at an earlier SHA is not valid for a new SHA without a shown link. For every changed file the record names the affected requirements, dependencies, tests, environment, manifests and gates, and the affected work is repeated. For an unaffected item the historical evidence is kept, and a party that did not produce it confirms that it carries over, from the identity of its inputs and artifacts and the impact analysis. A missing or uncertain mapping means re-verification (fail closed). Repetition is limited to the affected work and to the checkpoints that section 1.8 and the task blocks require at the new SHA. A real held-path change keeps the lawful re-pin and the RB-2, R, FCS and M3 dependencies. A test or gate change returns to W6/W7 with the exact requalification scope named. No allowlist or protected-path exception is widened for convenience.
+**2. Selective requalification (Q4, Q5, Q6, I-1, I-2).** Evidence produced at an earlier SHA is not valid for a new SHA without a shown link. For every changed file the record names the affected requirements, dependencies, tests, environment, manifests and gates, and the affected work is repeated. For an unaffected item the historical evidence is kept, and a party that did not produce it confirms that it carries over, from the identity of its inputs and artifacts and the impact analysis. A missing or uncertain mapping means re-verification (fail closed). Repetition is limited to the affected work and to the checkpoints that section 1.8 and the task blocks require at the new SHA. A real held-path change keeps the lawful re-pin and the RB-2, R, FCS and M3 dependencies. A test or gate change returns to W6/W7 with the exact requalification scope named. No allowlist or protected-path exception is widened for convenience. Order (section 1.8b): the mapping of each changed file is recorded with the change in phase 1; the repetition of the affected work and the confirmation of carried-over evidence are phase 2 work.
 
 **3. Autonomy and ratification.** Once OD-AF-51 is in force, the delegate it names may pin G2, FCS and M3 and may take routine methodological decisions (choices that this specification and recorded decisions already determine: task order and parallel execution, the choice of a valid checkpoint SHA, the requalification scope under rule 2, the classification of a finding as BLOCKER or FOLLOW-UP under rule 4). The delegate is the campaign orchestrator session or a session it commissions for this purpose; it did not implement the work being pinned and is neither its auditor nor its certifier (Q2). Silence, or a general order to work autonomously, is not a ratification. The delegate signs no Operator decision and records each of its pins as "pinned by the delegate under OD-AF-51", never as ratified by the Operator. A pin needs all of the following at the pinned SHA, and is void if a held path changes before it takes effect:
 
@@ -144,11 +145,32 @@ Reserved to the Operator and not delegated: criteria and requirement changes; wa
 
 **6. Breaking loops.** Every red result records a cause key: test or gate, SHA, failure signature, environment. The same attempt is not re-run blindly. When the same cause repeats, only that path is held and its source is investigated. Preconditions (temporary directory, dependencies, worktree, versions, variables) are verified before a heavy run. Heavy CI is not repeated for a text-only correction of a pull request unless a mandatory contract or check requires it. Parallel work is never unlocked by skipping a dependency.
 
+### 1.8b Execution phases (OD-AF-59)
+
+Operator decision of 2026-12-25 (decision register, OD-AF-59). It changes the order in which the work of this specification is implemented and verified, and nothing else: every FRZ requirement, N1–N13, Q1–Q6, I-1..I-9, the independent audits, the checkpoint verifications, the decisions reserved to the Operator (section 1.8a rule 3) and the final quality and security criteria stay as written. Where section 1.6, 1.8, 1.8a, 1.9, 1.10 or 1.11 or a task block of Part II places a run, an audit, a verdict or a pin earlier, this section governs the order.
+
+**Phase 1 – IMPLEMENTATION ONLY.**
+
+1. Every remaining product, architecture and technical requirement and every known mandatory defect (a BLOCKER of section 1.8a rule 4 that a change can repair) is implemented.
+2. The tests each change requires (Q3, C-PROD, V-PROD, V-GATE) are written and committed with the change. They are not run.
+3. Not started in phase 1: a test run; a CI run or dispatch; an audit or a preparation read of a candidate; a certification or an RB-2 round; a pin of G2, FCS or M3.
+4. Evidence that exists is kept, append-only (Q1), with the SHA it was produced at. Whether it holds for a later SHA is decided in phase 2 (section 1.8a rule 2).
+5. An implemented and unverified task, repair or row is recorded as IMPLEMENTED — PENDING VERIFICATION (section 1.8), never as PASS, complete or accepted.
+6. Dependencies are of two kinds (section 1.11). An implementation dependency orders the changes. A qualification dependency (a run, an audit, a verdict, a pin, a checkpoint) blocks only the acceptance of the dependent task; it never blocks the preparation of the next implementation.
+7. Where a publication mechanism (the push hook and prepush, required checks, review and publication, branch protection) requires a run, the change stays on its working branch, as local commits where the push itself requires the run. No safeguard, the commit hook included, is bypassed, weakened or reshaped to publish earlier.
+8. Phase 1 ends when the readiness record of AFS-G2-01 (section 1.8a rule 1) lists every implemented item with its branch, head SHA and state, and every open item that only a decision reserved to the Operator can close. When no implementation remains the record says so; no task is created to fill the phase.
+
+**Phase 2 – FINAL QUALIFICATION.**
+
+1. Phase 2 starts only after the record that ends phase 1. It holds all testing, qualification, audits, certification, the pins of the SHA ladder (section 1.7), ENTRY and CLOSED, under sections 1.6–1.8a and Part II as written.
+2. Its candidate is one integrated tree that holds every change of phase 1. Each task is verified by its own Acceptance and Evidence, and each auditor gives one verdict, at the SHA the task requires.
+3. A defect found in phase 2 is handled under section 1.8a rules 2, 4 and 6: the affected path is repaired and the affected work is verified again.
+
 ### 1.9 Contract classes (referenced from task blocks)
 
 | Class | Binding contract |
 |---|---|
-| C-PROD | Product change: red-first (Q3); tier boundaries (I-6); no new vendor (I-7); unit/integration tests for the changed behaviour; gate checks green; lands before G2; FRZ row status changes only by evidence, never by text. |
+| C-PROD | Product change: red-first (Q3); tier boundaries (I-6); no new vendor (I-7); unit/integration tests for the changed behaviour; gate checks green; lands before G2; FRZ row status changes only by evidence, never by text. Order of the runs: section 1.8b. |
 | C-GATE | Gate or guard: executable, deterministic, fail-closed; has a negative test proving it blocks the violation it guards; wired into CI; produces machine-readable output. |
 | C-DOC | Documentation: architecture/plan doc pairs kept consistent; no product-behaviour claims without evidence; after G2 only docs paths change. |
 | C-AUD | Independent audit: Q2 independence; verdict per row or section; bound to an exact SHA; findings carry severity; verdict recorded in the audit register. |
@@ -159,7 +181,7 @@ Reserved to the Operator and not delegated: criteria and requirement changes; wa
 
 | Class | Required verification and evidence |
 |---|---|
-| V-PROD | Red test before fix, green after; affected test packages pass; quality gates (lint, typing, import boundaries) pass; FRZ rows touched updated with evidence links. |
+| V-PROD | Red test before fix, green after; affected test packages pass; quality gates (lint, typing, import boundaries) pass; FRZ rows touched updated with evidence links. The runs are phase 2 work (section 1.8b); until they exist the task is IMPLEMENTED — PENDING VERIFICATION. |
 | V-GATE | Positive run (exit 0 on clean tree) and negative run (non-zero on seeded violation); CI job present; output artifact stored. |
 | V-DOC | Link check and doc-pair consistency check pass; register entries updated. |
 | V-AUD | Signed audit report with SHA, scope, per-item verdict, independence statement. |
@@ -177,7 +199,7 @@ Every task in Part II uses these fields:
 | **Scope** | what is included; anything not listed is out of the task |
 | **Requirements** | functional or qualification requirements to satisfy |
 | **Contracts** | contract classes (1.9) and invariants (1.6) plus task-specific constraints |
-| **Depends** | tasks that must be complete before this one starts (hard dependencies only) |
+| **Depends** | tasks that must be complete before this one starts (hard dependencies only). A dependency on another task's change is an implementation dependency; a dependency on its run, audit, verdict, pin or checkpoint is a qualification dependency, which blocks this task's acceptance and not the preparation of its implementation (section 1.8b) |
 | **Results** | artifacts and state changes produced |
 | **Acceptance** | verifiable criteria; all must hold |
 | **Evidence** | verification class (1.10) plus task-specific evidence |
@@ -208,7 +230,7 @@ Critical path:
 
 Task accounting: 111 task IDs; 109 active tasks; 2 WITHDRAWN (AFS-W3G-03, AFS-W4E-02, decision AF-SPEC-C1). Per stage (active / IDs): W2 12/12, W3 24/24, W3G 8/9, G2 2/2, W4 4/4, W4E 3/4, W5 12/12, W6 13/13, W7 23/23, W8 8/8.
 
-Parallelism: only the **Depends** fields and the stage entry criteria order tasks. Tasks without a dependency path between them may run in parallel; in particular W2, W3 and W3G run in parallel; W3 tasks after AFS-W3-02; W5 in parallel with W4E after FCS (except AFS-W5-11 after AFS-W4E-03); AFS-W7-05..AFS-W7-20 in parallel after AFS-W7-04.
+Parallelism: only the **Depends** fields and the stage entry criteria order tasks. Tasks without a dependency path between them may run in parallel; in particular W2, W3 and W3G run in parallel; W3 tasks after AFS-W3-02; W5 in parallel with W4E after FCS (except AFS-W5-11 after AFS-W4E-03); AFS-W7-05..AFS-W7-20 in parallel after AFS-W7-04. Section 1.8b orders the two phases: in phase 1 only implementation dependencies order the work; a task counts as complete only by its acceptance in phase 2.
 
 ---
 
