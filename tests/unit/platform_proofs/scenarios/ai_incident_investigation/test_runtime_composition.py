@@ -10,7 +10,7 @@ import pytest
 from intergrax.applications._shared.prompt_wiring import resolve_prompt_registry
 from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.utils.attribute_access import optional
 from platform_proofs.scenarios.ai_incident_investigation.application import (

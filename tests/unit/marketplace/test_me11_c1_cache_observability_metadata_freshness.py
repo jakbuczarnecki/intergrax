@@ -8,10 +8,8 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.capability_catalog import FederatedCapabilityCatalog, SnapshotCachingCapabilityCatalog
 from intergrax.capability_catalog.snapshot import (
-    CapabilityCatalogFederationCompleteness,
     CapabilityCatalogSnapshot,
 )
 from intergrax.capability_catalog.snapshot_cache import build_snapshot_cache_key
@@ -28,6 +26,7 @@ from intergrax.contracts.capability_catalog import (
     CapabilitySourceIdentity,
     CapabilitySourceKind,
 )
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.capability_catalog.identity_key import CapabilityIdentityKey
 from intergrax.contracts.marketplace import MarketplaceListingRecord, MarketplaceQueryContext
 from intergrax.contracts.marketplace.visibility import (
@@ -320,12 +319,15 @@ def test_public_to_tenant_private_refresh_does_not_leak_to_foreign_tenant() -> N
     policy = _TokenGenerationPolicy("gen-1")
     service, catalog = _cached_service(source, generation_policy=policy)
     catalog.snapshot()
-    assert len(
-        service.list_listings(
-            _global_query(),
-            marketplace_query_context=MarketplaceQueryContext(tenant_id="tenant-b"),
-        ),
-    ) == 1
+    assert (
+        len(
+            service.list_listings(
+                _global_query(),
+                marketplace_query_context=MarketplaceQueryContext(tenant_id="tenant-b"),
+            ),
+        )
+        == 1
+    )
     source.set_records((_tenant_private_record("shared-tool", "tenant-a"),))
     policy._token = "gen-2"
     catalog.snapshot()
@@ -397,10 +399,7 @@ def test_get_listing_uses_current_visibility_after_refresh() -> None:
     key = CapabilityIdentityKey.from_discovery_identity(entry.identity)
     assert service.get_listing(key, marketplace_query_context=MarketplaceQueryContext(tenant_id="tenant-b"))
     source.set_records((_tenant_private_record("shared-tool", "tenant-a"),))
-    assert (
-        service.get_listing(key, marketplace_query_context=MarketplaceQueryContext(tenant_id="tenant-b"))
-        is None
-    )
+    assert service.get_listing(key, marketplace_query_context=MarketplaceQueryContext(tenant_id="tenant-b")) is None
 
 
 def test_marketplace_product_metadata_refreshes_with_current_snapshot() -> None:

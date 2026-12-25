@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.core.qualification.functional_diagnostic_comparator import compare_qualification_case
 from intergrax.core.qualification.functional_diagnostic_expectation import (
     QualificationComparisonResult,
@@ -19,7 +19,6 @@ from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
     FunctionalDiagnosticCheckResult,
     FunctionalDiagnosticCheckStatus,
 )
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import FunctionalDiagnosticSpecificationId
 from intergrax.runtime.diagnostics.functional_operator_projection import FunctionalOperatorOutcomeStatus
 from intergrax.runtime.diagnostics.specifications.q2_tool_selection_functional_diagnostic_specification import (
     CHECK_Q2_CANDIDATES,
@@ -35,12 +34,11 @@ from tests.system.functional_diagnostics_q2.cases import (
     Q2_E_MISSING_EVIDENCE,
 )
 from tests.system.functional_diagnostics_q2.runner import (
+    QualificationReport,
+    QualificationRunRecord,
     _functional_failure_detected,
     _stage_matches,
-    QualificationRunRecord,
-    QualificationReport,
 )
-from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 
 pytestmark = pytest.mark.unit
 
@@ -48,12 +46,12 @@ _SPEC = Q2_TOOL_SPECIFICATION_ID
 
 
 def _q2_analysis(
-  *,
-  candidate: FunctionalDiagnosticCheckStatus,
-  selection: FunctionalDiagnosticCheckStatus,
-  invocation: FunctionalDiagnosticCheckStatus,
-  validation: FunctionalDiagnosticCheckStatus,
-  first_failure: str | None,
+    *,
+    candidate: FunctionalDiagnosticCheckStatus,
+    selection: FunctionalDiagnosticCheckStatus,
+    invocation: FunctionalDiagnosticCheckStatus,
+    validation: FunctionalDiagnosticCheckStatus,
+    first_failure: str | None,
 ) -> FunctionalDiagnosticAnalysis:
     task_id = mint_task_id()
     run_id = mint_run_id()

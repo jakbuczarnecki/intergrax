@@ -47,7 +47,7 @@ def test_a4_030_product_org_memory_without_store_must_not_be_silently_skipped() 
 def test_a4_030_product_org_memory_on_document_store_must_not_use_in_memory_store() -> None:
     from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
     from intergrax.applications.contracts.environment_profile import MemoryProfile
-    from intergrax.integrations.core.binding import IntegrationBinding
+    from intergrax.integrations.contracts.binding import IntegrationBinding
     from intergrax.integrations.providers.document_store.mongodb.manifest import MANIFEST
     from intergrax.integrations.registry.profile import IntegrationProfile
     from intergrax.runtime.organization.stores.in_memory_organization_profile_store import (

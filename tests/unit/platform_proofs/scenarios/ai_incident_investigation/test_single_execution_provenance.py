@@ -11,9 +11,9 @@ from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.evidence_claims import ClaimResolution
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.execution.active_execution_budget import bind_root_execution_budget
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.governance.active_execution_authority import bind_active_execution_authority
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
 from platform_proofs.scenarios.ai_incident_investigation.application.domain_reasoning import (
     parse_telemetry_payload,
 )

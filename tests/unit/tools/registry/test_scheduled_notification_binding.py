@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from intergrax.applications._shared.notify_tool_wiring import wire_scheduled_notification_tool_binding
-from intergrax.integrations.registry.catalog_manifests import LOG
+from intergrax.integrations.contracts.shipped_manifests import LOG
 from intergrax.tools.providers.notify.contracts import NotifyScheduleInput
 from intergrax.tools.providers.notify.service import notify_schedule
 from intergrax.tools.registry.runtime_bindings import ScheduledNotificationBinding

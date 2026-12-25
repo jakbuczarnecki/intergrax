@@ -5,7 +5,11 @@
 from __future__ import annotations
 
 import pytest
-
+from intergrax.contracts.diagnostics.functional_diagnostic_identity import (
+    FunctionalDiagnosticCheckId,
+    FunctionalDiagnosticSpecificationId,
+)
+from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 from intergrax.core.qualification.functional_diagnostic_comparator import compare_qualification_case
 from intergrax.core.qualification.functional_diagnostic_expectation import (
     QualificationCaseExpectation,
@@ -21,20 +25,7 @@ from intergrax.runtime.diagnostics.functional_diagnostic_analysis import (
     FunctionalDiagnosticCheckResult,
     FunctionalDiagnosticCheckStatus,
 )
-from intergrax.runtime.diagnostics.functional_diagnostic_identity import (
-    FunctionalDiagnosticCheckId,
-    FunctionalDiagnosticSpecificationId,
-)
-from intergrax.runtime.diagnostics.functional_diagnostic_specification import (
-    FunctionalDiagnosticCheck,
-    FunctionalDiagnosticRequirement,
-    FunctionalDiagnosticRequirementKind,
-    FunctionalDiagnosticSpecification,
-    OperationOutcomeStatusRequirement,
-)
-from intergrax.contracts.functional_evidence import PipelineOperationStatus
 from intergrax.runtime.diagnostics.functional_operator_projection import FunctionalOperatorOutcomeStatus
-from intergrax.contracts.execution_identity import mint_run_id, mint_task_id
 
 pytestmark = pytest.mark.unit
 
@@ -61,7 +52,9 @@ def _analysis(*statuses: FunctionalDiagnosticCheckStatus) -> FunctionalDiagnosti
         specification_id=_SPEC,
         specification_version=1,
         check_results=results,
-        first_proven_failure=_CHECK if statuses and statuses[0] is FunctionalDiagnosticCheckStatus.PROVEN_FAIL else None,
+        first_proven_failure=_CHECK
+        if statuses and statuses[0] is FunctionalDiagnosticCheckStatus.PROVEN_FAIL
+        else None,
         limitations=(),
     )
 
@@ -71,9 +64,7 @@ def test_comparator_reports_match_when_expectations_align() -> None:
         case_id="unit-healthy",
         expected_execution_outcome=QualificationExecutionOutcome.COMPLETED,
         expected_functional_outcome=QualificationFunctionalOutcome.PASSED,
-        expected_check_results=(
-            QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_PASS),
-        ),
+        expected_check_results=(QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_PASS),),
         expected_operator_outcome=FunctionalOperatorOutcomeStatus.PROVEN_FUNCTIONAL_SUCCESS,
     )
     analysis = _analysis(FunctionalDiagnosticCheckStatus.PROVEN_PASS)
@@ -100,9 +91,7 @@ def test_comparator_reports_mismatch_on_failed_check() -> None:
         case_id="unit-failure",
         expected_execution_outcome=QualificationExecutionOutcome.COMPLETED,
         expected_functional_outcome=QualificationFunctionalOutcome.FAILED,
-        expected_check_results=(
-            QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_FAIL),
-        ),
+        expected_check_results=(QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_FAIL),),
         expected_first_proven_failed_check=_CHECK,
         expected_operator_outcome=FunctionalOperatorOutcomeStatus.PROVEN_FUNCTIONAL_FAILURE,
     )
@@ -123,9 +112,7 @@ def test_comparator_skips_functional_outcome_when_disabled() -> None:
         case_id="unit-inconclusive",
         expected_execution_outcome=QualificationExecutionOutcome.COMPLETED,
         expected_functional_outcome=QualificationFunctionalOutcome.PASSED,
-        expected_check_results=(
-            QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_PASS),
-        ),
+        expected_check_results=(QualificationCheckExpectation(_CHECK, FunctionalDiagnosticCheckStatus.PROVEN_PASS),),
         compare_functional_outcome=False,
     )
     analysis = _analysis(FunctionalDiagnosticCheckStatus.PROVEN_PASS)

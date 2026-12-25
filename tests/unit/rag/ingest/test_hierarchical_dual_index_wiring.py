@@ -7,8 +7,8 @@ from collections.abc import Sequence
 
 import numpy as np
 import pytest
+from intergrax.integrations.contracts.shipped_manifests import INMEMORY
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
-from intergrax.integrations.registry.catalog_manifests import INMEMORY
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.knowledge.contracts import KnowledgeDocument
 from intergrax.knowledge.contracts.document import RESERVED_METADATA_KEYS

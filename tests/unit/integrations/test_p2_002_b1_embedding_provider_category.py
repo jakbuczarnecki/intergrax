@@ -189,8 +189,8 @@ def test_integration_profile_rejects_unknown_embedding_slug() -> None:
 
 
 def test_integration_profile_rejects_wrong_slug_category() -> None:
+    from intergrax.integrations.contracts.shipped_manifests import SQLITE
     from intergrax.integrations.registry.bootstrap import register_default_integrations
-    from intergrax.integrations.registry.catalog_manifests import SQLITE
 
     register_default_integrations()
     profile = IntegrationProfile(embedding_provider=SQLITE)

@@ -8,12 +8,12 @@ from __future__ import annotations
 import pytest
 from intergrax.integrations.contracts.base import IntegrationCategory, IntegrationStatus
 from intergrax.integrations.contracts.external_work import ExternalWorkIntegration
+from intergrax.integrations.contracts.shipped_manifests import LOG, REDIS, SQLITE
 from intergrax.integrations.core.manifest import IntegrationManifest
 from intergrax.integrations.core.ref import validate_integration_ref
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.integrations.registry.catalog_manifests import LOG, REDIS, SQLITE
 from intergrax.integrations.registry.contract_spec import declare_integration_contract
 from intergrax.integrations.registry.factory import resolve_from_profile
 from intergrax.integrations.registry.plugin_register import register_from_manifest
@@ -62,7 +62,7 @@ def test_profile_options_for_slug() -> None:
 
 
 def test_azure_cloud_defaults() -> None:
-    from intergrax.integrations.registry.catalog_manifests import AZURE
+    from intergrax.integrations.contracts.shipped_manifests import AZURE
 
     profile = IntegrationProfile.with_cloud_platform(AZURE)
     assert profile.slug_for_category("object_storage") == "azure_blob"
@@ -70,8 +70,8 @@ def test_azure_cloud_defaults() -> None:
 
 
 def test_explicit_slug_overrides_cloud_default() -> None:
+    from intergrax.integrations.contracts.shipped_manifests import AWS
     from intergrax.integrations.registry.bootstrap import register_default_integrations
-    from intergrax.integrations.registry.catalog_manifests import AWS
 
     register_default_integrations()
     profile = IntegrationProfile(

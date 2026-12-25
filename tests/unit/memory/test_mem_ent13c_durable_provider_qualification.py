@@ -23,6 +23,7 @@ from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderQualificationRequest,
     MemoryProviderQualificationStatus,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.provider_qualification import (
     MemoryProviderCapabilityFactories,
     MemoryProviderInstanceFactory,
@@ -36,7 +37,6 @@ from intergrax.memory.resolver import (
 )
 from intergrax.memory.stores.document_store_user_profile_store import DocumentStoreUserProfileStore
 from intergrax.memory.stores.sqlite_user_profile_store import SQLiteUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 from tests.fixtures.plugin_packages.memory_store_plugin.memory_store_plugin.plugin import (
     ExternalInMemoryUserProfileStorePlugin,
 )

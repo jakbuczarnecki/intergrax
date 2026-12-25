@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
-from intergrax.codecraft.profile import CodeCraftProfile as LegacyCodeCraftProfile
 from intergrax.contracts.adaptive_loop_kind import AdaptiveLoopKind as CanonicalAdaptiveLoopKind
 from intergrax.contracts.codecraft_profile import CodeCraftProfile as CanonicalCodeCraftProfile
+from intergrax.contracts.codecraft_profile import CodeCraftProfile as LegacyCodeCraftProfile
 from intergrax.contracts.compliance_domain_class import (
     ComplianceDomainClass as CanonicalComplianceDomainClass,
 )
@@ -20,6 +20,7 @@ from intergrax.contracts.context_optimization_policy import (
 )
 from intergrax.contracts.event_taxonomy import EventCategory as CanonicalEventCategory
 from intergrax.contracts.modality_profile import ModalityProfile as CanonicalModalityProfile
+from intergrax.contracts.modality_profile import ModalityProfile as LegacyModalityProfile
 from intergrax.contracts.platform_plugin_selection import (
     PlatformPluginSelectionRef as CanonicalPlatformPluginSelectionRef,
 )
@@ -56,7 +57,6 @@ from intergrax.runtime.context_lifecycle.contracts import (
 )
 from intergrax.runtime.events.event_taxonomy import EventCategory as LegacyEventCategory
 from intergrax.runtime.events.runtime_event import RuntimeEventType as LegacyRuntimeEventType
-from intergrax.runtime.modality.modality_profile import ModalityProfile as LegacyModalityProfile
 from intergrax.runtime.policy.compliance_profiles import (
     ComplianceDomainClass as LegacyComplianceDomainClass,
 )

@@ -16,7 +16,7 @@ from intergrax.applications.contracts.environment_profile import (
     ContextProfile,
 )
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.core.binding import IntegrationBinding
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.providers.graph_store.neo4j.integration import Neo4jGraphStoreIntegration
 from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.registry.profile import IntegrationProfile

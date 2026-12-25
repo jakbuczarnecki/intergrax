@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.memory.contracts.entity_temporal_memory import EntityTemporalMemoryStore
 from intergrax.memory.contracts.provider_qualification import (
     MemoryProviderCapabilityKind,
@@ -24,13 +23,13 @@ from intergrax.memory.contracts.provider_qualification import (
     validate_memory_provider_descriptor,
     validate_memory_provider_qualification_request,
 )
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.provider_qualification import (
     MemoryProviderCapabilityFactories,
     MemoryProviderInstanceFactory,
     MemoryProviderQualificationRunner,
 )
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 
 pytestmark = pytest.mark.unit
 
@@ -174,9 +173,7 @@ def _module_imports_full(path: Path) -> set[str]:
 
 def test_descriptor_validation_rejects_empty_provider_id() -> None:
     with pytest.raises(ValueError, match="provider_id"):
-        validate_memory_provider_descriptor(
-            MemoryProviderDescriptor(provider_id="   ", capabilities=())
-        )
+        validate_memory_provider_descriptor(MemoryProviderDescriptor(provider_id="   ", capabilities=()))
 
 
 def test_descriptor_validation_rejects_duplicate_capabilities() -> None:
@@ -225,9 +222,7 @@ async def test_descriptor_authority_skips_factory_materialization() -> None:
     assert created is False
     cap = result.capability_results[0]
     assert cap.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
-    assert (
-        MemoryProviderQualificationFailureReason.UNSUPPORTED_CAPABILITY in cap.reason_codes
-    )
+    assert MemoryProviderQualificationFailureReason.UNSUPPORTED_CAPABILITY in cap.reason_codes
 
 
 @pytest.mark.asyncio
@@ -248,9 +243,7 @@ async def test_optional_descriptor_unsupported_is_not_supported() -> None:
         ),
     )
     session_cap = next(
-        item
-        for item in result.capability_results
-        if item.capability is MemoryProviderCapabilityKind.SESSION_STORAGE
+        item for item in result.capability_results if item.capability is MemoryProviderCapabilityKind.SESSION_STORAGE
     )
     assert session_cap.status is MemoryProviderQualificationStatus.NOT_SUPPORTED
 
@@ -273,13 +266,8 @@ async def test_materialization_failure_retains_evidence() -> None:
     assert cap.status is MemoryProviderQualificationStatus.BLOCKED
     assert cap.checks_executed >= 1
     assert cap.checks_failed >= 1
-    materialization = next(
-        item for item in cap.check_results if item.check_id == "materialization.create"
-    )
-    assert (
-        materialization.reason_code
-        is MemoryProviderQualificationFailureReason.MATERIALIZATION_FAILURE
-    )
+    materialization = next(item for item in cap.check_results if item.check_id == "materialization.create")
+    assert materialization.reason_code is MemoryProviderQualificationFailureReason.MATERIALIZATION_FAILURE
 
 
 @pytest.mark.asyncio
@@ -297,18 +285,14 @@ async def test_cleanup_failure_retains_evidence() -> None:
         factories=MemoryProviderCapabilityFactories(user_profile_store=_BrokenDisposeFactory()),
     )
     cap = result.capability_results[0]
-    dispose = next(
-        item for item in cap.check_results if item.check_id == "materialization.dispose"
-    )
+    dispose = next(item for item in cap.check_results if item.check_id == "materialization.dispose")
     assert dispose.reason_code is MemoryProviderQualificationFailureReason.CLEANUP_FAILURE
     assert cap.status is MemoryProviderQualificationStatus.NOT_QUALIFIED
 
 
 @pytest.mark.asyncio
 async def test_typed_custom_user_profile_check_executes() -> None:
-    runner = MemoryProviderQualificationRunner(
-        extra_user_profile_checks=(_TypedUserProfileCheck(),)
-    )
+    runner = MemoryProviderQualificationRunner(extra_user_profile_checks=(_TypedUserProfileCheck(),))
     result = await runner.qualify(
         descriptor=MemoryProviderDescriptor(
             provider_id="typed.custom",

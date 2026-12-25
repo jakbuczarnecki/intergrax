@@ -52,10 +52,10 @@ from intergrax.core.qualification.persistence import (
     ProviderQualificationPersistenceConflictError,
 )
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.contracts.shipped_manifests import SQLITE
 from intergrax.integrations.providers.relational_store.sqlite.register import register_sqlite_integration
 from intergrax.integrations.registry.bootstrap import reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
-from intergrax.integrations.registry.catalog_manifests import SQLITE
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.runtime.observability.export_boundary import ExportRecordKind, ExportStatus
 from intergrax.runtime.observability.problem_signal import (

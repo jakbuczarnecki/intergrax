@@ -5,10 +5,8 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Sequence
 
 import pytest
-
 from intergrax.contracts.agent_run import PrincipalType, RequestIdentity
 from intergrax.llm.messages import ChatMessage
 from intergrax.memory.contracts.entity_temporal_memory import (
@@ -22,6 +20,7 @@ from intergrax.memory.contracts.memory_control import (
     user_memory_scope,
 )
 from intergrax.memory.contracts.memory_observability import MemoryDiagnosticEvent
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.default_memory_control_plane import (
     DefaultMemoryControlPlane,
     UserProfileManagerMemoryCapability,
@@ -36,7 +35,6 @@ from intergrax.memory.stores.in_memory_session_turn_index_store import (
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.memory.user_profile_manager import UserProfileManager
 from intergrax.memory.user_profile_memory import UserIdentity, UserPreferences, UserProfile
-from intergrax.memory.user_profile_store import UserProfileStore
 from tests.unit.memory.resilience.concurrency import run_two_async_tasks_with_barrier
 from tests.unit.memory.resilience.fault_injection import YieldOnSaveUserProfileStore
 

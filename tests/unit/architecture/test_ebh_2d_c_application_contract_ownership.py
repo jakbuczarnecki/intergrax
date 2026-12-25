@@ -8,21 +8,20 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.agents.agent_contract import Agent
+from intergrax.applications.contracts.platform_plugin_evidence import DomainPluginLoadReportView
+from intergrax.contracts.api_environment import ApiEnvironment as CanonicalApiEnvironment
 from intergrax.contracts.semver import SemVer as CanonicalSemVer
 from intergrax.contracts.task_metadata_keys import TaskMetadataKey as CanonicalTaskMetadataKey
+from intergrax.contracts.task_metadata_keys import TaskMetadataKey as LegacyTaskMetadataKey
 from intergrax.contracts.tier2_agent import Tier2Agent
-from intergrax.applications.contracts.platform_plugin_evidence import DomainPluginLoadReportView
 from intergrax.core.plugins.admission import DomainPluginLoadReport
 from intergrax.fastapi_core.config import ApiEnvironment as LegacyApiEnvironment
-from intergrax.contracts.api_environment import ApiEnvironment as CanonicalApiEnvironment
 from intergrax.integrations.contracts.integration_profile import (
     IntegrationProfile as CanonicalIntegrationProfile,
 )
 from intergrax.integrations.registry.profile import IntegrationProfile as LegacyIntegrationProfile
 from intergrax.runtime.registry.semver_compat import SemVer as LegacySemVer
-from intergrax.runtime.task.task_metadata_keys import TaskMetadataKey as LegacyTaskMetadataKey
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -53,9 +52,7 @@ _FORBIDDEN_PREFIXES = (
     "intergrax.runtime.",
     "intergrax.applications._shared.",
 )
-_FORBIDDEN_SUBSTRINGS = (
-    ".registry.",
-)
+_FORBIDDEN_SUBSTRINGS = (".registry.",)
 _FORBIDDEN_EXACT = (
     "intergrax.agents.agent_contract",
     "intergrax.rag.bootstrap",
@@ -71,8 +68,12 @@ def _module_imports(path: Path) -> list[str]:
             for alias in node.names:
                 if alias.name.startswith("intergrax."):
                     hits.append(alias.name)
-        elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(
-            "intergrax.",
+        elif (
+            isinstance(node, ast.ImportFrom)
+            and node.module
+            and node.module.startswith(
+                "intergrax.",
+            )
         ):
             hits.append(node.module)
     return hits

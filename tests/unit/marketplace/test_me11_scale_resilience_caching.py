@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.capability_catalog import (
     CapabilityCatalogEntry,
     CapabilityCatalogIdentityConflict,
@@ -13,7 +12,6 @@ from intergrax.capability_catalog import (
     FederatedCapabilityCatalog,
     SnapshotCachingCapabilityCatalog,
 )
-from intergrax.capability_catalog.snapshot import CapabilityCatalogFederationCompleteness
 from intergrax.capability_catalog.snapshot_cache import BoundedInMemoryCapabilityCatalogSnapshotCache
 from intergrax.contracts.capability_catalog import (
     CapabilityCatalogFederationPolicy,
@@ -31,6 +29,7 @@ from intergrax.contracts.capability_catalog import (
     CapabilitySourceIdentity,
     CapabilitySourceKind,
 )
+from intergrax.contracts.capability_catalog.federation import CapabilityCatalogFederationCompleteness
 from intergrax.contracts.marketplace import MarketplaceListingRecord, MarketplaceQueryContext
 from intergrax.contracts.marketplace.visibility import (
     MarketplaceVisibility,
@@ -285,7 +284,10 @@ def test_cached_snapshot_preserves_release_provenance() -> None:
 
 def test_invalid_snapshot_is_not_cached() -> None:
     base = _entry("official.catalog", "tools.conflict")
-    conflicting = _entry("official.catalog", "tools.conflict",).model_copy(
+    conflicting = _entry(
+        "official.catalog",
+        "tools.conflict",
+    ).model_copy(
         update={"display_label": "Different label"},
     )
 
@@ -396,8 +398,7 @@ def test_source_failure_never_widens_private_visibility() -> None:
 
 def test_many_sources_merge_deterministically() -> None:
     sources = tuple(
-        _StaticSource(f"src.{index:03d}", (_entry(f"src.{index:03d}", f"tool.{index}"),))
-        for index in range(40)
+        _StaticSource(f"src.{index:03d}", (_entry(f"src.{index:03d}", f"tool.{index}"),)) for index in range(40)
     )
     snapshot = FederatedCapabilityCatalog(sources).snapshot()
     assert len(snapshot.entries) == 40
@@ -406,9 +407,7 @@ def test_many_sources_merge_deterministically() -> None:
 
 
 def test_large_catalog_preserves_unique_identity_and_order() -> None:
-    entries = tuple(
-        _entry("bulk.source", f"tool.{index}") for index in range(2500)
-    )
+    entries = tuple(_entry("bulk.source", f"tool.{index}") for index in range(2500))
     snapshot = FederatedCapabilityCatalog((_StaticSource("bulk.source", entries),)).snapshot()
     keys = [entry.identity.sort_key for entry in snapshot.entries]
     assert len(keys) == len(set(keys))

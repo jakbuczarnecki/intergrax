@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, get_type_hints
+from typing import get_type_hints
 
 import pytest
-
 from intergrax.context.assembly_runtime import (
     ContextAssemblyUCLRuntime,
     validate_context_assembly_event_recorder,
@@ -22,26 +22,25 @@ from intergrax.context.contracts import (
 )
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
 from intergrax.contracts.runtime_event import RuntimeEvent
-from intergrax.contracts.runtime_event_recording import RuntimeEventRecorderPort
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.runtime.context_lifecycle.in_memory_repository import (
     InMemoryOptimizationArtifactRepository,
 )
-from intergrax.runtime.nexus.config import RuntimeConfig
-from intergrax.runtime.nexus.context.assembly_runtime_deps import (
-    build_context_assembly_runtime_dependencies,
-)
 from intergrax.runtime.context_lifecycle.message_sequence_execution_contract import (
     MessageSequenceArtifactExecutionPort,
     MessageSequenceArtifactExecutionRequest,
     MessageSequenceArtifactExecutionResult,
 )
-from intergrax.runtime.context_lifecycle.message_sequence_execution_port import (
+from intergrax.runtime.context_lifecycle.message_sequence_execution_contract import (
     MessageSequenceArtifactExecutionPort as MessageSequenceArtifactExecutionPortReexport,
 )
 from intergrax.runtime.events.context_skill_recording import record_context_validation_failed
+from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.nexus.context.assembly_runtime_deps import (
+    build_context_assembly_runtime_dependencies,
+)
 from intergrax.runtime.nexus.context.context_engine import DefaultNexusContextEngine
 from intergrax.runtime.nexus.context.ucl_orchestration import NexusUCLRuntimeDependencies
 from intergrax.runtime.token_optimization.message_sequence_artifact import (
@@ -208,9 +207,8 @@ def test_message_sequence_execution_port_reexport_is_canonical_contract() -> Non
 
 
 def test_message_sequence_artifact_compatibility_reexport_is_canonical() -> None:
-    from intergrax.runtime.token_optimization import message_sequence_artifact as impl
-
     from intergrax.runtime.context_lifecycle import message_sequence_execution_contract as contract
+    from intergrax.runtime.token_optimization import message_sequence_artifact as impl
 
     assert impl.MessageSequenceArtifactExecutionRequest is contract.MessageSequenceArtifactExecutionRequest
     assert impl.MessageSequenceArtifactExecutionResult is contract.MessageSequenceArtifactExecutionResult

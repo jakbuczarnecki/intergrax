@@ -39,6 +39,7 @@ from intergrax.memory.contracts.memory_store_creation_context import (
     UserProfileStoreCreationContext,
 )
 from intergrax.memory.contracts.session_turn_index import SessionTurnIndexStoreCreationContext
+from intergrax.memory.contracts.user_profile_store import UserProfileStore
 from intergrax.memory.resolver import (
     MemoryStoreMaterializationContext,
     MemoryStorePluginCatalog,
@@ -63,7 +64,6 @@ from intergrax.memory.stores.in_memory_procedural_memory_plugin import (
     InMemoryProceduralMemoryStorePlugin,
 )
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
-from intergrax.memory.user_profile_store import UserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
 from intergrax.runtime.nexus.session.session_storage import SessionStorage
 from tests.fixtures.plugin_packages.memory_store_plugin.memory_store_plugin.plugin import (
