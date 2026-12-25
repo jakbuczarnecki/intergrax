@@ -36,6 +36,7 @@ _H_E0239FB82D: Final[str] = "e0239fb82de02f788719bf5eb707a28b27a26d54"  # FEDERA
 _H_E9E59974F2: Final[str] = "e9e59974f2f6845c4c16d83e694590a9ee65d4e6"  # P145
 _H_8D58ED04C7: Final[str] = "8d58ed04c7b7b08a38a58a1ccbe5cd6600ae452d"  # P235
 _H_6D2D9A0893: Final[str] = "6d2d9a0893ddb29028e42c010791e3d55149f69c"  # P239
+_H_7587937793: Final[str] = "75879377930b61c29c420ae3ab7aad2db47abc4e"  # P240
 
 AFS_W7_P233_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
     {
@@ -62,6 +63,7 @@ AFS_W7_P233_QUALIFICATION_HEADS: Final[frozenset[str]] = frozenset(
         _H_E9E59974F2,
         _H_8D58ED04C7,
         _H_6D2D9A0893,
+        _H_7587937793,
     }
 )
 
@@ -2243,5 +2245,21 @@ AFS_W7_P233_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = (
         "AFS-W7-05-P238 P239 6d2d9a0893: search_issues takes query instead of jql (DF-225); "
         "the evidence file imports the module",
         "tests/unit/integrations/providers/issue_tracker/test_jira_knowledge_read.py",
+    ),
+    (
+        _H_7587937793,
+        "intergrax/tools/providers/issues/contracts.py",
+        "AFS-W7-05-P240 7587937793: IssuesIssueOutput and IssuesCommentOutput now derive "
+        "from the issue tracker port contracts "
+        "instead of repeating their fields",
+        "tests/unit/tools/providers/issues/test_issues_create_issue.py",
+    ),
+    (
+        _H_7587937793,
+        "intergrax/tools/providers/jira/contracts.py",
+        "AFS-W7-05-P240 7587937793: JiraIssueOutput now derive "
+        "from the issue tracker port contracts "
+        "instead of repeating their fields",
+        "tests/unit/tools/providers/jira/test_jira_tools.py",
     ),
 )
