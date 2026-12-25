@@ -83,7 +83,7 @@ Distinct ways catalog capabilities reach a backend - not all equivalent.
 | **C - Capability gateway** | `ToolRequest` → `RuntimeToolGateway` | Partial | hooks + `ToolAccessPolicy` on plan | legacy capability aliases; prefer explicit `tool_ids` |
 | **D - MCP catalog mount** | `mount_catalog_tools_on_mcp` | **Schema only** | N/A | `list_catalog_tools` / `describe_catalog_tool`; no default live handler |
 | **E - Direct invoker** | tests, conformance | **Yes** | full invoker stack | provider validation path |
-| **F - Critic L1 client** | `CriticEvalToolClient` | **Yes** | eval tools | `eval.judge` / `eval.trajectory`; parallel to agent loop |
+| **F - Verification eval bridge** | `ToolWiringEvalVerificationBridge` | **Yes** | eval tools | `eval.judge` / `eval.trajectory`; parallel to agent loop |
 
 ---
 

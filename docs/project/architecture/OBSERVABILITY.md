@@ -1126,7 +1126,7 @@ Bounded public proof routes: [`PROOFS.md`](../proofs/PROOFS.md) - LKW Core Platf
 | Extended depth (OECP target) | [`satellites/OBSERVABILITY_extended_depth.md`](satellites/OBSERVABILITY_extended_depth.md) |
 | Implementation plan | [`maintainers/plans/OBSERVABILITY.md`](../maintainers/plans/OBSERVABILITY.md) |
 | OECP plan | [`maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md`](../maintainers/plans/satellites/OBSERVABILITY_eval_control_plane.md) |
-| UER · Nexus · Reliability · Governance · Tools · Integrations · Critic | Neighbor hubs linked above |
+| UER · Nexus · Reliability · Governance · Tools · Integrations · Decision Verification | Neighbor hubs linked above |
 | Maturity taxonomy | [`MATURITY_TAXONOMY.md`](../technical/guides/MATURITY_TAXONOMY.md) |
 | Public proofs | [`PROOFS.md`](../proofs/PROOFS.md) |
 
@@ -1172,7 +1172,7 @@ Large § blocks moved out of the architecture hub to reduce Cursor context use. 
 
 This is the **canonical architecture authority** for how observability and embedded DIAG semantics work across the Intergrax Harness - not the runtime lifecycle owner of execution identity (UEA/UER):
 
-- **Harness (Tier-0 / Tier-1)** - Nexus, AgentEngine, ToolRuntime, policy, critic, adaptive loops
+- **Harness (Tier-0 / Tier-1)** - Nexus, AgentEngine, ToolRuntime, policy, decision verification, adaptive loops
 - **Applications (Tier-3)** - composition roots that wire stores and profiles; no parallel telemetry stack
 - **Agents (Tier-2)** - domain logic that **extends** platform contracts; never implements a private trace pipeline
 
@@ -1187,7 +1187,7 @@ For every user interaction (question → answer), an operator MUST be able to re
 | What plan was produced? | Plan events + planner diagnostics |
 | What context was assembled? | Context/RAG/memory events (metadata; content redacted in prod) |
 | What did each step do? | Step start/complete/fail, tool calls, LLM calls |
-| What did policy/critic decide? | Policy decisions, validation layers, verdicts |
+| What did policy/verification decide? | Policy decisions, validation layers, verdicts |
 | What failed or retried? | Error taxonomy, retry schedule/start, handoff |
 | What did it cost? | Token/cost aggregation per run |
 | Why did the run stop? | Terminal event + reason codes |
@@ -2487,7 +2487,7 @@ Fine-grained, append-only timeline optimized for **reconstruction** and **evalua
 |-------|------|
 | `seq` | Monotonic per `run_id` |
 | `component` | `TraceComponent` (ENGINE, TOOLS, RAG, CRITIC, …) |
-| `step` | Stable step identifier (e.g. `tool_invocation_start`, `critic.l1_judge`) |
+| `step` | Stable step identifier (e.g. `tool_invocation_start`) |
 | `payload` | `DiagnosticPayload` instance (typed, `schema_id`, `redact()`) |
 | `tags` | Correlation metadata (`tenant_id`, `task_id`, `agent_id`) |
 

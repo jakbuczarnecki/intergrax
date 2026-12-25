@@ -173,7 +173,7 @@ Within a single Nexus run (hub canon - not reordered here):
 ```text
 1. RuntimeConfig.llm_adapter           - primary producer
 2. resolve_planner_llm_adapter()       - optional separate planner adapter (Reasoning)
-3. CriticProfile / EvaluationProfile   - separate LLMProfile for judge paths
+3. DecisionProfile.verification / EvaluationProfile   - separate LLMProfile for judge paths
 4. ModelRouter + fallback_profiles     - runtime selection before adapter create (Done - M-LLM-X.4)
 ```
 

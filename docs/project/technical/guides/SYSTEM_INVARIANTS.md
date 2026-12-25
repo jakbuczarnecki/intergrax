@@ -63,7 +63,7 @@ Normative rules that **MUST** hold across Tier-0..3, Nexus, agents, tools, conte
 - Nexus **MUST NOT** encode business conclusions, domain rubrics or product-specific decisions.
 - Nexus **MAY** select agents and execution topology through typed plans.
 - Nexus **MUST** delegate domain reasoning to Tier-2 agents.
-- Nexus **MUST** delegate verification to CVL / validation mechanisms.
+- Nexus **MUST** delegate verification to Decision Verification / validation mechanisms.
 - Nexus **MUST** delegate side effects to ToolRuntime.
 - All application surfaces **MUST** converge on `UnifiedTaskRunner.run_task()` and `NexusLoop.handle_task()`.
 
@@ -124,7 +124,7 @@ Normative rules that **MUST** hold across Tier-0..3, Nexus, agents, tools, conte
 - Agents **MUST NOT** import provider SDKs directly.
 - LLM responses **MUST** use typed envelopes, not bare strings.
 - Structured outputs **MUST** be validated before being consumed by executors.
-- Planner, critic and producer profiles **SHOULD** be separable when risk or policy requires judge separation.
+- Planner, verifier and producer profiles **SHOULD** be separable when risk or policy requires judge separation.
 
 **Canon:** [`LLM_ADAPTERS.md`](../../architecture/LLM_ADAPTERS.md) · [`REASONING_AND_COGNITION.md`](../../architecture/REASONING_AND_COGNITION.md)
 
@@ -157,7 +157,7 @@ Normative rules that **MUST** hold across Tier-0..3, Nexus, agents, tools, conte
 - Every retry must have an identifiable retry layer (R0–R4).
 - Terminal outcomes should expose explicit stop reasons.
 
-**Canon:** [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md#verification-safety-boundaries)
+**Canon:** [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md#attempt-ledger) · [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md)
 
 ## 9. Adaptive and scaling invariants
 

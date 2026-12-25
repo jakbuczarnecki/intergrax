@@ -105,7 +105,7 @@ PROTOTYPE → MVP → BETA → PRODUCTION → OPTIMIZE (L4 / AHI)
 | **PROTOTYPE** | Validate idea in Nexus | `execution_mode=EXPLORATORY`, shadow eval, lab host | Smoke run + trace |
 | **MVP** | First real users, narrow scope | `BALANCED`, offline + online eval sampling | Baseline eval scores, TTFRun |
 | **BETA** | Scale testing, feedback loops | Stricter policy, HITL on risky paths | KPI trends, satisfaction samples |
-| **PRODUCTION** | SLO-backed operation | `STRICT`, critic gates, reliability profiles | SLO window, incident budget, PRR |
+| **PRODUCTION** | SLO-backed operation | `STRICT`, verification gates, reliability profiles | SLO window, incident budget, PRR |
 | **OPTIMIZE** | Closed-loop improvement | AHI proposals, bounded policy learning | Eval deltas + human approval |
 
 Promotion between stages is **evidence-driven** - see §44.5 and [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../ADAPTIVE_HARNESS_INTELLIGENCE.md).
@@ -137,7 +137,7 @@ Promotion between stages is **evidence-driven** - see §44.5 and [`ADAPTIVE_HARN
 | **Shadow production** | MVP → Beta | `online_evaluation_registry` - candidate vs baseline |
 | **Simulation** | Before real users | Harness CFG matrix, orchestration sim tests, future agent simulator |
 | **Real-life pilot** | Beta | Sampled online eval + observability SLOs |
-| **Human rubric** | Regulated / subjective quality | CVL + HITL scoring |
+| **Human rubric** | Regulated / subjective quality | Decision Verification + HITL scoring |
 
 Raw text outputs are insufficient - structured results feed evaluators (§39.5, §42).
 
@@ -148,7 +148,7 @@ Platform and products SHOULD declare measurable outcomes. Intergrax provides **h
 | Signal class | Examples | Harness hook |
 |--------------|----------|----------------|
 | **Technical KPIs** | Latency p95, success rate, cost per task, retry rate | Observability spine, `TASK_COMPLETED` payloads |
-| **Quality KPIs** | Eval score trends, critic pass rate, schema validity | `evaluation_registry_trends`, CVL |
+| **Quality KPIs** | Eval score trends, verification pass rate, schema validity | `evaluation_registry_trends`, Decision Verification |
 | **Product KPIs** | Task completion, time-to-value, feature adoption | Tier-3 app metrics export (product-owned) |
 | **User satisfaction** | CSAT, NPS, thumbs up/down on responses | `feedback.*` integration pattern; online eval human mode |
 | **Architecture health** | Debt index, gate coverage | §43 architecture metrics pipeline |
@@ -179,7 +179,7 @@ MVP iteration MUST feed the Harness - not only the product:
 
 | Feedback source | Consumer |
 |-----------------|----------|
-| Eval regression | Block merge; CVL rubric updates |
+| Eval regression | Block merge; verification rubric updates |
 | Trace anomalies | Observability alerts; optional AHI pattern detection |
 | User dissatisfaction | Online eval + HITL queue; autonomy downgrade |
 | Cost overrun | Cost profile tuning; model routing (AHI) |

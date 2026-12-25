@@ -790,7 +790,7 @@ Every scenario below uses **`UnifiedTaskRunner.run_task()`** on the **CURRENT** 
 | **S4 - Multi-agent parallel** | On demand | One `Task`, graph with independent nodes | `max_parallel_nodes`, `merge_strategy` | Batch gather in `GraphExecutor` |
 | **S5 - Background batch** | Always-on worker | Queue/scheduler enqueues `Task` | `long_running_enabled`, checkpoints | Same graph rules; notify on complete |
 | **S6 - Hybrid daemon** | Always-on + workers | Interactive tasks + cron index jobs | Separate capabilities per job type | Independent Nexus runs per `Task` |
-| **S7 - HITL pause/resume** | Any | Agent `REQUEST_HUMAN` or planning gate | `require_human_approval`, critic L2 | `WAITING_FOR_HUMAN` → resume token → same path |
+| **S7 - HITL pause/resume** | Any | Agent `REQUEST_HUMAN` or planning gate | `require_human_approval`, Decision flow `PENDING_HUMAN` | `WAITING_FOR_HUMAN` → resume token → same path |
 
 **Harness proof (CFG-06 / S3):** `tests/integration/runtime/test_orchestration_cfg_simulation.py` · canon [`satellites/ORCHESTRATION_production_gates.md`](satellites/ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56.13.
 

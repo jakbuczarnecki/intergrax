@@ -267,8 +267,8 @@ For a single task/run, policy is **composed once** at Tier-3 startup and read do
 | **Prompt injection (input)** | pre-LLM, intake | `prompt_security.py` + optional `llm_guardrail` integration | `PromptInspectionResult` → DENY | Profile-driven |
 | **Context / memory write** | pre-store | `MemoryWritePolicy` | DENY | Fail-closed |
 | **Plan / step policy** | pre-step, plan loop | `PlanLoopPolicy`, `plan_validator` | MODIFY / DENY | MANDATORY on strict hosts |
-| **Structural output (L0)** | post-step, post-node | `NexusValidationEngine`, CVL `L0Gateway` | `ValidationResult` | Retry / FAIL |
-| **Semantic output (L1)** | post-step, completion | CVL `eval.judge`, `CriticOrchestrator` | Score + policy consequence | Opt-in by `CriticProfile` |
+| **Structural output (L0)** | post-step, post-node | `NexusValidationEngine`, `StructuralVerificationStage` | `ValidationResult` | Retry / FAIL |
+| **Semantic output (L1)** | post-step, completion | `SemanticVerificationStage` (`eval.judge`) | Score + policy consequence | Opt-in by `DecisionProfile.verification` |
 | **Human gate (L2)** | interrupt, completion | `PolicyEngine` + `HitlRunner` | `REQUIRE_HUMAN` | Pause until resume |
 | **Provider safety** | post-LLM | `LLM_ADAPTERS` envelope | `refusal`, `finish_reason=content_filter` | Surface to PolicyEngine |
 | **Retrieval poisoning** | pre-RAG inject | `retrieval_security.py` | Quarantine / deny chunk | Tenant-scoped |
@@ -292,14 +292,14 @@ Per UAEP step:
     post-LLM    → refusal/content_filter + optional llm_guardrail.scan_output()
     before_tool_call → ToolAccessPolicy + tool_security
     after_tool_call  → trace + policy hooks
-    post-step   → NexusValidationEngine (L0) → CVL L1 if enabled
+    post-step   → NexusValidationEngine (L0) → semantic verification if enabled
 
 Terminal:
     PolicyEngine (unresolved interrupts) → REQUIRE_HUMAN or FAIL
-    CVL final verification if require_critic_on_completion
+    Decision final verification if verify_graph_final
 ```
 
-**Verification safety:** L0 / L1 / L2 authority, high-risk side-effect rules, and disallowed patterns - [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md#verification-safety-boundaries) · [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8
+**Verification safety:** L0 / L1 / L2 authority, high-risk side-effect rules, and disallowed patterns - [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md) · [`SYSTEM_INVARIANTS.md`](../../technical/guides/SYSTEM_INVARIANTS.md) §8
 
 #### What is explicitly not a guardrail layer
 
@@ -308,7 +308,7 @@ Terminal:
 | Agent-local `if` checks without trace | Untestable, bypasses PolicyEngine |
 | Direct vendor guardrail SDK in Tier-2 | Violates tier boundaries - use Integration → middleware |
 | Duplicate policy objects per agent | Use `RuntimePolicyBundle` only (§42.11.4) |
-| CVL rubrics in Nexus for domain logic | Tier-2 owns rubric content; Nexus orchestrates only |
+| Verification rubrics in Nexus for domain logic | Tier-2 owns rubric content; Nexus orchestrates only |
 
 **Implementation plan:** [`plan/UNIFIED_EXECUTION_RUNTIME.md`](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) Phase **GR-DOC** (documentation) + [`plan/INTEGRATIONS.md`](../../maintainers/plans/INTEGRATIONS.md) Phase **M.12** (vendor adapters).
 
@@ -1411,7 +1411,7 @@ PER UAEP STEP (see §42.11.6 for full guardrail table)
   after_tool      → trace + policy hooks
   pre-RAG inject  → S2: retrieval_security (tenant-scoped)
   pre-memory      → S3: MemoryWritePolicy
-  post-step       → S3: ValidationEngine (L0) → CVL L1 if enabled
+  post-step       → S3: ValidationEngine (L0) → semantic verification if enabled
 
 TERMINAL
   S3: unresolved interrupts → HITL or FAIL

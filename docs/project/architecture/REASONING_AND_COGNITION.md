@@ -73,12 +73,12 @@ Reasoning      → what / why
 Orchestration  → structure / configuration
 Nexus          → task control-flow
 UER            → execution semantics
-Critic         → verify outcome
+Decision Verification → verify outcome
 ```
 
 **Reasoning & Cognition decides what should happen next. Orchestration defines the collaboration structure. Nexus executes the resulting plan. UER governs execution semantics.**
 
-Do not merge planner ownership with graph scheduling, UAEP lifecycle, or critic verification.
+Do not merge planner ownership with graph scheduling, UAEP lifecycle, or decision verification.
 
 ## Three cognition planes
 
@@ -121,7 +121,7 @@ Every cognition plane emits an explicit, validatable artifact. Executors consume
 5. **Graph execution** - Nexus runs nodes; each node invokes `AgentEngine` / UAEP (Plane 2).
 6. **Plane 2 - step loop** - agent decisions inside UAEP bounds; `DECISION_EMITTED` with `DecisionRecord`.
 7. **Plane 3 - tool loop** - tool planner selects tools; `ToolRuntime` executes side effects.
-8. **Downstream** - validation, critic verification, merge - outside RCL ownership.
+8. **Downstream** - validation, decision verification, merge - outside RCL ownership.
 
 ```mermaid
 flowchart TB
@@ -260,17 +260,17 @@ Aligned with [`TOOLS.md`](TOOLS.md) - cognition Plane 3 vs `AgentDecision` / too
 | Planes 1 and 3 before / beside UAEP | UAEP mandatory sequence inside nodes |
 | Emits `DecisionRecord` | Enforces hooks, events, retry/HITL interpretation |
 
-## Reasoning vs Critic / Decision Verification
+## Reasoning vs Decision Verification
 
 > **Disambiguation:** `DecisionRecord` (this domain) is a **step-level typed rationale artifact** for UAEP/graph cognition - not the platform **Decision System** authoritative lifecycle outcome ([`DECISION_SYSTEM.md`](DECISION_SYSTEM.md)).
 
-| Reasoning & Cognition | Critic / Decision Verification |
+| Reasoning & Cognition | Decision Verification |
 | --------------------- | --------------------- |
 | Proposes plan / action | Verifies outputs and trajectory |
 | Pre-side-effect decisions | Post-execution correctness checks |
-| Planner / classifier / tool planner | `NexusValidationEngine`, `eval.judge`, critic orchestration |
+| Planner / classifier / tool planner | `NexusValidationEngine`, `eval.judge`, verification pipeline |
 
-Do not merge planner and judge into one ownership layer. Profile-level model separation (planner LLM vs producer agent) aligns with critic judge separation where policy requires.
+Do not merge planner and judge into one ownership layer. Profile-level model separation (planner LLM vs producer agent) aligns with verifier judge separation where policy requires.
 
 ## Prompt governance
 
@@ -368,7 +368,7 @@ Implementation maturity: **I4**
 Production readiness: **P2**
 Evidence maturity: **E3**
 
-- **A4** - Canonical domain pair; three-plane model; typed contracts; adjacent-domain boundaries (Orchestration, Nexus, UER, Critic, Tools); `ReasoningFailureKind` taxonomy; Post-L3 audit baseline and AUDIT-IDEAL Band 7 rows closed ([plan](../maintainers/plans/REASONING_AND_COGNITION.md)).
+- **A4** - Canonical domain pair; three-plane model; typed contracts; adjacent-domain boundaries (Orchestration, Nexus, UER, Decision Verification, Tools); `ReasoningFailureKind` taxonomy; Post-L3 audit baseline and AUDIT-IDEAL Band 7 rows closed ([plan](../maintainers/plans/REASONING_AND_COGNITION.md)).
 - **I4** - COG-DEPTH + COG-PROD + COG-LC **Done**: `ReasoningProfile`, planner/classifier wiring, `DecisionRecord` enrichment, dynamic replan, failure taxonomy, parse retries, prompt registry binding, separate planner LLM adapter. L4 adaptive planner selection remains AHI observe-only scope - not I5.
 - **P2** - Harness CFG simulation and lab/reference hosts exercise reasoning paths; **public production qualification not claimed** - no dedicated Reasoning/Cognition entry in the public proof catalog.
 - **E3** - Unit/gate suite (`check_reasoning_gates.py`, `check_reasoning_failure_taxonomy.py`), planner/classifier integration tests, acceptance replan proof (`test_cog_maint_replan.py`). No representative full-harness public proof route - not E4/E5.
@@ -419,7 +419,7 @@ Reasoning and cognition is not a runtime lifecycle owner. Retry, failure classif
 | **UER** | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) - UAEP enforcement |
 | **Tools** | [`TOOLS.md`](TOOLS.md) - `ToolRuntime` boundary |
 | **LLM adapters** | [`LLM_ADAPTERS.md`](LLM_ADAPTERS.md) - provider abstraction |
-| **Critic** | [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) - verification ownership |
+| **Decision System / Verification** | [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) - verification ownership |
 | **Platform audit** | [`AUDIT_PROTOCOL.md`](../../audit_results/AUDIT_PROTOCOL.md) · [`audit_results/`](../../audit_results/README.md) |
 | **Target architecture** | [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../technical/guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.5 |
 
@@ -472,7 +472,7 @@ Define the **Reasoning and Cognition Layer (RCL)** - the Harness AI subsystem th
 
 > **What should happen next - which agents, tools, and steps - before side effects execute?**
 
-RCL completes the **Think → Plan → Decide** path that precedes orchestrated execution and verification. It **does not** own graph scheduling, retries, HITL queues, or final correctness proofs - those belong to [`ORCHESTRATION.md`](ORCHESTRATION.md), [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md), and [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md) respectively.
+RCL completes the **Think → Plan → Decide** path that precedes orchestrated execution and verification. It **does not** own graph scheduling, retries, HITL queues, or final correctness proofs - those belong to [`ORCHESTRATION.md`](ORCHESTRATION.md), [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md), and [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md) respectively.
 
 **Strategic positioning:** The Harness owns **how** reasoning is structured, observable, and separated from execution; agents and applications own **domain-specific** step logic inside UAEP bounds.
 
@@ -516,7 +516,7 @@ Runtime depth uplift: Phase **COG-DEPTH** (closed 2026-06-09) · production hard
 | **Graph seeding** | Mapping declarative `ApplicationGraphSpec` → `NexusPlan` when task has no pre-set `plan_id` |
 | **RCL** | Reasoning and Cognition Layer - this document |
 
-**Not RCL:** Graph batch scheduling, checkpoint resume, merge policies, critic verification, adaptive profile promotion.
+**Not RCL:** Graph batch scheduling, checkpoint resume, merge policies, decision verification, adaptive profile promotion.
 
 ---
 
@@ -531,7 +531,7 @@ Runtime depth uplift: Phase **COG-DEPTH** (closed 2026-06-09) · production hard
 | **Explicit strategies** | `planner_kind`, `classifier_kind`, `multi_agent_order`, graph seed rules - no hidden planner selection |
 | **Fail safe on LLM parse** | LLM Nexus planners fall back to deterministic `TaskPlanner` on parse/validation failure (unified bridge path) |
 | **Prompt governance** | Cognition prompts SHOULD use Prompt Registry ids via `ReasoningProfile` - ad-hoc strings are technical debt |
-| **Judge separation (cross-domain)** | When reasoning invokes LLM for planning, profile SHOULD differ from producer agent where policy requires - aligns with CVL judge separation |
+| **Judge separation (cross-domain)** | When reasoning invokes LLM for planning, profile SHOULD differ from producer agent where policy requires - aligns with verifier judge separation |
 | **Tier discipline** | Tier-1 owns universal planners/classifiers/decision contracts; Tier-2 owns domain step content; Tier-3 selects profiles |
 
 ---
@@ -612,7 +612,7 @@ Intergrax maps **Orchestrator creates plan** to Plane 1 (`NexusPlanningRunner`) 
 ### 7.2 What RCL MUST NOT do
 
 - Schedule parallel graph batches or enforce `max_inflight_nodes` - [`ORCHESTRATION.md`](ORCHESTRATION.md)
-- Prove output correctness - [`CRITIC_VERIFICATION.md`](CRITIC_VERIFICATION.md)
+- Prove output correctness - [`DECISION_VERIFICATION.md`](DECISION_VERIFICATION.md)
 - Persist memory or assemble full context budget - [`MEMORY.md`](MEMORY.md)
 - Encode domain business rules inside universal planners
 - Call vendor LLM SDKs outside `LLMAdapter`

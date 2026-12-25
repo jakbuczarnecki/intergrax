@@ -39,7 +39,7 @@ Before claiming production-ready for mutating hosts:
 
 1. `execution_mode=strict`
 2. `ReliabilityProfile` idempotency + checkpoints enabled
-3. `CriticProfile` for high-risk capabilities
+3. `DecisionProfile` for high-risk capabilities
 4. `mount_harness_task_routes` when HITL/long-running required
 5. Product `ARCHITECTURE.md` documents §23.7 gaps closed or deferred
 
@@ -342,7 +342,7 @@ A Tier-3 host MAY be labeled **production-ready** only when **all** mandatory ro
 |-----------|------------------|
 | Everything in §47.2 + §46.1 mandatory | Ship without `budget_reaction` + `budget_slice` (APP-PROD-7) |
 | `ReliabilityProfile` idempotency + checkpoints | |
-| `CriticProfile` for high-risk caps | |
+| `DecisionProfile` for high-risk caps | |
 | `budget_reaction` when cost-sensitive | |
 | `mount_harness_task_routes` for HITL | |
 | Pass `check_application_production_gates.py` | |

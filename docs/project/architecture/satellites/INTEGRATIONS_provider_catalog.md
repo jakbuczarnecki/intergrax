@@ -837,9 +837,9 @@ uv run python scripts/docs/generate_integration_usage_docs.py
 
 ## 47. LLM guardrail integrations
 
-**Canon cross-refs:** UAEP guardrail catalog §42.11.6 · Policy bundle §42.11.4 · Middleware hooks §42.42 · Security defenses §42.45 · CVL [`CRITIC_VERIFICATION.md`](../CRITIC_VERIFICATION.md).
+**Canon cross-refs:** UAEP guardrail catalog §42.11.6 · Policy bundle §42.11.4 · Middleware hooks §42.42 · Security defenses §42.45 · Verification [`DECISION_VERIFICATION.md`](../DECISION_VERIFICATION.md).
 
-Third-party **guardrail engines** belong in the **Integration Library** - not in Tier-2 agents and not as parallel Nexus modules. Intergrax composes **native harness defenses** (`prompt_security`, `tool_security`, `PolicyEngine`, CVL L0) with **optional vendor backends** selected per Tier-3 host.
+Third-party **guardrail engines** belong in the **Integration Library** - not in Tier-2 agents and not as parallel Nexus modules. Intergrax composes **native harness defenses** (`prompt_security`, `tool_security`, `PolicyEngine`, Decision Verification) with **optional vendor backends** selected per Tier-3 host.
 
 ### 47.1 Design rules
 
@@ -905,7 +905,7 @@ Use this matrix to **pick engines by problem shape**, then register the matching
                               Producer LLM (llm_adapters)
                                       ▼
                     ┌─────────────────────────────────────┐
-                    │ L3: Guardrails AI / L0 CVL          │ schema + validators
+                    │ L3: Guardrails AI / L0 verification │ schema + validators
                     └─────────────────┬───────────────────┘
                                       ▼
                     ┌─────────────────────────────────────┐
