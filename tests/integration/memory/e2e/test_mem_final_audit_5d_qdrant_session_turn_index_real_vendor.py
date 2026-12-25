@@ -43,6 +43,9 @@ from intergrax.memory.provider_qualification import (
     MemoryProviderInstanceFactory,
     MemoryProviderQualificationRunner,
 )
+from intergrax.memory.provider_qualification.in_memory_evidence_registry import (
+    InMemoryMemoryProviderQualificationEvidenceRegistry,
+)
 from intergrax.memory.session_turn_index_service import VectorSessionTurnIndexStore
 from intergrax.memory.stores.in_memory_user_profile_store import InMemoryUserProfileStore
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
@@ -100,7 +103,6 @@ def qdrant_sti_env() -> QdrantSessionTurnIndexQualificationEnv:
 
 
 def test_memory_core_has_no_qdrant_sdk_imports() -> None:
-    forbidden = ("qdrant_client", "qdrant")  # noqa: F841
     for path in _MEMORY_ROOT.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
@@ -339,11 +341,7 @@ async def test_qdrant_backend_unavailable_fails_explicitly() -> None:
 @pytest.mark.asyncio
 def _sti_qualification_registry(
     run_id: str,
-) -> InMemoryMemoryProviderQualificationEvidenceRegistry:  # noqa: F821
-    from intergrax.memory.provider_qualification.in_memory_evidence_registry import (
-        InMemoryMemoryProviderQualificationEvidenceRegistry,
-    )
-
+) -> InMemoryMemoryProviderQualificationEvidenceRegistry:
     registry = InMemoryMemoryProviderQualificationEvidenceRegistry()
     registry.register(
         MemoryProviderQualificationEvidence(

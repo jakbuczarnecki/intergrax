@@ -11,14 +11,13 @@ from typing import TYPE_CHECKING
 
 from intergrax.integrations.contracts.catalog_factory import IntegrationFactory
 from intergrax.integrations.contracts.contract_spec import (
-    IntegrationContractFactory,
     IntegrationContractSpec,
 )
 from intergrax.integrations.contracts.runtime_binding import IntegrationRuntimeBindingSpec
 from intergrax.integrations.core.manifest import IntegrationManifest
 
 # Architecture gate: registry surface keeps explicit alias to catalog factory typing.
-IntegrationContractFactory = IntegrationFactory  # noqa: F811
+IntegrationContractFactory = IntegrationFactory
 
 if TYPE_CHECKING:
     from intergrax.runtime.integrations.contracts import (

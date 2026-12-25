@@ -163,9 +163,6 @@ def test_offset_pagination_late_insert_blocker_reproduction() -> None:
         _operation_evidence(scope, operation_name="C", recorded_at=_BASE_TIME + timedelta(seconds=2)),
         _operation_evidence(scope, operation_name="D", recorded_at=_BASE_TIME + timedelta(seconds=3)),
     ]
-    sorted_records = sorted(records, key=functional_evidence_query_order_key)
-
-    page1 = sorted_records[:2]  # noqa: F841
     offset = 2
     late = _operation_evidence(
         scope,

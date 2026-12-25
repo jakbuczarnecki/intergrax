@@ -58,9 +58,9 @@ def __getattr__(name: str):
 
         return register_bing_integration
     if name == "BingSearchProvider":
-        from intergrax.integrations.providers.search_provider.bing.adapter import _BingSearchProvider  # noqa: F401
+        from intergrax.integrations.providers.search_provider.bing.adapter import _BingSearchProvider
 
-        return BingSearchProvider  # noqa: F821
+        return _BingSearchProvider
     if name in _BUNDLE_EXPORTS:
         from intergrax.integrations.providers.search_provider.bing import bundle as _bundle
 

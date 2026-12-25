@@ -63,10 +63,10 @@ def __getattr__(name: str):
         return register_google_cse_integration
     if name == "GoogleCSESearchProvider":
         from intergrax.integrations.providers.search_provider.google_cse.adapter import (
-            _GoogleCSESearchProvider,  # noqa: F401
+            _GoogleCSESearchProvider,
         )
 
-        return GoogleCSESearchProvider  # noqa: F821
+        return _GoogleCSESearchProvider
     if name in _BUNDLE_EXPORTS:
         from intergrax.integrations.providers.search_provider.google_cse import bundle as _bundle
 

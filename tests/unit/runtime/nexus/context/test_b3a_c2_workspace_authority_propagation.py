@@ -14,7 +14,6 @@ from intergrax.context.contracts import (
     ContextBudgetSnapshot,
     ContextDecisionSnapshot,
 )
-from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_step import AgentStep
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.context_assembly import TaskContextAssemblyOptions
@@ -182,7 +181,6 @@ def test_c2_acp_uaep_shim_preserves_exec_ctx_workspace() -> None:
         workspace_id=request.workspace_id,
         request=request,
     )
-    contract = AgentContract(id="agent-1", name="Agent", description="stub")  # noqa: F841
     step = AgentStep(step_index=0, step_id="s0", step_name="llm")
 
     class _StubAgent:
