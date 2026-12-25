@@ -5,8 +5,8 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig, DoclingMode
+from intergrax.integrations.contracts.document_parser_settings import DocumentParserMode
+from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig
 from intergrax.integrations.providers.document_parser.docling.opens import parse_docling_file
 from intergrax.integrations.registry.bootstrap import register_default_integrations, reset_default_integrations_state
 from intergrax.integrations.registry.catalog import clear_catalog
@@ -33,7 +33,7 @@ def test_docling_server_parse_uses_parse_endpoint(monkeypatch, tmp_path) -> None
     monkeypatch.setattr(httpx, "post", fake_post)
 
     config = DoclingIntegrationConfig(
-        mode=DoclingMode.SERVER,
+        mode=DocumentParserMode.SERVER,
         server_url="http://localhost:8000",
         server_path="/parse",
     )

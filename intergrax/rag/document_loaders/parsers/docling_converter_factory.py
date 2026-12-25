@@ -2,15 +2,15 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-"""Deprecated — use ``intergrax.integrations.providers.document_parser.docling.opens``."""
+"""Deprecated — resolve a document parser through the integration layer instead."""
 
 from __future__ import annotations
 
-from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig
-from intergrax.integrations.providers.document_parser.docling.opens import open_docling_local_converter
+from intergrax.integrations.registry.document_parser_settings_resolution import (
+    open_default_local_document_converter,
+)
 
 
 def create_docling_converter():
     """Backward-compatible shim for legacy imports."""
-    config = DoclingIntegrationConfig.from_env()
-    return open_docling_local_converter(config)
+    return open_default_local_document_converter()
