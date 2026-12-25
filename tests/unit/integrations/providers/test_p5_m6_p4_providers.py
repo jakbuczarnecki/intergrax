@@ -164,8 +164,8 @@ class _FakeIssueClient:
     def add_comment(self, issue_key: str, body: str) -> Any:
         return {"id": "c1", "body": body, "issue": issue_key}
 
-    def search_issues(self, jql: str, *, limit: int) -> Any:
-        return {"issues": [{"key": "1", "summary": jql, "status": "open"}], "total": 1}
+    def search_issues(self, query: str, *, limit: int) -> Any:
+        return {"issues": [{"key": "1", "summary": query, "status": "open"}], "total": 1}
 
     def create_issue(self, *, title: str, description: str = "", labels: list[str] | None = None) -> Any:
         del description, labels

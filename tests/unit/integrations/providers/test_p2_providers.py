@@ -197,7 +197,7 @@ class _FakeHttpIssueClient:
     def add_comment(self, issue_key: str, body: str) -> dict[str, Any]:
         return {"id": "c1", "author": "bot"}
 
-    def search_issues(self, jql: str, *, limit: int) -> list[dict[str, Any]]:
+    def search_issues(self, query: str, *, limit: int) -> list[dict[str, Any]]:
         return [{"key": "X-1", "summary": "Found", "status": "open"}]
 
 

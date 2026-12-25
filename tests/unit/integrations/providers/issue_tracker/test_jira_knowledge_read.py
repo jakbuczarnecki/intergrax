@@ -5,12 +5,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-
 from intergrax.integrations.contracts.base import (
     IntegrationConfigurationError,
     IntegrationDependencyError,
@@ -99,7 +98,7 @@ class _CustomIssueTracker:
     def add_comment(self, issue_key: str, body: str):
         raise NotImplementedError
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
         return IssueSearchResult(issues=[], total=0)
 
 
@@ -168,9 +167,7 @@ def test_is_last_false_requires_token() -> None:
 
 
 def test_is_last_true_rejects_token() -> None:
-    http = _mock_http(
-        post_payload={"issues": [], "isLast": True, "nextPageToken": "leftover"}
-    )
+    http = _mock_http(post_payload={"issues": [], "isLast": True, "nextPageToken": "leftover"})
     client = JiraRestClient(_config(), http_client=http)
     with pytest.raises(ValueError, match="unexpected Jira knowledge response"):
         client.search_knowledge_issues(project_key="PROJ", next_page_token=None, limit=10)
@@ -355,8 +352,8 @@ def _valid_issue_kwargs(**overrides: object) -> dict[str, object]:
         "project_id": "10000",
         "project_key": "PROJ",
         "project_name": "Project",
-        "created_at": datetime(2024, 1, 1, 10, 0, tzinfo=timezone.utc),
-        "updated_at": datetime(2024, 1, 2, 11, 0, tzinfo=timezone.utc),
+        "created_at": datetime(2024, 1, 1, 10, 0, tzinfo=UTC),
+        "updated_at": datetime(2024, 1, 2, 11, 0, tzinfo=UTC),
         "web_url": "https://example.atlassian.net/browse/PROJ-1",
     }
     base.update(overrides)
@@ -381,16 +378,12 @@ def test_jira_knowledge_issue_rejects_malformed_project_key() -> None:
 
 def test_jira_knowledge_issue_rejects_naive_created_at() -> None:
     with pytest.raises(ValueError):
-        JiraKnowledgeIssue(
-            **_valid_issue_kwargs(created_at=datetime(2024, 1, 1, 10, 0))
-        )
+        JiraKnowledgeIssue(**_valid_issue_kwargs(created_at=datetime(2024, 1, 1, 10, 0)))
 
 
 def test_jira_knowledge_issue_rejects_naive_updated_at() -> None:
     with pytest.raises(ValueError):
-        JiraKnowledgeIssue(
-            **_valid_issue_kwargs(updated_at=datetime(2024, 1, 2, 11, 0))
-        )
+        JiraKnowledgeIssue(**_valid_issue_kwargs(updated_at=datetime(2024, 1, 2, 11, 0)))
 
 
 def test_jira_knowledge_issue_normalizes_non_utc_aware_datetime() -> None:
@@ -401,8 +394,8 @@ def test_jira_knowledge_issue_normalizes_non_utc_aware_datetime() -> None:
             updated_at=datetime(2024, 1, 2, 11, 0, tzinfo=offset),
         )
     )
-    assert issue.created_at.tzinfo == timezone.utc
-    assert issue.updated_at.tzinfo == timezone.utc
+    assert issue.created_at.tzinfo == UTC
+    assert issue.updated_at.tzinfo == UTC
 
 
 def test_jira_knowledge_issue_page_rejects_duplicate_remote_ids() -> None:

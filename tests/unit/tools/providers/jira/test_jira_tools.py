@@ -44,8 +44,8 @@ class FakeIssueTracker:
     def add_comment(self, issue_key: str, body: str) -> IssueComment:
         return IssueComment(id="c-1", body=body, author="bot")
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
-        self.last_jql = jql
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
+        self.last_jql = query
         return IssueSearchResult(
             issues=[
                 IssueRecord(key="PROJ-1", summary="Task one", status="Open"),

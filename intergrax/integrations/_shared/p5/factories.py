@@ -253,8 +253,8 @@ def _issue_tracker_factory(
                 response.raise_for_status()
                 return response.json()
 
-            def search_issues(self, jql: str, *, limit: int) -> Any:
-                response = http.get(search_path, params={"q": jql, "limit": limit})
+            def search_issues(self, query: str, *, limit: int) -> Any:
+                response = http.get(search_path, params={"q": query, "limit": limit})
                 response.raise_for_status()
                 payload = response.json()
                 issues = payload.get("issues") if isinstance(payload, dict) else payload

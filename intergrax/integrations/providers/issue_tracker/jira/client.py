@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -90,9 +91,7 @@ def _execute_knowledge_transport(operation: str, transport_fn: Any) -> object:
     except (IntegrationConfigurationError, IntegrationDependencyError):
         raise
     except Exception:
-        raise IntegrationDependencyError(
-            "Jira knowledge dependency is unavailable"
-        ) from None
+        raise IntegrationDependencyError("Jira knowledge dependency is unavailable") from None
 
 
 def _decode_knowledge_json(response: object) -> dict[str, Any]:
@@ -189,11 +188,11 @@ class JiraRestClient:
             author=str(author) if author else None,
         )
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
         response = self._http_client.post(
             "/search",
             json={
-                "jql": jql,
+                "jql": query,
                 "maxResults": max(1, int(limit)),
                 "fields": ["summary", "description", "status", "assignee"],
             },
@@ -203,11 +202,7 @@ class JiraRestClient:
         if not isinstance(data, dict):
             raise IntegrationConfigurationError("Unexpected Jira search response")
         raw_issues = data.get("issues")
-        issues = [
-            _issue_from_payload(self._config, item)
-            for item in raw_issues
-            if isinstance(item, dict)
-        ]
+        issues = [_issue_from_payload(self._config, item) for item in raw_issues if isinstance(item, dict)]
         total_raw = data.get("total", len(issues))
         total = int(total_raw) if isinstance(total_raw, int) else len(issues)
         return IssueSearchResult(issues=issues, total=total)
@@ -281,9 +276,9 @@ class JiraRestClient:
         self,
         issue_key: str,
         *,
-        status: Optional[str] = None,
-        assignee: Optional[str] = None,
-        summary: Optional[str] = None,
+        status: str | None = None,
+        assignee: str | None = None,
+        summary: str | None = None,
     ) -> IssueRecord:
         fields: dict[str, object] = {}
         if summary is not None:

@@ -263,8 +263,8 @@ class RestIssueTracker:
             author=payload.get("author"),
         )
 
-    def search_issues(self, jql: str, *, limit: int = 50) -> IssueSearchResult:
-        rows = self._client.search_issues(jql, limit=limit)
+    def search_issues(self, query: str, *, limit: int = 50) -> IssueSearchResult:
+        rows = self._client.search_issues(query, limit=limit)
         issues = [
             IssueRecord(
                 key=str(row.get("key") or row.get("number") or ""),
