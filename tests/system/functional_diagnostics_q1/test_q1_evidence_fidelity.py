@@ -13,7 +13,7 @@ from intergrax.contracts.execution_identity import mint_attempt_id, mint_executi
 from intergrax.contracts.functional_evidence import PipelineEvidenceKind
 from intergrax.contracts.functional_evidence.persistence import FunctionalEvidenceQueryRequest
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
-from intergrax.runtime.nexus.responses.response_schema import RuntimeRequest
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.observability.functional_evidence.in_memory_functional_evidence_persistence import (
     InMemoryFunctionalEvidencePersistence,
 )

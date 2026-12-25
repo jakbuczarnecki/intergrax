@@ -16,7 +16,6 @@ from intergrax.applications.contracts.graph_spec import (
     ApplicationGraphSpec,
     GraphNode,
 )
-from intergrax.applications.contracts.intent_route import IntentRoute
 from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
 from intergrax.contracts.agent_run_enums import AgentRunStatus
@@ -28,6 +27,7 @@ from intergrax.contracts.execution_budget_ledger_port import (
 )
 from intergrax.contracts.execution_identity import ExecutionId, mint_attempt_id, mint_run_id, validate_execution_id
 from intergrax.contracts.execution_lineage import build_execution_lineage_attempt_scope
+from intergrax.contracts.intent_route import IntentRoute
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive

@@ -9,17 +9,17 @@ from pathlib import Path
 from typing import Any
 
 from intergrax.integrations.contracts.base import UnknownIntegrationError
+from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL, SQLITE
 from intergrax.integrations.providers.relational_store.postgresql.config import (
     PostgreSQLIntegrationConfig,
 )
-from intergrax.integrations.registry.catalog import get_entry
 from intergrax.integrations.providers.relational_store.postgresql.register import (
     register_postgresql_integration,
 )
 from intergrax.integrations.providers.relational_store.sqlite.register import (
     register_sqlite_integration,
 )
-from intergrax.integrations.registry.catalog_manifests import POSTGRESQL, SQLITE
+from intergrax.integrations.registry.catalog import get_entry
 from intergrax.integrations.registry.profile import IntegrationProfile
 
 POSTGRESQL_DSN_ENV = "INTERGRAX_COLLABORATIVE_WORK_POSTGRESQL_DSN"

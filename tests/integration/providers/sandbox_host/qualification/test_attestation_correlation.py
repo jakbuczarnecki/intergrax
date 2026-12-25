@@ -9,8 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
-
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 from tests.integration.providers.sandbox_host.qualification import (
     HostProbeEvidence,
     NetworkProbeResult,

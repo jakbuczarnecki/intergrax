@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from intergrax.runtime.sandbox.network_egress import canonicalize_network_egress_allowlist
+from intergrax.contracts.sandbox_network_egress import canonicalize_network_egress_allowlist
 
 
 @dataclass(frozen=True, slots=True)

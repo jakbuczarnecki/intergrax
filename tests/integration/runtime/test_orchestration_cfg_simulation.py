@@ -24,7 +24,7 @@ from intergrax.applications.contracts.graph_spec import (
     GraphEdgeKind,
     GraphNode,
 )
-from intergrax.applications.contracts.intent_route import IntentRoute
+from intergrax.contracts.intent_route import IntentRoute
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
 from intergrax.runtime.execution.attempt_lifecycle.persistence import (
     DocumentStoreAttemptLifecycleStore,
