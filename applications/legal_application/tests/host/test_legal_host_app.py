@@ -11,6 +11,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.fastapi_core.config import ApiEnvironment
+from intergrax.integrations.providers.relational_store.sqlite.config import ENV_SQLITE_DATA_DIR
+from intergrax.integrations.providers.relational_store.sqlite.paths import (
+    ENV_HUMAN_DECISIONS_DB,
+    HUMAN_DECISIONS_DB_NAME,
+)
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
@@ -125,3 +131,36 @@ def test_legal_backend_chat_with_host_execution(
     assert r.status_code == 200, r.text
     assert r.json()["answer"] == "nexus host ok"
     run_mock.assert_awaited_once()
+
+
+class _HostRuntimeRequested(RuntimeError):
+    """Abort the host factory at the runtime boundary, after recording what it hands over."""
+
+
+def test_legal_host_hands_runtime_durable_human_decision_store(
+    dev_settings: LegalBackendSettings,
+    _stub_host_llm: None,
+    _diagnostic_cursor_secret: None,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """AFS-W7-05-P192: the shipped STRICT host, durable root under tmp_path."""
+    monkeypatch.setenv(ENV_SQLITE_DATA_DIR, str(tmp_path))
+    monkeypatch.delenv(ENV_HUMAN_DECISIONS_DB, raising=False)
+    with activated_legal_composition(dev_settings, tmp_path) as (composition, _):
+        captured: dict[str, object] = {}
+
+        def _record(*_args: object, **kwargs: object) -> None:
+            captured.update(kwargs)
+            raise _HostRuntimeRequested()
+
+        with patch(
+            "legal_application.host.factory.build_harness_host_runtime",
+            side_effect=_record,
+        ):
+            with pytest.raises(_HostRuntimeRequested):
+                create_legal_process_app(process_composition=composition, settings=dev_settings)
+
+        assert "disable_human_decision_persistence" not in captured
+        assert isinstance(captured.get("human_decision_store"), SQLiteHumanDecisionStore)
+        assert (tmp_path / HUMAN_DECISIONS_DB_NAME).is_file()

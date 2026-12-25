@@ -35,7 +35,6 @@ from intergrax.applications._shared.workspace_cleanup_wiring import (
 )
 from intergrax.debug.app import create_debug_app
 from intergrax.debug.hitl_service import DebugHitlResumeService
-from intergrax.debug.interaction_service import DebugInteractionIntakeService
 from intergrax.http_auth.harness_auth import (
     require_harness_auth,
     resolve_harness_api_key,
@@ -44,6 +43,7 @@ from intergrax.integrations.contracts.base import LabSelectorOptIn
 from intergrax.llm_adapters.tracking.exposition import register_llm_metrics_routes
 from intergrax.runtime.adaptive.proposal_store import SQLiteProposalStore
 from intergrax.runtime.adaptive.signal_store import SQLiteSignalStore
+from intergrax.runtime.interactions.intake_service import InteractionIntakeService
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.interactions.task_executor import HostTaskExecutionExecutor
 from intergrax.runtime.interactions.verification.factory import InboundVerifierMode, create_inbound_verifier
@@ -136,7 +136,7 @@ def create_lab_application(
         checkpoint_store=integrations.checkpoint_store,
         agent_checkpoint_store=integrations.agent_checkpoint_store,
         notification_adapter=integrations.notification_adapter,
-        disable_human_decision_persistence=True,
+        human_decision_store=integrations.sqlite_bundle.human_decision_store,
     )
     host_execution = (
         LabHostTenantExecutionPort(runtime.execution, tenant_id=sandbox_tenant) if sandbox_tenant else runtime.execution
@@ -167,7 +167,7 @@ def create_lab_application(
         poll_interval_seconds=settings.scheduler_poll_seconds,
         enabled=settings.include_scheduler,
     )
-    interaction_service = DebugInteractionIntakeService(
+    interaction_service = InteractionIntakeService(
         task_executor=HostTaskExecutionExecutor(host_execution, task_enricher=task_enricher),
         adapter=integrations.interaction_adapter,
         verifier=create_inbound_verifier(lab_opt_in=_LAB_APPLICATION_INBOUND_VERIFIER_OPT_IN),

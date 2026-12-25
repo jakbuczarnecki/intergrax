@@ -340,7 +340,7 @@ def test_production_debt_registry_passes_validation() -> None:
     assert not validate_debt_registry(PUBLIC_CONTRACT_DEPENDENCY_DEBT)
 
 
-_REDRIVE_EFFECT_CONTRACT_MODULE = "intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py"
+_REDRIVE_EFFECT_CONTRACT_MODULE = "intergrax/runtime/external_operations/redrive_trusted_effect_bindings.py"
 _CONCRETE_TOOL_PACKAGES = ("intergrax.tools.providers", "intergrax.tools.registry")
 
 

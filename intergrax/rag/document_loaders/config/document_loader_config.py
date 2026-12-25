@@ -4,17 +4,16 @@
 
 from __future__ import annotations
 
-from intergrax.integrations.providers.document_parser.docling.config import DoclingIntegrationConfig, DoclingMode
-
-# Backward-compatible aliases for legacy RAG imports.
-DoclingMode = DoclingMode
+from intergrax.integrations.registry.document_parser_settings_resolution import (
+    resolve_document_parser_settings,
+)
 
 
 class DocumentLoaderConfig:
-    """Shim — prefer ``DoclingIntegrationConfig`` and ``IntegrationProfile.document_parser``."""
+    """Shim — prefer ``IntegrationProfile.document_parser``."""
 
     def __init__(self) -> None:
-        integration = DoclingIntegrationConfig.from_env()
+        integration = resolve_document_parser_settings()
         self.docling_mode = integration.mode
         self.docling_simple_pdf_mode = integration.simple_pdf_mode
         self.docling_server_url = integration.server_url

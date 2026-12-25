@@ -26,6 +26,7 @@ from intergrax.integrations._shared.in_memory_document_store import InMemoryDocu
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 from intergrax.tools.providers.rag.source_operation_wiring import (
     bind_source_operation_coordinator,
     shared_source_operation_coordinator,
@@ -85,7 +86,7 @@ def _build_runtime(document_store: InMemoryDocumentStore):
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(data_dir=Path(settings.sqlite_data_dir)),
         runtime_events_db_path=Path(tempfile.mkdtemp(prefix="lkw-events-")) / "events.db",
         execution_continuation_state_store=open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API
@@ -203,7 +204,7 @@ def test_factory_repository_and_tool_wiring_share_document_store(
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         registry_projection=build_lkw_test_registry_projection(settings),
         document_store=document_store,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(data_dir=Path(settings.sqlite_data_dir)),
         runtime_events_db_path=Path(tempfile.mkdtemp(prefix="lkw-events-")) / "events.db",
         execution_continuation_state_store=open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API
@@ -231,7 +232,7 @@ def test_without_document_store_runtime_falls_back_to_inprocess_coordinator() ->
         settings=settings,
         tenant_id=LKW_TEST_HOST_TENANT_ID,
         document_store=None,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(data_dir=Path(settings.sqlite_data_dir)),
         execution_continuation_state_store=open_local_workspace_continuation_state_store(
             settings, LocalWorkspaceContinuationRole.API
         ),

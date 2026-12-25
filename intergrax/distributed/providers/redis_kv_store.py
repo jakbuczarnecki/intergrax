@@ -26,6 +26,11 @@ class RedisKVStore(DistributedKVStore):
 
     This implementation is synchronous and uses redis-py client.
     Tenant isolation is enforced via key prefixing.
+
+    Redis settings that satisfy each ``KVDurabilityMechanism`` member:
+
+    - ``APPEND_ONLY_LOG_SYNC_EVERY_WRITE``: ``appendonly yes`` with ``appendfsync always``
+    - ``APPEND_ONLY_LOG_SYNC_EVERY_SECOND``: ``appendonly yes`` with ``appendfsync everysec``
     """
 
     def __init__(

@@ -49,6 +49,7 @@ from intergrax.fastapi_core.config import ApiConfig
 from intergrax.fastapi_core.runs.default_service import DefaultRunService
 from intergrax.fastapi_core.runs.store_memory import InMemoryRunStore
 from intergrax.runtime.interactions.router import create_interaction_intake_router
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 from intergrax.runtime.task.host_task_execution_run_adapter import HostTaskExecutionRunAdapter
 from starlette.middleware.cors import CORSMiddleware
 
@@ -129,7 +130,7 @@ def create_dispute_sim_backend_app(
             )
         ),
         notification_adapter=host_notification_adapter,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(),
         memory_admission_evidence=(
             resolved_host_runtime.memory_admission_evidence or resolve_dispute_sim_memory_admission_evidence()
         ),

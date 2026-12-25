@@ -90,6 +90,7 @@ from intergrax.runtime.observability.operator_wiring import (
     ObservabilityExportOperatorConfig,
     build_observability_export_runtime_plugin,
 )
+from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
 from starlette.middleware.cors import CORSMiddleware
 
 from governed_contractor_application.host.collaborative_work_integration_profile import (
@@ -414,7 +415,9 @@ def create_governed_contractor_backend_app(
         agent_contract_authority=package_contract_authority,
         strict_production_serving_execution_tenant_binding=strict_serving_tenant_binding,
         notification_adapter=host_notification_adapter,
-        disable_human_decision_persistence=True,
+        human_decision_store=create_sqlite_human_decision_store(
+            data_dir=checkpoints_db_path.parent if checkpoints_db_path is not None else None
+        ),
         post_run_governance=post_run_governance,
         runtime_policy_bundle=settings.runtime_policy_bundle,
         checkpoint_store=checkpoint_store,

@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from intergrax.rag.document_loaders.config.document_loader_config import GLOBAL_DOCUMENT_LOADER_CONFIG, DoclingMode
+from intergrax.integrations.contracts.document_parser_settings import DocumentParserMode
+from intergrax.rag.document_loaders.config.document_loader_config import GLOBAL_DOCUMENT_LOADER_CONFIG
 from intergrax.rag.document_loaders.contracts.base_document_parser import (
     BaseDocumentParser,
 )
@@ -30,10 +31,10 @@ class DocSmartDocumentHandler(PipelineDocumentHandler):
 
         mode = GLOBAL_DOCUMENT_LOADER_CONFIG.docling_mode
 
-        if mode is DoclingMode.LOCAL:
+        if mode is DocumentParserMode.LOCAL:
             parsers.append(DoclingLocalParser())
 
-        elif mode is DoclingMode.SERVER:
+        elif mode is DocumentParserMode.SERVER:
             parsers.append(DoclingServerParser())
 
         parsers.append(DocSmartParser(strategy=self._extraction_strategy))

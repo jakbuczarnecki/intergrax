@@ -26,8 +26,13 @@ KNOWN_PENDING_RP4_VIOLATIONS: frozenset[str] = frozenset()
 # The old name of a module renamed by 57a4b66a21. The gate reads history without rename detection, so the deleted
 # name counts as a changed path; no row can carry it (the scoped gate detects renames and rejects such a row). The
 # module is rowed under its new name, intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py.
+# The second entry is the old name of a module renamed by e9e59974f2 (OD-AF-68), for the same reason. The module is
+# rowed under its new name, intergrax/runtime/external_operations/redrive_trusted_effect_bindings.py.
 KNOWN_PENDING_RP4_UNROWED_PATHS: frozenset[str] = frozenset(
-    {"intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py"}
+    {
+        "intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py",
+        "intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py",
+    }
 )
 _PENDING_PATHS: frozenset[str] = frozenset(v.split(":", 1)[1] for v in KNOWN_PENDING_RP4_VIOLATIONS) | (
     KNOWN_PENDING_RP4_UNROWED_PATHS

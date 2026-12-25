@@ -5,14 +5,13 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.contracts.external_operation_redrive_authority import (
     ExternalOperationRedriveEffectClass,
     ExternalOperationRedriveEffectClassRejectedError,
     assert_redrive_effect_class_claim_matches_authoritative,
     resolve_authoritative_redrive_effect_class,
 )
-from intergrax.contracts.external_operation_redrive_trusted_effect_contracts import (
+from intergrax.runtime.external_operations.redrive_trusted_effect_bindings import (
     TOOL_LIFE_HTTP_BLIND_POST_QUAL_EFFECT,
     TOOL_LIFE_HTTP_IDEMPOTENT_POST_QUAL_EFFECT,
     TOOL_LIFE_MCP_TOOLS_CALL_DEFAULT_QUAL_EFFECT,
