@@ -3,11 +3,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
-
 import pytest
-from intergrax.integrations.contracts.observability_backend import MetricPoint, MetricQueryResult, MetricSeries
+from intergrax.integrations.contracts.observability_backend import (
+    LogRecord,
+    LogSearchRequest,
+    LogSearchResult,
+    MetricPoint,
+    MetricQueryResult,
+    MetricSeries,
+)
 from intergrax.tools.providers.observability.contracts import (
     LogsSearchInput,
     LogsTailInput,
@@ -63,49 +67,16 @@ class FakePrometheusBackend:
         )
 
 
-@dataclass
-class FakeElasticsearchConfig:
-    index: str = "logs-*"
-    timestamp_field: str = "@timestamp"
+class FakeLogSearchOnlyBackend:
+    """Implements the log search capability and nothing else; belongs to no provider."""
 
+    def __init__(self, result: LogSearchResult) -> None:
+        self.result = result
+        self.requests: list[LogSearchRequest] = []
 
-@dataclass
-class FakeHttpClient:
-    last_body: dict[str, Any] = field(default_factory=dict)
-    response_payload: dict[str, Any] = field(default_factory=dict)
-
-    def post(self, path: str, json: dict[str, Any]) -> FakeHttpResponse:
-        self.last_body = json
-        return FakeHttpResponse(self.response_payload)
-
-
-@dataclass
-class FakeHttpResponse:
-    payload: dict[str, Any]
-
-    def raise_for_status(self) -> None:
-        return None
-
-    def json(self) -> dict[str, Any]:
-        return self.payload
-
-
-@dataclass
-class FakeElasticsearchRestClient:
-    config: FakeElasticsearchConfig = field(default_factory=FakeElasticsearchConfig)
-    _http_client: FakeHttpClient = field(default_factory=FakeHttpClient)
-
-    @property
-    def rest_client(self) -> FakeElasticsearchRestClient:
-        return self
-
-
-class FakeElasticsearchObservabilityBackend:
-    def __init__(self, client: FakeElasticsearchRestClient) -> None:
-        self.rest_client = client
-
-    def query_instant(self, query: str, *, eval_time: float | None = None) -> MetricQueryResult:
-        raise NotImplementedError
+    def search_logs(self, request: LogSearchRequest) -> LogSearchResult:
+        self.requests.append(request)
+        return self.result
 
 
 @pytest.fixture(autouse=True)
@@ -138,54 +109,41 @@ def test_metrics_query_range() -> None:
 
 @pytest.mark.gate
 def test_logs_search() -> None:
-    http = FakeHttpClient(
-        response_payload={
-            "hits": {
-                "total": {"value": 1},
-                "hits": [
-                    {
-                        "_id": "log-1",
-                        "_source": {
-                            "@timestamp": "2026-05-30T10:00:00Z",
-                            "message": "Connection timeout",
-                        },
-                    }
-                ],
-            }
-        }
+    backend = FakeLogSearchOnlyBackend(
+        LogSearchResult(
+            records=[
+                LogRecord(
+                    record_id="log-1",
+                    message="Connection timeout",
+                    timestamp="2026-05-30T10:00:00Z",
+                    attributes={"service": "api"},
+                )
+            ],
+            total=7,
+        )
     )
-    client = FakeElasticsearchRestClient(_http_client=http)
-    backend = FakeElasticsearchObservabilityBackend(client)
     ctx = ToolWiringContext(observability_role_backends=ObservabilityRoleBackends(logs=backend))
 
     out = logs_search(ctx, LogsSearchInput(query="timeout", limit=10))
 
-    assert out.total == 1
-    assert len(out.hits) == 1
-    assert out.hits[0].message == "Connection timeout"
-    assert "Connection timeout" in out.context_text
-    assert http.last_body["size"] == 10
+    assert backend.requests == [LogSearchRequest(query="timeout", limit=10)]
+    assert out.total == 7
+    assert [(hit.id, hit.message, hit.timestamp, hit.source) for hit in out.hits] == [
+        ("log-1", "Connection timeout", "2026-05-30T10:00:00Z", {"service": "api"})
+    ]
+    assert out.context_text == "Connection timeout"
 
 
 @pytest.mark.gate
 def test_logs_tail() -> None:
-    http = FakeHttpClient(
-        response_payload={
-            "hits": {
-                "total": {"value": 1},
-                "hits": [
-                    {
-                        "_id": "log-2",
-                        "_source": {"@timestamp": "2026-05-30T11:00:00Z", "message": "Tail line"},
-                    }
-                ],
-            }
-        }
+    backend = FakeLogSearchOnlyBackend(
+        LogSearchResult(records=[LogRecord(record_id="log-2", message="Tail line")], total=1)
     )
-    client = FakeElasticsearchRestClient(_http_client=http)
-    backend = FakeElasticsearchObservabilityBackend(client)
     ctx = ToolWiringContext(observability_role_backends=ObservabilityRoleBackends(logs=backend))
+
     out = logs_tail(ctx, LogsTailInput(limit=5))
+
+    assert backend.requests == [LogSearchRequest(query="*", limit=5)]
     assert out.total == 1
     assert out.hits[0].message == "Tail line"
 

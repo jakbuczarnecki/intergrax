@@ -612,7 +612,7 @@ Status legend: **Done** = registered handler in catalog. **Beta** = bundle statu
 | tool_id | Status | Description | Composes |
 |---------|--------|-------------|----------|
 | `metrics.query_instant` | **Done** | Instant metrics query | `ObservabilityBackend` (`prometheus`) |
-| `logs.search` | **Done** | Search log index | `ObservabilityBackend` (`elasticsearch`, `opensearch`) |
+| `logs.search` | **Done** | Search log index | `LogSearchBackend` (`elasticsearch`, `opensearch`) |
 | `observability.query_traces` | **Done** | Query LLM/agent traces | `ObservabilityBackend` (`langfuse`, `langsmith`, …) |
 | `errors.capture` | **Done** | Report error events | `ObservabilityBackend` (`sentry`) |
 

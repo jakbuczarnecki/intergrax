@@ -41,7 +41,9 @@ class MetricsQueryRangeOutput(BaseModel):
 
 
 class LogsSearchInput(BaseModel):
-    query: str = Field(..., min_length=1, description="Log search query (Lucene query_string for Elasticsearch).")
+    query: str = Field(
+        ..., min_length=1, description="Log search query in the query language of the configured log backend."
+    )
     limit: int = Field(default=20, ge=1, le=100)
 
 
@@ -60,7 +62,7 @@ class LogsSearchOutput(BaseModel):
 
 class LogsTailInput(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
-    query: str = Field(default="*", description="Optional Lucene query filter.")
+    query: str = Field(default="*", description="Optional filter in the query language of the configured log backend.")
 
 
 class LogsTailOutput(BaseModel):
