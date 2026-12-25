@@ -52,7 +52,7 @@ Read **only** documents required for the designated layer - do **not** load all 
 
 **Architectural safety fuse:** if domain plan, domain architecture, and ideal architecture conflict - **STOP**, explain to the operator, propose doc updates **before** touching code.
 
-**Strategic frame:** the Harness is the product; agents are replaceable. Work comes from the Operator's order; a layer is executed from its delivery specification in `docs/project/maintainers/delivery-specifications/` (core, Delivery specifications); [`plan/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) is reference. Phase K and §6.3 - **do not start** without explicit reprioritization.
+**Strategic frame:** the Harness is the product; agents are replaceable. Work comes from the Operator's order; a layer is executed from its delivery specification in `docs/project/maintainers/delivery-specifications/` (core, Delivery specifications); [`maintainers/plans/PLATFORM_FOUNDATION.md`](../../maintainers/plans/PLATFORM_FOUNDATION.md) is reference. Phase K and §6.3 - **do not start** without explicit reprioritization.
 
 **Language:** repository artifacts (code, docs, tests, commits) - **English**. Operator-facing session communication - operator session language.
 

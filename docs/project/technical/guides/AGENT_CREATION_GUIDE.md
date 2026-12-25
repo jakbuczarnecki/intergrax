@@ -61,7 +61,7 @@ Canon: [APPLICATION_RUNTIME_GRAPH_MODEL.md](../../architecture/APPLICATION_RUNTI
 31. [Appendix S - Security control plane closeout](#appendix-s--security-control-plane-closeout)
 32. [Appendix T - Cost governance control plane closeout](#appendix-t--cost-governance-control-plane-closeout)
 33. [Appendix U - Evaluation control plane closeout](#appendix-u--evaluation-control-plane-closeout)
-34. [Appendix W - Critic & Verification control plane closeout](#appendix-w--critic--verification-control-plane-closeout)
+34. [Appendix W - Decision Verification control plane closeout](#appendix-w--decision-verification-control-plane-closeout)
 35. [Appendix V - Adaptive Harness control plane closeout](#appendix-v--adaptive-harness-control-plane-closeout)
 36. [Appendix X - MVP-to-product evolution playbook](#appendix-x--mvp-to-product-evolution-playbook)
 37. [Appendix AC - Agent `run()`, patterns, environment (ACP)](#appendix-ac--agent-run-cognitive-patterns-and-environment-acp)
@@ -223,7 +223,7 @@ agents/document_automation/
 | `prompts` | System/user prompt templates |
 | `schemas` | Request/response models |
 
-**Canonical implementation path (ACP):** override **`on_next_step`** → return **`StepOutcome`** factories; use **`load_session_state`** and **`state_delta`** only - never mutate state in place. Full wave plan: [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) §6.1aw.
+**Canonical implementation path (ACP):** override **`on_next_step`** → return **`StepOutcome`** factories; use **`load_session_state`** and **`state_delta`** only - never mutate state in place. Full wave plan: [`maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) §6.1aw.
 
 **Reuse Tier-0** (LLM adapters, tools, RAG helpers). Do not duplicate platform infrastructure inside the agent folder. For **which database, cache, or Slack backend** the host uses, see [Appendix E - Integrations](#appendix-e--integrations-and-tier-0-wiring) - agents declare **tools and capabilities**, applications wire **integration slugs**.
 
@@ -417,7 +417,7 @@ Applications contain **wiring only** - never agent business logic.
 
 **When to use:** you need a **separate** Tier-3 host with its own `.env`, HTTP API, optional Docker image, and stable package name - not only the shared lab. Typical after agent smoke tests (Step 4A) pass.
 
-**Canon:** `docs/project/architecture/../../architecture/ARCHITECTURE_OVERVIEW.md` §7.4.8–§7.4.10
+**Canon:** `docs/project/architecture/ARCHITECTURE_OVERVIEW.md` §7.4.8–§7.4.10
 **Phase N status:** [`../../architecture/ARCHITECTURE_OVERVIEW.md`](../../architecture/ARCHITECTURE_OVERVIEW.md) (Phase N table)  
 **Reference tree:** `applications/poc_template_application` (committed scaffold example)
 
@@ -803,12 +803,11 @@ Register multiple agents through **Agent Distribution** and manifest `AgentBindi
 ```python
 # Tier-3 application host (conceptual)
 result = await host_execution.execute(
-    execution_request_for(
+    Task(
         tenant_id="t1",
         user_id="u1",
         message="AI logistics partners in Poland",
-        capability="research.pipeline",
-        intent="research_summarize",
+        context=TaskContext(capability="research.pipeline", intent="research_summarize"),
     )
 )
 ```
@@ -826,7 +825,7 @@ These are platform features consumed by applications - not agent-creation steps.
 | Feature | Entry point |
 |---------|-------------|
 | Unified run API | `POST /runs` via FastAPI Core + `UnifiedTaskRunner` |
-| Worker queue | `QueuedNexusExecutionAdapter` + `create_nexus_celery_worker_app` |
+| Worker queue | `QueuedHostTaskExecutionAdapter` + `create_nexus_celery_worker_app` |
 | Long-running scheduler | `LongRunningScheduler` + checkpoint store |
 | Partial results | `GET /debug/tasks/{id}/progress` |
 
@@ -949,7 +948,9 @@ Tier-3 factories compose integrations once and pass concrete adapters into `Nexu
 Reference implementation: `applications/lab_application/host/integration_wiring.py` → `wire_lab_integrations()`.
 
 ```python
-from intergrax.integrations import IntegrationCategory, IntegrationProfile, register_default_integrations
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.registry.bootstrap import register_default_integrations
+from intergrax.integrations.registry.profile import IntegrationProfile
 from lab_application.host.integration_wiring import wire_lab_integrations
 
 register_default_integrations()
@@ -958,18 +959,15 @@ integrations = wire_lab_integrations(settings=settings, db_path=trace_db_path)
 # Tier-3 host factory composes Execution + internal Nexus from environment profile.
 # Authors pass integration adapters via ApplicationEnvironmentProfile / host wiring —
 # do not construct NexusLoop in application routes or agent packages.
-host_bundle = build_lab_application_host(...)  # see lab_application/host/factory.py
-await host_bundle.host_execution.execute(execution_request)
+app = create_lab_application(settings=settings, db_path=trace_db_path)  # FastAPI; lab_application/host/factory.py
 ```
 
 **Custom product profile** - pick slugs per category:
 
 ```python
-from intergrax.integrations import (
-    IntegrationCategory,
-    IntegrationProfile,
-    register_default_integrations,
-)
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.registry.bootstrap import register_default_integrations
+from intergrax.integrations.registry.profile import IntegrationProfile
 
 register_default_integrations()
 profile = IntegrationProfile(
@@ -1086,7 +1084,7 @@ When an agent needs a **dedicated host** (env, Docker, stable HTTP API) - not on
 | **Composition engine** - `ApplicationManifest`, `AgentBinding.mount()`, `build_application_registry()` | [`intergrax/applications/USAGE.md`](../../../../applications/USAGE.md) |
 | **Application layout** - manifest, host, serving, `.env.example`, docker | [`applications/USAGE.md`](../../../../applications/USAGE.md) |
 | **Deploy runbook** - per-app `BUILD_AND_DEPLOY.md` | Generated by scaffold; see `applications/poc_template_application` |
-| Architecture rules | `docs/project/architecture/../../architecture/ARCHITECTURE_OVERVIEW.md` §7.4.8–§7.4.10 |
+| Architecture rules | `docs/project/architecture/ARCHITECTURE_OVERVIEW.md` §7.4.8–§7.4.10 |
 | Implementation plan | [`../../architecture/ARCHITECTURE_OVERVIEW.md`](../../architecture/ARCHITECTURE_OVERVIEW.md) Phase N |
 
 Minimal pattern (hand-written manifest):
@@ -1116,7 +1114,7 @@ Canon §27 defines five memory **types**; runtime implements **four operational 
 
 | Canon type | Runtime store | Module |
 |------------|---------------|--------|
-| Task memory | Task KV (`TaskMemory` + `MemoryView`) | `runtime/task_memory` |
+| Task memory | Task KV (`TaskMemoryPersistence` + `MemoryView`) | `runtime/task_memory` |
 | Agent local memory | Same task KV namespaces (per-step session) | `PolicyScopedMemoryView` |
 | User / org memory | `UserProfileManager` + `OrganizationProfileManager` | `intergrax/memory`, `runtime/organization` |
 | Long-term knowledge | RAG vectorstore (not agent-mutable memory) | `rag` |
@@ -1132,7 +1130,7 @@ Short-term session history uses `SessionManager` + `SessionStorage` (SQLite when
 |---------|-----------|---------------|
 | Thread / session | `SessionManager` + `session_id` | `INTERGRAX_SESSION_DB` / sqlite bundle |
 | Checkpointer | `SQLiteTaskCheckpointStore` (long-running ACP sessions) | `INTERGRAX_TASK_CHECKPOINTS_DB` |
-| Scoped KV / store | `TaskMemory` + `MemoryView` namespaces | `INTERGRAX_TASK_MEMORY_DB` |
+| Scoped KV / store | `TaskMemoryPersistence` + `MemoryView` namespaces | `INTERGRAX_TASK_MEMORY_DB` |
 
 Use **session** for turn-by-turn chat; **task KV** for per-run agent scratch state; **checkpoints** for resumable `on_next_step` loops - do not mix them.
 
@@ -1184,9 +1182,9 @@ Organization memory in Intergrax is **profile + instructions** (`OrganizationPro
 
 | Store | Module | When to use |
 |-------|--------|-------------|
-| Session history | `SessionManager` / `HistoryStep` | Turn-by-turn chat in one session |
+| Session history | `SessionManager` / `HistoryLayer` | Turn-by-turn chat in one session |
 | User LTM | `UserProfileManager` + vector index | Stable user facts across sessions |
-| Task KV | `TaskMemory` (`INTERGRAX_TASK_MEMORY_DB`) | Per-task scratch state, ACP step session |
+| Task KV | `TaskMemoryPersistence` (`INTERGRAX_TASK_MEMORY_DB`) | Per-task scratch state, ACP step session |
 | Shared graph context | `shared_task_context` metadata | Multi-agent handoff on one Nexus task |
 
 Enable SQLite task memory in Tier-3 via `wire_task_memory_from_profile` and `memory_wiring` (Phase MEM). Lab, `poc_template`, `legal_application`, and `research_application` reference hosts call `ApplicationEnvironmentProfile.with_harness_memory()` (or `lab_defaults`) so `MemoryProfile` drives `RuntimeConfig`.
@@ -1220,7 +1218,7 @@ Do **not** register markdown instruction packs as `ToolContract`. Import externa
 ## Appendix H - Governance, policy & observability (control plane)
 
 **Audience:** Tier-3 application authors, platform engineers, operators.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §5 (Policy), §21 (Observability); [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.3, §3.9.
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §5 (Policy), §21 (Observability); [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md) §3.3, §3.9.
 
 Intergrax is **policy-first** and **event-first**. Governance and observability are **modular, composable layers** - not a single monolithic dashboard. Authors configure them through typed profiles, bundles, hooks, and integration slugs; Nexus enforces them on every run.
 
@@ -1240,7 +1238,7 @@ ApplicationEnvironmentProfile (Tier-3 umbrella - single root)
   ├── meta (HostMeta)             → profile_id, execution_mode, features  [§22.6 target]
   ├── security (SecurityEnvelope) → identity, security_profile, guardrails, org envelope
   ├── capabilities (CapabilityBundle) → tools, skills, integrations, LLM, context, memory, prompt
-  ├── cognition (CognitionBundle) → reasoning, orchestration, critic, adaptive, evaluation, codecraft
+  ├── cognition (CognitionBundle) → reasoning, orchestration, decision, adaptive, evaluation, codecraft
   ├── governance (GovernanceBundle) → reliability, observability, cost, scaling, deploy, EBE
   ├── topology (TopologyBundle)   → ApplicationGraphSpec
   └── isolation (IsolationBundle) → shadow workspace, sandbox
@@ -1359,11 +1357,11 @@ Canonical operator checklist: architecture [§42.11.5](../../architecture/UNIFIE
 
 | Step | Inspect | Location |
 |------|---------|----------|
-| 1 | Composed bundle | `ApplicationBuildContext.policy_bundle` |
-| 2 | Agent + skills | `AgentContract.skill_ids` → `SKILL_RESOLVED` event |
-| 3 | Tool enforcement | `ToolRuntime` + `resolve_allowed_tools_from_config` |
+| 1 | Composed bundle | `ApplicationEnvironmentWiring.policy_bundle` |
+| 2 | Agent + skills | `AgentContract.skills` → `SKILL_RESOLVED` event |
+| 3 | Tool enforcement | `ToolRuntime` + `resolve_allowed_tools_from_runtime_config` |
 | 4 | Domain overlays | `domain_fragments` / `policy_rules` YAML |
-| 5 | Human gates | `PolicyDecision.REQUIRE_HUMAN` → HITL queue |
+| 5 | Human gates | `PolicyAction.REQUIRE_HUMAN` → HITL queue |
 
 Lab example: `applications/lab_application/policy/rules/harness_lab.yaml` referenced from `build_lab_environment_profile()`.
 
@@ -1411,11 +1409,11 @@ Entry point group: `intergrax.policy_rules` (mirror P-Ext pattern).
 |---------|-------------------|
 | Policy + memory bridge | `pytest tests/unit/applications/test_reference_hosts_memory_bridge.py -m gate` |
 | W-OPS memory platform | `python scripts/release/phase_w_ops_evidence.py` |
-| Event catalog completeness | `pytest tests/unit/runtime/events/ -m gate -k ops_filter` |
+| Event catalog completeness | `pytest tests/unit/runtime/events/ -m gate` |
 | Harness getattr hygiene | `python scripts/maintenance/check_harness_no_getattr.py` |
 | Operational L3 | `release_cycles.json` ≥2 + `phase_w_ops_evidence.py --enforce` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer checklists: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer checklists: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
@@ -1425,9 +1423,9 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 
 **Audience:** Tier-3 application authors, platform engineers, operators.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §7 (Reasoning/planning), §8 (Agent OS), §9 (Orchestration/graph), §10 (Subagents); canon [§42.3](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#423-hook-system)–[§42.15](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#4215-agent-handoff-contracts), [§42.43](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#4243-multi-agent-collaboration-flow-reference).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §7 (Reasoning/planning), §8 (Agent OS), §9 (Orchestration/graph), §10 (Subagents); canon [§42.3](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#423-hook-system)–[§42.15](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#4215-agent-handoff-contracts), [§42.43](../../architecture/UNIFIED_EXECUTION_RUNTIME.md#4243-multi-agent-collaboration-flow-reference).
 
-**Full execution flow (diagrams, data flow, edge cases, evaluation hooks, plan traceability):** [`architecture/NEXUS_EXECUTION_FLOW.md`](../../architecture/NEXUS_EXECUTION_FLOW.md) - read this for end-to-end narrative; Appendix I is the **configuration control plane** map. Delegation target semantics: [`adr/entries/2026-06-07/ADR-FLOW-001.md`](adr/entries/2026-06-07/ADR-FLOW-001.md).
+**Full execution flow (diagrams, data flow, edge cases, evaluation hooks, plan traceability):** [`architecture/NEXUS_EXECUTION_FLOW.md`](../../architecture/NEXUS_EXECUTION_FLOW.md) - read this for end-to-end narrative; Appendix I is the **configuration control plane** map. Delegation target semantics: [`adr/entries/2026-06-07/ADR-FLOW-001.md`](../adr/entries/2026-06-07/ADR-FLOW-001.md).
 
 Intergrax orchestration is **centralized in Tier-1 (Nexus)** - agents own **local** `on_next_step` iterations only. Planning, scheduling, graph execution, handoff, retry, HITL, and trace are **composable runtime responsibilities** with typed contracts and hook extension points.
 
@@ -1487,7 +1485,7 @@ Coordination patterns (Phase V-MA)
 | `AgentHandoff` | `contracts/agent_handoff.py` | Nexus-mediated transfer (never direct agent calls) |
 | `TaskContextAssemblyOptions` | `contracts/context_assembly.py` | Bounded child context (FULL / SUMMARY_ONLY / …) |
 | `AgentExecutionResult` | `contracts/agent_execution_result.py` | Status, decision, artifacts for merge |
-| `AgentDecision` | `contracts/agent_decision.py` | COMPLETE · RETRY · INTERRUPT · MODIFY_PLAN · HANDOFF (`MODIFY_PLAN` without handoff → `MODIFY_PLAN_NOT_SUPPORTED` per [ADR-FLOW-003](adr/entries/2026-06-07/ADR-FLOW-003.md)) |
+| `AgentDecision` | `contracts/agent_decision.py` | COMPLETE · RETRY · INTERRUPT · MODIFY_PLAN · HANDOFF (`MODIFY_PLAN` without handoff → `MODIFY_PLAN_NOT_SUPPORTED` per [ADR-FLOW-003](../adr/entries/2026-06-07/ADR-FLOW-003.md)) |
 | `ValidationResult` | `contracts/validation.py` | Step/node/task validation gates |
 | `ApplicationGraphSpec` | `applications/contracts/graph_spec.py` | Declarative multi-agent topology on manifest roster |
 
@@ -1499,7 +1497,7 @@ Canon reference flow (PM → UX → Legal → Validator → Human): [§42.43](..
 |----------|-------|-----------|
 | No planner (single agent) | `TaskClassification.SINGLE_AGENT_DEFAULT` | Default lab path |
 | Deterministic multi-step | `TaskPlanner._multi_agent_plan`, `_research_pipeline_plan` | Known capability pipelines |
-| LLM step planner | `step_planner` + `RuntimeConfig.step_planner_cfg` | Agent-local tool loops |
+| LLM step planner (retired; not in code) | `step_planner` + `RuntimeConfig.step_planner_cfg` | Agent-local tool loops |
 | LLM engine planner | `EngineBackedNexusPlanner` + `nexus_llm_plan_builder.py` | Nexus-level plan from LLM JSON parse; falls back to `TaskPlanner` on parse failure |
 | Graph from plan | `plan_to_execution_graph()` | Every Nexus run after planning |
 
@@ -1597,7 +1595,7 @@ Agent-local tool orchestration: `RuntimeConfig.tool_planner` (`ToolPlannerProtoc
 | No agent branches in NexusLoop | `python scripts/maintenance/check_harness_no_getattr.py` + code review |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layers §7–§10: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layers §7–§10: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
@@ -1607,7 +1605,7 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 
 **Audience:** Tier-3 application authors, extension authors, platform engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §11 (Tool layer), §12 (Skill layer); canon [§7.1.6](../../architecture/PLATFORM_FOUNDATION.md#716-tool-catalog)–[§7.1.8](../../architecture/PLATFORM_FOUNDATION.md#718-skill-catalog).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §11 (Tool layer), §12 (Skill layer); canon [§7.1.6](../../architecture/PLATFORM_FOUNDATION.md#716-tool-catalog)–[§7.1.8](../../architecture/PLATFORM_FOUNDATION.md#718-skill-catalog).
 
 Intergrax separates **Integration → Tool → Skill → Agent** (Tier-0 → Tier-2). Tools are atomic, policy-governed operations; skills are composable capability packs (tool_ids + prompt instructions + policy fragments). Agents declare `skills: list[SkillManifest]` on `AgentContract` - never copy tool lists or vendor SDK calls into agent steps.
 
@@ -1718,7 +1716,7 @@ Wired `ApplicationBuildContext` profiles **override** raw environment defaults (
 | Legacy boolean flags | `python scripts/maintenance/check_legacy_tool_plan_booleans.py` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layers §11–§12: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layers §11–§12: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
@@ -1728,9 +1726,9 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 
 **Audience:** Tier-3 application authors, extension authors, platform engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §13 (Integration), §14 (RAG); canon [§7.1](../../architecture/PLATFORM_FOUNDATION.md#71-integration-library)–[§7.1.5](../../architecture/PLATFORM_FOUNDATION.md#715-integration-profile); memory/RAG naming: [Appendix G](#appendix-g--memory--rag-naming-phase-q).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §13 (Integration), §14 (RAG); canon [§7.1](../../architecture/PLATFORM_FOUNDATION.md#71-integration-library)–[§7.1.5](../../architecture/PLATFORM_FOUNDATION.md#715-integration-profile); memory/RAG naming: [Appendix G](#appendix-g--memory--rag-naming-phase-q).
 
-Integrations are **backend/provider adapters** (Tier-0). RAG is a **full retrieval layer** ([`architecture/RAG.md`](../../architecture/RAG.md) ↔ [`plan/RAG.md`](plan/RAG.md)) composed from integration vector stores + embedding/rerank managers - not agent-local vector queries. Agents stay vendor-agnostic; Tier-3 selects providers via `IntegrationProfile`.
+Integrations are **backend/provider adapters** (Tier-0). RAG is a **full retrieval layer** ([`architecture/RAG.md`](../../architecture/RAG.md) ↔ [`maintainers/plans/RAG.md`](../../maintainers/plans/RAG.md)) composed from integration vector stores + embedding/rerank managers - not agent-local vector queries. Agents stay vendor-agnostic; Tier-3 selects providers via `IntegrationProfile`.
 
 ### K.1 Design principles (Harness audit)
 
@@ -1738,7 +1736,7 @@ Integrations are **backend/provider adapters** (Tier-0). RAG is a **full retriev
 |-----------|----------------------|
 | Category contracts | Every integration slot maps to `IntegrationCategory` + stable contract |
 | Vendor isolation | SDK imports only in `integrations/providers` boundary modules |
-| Profile-first wiring | Tier-3 resolves providers via `IntegrationProfile.resolve(category)` |
+| Profile-first wiring | Tier-3 resolves providers via `resolve_from_profile(profile, category)` |
 | Single retrieval path | `RetrievalService` + `rag.retrieve` tool - no agent `vectorstore.query` |
 | Health at bootstrap | `probe_integration_profile_health` on environment wire |
 | Typed bridges | `integration_runtime_bridge`, `rag_runtime_bridge` - no dynamic attribute access |
@@ -1805,7 +1803,7 @@ Agent execution (Tier-1)
 | RAG → RuntimeConfig | `rag_runtime_bridge.py` | managers + `RetrievalService` + `RagProfile` |
 | Memory backends | `memory_wiring.py` | sqlite/mongo session + LTM from `integration_profile` |
 
-Wired `ApplicationBuildContext.integration_profile` **overrides** raw environment defaults.
+An `integration_profile` passed to `wire_application_environment()` **overrides** `ApplicationEnvironmentProfile.integration_profile` and the manifest default.
 
 ### K.6 What agents (Tier-2) must not do
 
@@ -1829,7 +1827,7 @@ Wired `ApplicationBuildContext.integration_profile` **overrides** raw environmen
 | Vendor import gates | `python scripts/maintenance/check_agents_vendor_imports.py` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layers §13–§14: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layers §13–§14: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
@@ -1839,7 +1837,7 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 
 **Audience:** Tier-3 application authors, platform engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §16; canon [`architecture/CONTEXT_ENGINEERING.md`](../../architecture/CONTEXT_ENGINEERING.md) · [`plan/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md); memory stores: [Appendix G](#appendix-g--memory--rag-naming-phase-q).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §16; canon [`architecture/CONTEXT_ENGINEERING.md`](../../architecture/CONTEXT_ENGINEERING.md) · [`maintainers/plans/CONTEXT_ENGINEERING.md`](../../maintainers/plans/CONTEXT_ENGINEERING.md); memory stores: [Appendix G](#appendix-g--memory--rag-naming-phase-q).
 
 Context engineering is a **first-class Nexus concern** - budgeted assembly, provenance, trimming telemetry, and deterministic pipelines. Agents do not hand-build prompts; `ContextManager` + `ContextBuilder` assemble bounded context from task, memory, RAG, tools, and graph outputs.
 
@@ -1917,7 +1915,7 @@ Nexus graph execution (Tier-1)
 | Memory + context round-trip | `pytest tests/unit/applications/test_memory_profile_runtime_bridge.py -m gate` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §16: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §16: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
@@ -1927,7 +1925,7 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 
 **Audience:** Tier-3 application authors, platform engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §17; governance schema: V-REM-PE.1/PE.2 (**Done**).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §17; governance schema: V-REM-PE.1/PE.2 (**Done**).
 
 Prompts are **versioned YAML assets** - not inline strings in agent code. Tier-3 hosts declare catalog location via `PromptProfile`; Nexus prompt builders resolve through `YamlPromptRegistry`.
 
@@ -1952,7 +1950,7 @@ materialize_runtime_config()
 
 wire_application_environment() / build_runtime_context_from_environment()
   └── prompt_wiring.py            resolve_prompt_registry()
-        ├── ApplicationBuildContext.prompt_registry
+        ├── ApplicationEnvironmentWiring.prompt_registry
         └── RuntimeContext.build(prompt_registry=…)
 
 Nexus prompt builders (Tier-1)
@@ -1984,7 +1982,7 @@ Nexus prompt builders (Tier-1)
 |--------|--------|------|
 | Prompt → RuntimeConfig | `prompt_runtime_bridge.py` | `catalog_path` → `prompt_catalog_path` |
 | Prompt → registry | `prompt_wiring.py` | `PromptProfile` → `YamlPromptRegistry` |
-| Environment wire | `environment_wiring.py` | `ApplicationBuildContext.prompt_registry` |
+| Environment wire | `environment_wiring.py` | `ApplicationEnvironmentWiring.prompt_registry` |
 
 ### M.6 Verification (audit evidence)
 
@@ -1996,7 +1994,7 @@ Nexus prompt builders (Tier-1)
 | PromptMeta governance | `pytest tests/unit/prompts/test_prompt_governance_meta.py -m gate` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §17: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §17: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
@@ -2006,7 +2004,7 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 
 **Audience:** Tier-2 agent authors, platform engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §18; ideal model §17 in [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §18; ideal model §17 in [`IDEAL_HARNESS_AI_ARCHITECTURE.md`](../guides/IDEAL_HARNESS_AI_ARCHITECTURE.md).
 
 Agents are **composable capability units** - not monolithic orchestrators. Assembly happens through declarative `AgentContract` metadata, skill packs, and registry-time resolution into `allowed_tools`.
 
@@ -2082,7 +2080,7 @@ Audit vocabulary maps to the canonical enum in `agent_lifecycle_state.py`:
 | Golden prompt regression | `uv run python scripts/maintenance/check_harness_prompt_golden_catalog.py` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §18: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §18: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
@@ -2092,7 +2090,7 @@ Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guide
 
 
 **Audience:** Tier-3 application authors, platform engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §19; capability graph: canon §53.2 · Phase V-CG **Done**.
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §19; capability graph: canon §53.2 · Phase V-CG **Done**.
 
 Registries are **runtime primitives** - not optional documentation. Tier-3 hosts materialize catalog registries through `wire_application_environment`; Nexus and `AgentRegistry` resolve artifacts from typed snapshots.
 
@@ -2164,14 +2162,14 @@ AgentRegistry.register (Tier-1)
 | Capability graph guard | `uv run python scripts/release/phase_v_capability_graph_guard.py --enforce` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §19: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §19: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
 ## Appendix P - Capability graph control plane
 
 **Audience:** Tier-3 application authors, platform engineers, release/ops.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §20; Phase V-CG **Done**; environment closeout Phase CG.
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §20; Phase V-CG **Done**; environment closeout Phase CG.
 
 Dependencies between integrations, tools, skills, policies, agents, and applications must be **explicit, typed, and analyzable** for blast-radius and compatibility checks.
 
@@ -2227,14 +2225,14 @@ Release / CI
 | Lineage / impact reports | `build/architecture_hardening/capability_*_report.json` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §20: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §20: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
 ## Appendix Q - Observability control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, release/ops.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §21; Phase OBS **Done**; complements [Appendix H §H.5](#h5-observability--what-is-mandatory-vs-optional) (mandatory vs optional signals).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §21; Phase OBS **Done**; complements [Appendix H §H.5](#h5-observability--what-is-mandatory-vs-optional) (mandatory vs optional signals).
 
 Tier-3 hosts must materialize Nexus trace stores, runtime event journals, and integration observability backends from typed `ObservabilityProfile` - not ad-hoc `wire_nexus_observability()` calls in host factories.
 
@@ -2276,7 +2274,7 @@ Release / CI
 
 | Contract | Module | Role |
 |----------|--------|------|
-| `ObservabilityProfile` | `contracts/environment_profile.py` | Author-facing observability flags |
+| `ObservabilityProfile` | `intergrax/applications/contracts/environment_profile/` | Author-facing observability flags |
 | `ObservabilityWiringOptions` | `observability_runtime_bridge.py` | Profile → wiring flags |
 | `ApplicationObservabilityWiring` | `observability_wiring.py` | Resolved stores + options |
 | `ObservabilityAssemblyValidationResult` | `observability_assembly_resolver.py` | Wire-time conformance |
@@ -2292,7 +2290,7 @@ Release / CI
 | Mandatory vs optional signals | [Appendix H §H.5](#h5-observability--what-is-mandatory-vs-optional) |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §21: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §21: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ### Q.5 Domain runtime signals (`event_kind` · OBS-EVOL-9)
 
@@ -2325,7 +2323,7 @@ Register `payload_schema_id` via extension SDK (`register_payload_schema(..., ex
 ## Appendix R - Reliability control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, release/ops.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §22; Phase REL **Done**; complements H-APP `ReliabilityProfile` (§H.2).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §22; Phase REL **Done**; complements H-APP `ReliabilityProfile` (§H.2).
 
 Tier-3 hosts must materialize idempotency stores, circuit breaker thresholds, and long-running coherence from typed `ReliabilityProfile` - not ad-hoc store construction in host factories.
 
@@ -2369,7 +2367,7 @@ Release / CI
 
 | Contract | Module | Role |
 |----------|--------|------|
-| `ReliabilityProfile` | `contracts/environment_profile.py` | Author-facing reliability flags |
+| `ReliabilityProfile` | `intergrax/applications/contracts/environment_profile/` | Author-facing reliability flags |
 | `ReliabilityWiringOptions` | `reliability_runtime_bridge.py` | Profile → wiring flags |
 | `ApplicationReliabilityWiring` | `reliability_wiring.py` | Resolved store + breaker config |
 | `ReliabilityAssemblyValidationResult` | `reliability_assembly_resolver.py` | Wire-time conformance |
@@ -2385,14 +2383,14 @@ Release / CI
 | Integration circuit breaker | `pytest tests/unit/integrations/test_integration_circuit_breaker.py -m gate` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §22: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §22: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
 ## Appendix S - Security control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, security reviewers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §23; Phase SEC **Done**; complements [Appendix H §H.3](#h3-security-profile-per-application) (V-SEC toggles).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §23; Phase SEC **Done**; complements [Appendix H §H.3](#h3-security-profile-per-application) (V-SEC toggles).
 
 Tier-3 hosts must materialize V-SEC middleware and `RuntimeConfig.security_profile` from typed `ApplicationSecurityProfile` - not ad-hoc middleware registration in host factories.
 
@@ -2434,7 +2432,7 @@ Release / CI
 
 | Contract | Module | Role |
 |----------|--------|------|
-| `ApplicationSecurityProfile` | `contracts/environment_profile.py` | Author-facing V-SEC toggles |
+| `ApplicationSecurityProfile` | `intergrax/applications/contracts/environment_profile/` | Author-facing V-SEC toggles |
 | `SecurityWiringOptions` | `security_runtime_bridge.py` | Profile → wiring flags |
 | `ApplicationSecurityWiring` | `security_wiring.py` | Resolved profile + middleware names |
 | `SecurityAssemblyValidationResult` | `security_assembly_resolver.py` | Wire-time conformance |
@@ -2451,14 +2449,14 @@ Release / CI
 | Integration security path | `pytest tests/integration/runtime/test_nexus_loop_security_wiring.py -m gate` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §23: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §23: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
 ## Appendix T - Cost governance control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, FinOps.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §24; V-COST **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize) (`RuntimePolicyBundle.budget`).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §24; V-COST **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize) (`RuntimeConfig.budget_policy`).
 
 Tier-3 hosts must materialize `BudgetPolicy`, `RunBudget`, and quota domain fragments from typed `CostProfile` - not ad-hoc budget objects in host factories.
 
@@ -2501,7 +2499,7 @@ Release / CI
 
 | Contract | Module | Role |
 |----------|--------|------|
-| `CostProfile` | `contracts/environment_profile.py` | Author-facing budget/quota flags |
+| `CostProfile` | `intergrax/applications/contracts/environment_profile/` | Author-facing budget/quota flags |
 | `CostWiringOptions` | `cost_runtime_bridge.py` | Profile → wiring flags |
 | `ApplicationCostWiring` | `cost_wiring.py` | Resolved budget policy + run budget |
 | `CostAssemblyValidationResult` | `cost_assembly_resolver.py` | Wire-time conformance |
@@ -2517,14 +2515,14 @@ Release / CI
 | Runtime config bridge | `pytest tests/unit/applications/test_runtime_config_bridge.py -m gate` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §24: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §24: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
 ## Appendix U - Evaluation control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, quality engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §25; V-EVAL **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize) (shadow evaluation metadata on `RuntimeRequest`).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` §25; V-EVAL **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize) (shadow evaluation metadata on `RuntimeRequest`).
 
 Tier-3 hosts must materialize online evaluation registry, governance bridge, and policy domain fragments from typed `EvaluationProfile` - not ad-hoc registry singletons in host factories.
 
@@ -2568,7 +2566,7 @@ Release / CI
 
 | Contract | Module | Role |
 |----------|--------|------|
-| `EvaluationProfile` | `contracts/environment_profile.py` | Author-facing eval/benchmark flags |
+| `EvaluationProfile` | `intergrax/applications/contracts/environment_profile/` | Author-facing eval/benchmark flags |
 | `EvaluationWiringOptions` | `evaluation_runtime_bridge.py` | Profile → wiring flags |
 | `ApplicationEvaluationWiring` | `evaluation_wiring.py` | Resolved registry + governance bridge |
 | `EvaluationAssemblyValidationResult` | `evaluation_assembly_resolver.py` | Wire-time conformance |
@@ -2586,62 +2584,52 @@ Release / CI
 | Runtime config bridge | `pytest tests/unit/applications/test_runtime_config_bridge.py -m gate` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Full audit procedure: [`guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md`](../guides/HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md) · layer §25: [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md).
+Audit procedure (historical; these audit guides are no longer in the tree): `HARNESS_IMPLEMENTATION_AUDIT_PROMPT.md` · layer §25: `INTEGRAX_HARNESS_AUDIT_MAP.md`.
 
 ---
 
-## Appendix W - Critic & Verification control plane closeout
+## Appendix W - Decision Verification control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, quality engineers.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) §25; Phase CRIT-V **Done**; canon [§55](../../architecture/CRITIC_VERIFICATION.md#55-critic--verification-layer-cvl--pev-verify-addendum); architecture [`architecture/CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md).
+**Current authority:** [`DECISION_SYSTEM.md`](../../architecture/DECISION_SYSTEM.md) · [`DECISION_VERIFICATION.md`](../../architecture/DECISION_VERIFICATION.md). The Critic runtime (Phase CRIT-V) is retired; [`CRITIC_VERIFICATION.md`](../../architecture/CRITIC_VERIFICATION.md) is a historical stub.
 
-Tier-3 hosts materialize critic graph hooks, policy fragments, and assembly validation from typed `CriticProfile` - not ad-hoc `CriticOrchestrator` construction in host factories.
+Tier-3 hosts configure verification through the typed `DecisionProfile` (`ApplicationEnvironmentProfile.decision_profile`) and attach one Decision flow gate to the host.
 
 ### W.1 Design principles
 
 | Principle | Meaning in Intergrax |
 |-----------|------------------------|
-| Profile-driven | `CriticProfile` on `ApplicationEnvironmentProfile` |
-| Wire-time validation | `critic_assembly_resolver` at `build_harness_host_runtime` |
-| Typed bridge | `CriticWiringOptions` maps profile → `CriticHookConfig` |
-| Policy bundle merge | `wire_policy_bundle` attaches `critic_governance` fragment |
-| Opt-in L1 | `semantic_judge_enabled` requires `default_rubric_ref` + `CriticEvalToolClient` at wire time |
-| PEV separation | Tier-1 orchestrates; Tier-2 supplies rubrics; Tier-3 selects scopes |
+| Profile-driven | `DecisionProfile` on `ApplicationEnvironmentProfile` |
+| Composition | `compose_application_decision` builds the Decision flow gate |
+| Typed bridge | `application_decision_wiring_spec_from_profile` maps profile → `ApplicationDecisionWiringSpec` |
+| Flow scopes | `flow.verify_graph_final`, `flow.verify_uaep_step`, `flow.max_revisions` |
+| Opt-in semantic | `verification.semantic_enabled` (default `False`) |
+| PEV separation | Tier-1 verifies; Tier-2 supplies rubrics; Tier-3 selects scopes |
 
-### W.2 Critic wiring map
+### W.2 Decision wiring map
 
 ```text
 ApplicationEnvironmentProfile (Tier-3)
-  └── critic_profile
-        ├── scopes.node_partial / graph_final   → CriticHookConfig
-        ├── semantic_judge_enabled              → L1Gateway via eval.judge
-        └── evaluator_loop_max_iterations       → EvaluatorLoopSpec budget
+  └── decision_profile
+        ├── flow.verify_graph_final / verify_uaep_step  → DecisionFlowScope GRAPH_FINAL / UAEP_STEP
+        ├── verification.semantic_enabled               → SemanticVerificationStage
+        └── verification.trajectory_enabled             → TrajectoryVerificationStage
 
-wire_application_critic() (Tier-3)
-  └── critic_runtime_bridge.py + critic_wiring.py
-        ├── resolve_critic_wiring_options()
-        └── build_critic_graph_hooks() → NexusLoop.apply_critic_graph_hooks()
-
-wire_policy_bundle() (Tier-3)
-  └── critic_governance domain fragment
-
-build_harness_host_runtime() (Tier-3)
-  └── critic_assembly_resolver.py
-
-Release / CI
-  └── check_harness_critic_wiring.py
-  └── phase_v_closeout_gate.py (includes critic wiring audit)
+wire_application_decision() (Tier-3)
+  └── decision_wiring.py + application_decision_composition.py
+        ├── compose_application_decision()
+        └── apply_application_decision_wiring() → host apply_decision_flow_gate()
 ```
 
 ### W.3 Verification (audit evidence)
 
 | Concern | Command / test |
 |---------|----------------|
-| CVL contracts + orchestrator | `pytest tests/unit/runtime/critic/ -m gate` |
-| Evaluator-loop graph | `pytest tests/unit/runtime/critic/test_critic_evaluator_loop_graph.py -m gate` |
-| Tier-3 assembly | `pytest tests/unit/applications/test_critic_assembly_resolver.py -m gate` |
+| Verification pipeline | `pytest tests/unit/runtime/decision_verification_stages/test_full_pipeline_integration.py` |
+| Evaluator-loop graph | `pytest tests/unit/runtime/nexus/execution/test_graph_builder_evaluator_loop_metadata.py` |
+| Tier-3 composition | `pytest tests/unit/applications/test_application_decision_composition.py` |
 | Semantic offline eval | `pytest tests/unit/eval/test_nexus_eval_runner_semantic.py -m gate` |
-| Harness critic wiring | `python scripts/maintenance/check_harness_critic_wiring.py` |
+| Tier-3 wiring | `pytest tests/unit/applications/test_application_decision_wiring.py` |
 | Full gate | `uv run pytest -m gate -q` |
 
 ---
@@ -2649,7 +2637,7 @@ Release / CI
 ## Appendix V - Adaptive Harness control plane closeout
 
 **Audience:** Tier-3 application authors, platform engineers, harness operators.  
-**Audit alignment:** [`INTEGRAX_HARNESS_AUDIT_MAP.md`](../guides/INTEGRAX_HARNESS_AUDIT_MAP.md) · Phase W-ADAPT **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize).
+**Audit alignment** (historical; the audit map is no longer in the tree): `INTEGRAX_HARNESS_AUDIT_MAP.md` · Phase W-ADAPT **Done**; complements [Appendix H §H.2](#h2-control-plane-map-where-to-customize).
 
 Tier-3 hosts configure adaptive closed-loop behavior exclusively through typed `AdaptiveProfile` on `ApplicationEnvironmentProfile`.
 
@@ -2692,7 +2680,7 @@ Ops / CI
 
 | Contract | Module | Role |
 |----------|--------|------|
-| `AdaptiveProfile` | `contracts/environment_profile.py` | Author-facing adaptive flags |
+| `AdaptiveProfile` | `intergrax/applications/contracts/environment_profile/` | Author-facing adaptive flags |
 | `HarnessOutcomeSignal` | `runtime/adaptive/contracts.py` | Post-run observation (L4-O) |
 | `AdaptationEngine` | `runtime/adaptive/adaptation_engine.py` | Recommend-only proposal cycles |
 | `AdaptationExecutor` | `runtime/adaptive/adaptation_executor.py` | Shadow/canary/apply/rollback |
@@ -2710,7 +2698,7 @@ Ops / CI
 | Pattern report export | `python scripts/release/phase_w_adapt_report.py --patterns-output build/adaptive_harness/process_patterns.json` |
 | Full gate | `uv run pytest -m gate -q` |
 
-Runbooks: [`runbook/adaptive`](../runbook/adaptive/) · architecture: [`architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md).
+Runbooks: [`runbook/adaptive`](../../../../runbook/adaptive/) · architecture: [`architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md`](../../architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md).
 
 ---
 
@@ -2755,7 +2743,7 @@ Runbooks: [`runbook/adaptive`](../runbook/adaptive/) · architecture: [`architec
 
 ## Appendix AC - Agent `run()`, cognitive patterns, and environment (ACP)
 
-**Canon:** [`architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md) §13 · §21–§40 · **§32.0** (readability & typed-only) · **ADR:** [ADR-AGENT-001](../adr/entries/2026-06-11/ADR-AGENT-001.md) · [ADR-AGENT-002](../adr/entries/2026-06-11/ADR-AGENT-002.md) · [ADR-AGENT-003](../adr/entries/2026-06-11/ADR-AGENT-003.md) · **Plan:** [`plan/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) Phase **ACP** - waves §6.1aw
+**Canon:** [`architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md) §13 · §21–§40 · **§32.0** (readability & typed-only) · **ADR:** [ADR-AGENT-001](../adr/entries/2026-06-11/ADR-AGENT-001.md) · [ADR-AGENT-002](../adr/entries/2026-06-11/ADR-AGENT-002.md) · [ADR-AGENT-003](../adr/entries/2026-06-11/ADR-AGENT-003.md) · **Plan:** [`maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md`](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) Phase **ACP** - waves §6.1aw
 
 ### AC.1 Mental model - canonical §29 (do not duplicate)
 
@@ -2813,7 +2801,7 @@ Declare on **`AgentContract`** (defaults); narrow per host via **`AgentBinding`*
 | Memory | `memory_namespace_template` + **`memory_scope`** on contract | `ctx.memory_view` - **user-scoped by default** §30.9; org agents use `memory_scope=org` |
 | RAG / knowledge | `default_rag_collection` + tool `rag.retrieve` | collection in tool args / metadata |
 | LLM | Host `LLMProfile`; per-step hint via `StepLLMRouter` §33 | `ctx.llm_router` in `on_next_step` - converges on `LLMAdapter` ([M-LLM-X.5](../../maintainers/plans/LLM_ADAPTERS.md)) |
-| Database | `required_integration_slugs` + tools | integration tools only |
+| Database | `required_integration_slugs` (target field, not in code) + tools | integration tools only |
 
 Same agent in **lab** vs **prod**: different Tier-3 profile - **no code fork**.
 
@@ -2850,7 +2838,7 @@ Do **not** override `run()`, **`AgentRuntime.advance_step`**, or **`HarnessKerne
 | **ReAct** | `--pattern react` | reason → `ctx.invoke_tool` loop with budget |
 | **Plan-execute** | `--pattern plan_execute` | `@step` chain or phased plan in typed state |
 | **Decomposition** | `--pattern decomposition` | sub-question queue in `acp.state.v1` |
-| **Reflection** | `--pattern reflection` | draft → CVL critic → revise |
+| **Reflection** | `--pattern reflection` | draft → Decision Verification → revise |
 
 For custom agents without `--pattern`: inherit a base from `intergrax/agents/authoring/patterns` or use `IntergraxAgent` + `@step` for linear pipelines.
 
@@ -3018,11 +3006,9 @@ Run before opening a harness PR (see `scripts`):
 | `check_p6_infra_health.py` | Optional P6 Docker stack probe (Keycloak :8088, Typesense :8108, Airflow :8086) when `INTERGRAX_P6_INFRA_E2E=true` |
 | `check_harness_cost_wiring.py` | Hosts wire budget policy from `CostProfile` |
 | `check_harness_evaluation_wiring.py` | Hosts wire evaluation registry from `EvaluationProfile` |
-| `check_harness_critic_wiring.py` | Hosts wire critic hooks from `CriticProfile` (CRIT-V-6.2) |
 | `check_agents_vendor_imports.py` | Agents do not import `integrations/providers` |
 | `check_integration_vendor_imports.py` | Tier-0 does not import application/agent trees incorrectly |
 | `check_production_chat_agent_imports.py` | No `ChatAgent` on production paths |
-| `check_legacy_package_boundaries.py` | Supervisor not pulled into runtime/applications |
 
 ---
 
@@ -3052,6 +3038,6 @@ When asked to create a new Intergrax agent:
 19. For security wiring and V-SEC middleware assembly, read [Appendix S](#appendix-s--security-control-plane-closeout) - configure `ApplicationSecurityProfile`, not direct middleware in host factories.
 20. For cost governance wiring and budget assembly, read [Appendix T](#appendix-t--cost-governance-control-plane-closeout) - configure `CostProfile`, not ad-hoc `BudgetPolicy` in hosts.
 21. For evaluation wiring and shadow/online registry assembly, read [Appendix U](#appendix-u--evaluation-control-plane-closeout) - configure `EvaluationProfile`, not ad-hoc `OnlineEvaluationRegistry` in hosts.
-22. For critic / PEV verify wiring, read [Appendix W](#appendix-w--critic--verification-control-plane-closeout) - configure `CriticProfile`, not ad-hoc `CriticOrchestrator` in hosts.
+22. For verification wiring, read [Appendix W](#appendix-w--decision-verification-control-plane-closeout) - configure `DecisionProfile`, not ad-hoc verification construction in hosts.
 23. For `agent.run()`, **`on_next_step`**, cognitive patterns, trace, and per-agent environment binding, read [Appendix AC](#appendix-ac--agent-run-cognitive-patterns-and-environment-acp) - hooks only; Nexus stays for `Task` orchestration.
 24. Do **not** create duplicate workflow documentation - update this file if the process changes.

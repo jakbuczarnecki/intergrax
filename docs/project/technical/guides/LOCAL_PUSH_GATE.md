@@ -2,7 +2,7 @@
 
 **Pre-push (default `profile = fast`):** second-scale static gates — **no** full `ci_smoke` pytest (~1900 tests). **GitHub Actions** runs the full **Regression gate** `ci-smoke` job on PR / push to `main` / `development` (server-side guarantee).
 
-Not a full [FRZ-*](../../../maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md) freeze certification. Mechanical gates align with [QUAL-X](../../../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
+Not a full [FRZ-*](../../maintainers/qualification/PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md) freeze certification. Mechanical gates align with [QUAL-X](../../maintainers/qualification/QUAL_X_ENTERPRISE_QUALIFICATION_BASELINE_AND_GATE_INVENTORY.md).
 
 ## Install (once per clone)
 

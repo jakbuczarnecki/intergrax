@@ -85,7 +85,7 @@ The native adapter must subclass `LLMAdapter` and expose the same methods and re
 | Structured output | `supports_structured_output()` and `generate_structured(...) -> LLMStructuredResult[T]`. |
 | Budgeting | `context_window_tokens`, `count_messages_tokens`, and the inherited estimator path. |
 | Usage | `self.usage.begin_call()` / `end_call()` and `LLMAdapterResponse.usage`. |
-| Resilience boundary | Reuse inherited `LLMAdapter._execute()` where the baseline behavior uses it; do not invent a second retry/quota hierarchy. |
+| Resilience boundary | Reuse inherited `BaseLLMAdapter._execute()` where the baseline behavior uses it; do not invent a second retry/quota hierarchy. |
 
 `LLMAdapterResponse`, `LLMStreamEvent`, `LLMToolCall`, `LLMStructuredResult`, `LLMTokenUsage`, `LLMProviderExtensions`, `ChatMessage`, response builders, the capability resolver, schema preparation, and context-window resolver remain authoritative existing contracts.
 

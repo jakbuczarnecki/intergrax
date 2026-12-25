@@ -109,7 +109,7 @@ applications/    MAY import from agents/ and intergrax/
 
 ### Agent creation
 
-- **Never modify `../../intergrax/runtime/`** when creating Tier-2 agents
+- **Never modify `intergrax/runtime/`** when creating Tier-2 agents
 - Agents consume Tier-0 only through Nexus policy and `ToolRuntime` - no direct vendor SDK imports
 - Canonical workflow: [docs/project/technical/guides/AGENT_CREATION_GUIDE.md](AGENT_CREATION_GUIDE.md)
 - Success metric: idea → first Nexus run in **under one hour**
@@ -145,28 +145,28 @@ Reference reading for a scope you already have (explicit unit task, or the deliv
 | Remediate accepted audit findings | [docs/audit_results/AUDIT_REMEDIATION_PROTOCOL.md](../../../audit_results/AUDIT_REMEDIATION_PROTOCOL.md) |
 | Cross-layer platform feature | [`capabilities/README.md`](../../capabilities/README.md) → matching feature architecture + feature plan, then affected domain pairs |
 | Create a new agent | [docs/project/technical/guides/AGENT_CREATION_GUIDE.md](AGENT_CREATION_GUIDE.md) |
-| Wire integrations | [INTEGRATIONS.md](../../architecture/INTEGRATIONS.md) · [plan/INTEGRATIONS.md](../../maintainers/plans/INTEGRATIONS.md) |
-| RAG / retrieval engine | [RAG.md](../../architecture/RAG.md) · [plan/RAG.md](../../maintainers/plans/RAG.md) |
-| Add or use tools | [TOOLS.md](../../architecture/TOOLS.md) · [plan/TOOLS.md](../../maintainers/plans/TOOLS.md) · `../../intergrax/tools/USAGE.md` |
-| Ephemeral Code Craft (dynamic codegen) | [CODE_CRAFT.md](../../architecture/CODE_CRAFT.md) · [plan/CODE_CRAFT.md](../../maintainers/plans/CODE_CRAFT.md) |
-| Add or use skills | [SKILLS.md](../../architecture/SKILLS.md) · [plan/SKILLS.md](../../maintainers/plans/SKILLS.md) |
-| Configure LLM providers | [LLM_ADAPTERS.md](../../architecture/LLM_ADAPTERS.md) · [plan/LLM_ADAPTERS.md](../../maintainers/plans/LLM_ADAPTERS.md) |
-| Memory / LTM stores | [MEMORY.md](../../architecture/MEMORY.md) · [plan/MEMORY.md](../../maintainers/plans/MEMORY.md) |
-| Context engineering engine | [CONTEXT_ENGINEERING.md](../../architecture/CONTEXT_ENGINEERING.md) · [plan/CONTEXT_ENGINEERING.md](../../maintainers/plans/CONTEXT_ENGINEERING.md) |
+| Wire integrations | [INTEGRATIONS.md](../../architecture/INTEGRATIONS.md) · [maintainers/plans/INTEGRATIONS.md](../../maintainers/plans/INTEGRATIONS.md) |
+| RAG / retrieval engine | [RAG.md](../../architecture/RAG.md) · [maintainers/plans/RAG.md](../../maintainers/plans/RAG.md) |
+| Add or use tools | [TOOLS.md](../../architecture/TOOLS.md) · [maintainers/plans/TOOLS.md](../../maintainers/plans/TOOLS.md) · `intergrax/tools/USAGE.md` |
+| Ephemeral Code Craft (dynamic codegen) | [CODE_CRAFT.md](../../architecture/CODE_CRAFT.md) · [maintainers/plans/CODE_CRAFT.md](../../maintainers/plans/CODE_CRAFT.md) |
+| Add or use skills | [SKILLS.md](../../architecture/SKILLS.md) · [maintainers/plans/SKILLS.md](../../maintainers/plans/SKILLS.md) |
+| Configure LLM providers | [LLM_ADAPTERS.md](../../architecture/LLM_ADAPTERS.md) · [maintainers/plans/LLM_ADAPTERS.md](../../maintainers/plans/LLM_ADAPTERS.md) |
+| Memory / LTM stores | [MEMORY.md](../../architecture/MEMORY.md) · [maintainers/plans/MEMORY.md](../../maintainers/plans/MEMORY.md) |
+| Context engineering engine | [CONTEXT_ENGINEERING.md](../../architecture/CONTEXT_ENGINEERING.md) · [maintainers/plans/CONTEXT_ENGINEERING.md](../../maintainers/plans/CONTEXT_ENGINEERING.md) |
 | New application (Tier-3) | [APPLICATION_CREATION_GUIDE.md](APPLICATION_CREATION_GUIDE.md) · [TIER3_APPLICATION_ENVIRONMENT.md](../../architecture/TIER3_APPLICATION_ENVIRONMENT.md) |
-| Plugin / extension | [EXTENSION_AUTHOR_GUIDE.md](EXTENSION_AUTHOR_GUIDE.md) · [plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
-| Governance / policy / UAEP | [UNIFIED_EXECUTION_RUNTIME.md](../../architecture/UNIFIED_EXECUTION_RUNTIME.md) · [plan/UNIFIED_EXECUTION_RUNTIME.md](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) |
-| Orchestration / graphs | [ORCHESTRATION.md](../../architecture/ORCHESTRATION.md) · [plan/ORCHESTRATION.md](../../maintainers/plans/ORCHESTRATION.md) |
-| Reasoning / planning / cognition | [REASONING_AND_COGNITION.md](../../architecture/REASONING_AND_COGNITION.md) · [plan/REASONING_AND_COGNITION.md](../../maintainers/plans/REASONING_AND_COGNITION.md) |
-| Nexus execution flow | [NEXUS_EXECUTION_FLOW.md](../../architecture/NEXUS_EXECUTION_FLOW.md) · [plan/NEXUS_EXECUTION_FLOW.md](../../maintainers/plans/NEXUS_EXECUTION_FLOW.md) |
-| Agents / registry / capabilities | [AGENT_CONTRACTS_AND_ASSEMBLY.md](../../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md) · [plan/AGENT_CONTRACTS_AND_ASSEMBLY.md](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) |
-| Observability | [OBSERVABILITY.md](../../architecture/OBSERVABILITY.md) · [plan/OBSERVABILITY.md](../../maintainers/plans/OBSERVABILITY.md) · [ADR-OBS-001](../adr/entries/2026-06-08/ADR-OBS-001.md) |
-| Reliability / HITL | [RELIABILITY_FAILURE_AND_HITL.md](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) · [plan/RELIABILITY_FAILURE_AND_HITL.md](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) |
-| L4 adaptive harness | [ADAPTIVE_HARNESS_INTELLIGENCE.md](../../architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md) · [plan/ADAPTIVE_HARNESS_INTELLIGENCE.md](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) |
-| Elastic capacity / platform scaling | [ELASTIC_CAPACITY_AND_SCALING.md](../../architecture/ELASTIC_CAPACITY_AND_SCALING.md) · [plan/ELASTIC_CAPACITY_AND_SCALING.md](../../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md) |
-| Critic / verification (legacy lineage) | [CRITIC_VERIFICATION.md](../../architecture/CRITIC_VERIFICATION.md) (historical stub) · [DECISION_VERIFICATION.md](../../architecture/DECISION_VERIFICATION.md) · [plan/CRITIC_VERIFICATION.md](../../maintainers/plans/CRITIC_VERIFICATION.md) |
-| DX / evaluation / gates | [EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md](../../architecture/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) · [plan/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
-| Platform ladder / product backlog | [PLATFORM_FOUNDATION.md](../../architecture/PLATFORM_FOUNDATION.md) · [plan/PLATFORM_FOUNDATION.md](../../maintainers/plans/PLATFORM_FOUNDATION.md) |
+| Plugin / extension | [EXTENSION_AUTHOR_GUIDE.md](EXTENSION_AUTHOR_GUIDE.md) · [maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
+| Governance / policy / UAEP | [UNIFIED_EXECUTION_RUNTIME.md](../../architecture/UNIFIED_EXECUTION_RUNTIME.md) · [maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md](../../maintainers/plans/UNIFIED_EXECUTION_RUNTIME.md) |
+| Orchestration / graphs | [ORCHESTRATION.md](../../architecture/ORCHESTRATION.md) · [maintainers/plans/ORCHESTRATION.md](../../maintainers/plans/ORCHESTRATION.md) |
+| Reasoning / planning / cognition | [REASONING_AND_COGNITION.md](../../architecture/REASONING_AND_COGNITION.md) · [maintainers/plans/REASONING_AND_COGNITION.md](../../maintainers/plans/REASONING_AND_COGNITION.md) |
+| Nexus execution flow | [NEXUS_EXECUTION_FLOW.md](../../architecture/NEXUS_EXECUTION_FLOW.md) · [maintainers/plans/NEXUS_EXECUTION_FLOW.md](../../maintainers/plans/NEXUS_EXECUTION_FLOW.md) |
+| Agents / registry / capabilities | [AGENT_CONTRACTS_AND_ASSEMBLY.md](../../architecture/AGENT_CONTRACTS_AND_ASSEMBLY.md) · [maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md](../../maintainers/plans/AGENT_CONTRACTS_AND_ASSEMBLY.md) |
+| Observability | [OBSERVABILITY.md](../../architecture/OBSERVABILITY.md) · [maintainers/plans/OBSERVABILITY.md](../../maintainers/plans/OBSERVABILITY.md) · [ADR-OBS-001](../adr/entries/2026-06-08/ADR-OBS-001.md) |
+| Reliability / HITL | [RELIABILITY_FAILURE_AND_HITL.md](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) · [maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) |
+| L4 adaptive harness | [ADAPTIVE_HARNESS_INTELLIGENCE.md](../../architecture/ADAPTIVE_HARNESS_INTELLIGENCE.md) · [maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md](../../maintainers/plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) |
+| Elastic capacity / platform scaling | [ELASTIC_CAPACITY_AND_SCALING.md](../../architecture/ELASTIC_CAPACITY_AND_SCALING.md) · [maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md](../../maintainers/plans/ELASTIC_CAPACITY_AND_SCALING.md) |
+| Critic / verification (legacy lineage) | [CRITIC_VERIFICATION.md](../../architecture/CRITIC_VERIFICATION.md) (historical stub) · [DECISION_VERIFICATION.md](../../architecture/DECISION_VERIFICATION.md) · [maintainers/plans/CRITIC_VERIFICATION.md](../../maintainers/plans/CRITIC_VERIFICATION.md) |
+| DX / evaluation / gates | [EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md](../../architecture/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) · [maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md](../../maintainers/plans/EXPERIMENTATION_AND_DEVELOPER_EXPERIENCE.md) |
+| Platform ladder / product backlog | [PLATFORM_FOUNDATION.md](../../architecture/PLATFORM_FOUNDATION.md) · [maintainers/plans/PLATFORM_FOUNDATION.md](../../maintainers/plans/PLATFORM_FOUNDATION.md) |
 | Available agents (roster) | [agents/README.md](../../../../agents/README.md) |
 | Available application environments | [applications/README.md](../../../../applications/README.md) |
 | Platform audit | [docs/audit_results/AUDIT_PROTOCOL.md](../../../audit_results/AUDIT_PROTOCOL.md) · [docs/audit_results/README.md](../../../audit_results/README.md) |
@@ -231,7 +231,7 @@ Full local suite: `scripts\ci\test.bat unit` (Windows) or equivalent `uv run pyt
 ## Anti-patterns (do not do)
 
 - Duplicating architecture canon in README, comments, or new markdown files
-- Importing `agents/` or `applications/` from `../../intergrax/`
+- Importing `agents/` or `applications/` from `intergrax/`
 - Direct vendor SDK usage in Tier-2 agents
 - Modifying Nexus runtime for agent-specific needs
 - Creating new universal mechanisms when Tier-0 already provides one
@@ -250,14 +250,14 @@ Full local suite: `scripts\ci\test.bat unit` (Windows) or equivalent `uv run pyt
 | `docs/project/maintainers/plans/` | Domain implementation plans (1:1 with architecture DOMAIN pairs; reference) |
 | `docs/project/capabilities/` | Multi-layer feature architecture + plan pairs (1:1 under `architecture/` and `plan/`) |
 | `docs/project/technical/guides/` | Strategy, ideal model, audit map, authoring guides |
-| `../../intergrax/runtime/nexus/` | Nexus Agent OS core |
-| `../../intergrax/runtime/nexus/orchestration/` | Intake, planning, graph, HITL runners |
-| `../../intergrax/integrations/` | Integration Library |
-| `../../intergrax/tools/` | Tool Library |
-| `../../intergrax/skills/` | Skill Library |
-| `../../intergrax/llm_adapters/` | LLM provider adapters |
-| `../../intergrax/rag/` | RAG engine |
-| `../../intergrax/scaffold/` | Scaffolding CLI |
+| `intergrax/runtime/nexus/` | Nexus Agent OS core |
+| `intergrax/runtime/nexus/orchestration/` | Intake, planning, graph, HITL runners |
+| `intergrax/integrations/` | Integration Library |
+| `intergrax/tools/` | Tool Library |
+| `intergrax/skills/` | Skill Library |
+| `intergrax/llm_adapters/` | LLM provider adapters |
+| `intergrax/rag/` | RAG engine |
+| `intergrax/scaffold/` | Scaffolding CLI |
 | `agents/` | Tier-2 agents - roster: [agents/README.md](../../../../agents/README.md) |
 | `applications/` | Tier-3 application hosts - index: [applications/README.md](../../../../applications/README.md) (LKW, DSW, legal, research, lab) |
 | `docs/project/` | Canonical human documentation |

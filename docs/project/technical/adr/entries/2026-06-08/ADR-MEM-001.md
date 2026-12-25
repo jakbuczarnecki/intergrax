@@ -24,7 +24,7 @@ Introduce **`ContextCompiler`** in Tier-1 (`runtime/nexus/context`) that:
 1. Collects `messages_for_llm` as scored **`ContextCandidate`** fragments after all injection steps.
 2. Enforces **`ContextDecisionProfile`** from `RuntimeConfig.context_decision_profile`.
 3. Allocates a **global input token budget** derived from `llm_adapter.context_window_tokens` minus reserved output margin.
-4. Applies **`DegradationLadder`** in normative order (MEMORY canon §8.2) until within budget.
+4. Applies the degradation ladder (**`apply_degradation_ladder`**) in normative order (MEMORY canon §8.2) until within budget.
 5. Emits **`CONTEXT_TRIMMED`** / diagnostics with `degradation_step` per apply.
 6. Runs **`verify_context_preflight`** immediately before every core LLM call.
 

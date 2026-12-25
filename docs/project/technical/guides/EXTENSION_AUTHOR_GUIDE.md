@@ -250,7 +250,7 @@ Optional env: `INTERGRAX_DISCOVER_PLUGINS=true` enables entry-point discovery wh
 
 | Layer | Shipped registration | External package | Runtime materialization |
 |-------|---------------------|------------------|-------------------------|
-| Integration | `register_from_manifest(..., contract_specs=CONTRACT_SPECS)` (167 slugs) | `IntegrationPlugin` + explicit `CONTRACT_SPECS` + EP | `IntegrationProfile.resolve(category)` |
+| Integration | `register_from_manifest(..., contract_specs=CONTRACT_SPECS)` (167 slugs) | `IntegrationPlugin` + explicit `CONTRACT_SPECS` + EP | `resolve_from_profile(profile, category)` |
 | Tool | `ToolPlugin` (13 bundles) | `ToolPlugin` + EP | `build_registry_from_profile(ToolProfile, ctx)` → invoke / MCP |
 | Skill | `SkillPlugin` (3 bundles) | `SkillPlugin` + EP | `build_registry_from_profile(SkillProfile)` → `SkillResolver` |
 
@@ -266,7 +266,7 @@ Optional env: `INTERGRAX_DISCOVER_PLUGINS=true` enables entry-point discovery wh
 
 ### Purpose
 
-An **Integration** is an infrastructure/provider backend - database, cache, storage, vector store, messaging client, observability vendor, and similar. Integrations are **not** LLM-callable operations; tools and platform services consume them via `IntegrationProfile.resolve(...)`.
+An **Integration** is an infrastructure/provider backend - database, cache, storage, vector store, messaging client, observability vendor, and similar. Integrations are **not** LLM-callable operations; tools and platform services consume them via `resolve_from_profile(...)`.
 
 | Use Integration when… | Do not use Integration when… |
 |-----------------------|------------------------------|
@@ -285,7 +285,7 @@ An **Integration** is an infrastructure/provider backend - database, cache, stor
 | Typed discovery metadata | Provider-owned `CONTRACT_SPECS` in `contract_spec.py` — passed explicitly at registration (not inferred) |
 | Register | `register_integration_plugin(cls, *, override=False, contract_specs=CONTRACT_SPECS)` — `intergrax.integrations.registry.plugin_register` |
 | Entry point group | `intergrax.integrations` |
-| Runtime materialization | `IntegrationProfile.resolve(IntegrationCategory.…)` |
+| Runtime materialization | `resolve_from_profile(profile, IntegrationCategory.…)` |
 
 **Two delivery paths (do not conflate):**
 
@@ -877,6 +877,9 @@ Skill plugin registration is **catalog/bootstrap-time**. No generic unload/shutd
 
 ```python
 # tests/unit/skills/test_external_skill_plugin.py
+from intergrax.skills.registry.factory import build_registry_from_profile as build_skill_registry_from_profile
+from intergrax.tools.registry.factory import build_registry_from_profile as build_tool_registry_from_profile
+
 register_skill_plugin(CustomPackSkillPlugin)
 register_tool_plugin(CustomEchoToolPlugin)
 skill_registry = build_skill_registry_from_profile(SkillProfile(enabled_bundles=["custom_pack"]))
@@ -913,7 +916,7 @@ Run: `pytest tests/unit/skills/test_external_skill_plugin.py -q`
 Tier-3 hosts can ship **custom tool packs** via setuptools entry points without
 forking the platform catalog. Pattern:
 
-1. Implement `ToolPlugin` with `tool_manifests()` returning `ToolManifest` rows.
+1. Implement `ToolPlugin` with `tool_bundle_manifest()` and `register_tools()`.
 2. Register in `pyproject.toml` under `[project.entry-points."intergrax.tools"]`.
 3. Enable tool ids on `ToolProfile.enabled` in `ApplicationEnvironmentProfile`.
 4. Wire host factory with `bootstrap_catalogs(discover_entry_points=True)` or
