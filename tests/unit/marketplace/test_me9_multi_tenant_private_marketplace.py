@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.capability_catalog import (
     AvailabilityPreservingGovernanceEvaluator,
     FederatedCapabilityCatalog,
@@ -33,6 +32,7 @@ from intergrax.contracts.marketplace import (
     MarketplaceVisibility,
     MarketplaceVisibilityScope,
 )
+from intergrax.contracts.marketplace.visibility import MarketplaceVisibility as Visibility
 from intergrax.marketplace import (
     MarketplaceCapabilityCatalogSource,
     MarketplaceCatalogService,
@@ -40,9 +40,7 @@ from intergrax.marketplace import (
     MarketplaceRecommendationService,
     MarketplaceVisibilityEvaluator,
     hard_marketplace_scope_isolation,
-    hard_marketplace_tenant_isolation,
 )
-from intergrax.contracts.marketplace.visibility import MarketplaceVisibility as Visibility
 
 pytestmark = pytest.mark.unit
 
@@ -287,10 +285,13 @@ def test_custom_policy_cannot_bypass_hard_tenant_isolation() -> None:
         private,
         MarketplaceQueryContext(tenant_id="tenant-b"),
     )
-    assert hard_marketplace_tenant_isolation(
-        private,
-        MarketplaceQueryContext(tenant_id="tenant-b"),
-    ) is False
+    assert (
+        hard_marketplace_scope_isolation(
+            private,
+            MarketplaceQueryContext(tenant_id="tenant-b"),
+        )
+        is False
+    )
 
 
 def test_commercial_metadata_does_not_control_visibility() -> None:
@@ -453,10 +454,13 @@ def test_custom_policy_cannot_widen_org_hard_isolation() -> None:
     )
     evaluator = MarketplaceVisibilityEvaluator(extension=_EvilWidenPolicy())
     assert not evaluator.is_visible(private, MarketplaceQueryContext(organization_id="org-b"))
-    assert hard_marketplace_scope_isolation(
-        private,
-        MarketplaceQueryContext(organization_id="org-b"),
-    ) is False
+    assert (
+        hard_marketplace_scope_isolation(
+            private,
+            MarketplaceQueryContext(organization_id="org-b"),
+        )
+        is False
+    )
 
 
 def test_org_private_lookup_returns_none_for_foreign_org() -> None:

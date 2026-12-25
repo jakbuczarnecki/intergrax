@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from intergrax.marketplace.discovery import MarketplaceDiscoveryService
 from intergrax.marketplace.errors import (
     MarketplaceCatalogConfigurationError,
     MarketplaceCatalogError,
@@ -21,21 +22,13 @@ from intergrax.marketplace.projection import (
     default_marketplace_listing_projection,
     project_marketplace_record,
 )
-from intergrax.marketplace.record import MarketplaceListingRecord
-from intergrax.marketplace.discovery import MarketplaceDiscoveryService
 from intergrax.marketplace.recommendation import MarketplaceRecommendationService
+from intergrax.marketplace.record import MarketplaceListingRecord
 from intergrax.marketplace.search import (
     MARKETPLACE_LISTING_TEXT_SEARCH_STRATEGY_ID,
     DefaultMarketplaceListingTextSearchStrategy,
 )
 from intergrax.marketplace.service import MarketplaceCatalogService, snapshot_without_marketplace
-from intergrax.marketplace.visibility import (
-    MarketplaceVisibilityEvaluator,
-    MarketplaceVisibilityPolicyExtension,
-    hard_marketplace_scope_isolation,
-    hard_marketplace_tenant_isolation,
-    resolve_marketplace_visibility,
-)
 from intergrax.marketplace.snapshot import (
     SCHEMA_MARKETPLACE_CATALOG_SNAPSHOT_V1,
     MarketplaceCatalogSnapshot,
@@ -43,6 +36,12 @@ from intergrax.marketplace.snapshot import (
 from intergrax.marketplace.source import (
     InMemoryMarketplaceMetadataSource,
     MarketplaceCapabilityCatalogSource,
+)
+from intergrax.marketplace.visibility import (
+    MarketplaceVisibilityEvaluator,
+    MarketplaceVisibilityPolicyExtension,
+    hard_marketplace_scope_isolation,
+    resolve_marketplace_visibility,
 )
 
 __all__ = [
@@ -60,7 +59,6 @@ __all__ = [
     "MarketplaceVisibilityEvaluator",
     "MarketplaceVisibilityPolicyExtension",
     "hard_marketplace_scope_isolation",
-    "hard_marketplace_tenant_isolation",
     "resolve_marketplace_visibility",
     "MarketplaceRecommendationService",
     "MarketplaceCatalogSnapshot",

@@ -167,7 +167,7 @@ def build_event_catalog() -> dict[RuntimeEventType, EventCatalogEntry]:
 
 EVENT_CATALOG: Final[dict[RuntimeEventType, EventCatalogEntry]] = build_event_catalog()
 
-# Backward-compatible views (phase_coverage.py re-exports these).
+# Views derived from the catalog.
 EVENT_PHASE_COVERAGE: Final[dict[RuntimeEventType, ExecutionPhase]] = {
     event_type: entry.phase for event_type, entry in EVENT_CATALOG.items()
 }

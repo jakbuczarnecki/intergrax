@@ -55,6 +55,7 @@ _REMOVED_MODULES: tuple[str, ...] = (
 _LKW = "applications/local_workspace_application"
 
 _REMOVED_NAMES: tuple[tuple[str, str], ...] = (
+    ("intergrax/marketplace/visibility.py", "hard_marketplace_tenant_isolation"),
     (f"{_LKW}/workspaces/connected_source_ids.py", "connected_workspace_source_id"),
     (f"{_LKW}/workspaces/connected_source_ids.py", "workspace_indexed_source_binding_id"),
     (f"{_LKW}/workspaces/connected_source_ids.py", "tenant_knowledge_source_binding_id"),
