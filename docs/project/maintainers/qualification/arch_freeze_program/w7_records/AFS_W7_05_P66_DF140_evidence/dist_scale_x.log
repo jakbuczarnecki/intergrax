@@ -1,0 +1,359 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.venv\Scripts\python.exe
+cachedir: build\pytest\71412-92067d6a\pytest-cache
+rootdir: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Intergrax-ai-0.1.0, asyncio-0.25.3, xdist-3.8.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None
+collecting ... collected 194 items
+
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_dimension_catalog_covers_a_through_n PASSED [  0%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_workload_catalog_covers_wl_1_through_wl_7 PASSED [  1%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_exit_criterion_catalog_covers_1_through_16 PASSED [  1%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_mandatory_backends_declare_qualification_owner PASSED [  2%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_catalog_mappings_validate_without_violations PASSED [  2%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_backend_classes_use_m_r_f_e_u_only PASSED [  3%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_historical_evidence_uses_reconciliation_taxonomy PASSED [  3%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_thresholds_remain_not_locked PASSED [  4%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_p1_selection_catalog_is_l1_l2_only PASSED [  4%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_no_shadow_scheduler_dispatcher_retry_authority_in_p1_package PASSED [  5%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l1_catalog_integrity.py::test_l1_every_exit_criterion_references_known_workloads_or_documentation_only PASSED [  5%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_valid_evidence_record_passes_validation PASSED [  6%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_missing_code_sha_fails_validation PASSED [  6%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_pass_with_missing_mandatory_fields_cannot_stand PASSED [  7%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_correctness_violation_overrides_pass_disposition PASSED [  7%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_structural_violations_override_pass_disposition PASSED [  8%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_performance_thresholds_blocked_while_not_locked PASSED [  8%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_not_sufficient_historical_cannot_pass_alone PASSED [  9%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_roundtrip_under_tmp_proof_layout PASSED [  9%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_catalog_digest_binds_material_catalog_fields PASSED [ 10%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_rejects_stale_catalog_digest PASSED [ 10%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_evidence_record_from_mapping_negative PASSED [ 11%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_file_negative_missing_keys PASSED [ 11%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_record_binding_mismatch_rejects_pass[code_sha-0000000000000000000000000000000000000000-code_sha does not match manifest] PASSED [ 12%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_record_binding_mismatch_rejects_pass[topology_description-wrong topology-topology_description does not match manifest] PASSED [ 12%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_record_binding_mismatch_rejects_pass[environment_definition-wrong environment-environment_definition does not match manifest] PASSED [ 13%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_run_id_must_match_proof_run_directory PASSED [ 13%]
+tests/qualification/dist_scale_x/test_dist_scale_x_l2_evidence_contract_gates.py::test_l2_manifest_rejects_unknown_qualification_phase PASSED [ 14%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p1_qualification_batch.py::test_dist_scale_x_p1_l1_l2_batch_passes PASSED [ 14%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_e01_lkw_trace.py::test_p2_e01_lock_record_authorizes_document_store_worker_harness PASSED [ 15%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_e01_lkw_trace.py::test_p2_e01_pg_worker_uses_platform_colocated_consumer_stack PASSED [ 15%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_e01_lkw_trace.py::test_p2_e01_lkw_composition_root_exposes_host_task_execution_port PASSED [ 16%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_e01_lkw_trace.py::test_p2_e01_od02_broker_split_documented PASSED [ 17%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_wl01_l4_document_store_scaling_envelope SKIPPED [ 17%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_wl01_rabbit_m_two_os_worker_processes SKIPPED [ 18%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_b02_broker_kv_pending_without_worker_negative SKIPPED [ 18%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_wl02_hot_tenant_tenant_isolation_slice SKIPPED [ 19%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_dim_c_backpressure_bounded_overload_step SKIPPED [ 19%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_l3_l4_qualification.py::test_p2_negative_idempotency_prevents_duplicate_tasks SKIPPED [ 20%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p2_qualification_batch.py::test_dist_scale_x_p2_consolidated_batch_passes PASSED [ 20%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p3_qualification_batch.py::test_dist_scale_x_p3_consolidated_batch_passes PASSED [ 21%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p4_qualification_batch.py::test_dist_scale_x_p4_consolidated_batch_passes FAILED [ 21%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes SKIPPED [ 22%]
+tests/qualification/dist_scale_x/test_dist_scale_x_p6_qualification_batch.py::test_dist_scale_x_p6_consolidated_batch_passes FAILED [ 22%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p6_record_binds_p6_environment_and_validates PASSED [ 23%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_writer_refuses_manifest_that_the_validator_rejects PASSED [ 23%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_chaos_matrix_manifest_validates_with_measured_duration PASSED [ 24%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_rss_and_handles_are_measured_without_a_new_dependency PASSED [ 24%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_latency_windows_use_every_operation_not_one_sample PASSED [ 25%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_mix_matches_locked_profile PASSED [ 25%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_complete_run_is_pass_only_when_envelope_complete PASSED [ 26%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_reduced_profile_can_never_pass[overrides0-workers] PASSED [ 26%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_reduced_profile_can_never_pass[overrides1-governance negative] PASSED [ 27%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_reduced_profile_can_never_pass[overrides2-rss] PASSED [ 27%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_single_workload_loop_can_never_pass PASSED [ 28%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_correctness_violations_reach_the_record PASSED [ 28%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_http_slice_and_governance_negative_run_on_loopback PASSED [ 29%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_queue_slices_run_on_the_product_queue PASSED [ 29%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_pg_pause_scenario_counts_every_write_and_checks_recovery PASSED [ 30%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_pg_pause_scenario_reports_not_recovered_when_the_post_unpause_write_fails PASSED [ 30%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_rabbit_outage_scenario_runs_workload_during_the_outage PASSED [ 31%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_admission_saturation_admits_exactly_the_limit PASSED [ 31%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_reuse_evidence_anchors_resolve_to_tests_at_their_sha PASSED [ 32%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_batch_with_skipped_targets_is_not_a_pass PASSED [ 32%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_run_without_concurrency_can_never_pass PASSED [ 33%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_drives_slices_and_hot_key_submissions_concurrently PASSED [ 34%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_queue_depth_is_sampled_while_every_driver_is_blocked PASSED [ 34%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_concurrent_hot_key_submissions_yield_one_task PASSED [ 35%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_pending_task_count_is_not_capped_at_500 PASSED [ 35%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p4_crash_manifest_validates PASSED [ 36%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl05_manifest_binds_one_topology PASSED [ 36%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_no_manifest_is_written_before_the_assertions_it_states PASSED [ 37%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_manifest_gate_detects_a_write_before_an_assert PASSED [ 37%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_history_check_is_not_run_when_history_is_missing PASSED [ 38%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl07_metrics_pin_the_envelope_keys_the_locked_records_name PASSED [ 38%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_exempted_files_pass_a_derived_disposition_to_the_manifest PASSED [ 39%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_constant_disposition PASSED [ 39%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[write(disposition=EvidenceDisposition.FAIL if False else EvidenceDisposition.PASS)] PASSED [ 40%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[d = (disposition_for(r), EvidenceDisposition.PASS)[1]\n    write(disposition=d)] PASSED [ 40%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[write(disposition=(disposition_for(r), EvidenceDisposition.PASS)[1])] PASSED [ 41%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[write(disposition=EvidenceDisposition.FAIL if r or True else EvidenceDisposition.PASS)] PASSED [ 41%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[write(disposition=EvidenceDisposition.FAIL if not False else EvidenceDisposition.PASS)] PASSED [ 42%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[d = disposition_for(r)\n    d = EvidenceDisposition.PASS\n    write(disposition=d)] PASSED [ 42%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[d = disposition_for(r)\n    write(disposition=d)\n    other(disposition=EvidenceDisposition.PASS)] PASSED [ 43%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_rejects_a_disposition_that_is_not_really_derived[write(disposition=disposition_for())] PASSED [ 43%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_disposition_flow_check_accepts_the_real_derivations PASSED [ 44%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_duplicate_effect_is_observable_and_counted PASSED [ 44%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_broker_storm_fails_on_a_duplicate_effect PASSED [ 45%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_storm_check_returns_the_duplicate_count_it_read PASSED [ 45%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_storm_check_fails_on_each_other_invariant[overrides0] PASSED [ 46%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_storm_check_fails_on_each_other_invariant[overrides1] PASSED [ 46%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_storm_check_fails_on_each_other_invariant[overrides2] PASSED [ 47%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_storm_check_fails_on_each_other_invariant[overrides3] PASSED [ 47%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_storm_uses_the_check_and_writes_its_duplicate_count PASSED [ 48%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p3_rabbit_worker_fault_selection_is_stable_across_processes PASSED [ 48%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p3_rabbit_worker_counts_a_duplicate_effect_and_returns_false PASSED [ 49%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p3_rabbit_worker_handler_uses_the_effect_result PASSED [ 50%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_wl6_fault_selection_is_stable_across_processes PASSED [ 50%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_ordering_gate_exemption_is_scoped_to_the_function_body PASSED [ 51%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_actual_environment_label_is_part_of_the_environment_definition PASSED [ 51%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_manifest_writer_refuses_a_locked_profile_label_on_a_different_server PASSED [ 52%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_manifest_writer_refuses_a_locked_claim_when_the_version_was_not_detected PASSED [ 52%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_manifest_writer_accepts_an_explicit_undetected_label_and_the_manifest_carries_it PASSED [ 53%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_manifest_writer_accepts_an_honest_out_of_profile_label_on_a_different_server PASSED [ 53%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_manifest_writer_detects_the_server_version_instead_of_trusting_the_declaration PASSED [ 54%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_server_version_detection_needs_a_dsn_and_never_connects_without_one PASSED [ 54%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p3_hot_pattern_share_in_envelope_for_every_prefix_and_cold_tenants_all_served PASSED [ 55%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_rejects_a_sha_that_is_not_an_ancestor_of_head PASSED [ 55%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_rejects_a_test_file_changed_after_the_cited_sha PASSED [ 56%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_rejects_an_unknown_sha_and_a_missing_file PASSED [ 56%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_name_must_be_a_real_function_definition[comment] PASSED [ 57%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_name_must_be_a_real_function_definition[string] PASSED [ 57%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_name_must_be_a_real_function_definition[call] PASSED [ 58%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_name_must_be_a_real_function_definition[prefix_name] PASSED [ 58%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_accepts_function_async_and_method_definitions[function] PASSED [ 59%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_accepts_function_async_and_method_definitions[async_function] PASSED [ 59%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_accepts_function_async_and_method_definitions[method] PASSED [ 60%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_accepts_function_async_and_method_definitions[async_method] PASSED [ 60%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_reuse_requires_the_cited_test_to_exist_at_head PASSED [ 61%]
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_p5_j_current_entries_resolve_in_this_clone_or_are_not_run SKIPPED [ 61%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_rss_of_another_process_is_measured_and_a_missing_process_is_not PASSED [ 62%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_process_tree_rss_reflects_the_real_interpreter_behind_a_launcher PASSED [ 62%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_exited_worker_is_unmeasured_not_zero PASSED [ 63%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_combined_rss_is_never_a_partial_sum PASSED [ 63%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_too_few_latency_samples_can_never_pass PASSED [ 64%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_wl6_fault_effect_unmeasured_or_absent_can_never_pass PASSED [ 64%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_complete_envelope_needs_100_wl6_slots PASSED [ 65%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_unmeasured_or_too_few_handle_samples_can_never_pass PASSED [ 65%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_sample_floors_follow_duration_and_interval PASSED [ 66%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_observed_wl6_faults_and_scopes_reach_the_metrics PASSED [ 67%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_missing_backend_is_blocked_and_runs_no_reduced_workload PASSED [ 67%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_chaos_manifest_names_the_delegate_and_that_the_seed_is_a_label PASSED [ 68%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl6_state_missing_key_none_seeded_zero_and_fault_decision PASSED [ 68%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl6_lock_conflict_retry_hook_counts_retries_not_faults PASSED [ 69%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_soak_entry_wires_tree_rss_wl6_faults_and_seeding PASSED [ 69%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[14400.0-rss_every_s-rss/handle interval] PASSED [ 70%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[14400.0-queue_every_s-queue depth interval] PASSED [ 70%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[14400.0-latency_window_s-p95 window interval] PASSED [ 71%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[1.0-rss_every_s-rss/handle interval] PASSED [ 71%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[1.0-queue_every_s-queue depth interval] PASSED [ 72%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[1.0-latency_window_s-p95 window interval] PASSED [ 72%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[0.0-rss_every_s-rss/handle interval] PASSED [ 73%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[0.0-queue_every_s-queue depth interval] PASSED [ 73%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[0.0-latency_window_s-p95 window interval] PASSED [ 74%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[-5.0-rss_every_s-rss/handle interval] PASSED [ 74%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[-5.0-queue_every_s-queue depth interval] PASSED [ 75%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_interval_that_differs_from_its_lock_can_never_pass[-5.0-latency_window_s-p95 window interval] PASSED [ 75%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_invalid_cadence_is_rejected_before_the_run_starts[0.0] PASSED [ 76%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_invalid_cadence_is_rejected_before_the_run_starts[-1.0] PASSED [ 76%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_invalid_cadence_is_rejected_before_the_run_starts[nan] PASSED [ 77%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_invalid_cadence_is_rejected_before_the_run_starts[inf] PASSED [ 77%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_shortened_window_with_a_late_stall_is_a_violation PASSED [ 78%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_sample_spacing_is_checked_at_start_middle_and_end PASSED [ 78%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_run_records_a_time_for_every_sample PASSED [ 79%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_envelope_accepts_exactly_the_original_lock_and_the_recorded_amendment PASSED [ 79%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_the_result_names_its_envelope_profile_and_the_one_hour_run_is_never_four_hours PASSED [ 80%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_soak_entry_selection_from_the_environment_pair_by_behaviour PASSED [ 80%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_a_claimed_complete_envelope_needs_the_measured_duration_of_its_profile PASSED [ 81%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_celery_handler_calls_the_fault_decision_and_the_retry_hook PASSED [ 81%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_a_process_that_exits_during_the_read_is_skipped_but_access_denied_is_unknown PASSED [ 82%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_empty_or_thin_window_inside_the_run_is_a_violation PASSED [ 82%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_wl07_one_unmeasured_handle_among_sufficient_samples_can_never_pass PASSED [ 83%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_descendants_ignore_a_child_created_before_its_parent PASSED [ 84%]
+tests/qualification/dist_scale_x/test_dist_scale_x_wl07_followup_defects.py::test_partial_process_enumeration_is_none_never_a_smaller_sum PASSED [ 84%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_p2_worker_spawns_carry_dsn_in_env_only PASSED [ 85%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_p4_worker_spawns_carry_dsn_in_env_only PASSED [ 85%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_wl07_worker_launch_carries_the_dsn_in_the_environment_only PASSED [ 86%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_worker_env_does_not_mutate_the_base_mapping PASSED [ 86%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_no_worker_or_caller_passes_a_dsn_in_argv PASSED [ 87%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--dsn", dsn]] PASSED [ 87%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--database-url", value]] PASSED [ 88%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--password", value]] PASSED [ 88%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--dsn=postgresql://u:p@h/db"]] PASSED [ 89%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", f"--conn={value}"]] PASSED [ 89%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "postgresql://u:p@h/db"]] PASSED [ 90%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--schema", "s", dsn]] PASSED [ 90%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--schema", "s", cfg.dsn]] PASSED [ 91%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--schema", "s", f"{dsn}"]] PASSED [ 91%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = [sys.executable, "-m", "w", "--schema", "s", *dsn_args]] PASSED [ 92%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = (sys.executable, "-m", "w", "--schema", "s", str(password))] PASSED [ 92%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_flags_every_seeded_dsn_in_argv[cmd = ["python", "--x", "amqp://u:p@h/"]] PASSED [ 93%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_accepts_clean_argv[cmd = [sys.executable, "-m", "w", "--schema", "s", "--tenant-id", "t"]] PASSED [ 93%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_accepts_clean_argv[cmd = [sys.executable, "-m", "w", "--state-file", str(state), "--sync-file", str(sync)]] PASSED [ 94%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_guard_accepts_clean_argv[names = ["dsn", "schema"]] PASSED [ 94%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_serialised_staged_handle_carries_no_dsn PASSED [ 95%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_no_credential_literal_in_dist_scale_x_sources PASSED [ 95%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_without_the_environment_variable_there_is_no_dsn_and_no_connection PASSED [ 96%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_worker_fails_closed_without_dsn_and_does_not_echo_values[p2_multiprocess_worker] PASSED [ 96%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_worker_fails_closed_without_dsn_and_does_not_echo_values[p3_multiprocess_worker] PASSED [ 97%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_worker_fails_closed_without_dsn_and_does_not_echo_values[p4_multiprocess_worker] PASSED [ 97%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_worker_fails_closed_without_dsn_and_does_not_echo_values[p4_crash_worker] PASSED [ 98%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_worker_fails_closed_without_dsn_and_does_not_echo_values[p4_h_crash_recovery_worker] PASSED [ 98%]
+tests/qualification/dist_scale_x/test_dist_scale_x_worker_dsn_not_in_argv.py::test_worker_fails_closed_without_dsn_and_does_not_echo_values[p4_restart_worker] PASSED [ 99%]
+tests/qualification/dist_scale_x/test_p4_wl5_gate_phase_seq.py::test_wl5_gate_second_phase_offers_unique_and_claimable PASSED [100%]
+
+================================== FAILURES ===================================
+_______________ test_dist_scale_x_p4_consolidated_batch_passes ________________
+
+    def test_dist_scale_x_p4_consolidated_batch_passes() -> None:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pytest", *DIST_SCALE_X_P4_SELECTION_BATCH, "-q", "--tb=short"],
+            cwd=_REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+>       assert proc.returncode == 0, proc.stdout + proc.stderr
+E       AssertionError: FFFFFFFFFF                                                               [100%]
+E         ================================== FAILURES ===================================
+E         _______________ test_p4_f_storage_pg_pause_surfaces_write_error _______________
+E         tests\qualification\dist_scale_x\p4_physical_faults.py:30: in test_p4_f_storage_pg_pause_surfaces_write_error
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ---------------------------- Captured stdout setup ----------------------------
+E         Wrote build\agent_fleet_inventory.json (21 agents)
+E         
+E         _____________ test_p4_f_event_injected_append_outage_fail_closed ______________
+E         tests\qualification\dist_scale_x\p4_physical_faults.py:73: in test_p4_f_event_injected_append_outage_fail_closed
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-01] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-02] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-03] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-04] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-05] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_g_crash_boundary_durable_state[G-06] _________________
+E         tests\qualification\dist_scale_x\p4_physical_crash.py:79: in test_p4_g_crash_boundary_durable_state
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ________________ test_p4_h_sigkill_then_recovery_continuation _________________
+E         tests\qualification\dist_scale_x\p4_physical_restart.py:32: in test_p4_h_sigkill_then_recovery_continuation
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         ____________________ test_wl05_persistence_heavy_baseline _____________________
+E         tests\qualification\dist_scale_x\wl_05_persistence_heavy.py:172: in test_wl05_persistence_heavy_baseline
+E             require_p4_pg_infra()
+E         tests\qualification\dist_scale_x\_p4_support.py:36: in require_p4_pg_infra
+E             pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")
+E         E   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4
+E         =========================== short test summary info ===========================
+E         FAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_storage_pg_pause_surfaces_write_error
+E         FAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_event_injected_append_outage_fail_closed
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-01]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-02]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-03]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-04]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-05]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-06]
+E         FAILED tests/qualification/dist_scale_x/p4_physical_restart.py::test_p4_h_sigkill_then_recovery_continuation
+E         FAILED tests/qualification/dist_scale_x/wl_05_persistence_heavy.py::test_wl05_persistence_heavy_baseline
+E         10 failed in 2.63s
+E         
+E       assert 1 == 0
+E        +  where 1 = CompletedProcess(args=['D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-aa6315fb2e2ee18e3\\.venv\\Scripts\\python.exe', '-m', 'pytest', 'tests/qualification/dist_scale_x/p4_physical_faults.py', 'tests/qualification/dist_scale_x/p4_physical_crash.py', 'tests/qualification/dist_scale_x/p4_physical_restart.py', 'tests/qualification/dist_scale_x/wl_05_persistence_heavy.py', '-q', '--tb=short'], returncode=1, stdout='FFFFFFFFFF                                                               [100%]\n================================== FAILURES ===================================\n_______________ test_p4_f_storage_pg_pause_surfaces_write_error _______________\ntests\\qualification\\dist_scale_x\\p4_physical_faults.py:30: in test_p4_f_storage_pg_pause_surfaces_write_error\n    require_p4_pg_infra()\ntests\\qualification\\dist_scale_x\\_p4_support.py:36: in require_p4_pg_infra\n    pytest.fail("QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4")\nE   Failed: QUALIFICATION BLOCKED: PostgreSQL handshake failed for DIST-SCALE-X P4\n---------------------------- Captured stdout setup ----------------------------\nWrote build\\agent_fleet_inventory.json (21 agents)\n\n_____...===================== short test summary info ===========================\nFAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_storage_pg_pause_surfaces_write_error\nFAILED tests/qualification/dist_scale_x/p4_physical_faults.py::test_p4_f_event_injected_append_outage_fail_closed\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-01]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-02]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-03]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-04]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-05]\nFAILED tests/qualification/dist_scale_x/p4_physical_crash.py::test_p4_g_crash_boundary_durable_state[G-06]\nFAILED tests/qualification/dist_scale_x/p4_physical_restart.py::test_p4_h_sigkill_then_recovery_continuation\nFAILED tests/qualification/dist_scale_x/wl_05_persistence_heavy.py::test_wl05_persistence_heavy_baseline\n10 failed in 2.63s\n', stderr='').returncode
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p4_qualification_batch.py:28: AssertionError
+_______________ test_dist_scale_x_p6_consolidated_batch_passes ________________
+
+    def test_dist_scale_x_p6_consolidated_batch_passes() -> None:
+>       run_selection_batch(
+            tuple(str(_REPO_ROOT / target) for target in DIST_SCALE_X_P6_SELECTION_BATCH),
+            argv=(f"--confcutdir={_CONFCUTDIR}",),
+        )
+
+tests\qualification\dist_scale_x\test_dist_scale_x_p6_qualification_batch.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+targets = ('D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-aa6315fb2e2ee18e3\\tests\\qualification\\dist_scale_x\\p6_chaos_m...\intergrax\\.claude\\worktrees\\agent-aa6315fb2e2ee18e3\\tests\\qualification\\dist_scale_x\\wl_07_soak_mixed_load.py')
+
+    def run_selection_batch(targets: Sequence[str], *, argv: Sequence[str]) -> None:
+        """Fail on a failed target; report the batch NOT RUN when any target skipped tests."""
+        not_run: list[str] = []
+        for target in targets:
+            tally = _OutcomeTally()
+            exit_code = pytest.main([*argv, target, "-q", "--tb=short"], plugins=[tally])
+>           assert exit_code == 0, f"selection target failed: {target} (exit={exit_code})"
+                   ^^^^^^^^^^^^^^
+E           AssertionError: selection target failed: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\tests\qualification\dist_scale_x\wl_07_soak_mixed_load.py (exit=1)
+
+tests\qualification\dist_scale_x\selection.py:120: AssertionError
+---------------------------- Captured stdout call -----------------------------
+ssss                                                                     [100%]
+=========================== short test summary info ===========================
+SKIPPED [4] tests\qualification\dist_scale_x\_p2_support.py:135: PostgreSQL not reachable for DIST-SCALE-X P2 qual
+4 skipped in 0.02s
+F                                                                        [100%]
+================================== FAILURES ===================================
+______________________ test_p6_wl07_mixed_soak_stability ______________________
+tests\qualification\dist_scale_x\wl_07_soak_mixed_load.py:174: in test_p6_wl07_mixed_soak_stability
+    require_wl07_backends()
+tests\qualification\dist_scale_x\wl_07_soak_mixed_load.py:134: in require_wl07_backends
+    pytest.fail(f"QUALIFICATION BLOCKED: WL-7 requires {'; '.join(missing)}; no reduced workload is run")
+E   Failed: QUALIFICATION BLOCKED: WL-7 requires PostgreSQL (MB-1/MB-4 queue and WL-5); RabbitMQ broker (WL-6); no reduced workload is run
+=========================== short test summary info ===========================
+FAILED tests/qualification/dist_scale_x/wl_07_soak_mixed_load.py::test_p6_wl07_mixed_soak_stability
+1 failed in 4.04s
+============================== warnings summary ===============================
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_p5_qualification_batch.py::test_dist_scale_x_p5_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_p6_qualification_batch.py::test_dist_scale_x_p6_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_p6_qualification_batch.py::test_dist_scale_x_p6_consolidated_batch_passes
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_batch_with_skipped_targets_is_not_a_pass
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_batch_with_skipped_targets_is_not_a_pass
+tests/qualification/dist_scale_x/test_dist_scale_x_review_defects.py::test_batch_with_skipped_targets_is_not_a_pass
+  D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.venv\Lib\site-packages\pytest_asyncio\plugin.py:207: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+  The event loop scope for asynchronous fixtures will default to the fixture caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to function scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+  
+    warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\.tmp\df140\logs\dist_scale_x.xml -
+=========================== short test summary info ===========================
+SKIPPED [6] tests\qualification\dist_scale_x\_p2_support.py:135: PostgreSQL not reachable for DIST-SCALE-X P2 qual
+SKIPPED [1] tests\qualification\dist_scale_x\selection.py:124: NOT RUN, not a pass: D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\tests\qualification\dist_scale_x\p5_network_unavailable.py (passed=0, skipped=2); D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\tests\qualification\dist_scale_x\p5_j_evidence_contract.py (passed=1, skipped=5); D:\Projekty\intergrax\.claude\worktrees\agent-aa6315fb2e2ee18e3\tests\qualification\dist_scale_x\p5_resource_exhaustion.py (passed=0, skipped=1)
+SKIPPED [1] tests\qualification\dist_scale_x\test_dist_scale_x_review_defects.py:1232: NOT RUN, not a pass: no cited commit is in the local Git history or every entry is stale
+====== 2 failed, 184 passed, 8 skipped, 8 warnings in 105.75s (0:01:45) =======

@@ -1,0 +1,55 @@
+"""Check every file:line cited by the two AFS-W7-14 inventory records at NEW against NEW, OLD and the record pin."""
+import re
+import subprocess
+import sys
+
+W = "docs/project/maintainers/qualification/arch_freeze_program/w7_records/"
+NEW = "9d91c8120c83b6de36e1d7f164f78e351ee97002"
+OLD = "026479a835588a281517cf302e390e6770b725bc"
+PIN = "aabbddf4e70cf9c4dc0e5526359434069af06b2d"
+
+
+def blob(sha, path):
+    run = subprocess.run(["git", "show", f"{sha}:{path}"], capture_output=True)
+    return run.stdout.decode("utf-8", "replace").splitlines() if run.returncode == 0 else None
+
+
+def rows(record, start, stop):
+    text = open(W + record, encoding="utf-8").read()
+    text = text[text.index(start) : text.index(stop)]
+    last = None
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        for path, nums in re.findall(r"`([\w./-]+\.py):([\d,\-]+)`", line):
+            for num in re.split(r"[,\-]", nums):
+                yield path, int(num)
+
+
+def check(record, start, stop):
+    counts = {"unchanged": 0, "moved": 0, "changed": 0, "absent": 0}
+    print(f"# {record}")
+    for path, num in rows(record, start, stop):
+        full = path
+        new, old = blob(NEW, full), blob(OLD, full)
+        if new is None or old is None:
+            counts["absent"] += 1
+            print(f"ABSENT {path}:{num}")
+            continue
+        line = old[num - 1]
+        if num <= len(new) and new[num - 1] == line:
+            state = "unchanged"
+        elif line in new:
+            state = "moved"
+        else:
+            state = "changed"
+        counts[state] += 1
+        pin = blob(PIN, full)
+        same_pin = pin is not None and num <= len(pin) and pin[num - 1] == line
+        note = "" if same_pin else " [differs from record pin]"
+        print(f"{state} {path}:{num}{note} | {new[num - 1].strip() if num <= len(new) else ''}")
+    print(counts)
+
+
+check("AFS_W7_14_PLG01_EVALUATOR_PROTOCOL_INVENTORY.md", "## Inventory", "Count: 25")
+check("AFS_W7_14_PLG04_PROVIDER_SWITCH_INVENTORY.md", "## Inventory", "## Drift check")

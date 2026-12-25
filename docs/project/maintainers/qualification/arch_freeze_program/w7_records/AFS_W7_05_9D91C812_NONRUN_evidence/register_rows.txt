@@ -1,0 +1,10 @@
+EDER-D-0296 line_at_new=535 disposition=EXCEPTION_ACCEPTED changed_fields=['operator_ruling_ref', 'residual_risk']
+  operator_ruling_ref
+    old: None
+    new: 'docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-47-W7-CLOSURE-SCOPE-AND-LIMITATION-RULINGS-2026-12-22.md#ruled-rows@51f6d4469d4b19a06bb671611daa17a1edb2c15c (row EDER-D-0296)'
+  residual_risk
+    old: 'IMPL-01, R7-Q and trust-anchor/history-continuity gates are open; G2 has no non-test caller of compose_history_continuity_authority (defined only at applications/_shared/history_continuity_composition.py:44).'
+    new: 'Limitation: P09-B is not proven: HTTP duplicate-POST cardinality across requests, global exactly-once, physical termination of provider work (Ollama and Bedrock have no native cancel; stream close only), end-to-end timeout/shutdown/recovery and F02 depth. The IG-F01 test covers only a same-invocation re-entry inside one request. Accepted as an explicit limitation under OD-AF-47 ruling 6. Return condition: any claim of one of these properties, or a product surface that re-enters or deduplicates duplicate POSTs; then code and tests at a new baseline are required.'
+EDER-D-0344 line_at_new=583 disposition=EXCEPTION_ACCEPTED changed_fields=[]
+EDER-D-0364 line_at_new=603 disposition=EXCEPTION_ACCEPTED changed_fields=[]
+EDER-D-0393 line_at_new=632 disposition=EXCEPTION_ACCEPTED changed_fields=[]

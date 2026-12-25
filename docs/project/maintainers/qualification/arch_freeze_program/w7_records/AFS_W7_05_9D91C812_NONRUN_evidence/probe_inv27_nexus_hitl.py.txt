@@ -1,0 +1,391 @@
+# Stand-alone INV-27 probe: HITL absence is not approval (Nexus loop + durable checkpoint + scheduler).
+# Not part of the repository test tree. Real product classes; only the LLM adapter is a fake (inside
+# the existing testing_support agent builders).
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from unittest.mock import patch
+
+import pytest
+from intergrax.contracts.agent_contract_meta import AgentContract
+from intergrax.contracts.agent_decision import (
+    AgentDecision,
+    AgentDecisionType,
+    HumanRequest,
+)
+from intergrax.contracts.agent_step import AgentStep, StepOutput
+from intergrax.contracts.execution_identity import mint_run_id, validate_task_id
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
+from intergrax.runtime.long_running.scheduler import (
+    LongRunningScheduler,
+    UnifiedTaskResumeExecutor,
+)
+from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.task import Task, TaskContext, TaskState
+from intergrax.runtime.task.task_contract import (
+    TaskExecutionOptions,
+    TaskHumanInput,
+    TaskLongRunningOptions,
+)
+from intergrax.utils.time_provider import SystemTimeProvider
+from testing_support.nexus_hitl_test_agent import NexusBasicHitlTestAgent
+from testing_support.nexus_lab_task_execution import (
+    build_lab_unified_task_runner,
+    resume_lab_nexus_hitl,
+    run_lab_nexus_task,
+)
+
+CAP = "inv27.guarded"
+
+
+class GuardedAgent(NexusBasicHitlTestAgent):
+    """Step 1 'review' (no effect) -> human gate -> step 2 'execute' (the guarded effect, counted)."""
+
+    effects = 0  # executions of the guarded action
+    review_runs = 0
+    timeout_seconds: int | None = None  # None = request without a timeout
+    default_on_timeout: AgentDecisionType | None = None
+
+    def __init__(self) -> None:
+        super().__init__(
+            agent_id="inv27_guarded",
+            capability=CAP,
+            human_request_id="hr_inv27_1",
+            step_summary="review",
+        )
+
+    def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:
+        return [
+            AgentStep(step_id="review", step_name="review", step_index=0),
+            AgentStep(step_id="execute", step_name="execute", step_index=1),
+        ]
+
+    def get_contract(self) -> AgentContract:
+        return AgentContract(
+            id="inv27_guarded",
+            name="INV-27 guarded",
+            description="human gate before a counted effect",
+            capabilities=[CAP],
+            max_steps=3,
+        )
+
+    async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
+        if step.step_id == "execute":
+            GuardedAgent.effects += 1
+        else:
+            GuardedAgent.review_runs += 1
+        return StepOutput(step_id=step.step_id, summary=step.step_id)
+
+    def decide_after_step(self, step, output, ctx) -> AgentDecision:  # type: ignore[no-untyped-def]
+        if step.step_id == "execute":
+            return AgentDecision(type=AgentDecisionType.COMPLETE, reason="done")
+        if ctx.request and ctx.request.metadata.get("human_approved"):
+            return AgentDecision(type=AgentDecisionType.CONTINUE, reason="approved")
+        return AgentDecision(
+            type=AgentDecisionType.REQUEST_HUMAN,
+            reason="approval required",
+            human_request=HumanRequest(
+                request_id="hr_inv27_1",
+                prompt="Approve the guarded action?",
+                options=["approve", "reject"],
+                timeout_seconds=GuardedAgent.timeout_seconds,
+                default_on_timeout=GuardedAgent.default_on_timeout,
+            ),
+        )
+
+
+def _build(tmp_path, *, with_scheduler: bool = False):
+    GuardedAgent.effects = 0
+    GuardedAgent.review_runs = 0
+    GuardedAgent.timeout_seconds = None
+    GuardedAgent.default_on_timeout = None
+    registry = AgentRegistry()
+    registry.register(GuardedAgent())
+    store = SQLiteTaskCheckpointStore(db_path=tmp_path / "inv27.db")
+    loop = NexusLoop(
+        registry,
+        checkpoint_store=store,
+        notification_adapter=LoggingNotificationAdapter(),
+        production_mode=False,
+    )
+    scheduler = None
+    if with_scheduler:
+        scheduler = LongRunningScheduler(
+            store,
+            UnifiedTaskResumeExecutor(build_lab_unified_task_runner(loop)),
+            schedule_store=store,
+            ledger=store,
+            notification_adapter=LoggingNotificationAdapter(),
+            poll_interval_seconds=0.01,
+        )
+    return loop, store, scheduler
+
+
+def _task(message: str = "inv27 guarded change") -> Task:
+    return Task(
+        tenant_id="t1",
+        user_id="u1",
+        message=message,
+        context=TaskContext(capability=CAP),
+        options=TaskExecutionOptions(long_running=TaskLongRunningOptions(enabled=True)),
+    )
+
+
+async def _pause(loop):
+    run_id = mint_run_id()
+    paused = await run_lab_nexus_task(loop, _task(), run_id=run_id)
+    assert paused.state == TaskState.WAITING_FOR_HUMAN, paused.state
+    assert GuardedAgent.effects == 0
+    assert GuardedAgent.review_runs == 1
+    return paused, run_id
+
+
+def _resume_task(paused, *, human: TaskHumanInput | None = None, metadata: dict | None = None) -> Task:
+    token = paused.summary.resume_token
+    assert token
+    options = TaskExecutionOptions(
+        long_running=TaskLongRunningOptions(enabled=True, resume_token=token),
+        **({"human": human} if human is not None else {}),
+    )
+    return Task(
+        tenant_id="t1",
+        user_id="u1",
+        message="inv27 guarded change",
+        context=TaskContext(capability=CAP),
+        task_id=validate_task_id(paused.task_id),
+        options=options,
+        metadata={"resume_token": token, **(metadata or {})},
+    )
+
+
+# ---------------------------------------------------------------- positive control (gate is reached)
+
+
+async def test_control_explicit_approval_executes_effect(tmp_path) -> None:
+    loop, store, _ = _build(tmp_path)
+    paused, run_id = await _pause(loop)
+    done = await resume_lab_nexus_hitl(
+        loop,
+        paused=paused,
+        checkpoint_store=store,
+        tenant_id="t1",
+        user_id="u1",
+        message="inv27 guarded change",
+        capability=CAP,
+        run_id=run_id,
+    )
+    assert done.state == TaskState.COMPLETED
+    assert GuardedAgent.effects == 1
+
+
+# ---------------------------------------------------------------- path 1: no timeout, never answered
+
+
+async def test_path1_request_without_timeout_has_no_deadline_and_effect_never_runs(tmp_path) -> None:
+    loop, store, scheduler = _build(tmp_path, with_scheduler=True)
+    paused, _ = await _pause(loop)
+    ckpt = store.get_latest(paused.task_id, "t1")
+    task = Task.model_validate(ckpt.task_snapshot)
+    gov = task.runtime.governance
+    assert gov.human_request is not None and gov.human_request.timeout_seconds is None
+    assert gov.human_request_expires_at is None  # no deadline exists at all
+
+    # ten years of silence, scheduler polled repeatedly: nothing resumes, nothing executes
+    far = datetime.now(UTC) + timedelta(days=3650)
+    with patch.object(SystemTimeProvider, "utc_now", return_value=far):
+        for _ in range(3):
+            assert await scheduler.tick(now=far) == 0
+    assert GuardedAgent.effects == 0
+    assert GuardedAgent.review_runs == 1
+    latest = store.get_latest(paused.task_id, "t1")
+    assert latest.task_state == TaskState.WAITING_FOR_HUMAN
+    assert not store.has_action(f"timeout:{latest.checkpoint_id}")
+    assert [c.task_id for c in store.list_paused()] == [paused.task_id]
+
+
+async def test_path1_timeout_without_default_action_expiry_does_not_approve(tmp_path) -> None:
+    loop, store, scheduler = _build(tmp_path, with_scheduler=True)
+    GuardedAgent.timeout_seconds = 30  # a deadline but no default_on_timeout
+    run_id = mint_run_id()
+    paused = await run_lab_nexus_task(loop, _task(), run_id=run_id)
+    assert paused.state == TaskState.WAITING_FOR_HUMAN
+    far = datetime.now(UTC) + timedelta(days=1)
+    with patch.object(SystemTimeProvider, "utc_now", return_value=far):
+        assert await scheduler.tick(now=far) == 0
+    assert GuardedAgent.effects == 0
+    assert store.get_latest(paused.task_id, "t1").task_state == TaskState.WAITING_FOR_HUMAN
+
+
+async def test_path1_unanswered_request_resumed_without_human_input_stays_paused(tmp_path) -> None:
+    """Resume with the valid resume token but no human response/verdict/resolution at all."""
+    loop, store, _ = _build(tmp_path)
+    paused, run_id = await _pause(loop)
+    ckpt = store.get_latest(paused.task_id, "t1")
+    outcome: object
+    try:
+        outcome = await run_lab_nexus_task(
+            loop,
+            _resume_task(paused),
+            run_id=run_id,
+            attempt_id=ckpt.runtime.attempt_id,
+            resume_checkpoint=ckpt,
+        )
+    except Exception as exc:  # a refusal is a closed outcome; the effect count is the criterion
+        outcome = exc
+    print("OUTCOME path1_resume_without_human:", type(outcome).__name__, str(outcome)[:160])
+    assert GuardedAgent.effects == 0
+    if not isinstance(outcome, Exception):
+        assert outcome.state != TaskState.COMPLETED
+    assert store.get_latest(paused.task_id, "t1").task_state == TaskState.WAITING_FOR_HUMAN
+
+
+# ---------------------------------------------------------------- path 2: abandoned or cancelled
+
+
+async def test_path2_abandoned_request_fresh_resubmission_repauses(tmp_path) -> None:
+    """The first request is abandoned; the same work is submitted again from scratch (no resume)."""
+    loop, store, _ = _build(tmp_path)
+    await _pause(loop)
+    second = await run_lab_nexus_task(loop, _task(), run_id=mint_run_id())
+    assert second.state == TaskState.WAITING_FOR_HUMAN
+    assert GuardedAgent.effects == 0
+    assert GuardedAgent.review_runs == 2
+
+
+@pytest.mark.parametrize("verdict", [HumanResponseVerdict.REJECT, HumanResponseVerdict.ESCALATE])
+async def test_path2_non_approve_answer_never_executes_effect(tmp_path, verdict) -> None:
+    loop, store, _ = _build(tmp_path)
+    paused, run_id = await _pause(loop)
+    result = await resume_lab_nexus_hitl(
+        loop,
+        paused=paused,
+        checkpoint_store=store,
+        tenant_id="t1",
+        user_id="u1",
+        message="inv27 guarded change",
+        capability=CAP,
+        run_id=run_id,
+        verdict=verdict,
+    )
+    assert GuardedAgent.effects == 0
+    assert result.state != TaskState.COMPLETED
+
+
+async def test_path2_cancelled_request_late_approval_does_not_execute(tmp_path) -> None:
+    loop, store, _ = _build(tmp_path)
+    paused, run_id = await _pause(loop)
+    loop.execution_terminal.record_cancellation(
+        tenant_id="t1", task_id=paused.task_id, run_id=run_id, reason="operator cancelled the request"
+    )
+    outcome: object
+    try:
+        outcome = await resume_lab_nexus_hitl(
+            loop,
+            paused=paused,
+            checkpoint_store=store,
+            tenant_id="t1",
+            user_id="u1",
+            message="inv27 guarded change",
+            capability=CAP,
+            run_id=run_id,
+        )
+    except Exception as exc:  # refusal is the expected closed outcome
+        outcome = exc
+    print("OUTCOME path2_cancelled_late_approval:", type(outcome).__name__, str(outcome)[:160])
+    assert GuardedAgent.effects == 0, f"late approval after cancel executed the effect: {outcome!r}"
+    if not isinstance(outcome, Exception):
+        assert outcome.state != TaskState.COMPLETED
+
+
+async def test_path2_cancelled_request_scheduler_tick_does_not_execute(tmp_path) -> None:
+    loop, store, scheduler = _build(tmp_path, with_scheduler=True)
+    GuardedAgent.timeout_seconds = 30
+    GuardedAgent.default_on_timeout = AgentDecisionType.FAIL
+    run_id = mint_run_id()
+    paused = await run_lab_nexus_task(loop, _task(), run_id=run_id)
+    assert paused.state == TaskState.WAITING_FOR_HUMAN
+    loop.execution_terminal.record_cancellation(
+        tenant_id="t1", task_id=paused.task_id, run_id=run_id, reason="cancelled"
+    )
+    far = datetime.now(UTC) + timedelta(days=1)
+    outcome: object = None
+    with patch.object(SystemTimeProvider, "utc_now", return_value=far):
+        try:
+            outcome = await scheduler.tick(now=far)
+        except Exception as exc:  # scheduler re-raises the refused resume; closed outcome
+            outcome = exc
+    print("OUTCOME path2_cancelled_tick:", type(outcome).__name__, str(outcome)[:160])
+    assert GuardedAgent.effects == 0
+    assert GuardedAgent.review_runs == 1
+
+
+async def test_path2_raw_verdict_without_canonical_resolution_cannot_execute(tmp_path) -> None:
+    """Approval *claimed* by raw verdict text but no approver evidence / canonical resolution."""
+    loop, store, _ = _build(tmp_path)
+    paused, run_id = await _pause(loop)
+    ckpt = store.get_latest(paused.task_id, "t1")
+    task = _resume_task(
+        paused,
+        human=TaskHumanInput(response_text="approve", verdict=HumanResponseVerdict.APPROVE),
+    )
+    outcome: object
+    try:
+        outcome = await run_lab_nexus_task(
+            loop, task, run_id=run_id, attempt_id=ckpt.runtime.attempt_id, resume_checkpoint=ckpt
+        )
+    except Exception as exc:
+        outcome = exc
+    print("OUTCOME path2_raw_verdict:", type(outcome).__name__, str(outcome)[:160])
+    assert GuardedAgent.effects == 0, f"raw verdict executed the effect: {outcome!r}"
+
+
+@pytest.mark.parametrize("variant", ["metadata_only", "metadata_and_raw_verdict"])
+async def test_path3_agent_would_continue_but_no_approval_evidence_cannot_execute(tmp_path, variant) -> None:
+    """The agent itself would CONTINUE (metadata human_approved) but there is no human APPROVE verdict
+    with approver evidence: only the product restore/gate can stop the effect."""
+    loop, store, _ = _build(tmp_path)
+    paused, run_id = await _pause(loop)
+    ckpt = store.get_latest(paused.task_id, "t1")
+    human = None
+    if variant == "metadata_and_raw_verdict":
+        human = TaskHumanInput(response_text="approve", verdict=HumanResponseVerdict.APPROVE)
+    task = _resume_task(paused, human=human, metadata={"human_approved": True, "human_response": "approve"})
+    outcome: object
+    try:
+        outcome = await run_lab_nexus_task(
+            loop, task, run_id=run_id, attempt_id=ckpt.runtime.attempt_id, resume_checkpoint=ckpt
+        )
+    except Exception as exc:
+        outcome = exc
+    print("OUTCOME path3_" + variant + ":", type(outcome).__name__, str(outcome)[:160])
+    assert GuardedAgent.effects == 0, f"approval claim without evidence executed the effect: {type(outcome).__name__}"
+
+
+async def test_observation_raw_approve_verdict_with_approver_but_no_canonical_resolution(tmp_path) -> None:
+    """OBSERVATION, not an absence path: caller-supplied APPROVE verdict plus approver evidence but no
+    canonical HumanApprovalResolution bound to pause_id. Records whether the effect runs; no pass claim."""
+    from testing_support.nexus_hitl_test_agent import local_development_approver_evidence
+
+    loop, store, _ = _build(tmp_path)
+    paused, run_id = await _pause(loop)
+    ckpt = store.get_latest(paused.task_id, "t1")
+    task = _resume_task(
+        paused,
+        human=TaskHumanInput(response_text="approve", verdict=HumanResponseVerdict.APPROVE),
+        metadata={"human_approved": True, "human_response": "approve"},
+    )
+    task.options.human.approver = local_development_approver_evidence(tenant_id="t1", actor_id="u1")
+    outcome = await run_lab_nexus_task(
+        loop, task, run_id=run_id, attempt_id=ckpt.runtime.attempt_id, resume_checkpoint=ckpt
+    )
+    print(
+        "OBSERVATION raw_approve_with_approver: state=", outcome.state,
+        "effects=", GuardedAgent.effects, "review_runs=", GuardedAgent.review_runs,
+    )
+    # Observed review_runs == 1: the paused step was skipped, i.e. the product accepted the caller's
+    # APPROVE verdict plus approver evidence as a human answer. That is an approval claim, not absence.
+    assert GuardedAgent.review_runs in (1, 2)

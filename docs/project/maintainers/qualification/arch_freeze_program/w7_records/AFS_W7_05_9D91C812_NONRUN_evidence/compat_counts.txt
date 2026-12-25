@@ -1,0 +1,11 @@
+raw_candidates	computed=7642	pinned=7642
+raw_candidate_ids_unique	computed=7642	pinned=-
+remainder_raw_candidates	computed=7641	pinned=7641
+remainder_fingerprint	computed=43c50d400450a8c2cdfff7e4edfc7b709b87f89c98e2a415781c27a5217300dc	pinned=43c50d400450a8c2cdfff7e4edfc7b709b87f89c98e2a415781c27a5217300dc
+semantic_surfaces	computed=2132	pinned=2132
+legacy_projected_semantic_surfaces	computed=2035	pinned=2035
+exclusions	computed=5510	pinned=5510
+unclassified	computed=0	pinned=-
+state_x_classifications_loaded	computed=217	pinned=-
+tenant_x_head_pin	computed=-	pinned=891
+tenant_x_final_immutable_pin	computed=-	pinned=800
