@@ -158,7 +158,7 @@ Same Run / Attempt unless a lifecycle boundary explicitly changes them. Safety l
 
 | Layer | Core question | Owns |
 | ----- | ------------- | ---- |
-| **Orchestration** | How is work **structured**? | Accepted topology / `OrchestrationDefinition`, profile configuration, planner proposal → acceptance |
+| **Orchestration** | How is work **structured**? | Accepted topology / `OrchestrationDefinition` (target), profile configuration, planner proposal → acceptance |
 | **Nexus** | What executes **next**? | Topology traversal, readiness, scheduling child Executions, fan-out/fan-in, orchestration-level failure coordination |
 | **UER** | How does an **Execution** behave? | Run/Attempt lifecycle, Execution identity, strategy resolution mechanics, retry/cancel/checkpoint identity |
 
@@ -503,7 +503,7 @@ Configuration surfaces (not frozen internal class APIs):
 - `ApplicationGraphSpec` / `AgentGraph` - **CURRENT** declarative graphs
 - `OrchestrationProfile` - planner, classifier, merge, parallelism, resilience
 - Planners (`TaskPlanner`, `EngineBackedNexusPlanner`, graph-spec seeding)
-- Merge policy / `FinalResponseComposerProfile`
+- Merge policy / `FinalResponseComposer`
 - Host wiring (`host_orchestration_backend_spec_builder`, `orchestration_wiring`)
 
 Authoring: [`satellites/ORCHESTRATION_production_gates.md`](satellites/ORCHESTRATION_production_gates.md#56-platform-interaction--multi-agent-configuration-canon) §56.
@@ -661,7 +661,7 @@ All three converge through `ToolRuntime` for side effects and `PolicyEngine` for
 | Policy / security | `harness_lab.yaml`, relaxed bundles | Full `RuntimePolicyBundle` + V-SEC middleware |
 | HITL | Debug APIs, manual resume | Operator queue + audit trail |
 | Evaluation | `shadow_eval_enabled=True`, observe-only adaptive | `require_baseline_for_release`, trend gates (when CI enforced) |
-| Merge / final answer | `FinalResponseComposer` string concat OK | Needs `MergePolicy` for multi-agent (FLOW-7) |
+| Merge / final answer | `FinalResponseComposer` string concat OK | Needs a merge policy for multi-agent (FLOW-7) |
 | Planner | Deterministic `TaskPlanner` | LLM `engine` planner expected (FLOW-1) |
 | Proof level | Gate + acceptance tests | Product graph apps + ops evidence (W-OPS) |
 
@@ -747,7 +747,7 @@ flowchart TB
 
 | Entry | Module | Same path as HTTP? |
 |-------|--------|-------------------|
-| HTTP `POST /runs` or `/v1/*/run` | `NexusTaskExecutionAdapter` → `UnifiedTaskRunner` | Baseline |
+| HTTP `POST /runs` or `/v1/*/run` | `UnifiedTaskRunner` → `HostTaskExecutionRunAdapter` → `HostTaskExecutionPort` | Baseline |
 | Lab harness | `lab_fastapi.py` | Yes |
 | MCP server | `mcp_nexus_server.py` | Yes |
 | Eval runner | `nexus_eval_runner.py` | Yes |

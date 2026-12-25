@@ -509,7 +509,7 @@ Runtime depth uplift: Phase **COG-DEPTH** (closed 2026-06-09) · production hard
 | **Classification** | First routing label on a Nexus task (`TaskClassification`) - constrains planner strategies |
 | **Planning** | Production of `NexusPlan` - agent topology and step graph **before** `GraphExecutor` |
 | **Tool planning** | Selection of tool calls inside a UAEP step loop (`ToolPlanDecision`) |
-| **Step planning** | Internal UAEP step sequencing (`StepPlanner`, agent `get_steps`) |
+| **Step planning** | Internal UAEP step sequencing (agent `get_steps`) |
 | **DecisionRecord** | Typed rationale artifact for a model/tool/subagent choice (`decision_record.v1`) |
 | **Engine planner (retired)** | Removed with ACP-CLOSE-LEG-5 - use Nexus `EngineBackedNexusPlanner` or agent `on_next_step` |
 | **Nexus planner** | Task-level `NexusPlan` producer (`TaskPlanner`, `EngineBackedNexusPlanner`, graph seed wrapper) |
@@ -551,7 +551,7 @@ Intergrax implements cognition at **three nested scopes**. All three converge on
 ┌───────────────────────────────▼─────────────────────────────────────────┐
 │  PLANE 2 - UAEP step cognition (per agent node)                          │
 │  build_context → step loop → AgentDecision → DecisionRecord              │
-│  Modules: AgentEngine, UAEP, StepPlanner, agent.get_steps()              │
+│  Modules: AgentEngine, UAEP, agent.get_steps()                           │
 └───────────────────────────────┬─────────────────────────────────────────┘
                                 │ tool requests
 ┌───────────────────────────────▼─────────────────────────────────────────┐

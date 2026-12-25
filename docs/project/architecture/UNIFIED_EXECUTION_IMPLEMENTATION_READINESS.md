@@ -50,7 +50,7 @@ Lower layers do not contradict higher authority on frozen semantics.
 | UEA ↔ Nexus | Nexus schedules child Executions | No `OrchestrationRunId` | Child re-enters boundary | Orchestration-only | **CONSISTENT** |
 | UEA ↔ Agent/UAEP | Agent ≠ Execution | UAEP agent-specific | Agentic behind boundary | UAEP owns progression | **CONSISTENT** |
 | UEA ↔ Tools | Orthogonal axes | Tool loop under one ExecutionId | ToolRuntime executes calls | Selection narrows only | **CONSISTENT** |
-| UEA ↔ CE/Memory | CE assembles; Memory durable | No identity mint | CE no lifecycle | ToolResult → CE path | **CONSISTENT** |
+| UEA ↔ CE/Memory | CE assembles; Memory durable | No identity mint | CE no lifecycle | ToolExecutionResult → CE path | **CONSISTENT** |
 | UEA ↔ LLM/Streaming | PARTIAL ≠ FINAL | Stream budget canonical | Governance before release | No StreamingRuntime | **CONSISTENT** |
 | UEA ↔ GOV/Budget | Narrow-only authority | Admission distinct | RunBudget single ledger | No strategy-owned ledger | **CONSISTENT** |
 | UEA ↔ REL/HITL | Retry taxonomy A–E | Pause preserves ids | HITL decision vs lifecycle | No auto new Attempt on HITL | **CONSISTENT** |
@@ -116,7 +116,7 @@ Lower layers do not contradict higher authority on frozen semantics.
 | Nexus not required for tool loop | **OK** | Agentic/inference paths |
 | `bounded_react` under UAEP mechanics | **OK** | Not competing lifecycle owner |
 | Tool selection narrows only | **OK** - TOOLS-INV-02 |
-| ToolResult → CE fragments | **OK** (target wiring UE-6C) |
+| ToolExecutionResult → CE fragments | **OK** (target wiring UE-6C) |
 | Memory ≠ auto-persist every tool result | **OK** |
 | Streaming orthogonal; PARTIAL ≠ tool trigger | **OK** |
 | Raw stream → user → later DENY forbidden | **OK** |

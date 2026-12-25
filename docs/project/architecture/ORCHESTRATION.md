@@ -409,7 +409,7 @@ Remediation: **ORCH-CONTRACT-INTEGRITY**, **ORCH-DELEGATION-INTEGRITY** in [plan
 | `ApplicationGraphSpec` | Declarative topology (**CURRENT**) |
 | `planner_kind` / `classifier_kind` | Platform planner/classifier selection |
 | `CoordinationPattern` + merge strategies | Named patterns |
-| Queue/async helpers | `run_async`, `QueuedNexusExecutionAdapter` |
+| Queue/async helpers | `run_async`, `QueuedHostTaskExecutionAdapter` |
 
 Do not expose private graph executors or agent-to-agent RPC as public orchestration APIs.
 

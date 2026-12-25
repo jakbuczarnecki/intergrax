@@ -513,7 +513,7 @@ Intergrax consists of **four platform tiers** (see §5.1). The diagram below sho
 |--------------------------------------------------------------|
 | NexusLoop          AgentRegistry       TaskLifecycle         |
 | ExecutionGraph     AgentRouter         ContextManager        |
-| ValidationEngine   RetryEngine         ToolRuntime           |
+| NexusValidationEngine RetryEngine      ToolRuntime           |
 | AgentEngine        Trace coordination  Human approval        |
 |  • global orchestration; domain-agnostic                     |
 +--------------------------------------------------------------+

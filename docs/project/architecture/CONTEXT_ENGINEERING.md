@@ -111,7 +111,7 @@ COLLECT
 → EMIT
 ```
 
-Each stage has deterministic semantics: deduplication keys, scoring dimensions, mandatory-first ranking, `DegradationLadder` steps, adapter-aware token preflight, and provenance on include/exclude decisions. Agents and Tier-3 hosts configure **what sources are available**; CE decides **what fits** under the global budget.
+Each stage has deterministic semantics: deduplication keys, scoring dimensions, mandatory-first ranking, degradation ladder steps (`apply_degradation_ladder`), adapter-aware token preflight, and provenance on include/exclude decisions. Agents and Tier-3 hosts configure **what sources are available**; CE decides **what fits** under the global budget.
 
 ## How Context Engineering works
 
@@ -123,7 +123,7 @@ At a high level, every assembly for one model call follows this path:
 4. **Score and rank** - relevance, freshness, confidence; step-aware boosts; mandatory fragments first.
 5. **Policy** - `BEFORE_CONTEXT_BUILD` hooks, thresholds, poisoning rules, required/excluded sources.
 6. **Budget** - authoritative resolution via `resolve_authoritative_model_budget` (`ResolvedModelContextBudget`) from provider-neutral `ModelContextCapabilitySnapshot` (adapter window minus output reserve and platform margin); fragment allocation uses `fragment_budget_tokens` from that single resolution (CE-02).
-7. **Degrade / compress** - replaceable `ContextDegradationPolicy` + `ContextCompactionStrategy` (default path is deterministic, no LLM); `DegradationLadder` enforces overflow in `ContextCompiler`.
+7. **Degrade / compress** - replaceable `ContextDegradationPolicy` + `ContextCompactionStrategy` (default path is deterministic, no LLM); `apply_degradation_ladder` enforces overflow in `ContextCompiler`.
 8. **Format** - `ChatMessage[]` or `AgentContextBundle.message` for the adapter.
 9. **Validate** - `verify_context_preflight` - never-overflow boundary before the adapter.
 10. **Emit** - `CONTEXT_ASSEMBLED` v2, provenance records, optional OTel spans when wired.
@@ -171,7 +171,7 @@ Sources → Policy pipeline → ContextPlanner (semantic plan)
 - Context assembly request semantics (`ContextAssemblyRequest`, step identity).
 - Provider collection orchestration and plugin catalog routing.
 - Ranking, scoring, filtering, and mandatory-first selection.
-- **Global context budget** allocation and `DegradationLadder` semantics.
+- **Global context budget** allocation and degradation ladder (`apply_degradation_ladder`) semantics.
 - Formatting into model messages and adapter preflight validation.
 - Assembly provenance and canonical context-related events (`CONTEXT_ASSEMBLED` v2).
 - `ContextPlan` contract surface and budget-policy inputs for UCL integration.
@@ -198,7 +198,7 @@ Sources → Policy pipeline → ContextPlanner (semantic plan)
 | [`MEMORY.md`](MEMORY.md) | Supplies recall fragments; CE assembles under budget |
 | [`RAG.md`](RAG.md) | Supplies retrieval hits; CE injects into the LLM window |
 | [`UNIFIED_CONTEXT_LIFECYCLE.md`](UNIFIED_CONTEXT_LIFECYCLE.md) | UCL coordinates durable lifecycle; CE owns model-facing assembly and global budget |
-| [`TOOLS.md`](TOOLS.md) | Tool outputs enter as fragments via `ToolOutputContextProvider` |
+| [`TOOLS.md`](TOOLS.md) | Tool outputs enter as fragments via the `builtin.tool_output` provider |
 | [`NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) | Turn/step narrative; Nexus invokes assembly on hot paths |
 | [`UNIFIED_EXECUTION_RUNTIME.md`](UNIFIED_EXECUTION_RUNTIME.md) | Policy overlays and guardrail context |
 | [`MODALITY.md`](MODALITY.md) | Attachment / media summaries within budget |
@@ -226,7 +226,7 @@ Builtin provider inventory and wiring detail: [`satellites/CONTEXT_ENGINEERING_e
 Frozen alignment with [`UNIFIED_EXECUTION_ARCHITECTURE.md`](UNIFIED_EXECUTION_ARCHITECTURE.md). Context Engineering owns **what enters the next model context** after each tool round in an agentic Execution.
 
 ```text
-ToolResult
+ToolExecutionResult
   ↓
 typed step/context state
   ↓
@@ -275,7 +275,7 @@ Uniform CE path for all agentic model iterations; Execution-boundary context req
 ### 4. DEPENDENCIES
 
 - UEA / UER Execution Boundary
-- Tools `ToolResult` boundary ([`TOOLS.md`](TOOLS.md))
+- Tools `ToolExecutionResult` boundary ([`TOOLS.md`](TOOLS.md))
 - UAEP session progression ([`AGENT_CONTRACTS_AND_ASSEMBLY.md`](AGENT_CONTRACTS_AND_ASSEMBLY.md))
 - UCL ephemeral assembly closeout ([`UNIFIED_CONTEXT_LIFECYCLE.md`](UNIFIED_CONTEXT_LIFECYCLE.md))
 
@@ -374,7 +374,7 @@ Retry, failure classification, recovery and HITL semantics beyond what this docu
 **ADR:** [`ADR-CTX-001`](../technical/adr/entries/2026-06-12/ADR-CTX-001.md) · [`ADR-MEM-001`](../technical/adr/entries/2026-06-08/ADR-MEM-001.md) (Context Compiler budget semantics)
 **Related:** [`architecture/MEMORY.md`](MEMORY.md) (stores + lifecycle) · [`architecture/UNIFIED_CONTEXT_LIFECYCLE.md`](UNIFIED_CONTEXT_LIFECYCLE.md) (single budget authority + lifecycle) · [`architecture/RAG.md`](RAG.md) (retrieval) · [`architecture/TOOLS.md`](TOOLS.md) (tool outputs) · [`architecture/NEXUS_EXECUTION_FLOW.md`](NEXUS_EXECUTION_FLOW.md) (turn narrative) · [`architecture/OBSERVABILITY.md`](OBSERVABILITY.md) (event spine) · [`guides/AGENT_CREATION_GUIDE.md`](../technical/guides/AGENT_CREATION_GUIDE.md) Appendix L
 **Third-party extension / developer guide:** [`guides/CONTEXT_PLUGIN_AUTHOR_GUIDE.md`](../technical/guides/CONTEXT_PLUGIN_AUTHOR_GUIDE.md) (implementation workflow) · [`guides/EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) (catalog routing)
-**Implementation (as-built):** `intergrax/context` · `intergrax/runtime/nexus/context` · `intergrax/runtime/architecture/context_engineering.py` · `intergrax/contracts/context_assembly.py` · `applications/_shared/context_*`
+**Implementation (as-built):** `intergrax/context` · `intergrax/runtime/nexus/context` · `intergrax/runtime/architecture/context_engineering.py` · `intergrax/contracts/context_assembly.py` · `intergrax/applications/_shared/context_*`
 **Last architecture pass:** 2026-08-26 - **UE-DOC-0.8** iterative tool feedback alignment with frozen UEA
 
 ### Cursor read scope (token budget)
@@ -491,7 +491,7 @@ Tier-3 ContextProfile + ContextEnginePreset + context_plugins[]
 | **Policy-governed** | `BEFORE_CONTEXT_BUILD` hooks + `pre_context_policy_audit` - no silent policy bypass |
 | **Observable by default** | Events, structured logs, spans on collect/rank/budget/format - not optional debug |
 | **Environment-driven** | `ContextProfile` on `ApplicationEnvironmentProfile` - Tier-3 owns presets |
-| **Fail-safe degradation** | [`DegradationLadder`](MEMORY.md) order normative - never silent overflow |
+| **Fail-safe degradation** | [`apply_degradation_ladder`](MEMORY.md) order normative - never silent overflow |
 | **Agents stay dumb about window** | Agents declare *needs* (`required_context_sources` on contract - future); CE satisfies |
 
 ---
@@ -500,12 +500,12 @@ Tier-3 ContextProfile + ContextEnginePreset + context_plugins[]
 
 | Concern | Owner | CE role |
 |---------|-------|---------|
-| Persist facts | MEMORY | Read via `MemoryContextProvider` |
-| Retrieve documents | RAG | Read via `RagContextProvider` |
-| Execute actions | TOOLS | Read tool output blocks via `ToolOutputContextProvider` |
-| Graph priors | ORCHESTRATION | `ContextManager` / `GraphPriorContextProvider` |
-| Prompt assets | AGENT_CONTRACTS (Prompt Registry) | `SystemInstructionsProvider` |
-| Policy text | UAEP | `PolicyOverlayProvider` |
+| Persist facts | MEMORY | Read via `builtin.longterm_memory` |
+| Retrieve documents | RAG | Read via `builtin.rag` |
+| Execute actions | TOOLS | Read tool output blocks via `builtin.tool_output` |
+| Graph priors | ORCHESTRATION | `ContextManager` / `builtin.graph_prior` |
+| Prompt assets | AGENT_CONTRACTS (Prompt Registry) | `builtin.system_instructions` |
+| Policy text | UAEP | `builtin.policy_overlay` |
 | **Compose LLM window** | **CONTEXT_ENGINEERING** | **Owns entire read-path orchestration** |
 
 **Anti-pattern:** documenting CE inside MEMORY Layer C long-term - Layer C spec lives **here**; MEMORY links to this doc for read-path.
@@ -525,13 +525,13 @@ Tier-3 ContextProfile + ContextEnginePreset + context_plugins[]
 ```text
 Tier-0  intergrax/context/              contracts, plugins, ranker, dedup, orchestrator (CE-1 - shipped)
 Tier-1  intergrax/runtime/nexus/context/  DefaultNexusContextEngine, ContextManager, ContextCompiler
-Tier-3  applications/_shared/context_*      profile bridges, presets, wiring
+Tier-3  intergrax/applications/_shared/context_*  profile bridges, presets, wiring
 ```
 
 | Component | Tier | Rationale |
 |-----------|------|-----------|
 | `ContextEngine`, `DefaultNexusContextEngine`, `CodebaseContextEngine` | 1 | Nexus turn-critical (CE-3 - shipped) |
-| `ContextCompiler`, `DegradationLadder` | 1 | Budget allocator on ACP + engine assemble paths |
+| `ContextCompiler`, `apply_degradation_ladder` | 1 | Budget allocator on ACP + engine assemble paths |
 | `ContextSourceProvider` Protocol | 0 / providers | `intergrax/context/providers` + app entry points |
 | `context/quality.py` (scoring) | 0 | Shared types; shim in `context_engineering.py` |
 | `ContextProfile` | 3 contract | Environment composition root |

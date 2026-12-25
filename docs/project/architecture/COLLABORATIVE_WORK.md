@@ -343,7 +343,7 @@ Collaborative Work owns MP-3 WorkArtifact collaborative semantics:
 - collaborative authority requirements for publication (MP-1 reuse),
 - optimistic concurrency and idempotent publication for authoritative mutations.
 
-Collaborative Work does **not** own: UCL `OptimizationArtifact` catalog, memory/session state, proof/evidence records, execution result objects, WorkItem mutable payload embedding, LKW/channel attachment identity, or raw blob/object storage providers.
+Collaborative Work does **not** own: UCL `ReusableOptimizationArtifact` catalog, memory/session state, proof/evidence records, execution result objects, WorkItem mutable payload embedding, LKW/channel attachment identity, or raw blob/object storage providers.
 
 **Reused (non-owners):** UNIFIED_CONTEXT_LIFECYCLE (may consume published versions as context input), MEMORY (may index references / retrieve derived content), PROOF_RECEIPTS (may attest production/publication), UNIFIED_EXECUTION_RUNTIME / NEXUS (optional `ExecutionProvenanceRef`), DocumentStore/blob adapters (content storage only), LKW (consumer).
 
@@ -352,7 +352,7 @@ Collaborative Work does **not** own: UCL `OptimizationArtifact` catalog, memory/
 | Forbidden substitution | Authoritative owner |
 |------------------------|---------------------|
 | `WorkArtifact` / `WorkArtifactVersion` | Collaborative Work |
-| UCL `OptimizationArtifact` | UCL |
+| UCL `ReusableOptimizationArtifact` | UCL |
 | `ProofReceipt` | Proof Receipts |
 | Memory record | Memory |
 | Execution result object | UER |
@@ -419,7 +419,7 @@ Independent `WorkArtifactRepository` and `WorkArtifactVersionRepository` ports c
 - `WorkArtifactVersion` is **append-only / immutable** — corrections create a new version.
 - `WorkArtifact` holds an explicit current-version pointer updated under **expected-revision CAS**; stale updates fail explicitly (no silent last-write-wins).
 - Historical versions remain independently addressable; rollback is pointer selection via explicit publication semantics — not in-place rewrite.
-- Canonical version identity is `WorkArtifactVersionId`; do not derive authority from human-readable version labels.
+- Canonical version identity is `work_artifact_version_id`; do not derive authority from human-readable version labels.
 
 ### Content vs metadata
 
@@ -509,7 +509,7 @@ Collaborative Work **does not own** Decision, Approval, HumanReviewState, or Gov
 **Frozen non-leakage:**
 
 - No `Decision`, `Approval`, or governance fields on WorkItem / WorkArtifact / WorkArtifactVersion.
-- No `DRAFT` / `REVIEW` / `APPROVED` / `ARCHIVED` on WorkArtifactVersion — Approval references `WorkArtifactVersionId` externally.
+- No `DRAFT` / `REVIEW` / `APPROVED` / `ARCHIVED` on WorkArtifactVersion — Approval references `work_artifact_version_id` externally.
 - Execution links remain neutral `ExecutionProvenanceRef` references only.
 
 Full ownership, anti-substitution, and dependency rules: [`DECISION_APPROVAL_GOVERNANCE`](DECISION_APPROVAL_GOVERNANCE.md).
@@ -546,7 +546,7 @@ Collaborative Work owns **who may see which context categories under which colla
 
 **Visibility policy (MP-5C):** [`intergrax/contracts/context_view_visibility_policy.py`](../../../intergrax/contracts/context_view_visibility_policy.py) — `ContextViewVisibilityPolicy`, `ContextViewVisibilityPolicyInput`, immutable `ContextViewPolicyDecision`; `ContextViewVisibilityEvaluator` enforces platform `collaborative_work.context_view.read` via `CONTEXT_VIEW_READ_AUTHORITY_SCOPE` before any injected policy; replaceable strategies own category / visibility-class eligibility only. Default implementation [`intergrax/collaborative_work/context_view_visibility.py`](../../../intergrax/collaborative_work/context_view_visibility.py) reuses MP-1 `CollaborativeWorkAuthorityResolver` (no retrieval / composition).
 
-**Source composition ports (MP-5D):** [`intergrax/contracts/context_view_source_ports.py`](../../../intergrax/contracts/context_view_source_ports.py) — consumer-owned `MemoryContextSourcePort`, `KnowledgeContextSourcePort`, `UclContextSourcePort`, `CollaborativeWorkContextSourcePort`; typed per-domain requests/results and reference-first `ContextViewSourceCandidate` variants reusing MP-5B `ContextViewEntrySourceRef` locators (no retrieval, hydration, or adapters).
+**Source composition ports (MP-5D):** [`intergrax/contracts/context_view_source_ports.py`](../../../intergrax/contracts/context_view_source_ports.py) — consumer-owned `MemoryContextSourcePort`, `KnowledgeContextSourcePort`, `UclContextSourcePort`, `CollaborativeWorkContextSourcePort`; typed per-domain requests/results and reference-first `ContextView*SourceCandidate` variants reusing MP-5B `ContextViewEntrySourceRef` locators (no retrieval, hydration, or adapters).
 
 **Default composition (MP-5E):** [`intergrax/contracts/context_view_composition.py`](../../../intergrax/contracts/context_view_composition.py) — `ContextViewComposer`, `ContextViewCompositionRequest`, replaceable ordering/identity strategies; default [`intergrax/collaborative_work/context_view_composition.py`](../../../intergrax/collaborative_work/context_view_composition.py) (`DefaultContextViewComposer`) consumes an approved `ContextViewPolicyDecision`, invokes injected MP-5D ports for eligible categories only, validates every candidate, dedupes/orders deterministically, and materializes reference-first `ContextView` with `effective_scope` (least-context).
 
@@ -637,7 +637,7 @@ Authorized Consumer
 
 **Public contracts (MP-6A / MP-6A-C1 gate):** [`intergrax/contracts/collaborative_activity.py`](../../../intergrax/contracts/collaborative_activity.py) — `CollaborativeActivity`, `CollaborativeActivityTypeId`, `CollaborativeActivityBuiltinType`, `CollaborativeActivitySourceId`, `CollaborativeActivityActorRef`, `CollaborativeActivityTargetRef`, `CollaborativeActivityProvenanceRef`, `CollaborativeActivityOutcome`, `ActivityIdempotencyKey`, `CollaborativeActivityPublication`, `CollaborativeActivityAppendIntent`, `CollaborativeActivityQuery`, `CollaborativeActivityPageCursor`; ports `CollaborativeActivityPublicationPort`, `CollaborativeActivityWritePort`, `CollaborativeActivityReadPort`, `CollaborativeActivityAppendStore`.
 
-**MP-6A-C1 — CLOSED / RECERTIFIED** (activity identity, extensibility, timeline semantics hardening; subject to independent audit). **MP-6A-C1-R1 — CLOSED** (atomic append position and materialization boundary; subject to independent audit). **MP-6B-C1-R1 — CLOSED** (AppendIntent append-store pluginability proof; subject to independent audit).
+**MP-6A-C1 — CLOSED / RECERTIFIED** (activity identity, extensibility, timeline semantics hardening; subject to independent audit). **MP-6A-C1-R1 — CLOSED** (atomic append position and materialization boundary; subject to independent audit). **MP-6B-C1-R1 — CLOSED** (`CollaborativeActivityAppendIntent` append-store pluginability proof; subject to independent audit).
 
 **MP-6B — CLOSED / RECERTIFIED** (**MP-6B-C1** append intent boundary; subject to independent audit):
 

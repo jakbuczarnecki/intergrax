@@ -32,7 +32,7 @@ UCL is **not** another Context Engine, Memory store, summarizer, Token Optimizat
 | Concern | Summary |
 | -------- | -------- |
 | **Problem solved** | Competing context-reduction authorities without shared lifecycle, budget, or reuse semantics |
-| **Durable source of truth** | Memory - `ConversationLedger`, `SessionContextRevision`, artifact catalog contracts |
+| **Durable source of truth** | Memory - `ConversationLedger` (target concept, §9.0), `SessionContextRevision`, artifact catalog contracts |
 | **Budget authority** | Context Engineering - one global input budget + final `ChatMessage[]` assembly |
 | **Transformation executor** | Token Optimization - typed executors on `CREATE_ARTIFACT` only |
 | **Lifecycle coordinator** | Nexus - lookup, reuse/create decision, reservation coordination |
@@ -450,7 +450,7 @@ PRIMARY_MODEL_CALL
 
 ### 5.1 Memory / Session - durable source of truth
 
-**Owns:** `ConversationLedger` (append-only raw messages and events); stable message IDs; sequence numbers; tool-call/tool-result relationships; attachments and message metadata; `SessionContextRevision` manifests; `ActiveContextRevisionPointer`; revision persistence contracts; revision activation through compare-and-swap; rollback execution; retention and archival lifecycle; optimistic concurrency; **Reusable Optimization Artifact Catalog** and **`OptimizationArtifactRepository`** contracts (persistence contract, lookup contract, single-flight creation reservation, content-addressed catalog, artifact availability and lifecycle state, artifact retention, artifact invalidation persistence); **`InMemoryOptimizationArtifactRepository`** reference implementation (**CTX-UCL-2**); artifact references from `SessionContextRevision`; tenant/session scoping for artifacts.
+**Owns:** `ConversationLedger` (target concept, §9.0; append-only raw messages and events); stable message IDs; sequence numbers; tool-call/tool-result relationships; attachments and message metadata; `SessionContextRevision` manifests; `ActiveContextRevisionPointer`; revision persistence contracts; revision activation through compare-and-swap; rollback execution; retention and archival lifecycle; optimistic concurrency; **Reusable Optimization Artifact Catalog** and **`OptimizationArtifactRepository`** contracts (persistence contract, lookup contract, single-flight creation reservation, content-addressed catalog, artifact availability and lifecycle state, artifact retention, artifact invalidation persistence); **`InMemoryOptimizationArtifactRepository`** reference implementation (**CTX-UCL-2**); artifact references from `SessionContextRevision`; tenant/session scoping for artifacts.
 
 **Does not own:** global prompt budget; optimization algorithms; strategy selection; model-facing context composition; application authorization or UX; **whether an artifact should be used for the current model call** (Nexus orchestrates lookup-before-create; CE supplies requirements).
 
@@ -656,7 +656,7 @@ Canonical compatibility contract (exact field names may be finalized in **CTX-UC
 | `strategy_version` | Yes |
 | `policy_version` | Yes |
 | `validation_contract_version` | Yes |
-| `compression_target` or `target_budget_class` | Yes |
+| `compression_target` | Yes |
 | `lossiness_profile` | Yes |
 | protected-region policy version | When applicable |
 | model-family constraint | When artifact compatibility depends on it |
@@ -799,8 +799,8 @@ Conceptual recursion guard preventing infinite optimization recursion and duplic
 | `operation_id` | Current operation identity |
 | `parent_operation_id` | Parent operation when nested |
 | `optimization_depth` | Depth in optimization chain |
-| `active_artifact_lookup_key` | Key currently being created (if any) |
-| `active_strategy_id` | Strategy currently executing (if any) |
+| `active_artifact_lookup_key_hashes` | Key currently being created (if any) |
+| `active_strategy_ids` | Strategy currently executing (if any) |
 
 **Normative invariants:**
 
@@ -901,6 +901,8 @@ Do not change TOKEN-10D router/timing result semantics in this architecture pass
 ## 9. Canonical data model (CTX-UCL-1 contracts)
 
 Implemented in `intergrax/runtime/context_lifecycle` - contracts only; no repository or runtime integration.
+
+**Names that are target concepts.** No class is named `ConversationLedger`, `ConversationSnapshot`, `ConversationMessageRef`, `MessageGroup`, `OptimizationArtifact`, `TextArtifact`, `MessageSequenceArtifact`, `FragmentSetArtifact`, `ToolCatalogArtifact`, `StructuredDataArtifact`, `TextArtifactExecutor` or `OptimizationCandidate`; where this page uses these names (and the fields listed under them) they describe the target model. Existing code: `ReusableOptimizationArtifact`, `MessageSequenceArtifactExecutor`, `TokenOptimizationPipelineRunner`, `SessionContextRevision`, `ActiveContextRevisionPointer`.
 
 **Module ownership (OPD-04).** Basis: Operator decision OPD-04 ("Owner: ARCH-FREEZE", the four WB08 modules) in [`OPERATOR_DECISIONS_2026-12-14.md`](../maintainers/qualification/enterprise_campaign/OPERATOR_DECISIONS_2026-12-14.md). ARCH-FREEZE, as the owner named there, assigned `intergrax/runtime/context_lifecycle/default_ucl_reference_reader.py` to the Unified Context Lifecycle domain; the assignment records ownership only and claims no maturity. Fact read from the code: the file (200 lines) defines `DefaultUclReferenceReader` and `UclReferenceReadCapabilityBinding`, a scoped catalog projection that reads optimization-artifact references without payload hydration. No product code in `intergrax/`, `agents/` or `applications/` imports it; tests under `tests/unit/ucl/` do.
 
@@ -1099,7 +1101,7 @@ candidate validation
 
 ## 13. Storage and revision architecture
 
-### 13.1 Append-only conversation ledger (`ConversationLedger` - preferred)
+### 13.1 Append-only conversation ledger (`ConversationLedger` - preferred, target concept §9.0)
 
 ```text
 tenant_id
@@ -1169,7 +1171,7 @@ Explicit separation:
 
 ## 16. Observability and safe reporting
 
-Safe event model - **no raw conversation content** in standard events.
+Safe event model - **no raw conversation content** in standard events. The event names in the table below are target names.
 
 | Event | Allowed fields |
 |-------|----------------|

@@ -650,7 +650,6 @@ Shared concerns on the base contract: identity (`integration_id`, `provider_id`,
 |-------------------|---------------|-------------------|
 | `ElasticsearchObservabilityIntegration` | `elasticsearch` | `observability_vendor` |
 | `ElasticsearchVectorStoreIntegration` | `elasticsearch` | `vector_store` |
-| `ElasticsearchSearchIntegration` | `elasticsearch` | `search_provider` |
 
 Category-specific contracts (for example **`ObservabilityVendorIntegrationContract`**, **`VectorStoreIntegrationContract`**) **derive from** **`PlatformIntegrationContract`** - they do not replace it.
 

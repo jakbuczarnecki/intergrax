@@ -45,7 +45,7 @@ Read this hub in four layers - do not merge them into a single “shipped” hea
 | Concern | Responsibility / current boundary |
 | -------- | ----------------------------------- |
 | **Catalog availability** | `CatalogSourceProvider` indexes discoverable packages - **AVAILABLE** ≠ installed |
-| **Installation** | Tier-0 verifies digest-pinned artifacts → durable `AgentInstallation` on host/environment |
+| **Installation** | Tier-0 verifies digest-pinned artifacts → durable `AgentInstallationRecord` on host/environment |
 | **Application binding** | Durable `ApplicationAgentBinding` per app + slot - separate from install records |
 | **Dependency closure** | Effective roster → deterministic resolver → immutable `MaterializedRuntimeLock` |
 | **Materialization** | Topology-abstract adapters produce runtime artifacts from lock + graph - Model B immutability |
@@ -132,13 +132,13 @@ Agents may originate from different catalogs and ownership scopes, but every pro
 ```text
 catalog (CatalogSourceProvider)
   ↓
-installation (digest-pinned AgentInstallation)
+installation (digest-pinned AgentInstallationRecord)
   ↓
 application binding (ApplicationAgentBinding + config)
   ↓
 deterministic dependency closure (EffectiveRoster → MaterializedRuntimeLock)
   ↓
-immutable materialization (RuntimeMaterialization)
+immutable materialization (RuntimeMaterializationRecord)
   ↓
 activation (RuntimeRevision)
   ↓
@@ -156,7 +156,7 @@ Offline regression proof (Stage 15) exercises the full frozen chain through cano
 ```text
 catalog → install → bind → effective roster → RuntimeRevision
   → materialization → activation → traffic_serving_revision_id
-  → RegistryProjectionAuthority → MaterializedRegistryProjection
+  → RegistryProjectionAuthorityResolver → MaterializedRegistryProjection
   → AgentRegistryRead → HostTaskExecution → agent result
 ```
 
@@ -411,13 +411,13 @@ CatalogSourceProvider
   → AgentCatalogEntry
   → AgentPackageIdentity
   → package resolution + AgentPackageTrust verification
-  → AgentInstallation
+  → AgentInstallationRecord
   → ApplicationAgentBinding
   → EffectiveRoster
   → deterministic dependency resolution
   → MaterializedRuntimeLock (immutable dependency artifact)
   → CandidateApplicationRuntimeGraph
-  → RuntimeMaterialization
+  → RuntimeMaterializationRecord
   → Activation (RuntimeRevision)
   → AgentRegistry (serving projection)
   → Execution Engine public execution boundary (ROUTABLE subset)
@@ -458,7 +458,7 @@ Capability Map is a **derived architecture/discovery projection**. It MUST NOT b
 Runtime execution remains a separate chain:
 
 ```text
-AgentInstallation → EffectiveRoster → RuntimeRevision → RegistryProjection → AgentRegistry → Execution Engine public boundary → private orchestration (Nexus when applicable)
+AgentInstallationRecord → EffectiveRoster → RuntimeRevision → MaterializedRegistryProjection → AgentRegistry → Execution Engine public boundary → private orchestration (Nexus when applicable)
 ```
 
 **Marketplace** is one **future** `CatalogSourceProvider` implementation only - not a runtime fork.
@@ -532,7 +532,7 @@ Tier-3  applications/<app>/                ApplicationManifest defaults, host ad
 | `effective_roster_revision_id` | **Content hash revision** | Hash of merged roster inputs |
 | `runtime_revision_id` | **Immutable revision** | Activated materialized runtime identity |
 | `materialization_artifact_digest` | **Immutable revision** | Physical bundle digest (image manifest, venv tree hash, etc.) |
-| `runtime_dependency_lock_digest` | **Immutable revision** | Hash of `MaterializedRuntimeLock` blob |
+| `materialized_runtime_lock_digest` | **Immutable revision** | Hash of `MaterializedRuntimeLock` blob |
 | `runtime_graph_digest` | **Immutable revision** | Hash of `CandidateApplicationRuntimeGraph` canonical JSON |
 
 ### 6.2 `AgentPackageIdentity` (canonical shape)
@@ -981,7 +981,7 @@ Upgrade MUST NOT delete durable binding rows - only update `active_installation_
 ### 12.4 Bind flow
 
 ```text
-  1. Verify installation_slot has installed_active record
+  1. Verify installation_slot_id has installed_active record
   2. Create/update ApplicationAgentBinding (BOUND; enablement may be false)
   3. Validate config → CONFIGURED or remain BOUND with error
   4. Enable → ENABLED (subject to AgentGovernanceProfile)
@@ -1001,7 +1001,7 @@ Upgrade MUST NOT delete durable binding rows - only update `active_installation_
 ### 13.2 Merge algorithm (deterministic)
 
 ```text
-effective_roster = merge_manifest_defaults(manifest.agents, durable_bindings)
+effective_roster = EffectiveRosterBuilder(installation_store).build(...)  # merges manifest.agents defaults with durable bindings
 ```
 
 **Identity key:** `logical_agent_id` derived as:
@@ -1038,7 +1038,7 @@ logical_agent_id = binding.contract_id
 
 ### 13.4 Output
 
-Exactly **one** `EffectiveRoster` per `(application_id, application_environment_id, merge_inputs_revision)`:
+Exactly **one** `EffectiveRoster` per `(application_id, application_environment_id, manifest_release_id, binding_revisions)`:
 
 ```text
 EffectiveRoster:
@@ -1456,7 +1456,7 @@ ApplicationEnvironmentServingRecord:
 **ACTIVATE (traffic commit)** - atomic logical operation:
 
 ```text
-commit_traffic_switch(application_environment_id, candidate_revision_id):
+ActivationService.commit_activation(...):
   1. Assert candidate revision_state == validated
   2. Assert candidate DeploymentInstanceState == ready
   3. Assert traffic_serving_revision_id == expected_current (CAS - §24)
@@ -1629,7 +1629,7 @@ CanonicalAgentFactory                (plugin implementations; strict contract)
         ↓
 invoke_canonical_agent_factory     (exactly (ctx, binding) → Agent)
         ↓
-registry assembly / RegistryProjection
+registry assembly / MaterializedRegistryProjection
         ↓
 AgentRegistry (derived projection; not factory authority)
 ```
@@ -2132,7 +2132,7 @@ Parent Execution A
         ↓
 DelegatedSubtaskRequest (functional need — agent does NOT install/browse)
         ↓
-TaskScope validation (ActiveExecutionTaskScopePort)
+Task scope validation (ActiveExecutionTaskScopePort)
         ↓
 Capability Resolution → Discovery → Matching → Selection
         ↓
@@ -2281,7 +2281,7 @@ selected AgentDiscoveryCandidateIdentity
   → DynamicAgentAcquisitionService
   → AgentPlatformAdminService / canonical lifecycle
   → RuntimeRevision
-  → RegistryProjection
+  → MaterializedRegistryProjection
   → ACTIVE serving authority
 ```
 
@@ -2576,12 +2576,12 @@ flowchart TB
 flowchart TD
   D[discover] --> I[install InstallationService]
   I --> B[bind BindingService]
-  B --> R[effective roster EffectiveRosterAuthority]
+  B --> R[effective roster EffectiveRosterAuthorityService]
   R --> V[revision RuntimeRevisionService]
   V --> M[materialize RuntimeMaterializationService]
   M --> A[activate ActivationService]
   A --> S[serve traffic_serving_revision_id]
-  S --> P[project RegistryProjectionAuthority]
+  S --> P[project RegistryProjectionAuthorityResolver]
   P --> X[execute HostTaskExecution]
 ```
 
