@@ -2,7 +2,7 @@
   "schema_version": "held_path_freeze.v1",
   "status": "ACTIVE",
   "phase": "FREEZE_HOLD",
-  "g2_sha": "e1d9dc0318f0692d7b4168a1a2a43f21a637d561",
+  "g2_sha": "f8085e40f474460bf00fa8cc0357d539f4cecd53",
   "history": [
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-CLOSE-D1-G2-ESTABLISHMENT-2026-12-16.md"
@@ -63,6 +63,9 @@
     },
     {
       "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-57-G2-REPIN-FINAL-REPAIR-PACKAGE-2026-12-24.md"
+    },
+    {
+      "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-58-G2-REPIN-FINAL-REPAIR-PACKAGE-S3-2026-12-25.md"
     }
   ],
   "exceptions": []

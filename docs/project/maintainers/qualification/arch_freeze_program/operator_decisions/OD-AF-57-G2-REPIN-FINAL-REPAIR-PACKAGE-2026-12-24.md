@@ -10,6 +10,8 @@
 
 ## Status
 
+**Void since 2026-12-25:** a held path changed before any merge. Superseded by [OD-AF-58](./OD-AF-58-G2-REPIN-FINAL-REPAIR-PACKAGE-S3-2026-12-25.md). The text below is kept as written for the voided candidate.
+
 G2 = `e1d9dc0318f0692d7b4168a1a2a43f21a637d561` (tree `7e27333c43038cbde01b652f7312601350102745`), called S below, **pinned by the delegate under OD-AF-51** (section 1.8a rule 3). Not ratified by the Operator; no Operator statement concerns this SHA. It takes effect only when the carrying pull request (PR 2314) is merged as a merge commit. It is void if a held path changes before that. This record declares no PASS of G2, of the checkpoint, of PT-Q02, of any FRZ row or of any qualification status.
 
 The previous G2, `ac333eac83a428f0db1f986fe63234cfb826320f` ([OD-AF-50 record](./OD-AF-50-G2-REPIN-W7-REPAIR-PACKAGE-2026-12-23.md)), is superseded by this re-pin, not void by defect.
