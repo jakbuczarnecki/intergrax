@@ -34,7 +34,7 @@ For reference, the two FRZ-REG-06 facts of the read at S: F1 (two outcomes, obse
 
 In a detached worktree at the candidate: `python -m pytest -q tests/qualification/enterprise_campaign/s5_27/test_ecs_s5_27_campaign_b_closure.py tests/unit/architecture/test_ebh_2a_public_contract_boundary_gate.py`: 96 passed, exit 0. A first attempt with `-p no:cacheprovider` ran no test (exit 4, unknown option `cache_dir`).
 
-The read at S did not name one fact: the dispatched `full` profile at S failed on the getattr gate (run 51717038298, `test_ebh_2a_public_contract_boundary_gate.py:390`). The delta replaces that call.
+The read at S did not name one fact: the dispatched `full` profile at S failed on the getattr gate (run 51717038298, `test_ebh_2a_public_contract_boundary_gate.py:390`). The delta replaces that call: `python scripts/maintenance/check_harness_no_getattr.py` (full scan) at the candidate reports OK, exit 0.
 
 ## 5. Limits
 
