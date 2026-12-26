@@ -17,6 +17,7 @@ from intergrax.agents.persistence.compensation_queue_store import CompensationQu
 from intergrax.agents.persistence.compensation_queue_wiring import (
     inject_acp_compensation_queue_metadata,
 )
+from intergrax.agents.persistence.declarative_run_binding import DeclarativeToolInvokerWithRunBinding
 from intergrax.agents.persistence.idempotency_store_wiring import (
     inject_acp_idempotency_store_metadata,
 )
@@ -28,9 +29,11 @@ from intergrax.contracts.agent_execution_validation_engine import (
 )
 from intergrax.contracts.agent_handoff import AgentHandoff, resolve_handoff_from_execution
 from intergrax.contracts.artifact_ref import DurableArtifactRef
+from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
+from intergrax.contracts.declarative_tool_invoke_result import DeclarativeToolInvokeResult
 from intergrax.contracts.delegation import delegation_topology_error
 from intergrax.contracts.delegation_authority import (
     EFFECTIVE_DELEGATION_AUTHORITY_NODE_KEY,
@@ -70,9 +73,16 @@ from intergrax.contracts.orchestration_topology import (
     validate_orchestration_scheduling_policy,
     validate_orchestration_topology,
 )
-from intergrax.contracts.progress_verdict import PlanningOverhead, ProgressAction, ProgressVerdict
+from intergrax.contracts.progress_verdict import (
+    PlanningOverhead,
+    ProgressAction,
+    ProgressVerdict,
+    ToolAttemptFact,
+)
+from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.resilience_policy import FailureClass, FailureResponse, ResiliencePolicy
 from intergrax.contracts.validation import ValidationResult
+from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.events.event_bus import RuntimeEventBus
@@ -116,6 +126,10 @@ from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.agent_router import AgentRouter, AgentRoutingError
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
+from intergrax.runtime.nexus.agents.catalog_declarative_invoker import (
+    CatalogHostDeclarativeToolInvoker,
+    CatalogHostPolicyBundleCarrier,
+)
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.context.context_distribution import ContextDistributionRefused
@@ -151,6 +165,7 @@ from intergrax.runtime.nexus.orchestration.swarm_policy import (
 )
 from intergrax.runtime.nexus.planning.plan_revision import (
     PLAN_REVISION_CONTEXT_METADATA_KEY,
+    REFUSAL_STALE_REVISION,
     UNKNOWN_EFFECT_NODE_KEY,
     PlanRevisionContext,
     PlanRevisionRecord,
@@ -190,6 +205,8 @@ ROLE_REPLACEMENT_METADATA_KEY = "role_replacement.v1"
 # Node metadata: the typed reason a failed role was not handed to another agent.
 ROLE_REPLACEMENT_REFUSAL_NODE_KEY = "role_replacement_refusal"
 _ATTEMPT_TOOLS_NODE_KEY = "role_attempt_tools"
+# Node metadata: digests of the declarative tool calls not yet read by non-progress detection.
+TOOL_ATTEMPT_FACTS_NODE_KEY = "tool_attempt_facts"
 # Errors of one node's own work. Independent nodes still run; the error leaves the pass afterwards.
 # Every other error (governance, budget, tenant, admission, unknown) stops the pass at once.
 _NODE_LOCAL_ERRORS = (
@@ -198,6 +215,92 @@ _NODE_LOCAL_ERRORS = (
     OrchestrationConsequentialEffectUncertaintyError,
     TimeoutError,
 )
+
+
+class _AttemptRecordingInvoker:
+    """Declarative invoker of one node that keeps digests of each call, never its content."""
+
+    def __init__(self, inner: ExecutionBoundDeclarativeToolInvoker, node: ExecutionNode) -> None:
+        self._inner = inner
+        self._node = node
+
+    async def invoke(
+        self,
+        *,
+        tenant_id: str,
+        run_id: str,
+        task_id: str,
+        agent_id: str,
+        tool_id: str,
+        args: JsonObject,
+        idempotency_key: str | None,
+    ) -> DeclarativeToolInvokeResult:
+        arguments_digest = stable_payload_hash({"args": args})
+        evidence_digest: str | None = None
+        try:
+            result = await self._inner.invoke(
+                tenant_id=tenant_id,
+                run_id=run_id,
+                task_id=task_id,
+                agent_id=agent_id,
+                tool_id=tool_id,
+                args=args,
+                idempotency_key=idempotency_key,
+            )
+            # A failed or denied call, including a rejected tool review, yields no evidence.
+            if result.status == "success":
+                evidence_digest = stable_payload_hash({"output": result.output})
+            return result
+        finally:
+            self._node.metadata.setdefault(TOOL_ATTEMPT_FACTS_NODE_KEY, []).append(
+                {"operation": tool_id, "arguments_digest": arguments_digest, "evidence_digest": evidence_digest},
+            )
+
+
+class _BindingAttemptRecordingInvoker(_AttemptRecordingInvoker):
+    _inner: DeclarativeToolInvokerWithRunBinding
+
+    def bind_run(
+        self,
+        *,
+        run_id: str = "",
+        task_id: str = "",
+        agent_id: str = "",
+        tenant_id: str = "",
+        user_id: str = "",
+    ) -> None:
+        self._inner.bind_run(
+            run_id=run_id,
+            task_id=task_id,
+            agent_id=agent_id,
+            tenant_id=tenant_id,
+            user_id=user_id,
+        )
+
+
+class _HostAttemptRecordingInvoker(_AttemptRecordingInvoker):
+    """Keeps the host wiring that agent runtimes read from the invoker."""
+
+    def __init__(self, inner: CatalogHostDeclarativeToolInvoker, node: ExecutionNode) -> None:
+        super().__init__(inner, node)
+        self.tool_invoker = inner.tool_invoker
+        self.policy_bundle = inner.policy_bundle if isinstance(inner, CatalogHostPolicyBundleCarrier) else None
+
+
+class _HostBindingAttemptRecordingInvoker(_HostAttemptRecordingInvoker, _BindingAttemptRecordingInvoker):
+    pass
+
+
+def _record_tool_attempts(
+    invoker: ExecutionBoundDeclarativeToolInvoker | None,
+    node: ExecutionNode,
+) -> ExecutionBoundDeclarativeToolInvoker | None:
+    if invoker is None:
+        return None
+    binds = isinstance(invoker, DeclarativeToolInvokerWithRunBinding)
+    if isinstance(invoker, CatalogHostDeclarativeToolInvoker):
+        return (_HostBindingAttemptRecordingInvoker if binds else _HostAttemptRecordingInvoker)(invoker, node)
+    return (_BindingAttemptRecordingInvoker if binds else _AttemptRecordingInvoker)(invoker, node)
 
 
 @dataclass(frozen=True, slots=True)
@@ -898,7 +1001,8 @@ class GraphExecutor:
         Assess the facts of one settled batch once; return the reason when the run has to stop.
 
         A batch in which nothing ran, or everything only paused for a human, is no observation.
-        The executor holds no criterion projection, tool call records or operation states.
+        The executor holds no criterion projection or operation states. Tool attempts are the
+        digests recorded for declarative calls since the previous observation.
         """
         if CancellationCoordinator.is_requested(task.metadata):
             return None
@@ -908,7 +1012,11 @@ class GraphExecutor:
             task.metadata,
             graph,
             goal_completion=None,
-            tool_attempts=(),
+            tool_attempts=tuple(
+                ToolAttemptFact(**fact)
+                for node in graph.nodes
+                for fact in node.metadata.pop(TOOL_ATTEMPT_FACTS_NODE_KEY, ())
+            ),
             running_operations=(),
         )
         if verdict is None:
@@ -1070,6 +1178,8 @@ class GraphExecutor:
             if execution.agent_decision
             else None,
         }
+        if REFUSAL_STALE_REVISION in record.refusals:
+            payload["reasoning_failure_kind"] = ReasoningFailureKind.PLANNER_STALE_REVISION.value
         await self._event_bus.publish(
             self._runtime_event_for_task(
                 task,
@@ -1732,7 +1842,7 @@ class GraphExecutor:
             )
             inject_acp_tool_invoker_metadata(
                 request.metadata,
-                self._declarative_tool_invoker,
+                _record_tool_attempts(self._declarative_tool_invoker, node),
                 task_id=task.task_id,
                 run_id=active_run_id,
                 agent_id=selected_agent_id,
