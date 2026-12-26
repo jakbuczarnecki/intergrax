@@ -123,6 +123,11 @@ from intergrax.applications._shared.profile_resolution.execution_admission impor
 from intergrax.applications._shared.profile_resolution.wiring import (
     resolve_effective_profile_persistence_wiring,
 )
+from intergrax.applications._shared.recovery_contract_wiring import (
+    HostRecoveryComposition,
+    HostRecoverySettings,
+    compose_host_recovery,
+)
 from intergrax.applications._shared.registry_projection import (
     MaterializedRegistryProjection,
     RegistryProjectionEvidence,
@@ -298,6 +303,7 @@ class HarnessHostRuntime:
     compensation_queue_store: CompensationQueueStore
     registry_projection_evidence: RegistryProjectionEvidence | None = None
     boundary_event_buffer: BoundaryEventBuffer | None = None
+    host_recovery: HostRecoveryComposition | None = None
     control_plane_governance: HarnessControlPlaneGovernance | None = None
     profile_resolution: ProfileResolution | None = None
     effective_profile_revision: EffectiveProfileRevision | None = None
@@ -394,6 +400,7 @@ def build_harness_host_runtime(
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     accepted_goal_source: AcceptedGoalSource | None = None,
     goal_criterion_recipes: Sequence[GoalCriterionVerificationRecipe] = (),
+    recovery_settings: HostRecoverySettings | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -651,6 +658,7 @@ def build_harness_host_runtime(
         ),
     )
     resolved_tenant_id = (tenant_id or "").strip()
+    host_recovery = compose_host_recovery(recovery_settings, tenant_id=resolved_tenant_id)
     orchestration_governance_evidence_recorder = (
         build_orchestration_governance_evidence_recorder(
             governance_evidence_persistence=strict_governance_evidence_persistence,
@@ -883,6 +891,7 @@ def build_harness_host_runtime(
             root_authority_admission=harness_execution_governance.root_authority_admission,
             admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
             decision_finalization_persistence=resolved_decision_finalization_persistence,
+            recovery_admission=None if host_recovery is None else host_recovery.recovery_admission,
         )
         execution = with_accepted_goal_source(execution, accepted_goal_source)
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
@@ -921,6 +930,7 @@ def build_harness_host_runtime(
             agent_checkpoint_store=resolved_agent_checkpoint_store,
             compensation_queue_store=resolved_compensation_queue_store,
             boundary_event_buffer=boundary_event_buffer,
+            host_recovery=host_recovery,
             control_plane_governance=control_plane_governance,
             profile_resolution=profile_resolution,
             effective_profile_revision=effective_profile_revision,
