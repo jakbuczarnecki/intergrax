@@ -36,18 +36,18 @@
     "DEFECT_RECORD_D_S3_07_B": 2,
     "DELIVERED_EARLIER": 70,
     "DELIVERED_FIX": 4,
-    "EXACT_BLOCKER": 17,
+    "EXACT_BLOCKER": 14,
     "JUSTIFIED_NO_ACTION": 5,
     "LISTED_FOR_OWNING_S5_TASK": 12,
-    "OPERATOR_ACCEPTED_LIMITATION": 1,
+    "OPERATOR_ACCEPTED_LIMITATION": 4,
     "REQUALIFICATION_RUN_PASS": 2,
     "SETTLING_OWNER_DECISION": 47
   },
   "earlier_dispositions": 34,
   "earlier_dispositions_by_current_disposition": {
     "DELIVERED_EARLIER": 29,
-    "EXACT_BLOCKER": 4,
-    "OPERATOR_ACCEPTED_LIMITATION": 1
+    "EXACT_BLOCKER": 2,
+    "OPERATOR_ACCEPTED_LIMITATION": 3
   },
   "obligation_patches": 77,
   "obligation_patch_files_with_later_delta": 1,
@@ -76,22 +76,16 @@
     "EQOA-A7-005",
     "EQOA-A7-029"
   ],
-  "w4_with_spec_1_8_disposition": 150,
-  "w4_exact_blockers": 24,
+  "w4_with_spec_1_8_disposition": 153,
+  "w4_exact_blockers": 21,
   "earlier_dispositions_unchanged": 29,
   "earlier_dispositions_untouched": 27,
   "w4_acceptance_all_rows_with_disposition": "NOT_MET",
   "earlier_dispositions_literally_unchanged": "NOT_MET",
   "verdict_8_ingested": [
-    "EQOA-A3-001",
     "EQOA-A7-033"
   ],
   "verdict_9_ingested": [
-    "EQOA-A1-011",
-    "EQOA-A2-015",
-    "EQOA-A2-029",
-    "EQOA-A2-044",
-    "EQOA-A2-046",
     "EQOA-A3-017",
     "EQOA-A4-011",
     "EQOA-A5-006",
@@ -117,7 +111,6 @@
     "EQOA-A8-014"
   ],
   "verdict_8_confirmed_exact_blockers": [
-    "EQOA-A3-001",
     "EQOA-A7-034"
   ],
   "earlier_dispositions_superseded": [
@@ -132,14 +125,14 @@
     "EQOA-A8-008"
   ],
   "blocker_check_by_input_class": {
-    "EXTERNAL_INPUT": 6,
+    "EXTERNAL_INPUT": 7,
     "OWNER_DECISION": 11,
     "OWNER_DOCUMENT_CHANGE": 1,
-    "RESERVED_DECISION": 16
+    "RESERVED_DECISION": 12
   },
   "blocker_check_by_consumer": {
     "ECS-S3-14": 3,
-    "ECS-S7-07": 31
+    "ECS-S7-07": 28
   },
   "closure_corrections": 14,
   "closure_corrections_pending_reverification": [],
@@ -148,20 +141,17 @@
     "CORRECTED_NOW": 2,
     "DELIVERED_EARLIER": 2,
     "DELIVERED_FIX": 3,
-    "EXACT_BLOCKER": 4,
-    "OPERATOR_ACCEPTED_LIMITATION": 1,
+    "EXACT_BLOCKER": 2,
+    "OPERATOR_ACCEPTED_LIMITATION": 3,
     "REQUALIFICATION_RUN_PASS": 1
   },
   "s5_listed_for_owning_task": 12,
   "route_blocker_checks": 10,
   "rows_exact_blocker_listed_separately": [
-    "EQOA-A1-011",
     "EQOA-A2-015",
     "EQOA-A2-029",
     "EQOA-A2-033",
     "EQOA-A2-036",
-    "EQOA-A2-044",
-    "EQOA-A2-046",
     "EQOA-A3-001",
     "EQOA-A3-002",
     "EQOA-A3-014",
@@ -180,18 +170,21 @@
     "EQOA-A7-034",
     "EQOA-A7-035"
   ],
-  "blockers_total": 34,
+  "blockers_total": 31,
   "blockers_by_task": {
-    "ECS-S3-05": 11,
-    "ECS-S3-06": 22,
+    "ECS-S3-05": 9,
+    "ECS-S3-06": 21,
     "ECS-S3-07": 1
   },
   "independent_verdicts": {
-    "CONFIRMED": 129,
+    "CONFIRMED": 121,
     "CONFIRMED_SCOPED": 45
   },
-  "w4_routed_without_independent_verdict": 0,
-  "w4_routed_without_independent_verdict_by_task": {},
+  "w4_routed_without_independent_verdict": 8,
+  "w4_routed_without_independent_verdict_by_task": {
+    "ECS-S3-05": 6,
+    "ECS-S3-06": 2
+  },
   "decided_consequences_without_named_ecs_task": [],
   "consequence_routes_by_state": {
     "EXACT_BLOCKER": 10,
@@ -215,5 +208,25 @@
     "EQOA-A7-023": "OPD-04: OWNER_ARCH_FREEZE_CRITERION_OPEN",
     "EQOA-A7-034": "OPD-05: SEVERITY_CONFIRMED_ASSESSMENT_ORDERED",
     "EQOA-A8-014": "OPD-11: DECISION_SETTLED_DOCUMENT_CHANGE_OPEN"
-  }
+  },
+  "operator_decisions_applied_2026_12_26": {
+    "EQOA-A1-011": "OPD-112: ACCEPTED_LIMITATION",
+    "EQOA-A2-015": "OPD-119: DECISION_APPLIED_REMAINDER_OPEN",
+    "EQOA-A2-029": "OPD-120: DECISION_APPLIED_REMAINDER_OPEN",
+    "EQOA-A2-033": "OPD-126: DECISION_APPLIED_REMAINDER_OPEN",
+    "EQOA-A2-044": "OPD-113: ACCEPTED_LIMITATION",
+    "EQOA-A2-046": "OPD-114: ACCEPTED_LIMITATION",
+    "EQOA-A3-001": "OPD-123: DECISION_APPLIED_REMAINDER_OPEN",
+    "EQOA-A7-027": "OPD-126: DECISION_APPLIED_REMAINDER_OPEN"
+  },
+  "rows_changed_on_2026_12_26_pending_verification": [
+    "EQOA-A1-011",
+    "EQOA-A2-015",
+    "EQOA-A2-029",
+    "EQOA-A2-033",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-001",
+    "EQOA-A7-027"
+  ]
 }
