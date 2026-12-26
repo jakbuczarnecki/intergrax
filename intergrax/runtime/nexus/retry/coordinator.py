@@ -7,13 +7,28 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.execution_identity import AttemptId, RunId
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.execution_retry import ExecutionRecoverySelection, ExecutionRetryEligibilityRequest
+from intergrax.contracts.progress_verdict import ProgressVerdict
+from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_state
+from intergrax.runtime.execution.retry.service import classify_retry_failure, select_execution_recovery
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.retry.retry_types import RetryRecord
 from intergrax.runtime.task.task import Task
+
+_POLICY_CODES = frozenset({RuntimeErrorCode.POLICY_ERROR, RuntimeErrorCode.PERMISSION_ERROR})
+_FAILURE_CLASS_BY_CODE = {
+    RuntimeErrorCode.USER_ERROR: FailureClass.USER_ERROR,
+    RuntimeErrorCode.POLICY_ERROR: FailureClass.POLICY_ERROR,
+    RuntimeErrorCode.PERMISSION_ERROR: FailureClass.POLICY_ERROR,
+    RuntimeErrorCode.DEPENDENCY_ERROR: FailureClass.DEPENDENCY_ERROR,
+    RuntimeErrorCode.QUALITY_ERROR: FailureClass.QUALITY_ERROR,
+    RuntimeErrorCode.VALIDATION_ERROR: FailureClass.QUALITY_ERROR,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,7 +44,43 @@ class RetryCoordinator:
         attempt: int,
         error_code: RuntimeErrorCode,
     ) -> bool:
-        return error_code in self.retry_run_on and attempt < self.max_run_retries
+        if error_code not in self.retry_run_on or attempt >= self.max_run_retries:
+            return False
+        selection = self.select_run_recovery(attempt=attempt, error_code=error_code)
+        return selection.chosen is RecoveryStrategy.RETRY
+
+    def select_run_recovery(
+        self,
+        *,
+        attempt: int,
+        error_code: RuntimeErrorCode,
+        failure_class: FailureClass | None = None,
+        policy_blocked: bool = False,
+        has_unknown_side_effect: bool = False,
+        failure: str = "",
+        previous_failure: str | None = None,
+        progress: ProgressVerdict | None = None,
+    ) -> ExecutionRecoverySelection:
+        """Recovery choice for a failed run; ``failure`` fingerprints what failed this time."""
+        signal = error_code if error_code is RuntimeErrorCode.STALLED else None
+        classification = classify_retry_failure(
+            reason=error_code.value,
+            failure_class=failure_class or _FAILURE_CLASS_BY_CODE.get(error_code, FailureClass.RUNTIME_ERROR),
+            signal=signal,
+            timeout=error_code is RuntimeErrorCode.TIMEOUT,
+            policy_blocked=policy_blocked or error_code in _POLICY_CODES,
+            has_unknown_side_effect=has_unknown_side_effect,
+        )
+        return select_execution_recovery(
+            ExecutionRetryEligibilityRequest(
+                classification=classification,
+                attempt_number=attempt + 1,
+                max_attempts=self.max_run_retries + 1,
+            ),
+            signal=signal,
+            progress=progress,
+            identical_failure=previous_failure is not None and previous_failure == failure,
+        )
 
     @staticmethod
     def build_scheduled_event(
