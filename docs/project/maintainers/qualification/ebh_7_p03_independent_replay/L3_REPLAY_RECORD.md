@@ -1,5 +1,7 @@
 # EBH-7 — L3 replay record
 
+**Current pin (AFS-W7-05-P265):** `TEST_EXECUTION_SHA` = `EVIDENCE_PUBLICATION_SHA` = `6e05259d68deb7063adf20320271baee4046c63f` (FCS and M3 candidate, F10 C4 rule commit on top of the merge of #2334, tree `c47c818c24bdb07d4459485bf2e1700b2f17726e`; product tree = G2 `75879377930b61c29c420ae3ab7aad2db47abc4e`; `MANIFEST.json`). Replay at this pin: PENDING (not dispatched). Independent B6 audit at this pin: PENDING. Every statement below that names another pin as current is history. Replay dispatch: `gh workflow run unit-tests.yml --ref development -f profile=ebh7_p3_l3 -f ebh7_test_execution_sha=6e05259d68deb7063adf20320271baee4046c63f -f ebh7_evidence_publication_sha=6e05259d68deb7063adf20320271baee4046c63f`.
+
 ## Current roles (final B6 evidence reconciliation)
 
 | Field | Value |
