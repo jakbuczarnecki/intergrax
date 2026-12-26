@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, TypeVar
 
 from pydantic import BaseModel
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.tool_execution_outcome import (
     ToolEffectCertainty,
@@ -48,6 +49,8 @@ class ToolExecutionRequest[InModelT: BaseModel]:
     autonomy_human_required: AutonomyHumanRequirement | None = None
     # Tenant of the run. Set by the runtime tool invoker from the runtime state, over any caller value.
     run_tenant_id: str | None = None
+    # Canonical identity of the run, set the same way; ``None`` leaves the wired identity in place.
+    run_identity: RequestIdentity | None = None
 
 
 @dataclass(frozen=True, slots=True)

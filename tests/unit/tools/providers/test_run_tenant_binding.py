@@ -423,3 +423,22 @@ def test_eval_missing_run_tenant_leaves_the_registry_untouched() -> None:
 def test_eval_registry_that_cannot_serve_the_run_tenant_is_refused(registry: Any) -> None:
     with pytest.raises(TenantScopeRequiredError):
         eval_service.scope_eval_registry_to_run(_ctx(evaluation_registry=registry, run_tenant_id=_RUN_TENANT))
+
+
+@pytest.mark.parametrize("wired", [{}, {"request_identity": RequestIdentity(tenant_id="t1", user_id="u2")}])
+def test_run_identity_reaches_a_handler_registered_without_it(
+    monkeypatch: pytest.MonkeyPatch, wired: dict[str, Any]
+) -> None:
+    spy = _spy(monkeypatch, ingest_service, "perform_rag_ingest")
+    request = ToolExecutionRequest(
+        run_id="run-1",
+        step_id="step-1",
+        tool_id="tool",
+        input=RagIngestInput(source_path="doc.txt", user_id=_RUN_USER),
+        run_tenant_id=_RUN_TENANT,
+        run_identity=RequestIdentity(tenant_id=_RUN_TENANT, user_id=_RUN_USER),
+    )
+
+    ingest_handler.RagIngestHandler(_ctx(extras=wired)).execute(request)
+
+    assert spy.call_args.args[1].user_id == _RUN_USER
