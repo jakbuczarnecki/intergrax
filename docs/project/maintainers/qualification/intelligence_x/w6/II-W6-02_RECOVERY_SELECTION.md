@@ -1,0 +1,76 @@
+# IIS-W6-02 - Recovery strategy selection (phase A candidate)
+
+Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md`
+
+Nothing here was executed as a test. No new controller, store or taxonomy: the decision uses
+`RecoveryStrategy`, `ObstacleDisposition` and `ExecutionFailureClassification`.
+
+## Selection
+
+`intergrax/runtime/execution/retry/service.py:157` `select_execution_recovery`, first match wins:
+
+| Condition | Chosen |
+| --- | --- |
+| governance, authority or trust denial; tenant obstacle | STOP, every alternative refused |
+| cancelled or terminal | STOP |
+| exhausted budget (existing ledger, read only) | STOP |
+| unknown external effect (also with an idempotency guarantee) | WAIT (reconcile first) |
+| non-progress verdict ALTERNATIVE / STOP | REPLAN / STOP |
+| obstacle needs reconciliation | WAIT |
+| obstacle not recoverable, or unrecognised signal | STOP |
+| retry policy allows, failure not identical, obstacle not terminal | RETRY |
+| attempts exhausted with a known obstacle | ESCALATE |
+| identical failure or obstacle that retry cannot clear | REPLAN |
+| anything else | STOP |
+
+Result: `ExecutionRecoverySelection` (`intergrax/contracts/execution_retry.py:184`): obstacle,
+classification, chosen strategy, refused alternatives with reasons, evidence. Compensation is
+never selected; it stays with the execution-reliability authorization.
+
+## Production callers
+
+- `ExecutionAttemptRetryService.transition_for_retry` (`service.py:299`) moves to a new attempt
+  only on RETRY. The graph runner already calls it.
+- `RetryCoordinator.should_retry_run` (`runtime/nexus/retry/coordinator.py:41`) goes through
+  `select_run_recovery` (`:52`). The graph runner already calls it.
+- Stall: `NonProgressKind` members map to `STALLED_WORKFLOW`
+  (`default_failure_classifier.py:221-223`). This supersedes the 06.13 row of the W6-01 note.
+
+## For IIS-W2-06
+
+`graph_runner.py:292-295`, replace the `classify_execution_failure(...)` argument with:
+
+```python
+            classification=classify_retry_failure(reason="graph_retry", failure_class=FailureClass.QUALITY_ERROR),
+```
+
+Imports: `classify_retry_failure` from `intergrax.runtime.execution.retry.service`, `FailureClass`
+from `intergrax.contracts.resilience_policy`. If the runner knows of a policy block or an
+unsettled effect, pass `policy_blocked=` or `has_unknown_side_effect=`. Today it passes neither,
+and neither identical-failure nor the progress verdict.
+
+`harness_host_runtime.py`, in `build_harness_host_runtime` after
+`assert_reliability_assembly_valid(...)`, with a new builder argument
+`recovery_settings: HostRecoverySettings | None = None`:
+
+```python
+    host_recovery = compose_host_recovery(recovery_settings, tenant_id=resolved_tenant_id)
+```
+
+## Gaps
+
+- `build_host_task_execution` (`runtime/execution/nexus_host_execution.py:40`) has no
+  `recovery_admission` argument, so a composed admission port cannot reach `HostTaskExecution`.
+- `HarnessHostRuntime` has no field for the composition; nothing consumes it yet.
+- Self-Healing is composed for decisions only; execution gates and action providers stay with
+  their owner.
+- Budget exhaustion checks total tokens, LLM calls, wall time and cost. A limit configured as
+  zero reads as exhausted.
+- `RuntimeErrorCode.QUALITY_ERROR` routes to malformed tool result in the obstacle table; the
+  coordinator therefore passes only `STALLED` as an obstacle signal.
+
+## Phase B
+
+Run `tests/unit/runtime/execution/test_iis_w6_02_recovery_selection.py`,
+`test_iis_w6_01_obstacle_classes.py`, the retry coordinator tests, the NPSC-5E retry tests,
+type check and the TYP ratchet.
