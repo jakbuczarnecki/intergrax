@@ -2,13 +2,16 @@
 
 Made by the implementer of ECS-S5-13-D6-11. This is not an independent verification and not an acceptance.
 No gate assertion, tolerance, known-pending set, window base, comparison logic, classifier source or
-`COMPAT_EXACT_DELTA.json` changed.
+`COMPAT_EXACT_DELTA.json` changed. One test helper changed: `_without_p27_rows_for` in
+`test_roadmap_replay_x_row_head_freshness.py` now also drops RP11 rows that re-pin a batch path, as it already does for
+later P27 and AFS-W7 rows, so the RP6 and RP7 negatives still remove every row of their path (commit `e4fbb6e62f`; no
+assertion changed).
 
 ## Rows
 
 Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp11_prod_delta.py`.
-Row head: `1eee6571bd051952372b316a5bd84d3f93f7a0c1`, the second change commit of D6-11; it contains the first,
-`ff56e98fb3` (seven product paths).
+Row head: `2b9088e2b6101a5723d1564778888bedaa722c4c`, the last product commit of D6-11; it contains the other two,
+`ff56e98fb3` and `1eee6571bd` (seven product paths).
 
 | Path |
 |---|

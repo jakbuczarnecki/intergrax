@@ -1,7 +1,7 @@
 # ECS-S5-13 D6-11: flows that can reach a tenant scope check without a resource tenant
 
 Specification: `docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md`
-(item ECS-S5-13, row D6-11; Q3 red-first). Decision: OPD-101. Product change commits: `ff56e98fb3`, `1eee6571bd`.
+(item ECS-S5-13, row D6-11; Q3 red-first). Decision: OPD-101. Product change commits: `ff56e98fb3`, `1eee6571bd`, `2b9088e2b6`.
 Made by the implementer. Static search over `intergrax/`, `agents/` and `applications/`; not an independent review.
 
 ## The rule and its two callers

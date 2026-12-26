@@ -2,19 +2,18 @@
 
 """ECS-S2-01-RP11 production delta dispositions: the product paths changed by ECS-S5-13 row D6-11 (OPD-101).
 
-One path-exact row per product path of the two change commits (ff56e98fb3 and 1eee6571bd), head = the later one, which
-contains both. Each description was written from their diffs. The witness is a test file that exists and exercises the
-change (changed or added by a causing commit); its run is recorded in ``REPIN_11.md``, which is not a
-``witness=PASS`` claim. Produced by the implementer; not an
-independent verification.
+One path-exact row per product path of the change commits (ff56e98fb3, 1eee6571bd and 2b9088e2b6), head = the latest
+one, which contains all three. Each description was written from their diffs. The witness is a test file that exists
+and exercises the change (changed or added by a causing commit); its run is recorded in ``REPIN_11.md``, which is not a
+``witness=PASS`` claim. Produced by the implementer; not an independent verification.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
-# Branch `ecs-s5-13-d6-11` at `1eee6571bd`: contains both change commits of D6-11.
-ECS_S2_01_RP11_QUALIFICATION_HEAD: Final[str] = "1eee6571bd051952372b316a5bd84d3f93f7a0c1"
+# Branch `ecs-s5-13-d6-11` at `2b9088e2b6`: contains the three change commits of D6-11.
+ECS_S2_01_RP11_QUALIFICATION_HEAD: Final[str] = "2b9088e2b6101a5723d1564778888bedaa722c4c"
 
 ECS_S2_01_RP11_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
@@ -36,7 +35,8 @@ ECS_S2_01_RP11_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         (
             "ff56e98fb3: The BEFORE_CONTEXT_BUILD and AFTER_CONTEXT_BUILD hook subject names the task's resource "
             "tenant. 1eee6571bd: a blocking result of either hook raises UAEPBlockedError through "
-            "guard_hook_result, the BEFORE hook runs ahead of the core build, and MODIFY stays ignored."
+            "guard_hook_result, the BEFORE hook runs ahead of the core build, and MODIFY stays ignored. "
+            "2b9088e2b6: the AFTER hook call takes fewer lines, so later line-pinned wire calls keep their lines."
         ),
         "tests/unit/runtime/security/test_tenant_scope_producers.py",
     ),

@@ -84,7 +84,7 @@ A-05, A-06, C-03, EX-D1-01, F-D5-12 and EX-D1-04 are met within the limits state
 Made by the implementer. Not an independent review and not an acceptance. It supersedes the statement above that the
 E5 row (D6-11) is open, within the limits below. Decisions: OPD-101, OPD-103.
 
-- Revision: product and test changes `ff56e98fb30dbc7209654c7a1704db28ca4c6138` and `1eee6571bd` on branch `ecs-s5-13-d6-11`
+- Revision: product and test changes `ff56e98fb30dbc7209654c7a1704db28ca4c6138`, `1eee6571bd` and `2b9088e2b6` on branch `ecs-s5-13-d6-11`
   (base `ec-integration` `ac8ff93c4b`).
 - Rule: a request with a tenant on a resource without a tenant is denied unless the subject declares
   `resource_is_global` (typed, default false); a declaration on a tenant resource is denied.
@@ -105,6 +105,9 @@ E5 row (D6-11) is open, within the limits below. Decisions: OPD-101, OPD-103.
   ahead of it. `MODIFY` stays ignored on this path, as before. Red first on the unchanged product
   (`test_context_manager_hook_block.py`, `test_graph_executor_context_block.py`): exit 1, 5 failed, 4 passed. After the
   change: exit 0, 9 passed.
+- Line pins (third change commit `2b9088e2b6`): the second commit moved three line-pinned wire calls of
+  `context_manager.py` by two lines and `test_compat_x_rp4_pin_negatives.py` failed (4 failed, 218 passed in that run
+  at `e4fbb6e62f`). The AFTER hook call was shortened; the pins and the pin file are unchanged.
 RESULT_LINES
 - Ledger rows and their runs: `ECS-S2-01/REPIN_11.md`.
 
