@@ -44,4 +44,4 @@ English translation by the transcriber: "I confirm both, continue autonomously t
 
 ## Application to the known-red register
 
-Not applied by the package that publishes this record. The three nodes are the registered nodes of row KR-31 (red class FIXED), and the register gate `tests/unit/docs/test_known_red_classification.py` fixes the row count and the list of OUT rows. That test is outside the executable-identity allowlist, so changing it would move the M3 candidate. Until the register is changed, `known_red_register.v1.json` does not show these nodes as OUT.
+Not applied by the package that publishes this record. The three nodes are the registered nodes of row KR-31 (red class FIXED), and the register gate `tests/unit/docs/test_known_red_classification.py` fixes the row count and the list of OUT rows. That test is outside the executable-identity allowlist, so changing it would move the M3 candidate. Until the register is changed, `known_red_register.v1.json` does not show these nodes as OUT. The record form until then is decided by [OD-AF-81](OD-AF-81-T4-RED-SET-RECORD-FORM-2026-12-26.md).
