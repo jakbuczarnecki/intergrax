@@ -16,7 +16,8 @@ SECRET_RULE_ID = "secret_like_value"
 _REDACTED_SEGMENT = "[redacted]"
 
 
-def _is_secret(value: str, key: str | None) -> bool:
+def is_secret(value: str, key: str | None) -> bool:
+    """The repository detector, fail closed: what it cannot parse counts as secret."""
     try:
         return is_secret_shaped_string(value, key=key)
     except ValueError:
@@ -29,7 +30,7 @@ def find_secret_locations(value: object, *, location: str = "", key: str | None 
     if isinstance(value, Mapping):
         for raw_key, child in value.items():
             name = str(raw_key)
-            secret_key = _is_secret(name, None)
+            secret_key = is_secret(name, None)
             segment = _REDACTED_SEGMENT if secret_key else name
             child_location = f"{location}.{segment}" if location else segment
             if secret_key:
@@ -38,5 +39,5 @@ def find_secret_locations(value: object, *, location: str = "", key: str | None 
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
             yield from find_secret_locations(child, location=f"{location}[{index}]", key=key)
-    elif isinstance(value, str) and _is_secret(value, key):
+    elif isinstance(value, str) and is_secret(value, key):
         yield location
