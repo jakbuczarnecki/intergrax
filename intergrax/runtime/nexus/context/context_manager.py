@@ -299,10 +299,8 @@ class ContextManager:
                 emit_assembled=False,
             )
         if self._middleware is not None:
-            after = await self._middleware.run_after(
-                HookPoint.AFTER_CONTEXT_BUILD,
-                hook_base.model_copy(update={"phase": ExecutionPhase.CONTEXT_BUILDING}),
-            )
+            after_ctx = hook_base.model_copy(update={"phase": ExecutionPhase.CONTEXT_BUILDING})
+            after = await self._middleware.run_after(HookPoint.AFTER_CONTEXT_BUILD, after_ctx)
             if after.action != HookAction.MODIFY:
                 await guard_hook_result(after)
         return bundle.model_copy(
