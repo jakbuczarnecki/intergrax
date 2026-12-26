@@ -33,9 +33,14 @@ IIS-W4-02, IIS-W6-08. State: candidate prepared in phase A. Tests are written an
   resume, retry, step or completion is not reported.
 - The parent event is set for cancellation, rejection, escalation and approval request when the same
   publisher delivered that event. For the other stops no cause event is known and none is invented.
-- A failed run with no recorded reason (goal refusal, a failed node in a later graph pass) reports none.
-  `GovernanceResolution.stop_reason` from interrupts is still read by nobody, so an interrupt budget or
-  policy stop is reported as what the graph failure recorded.
+- A failed run takes the reason of its failed nodes' governance outcome (`GovernanceResolution.stop_reason`),
+  in the first and in later graph passes. A repaired failure does not count. With several reasons the order
+  is awaiting reconciliation (nothing may be repeated), denied (more budget would not help), budget
+  exhausted, non-progress, impossible (least specific). The record is read only when the runtime answer
+  mapping set `agent_decision`, so a `governance` key in agent output is ignored.
+- A denial or interrupt-budget block fails the node only when the step also fails validation; otherwise the
+  node completes and no stop exists. A blocking interrupt pauses instead and reports waiting for a human.
+- A later graph pass with no recorded outcome, and a goal refusal, report no reason.
 - Waiting for resources has no controlled stop reason and reports none.
 - A run that failed with an exception has no run id on its handle and is not reconstructable.
 - The status reads synchronously on each request for a stopped run.

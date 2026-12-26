@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from intergrax.contracts.agent_decision import (
     AgentDecision,
@@ -120,6 +120,24 @@ class GovernanceResolution(BaseModel):
         if self.interrupt is not None and self.interrupt.blocking:
             return action is not PolicyAction.ALLOW
         return False
+
+
+def recorded_stop_reason(execution: AgentExecutionResult) -> ControlledStopReason | None:
+    """
+    Stop reason of the governance outcome the runtime recorded on ``execution``.
+
+    ``structured_data`` also carries agent output. The ``governance`` entry is the runtime's own only
+    when the answer mapping set ``agent_decision`` with it, so without that field it is not read.
+    """
+    if execution.agent_decision is None:
+        return None
+    governance = execution.structured_data.get("governance")
+    if not isinstance(governance, dict):
+        return None
+    try:
+        return GovernanceResolution.model_validate(governance).stop_reason
+    except ValidationError:
+        return None
 
 
 def admitted_plan_revision(execution: AgentExecutionResult) -> PlanDelta | None:
