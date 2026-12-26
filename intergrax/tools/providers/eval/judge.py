@@ -6,13 +6,12 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
-
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
 from intergrax.tools.providers.eval.judge_messages import build_eval_judge_messages_from_input
-from intergrax.tools.providers.eval.service import _append_eval_observation
+from intergrax.tools.providers.eval.service import _append_eval_observation, scope_eval_registry_to_run
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel, Field
 
 EVAL_JUDGE_TOOL_ID = "eval.judge"
 
@@ -64,3 +63,10 @@ def eval_judge(ctx: ToolWiringContext, params: EvalJudgeInput) -> EvalJudgeOutpu
         reasons=reasons,
         observation_recorded=observation_recorded,
     )
+
+
+def eval_judge_for_run(ctx: ToolWiringContext, params: EvalJudgeInput) -> EvalJudgeOutput:
+    """Catalog entry point: a recorded observation belongs to the run tenant."""
+    if params.record_observation:
+        ctx = scope_eval_registry_to_run(ctx)
+    return eval_judge(ctx, params)

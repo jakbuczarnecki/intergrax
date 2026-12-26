@@ -305,7 +305,12 @@ def test_ltm_memory_context_and_http_tools() -> None:
 
 def test_interaction_reply_and_issue_update() -> None:
     channel = _NotifyChannel()
-    ctx = ToolWiringContext(notification_channel=channel, issue_tracker=_UpdatingTracker())
+    ctx = ToolWiringContext(
+        notification_channel=channel,
+        issue_tracker=_UpdatingTracker(),
+        run_tenant_id="t1",
+        extras={"request_identity": RequestIdentity(tenant_id="t1", user_id="u1")},
+    )
     reply = interaction_post_reply(
         ctx,
         InteractionPostReplyInput(tenant_id="t1", channel="log", body="hello", session_id="s1"),

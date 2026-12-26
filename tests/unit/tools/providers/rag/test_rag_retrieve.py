@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 
 import pytest
 from intergrax.applications.contracts.environment_profile import ApplicationSecurityProfile
@@ -180,6 +181,7 @@ def test_rag_retrieve_via_runtime_invoker() -> None:
     invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
     run_seed = "rag-runtime-invoker"
     state = build_runtime_state_for_tests(run_id=run_seed)
+    state.request = replace(state.request, tenant_id="t1")
     request = ToolExecutionRequest(
         run_id=str(state.run_id),
         step_id="step/1",

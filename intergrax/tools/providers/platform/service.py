@@ -26,6 +26,7 @@ from intergrax.tools.providers.platform.contracts import (
     PlatformPutSecretOutput,
     PlatformWorkflowRunOutput,
 )
+from intergrax.tools.registry.tenant_binding import require_run_principal, require_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 PLATFORM_GET_SECRET_TOOL_ID = "platform.get_secret"
@@ -189,3 +190,16 @@ def platform_cancel_workflow_run(
         conclusion=record.conclusion,
         url=record.url,
     )
+
+
+def platform_evaluate_feature_flag_for_run(
+    ctx: ToolWiringContext,
+    params: PlatformEvaluateFeatureFlagInput,
+) -> PlatformFeatureFlagOutput:
+    """Catalog entry point: tenant and targeted user may only agree with the run."""
+    user_id = params.user_id.strip()
+    if user_id:
+        tenant_id, _ = require_run_principal(ctx, asserted_tenant_id=params.tenant_id, asserted_user_id=user_id)
+    else:
+        tenant_id = require_run_tenant(ctx, params.tenant_id)
+    return platform_evaluate_feature_flag(ctx, params.model_copy(update={"tenant_id": tenant_id, "user_id": user_id}))

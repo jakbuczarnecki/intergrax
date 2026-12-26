@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.human_approver import local_development_approver_evidence
+from intergrax.contracts.human_approver import HumanApproverAuthMode, HumanApproverEvidence
 from intergrax.runtime.human.models import (
     EscalationTarget,
     HumanDecisionRecord,
@@ -24,7 +24,7 @@ from intergrax.tools.providers.hitl.contracts import (
     HitlSummarizeQueueOutput,
 )
 from intergrax.tools.registry.runtime_bindings import HumanDecisionStoreBinding
-from intergrax.tools.registry.tenant_binding import bound_tenant_id
+from intergrax.tools.registry.tenant_binding import bound_tenant_id, require_run_principal
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 HITL_LIST_PENDING_TOOL_ID = "hitl.list_pending"
@@ -131,12 +131,24 @@ def hitl_submit_response(ctx: ToolWiringContext, params: HitlSubmitResponseInput
     except ValueError as exc:
         return HitlSubmitResponseOutput(used=True, recorded=False, reason=str(exc))
 
+    # The host-wired tenant, the run tenant and the identity tenant must all agree.
+    tenant_id, identity = require_run_principal(
+        ctx,
+        asserted_tenant_id=bound_tenant_id(ctx, params.tenant_id),
+        asserted_user_id=params.user_id,
+    )
+    user_id = (identity.user_id or "").strip()
+
     record = build_human_decision_record(
         task_id=params.task_id.strip(),
-        tenant_id=bound_tenant_id(ctx, params.tenant_id),
-        approver=local_development_approver_evidence(
-            tenant_id=bound_tenant_id(ctx, params.tenant_id),
-            actor_id=params.user_id.strip() or "local_development_operator",
+        tenant_id=tenant_id,
+        # RequestIdentity does not say how it was authenticated: claim no identity-provider proof.
+        approver=HumanApproverEvidence(
+            tenant_id=tenant_id,
+            user_id=user_id,
+            principal_type=identity.principal_type,
+            auth_subject=identity.auth_subject or user_id,
+            auth_mode=HumanApproverAuthMode.LOCAL_DEVELOPMENT,
         ),
         verdict=verdict,
         response_text=params.response_text,
@@ -146,7 +158,7 @@ def hitl_submit_response(ctx: ToolWiringContext, params: HitlSubmitResponseInput
         agent_id=params.agent_id.strip() or None,
         run_id=params.run_id.strip() or None,
         notes=params.notes,
-        task_subject_user_id=params.user_id.strip(),
+        task_subject_user_id=user_id,
     )
     stored = store.record(record)
     if not isinstance(stored, HumanDecisionRecord):

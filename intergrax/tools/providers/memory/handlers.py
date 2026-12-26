@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.memory.contracts import (
     MemoryDeleteKeyInput,
     MemoryDeleteKeyOutput,
@@ -23,7 +24,7 @@ from intergrax.tools.providers.memory.service import (
     memory_list_keys,
     memory_read,
     memory_search,
-    memory_semantic_search,
+    memory_semantic_search_for_run,
     memory_write,
 )
 
@@ -48,7 +49,5 @@ class MemorySearchHandler(ServiceToolHandler[MemorySearchInput, MemorySearchOutp
     _service = memory_search
 
 
-class MemorySemanticSearchHandler(
-    ServiceToolHandler[MemorySemanticSearchInput, MemorySemanticSearchOutput]
-):
-    _service = memory_semantic_search
+class MemorySemanticSearchHandler(RunTenantScopedToolHandler[MemorySemanticSearchInput, MemorySemanticSearchOutput]):
+    _service = memory_semantic_search_for_run

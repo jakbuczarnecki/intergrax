@@ -25,6 +25,7 @@ from intergrax.tools.providers.message_bus.contracts import (
     MessageBusPurgeCompletedOutput,
     MessageBusTaskSummaryOutput,
 )
+from intergrax.tools.registry.tenant_binding import bind_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 MESSAGE_BUS_ENQUEUE_TOOL_ID = "message_bus.enqueue"
@@ -143,3 +144,36 @@ def message_bus_purge_completed(
         older_than_seconds=params.older_than_seconds,
     )
     return MessageBusPurgeCompletedOutput(tenant_id=params.tenant_id.strip(), purged_count=purged)
+
+
+def message_bus_get_status_for_run(
+    ctx: ToolWiringContext, params: MessageBusGetStatusInput
+) -> MessageBusGetStatusOutput:
+    """Catalog entry point: ``tenant_id`` is bound to the run; ``message_bus_get_status`` stays the in-process port."""
+    return message_bus_get_status(ctx, bind_run_tenant(ctx, params))
+
+
+def message_bus_get_result_for_run(
+    ctx: ToolWiringContext, params: MessageBusGetResultInput
+) -> MessageBusGetResultOutput:
+    """Catalog entry point: ``tenant_id`` is bound to the run; ``message_bus_get_result`` stays the in-process port."""
+    return message_bus_get_result(ctx, bind_run_tenant(ctx, params))
+
+
+def message_bus_list_tasks_for_run(
+    ctx: ToolWiringContext, params: MessageBusListTasksInput
+) -> MessageBusListTasksOutput:
+    """Catalog entry point: ``tenant_id`` is bound to the run; ``message_bus_list_tasks`` stays the in-process port."""
+    return message_bus_list_tasks(ctx, bind_run_tenant(ctx, params))
+
+
+def message_bus_cancel_for_run(ctx: ToolWiringContext, params: MessageBusCancelInput) -> MessageBusCancelOutput:
+    """Catalog entry point: ``tenant_id`` is bound to the run; ``message_bus_cancel`` stays the in-process port."""
+    return message_bus_cancel(ctx, bind_run_tenant(ctx, params))
+
+
+def message_bus_purge_completed_for_run(
+    ctx: ToolWiringContext, params: MessageBusPurgeCompletedInput
+) -> MessageBusPurgeCompletedOutput:
+    """Catalog entry point: the run owns ``tenant_id``; ``message_bus_purge_completed`` is the in-process port."""
+    return message_bus_purge_completed(ctx, bind_run_tenant(ctx, params))

@@ -9,6 +9,7 @@ from intergrax.tools.providers.rag.graph_maintenance_contracts import (
     RagScheduleGraphMaintenanceJobInput,
     RagScheduleGraphMaintenanceJobOutput,
 )
+from intergrax.tools.registry.tenant_binding import bind_run_tenant, run_scoped_idempotency_key
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 RAG_SCHEDULE_GRAPH_MAINTENANCE_JOB_TOOL_ID = "rag.schedule_graph_maintenance_job"
@@ -100,3 +101,13 @@ def perform_rag_schedule_graph_maintenance_job(
         idempotency_key=idempotency_key,
         reason="scheduled",
     )
+
+
+def perform_rag_schedule_graph_maintenance_job_for_run(
+    ctx: ToolWiringContext,
+    params: RagScheduleGraphMaintenanceJobInput,
+) -> RagScheduleGraphMaintenanceJobOutput:
+    """Catalog entry point: tenant and idempotency key are confined to the run."""
+    bound = bind_run_tenant(ctx, params)
+    key = run_scoped_idempotency_key(bound.tenant_id or "", bound.idempotency_key)
+    return perform_rag_schedule_graph_maintenance_job(ctx, bound.model_copy(update={"idempotency_key": key}))

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.hitl.contracts import (
     HitlGetDecisionInput,
     HitlGetDecisionOutput,
@@ -37,7 +38,7 @@ class HitlSummarizeQueueHandler(ServiceToolHandler[HitlSummarizeQueueInput, Hitl
     _service = hitl_summarize_queue
 
 
-class HitlSubmitResponseHandler(ServiceToolHandler[HitlSubmitResponseInput, HitlSubmitResponseOutput]):
+class HitlSubmitResponseHandler(RunTenantScopedToolHandler[HitlSubmitResponseInput, HitlSubmitResponseOutput]):
     _service = hitl_submit_response
 
 

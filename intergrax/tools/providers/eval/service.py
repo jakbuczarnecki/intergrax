@@ -4,8 +4,14 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 from intergrax.runtime.architecture.online_evaluation_models import OnlineEvaluationMode, OnlineEvaluationObservation
+from intergrax.runtime.architecture.online_evaluation_registry import (
+    FileOnlineEvaluationRegistry,
+    InMemoryOnlineEvaluationRegistry,
+    TenantScopedOnlineEvaluationRegistry,
+)
 from intergrax.tools.providers.eval.contracts import (
     EvalCompareReleasesInput,
     EvalCompareReleasesOutput,
@@ -19,7 +25,9 @@ from intergrax.tools.providers.eval.contracts import (
     EvalSummarizeReleaseInput,
     EvalSummarizeReleaseOutput,
 )
+from intergrax.tools.providers.storage.service import TenantScopeRequiredError
 from intergrax.tools.registry.runtime_bindings import OnlineEvaluationRegistryBinding
+from intergrax.tools.registry.tenant_binding import require_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 EVAL_RECORD_OBSERVATION_TOOL_ID = "eval.record_observation"
@@ -162,9 +170,7 @@ def eval_compare_releases(
     candidate = _release_summary(ctx, candidate_id)
     pass_rate_delta = candidate.pass_rate - baseline.pass_rate
     score_delta = candidate.average_score - baseline.average_score
-    candidate_better = pass_rate_delta > 0.0 or (
-        pass_rate_delta == 0.0 and score_delta > 0.0
-    )
+    candidate_better = pass_rate_delta > 0.0 or (pass_rate_delta == 0.0 and score_delta > 0.0)
     return EvalCompareReleasesOutput(
         baseline_release_id=baseline_id,
         candidate_release_id=candidate_id,
@@ -196,3 +202,53 @@ def eval_export_observations(
         observation_count=len(observations),
         export_json=json.dumps(payload, sort_keys=True),
     )
+
+
+def scope_eval_registry_to_run(ctx: ToolWiringContext) -> ToolWiringContext:
+    """Context whose evaluation registry only writes and reads the run tenant's observations."""
+    tenant_id = require_run_tenant(ctx, "")
+    registry = ctx.evaluation_registry
+    if registry is None:
+        return ctx
+    if isinstance(registry, TenantScopedOnlineEvaluationRegistry):
+        if registry.tenant_id != tenant_id:
+            raise TenantScopeRequiredError("evaluation registry is bound to another tenant")
+        return ctx
+    if isinstance(registry, (InMemoryOnlineEvaluationRegistry, FileOnlineEvaluationRegistry)):
+        return replace(ctx, evaluation_registry=TenantScopedOnlineEvaluationRegistry(registry, tenant_id))
+    raise TenantScopeRequiredError("evaluation registry cannot be scoped to the run tenant")
+
+
+def eval_record_observation_for_run(
+    ctx: ToolWiringContext, params: EvalRecordObservationInput
+) -> EvalRecordObservationOutput:
+    """Catalog entry point: observations are confined to the run tenant."""
+    return eval_record_observation(scope_eval_registry_to_run(ctx), params)
+
+
+def eval_list_observations_for_run(
+    ctx: ToolWiringContext, params: EvalListObservationsInput
+) -> EvalListObservationsOutput:
+    """Catalog entry point: observations are confined to the run tenant."""
+    return eval_list_observations(scope_eval_registry_to_run(ctx), params)
+
+
+def eval_summarize_release_for_run(
+    ctx: ToolWiringContext, params: EvalSummarizeReleaseInput
+) -> EvalSummarizeReleaseOutput:
+    """Catalog entry point: observations are confined to the run tenant."""
+    return eval_summarize_release(scope_eval_registry_to_run(ctx), params)
+
+
+def eval_compare_releases_for_run(
+    ctx: ToolWiringContext, params: EvalCompareReleasesInput
+) -> EvalCompareReleasesOutput:
+    """Catalog entry point: observations are confined to the run tenant."""
+    return eval_compare_releases(scope_eval_registry_to_run(ctx), params)
+
+
+def eval_export_observations_for_run(
+    ctx: ToolWiringContext, params: EvalExportObservationsInput
+) -> EvalExportObservationsOutput:
+    """Catalog entry point: observations are confined to the run tenant."""
+    return eval_export_observations(scope_eval_registry_to_run(ctx), params)

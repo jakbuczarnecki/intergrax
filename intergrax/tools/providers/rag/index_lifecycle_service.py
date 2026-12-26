@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from intergrax.rag.graph.lifecycle.graph_lifecycle_sync import sync_graph_purge_collection
 from intergrax.tools.providers.rag.index_lifecycle_contracts import (
     RagCheckIndexStatusInput,
     RagCheckIndexStatusOutput,
@@ -17,8 +18,8 @@ from intergrax.tools.providers.rag.index_lifecycle_contracts import (
     RagSearchByMetadataInput,
     RagSearchByMetadataOutput,
 )
-from intergrax.rag.graph.lifecycle.graph_lifecycle_sync import sync_graph_purge_collection
 from intergrax.tools.registry.runtime_bindings import VectorstoreIndexLifecycleBinding
+from intergrax.tools.registry.tenant_binding import bind_run_tenant, require_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 RAG_LIST_DOCUMENTS_TOOL_ID = "rag.list_documents"
@@ -39,10 +40,7 @@ def perform_rag_list_documents(
         return RagListDocumentsOutput(used=False, reason="list_documents_not_supported")
 
     try:
-        document_ids = [
-            str(item)
-            for item in vectorstore.list_document_ids(limit=params.limit, offset=params.offset)
-        ]
+        document_ids = [str(item) for item in vectorstore.list_document_ids(limit=params.limit, offset=params.offset)]
     except RuntimeError as exc:
         if "not_supported" in str(exc):
             return RagListDocumentsOutput(used=False, reason="list_documents_not_supported")
@@ -237,3 +235,20 @@ def perform_rag_purge_collection(
         tenant_id=str(result.get("tenant_id") or params.tenant_id.strip()),
         reason=reason,
     )
+
+
+def perform_rag_search_by_metadata_for_run(
+    ctx: ToolWiringContext,
+    params: RagSearchByMetadataInput,
+) -> RagSearchByMetadataOutput:
+    """Catalog entry point: neither ``tenant_id`` nor ``filters`` can name another tenant."""
+    bound = bind_run_tenant(ctx, params)
+    require_run_tenant(ctx, str(params.filters.get("tenant_id") or ""))
+    return perform_rag_search_by_metadata(ctx, bound)
+
+
+def perform_rag_purge_collection_for_run(
+    ctx: ToolWiringContext, params: RagPurgeCollectionInput
+) -> RagPurgeCollectionOutput:
+    """Catalog entry point: the run owns ``tenant_id``; ``perform_rag_purge_collection`` is the in-process port."""
+    return perform_rag_purge_collection(ctx, bind_run_tenant(ctx, params))
