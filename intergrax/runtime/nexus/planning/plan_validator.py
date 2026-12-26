@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.accepted_goal import AcceptedGoal
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, PlanStep
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
@@ -12,6 +14,13 @@ PLAN_ERROR_MISSING_STEP_ID = "missing_step_id"
 PLAN_ERROR_DUPLICATE_STEP = "duplicate_step"
 PLAN_ERROR_DUPLICATE_DEPENDENCY = "duplicate_dependency"
 PLAN_ERROR_DEPENDENCY_CYCLE = "dependency_cycle"
+PLAN_ERROR_UNKNOWN_CAPABILITY = "unknown_capability"
+PLAN_ERROR_MISSING_CAPABILITY = "missing_capability"
+PLAN_ERROR_UNPRODUCED_INPUT = "unproduced_input"
+PLAN_ERROR_UNKNOWN_CRITERION = "unknown_criterion"
+PLAN_ERROR_UNCOVERED_CRITERION = "uncovered_criterion"
+PLAN_ERROR_UNJUSTIFIED_STEP = "unjustified_step"
+PLAN_ERROR_ESTIMATE_OVER_BUDGET = "estimate_over_budget"
 
 
 def validate_nexus_plan(
@@ -19,6 +28,9 @@ def validate_nexus_plan(
     registry: AgentRegistryRead,
     *,
     production_mode: bool = False,
+    requested_capability: str | None = None,
+    goal: AcceptedGoal | None = None,
+    remaining_budget: RunBudget | None = None,
 ) -> list[str]:
     """
     Return human-readable validation errors for ``plan``.
@@ -27,6 +39,12 @@ def validate_nexus_plan(
     cycles) and unregistered ``agent_id`` values. With
     ``production_mode`` it also refuses a step naming an agent the production router would refuse
     (registered, not routable) and a step without an agent when nothing routable could serve it.
+
+    In both modes it refuses a step input no step it depends on produces and, when
+    ``remaining_budget`` is given, step estimates above it. With ``goal`` it refuses unknown and
+    uncovered mandatory criteria. A plan proposed by a model is also refused for a capability no
+    routable agent declares (other than ``requested_capability``), for a step with neither agent
+    nor capability and, with ``goal``, for a step that contributes to nothing.
     """
     if not plan.steps:
         return []
@@ -44,7 +62,133 @@ def validate_nexus_plan(
         elif production_mode:
             errors.extend(_production_step_errors(step, registry))
 
+    errors.extend(_input_errors(plan))
+    if _is_model_plan(plan):
+        errors.extend(
+            _capability_errors(
+                plan,
+                registry,
+                production_mode=production_mode,
+                requested_capability=requested_capability,
+            ),
+        )
+    if goal is not None:
+        errors.extend(_criteria_errors(plan, goal))
+    if remaining_budget is not None:
+        errors.extend(_budget_errors(plan, remaining_budget))
     return errors
+
+
+def _is_model_plan(plan: NexusPlan) -> bool:
+    """A model's proposal admitted as the plan, not a deterministic, seeded or fallback plan."""
+    metadata = plan.plan_metadata
+    return "proposed_steps" in metadata and metadata.get("used_fallback") != "true"
+
+
+def _input_errors(plan: NexusPlan) -> list[str]:
+    by_id = {step.step_id: step for step in plan.steps}
+    errors: list[str] = []
+    for step in plan.steps:
+        if not step.inputs:
+            continue
+        ancestors: set[str] = set()
+        frontier = list(step.depends_on)
+        while frontier:
+            step_id = frontier.pop()
+            if step_id in by_id and step_id not in ancestors:
+                ancestors.add(step_id)
+                frontier.extend(by_id[step_id].depends_on)
+        produced = {name for step_id in ancestors - {step.step_id} for name in by_id[step_id].outputs}
+        errors.extend(
+            f"step {step.step_id!r}: input {name!r} is not an output of any step it depends on "
+            f"[{PLAN_ERROR_UNPRODUCED_INPUT}]"
+            for name in step.inputs
+            if name not in produced
+        )
+    return errors
+
+
+def _capability_errors(
+    plan: NexusPlan,
+    registry: AgentRegistryRead,
+    *,
+    production_mode: bool,
+    requested_capability: str | None,
+) -> list[str]:
+    errors: list[str] = []
+    for step in plan.steps:
+        if not step.capability:
+            if not step.agent_id:
+                errors.append(
+                    f"step {step.step_id!r}: needs an agent_id or a capability [{PLAN_ERROR_MISSING_CAPABILITY}]",
+                )
+            continue
+        # The task's own capability is not an invention, and production already reports agentless steps.
+        if step.capability == requested_capability or (production_mode and not step.agent_id):
+            continue
+        if not registry.find_by_capability(step.capability, production_mode=production_mode):
+            errors.append(
+                f"step {step.step_id!r}: no routable agent declares capability {step.capability!r} "
+                f"[{PLAN_ERROR_UNKNOWN_CAPABILITY}]",
+            )
+    return errors
+
+
+def _criteria_errors(plan: NexusPlan, goal: AcceptedGoal) -> list[str]:
+    known = {criterion.criterion_id for criterion in goal.success_criteria}
+    errors = [
+        f"step {step.step_id!r}: criterion {criterion_id!r} is not in the accepted goal "
+        f"[{PLAN_ERROR_UNKNOWN_CRITERION}]"
+        for step in plan.steps
+        for criterion_id in step.covers_criteria
+        if criterion_id not in known
+    ]
+    model_plan = _is_model_plan(plan)
+    # One step that was not decomposed by a model carries the whole objective.
+    whole_objective = len(plan.steps) == 1 and not plan.steps[0].covers_criteria and not model_plan
+    if not whole_objective:
+        covered = {criterion_id for step in plan.steps for criterion_id in step.covers_criteria}
+        errors.extend(
+            f"mandatory criterion {criterion.criterion_id!r}: no step covers it [{PLAN_ERROR_UNCOVERED_CRITERION}]"
+            for criterion in goal.success_criteria
+            if criterion.mandatory and criterion.criterion_id not in covered
+        )
+    if model_plan and len(plan.steps) > 1:
+        used = {dep for step in plan.steps for dep in step.depends_on}
+        errors.extend(
+            f"step {step.step_id!r}: covers no criterion and no step depends on it [{PLAN_ERROR_UNJUSTIFIED_STEP}]"
+            for step in plan.steps
+            if not step.covers_criteria and step.step_id not in used
+        )
+    return errors
+
+
+def _budget_errors(plan: NexusPlan, remaining: RunBudget) -> list[str]:
+    estimates = [step.estimate for step in plan.steps if step.estimate is not None]
+    if not estimates:
+        return []
+    totals = (
+        ("llm_calls", sum(item.llm_calls or 0 for item in estimates), remaining.max_llm_calls),
+        ("tool_calls", sum(item.tool_calls or 0 for item in estimates), remaining.max_tool_calls),
+        ("total_tokens", sum(item.total_tokens or 0 for item in estimates), remaining.max_total_tokens),
+        ("wall_time_seconds", _longest_chain_seconds(plan), remaining.max_wall_time_seconds),
+    )
+    return [
+        f"plan estimate of {name} {total} is above the remaining run budget {limit} [{PLAN_ERROR_ESTIMATE_OVER_BUDGET}]"
+        for name, total, limit in totals
+        if limit is not None and total > limit
+    ]
+
+
+def _longest_chain_seconds(plan: NexusPlan) -> float:
+    """Estimated wall time of the slowest dependency chain; steps in a cycle are reported elsewhere."""
+    seconds = {step.step_id: (step.estimate.wall_time_seconds or 0.0) if step.estimate else 0.0 for step in plan.steps}
+    deps = {step.step_id: set(step.depends_on) & set(seconds) for step in plan.steps}
+    finish: dict[str, float] = {}
+    while ready := [step_id for step_id in deps if step_id not in finish and deps[step_id] <= set(finish)]:
+        for step_id in ready:
+            finish[step_id] = seconds[step_id] + max((finish[dep] for dep in deps[step_id]), default=0.0)
+    return max(finish.values(), default=0.0)
 
 
 def _graph_errors(plan: NexusPlan) -> list[str]:

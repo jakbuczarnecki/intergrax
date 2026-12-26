@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.delegation import DelegationSpec
 from intergrax.contracts.orchestration_enums import MultiAgentOrder
@@ -17,6 +17,17 @@ from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task
 
 
+class PlanStepEstimate(BaseModel):
+    """Planner's estimate of what one step will consume. A claim to check, not a reservation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    llm_calls: int | None = Field(default=None, ge=0)
+    tool_calls: int | None = Field(default=None, ge=0)
+    total_tokens: int | None = Field(default=None, ge=0)
+    wall_time_seconds: float | None = Field(default=None, ge=0)
+
+
 class PlanStep(BaseModel):
     """Single step in a Nexus task plan (§10.3)."""
 
@@ -26,6 +37,13 @@ class PlanStep(BaseModel):
     description: str = ""
     depends_on: list[str] = Field(default_factory=list)
     delegation: DelegationSpec | None = None
+    # Decomposition facts (IIS-W3-03). ``inputs`` name ``outputs`` of steps this one depends on.
+    inputs: list[str] = Field(default_factory=list)
+    outputs: list[str] = Field(default_factory=list)
+    expected_evidence: list[str] = Field(default_factory=list)
+    # Accepted goal criterion ids this step is assigned. Assignment, not verification.
+    covers_criteria: list[str] = Field(default_factory=list)
+    estimate: PlanStepEstimate | None = None
 
 
 class NexusPlan(BaseModel):

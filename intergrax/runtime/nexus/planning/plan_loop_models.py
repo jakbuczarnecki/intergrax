@@ -17,6 +17,10 @@ PLAN_REPAIR_SUPPORTED_METADATA_KEY = "plan_repair_supported"
 PLAN_REPAIR_HISTORY_METADATA_KEY = "plan_repair_history"
 
 
+# ``task.metadata``: the ``AcceptedGoal`` of the run, present only during a planner call.
+PLAN_ACCEPTED_GOAL_METADATA_KEY = "plan_accepted_goal"
+
+
 class OnMaxReplansPolicy(str, Enum):  # noqa: UP042
     RAISE = "raise"
     HITL = "hitl"

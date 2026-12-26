@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import re
 
+from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
@@ -17,6 +18,7 @@ from intergrax.runtime.nexus.planning.nexus_plan_bridge import (
 )
 from intergrax.runtime.nexus.planning.nexus_planner_prompts import nexus_task_planner_prompt
 from intergrax.runtime.nexus.planning.plan_loop_models import (
+    PLAN_ACCEPTED_GOAL_METADATA_KEY,
     PLAN_REPAIR_REQUEST_METADATA_KEY,
     PLAN_REPAIR_SUPPORTED_METADATA_KEY,
 )
@@ -38,8 +40,12 @@ def build_nexus_plan_from_llm(
     Ask the configured LLM for a structured multi-step Nexus plan.
 
     A repair request in ``task.metadata`` either adds the validator errors to the prompt or asks
-    for the deterministic ``fallback`` plan without a model call.
+    for the deterministic ``fallback`` plan without a model call. An ``AcceptedGoal`` the planning
+    runner placed there is planned against.
     """
+    goal = task.metadata.get(PLAN_ACCEPTED_GOAL_METADATA_KEY)
+    if not isinstance(goal, AcceptedGoal):
+        goal = None
     repair = task.metadata.get(PLAN_REPAIR_REQUEST_METADATA_KEY) or {}
     if repair.get("use_fallback"):
         plan = fallback.plan(task, registry)
@@ -60,7 +66,7 @@ def build_nexus_plan_from_llm(
         capability=task.context.capability or "",
         classification=task.classification or "",
     )
-    prompt = f"{prompt}\n\n{_planning_context(task, registry, list(agent_ids))}"
+    prompt = f"{prompt}\n\n{_planning_context(task, registry, list(agent_ids), goal)}"
     if repair.get("errors"):
         rejected = "\n".join(f"- {error}" for error in repair["errors"])
         prompt = (
@@ -75,6 +81,7 @@ def build_nexus_plan_from_llm(
         prompt_text=prompt,
         planner_source="engine",
         planner_parse_retries=planner_parse_retries,
+        goal=goal,
     )
     metadata = dict(plan.plan_metadata)
     metadata.update(
@@ -90,7 +97,12 @@ def build_nexus_plan_from_llm(
     return plan.model_copy(update={"plan_metadata": metadata})
 
 
-def _planning_context(task: Task, registry: AgentRegistryRead, agent_ids: list[str]) -> str:
+def _planning_context(
+    task: Task,
+    registry: AgentRegistryRead,
+    agent_ids: list[str],
+    goal: AcceptedGoal | None,
+) -> str:
     """
     Facts the approved prompt template does not carry, read from the task, registry and budget.
 
@@ -102,6 +114,16 @@ def _planning_context(task: Task, registry: AgentRegistryRead, agent_ids: list[s
     constraints = task.metadata.get("constraints")
     if constraints:
         lines.append(f"Constraints: {_clip(json.dumps(constraints, default=str, sort_keys=True), 1000)}")
+    if goal is not None:
+        lines.append(f"Accepted objective: {_clip(goal.objective, 2000)!r}")
+        if goal.constraints:
+            lines.append(f"Accepted constraints: {_clip(json.dumps(goal.constraints), 1000)}")
+        lines.append("Success criteria; every mandatory one must be in some step's covers_criteria:")
+        lines.extend(
+            f"- {criterion.criterion_id} ({'mandatory' if criterion.mandatory else 'optional'}): "
+            f"{_clip(criterion.statement, 300)!r}; evidence: {_clip(criterion.evidence_expectation, 200)!r}"
+            for criterion in goal.success_criteria
+        )
     lines.append("Agents that may be used:")
     for agent_id in agent_ids:
         contract = registry.get_contract(agent_id)
@@ -127,10 +149,16 @@ def _planning_context(task: Task, registry: AgentRegistryRead, agent_ids: list[s
         ]
         if limits:
             lines.append(f"Run budget remaining: {', '.join(limits)}")
-    lines.append(f"Results are checked against: {plan_validation_criteria(task)}")
+    lines.append(f"Results are checked against: {plan_validation_criteria(task, goal)}")
     lines.append(
         "Steps get the ids llm_step_1, llm_step_2, ... in the order listed. depends_on may name only "
         "these ids, without repeats or cycles. Use as few steps as the task needs."
+    )
+    lines.append(
+        "Decompose the objective by capability. Each step may also carry: capability (one listed above; "
+        "it may replace agent_id), inputs (names of outputs of steps it depends on), outputs, "
+        "expected_evidence, covers_criteria (criterion ids) and estimate "
+        "{llm_calls, tool_calls, total_tokens, wall_time_seconds}. All but estimate are lists of strings."
     )
     return "\n".join(lines)
 
