@@ -142,6 +142,14 @@ def _decode_state(payload: str) -> AgentCandidateDeploymentState:
     return AgentCandidateDeploymentState.model_validate_json(payload)
 
 
+def _removal_entry(candidate_id: str, payload: str) -> dict[str, Any]:
+    """A deployment entry for removal planning; an unreadable one keeps only its candidate."""
+    try:
+        return _decode_state(payload).model_dump(mode="json")
+    except (AgentDesignArchiveError, ValueError):
+        return {"candidate_id": candidate_id}
+
+
 def _rollback_if_active(conn: sqlite3.Connection) -> None:
     if conn.in_transaction:
         conn.execute("ROLLBACK")
@@ -346,9 +354,10 @@ class SQLiteAgentDesignArchive:
                 ],
                 bundles=[payload for _, payload in bundles],
                 deployments=[
-                    json.loads(row["payload_json"])
+                    _removal_entry(row["candidate_id"], row["payload_json"])
                     for row in conn.execute(
-                        "SELECT payload_json FROM adas_deployment_states" + where + " ORDER BY entry", scope
+                        "SELECT candidate_id, payload_json FROM adas_deployment_states" + where + " ORDER BY entry",
+                        scope,
                     )
                 ],
                 held=[

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -13,8 +14,15 @@ from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRequest
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
-from intergrax.runtime.adaptive.agent_design_search.archive import AdasRetentionPolicy
-from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
+from intergrax.runtime.adaptive.agent_design_search.archive import (
+    AdasRetentionPolicy,
+    AgentCandidateDeploymentState,
+    InMemoryAgentDesignArchive,
+)
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AgentCandidateStatus,
+    SearchSelectionOutcome,
+)
 from intergrax.runtime.adaptive.agent_design_search.data_lifecycle import (
     AdasDataLifecycleEvent,
     AdasDataLifecycleRefused,
@@ -50,7 +58,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
-from tests.unit.runtime.adaptive.agent_design_search.test_contracts import sample_record
+from tests.unit.runtime.adaptive.agent_design_search.test_contracts import sample_evaluation_mapping, sample_record
 
 pytestmark = pytest.mark.unit
 
@@ -93,6 +101,7 @@ class _Host:
         self.usage = SQLiteExperienceUsageJournal(root / "usage.db")
         self.sink = _Sink()
         self.policy = _Policy()
+        self.placed: dict[str, dict[str, Any]] = {}
 
     def service(self, **stores: Any) -> AdasDataLifecycleService:
         values: dict[str, Any] = {
@@ -126,17 +135,14 @@ class _Host:
         tenant, workspace = scope
         ids = {"tenant_id": tenant, "workspace_id": workspace}
         record = sample_record(candidate_id=candidate)
+        self.placed[candidate] = {
+            **ids,
+            "envelope": record.envelope.model_copy(update={**ids, "retention_policy": "keep-30d"}),
+            "search_run_id": run,
+            "created_at": written,
+        }
         self.archive.append_candidate_snapshot(
-            record.model_copy(
-                update={
-                    **ids,
-                    "envelope": record.envelope.model_copy(update={**ids, "retention_policy": "keep-30d"}),
-                    "search_run_id": run,
-                    "created_at": written,
-                }
-            ),
-            tenant_id=tenant,
-            workspace_id=workspace,
+            record.model_copy(update=self.placed[candidate]), tenant_id=tenant, workspace_id=workspace
         )
         statuses = [AdasStageStatus.STARTED, *([AdasStageStatus.COMPLETED] if finished else [])]
         for status in statuses:
@@ -188,6 +194,26 @@ class _Host:
                 workspace_id=workspace,
             )
         )
+
+    def evaluate(self, candidate: str) -> None:
+        """Bring a seeded candidate to the status a deployment needs."""
+        placed = self.placed[candidate]
+        ids = {"tenant_id": placed["tenant_id"], "workspace_id": placed["workspace_id"]}
+        passed = sample_record(
+            candidate_id=candidate,
+            sequence=1,
+            status=AgentCandidateStatus.STATIC_GATE_PASSED,
+            static_gate_result={"passed": True},
+        )
+        evaluated = sample_record(
+            candidate_id=candidate,
+            sequence=2,
+            status=AgentCandidateStatus.EVALUATED,
+            static_gate_result={"passed": True},
+            evaluation_result=sample_evaluation_mapping(passed=True),
+        )
+        for record in (passed, evaluated):
+            self.archive.append_candidate_snapshot(record.model_copy(update=placed), **ids)
 
     def rows(self, run: str, scope: tuple[str, str] = _OWN) -> tuple[int, ...]:
         """(stage, budget, w2, allocation, usage) rows of one run."""
@@ -423,6 +449,93 @@ def test_an_operation_that_cannot_be_audited_does_not_run(host: _Host) -> None:
 
     host.sink.fail_on = AdasDataPhase.COMPLETED
     assert not _purge(host.service()).completion_audited
+
+
+def _state(candidate: str, status: AgentCandidateStatus) -> AgentCandidateDeploymentState:
+    return AgentCandidateDeploymentState(
+        candidate_id=candidate,
+        tenant_id=_OWN[0],
+        workspace_id=_OWN[1],
+        status=status,
+        operation_id=f"deploy-{status.value}",
+        recorded_at=_WRITTEN,
+    )
+
+
+_PATHS = {
+    "shadow": (AgentCandidateStatus.SHADOW,),
+    "canary": (AgentCandidateStatus.SHADOW, AgentCandidateStatus.CANARY),
+    "promoted": (AgentCandidateStatus.SHADOW, AgentCandidateStatus.CANARY, AgentCandidateStatus.PROMOTED),
+}
+
+
+@pytest.mark.parametrize("backend", ["memory", "sqlite"])
+@pytest.mark.parametrize("status", ["shadow", "canary", "promoted"])
+def test_a_purge_keeps_an_active_deployment_until_it_is_withdrawn(host: _Host, backend: str, status: str) -> None:
+    if backend == "memory":
+        host.archive = InMemoryAgentDesignArchive()  # type: ignore[assignment]
+    host.seed("run-live", "c-live")
+    host.seed("run-live", "c-sibling")
+    host.seed("run-2", "c-2")
+    host.evaluate("c-live")
+    for step in _PATHS[status]:
+        host.archive.append_deployment_state(_state("c-live", step))
+    service = host.service()
+
+    report = _purge(service)
+
+    assert report.active_candidate_ids == ("c-live",)
+    assert report.active_deployment_search_run_ids == ("run-live",)
+    assert report.held_candidate_ids == ()
+    assert report.held_search_run_ids == ()
+    assert host.archive.get_latest_candidate_snapshot("c-live", tenant_id=_OWN[0], workspace_id=_OWN[1])
+    assert host.rows("run-live")[:3] == (2, 1, 1)
+    assert host.rows("run-2") == _GONE
+    assert host.trial_ids() == {"c-live", "c-sibling"}
+
+    host.archive.append_deployment_state(_state("c-live", AgentCandidateStatus.RETIRED))
+    repeated = _purge(service, operation="op-2")
+
+    assert repeated.active_candidate_ids == ()
+    assert host.archive.get_latest_candidate_snapshot("c-live", tenant_id=_OWN[0], workspace_id=_OWN[1]) is None
+    assert host.rows("run-live") == _GONE
+    assert host.trial_ids() == set()
+
+
+def test_compaction_keeps_the_whole_run_of_an_active_deployment(host: _Host) -> None:
+    host.seed("run-live", "c-live")
+    host.seed("run-live", "c-sibling")
+    host.evaluate("c-live")
+    host.archive.append_deployment_state(_state("c-live", AgentCandidateStatus.SHADOW))
+
+    report = host.service().compact(
+        principal=_ADMIN,
+        tenant_id=_OWN[0],
+        workspace_id=_OWN[1],
+        operation_id="op-1",
+        active_search_run_ids=frozenset(),
+    )
+
+    assert report.active_deployment_search_run_ids == ("run-live",)
+    assert host.rows("run-live")[:3] == (2, 1, 1)
+    assert host.trial_ids() == {"c-live", "c-sibling"}
+
+
+@pytest.mark.parametrize("payload", ["not json", "{}", '{"schema_version": "adas_deployment_state.v999"}'])
+def test_an_unreadable_deployment_entry_counts_as_active(host: _Host, tmp_path: Path, payload: str) -> None:
+    host.seed("run-live", "c-live")
+    host.evaluate("c-live")
+    host.archive.append_deployment_state(_state("c-live", AgentCandidateStatus.SHADOW))
+    connection = sqlite3.connect(tmp_path / "archive.db")
+    with connection:
+        connection.execute("UPDATE adas_deployment_states SET payload_json = ?", (payload,))
+    connection.close()
+
+    report = _purge(host.service())
+
+    assert report.failed_stores == ()
+    assert report.active_candidate_ids == ("c-live",)
+    assert host.rows("run-live")[:3] == (2, 1, 1)
 
 
 def test_in_memory_stores_purge_by_scope_and_held_run() -> None:

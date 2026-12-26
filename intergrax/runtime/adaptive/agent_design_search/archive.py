@@ -145,6 +145,11 @@ class AdasArchiveRemovalReport:
     held_ids: tuple[str, ...] = ()
     #: Search runs of the held candidates: other stores must not purge their evidence either.
     held_search_run_ids: tuple[str, ...] = ()
+    #: Candidates kept because a deployment is active (on them or a descendant), or cannot be read.
+    #: They are not legal holds: withdraw the deployment and repeat the purge.
+    active_candidate_ids: tuple[str, ...] = ()
+    #: Search runs of those candidates: other stores keep their evidence too.
+    active_deployment_search_run_ids: tuple[str, ...] = ()
     #: (candidate, search run) of the candidates removed now; the archive keeps them with the tombstone.
     removed_candidate_runs: tuple[tuple[str, str], ...] = ()
     #: Search runs that still have a candidate in the archive.
@@ -154,7 +159,7 @@ class AdasArchiveRemovalReport:
     expired_candidate_ids: tuple[str, ...] = ()
     #: Runs with removed candidates and no retained one.
     expired_search_run_ids: tuple[str, ...] = ()
-    #: Candidates, removed ones included, of held or protected runs.
+    #: Candidates, removed ones included, of held, deployed or protected runs.
     held_run_candidate_ids: tuple[str, ...] = ()
 
 
@@ -167,7 +172,8 @@ def with_removal_history(
 ) -> AdasArchiveRemovalReport:
     """Complete a removal report with everything the tombstones of the scope still know."""
     history = set(removed_runs)
-    kept_runs = set(report.held_search_run_ids) | protected_search_run_ids
+    kept_runs = set(report.held_search_run_ids) | set(report.active_deployment_search_run_ids)
+    kept_runs |= protected_search_run_ids
     return replace(
         report,
         expired_candidate_ids=tuple(sorted(set(removed_ids))),
@@ -212,8 +218,14 @@ class _CandidateFacts:
     search_run_ids: set[str] = field(default_factory=set)
     last_written: datetime | None = None
     deployment_status: str | None = None
+    #: Set when the latest deployment entry cannot be read: it then counts as active.
+    deployment_unreadable: bool = False
     #: Set when an entry cannot be interpreted: such a candidate never expires.
     unreadable: bool = False
+
+    @property
+    def active_deployment(self) -> bool:
+        return self.deployment_unreadable or self.deployment_status in _ACTIVE_DEPLOYMENT
 
     def wrote(self, stamp: object) -> None:
         try:
@@ -229,7 +241,7 @@ class _CandidateFacts:
     def expired(self, policy: AdasRetentionPolicy, now: datetime) -> bool:
         if self.unreadable or self.last_written is None or not self.policies:
             return False
-        if self.deployment_status in _ACTIVE_DEPLOYMENT:
+        if self.active_deployment:
             return False
         if any(name not in policy.maximum_age for name in self.policies):
             return False
@@ -251,6 +263,14 @@ def _record_facts(facts: _CandidateFacts, record: Mapping[str, Any]) -> None:
     facts.wrote(record.get("created_at"))
 
 
+def _readable_deployment(state: Mapping[str, Any]) -> bool:
+    try:
+        AgentCandidateDeploymentState.model_validate(dict(state))
+    except ValueError:
+        return False
+    return True
+
+
 def plan_archive_removal(
     *,
     records: Iterable[Mapping[str, Any]],
@@ -265,7 +285,8 @@ def plan_archive_removal(
 
     Entries are the stored JSON of one scope, deployment states in their append order. A candidate
     that stays keeps every ancestor, so the lineage of retained records is never broken. Candidates of
-    a protected run (one in progress) stay without being reported as held.
+    a protected run (one in progress) stay without being reported as held. A candidate with an active
+    or unreadable latest deployment entry stays under a purge too, and is reported apart from holds.
     """
     candidates: dict[str, _CandidateFacts] = {}
     for record in records:
@@ -280,6 +301,7 @@ def plan_archive_removal(
     for state in deployments:
         facts = candidates.setdefault(state["candidate_id"], _CandidateFacts())
         facts.deployment_status = state.get("status")
+        facts.deployment_unreadable = not _readable_deployment(state)
         facts.wrote(state.get("recorded_at"))
 
     def closure(ids: Iterable[str]) -> set[str]:
@@ -302,14 +324,18 @@ def plan_archive_removal(
     running = closure(
         item for item, facts in candidates.items() if not facts.search_run_ids.isdisjoint(protected_search_run_ids)
     )
-    removed = due - held_closure - running - closure(set(candidates) - due)
+    active_closure = closure(item for item, facts in candidates.items() if facts.active_deployment)
+    removed = due - held_closure - running - active_closure - closure(set(candidates) - due)
     blocked = due & held_closure
     held_runs = {run for item in held_closure for run in candidates[item].search_run_ids}
-    kept_runs = held_runs | protected_search_run_ids
+    active_runs = {run for item in active_closure for run in candidates[item].search_run_ids}
+    kept_runs = held_runs | active_runs | protected_search_run_ids
     return AdasArchiveRemovalReport(
         removed_ids=tuple(sorted(removed)),
         held_ids=tuple(sorted(blocked)),
         held_search_run_ids=tuple(sorted(held_runs)),
+        active_candidate_ids=tuple(sorted(active_closure)),
+        active_deployment_search_run_ids=tuple(sorted(active_runs)),
         removed_candidate_runs=tuple(
             sorted((item, run) for item in removed for run in candidates[item].search_run_ids)
         ),
@@ -320,6 +346,7 @@ def plan_archive_removal(
             sorted(
                 held_closure
                 | running
+                | active_closure
                 | {item for item, facts in candidates.items() if not facts.search_run_ids.isdisjoint(kept_runs)}
             )
         ),

@@ -116,6 +116,9 @@ class AdasDataLifecycleReport(BaseModel):
     outcomes: tuple[AdasStoreOutcome, ...]
     held_candidate_ids: tuple[str, ...] = ()
     held_search_run_ids: tuple[str, ...] = ()
+    #: Kept because of an active deployment: withdraw it and repeat the purge.
+    active_candidate_ids: tuple[str, ...] = ()
+    active_deployment_search_run_ids: tuple[str, ...] = ()
     in_progress_search_run_ids: tuple[str, ...] = ()
     retained_by_other_owners: tuple[str, ...] = RETAINED_BY_OTHER_OWNERS
     #: False: the operation ran and its completion event could not be recorded.
@@ -448,6 +451,8 @@ class AdasDataLifecycleService:
             outcomes=result,
             held_candidate_ids=() if removal is None else removal.held_ids,
             held_search_run_ids=() if removal is None else removal.held_search_run_ids,
+            active_candidate_ids=() if removal is None else removal.active_candidate_ids,
+            active_deployment_search_run_ids=() if removal is None else removal.active_deployment_search_run_ids,
             in_progress_search_run_ids=tuple(sorted(running)),
             completion_audited=audited,
         )
@@ -473,7 +478,7 @@ class AdasDataLifecycleService:
         running: frozenset[str],
         compaction: bool,
     ) -> int:
-        held = frozenset(removal.held_search_run_ids) | running
+        held = frozenset(removal.held_search_run_ids) | frozenset(removal.active_deployment_search_run_ids) | running
         only = frozenset(removal.expired_search_run_ids) if compaction else None
         if name == "trial_journal":
             assert self.stores.trial_journal is not None
