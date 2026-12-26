@@ -6,11 +6,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 from intergrax.contracts.attempt_lifecycle import (
     AttemptLifecycleError,
     AttemptTransitionReason,
 )
+from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
@@ -22,13 +24,25 @@ from intergrax.contracts.execution_lineage import (
     ExecutionLineageAttemptClosureKind,
     ExecutionLineagePersistence,
 )
+from intergrax.contracts.execution_reliability.failure_classification_contract import (
+    ExecutionFailureContext,
+)
 from intergrax.contracts.execution_retry import (
     BackoffPolicyConfig,
+    ExecutionFailureClassification,
+    ExecutionFailureKind,
+    ExecutionRecoverySelection,
     ExecutionRetryAction,
     ExecutionRetryEligibilityRequest,
     ExecutionRetryEligibilityResult,
+    ObstacleClass,
+    ObstacleDisposition,
+    ObstacleRecoverability,
+    ObstacleUncertainty,
 )
-from intergrax.contracts.resilience_policy import ResiliencePolicy
+from intergrax.contracts.progress_verdict import ProgressAction, ProgressVerdict
+from intergrax.contracts.resilience_policy import FailureClass, ResiliencePolicy
+from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
 from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
     DURABLE_ATTEMPT_LIFECYCLE_REQUIRED_MSG,
 )
@@ -43,6 +57,172 @@ from intergrax.runtime.execution.retry.backoff import (
 from intergrax.runtime.execution.retry.policy import (
     evaluate_execution_retry_eligibility,
 )
+
+_DENIALS = frozenset(
+    {
+        ExecutionFailureKind.GOVERNANCE_DENIED,
+        ExecutionFailureKind.AUTHORITY_DENIED,
+        ExecutionFailureKind.TRUST_DENIED,
+    }
+)
+_CONSIDERED = (
+    RecoveryStrategy.RETRY,
+    RecoveryStrategy.REPLAN,
+    RecoveryStrategy.WAIT,
+    RecoveryStrategy.ESCALATE,
+    RecoveryStrategy.STOP,
+)
+# Dimensions without which no further attempt can do any work.
+_BUDGET_DIMENSIONS = ("max_total_tokens", "max_llm_calls", "max_wall_time_seconds")
+
+
+def classify_retry_failure(
+    *,
+    reason: str,
+    failure_class: FailureClass | None = None,
+    signal: Enum | BaseException | None = None,
+    timeout: bool = False,
+    policy_blocked: bool = False,
+    has_unknown_side_effect: bool = False,
+) -> ExecutionFailureClassification:
+    """Retry projection of one failure: the canonical classifier plus the obstacle routing."""
+    # Local import: the classifier imports this package.
+    from intergrax.runtime.execution.reliability.default_failure_classifier import (
+        default_execution_failure_classifier,
+        resolve_obstacle,
+    )
+
+    obstacle = None if signal is None else resolve_obstacle(signal)
+    safe_stop = None if obstacle is None else obstacle.safe_stop
+    context = ExecutionFailureContext(
+        reason=reason,
+        failure_class=failure_class,
+        timeout=timeout,
+        policy_blocked=policy_blocked or safe_stop in _DENIALS,
+        resource_exhausted=safe_stop is ExecutionFailureKind.BUDGET_EXHAUSTED,
+        dependency_unavailable=obstacle is not None
+        and obstacle.recoverability is ObstacleRecoverability.OWNER_BOUNDED_RECOVERY
+        and obstacle.uncertainty is ObstacleUncertainty.TRANSIENT,
+        has_unknown_side_effect=has_unknown_side_effect
+        or (obstacle is not None and obstacle.recoverability is ObstacleRecoverability.RECONCILE_BEFORE_ANY_ACTION),
+    )
+    return default_execution_failure_classifier().classify(context).retry_projection
+
+
+def _exhausted_budget_dimensions() -> tuple[str, ...]:
+    """Read the existing ledger of the active execution; never allocates or raises a limit."""
+    state = peek_active_execution_budget()
+    if state is None:
+        return ()
+    if state.reservation_allowance is None:
+        remaining = state.ledger.snapshot_root_available()
+    else:
+        remaining = state.ledger.snapshot_reservation_remaining(state.execution_id)
+    exhausted = []
+    for name, value in zip(
+        _BUDGET_DIMENSIONS,
+        (remaining.max_total_tokens, remaining.max_llm_calls, remaining.max_wall_time_seconds),
+        strict=True,
+    ):
+        if value is not None and value <= 0:
+            exhausted.append(name)
+    if state.ledger.cost_admission_error(state.execution_id) is not None:
+        exhausted.append("cost")
+    return tuple(exhausted)
+
+
+def _obstacle_for(
+    classification: ExecutionFailureClassification,
+    *,
+    signal: Enum | BaseException | None,
+    budget_exhausted: bool,
+    progress: ProgressVerdict | None,
+) -> ObstacleDisposition | None:
+    from intergrax.runtime.execution.reliability.default_failure_classifier import (
+        obstacle_disposition,
+        resolve_obstacle,
+    )
+
+    if signal is not None:
+        return resolve_obstacle(signal)
+    if classification.has_unknown_side_effect:
+        return obstacle_disposition(ObstacleClass.UNCERTAIN_EXTERNAL_EFFECT)
+    if budget_exhausted or classification.kind is ExecutionFailureKind.BUDGET_EXHAUSTED:
+        return obstacle_disposition(ObstacleClass.EXHAUSTED_BUDGET)
+    if progress is not None and progress.kind is not None:
+        return resolve_obstacle(progress.kind)
+    return None
+
+
+def select_execution_recovery(
+    request: ExecutionRetryEligibilityRequest,
+    *,
+    signal: Enum | BaseException | None = None,
+    progress: ProgressVerdict | None = None,
+    identical_failure: bool = False,
+) -> ExecutionRecoverySelection:
+    """Choose an authorized recovery strategy; only ``RETRY`` lets an attempt repeat.
+
+    Compensation is never chosen here: it stays with the execution-reliability authorization.
+    """
+    classification = request.classification
+    budget = _exhausted_budget_dimensions()
+    obstacle = _obstacle_for(classification, signal=signal, budget_exhausted=bool(budget), progress=progress)
+    eligibility = evaluate_execution_retry_eligibility(request)
+    safe_stop = None if obstacle is None else obstacle.safe_stop
+    recoverability = None if obstacle is None else obstacle.recoverability
+    stalled = progress is not None and progress.action is not ProgressAction.CONTINUE
+
+    if classification.kind in _DENIALS or safe_stop in _DENIALS:
+        chosen = RecoveryStrategy.STOP
+        why = "denied: stays denied, no other identity, tool or agent"
+    elif request.cancelled or request.terminal_outcome is not None:
+        chosen, why = RecoveryStrategy.STOP, "cancelled_or_terminal"
+    elif budget or ExecutionFailureKind.BUDGET_EXHAUSTED in (classification.kind, safe_stop):
+        chosen, why = RecoveryStrategy.STOP, "budget_exhausted: a limit is never raised"
+    elif classification.has_unknown_side_effect:
+        chosen, why = RecoveryStrategy.WAIT, "reconcile_first: external effect unknown"
+    elif stalled:
+        chosen = RecoveryStrategy.REPLAN if progress.action is ProgressAction.ALTERNATIVE else RecoveryStrategy.STOP
+        why = progress.reason or "non_progress"
+    elif recoverability is ObstacleRecoverability.RECONCILE_BEFORE_ANY_ACTION:
+        chosen, why = RecoveryStrategy.WAIT, "reconcile_first: owner state unsettled"
+    elif recoverability is ObstacleRecoverability.NOT_RECOVERABLE:
+        chosen, why = RecoveryStrategy.STOP, "obstacle_not_recoverable"
+    else:
+        blocked = None
+        if eligibility.action is not ExecutionRetryAction.RETRY:
+            blocked = eligibility.reason
+        elif identical_failure:
+            blocked = "identical_retry_without_changed_condition"
+        elif obstacle is not None and obstacle.uncertainty is ObstacleUncertainty.TERMINAL:
+            blocked = "identical_retry_cannot_clear_this_obstacle"
+        if blocked is None:
+            chosen, why = RecoveryStrategy.RETRY, "bounded_retry_available"
+        elif blocked == "max_attempts_exhausted":
+            chosen = RecoveryStrategy.STOP if obstacle is None else RecoveryStrategy.ESCALATE
+            why = blocked
+        elif identical_failure or obstacle is not None:
+            chosen, why = RecoveryStrategy.REPLAN, blocked
+        else:
+            chosen, why = RecoveryStrategy.STOP, blocked
+
+    evidence = [
+        f"reason={classification.reason}",
+        f"kind={classification.kind.value}",
+        f"attempt={request.attempt_number}/{request.max_attempts}",
+    ]
+    if obstacle is not None:
+        evidence.append(f"owner={obstacle.owner.value}; required_evidence={obstacle.evidence}")
+    if budget:
+        evidence.append(f"exhausted_budget={','.join(budget)}")
+    return ExecutionRecoverySelection(
+        obstacle=obstacle,
+        classification=classification,
+        chosen=chosen,
+        refused=tuple((strategy, why) for strategy in _CONSIDERED if strategy is not chosen),
+        evidence=tuple(evidence),
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +262,21 @@ class ExecutionAttemptRetryService:
     ) -> ExecutionRetryEligibilityResult:
         return evaluate_execution_retry_eligibility(request)
 
+    def select_recovery(
+        self,
+        request: ExecutionRetryEligibilityRequest,
+        *,
+        signal: Enum | BaseException | None = None,
+        progress: ProgressVerdict | None = None,
+        identical_failure: bool = False,
+    ) -> ExecutionRecoverySelection:
+        return select_execution_recovery(
+            request,
+            signal=signal,
+            progress=progress,
+            identical_failure=identical_failure,
+        )
+
     def compute_backoff(
         self,
         *,
@@ -109,10 +304,19 @@ class ExecutionAttemptRetryService:
         run_id: RunId,
         expected_attempt_id: AttemptId,
         request: ExecutionRetryEligibilityRequest,
+        signal: Enum | BaseException | None = None,
+        progress: ProgressVerdict | None = None,
+        identical_failure: bool = False,
     ) -> ExecutionAttemptRetryTransitionResult | None:
-        eligibility = self.evaluate_eligibility(request)
-        if eligibility.action is not ExecutionRetryAction.RETRY:
+        selection = self.select_recovery(
+            request,
+            signal=signal,
+            progress=progress,
+            identical_failure=identical_failure,
+        )
+        if selection.chosen is not RecoveryStrategy.RETRY:
             return None
+        eligibility = self.evaluate_eligibility(request)
 
         if self._production_mode:
             self._attempt_lifecycle.require_durable()

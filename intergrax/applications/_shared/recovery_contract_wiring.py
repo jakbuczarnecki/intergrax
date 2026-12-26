@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
 from intergrax.applications.contracts.application_host import ApplicationProfile
@@ -20,6 +22,19 @@ from intergrax.applications.contracts.environment_profile import (
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.contracts.enterprise_reliability.plugin_spi import EnterpriseReliabilityPluginGateway
+from intergrax.contracts.enterprise_reliability.repeat_eligibility import ExternalEffectRepeatPolicy
+from intergrax.contracts.recovery_admission import (
+    RecoveryAdmissionPolicy,
+    RecoveryAdmissionPort,
+    RecoveryKind,
+)
+from intergrax.contracts.self_healing.registry import SelfHealingStrategyRegistry
+from intergrax.runtime.enterprise_reliability.default_repeat_eligibility_policy import (
+    DefaultDenyExternalEffectRepeatPolicy,
+)
+from intergrax.runtime.resilience.local_recovery_admission import LocalRecoveryAdmission
+from intergrax.runtime.self_healing.decision_engine import SelfHealingDecisionEngine
 
 RECOVERY_ARCHITECTURE_MARKERS: tuple[str, ...] = (
     "Runtime recovery",
@@ -130,3 +145,77 @@ def attach_recovery_contract_to_task_metadata(
     updated = dict(task_metadata)
     updated[APPLICATION_RECOVERY_CONTRACT_KEY] = contract.model_dump(mode="json")
     return updated
+
+
+class HostRecoveryCompositionError(ValueError):
+    """Recovery is configured for a host but cannot work."""
+
+
+@dataclass(frozen=True, slots=True)
+class HostRecoverySettings:
+    """What a host supplies; every part is optional and nothing is created by default."""
+
+    admission_policies: Mapping[RecoveryKind, RecoveryAdmissionPolicy] | None = None
+    reliability_gateway: EnterpriseReliabilityPluginGateway | None = None
+    recovery_plugin_id: str | None = None
+    repeat_policy: ExternalEffectRepeatPolicy | None = None
+    self_healing_registry: SelfHealingStrategyRegistry | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HostRecoveryComposition:
+    """Existing recovery owners composed for one host; a ``None`` part is not configured."""
+
+    recovery_admission: RecoveryAdmissionPort | None
+    reliability_gateway: EnterpriseReliabilityPluginGateway | None
+    recovery_plugin_id: str | None
+    repeat_policy: ExternalEffectRepeatPolicy | None
+    self_healing: SelfHealingDecisionEngine | None
+
+
+def compose_host_recovery(
+    settings: HostRecoverySettings | None,
+    *,
+    tenant_id: str | None,
+) -> HostRecoveryComposition | None:
+    """Compose recovery admission, execution reliability and Self-Healing decisions.
+
+    ``None`` or empty settings keep today's behaviour. Self-Healing is composed for decisions
+    only: its execution gates and action providers stay with their owner.
+    """
+    if settings is None or settings == HostRecoverySettings():
+        return None
+
+    admission = None
+    if settings.admission_policies is not None:
+        if not settings.admission_policies:
+            raise HostRecoveryCompositionError("recovery admission configured without any policy")
+        admission = LocalRecoveryAdmission(settings.admission_policies)
+
+    gateway = settings.reliability_gateway
+    plugin_id = settings.recovery_plugin_id
+    repeat_policy = settings.repeat_policy
+    if gateway is None:
+        if plugin_id is not None or repeat_policy is not None:
+            raise HostRecoveryCompositionError("execution reliability configured without a plugin gateway")
+    else:
+        if plugin_id is None or not gateway.recovery_strategy_registered(plugin_id):
+            raise HostRecoveryCompositionError("execution reliability has no registered recovery strategy")
+        if repeat_policy is None:
+            repeat_policy = DefaultDenyExternalEffectRepeatPolicy()
+
+    self_healing = None
+    if settings.self_healing_registry is not None:
+        if tenant_id is None or not tenant_id.strip():
+            raise HostRecoveryCompositionError("Self-Healing requires a host tenant")
+        if not settings.self_healing_registry.list_available(tenant_id=tenant_id):
+            raise HostRecoveryCompositionError("Self-Healing has no strategy available to the host tenant")
+        self_healing = SelfHealingDecisionEngine(settings.self_healing_registry)
+
+    return HostRecoveryComposition(
+        recovery_admission=admission,
+        reliability_gateway=gateway,
+        recovery_plugin_id=plugin_id,
+        repeat_policy=repeat_policy,
+        self_healing=self_healing,
+    )

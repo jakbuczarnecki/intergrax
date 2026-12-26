@@ -218,6 +218,9 @@ _OBSTACLES: tuple[ObstacleDisposition, ...] = (
     ObstacleDisposition(
         obstacle_class=ObstacleClass.STALLED_WORKFLOW,
         signals=(
+            ObstacleSignalRef("intergrax.contracts.progress_verdict", "NonProgressKind", "REPEATED_PLAN"),
+            ObstacleSignalRef("intergrax.contracts.progress_verdict", "NonProgressKind", "IDENTICAL_TOOL_RETRY"),
+            ObstacleSignalRef("intergrax.contracts.progress_verdict", "NonProgressKind", "REVISIONS_WITHOUT_PROGRESS"),
             ObstacleSignalRef("intergrax.contracts.runtime_error_code", "RuntimeErrorCode", "STALLED"),
             ObstacleSignalRef(
                 "intergrax.runtime.tools.tool_operation_recovery", "ToolInvocationTerminalDisposition", "STALLED"
