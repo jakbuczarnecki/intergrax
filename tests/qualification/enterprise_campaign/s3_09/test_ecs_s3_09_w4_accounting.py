@@ -778,3 +778,13 @@ def test_a_later_change_of_a_dispositions_file_does_not_rewrite_a_superseded_blo
 
     monkeypatch.setattr(build, "jsonl", rewritten)
     assert superseded_digests(build.build_rows()) == pinned()
+
+
+def test_no_frozen_base_row_holds_text_of_a_decision_newer_than_its_layer():
+    # The base is the state before the first layer, and every layer applies Operator decisions: a base names none.
+    base = build.jsonl(build.S3_09_FROZEN_BASE)
+    assert len(base) == 29
+    named = [r["finding_id"] for r in base if "OPD-" in json.dumps(r["blocker"], ensure_ascii=False)]
+    assert named == []
+    a3_001 = next(r for r in base if r["finding_id"] == "EQOA-A3-001")
+    assert a3_001["blocker"]["text"].startswith("Status column still holds historical")

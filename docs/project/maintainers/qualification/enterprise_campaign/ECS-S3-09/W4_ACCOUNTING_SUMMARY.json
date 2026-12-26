@@ -127,8 +127,8 @@
   "blocker_check_by_input_class": {
     "EXTERNAL_INPUT": 7,
     "OWNER_DECISION": 11,
-    "OWNER_DOCUMENT_CHANGE": 1,
-    "RESERVED_DECISION": 12
+    "OWNER_DOCUMENT_CHANGE": 2,
+    "RESERVED_DECISION": 11
   },
   "blocker_check_by_consumer": {
     "ECS-S3-14": 3,
