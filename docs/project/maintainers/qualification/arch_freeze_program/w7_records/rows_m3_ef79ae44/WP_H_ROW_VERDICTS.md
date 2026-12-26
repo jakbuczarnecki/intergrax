@@ -80,6 +80,26 @@ Paths: `ua/` = `tests/unit/architecture/`, `ura/` = `tests/unit/runtime/architec
   `IGX_OPERATOR_HEAVY_TESTS=1 uv run pytest tests/qualification/compat_x tests/contract/core`, then record the run
   identifier beside KR-15.
 
+## Red at M3 outside the row evidence: `compat_x/test_compat_x_rp4_pin_negatives.py`
+
+- Raised by the WP-I auditor. The file was not in R1: R1 ran 11 of the 27 `compat_x` test files. No row cites it.
+- Reproduced at M3, that file alone, environment synced with `--extra dev-ci` only (no provider extras), no xdist:
+  4 failed, 4 passed.
+- One cause: 8 of 354 pinned exclusion ids of `tests/fixtures/compat_x/repin_pdc_x_p7_delta.json` (measured at
+  `fca028ea`) carry old line numbers, in `uaep_step_bridge.py`, `tool_loop.py` and `tool_planning_service.py`. The same
+  call text is in the M3 inventory at the shifted lines. The DEBT-03 removals `088c969ddf` and `8d5b8a6c83` changed these
+  files after the pin; both are ancestors of G2.
+- Class: test defect (stale line-based pins). Not a product defect, not environment.
+- `known_red_register.v1.json` has no entry naming this file. KR-15 lists the `compat_x` directory, but it is FIXED with a
+  measured count of 0 and concerns order-dependent reds; it does not cover this deterministic red.
+- `ci full` 51918289595 did not run it: the file is marked `unit`, and no CI job collects `tests/qualification/compat_x`.
+- Expected, not run: `test_compat_x_pdc_x_p7_repin_delta.py::test_every_added_surface_and_exclusion_is_present_and_every_removed_one_is_gone`
+  asks the same presence question and should be red for the same ids. 15 `compat_x` test files have no run of this
+  auditor at M3.
+- Effect on the CMP rows: none. CMP 8 of 8 stays PASS. The sites are still found and classified with the same reason; the
+  cited inventory, persisted schema, versioning, event, provider and deprecation gates are green in R1.
+- Effect on G-24: the combined run named above would now also show this red, which is not an order effect.
+
 ## Owed by the Operator
 
 - No row decision is owed.
@@ -95,4 +115,4 @@ Paths: `ua/` = `tests/unit/architecture/`, `ura/` = `tests/unit/runtime/architec
 
 ## Findings for the deferred register
 
-None new.
+One: the stale line-based exclusion pins in `repin_pdc_x_p7_delta.json` (section above), test defect, unregistered.
