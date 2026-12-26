@@ -25,8 +25,9 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | ID | Subject |
 |---|---|
 | [OD-SFX-21](scenario_factory_x/operator_decisions/OD-SFX-21.md) | Human pilot removed from pre-freeze documentation closure only; SFX-P12-05 and OD-SFX-07 unchanged |
+| [OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md) (2026-12-26) | Forward delivery flow; the external gates block real consumption, activation, publication and final acceptance, not isolated implementation, which waits only for PF-4 (GEN custody) and, for Studio web code, round 0; one consolidated re-bind (amends the rhythm of OD-SFX-09) |
 | [OD-SFX-R2-GOV-01](scenario_factory_x/operator_decisions/OD-SFX-R2-GOV-01.md) | Accept F-GOV-01 scoped, with the governance finding kept |
-| R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. Formal adoption executed on 2026-12-13 under `OD-II-W0-06-ADOPTION-01` (SC-10 `CLOSED_ON_ADOPTION`) |
+| R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. Formal adoption executed on 2026-12-13 under `OD-II-W0-06-ADOPTION-01` (SC-10 `CLOSED_ON_ADOPTION`). Amended by OD-SFX-22 (2026-12-26) for implementation on an isolated branch only |
 | [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md) (2026-12-07) | Acceptance of the roadmap set, D1-D5, F-01..F-04 and the source-of-truth cut-over (section 2.2) |
 | R10, R11 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | II-FIND-11 reconciliation contract (a `T-IGX-070-C` change only by a separate authorized batch); II-FIND-12 SCENARIO-READINESS-X is a required, not the only, predecessor |
 
@@ -61,7 +62,7 @@ Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry 
 |---|---|---|
 | [OD-SFX-05](scenario_factory_x/operator_decisions/OD-SFX-05.md) | Node LTS and `npm`; committed lockfile as an enumerated IIAC neutral row; path-filtered web workflow | Decision part of GATE-SFX-ENTRY; SFX-U03, SFX-U17 |
 | [OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md) | ADR-SFX-001..006 Accepted as amended, with the answers to their open questions (this includes C-ECAP-01 / OD-ECAP-16 for SFX) | Decision part of GATE-SFX-ENTRY; SFX-U36 |
-| [OD-SFX-09](scenario_factory_x/operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11) | Decision part of GATE-SFX-ENTRY; every post-freeze wave; SFX-U36 |
+| [OD-SFX-09](scenario_factory_x/operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11); rhythm amended by OD-SFX-22 | Decision part of GATE-SFX-ENTRY; every post-freeze wave; SFX-U36 |
 | [OD-SFX-14](scenario_factory_x/operator_decisions/OD-SFX-14.md) | SFX-scoped SAST and dependency jobs first; global gates unchanged | Decision part of GATE-SFX-ENTRY; SFX-U10, SFX-U17 |
 | [OD-SFX-10](scenario_factory_x/operator_decisions/OD-SFX-10.md) | One-way edge SFX to SEF-X; SFX as named intake consumer; human submission stays | GATE-SEF-CONSUME (this condition only); SFX-U13 |
 | [OD-SFX-17](scenario_factory_x/operator_decisions/OD-SFX-17.md) | Any door may record approvals, only with a human-attributable principal; API-key callers at L0 and L1 | SFX-U01 contracts; SFX-U06, U13, U14 |
@@ -97,7 +98,7 @@ Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry 
 | Item | State |
 |---|---|
 | `SFX_PRE_IMPLEMENTATION_READY` and its SHA | Not granted |
-| PF-4: GEN set restricted access, custody outside agent workspaces, integrity re-confirmed and record updated by an entitled owner | OPEN entry condition of GATE-SFX-ENTRY (F-04), also required before the SFX-U32 reveal. The seal is integrity only: a digest is no evidence of restricted access |
+| PF-4: GEN set restricted access, custody outside agent workspaces, integrity re-confirmed and record updated by an entitled owner | OPEN entry condition of GATE-SFX-ENTRY (F-04), also required before any factory code (OD-SFX-22) and before the SFX-U32 reveal. The seal is integrity only: a digest is no evidence of restricted access |
 | PF-3: IDE toolkit v0 Operator walkthrough on the REF-1 problem text, with the recorded result | OPEN entry condition of GATE-SFX-ENTRY (F-04); only a simulated dry run exists |
 | Capability inventory re-pin at `FREEZE_CERTIFICATION_SHA` | Open; GATE-SFX-ENTRY condition |
 | Proposed R2 ADR amendments | Accepted as taken into the ADR sections "Amendment 2026-12-13" (OD-SFX-06) |

@@ -14,11 +14,11 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | `SSOT` | ACTIVE (from merge) |
 | `ROADMAP_PUBLICATION` | PUBLISHED (from merge); publication is not delivered runtime |
 | `PRODUCT_IMPLEMENTATION` | NOT STARTED |
-| `EXECUTION_MANDATE` | NOT IN FORCE. A [conditional record](scenario_factory_x/SFX_CONDITIONAL_EXECUTION_MANDATE.md) is prepared; it is not a permission. Only the Operator's start order, after both gates, authorizes work |
+| `EXECUTION_MANDATE` | No mandate artifact exists. The Operator's start order of 2026-12-26 ([OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md)) covers implementation on an isolated branch; the [conditional record](scenario_factory_x/SFX_CONDITIONAL_EXECUTION_MANDATE.md) of 2026-12-13 is amended by it |
 | `SCENARIO-FACTORY-X` | NOT CLOSED |
 | `SFX_PRE_FREEZE_DOCS_CLOSED` (documentation status) | Reached (PR #507, `7d1d89415eb234531b6f6592160c1bcbd236b859`) |
 | `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |
-| `IMPLEMENTATION_AUTHORIZED` | NO |
+| `IMPLEMENTATION_AUTHORIZED` | Isolated branch only, after PF-4 is settled (OD-SFX-22); real gated consumption, activation, publication on `development` and final acceptance: NO |
 | ARCH-FREEZE | Closure not confirmed (`FREEZE_CERTIFICATION_SHA` not set in the ARCH-FREEZE ladder) |
 | GATE-SFX-ENTRY | Not met |
 | GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
@@ -27,13 +27,13 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | ADR-SFX-001..006 | Accepted as amended on 2026-12-13 ([OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md)) |
 | OD-SFX-05, 09, 14 | Decided on 2026-12-13 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 2.3) |
 
-**Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) OPEN. The recorded GEN digest shows integrity only, not restricted access.
+**Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) OPEN. The recorded GEN digest shows integrity only, not restricted access. PF-4 also holds back the start of factory code (OD-SFX-22).
 
 **Adopted dependency (gate not reached):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work is an external gate of the 37 units that carry GATE-SFX-ENTRY since the adoption of 2026-12-13 (`OD-II-W0-06-ADOPTION-01`; T-IGX-079-F R8; II-W0-06 / IX-R02). II-FIND-11 was reconciled in its own batch (AM-12, PR #1887, merge `55eff1a9`); the independent G6 audit of II-W0-06 was accepted as CONDITIONAL PASS under OD-II-W0-06-G6-CLOSURE-01 ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10 `CLOSED_ON_ADOPTION`).
 
 ## 2. Reporting waves
 
-"Published" means documents are on `development`. It is not delivered runtime functionality. Waves are a reporting grouping only; blockers belong to units ([roadmap section 4](SCENARIO_FACTORY_ROADMAP.md#4-canonical-product-graph)).
+"Published" means documents are on `development`. It is not delivered runtime functionality. Waves are a reporting grouping only; blockers belong to units ([roadmap section 4](SCENARIO_FACTORY_ROADMAP.md#4-canonical-product-graph)). A gate named under "Open" blocks real consumption, activation, publication and final acceptance, not implementation on the isolated branch (OD-SFX-22).
 
 | Wave | Historical units | Documentation | Runtime / product | Open |
 |---|---|---|---|---|

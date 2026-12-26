@@ -13,7 +13,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Status basis: audit baselin
 - **Historical units** and **acceptance** are the R1 mapping and the MP §10 criteria (`P5-02` means `SFX-P5-02`); each criterion is restated in the successor unit under that ID. The R1 file states no requirement-level criterion. Where a decision D1-D5 narrows or splits a row, the row says so.
 - **Owner** follows MP §7.3 and §18.1 ownership; the R1 and R2 requirement files state no owner field.
 - **Contracts** of R1 rows are derived from unit and contract names; no source states an R1 requirement-to-contract map. R2 contract mapping follows the [R2 readiness matrix](scenario_factory_x/r2/SFX_R2_IMPLEMENTATION_READINESS_MATRIX.md).
-- **Delivery state:** a schema, ADR or document is never delivered runtime functionality. No SFX product code exists at the baseline.
+- **Delivery state:** a schema, ADR or document is never delivered runtime functionality. No SFX product code exists at the baseline. "Blocked: GATE-..." in this column means that real consumption, activation, publication and acceptance wait for the gate; implementation on an isolated branch does not, but it starts only after PF-4, GEN custody ([OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md)).
 
 ## 2. R1 requirements (REQ-SFX-001..054)
 
