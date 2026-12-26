@@ -31,6 +31,7 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
 )
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.contracts.runtime_cost import tokens_to_cost_units
 from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.task.task_state import TaskState
@@ -323,7 +324,7 @@ class CanonicalRootExecutionPort:
             # Only the exception type is evidence; messages may carry sensitive data. Under a bound the
             # tokens the canonical ledger already charged are known and are reported, never None.
             return _failed(identity, STAGE_EXECUTION, type(exc).__name__, dispatched=True, tokens=_consumed(bound))
-        return _from_result(identity, request, result, runner)
+        return _from_result(identity, request, result, runner, _consumed(bound))
 
     @staticmethod
     def _call_bound(request: RootExecutionRequest, identity: RootExecutionIdentity) -> Any:
@@ -386,6 +387,7 @@ def _from_result(
     request: RootExecutionRequest,
     result: TaskResult,
     runner: RootTaskRunner,
+    charged: int | None,
 ) -> RootExecutionOutcome:
     refs = [f"task:{identity.task_id}", f"run:{identity.run_id}"]
     attested = runner.applied_configuration if isinstance(runner, _AttestsAppliedConfiguration) else None
@@ -394,14 +396,14 @@ def _from_result(
     if sandbox_session:
         refs.append(f"sandbox:{sandbox_session}")
     if result.run_id != identity.run_id:
-        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "run_identity_mismatch", applied)
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "run_identity_mismatch", applied, charged)
     if result.state is not TaskState.COMPLETED:
-        return _outcome(identity, result, refs, False, STAGE_EXECUTION, f"state_{result.state.value}", applied)
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, f"state_{result.state.value}", applied, charged)
     if request.require_sandbox and not sandbox_session:
-        return _outcome(identity, result, refs, False, STAGE_SANDBOX, "sandbox_evidence_missing", applied)
+        return _outcome(identity, result, refs, False, STAGE_SANDBOX, "sandbox_evidence_missing", applied, charged)
     if dict(applied) != dict(request.effective_configuration):
-        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "configuration_not_applied", applied)
-    return _outcome(identity, result, refs, True, None, None, applied)
+        return _outcome(identity, result, refs, False, STAGE_EXECUTION, "configuration_not_applied", applied, charged)
+    return _outcome(identity, result, refs, True, None, None, applied, charged)
 
 
 def _outcome(
@@ -412,15 +414,18 @@ def _outcome(
     stage: str | None,
     reason: str | None,
     applied: Mapping[str, Any],
+    charged: int | None,
 ) -> RootExecutionOutcome:
     metrics = result.summary.metrics
+    # A bounded run reports what the canonical ledger charged, as the failure path does: the run's
+    # own metrics are a per-agent run-wide total. An unbounded run keeps the metrics.
     return RootExecutionOutcome(
         identity=identity,
         succeeded=succeeded,
         state=result.state.value,
         answer=result.answer if succeeded else "",
-        tokens=metrics.total_tokens,
-        cost=metrics.cost,
+        tokens=metrics.total_tokens if charged is None else charged,
+        cost=metrics.cost if charged is None else tokens_to_cost_units(charged),
         dispatched=True,
         failure_stage=stage,
         failure_reason=reason,

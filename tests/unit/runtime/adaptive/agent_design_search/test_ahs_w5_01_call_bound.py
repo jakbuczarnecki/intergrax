@@ -605,3 +605,23 @@ async def test_a_refused_arm_settles_at_its_known_tokens_and_their_worst_case_co
     assert outcome.tokens_consumed == 800.0  # known, not None
     assert outcome.monetary_consumed is None  # not a measured cost
     assert outcome.monetary_upper_bound == pytest.approx(0.8)  # tokens at the highest declared price: a labelled bound
+
+
+@pytest.mark.asyncio
+async def test_a_bounded_completed_run_reports_what_the_ledger_charged() -> None:
+    adapter = _FakeAdapter()
+    outcome = await _port(adapter, usage=100, calls=2).execute(
+        _request(per_call_token_ceiling=_N + 300, budget_enforcement=BUDGET_ENFORCEMENT_ABORT)
+    )
+    assert outcome.succeeded
+    # The runner's own metrics say nothing was spent; the canonical ledger charged both calls.
+    assert outcome.tokens == 200
+    assert outcome.cost == 200.0
+
+
+@pytest.mark.asyncio
+async def test_an_unbounded_run_keeps_the_metrics_of_the_run() -> None:
+    outcome = await _port(_FakeAdapter(), usage=100, calls=2).execute(_request())
+    metrics = TaskResultSummary().metrics
+    assert outcome.succeeded
+    assert (outcome.tokens, outcome.cost) == (metrics.total_tokens, metrics.cost)
