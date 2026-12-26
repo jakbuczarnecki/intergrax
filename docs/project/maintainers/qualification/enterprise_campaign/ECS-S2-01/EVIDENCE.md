@@ -11,7 +11,8 @@
 
 ## Membership delta
 
-The live `compat.shim` delta against the accepted basis is **twelve added and two removed**. Every member is listed
+The live `compat.shim` delta against the accepted basis is **28 added and two removed** (measured at `76083e9643`:
+474 historical and 528 current candidates, 57 added and 3 removed against the historical pin). Every member is listed
 in the record with its origin commit:
 
 | Origin | Added | Removed | Record section |
@@ -20,6 +21,15 @@ in the record with its origin commit:
 | T-IGX-236-A (`2d599ce3f`) | 2 | 1 | `later_membership` |
 | AFS-W3-22 KR-15 (`2b94ab4a2`) | 5 | 0 | `later_membership` |
 | AFS-W3G-09 (`b7b6dce70`) | 2 | 0 | `later_membership` |
+| AFS-W3-22-P19 (Operator, 2026-12-14) | 12 | 0 | `later_membership` |
+| AFS-W3-22-P27 (Operator, 2026-12-14) | 1 | 0 | `later_membership` |
+| AFS-W7-05-COMPAT-REPIN (OD-AF-49) | 2 | 0 | `later_membership` |
+| AFS-W7-05-P126 (OD-AF-64 point 10, ratified by OD-AF-67) | 1 | 0 | `later_membership` |
+
+The record holds **28 added / 2 removed**. The Acceptance text of the specification still names **24 added / 2
+removed**; the four further members are those of the last three rows above. This difference awaits an Operator
+amendment of the Acceptance member list. The acceptance is not claimed as met (finding V-1 of
+`REPIN_8_INDEPENDENT_VERDICT.md`).
 
 The AFS-W3G-09 membership list moved from an inline constant of the negative-control file into the record, so the
 record is the single source the test compares with the accepted fixture.
@@ -73,7 +83,7 @@ the unseeded tree.
 
 | Criterion | State |
 |---|---|
-| Recorded delta equals the reviewed member list | Met (+12/-2; wording amended by PR #1595) |
+| Recorded delta equals the reviewed member list | **Not met**: record +28/-2, specification names +24/-2; awaits an Operator amendment |
 | Classifier source byte-identical to the baseline | Met under the amended clause (four sources identical; `_compat_x_closed_world.py` differs only by `b7b6dce70`) |
 | Each negative control fails the gate | Met |
 | COMPAT-X gates exit 0 | Met on the five affected files (122 passed); the other 15 files passed on the earlier head. Re-run at `a93c9bf74`: the negative-control and repin-delta files pass |
@@ -245,9 +255,11 @@ Moved by line, same call by syntax tree (1); old id (module::scope:line:ordinal)
 |---|---|---|
 | `intergrax.runtime.human.pause.py::module_level.model_dump:721:1` | 772 | yes |
 
-## AFS-W7-05-P126: one shim heuristic hit and counter re-pin (PENDING OPERATOR DECISION)
+## AFS-W7-05-P126: one shim heuristic hit and counter re-pin (accepted, OD-AF-64 point 10)
 
-Status of the path: **PENDING OPERATOR DECISION (not accepted by the Operator)**. It is recorded only so that the gates stay id-exact.
+Status of the path: **ACCEPTED by name as a heuristic hit**: OD-AF-64 point 10 (decided by the delegate under OD-AF-61),
+ratified by the Operator on 2026-12-25 (OD-AF-67). When this re-pin was made the decision was still pending. The
+acceptance does not add the path to the Acceptance member list of the specification.
 Negative controls and the classifier are unchanged. Measured at `fca028eaa196ae85e531a765109afaaebdbe738c`.
 
 | Path | Trigger | Introduced by |
@@ -266,7 +278,8 @@ Records: `accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_addi
 ## ECS-S2-01-RP8: counter re-pin after the alias removals (producer record)
 
 This is a producer record, not an acceptance. The classifier, discovery, tolerances, negative controls and the shim
-membership lists are unchanged; `document_parser.py` stays PENDING OPERATOR DECISION.
+membership lists are unchanged. `document_parser.py` was still marked pending when this record was written; it is
+accepted by OD-AF-64 point 10, ratified by OD-AF-67.
 
 Measured at `b17684c8a6` (integration branch) and compared id by id with a fresh measurement at
 `fca028eaa196ae85e531a765109afaaebdbe738c`, which reproduced the previous pins exactly.

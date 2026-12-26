@@ -1,5 +1,5 @@
 {
-  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added); re-pinned by AFS-W3G-09 at 06db0425a (two heuristic hits added by the module move); AFS-W3-22 P19: eleven heuristic hits prepared, PENDING OPERATOR DECISION (not accepted by the Operator); AFS-W7-05-COMPAT-REPIN: two heuristic hits, ACCEPTED by the Operator by name on 2026-12-22 (OD-AF-49); AFS-W7-05-P126: one heuristic hit recorded, PENDING OPERATOR DECISION (not accepted by the Operator)",
+  "freeze_label": "ROADMAP-REPLAY-X L2 @ 05549f9 — shim set delta vs 0612c2a7 historical baseline; re-pinned by T-IGX-041-L at 63005e290 (four heuristic hits added); re-pinned by AFS-W3-22 KR-15 at 2c3c6b23f (five heuristic hits added); re-pinned by AFS-W3G-09 at 06db0425a (two heuristic hits added by the module move); AFS-W3-22 P19: eleven heuristic hits prepared, PENDING OPERATOR DECISION (not accepted by the Operator); AFS-W7-05-COMPAT-REPIN: two heuristic hits, ACCEPTED by the Operator by name on 2026-12-22 (OD-AF-49); AFS-W7-05-P126: one heuristic hit, ACCEPTED by name (OD-AF-64 point 10, ratified by OD-AF-67 on 2026-12-25)",
   "baseline_source_sha": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
   "added_paths": [
@@ -127,7 +127,7 @@
   },
   "repin_additions_p126": {
     "ticket": "AFS-W7-05-P126",
-    "status": "PENDING OPERATOR DECISION (not accepted by the Operator)",
+    "status": "ACCEPTED by name as a heuristic hit: OD-AF-64 point 10 (decided by the delegate under OD-AF-61), ratified by the Operator on 2026-12-25 (OD-AF-67)",
     "note": "source.contains:translate fires on the method name MediaTranscriber.translate_audio (speech translation) of a new integration contract; no old name, parameter or path is kept alive by it. Recorded so that the gate stays id-exact. Heuristic hit, not a compatibility shim; see ECS-S2-01/EVIDENCE.md.",
     "measured_at_sha": "fca028eaa196ae85e531a765109afaaebdbe738c",
     "paths": [
