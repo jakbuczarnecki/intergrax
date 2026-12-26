@@ -58,7 +58,12 @@ from intergrax.runtime.nexus.tools.tool_planner_protocol import (
     IterativeToolPlannerProtocol,
     ToolPlannerProtocol,
 )
-from intergrax.runtime.nexus.tools.tool_verify_hooks import run_post_tool_verify
+from intergrax.runtime.nexus.tools.tool_verify_hooks import (
+    ToolResultVerificationDiagV1,
+    next_tool_alternative,
+    run_post_tool_verify,
+)
+from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceLevel
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.core.tool_plan import PlannedToolCall
 from intergrax.tools.execution_models import ToolExecutionRequest, ToolExecutionResult, ToolModelObservation
@@ -116,20 +121,16 @@ def _build_planned_request(
     )
 
 
-def _finish_canonical_tool_invocation(
+def _invoke_admitted(
     *,
     state: RuntimeState,
     invoker: RuntimeToolInvoker,
-    call: PlannedToolCall,
     request: ToolExecutionRequest[BaseModel],
-    index: int,
-    idempotency_prefix: str,
-    invoke_lock: threading.Lock | None = None,
-) -> tuple[ToolExecutionResult[BaseModel], PlannedToolCallOutcome]:
-    _require_canonical_tool_execution_scope(state)
+) -> ToolExecutionResult[BaseModel]:
+    """One budgeted call through the canonical invoker, with its approval pauses."""
     record_tool_call_and_enforce(state)
     try:
-        result = invoker.invoke(
+        return invoker.invoke(
             state=state,
             request=request,
             agent_id=state.request.agent_id,
@@ -150,15 +151,75 @@ def _finish_canonical_tool_invocation(
                 agent_id=state.request.agent_id,
             )
         raise
-    trace = _trace_from_result(call, result)
-    run_post_tool_verify(state=state, invoker=invoker, trace=trace)
-    if invoke_lock is not None:
-        with invoke_lock:
+
+
+def _finish_canonical_tool_invocation(
+    *,
+    state: RuntimeState,
+    invoker: RuntimeToolInvoker,
+    call: PlannedToolCall,
+    request: ToolExecutionRequest[BaseModel],
+    index: int,
+    idempotency_prefix: str,
+    invoke_lock: threading.Lock | None = None,
+) -> tuple[ToolExecutionResult[BaseModel], PlannedToolCallOutcome]:
+    _require_canonical_tool_execution_scope(state)
+
+    def _record(trace: ToolCallTrace) -> None:
+        run_post_tool_verify(state=state, invoker=invoker, trace=trace)
+        if invoke_lock is not None:
+            with invoke_lock:
+                state.tool_traces.append(trace)
+                enforce_tool_call_budget(state)
+        else:
             state.tool_traces.append(trace)
             enforce_tool_call_budget(state)
-    else:
-        state.tool_traces.append(trace)
-        enforce_tool_call_budget(state)
+
+    result = _invoke_admitted(state=state, invoker=invoker, request=request)
+    trace = _trace_from_result(call, result)
+    _record(trace)
+
+    base_key = request.idempotency_key
+    base_step = call.step_id or f"tool-{index}"
+    attempts: list[dict[str, object]] = []
+    # Alternatives are bounded by the existing tool iteration limit; each one is admitted and
+    # budgeted like any other call.
+    while len(attempts) < state.context.config.max_tool_iterations:
+        alternative = next_tool_alternative(
+            registry=invoker.registry,
+            failed_tool_id=call.tool_id,
+            arguments=call.input,
+            result=result,
+            tried_tool_ids=(call.tool_id, *(str(item["tool_id"]) for item in attempts)),
+        )
+        if alternative is None:
+            break
+        tool_id, arguments = alternative
+        attempts.append({"tool_id": call.tool_id, "reason": trace.error_message})
+        state.trace_event(
+            component=TraceComponent.TOOLS,
+            step="tool_alternative",
+            message="Trying a permitted alternative tool.",
+            level=TraceLevel.WARNING,
+            payload=ToolResultVerificationDiagV1(
+                tool_id=call.tool_id,
+                verdict="failed",
+                reason=trace.error_message,
+                alternative_tool_id=tool_id,
+            ),
+        )
+        call = PlannedToolCall(step_id=f"{base_step}-alt{len(attempts)}", tool_id=tool_id, input=arguments)
+        request = ToolExecutionRequest(
+            run_id=state.run_id,
+            step_id=call.step_id,
+            tool_id=tool_id,
+            input=arguments,
+            idempotency_key=f"{base_key}:alt{len(attempts)}:{tool_id}",
+        )
+        result = _invoke_admitted(state=state, invoker=invoker, request=request)
+        trace = _trace_from_result(call, result)
+        trace.raw_trace["replaced_attempts"] = list(attempts)
+        _record(trace)
     step_id = call.step_id or f"tool-{index}"
     scoped_step = f"{idempotency_prefix}:{step_id}"
     outcome = PlannedToolCallOutcome(
