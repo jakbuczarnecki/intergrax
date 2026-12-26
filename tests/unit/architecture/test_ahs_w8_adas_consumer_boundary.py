@@ -17,6 +17,10 @@ _PUBLIC = f"{_PACKAGE}.public_contract"
 _SCANNED = ("intergrax", "agents", "applications", "scripts")
 # Repository path -> reason. A composition root that needs internals is listed here, file by file.
 _ALLOWED: dict[str, str] = {
+    "scripts/qualification/ahe_w4/experience_effect_run.py": (
+        "W4-04 LAB comparison composition: composes the experience service, the W2 controller, the "
+        "durable stores and the effect meter; the public contract offers no constructors for them"
+    ),
     "scripts/qualification/ahe_w7/campaign_production.py": (
         "W7 LAB host composition: builds the W2 controller, its arm strategies and the experience "
         "composition over the Execution-owned root port; the public contract offers none of them"

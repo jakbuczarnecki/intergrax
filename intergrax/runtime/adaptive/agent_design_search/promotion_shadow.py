@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""LAB shadow harness: execute an approved candidate and observe it (AHS-W6-03).
+"""LAB shadow execution: run an approved candidate and observe it (AHS-W6-03).
 
 A committed SHADOW operation is replayed over the sealed objective's dataset: baseline and candidate
 run through the Execution-owned root port, side-effecting tools are refused at the canonical tool
@@ -158,7 +158,7 @@ class AdasShadowEvidence:
 
 
 @dataclass(frozen=True, slots=True)
-class AdasShadowHarness:
+class AdasShadowExecution:
     """Runs one committed shadow allocation once, over replayed dataset traffic."""
 
     bridge: AgentCandidatePromotionBridge
@@ -312,7 +312,7 @@ __all__ = [
     "SECURITY_ISSUER",
     "SHADOW_ISSUER",
     "AdasShadowEvidence",
-    "AdasShadowHarness",
+    "AdasShadowExecution",
     "AdasShadowRefused",
     "AdasShadowSettings",
 ]

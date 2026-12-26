@@ -5,15 +5,12 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Protocol
 
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
-from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
-    AdasRootExecutionOutcome,
-    AdasRootExecutionRequest,
-)
 
 SURFACES: tuple[str, ...] = ("concat", "width_2", "width_4")
 TENDENCIES: tuple[str, ...] = ("gain", "none", "loss")
@@ -78,14 +75,27 @@ def lab_model(task_input: str, merge_strategy: MergeStrategy, max_parallel_nodes
     return " ".join(words) or "LAB_NO_ANSWER"
 
 
+class LabArmRequest(Protocol):
+    """The only fields of an experiment arm request the model can see."""
+
+    @property
+    def task_input(self) -> str: ...
+    @property
+    def merge_strategy(self) -> MergeStrategy: ...
+    @property
+    def max_parallel_nodes(self) -> int | None: ...
+
+
 @dataclass(frozen=True)
-class LabModelPort:
+class LabModelPort[OutcomeT]:
     """Experiment port over ``lab_model``; arm label and search identity never reach the model."""
 
     effects: Effects
+    #: The experiment bridge's outcome type, handed in by the composition root.
+    outcome: Callable[..., OutcomeT]
 
-    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
-        return AdasRootExecutionOutcome(
+    async def execute_root(self, request: LabArmRequest) -> OutcomeT:
+        return self.outcome(
             execution_id=mint_execution_id(),
             final_response=lab_model(
                 request.task_input, request.merge_strategy, request.max_parallel_nodes, self.effects

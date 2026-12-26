@@ -13,7 +13,10 @@ from typing import Any
 import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
-from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionRequest
+from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
+    AdasRootExecutionOutcome,
+    AdasRootExecutionRequest,
+)
 from scripts.qualification.ahe_w4 import experience_effect_run as runner
 from scripts.qualification.ahe_w4 import lab_model
 
@@ -55,7 +58,7 @@ def test_the_model_takes_the_task_the_configuration_and_nothing_else() -> None:
 
 @pytest.mark.asyncio
 async def test_arm_label_and_search_identity_cannot_change_the_output() -> None:
-    port = lab_model.LabModelPort(lab_model.effect_table(1, 75, ("m01",)))
+    port = lab_model.LabModelPort(lab_model.effect_table(1, 75, ("m01",)), AdasRootExecutionOutcome)
     first = AdasRootExecutionRequest(
         tenant_id="tenant-a",
         workspace_id="ws-a",

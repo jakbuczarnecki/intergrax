@@ -54,7 +54,10 @@ from intergrax.runtime.adaptive.agent_design_search.experience_effect import (
     ExperienceEffectResult,
 )
 from intergrax.runtime.adaptive.agent_design_search.experience_feedback import ArchiveSearchOutcomeReader
-from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
+from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
+    AdasExperimentBridge,
+    AdasRootExecutionOutcome,
+)
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignHookDispatcher
 from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
     LabExperienceComposition,
@@ -346,7 +349,7 @@ class _World:
             ),
             task_input=lab_model.task_input_for(task_id),
             admission_context=AdasAdmissionContext(tenant_id=_TENANT, workspace_id=_WORKSPACE),
-            experiment_bridge=AdasExperimentBridge(lab_model.LabModelPort(effects)),
+            experiment_bridge=AdasExperimentBridge(lab_model.LabModelPort(effects, AdasRootExecutionOutcome)),
         )
         return await controller.run(_objective(design, task_id, f"obj-{label}", profiles))
 

@@ -104,3 +104,13 @@ No run of this design failed for a technical reason, and no earlier run used its
   table can give nothing or a loss. This is one seed of a deterministic model, not an estimate of a real task class.
 - A change that harmed one task stays blocked for the whole class (`width_2` or `concat` may still have helped some tasks).
 - Under a robustness policy every counterexample stays harmful, because held-out and repeat runs are not sealed.
+
+### Note of 2026-12-26: repeat on the joined code (`AHS-W4-04-LAB-2`)
+
+`uv run python -m scripts.qualification.ahe_w4` was repeated on `eb7145dc43`: same design digest, effect 0.06875,
+interval [0.0231, 0.1144], 1 regression, reading `no_effect_shown`. The result digest
+`sha256:374b79878ac066b2c4f045c92d2b9e411bfc4e9bf2be695afbfdb122e874299a` differs from the one measured at
+`3c8515e5ee`. The digest does not cover the commit field, which the runner adds afterwards. Comparing the two
+`result.json` files, apart from the commit and the digest itself only four search stop reasons differ: they now read
+`safety_failure` instead of `composite_skipped:*` (stop recording of `c89d656551`): `m03` and `m05` without retrieval,
+`m06` with retrieval, and the history search `h04`. A repeat on the commit of this note gave the same digest.

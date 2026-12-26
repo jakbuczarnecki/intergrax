@@ -33,7 +33,7 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_registration impor
 from intergrax.runtime.adaptive.agent_design_search.promotion_rollback_monitor import AdasActivationVerifier
 from intergrax.runtime.adaptive.agent_design_search.promotion_shadow import (
     AdasShadowEvidence,
-    AdasShadowHarness,
+    AdasShadowExecution,
     AdasShadowSettings,
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
@@ -99,7 +99,7 @@ class AdasPromotionComposition:
     verifier: AdasActivationVerifier
     stage_approvals: SQLiteStageApprovalStore
     """The Governance store approvals are recorded in; pass it to the host as ``stage_approvals``."""
-    shadow: AdasShadowHarness | None = None
+    shadow: AdasShadowExecution | None = None
     """Runs committed SHADOW allocations; present when the composition was given shadow settings."""
 
     def resume_verifications(
@@ -159,7 +159,7 @@ def compose_lab_adas_promotion(
 ) -> AdasPromotionComposition:
     """Build the promotion path for the isolated LAB; refused anywhere else.
 
-    Evidence comes from exactly one source: the given port, or the shadow harness built from ``shadow``.
+    Evidence comes from exactly one source: the given port, or the shadow execution built from ``shadow``.
     """
     if environment() is not ExperienceEnvironment.LAB:
         raise AdasPromotionCompositionError("ADAS promotion is composed only in the isolated LAB environment")
@@ -193,8 +193,8 @@ def compose_lab_adas_promotion(
         loop=VerificationLoop(signal_store=stores.signals, profile_store=stores.profile_versions),
         rollback_window=rollback_window,
     )
-    harness = None if shadow is None else AdasShadowHarness(bridge=bridge, settings=shadow, environment=environment)
-    return AdasPromotionComposition(bridge=bridge, verifier=verifier, stage_approvals=approvals, shadow=harness)
+    execution = None if shadow is None else AdasShadowExecution(bridge=bridge, settings=shadow, environment=environment)
+    return AdasPromotionComposition(bridge=bridge, verifier=verifier, stage_approvals=approvals, shadow=execution)
 
 
 __all__ = [
