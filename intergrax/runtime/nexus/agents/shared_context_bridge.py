@@ -9,6 +9,8 @@ from typing import Any
 from intergrax.contracts.shared_context import SharedArtifactRef, SharedContextView
 from intergrax.runtime.nexus.context.shared_task_context import (
     SharedArtifactEntry,
+    SharedArtifactRefusal,
+    SharedArtifactRefused,
     SharedTaskContext,
     get_or_create_shared_task_context,
     load_shared_task_context,
@@ -44,8 +46,15 @@ def view_from_backing(backing: SharedTaskContext) -> SharedContextView:
     )
 
 
+def _require_bound_to(backing: SharedTaskContext, task_id: str) -> None:
+    """A context stored for one task is never read or replaced by another."""
+    if backing.task_id != task_id:
+        raise SharedArtifactRefused(SharedArtifactRefusal.FOREIGN_TASK, "shared_task_context")
+
+
 def view_from_task_metadata(task_or_metadata: Any, *, task_id: str) -> SharedContextView:
     backing = get_or_create_shared_task_context(task_or_metadata, task_id=task_id)
+    _require_bound_to(backing, task_id)
     return view_from_backing(backing)
 
 
@@ -68,8 +77,8 @@ def _merged_entry(prior: SharedArtifactEntry | None, ref: SharedArtifactRef) -> 
 def persist_view(task_or_metadata: Any, view: SharedContextView) -> None:
     """Persist a view without dropping what the view does not expose (messages, provenance)."""
     prior = load_shared_task_context(task_or_metadata)
-    if prior is not None and prior.task_id != view.task_id:
-        prior = None
+    if prior is not None:
+        _require_bound_to(prior, view.task_id)
     prior_artifacts = prior.artifacts if prior is not None else {}
     backing = SharedTaskContext(
         task_id=view.task_id,
