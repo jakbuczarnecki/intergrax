@@ -27,9 +27,9 @@ not change them and the gate lists them as known unrowed old names of renamed mo
 `EVIDENCE.md`, `COMPAT_EXACT_DELTA.json` and `accepted_shim_delta_replay_x_05549f9.json`: `document_parser.py` is
 marked accepted (OD-AF-64 point 10, ratified by OD-AF-67) and the counts are recomputed with
 `production_shim_set_delta()`: 474 historical, 528 current, 57 added, 3 removed; 28 added and 2 removed against the
-basis. The specification still names 24 / 2; the difference awaits an Operator amendment.
+basis. The specification named 24 / 2 then; PR 2347 (OPD-125, merged 2026-12-26) amended it to 28 / 2.
 
-Not changed: the `freeze_label` of the fixture still calls the AFS-W3-22-P19 members pending, although `EVIDENCE.md`
+Corrected after RP10: the `freeze_label` of the fixture called the AFS-W3-22-P19 members pending, although `EVIDENCE.md`
 records their acceptance on 2026-12-14. V-2 does not name that statement.
 
 ## Commands and exit codes
