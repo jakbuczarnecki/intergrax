@@ -131,6 +131,12 @@ def test_preflight_probes_the_configured_redis_and_never_echoes_its_password(
     assert _PASSWORD not in captured.out + captured.err
 
 
+@pytest.mark.parametrize("host", ["cache..invalid", "a" * 64 + ".invalid"])
+def test_host_name_that_cannot_be_encoded_is_unreachable(host: str) -> None:
+    assert reachability.tcp_reachable(host, 6379) is False
+    assert reachability.redis_reachable(f"redis://:{_PASSWORD}@{host}/0") is False
+
+
 @pytest.mark.parametrize("authority", [f"user:{_PASSWORD}@127.0.0.1", f"127.0.0.1:{_PASSWORD}"])
 def test_observability_query_never_echoes_a_url_password(authority: str, capfd: pytest.CaptureFixture[str]) -> None:
     evidence = dg001b_support.query_observability_export(

@@ -16,7 +16,7 @@ def tcp_reachable(host: str, port: int, timeout_seconds: float = 2.0) -> bool:
     try:
         with socket.create_connection((host, port), timeout=timeout_seconds):
             return True
-    except OSError:
+    except (OSError, UnicodeError):  # UnicodeError: a host name that IDNA cannot encode
         return False
 
 
