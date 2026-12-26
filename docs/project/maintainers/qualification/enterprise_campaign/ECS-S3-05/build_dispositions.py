@@ -193,18 +193,37 @@ VAUD_REMEDIATED = {
 }
 CORRECTED_NOW.update(VAUD_CORRECTED)
 OWNER_PROGRAM = "owner program"
-BLOCKED = {
+# Operator decisions of 2026-12-26 applied on still-BLOCKED rows: closed only after an independent check.
+APPLIED = {
     "EQOA-A2-015": (
-        "Independent audit record for ENTERPRISE-FREEZE-CONTROL-01 is not in the repository; relabelling the roadmap row as operator-accepted or citing an audit record is an acceptance-status decision.",
-        "ARCH-FREEZE owner program / Operator (reserved: qualification status)",
+        [MQ.replace("qualification/", "plans/") + "PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md"],
+        "OPD-119: the retrospective audit is named as a later audit accepted by the Operator on 2026-12-26.",
     ),
     "EQOA-A2-029": (
-        "Auditor identity/session and independence basis for E01-PRE-01, E02-AUD-01 and B6 can only be recorded by the Operator or by a re-acceptance via an IIAC or delegated session.",
-        "Operator / EBH-6 owner program",
+        [
+            MQ + "EBH_6_E01_PRE_01_INDEPENDENT_ACCEPTANCE_RECORD.md",
+            MQ + "EBH_6_E02_AUD_01_INDEPENDENT_ACCEPTANCE_RECORD.md",
+            MQ + "EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md",
+        ],
+        "OPD-120: the three records carry the dated qualifier 'accepted by the Operator, not independent'; earlier wording kept as history.",
     ),
     "EQOA-A3-001": (
-        "Status column still holds historical 'PASS - SCOPED' on FRZ-EVOL-01/06/08/09/10 and others; moving the qualifier to a separate column changes qualification statuses of the freeze checklist (the allowed-status dictionary extension was withdrawn).",
-        "D-2 / FRZ checklist owner (Operator)",
+        [MQ + "PLATFORM_ENTERPRISE_FREEZE_ACCEPTANCE_CHECKLIST.md"],
+        "OPD-123: 'Status qualifier' column added; FRZ-FRZ-11 and FRZ-AUD-10 Status is PASS with the qualifier next to it; statuses unchanged.",
+    ),
+}
+BLOCKED = {
+    "EQOA-A2-015": (
+        "applied, awaiting independent check (OPD-119). The wave-1 G6 report publication named by the finding's acceptance was not part of this order and is not checked here.",
+        "independent reviewer; ARCH-FREEZE owner program for the G6 report",
+    ),
+    "EQOA-A2-029": (
+        "applied, awaiting independent check (OPD-120). Documents that cite the three records or EBH-6 as independent, roadmap section 3 among them, are not edited; no auditor identity is recorded.",
+        "independent reviewer; Operator for the citing documents",
+    ),
+    "EQOA-A3-001": (
+        "applied in part, awaiting independent check (OPD-123): FRZ-FRZ-11 and FRZ-AUD-10 only. FRZ-EVOL-01/06/07/08/09/10 keep the qualifier in the Status cell, because evol_x_closure_publication_preflight.py (B-06, B-11) requires six cells equal to the certified rendering.",
+        "Operator (order the preflight change, then move the six qualifiers); independent reviewer",
     ),
     "EQOA-A3-002": (
         "The ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX must be regenerated at the freeze SHA (ARCH-FREEZE closure runbook); regeneration before that SHA would be a fabricated current status.",
@@ -262,6 +281,8 @@ def main():
     acc = [x for x in load(ACC) if x["assigned_task_id"] == "EQO-W4-02"]
     pkd = {x["finding_id"]: x for x in load(PKD)}
     head = run("git", "rev-parse", "--short", "HEAD")
+    # Rows already recorded keep their base_head and evidence revisions; only APPLIED rows are restated.
+    prior = {r["finding_id"]: r for r in load(OUT)} if OUT.exists() else {}
     rows = []
     for a in sorted(acc, key=lambda x: x["finding_id"]):
         fid = a["finding_id"]
@@ -274,7 +295,7 @@ def main():
             "accounting_status": a["status"],
             "package_d_disposition": p.get("disposition"),
             "acceptance_preserved": a["acceptance_preserved"],
-            "base_head": head,
+            "base_head": prior.get(fid, {}).get("base_head", head),
         }
         if fid in SPLIT:
             row.update(
@@ -302,6 +323,10 @@ def main():
                 note="",
                 blocker={"needed_decision": need, "deciding_authority": auth},
             )
+            if fid in APPLIED:
+                paths, note = APPLIED[fid]
+                row["note"] = note
+                row["evidence"] = [{"path": q, "revision": "this change"} for q in paths]
         else:
             if fid in VERIFIED_PATHS:
                 paths, how = VERIFIED_PATHS[fid], "verified on current development in the owner document"
@@ -344,6 +369,8 @@ def main():
                 row["note"] += " ; after V-AUD: " + note
                 if residual:
                     row["blocker"] = {"needed_decision": residual[0], "deciding_authority": residual[1]}
+        if fid in prior and fid not in APPLIED:
+            row["evidence"] = prior[fid]["evidence"]
         rows.append(row)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         for r in rows:
