@@ -257,6 +257,24 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "ADAS W6 LAB active registration modes A and E - no production persistence authority",
     ),
     SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/stage_records.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W2 append-only stage records (AHS-W2-06) - no production persistence authority",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/search_budget_store.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W5 per-search envelope and consumption report - accounting owner stays authoritative",
+    ),
+    SqliteTouchpointRecord(
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_usage_journal.py",
+        SqliteTouchpointClassification.INTERNAL,
+        None,
+        "ADAS W4 experience usage and search settings journal - references only, no Memory state",
+    ),
+    SqliteTouchpointRecord(
         "intergrax/agent_distribution/sqlite_stores.py",
         SqliteTouchpointClassification.FIXED_SUBSTRATE,
         "platform.single_node_profile_v1.sqlite_triad",

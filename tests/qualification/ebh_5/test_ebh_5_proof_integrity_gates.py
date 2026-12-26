@@ -79,7 +79,8 @@ def test_ebh5_proof_sqlite_closed_world_accountability() -> None:
     # 51 + consent registry (#1891, AHS-XP-03) + stage approval store (#1796, AHS-XP-07)
     # + ADAS selection report store (#2038, AFS-W3-22-P68; annex row in _sqlite_touchpoint_registry.py)
     # - ADAS promotion approval record, replaced by the Governance stage approval store (AHS-W6-01)
-    assert SQLITE_TOUCHPOINT_COUNT == 53
+    # + ADAS stage records (AHS-W2-06), search budget store (AHS-W5-01), experience usage journal (AHS-W4-04)
+    assert SQLITE_TOUCHPOINT_COUNT == 56
     assert_closed_world_sqlite_accountability()
 
 
