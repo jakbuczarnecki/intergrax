@@ -2,16 +2,17 @@
 # Intergrax framework – proprietary and confidential.
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
+from intergrax.rag.graph.lifecycle.graph_lifecycle_sync import sync_graph_delete_documents
 from intergrax.tools.providers.rag.lifecycle_contracts import (
     RagDeleteDocumentsInput,
     RagDeleteDocumentsOutput,
     RagDescribeCollectionInput,
     RagDescribeCollectionOutput,
 )
-from intergrax.rag.graph.lifecycle.graph_lifecycle_sync import sync_graph_delete_documents
+from intergrax.tools.registry.tenant_binding import require_run_store_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.utils import attribute_access
 
 RAG_DELETE_DOCUMENTS_TOOL_ID = "rag.delete_documents"
 RAG_DESCRIBE_COLLECTION_TOOL_ID = "rag.describe_collection"
@@ -91,3 +92,19 @@ def perform_rag_describe_collection(
         collections=collections,
         reason="ok",
     )
+
+
+def perform_rag_delete_documents_for_run(
+    ctx: ToolWiringContext, params: RagDeleteDocumentsInput
+) -> RagDeleteDocumentsOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx)
+    return perform_rag_delete_documents(ctx, params)
+
+
+def perform_rag_describe_collection_for_run(
+    ctx: ToolWiringContext, params: RagDescribeCollectionInput
+) -> RagDescribeCollectionOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx)
+    return perform_rag_describe_collection(ctx, params)

@@ -13,6 +13,7 @@ from intergrax.tools.providers.vector_store.contracts import (
     VectorStoreListCollectionsInput,
     VectorStoreListCollectionsOutput,
 )
+from intergrax.tools.registry.tenant_binding import require_run_store_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.utils import attribute_access
 
@@ -87,3 +88,29 @@ def vector_store_health(ctx: ToolWiringContext, _params: VectorStoreHealthInput)
         document_count=count_out.document_count,
         reason="ok",
     )
+
+
+def vector_store_count_for_run(ctx: ToolWiringContext, params: VectorStoreCountInput) -> VectorStoreCountOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx, params.tenant_id)
+    return vector_store_count(ctx, params)
+
+
+def vector_store_delete_for_run(ctx: ToolWiringContext, params: VectorStoreDeleteInput) -> VectorStoreDeleteOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx, params.tenant_id)
+    return vector_store_delete(ctx, params)
+
+
+def vector_store_list_collections_for_run(
+    ctx: ToolWiringContext, params: VectorStoreListCollectionsInput
+) -> VectorStoreListCollectionsOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx, params.tenant_id)
+    return vector_store_list_collections(ctx, params)
+
+
+def vector_store_health_for_run(ctx: ToolWiringContext, params: VectorStoreHealthInput) -> VectorStoreHealthOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx, params.tenant_id)
+    return vector_store_health(ctx, params)

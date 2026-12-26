@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.vector_store.contracts import (
     VectorStoreCountInput,
     VectorStoreCountOutput,
@@ -15,26 +15,26 @@ from intergrax.tools.providers.vector_store.contracts import (
     VectorStoreListCollectionsOutput,
 )
 from intergrax.tools.providers.vector_store.service import (
-    vector_store_count,
-    vector_store_delete,
-    vector_store_health,
-    vector_store_list_collections,
+    vector_store_count_for_run,
+    vector_store_delete_for_run,
+    vector_store_health_for_run,
+    vector_store_list_collections_for_run,
 )
 
 
-class VectorStoreCountHandler(ServiceToolHandler[VectorStoreCountInput, VectorStoreCountOutput]):
-    _service = vector_store_count
+class VectorStoreCountHandler(RunTenantScopedToolHandler[VectorStoreCountInput, VectorStoreCountOutput]):
+    _service = vector_store_count_for_run
 
 
-class VectorStoreDeleteHandler(ServiceToolHandler[VectorStoreDeleteInput, VectorStoreDeleteOutput]):
-    _service = vector_store_delete
+class VectorStoreDeleteHandler(RunTenantScopedToolHandler[VectorStoreDeleteInput, VectorStoreDeleteOutput]):
+    _service = vector_store_delete_for_run
 
 
 class VectorStoreListCollectionsHandler(
-    ServiceToolHandler[VectorStoreListCollectionsInput, VectorStoreListCollectionsOutput]
+    RunTenantScopedToolHandler[VectorStoreListCollectionsInput, VectorStoreListCollectionsOutput]
 ):
-    _service = vector_store_list_collections
+    _service = vector_store_list_collections_for_run
 
 
-class VectorStoreHealthHandler(ServiceToolHandler[VectorStoreHealthInput, VectorStoreHealthOutput]):
-    _service = vector_store_health
+class VectorStoreHealthHandler(RunTenantScopedToolHandler[VectorStoreHealthInput, VectorStoreHealthOutput]):
+    _service = vector_store_health_for_run

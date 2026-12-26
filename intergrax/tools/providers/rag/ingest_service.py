@@ -14,6 +14,7 @@ from intergrax.tools.providers.rag.scope import (
 )
 from intergrax.tools.providers.rag.scope import (
     authoritative_tenant_id,
+    confined_source_path,
     resolve_tenant_scoped_vectorstore,
 )
 from intergrax.tools.providers.rag.source_operation_wiring import (
@@ -114,5 +115,10 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
 
 
 def perform_rag_ingest_for_run(ctx: ToolWiringContext, params: RagIngestInput) -> RagIngestOutput:
-    """Catalog entry point: tenant and recorded owner may only agree with the run."""
-    return perform_rag_ingest(ctx, bind_run_owner(ctx, params))
+    """Catalog entry point: tenant and owner agree with the run; the source stays in the read allowlist."""
+    bound = bind_run_owner(ctx, params)
+    try:
+        source_path = confined_source_path(ctx, bound.source_path)
+    except RuntimeError as exc:
+        return RagIngestOutput(used=False, reason=str(exc))
+    return perform_rag_ingest(ctx, bound.model_copy(update={"source_path": source_path}))

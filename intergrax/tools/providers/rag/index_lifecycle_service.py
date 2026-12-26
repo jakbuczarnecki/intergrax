@@ -19,7 +19,7 @@ from intergrax.tools.providers.rag.index_lifecycle_contracts import (
     RagSearchByMetadataOutput,
 )
 from intergrax.tools.registry.runtime_bindings import VectorstoreIndexLifecycleBinding
-from intergrax.tools.registry.tenant_binding import bind_run_tenant, require_run_tenant
+from intergrax.tools.registry.tenant_binding import bind_run_tenant, require_run_store_tenant, require_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 RAG_LIST_DOCUMENTS_TOOL_ID = "rag.list_documents"
@@ -252,3 +252,23 @@ def perform_rag_purge_collection_for_run(
 ) -> RagPurgeCollectionOutput:
     """Catalog entry point: the run owns ``tenant_id``; ``perform_rag_purge_collection`` is the in-process port."""
     return perform_rag_purge_collection(ctx, bind_run_tenant(ctx, params))
+
+
+def perform_rag_list_documents_for_run(ctx: ToolWiringContext, params: RagListDocumentsInput) -> RagListDocumentsOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx)
+    return perform_rag_list_documents(ctx, params)
+
+
+def perform_rag_get_document_for_run(ctx: ToolWiringContext, params: RagGetDocumentInput) -> RagGetDocumentOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx)
+    return perform_rag_get_document(ctx, params)
+
+
+def perform_rag_check_index_status_for_run(
+    ctx: ToolWiringContext, params: RagCheckIndexStatusInput
+) -> RagCheckIndexStatusOutput:
+    """Catalog entry point: the wired store must belong to the run tenant."""
+    require_run_store_tenant(ctx)
+    return perform_rag_check_index_status(ctx, params)
