@@ -20,6 +20,7 @@ from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
     TenantConnectionRehydrationStatus,
 )
+from proof_infrastructure.governed_hybrid_knowledge_proof import runner as proof_runner
 from proof_infrastructure.governed_hybrid_knowledge_proof.fixtures import (
     DEPLOYMENT_POLICY_CONTENT,
     PROOF_BINDING_ID,
@@ -274,6 +275,23 @@ def test_flagship_proof_restores_the_process_environment(monkeypatch: pytest.Mon
     before = dict(os.environ)
 
     run_flagship_proof(emit_terminal=False)
+
+    assert dict(os.environ) == before
+
+
+def test_flagship_proof_restores_the_process_environment_when_a_scenario_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def failing_scenarios(server: object) -> None:
+        os.environ["LOCAL_WORKSPACE_VECTOR_STORE"] = "value-of-the-proof"
+        raise RuntimeError("scenario failed")
+
+    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "value-of-the-caller")
+    monkeypatch.setattr(proof_runner, "_run_all_scenarios", failing_scenarios)
+    before = dict(os.environ)
+
+    with pytest.raises(RuntimeError, match="scenario failed"):
+        run_flagship_proof(emit_terminal=False)
 
     assert dict(os.environ) == before
 

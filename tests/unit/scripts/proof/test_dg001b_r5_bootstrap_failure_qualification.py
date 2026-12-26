@@ -11,6 +11,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from intergrax.integrations.contracts.base import IntegrationStatus
+from scripts.proof import dg001b_r5_qualification_support as dg001b_r5_support
 from scripts.proof.dg001b_r5_qualification_contracts import (
     ControlledFailingBackgroundWorkerConstructor,
     qualification_secret_sentinel,
@@ -85,12 +86,36 @@ def test_evaluate_prerequisites_reports_backend_classes() -> None:
         mongodb_collection="lkw_managed_workspaces",
         elasticsearch_url="http://127.0.0.1:9200",
         redis_url="redis://127.0.0.1:6379/0",
+        qdrant_url="http://127.0.0.1:6333",
     )
     assert status.mongodb_uri_class == "mongodb+srv_or_standard_local"
     assert status.observability_backend == "elasticsearch"
     assert status.mongodb_database == "intergrax_proofs"
     assert status.mongodb_collection_authority == "lkw_managed_workspaces"
     assert isinstance(status.environment_ready, bool)
+
+
+def test_environment_is_not_ready_when_only_qdrant_is_down(monkeypatch: pytest.MonkeyPatch) -> None:
+    probed: list[str] = []
+
+    def only_qdrant_down(url: str) -> bool:
+        probed.append(url)
+        return not url.startswith("http://qdrant.example.invalid:6333")
+
+    monkeypatch.setattr(dg001b_r5_support, "tcp_reachable", lambda host, port: True)
+    monkeypatch.setattr(dg001b_r5_support, "http_reachable", only_qdrant_down)
+    status = evaluate_prerequisites(
+        mongodb_uri="mongodb://127.0.0.1:27017",
+        mongodb_database="db",
+        mongodb_collection="collection",
+        elasticsearch_url="http://127.0.0.1:9200",
+        redis_url="redis://127.0.0.1:6379/0",
+        qdrant_url="http://qdrant.example.invalid:6333",
+    )
+    assert "http://qdrant.example.invalid:6333/" in probed
+    assert status.elasticsearch_reachable is True
+    assert status.qdrant_reachable is False
+    assert status.environment_ready is False
 
 
 def test_qualification_environment_json_is_secret_free(tmp_path: Path) -> None:

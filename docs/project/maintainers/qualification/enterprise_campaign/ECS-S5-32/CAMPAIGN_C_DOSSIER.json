@@ -31,7 +31,7 @@
     {
       "clause": "bindings complete (every FULL surface: owner task or exact blocker)",
       "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py; uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
-      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: every owner task is planned or open (ladder G2 75879377930b61c29c420ae3ab7aad2db47abc4e, R e1e44ad2f24916e84a1274033b0e51b6302b3744, FCS 913a48767b831106ba84594455a070e24cbcb7ce, M3 026479a835588a281517cf302e390e6770b725bc); this dossier requalifies no surface.",
+      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: the owner tasks are not shown as finished here (ladder G2 75879377930b61c29c420ae3ab7aad2db47abc4e, R e1e44ad2f24916e84a1274033b0e51b6302b3744, FCS 913a48767b831106ba84594455a070e24cbcb7ce (PENDING, not current for this G2), M3 026479a835588a281517cf302e390e6770b725bc (PENDING, not current for this G2)); this dossier requalifies no surface.",
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
       "status": "MET WITH RESIDUE"
     },
@@ -74,9 +74,9 @@
       "FRZ-PRD-07": "OPEN"
     },
     "ladder_rungs": {
-      "FCS": "913a48767b831106ba84594455a070e24cbcb7ce",
+      "FCS": "913a48767b831106ba84594455a070e24cbcb7ce (PENDING, not current for this G2)",
       "G2": "75879377930b61c29c420ae3ab7aad2db47abc4e",
-      "M3": "026479a835588a281517cf302e390e6770b725bc",
+      "M3": "026479a835588a281517cf302e390e6770b725bc (PENDING, not current for this G2)",
       "R": "e1e44ad2f24916e84a1274033b0e51b6302b3744"
     },
     "pin_unchanged_since_a6_record": false

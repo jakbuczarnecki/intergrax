@@ -32,7 +32,8 @@ OUT_JSON = HERE / "CAMPAIGN_C_DOSSIER.json"
 OUT_MD = HERE / "CAMPAIGN_C_DOSSIER.md"
 BUILDER_REL = f"{EC}/ECS-S5-32/build_campaign_c_dossier.py"
 
-# The revision of the development tree on which the producer read the inputs and probes.
+# The revision of the development tree on which the producer read the inputs. The probes of section 1.3 are read
+# from the tree the dossier is rebuilt on; the sha256 of each probed file is in the JSON.
 PRODUCER_REVISION = "1ba9fbeb8c601dd0ccb305b0a4916f5db59cd991"
 
 F = {
@@ -187,6 +188,8 @@ def probe_state(root: Path) -> dict:
         if not m:
             raise DossierError(f"ladder rung {rung} not found")
         rungs[rung] = m.group(1).strip()
+        if re.search(rf"^\| {rung} \| [^|]+ \| \*\*PENDING", ladder, re.M):
+            rungs[rung] += " (PENDING, not current for this G2)"
     pin = json.loads(read(P["ent_baseline"], root))["check_manifest_digest"]
     a6 = read(F["a6_record"], root)
     recorded_pin = find(r"`check_manifest_digest = ([0-9a-f]{64})`", a6, "A6-004 recorded pin").group(1)
@@ -559,7 +562,7 @@ def assemble(root: Path = ROOT) -> dict:
         {
             "clause": "bindings complete (every FULL surface: owner task or exact blocker)",
             "status": "MET WITH RESIDUE" if n_blocked else "MET",
-            "detail": f"{surfaces['class_counts'].get(FULL, 0)} of {surfaces['class_counts'].get(FULL, 0)} FULL surfaces carry an owner task ({n_bound}) or an exact blocker ({n_blocked}; some carry both). Residue: every owner task is planned or open (ladder {', '.join(f'{k} {v}' for k, v in probes['ladder_rungs'].items())}); this dossier requalifies no surface.",
+            "detail": f"{surfaces['class_counts'].get(FULL, 0)} of {surfaces['class_counts'].get(FULL, 0)} FULL surfaces carry an owner task ({n_bound}) or an exact blocker ({n_blocked}; some carry both). Residue: the owner tasks are not shown as finished here (ladder {', '.join(f'{k} {v}' for k, v in probes['ladder_rungs'].items())}); this dossier requalifies no surface.",
             "path": F["bind_json"],
             "command": f"uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py; {cmd_build}",
         },
@@ -657,7 +660,7 @@ def render(d: dict) -> str:
         )
     w("\n### 1.3 Has later merged work satisfied a blocker? (probe, not a decision)\n")
     w(
-        "Probes read three committed files at the producer revision (`sha256` in the JSON): the FRZ acceptance matrix, the SHA ladder and the ENT-AUDIT-X baseline pin.\n"
+        "Probes read three committed files of the tree this dossier was rebuilt on (`sha256` in the JSON): the FRZ acceptance matrix, the SHA ladder and the ENT-AUDIT-X baseline pin.\n"
     )
     w(
         f"- A3-004 waits for a clean integrated revision, an independent replay of {', '.join(FRZ_ROWS)} and Operator promotion. Matrix status now: "

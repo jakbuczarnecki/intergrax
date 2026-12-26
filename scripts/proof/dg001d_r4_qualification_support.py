@@ -99,6 +99,7 @@ class PrerequisiteStatus:
     mongodb_reachable: bool
     elasticsearch_reachable: bool
     redis_reachable: bool
+    qdrant_reachable: bool
     mongodb_uri_class: str
     mongodb_database: str
     mongodb_collection_authority: str
@@ -107,7 +108,9 @@ class PrerequisiteStatus:
 
     @property
     def environment_ready(self) -> bool:
-        return self.mongodb_reachable and self.elasticsearch_reachable and self.redis_reachable
+        return (
+            self.mongodb_reachable and self.elasticsearch_reachable and self.redis_reachable and self.qdrant_reachable
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +179,11 @@ def qualification_mongodb_collection() -> str:
     return f"dg001d_r4_{uuid.uuid4().hex[:12]}"
 
 
+def qualification_qdrant_url(environment: Mapping[str, str]) -> str:
+    """Return the Qdrant endpoint the hosted child uses, so that preflight probes the same one."""
+    return environment.get("INTERGRAX_QDRANT_URL", "").strip() or _DEFAULT_QDRANT_URL
+
+
 def evaluate_prerequisites(
     *,
     mongodb_uri: str,
@@ -183,6 +191,7 @@ def evaluate_prerequisites(
     mongodb_collection: str,
     elasticsearch_url: str,
     redis_url: str,
+    qdrant_url: str,
 ) -> PrerequisiteStatus:
     mongo_host = "127.0.0.1"
     mongo_port = 27018
@@ -200,6 +209,7 @@ def evaluate_prerequisites(
         mongodb_reachable=tcp_reachable(mongo_host, mongo_port),
         elasticsearch_reachable=http_reachable(f"{elasticsearch_url.rstrip('/')}/"),
         redis_reachable=tcp_reachable(redis_host, redis_port),
+        qdrant_reachable=http_reachable(f"{qdrant_url.rstrip('/')}/"),
         mongodb_uri_class="mongodb+srv_or_standard_local",
         mongodb_database=mongodb_database,
         mongodb_collection_authority=mongodb_collection,
@@ -259,7 +269,7 @@ def build_qualification_environment(
             "LOCAL_WORKSPACE_OBSERVABILITY_SERVICE_NAME": "intergrax-lkw",
             # The strict host refuses a vector store that is not STABLE, so the in-memory one cannot be used.
             "LOCAL_WORKSPACE_VECTOR_STORE": "qdrant",
-            "INTERGRAX_QDRANT_URL": merged.get("INTERGRAX_QDRANT_URL", "").strip() or _DEFAULT_QDRANT_URL,
+            "INTERGRAX_QDRANT_URL": qualification_qdrant_url(merged),
             "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS": merged.get(
                 "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS",
                 "127.0.0.1:9094",

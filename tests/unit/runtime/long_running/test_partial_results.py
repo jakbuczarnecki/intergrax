@@ -10,6 +10,7 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
     reset_active_execution_identity,
 )
+from intergrax.debug.progress_service import TaskProgressService
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.partial_results import (
@@ -87,6 +88,27 @@ def test_build_task_progress_view_flags_invalid_task_snapshot() -> None:
     assert "not-a-canonical-id" not in view["task_snapshot_error"]
     assert view["human_request_expires_at"] is None
     assert view["is_paused"] is True
+
+
+@pytest.mark.parametrize("corrupt_task_id", [None, 7])
+def test_progress_response_reports_a_snapshot_whose_task_id_is_not_a_string(corrupt_task_id: object) -> None:
+    task_id = mint_task_id()
+    checkpoint = _minimal_checkpoint(task_id=task_id, snapshot_task_id=task_id)
+    checkpoint.task_snapshot["task_id"] = corrupt_task_id
+
+    class _Reader:
+        def list_for_task(self, task_id: str, tenant_id: str) -> list[TaskCheckpoint]:
+            return [checkpoint]
+
+        def get_latest(self, task_id: str, tenant_id: str) -> TaskCheckpoint | None:
+            return checkpoint
+
+    response = TaskProgressService(_Reader()).get_progress(task_id, "t1")
+
+    assert response.task_snapshot_valid is False
+    assert response.task_snapshot_error == "task_snapshot_invalid: TypeError"
+    assert response.checkpoint_count == 1
+    assert response.is_paused is True
 
 
 def test_build_task_progress_view_accepts_valid_minimal_snapshot() -> None:

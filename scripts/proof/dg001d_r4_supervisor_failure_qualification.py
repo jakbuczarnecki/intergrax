@@ -44,6 +44,7 @@ from scripts.proof.dg001d_r4_qualification_support import (
     evaluate_prerequisites,
     qualification_mongodb_collection,
     qualification_mongodb_database,
+    qualification_qdrant_url,
     query_observability_export_by_instance,
     read_diagnostic_evidence,
     read_problem_occurrence_count,
@@ -134,12 +135,9 @@ def _build_run_config(attempt_id: str) -> QualificationRunConfig:
     attempt_data_home.mkdir(parents=True, exist_ok=True)
     evidence_dir.mkdir(parents=True, exist_ok=True)
     mongodb_uri = resolved.environment.get("INTERGRAX_MONGODB_URI", "").strip() or default_mongodb_uri()
-    mongodb_database = (
-        resolved.environment.get("INTERGRAX_MONGODB_DATABASE", "").strip() or "intergrax_proofs"
-    )
+    mongodb_database = resolved.environment.get("INTERGRAX_MONGODB_DATABASE", "").strip() or "intergrax_proofs"
     mongodb_collection = (
-        resolved.environment.get("LKW_MANAGED_WORKSPACE_COLLECTION", "").strip()
-        or "lkw_managed_workspaces"
+        resolved.environment.get("LKW_MANAGED_WORKSPACE_COLLECTION", "").strip() or "lkw_managed_workspaces"
     )
     elasticsearch_url = (
         resolved.environment.get("LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_URL", "").strip()
@@ -171,6 +169,7 @@ def _ensure_ephemeral_redis() -> str:
         mongodb_collection="lkw_managed_workspaces",
         elasticsearch_url=_DEFAULT_ELASTICSEARCH_URL,
         redis_url=_DEFAULT_REDIS_URL,
+        qdrant_url=qualification_qdrant_url({}),
     )
     if probe.redis_reachable:
         return _DEFAULT_REDIS_URL
@@ -205,6 +204,7 @@ def _ensure_ephemeral_redis() -> str:
             mongodb_collection="lkw_managed_workspaces",
             elasticsearch_url=_DEFAULT_ELASTICSEARCH_URL,
             redis_url=_DEFAULT_REDIS_URL,
+            qdrant_url=qualification_qdrant_url({}),
         )
         if probe.redis_reachable:
             return _DEFAULT_REDIS_URL
@@ -475,6 +475,7 @@ def _orchestrate(args: argparse.Namespace) -> int:
         mongodb_collection=config.mongodb_collection,
         elasticsearch_url=config.elasticsearch_url,
         redis_url=config.redis_url,
+        qdrant_url=qualification_qdrant_url(resolved.environment),
     )
     if not prerequisites.environment_ready:
         result = QualificationAttemptResult(
@@ -552,9 +553,7 @@ def _orchestrate(args: argparse.Namespace) -> int:
             problem_id=first_read.problem_id,
         )
         recurrence_passed = (
-            second_read is not None
-            and final_count == 2
-            and first_read.problem_id == second_read.problem_id
+            second_read is not None and final_count == 2 and first_read.problem_id == second_read.problem_id
         )
         recurrence_payload = {
             "first_instance_id": first_instance_id,
@@ -593,9 +592,7 @@ def _orchestrate(args: argparse.Namespace) -> int:
         "identity_fidelity_percent": identity_fidelity,
         "blocked_reason": result.blocked_reason,
         "supervisor_exit_code": supervisor.exit_code,
-        "diagnostic_read": (
-            _diagnostic_to_json(diagnostic_read) if diagnostic_read is not None else None
-        ),
+        "diagnostic_read": (_diagnostic_to_json(diagnostic_read) if diagnostic_read is not None else None),
         "observability": (
             {
                 "event_id": observability.event_id,
