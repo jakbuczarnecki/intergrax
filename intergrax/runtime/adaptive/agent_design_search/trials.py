@@ -269,8 +269,18 @@ class W2TrialRunner:
         except Exception as exc:
             raise AdasTrialStopped("admission_rejected_unknown_accounting", type(exc).__name__) from exc
 
-    async def run(self, requests: Sequence[AdasRootExecutionRequest]) -> tuple[AdasRootExecutionOutcome, ...]:
+    async def run(
+        self,
+        requests: Sequence[AdasRootExecutionRequest],
+        *,
+        arm_size: int = 1,
+        stop_before_next_arm: Callable[[tuple[AdasRootExecutionOutcome, ...]], bool] | None = None,
+    ) -> tuple[AdasRootExecutionOutcome, ...]:
         """Dispatch in batches of ``width``; outcomes keep the request order.
+
+        ``stop_before_next_arm`` is asked between batches with the outcomes so far. Once it says
+        stop, an arm (``arm_size`` requests) not yet started is not started; a started arm is
+        dispatched to its end. The result then covers the started arms only.
 
         Raises ``AdasTrialStopped`` when admission or accounting forbids going on. Arms already
         dispatched stay in ``execution_ids``.
@@ -282,8 +292,14 @@ class W2TrialRunner:
             self.note_stop(stop, tuple(item.label for item in requests))
             raise
         outcomes: list[AdasRootExecutionOutcome] = []
-        for start in range(0, len(requests), self.width):
+        start = 0
+        while start < len(requests):
+            if start and stop_before_next_arm is not None and stop_before_next_arm(tuple(outcomes)):
+                requests = requests[: -(-start // arm_size) * arm_size]
+                stop_before_next_arm = None
+                continue
             batch = requests[start : start + self.width]
+            start += self.width
             before = self.dispatched
             try:
                 outcomes.extend(await self._batch(batch))

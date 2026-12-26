@@ -6,7 +6,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import BlindedSubmission
+from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     CriterionPreference,
@@ -32,6 +34,9 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasSelectionSettings,
 )
 from intergrax.runtime.adaptive.agent_design_search.selection_report import SearchRunReport
+from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import (
+    SQLiteAdasAggregateAccounting,
+)
 from intergrax.runtime.execution.budget.aggregate_accounting import (
     ExecutionAggregateAccounting,
     ModelUsage,
@@ -177,10 +182,74 @@ def test_pairwise_verdicts_are_advisory_recorded_and_accounted(tmp_path: Path) -
     assert len(_assessment_records(lab, owner)) == judge.pair_calls
 
 
-def test_pairwise_outage_abstains_without_changing_the_selection(tmp_path: Path) -> None:
-    lab, _ = _pairwise_lab(tmp_path, _Judge(outage=True))
+def test_model_free_comparator_outage_abstains_without_changing_the_selection(tmp_path: Path) -> None:
+    class _DownComparator(LabRubricAssessor):
+        def assess_pair(
+            self, rubric: Rubric, first: BlindedSubmission, second: BlindedSubmission
+        ) -> PairwiseAnswer | None:
+            raise RuntimeError("judge outage")
+
+    plain_path = tmp_path / "plain"
+    plain_path.mkdir()
+    without = _run(_pairwise_lab(plain_path, None)[0])
+    lab, _ = _pairwise_lab(tmp_path, _DownComparator())
 
     result = _run(lab)
 
+    assert result.status == without.status
+    assert result.stop_reason == without.stop_reason
+    assert result.selection_outcome is without.selection_outcome
     entries = _report(lab, result.search_run_id).pairwise
     assert entries and all(item.verdict.outcome is PairwiseOutcome.ABSTAINED for item in entries)
+
+
+def test_model_judge_outage_with_unknown_usage_abstains_the_search(tmp_path: Path) -> None:
+    judge = _Judge(outage=True)
+    lab, owner = _pairwise_lab(tmp_path, judge)
+
+    result = _run(lab)
+
+    assert result.status == "failed"
+    assert result.stop_reason == "accounting_incomplete"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert result.selected_candidate_id is None
+    # Nothing is dispatched after usage became unknown, and the one call stays in the aggregate.
+    assert judge.pair_calls == 1
+    assert len(_assessment_records(lab, owner)) == 1
+    entries = _report(lab, result.search_run_id).pairwise
+    assert entries and all(item.verdict.outcome is PairwiseOutcome.ABSTAINED for item in entries)
+
+
+class _Unbounded(_ModelAssessor):
+    max_call_usage = None  # type: ignore[assignment]
+
+
+@pytest.mark.parametrize("case", ["no_declared_bound", "accounting_without_model_calls"])
+def test_a_call_that_cannot_be_accounted_is_never_dispatched(tmp_path: Path, case: str) -> None:
+    judge = _Unbounded() if case == "no_declared_bound" else _ModelAssessor()
+    options: dict[str, object] = {}
+    if case == "accounting_without_model_calls":
+        options["accounting"] = SQLiteAdasAggregateAccounting(tmp_path / "other.db")
+    lab, _ = _assessed_lab(tmp_path, judge, **options)
+
+    result = _run(lab)
+
+    assert result.stop_reason == "model_call_refused"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert judge.calls == 0
+
+
+def test_a_call_that_does_not_fit_the_aggregate_is_not_dispatched(tmp_path: Path) -> None:
+    class _Huge(_ModelAssessor):
+        def max_call_usage(self) -> ModelUsage:
+            return ModelUsage(TEST_MODEL, 10**12, 10**12)
+
+    judge = _Huge()
+    lab, owner = _assessed_lab(tmp_path, judge)
+
+    result = _run(lab)
+
+    assert result.stop_reason == "budget_exhausted"
+    assert result.selection_outcome is SearchSelectionOutcome.ABSTAIN
+    assert judge.calls == 0
+    assert _assessment_records(lab, owner) == []

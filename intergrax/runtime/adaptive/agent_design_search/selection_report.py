@@ -39,6 +39,7 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
+from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import PairwiseVerdict
 from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessFinding
 
 SCENARIO_CLASSES = ("negative", "adversarial")
@@ -113,6 +114,8 @@ def _digest(report: BaseModel | dict[str, Any]) -> str:
     # Added later: absent keeps the digest of records sealed without it.
     if payload.get("economics") is None:
         payload.pop("economics", None)
+    if not payload.get("pairwise"):
+        payload.pop("pairwise", None)
     return stable_payload_hash(payload)
 
 
@@ -330,6 +333,17 @@ class RunEconomicsSummary(BaseModel):
     paired_tasks: int | None = None
 
 
+class PairwiseReportEntry(BaseModel):
+    """Advisory blinded comparison of one candidate with the baseline (W3-02)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    arm_id: str
+    # The blinded label the candidate carried, so a winner label can be read back.
+    candidate_label: str | None = None
+    verdict: PairwiseVerdict
+
+
 class SearchRunReport(BaseModel):
     """Report of one search run over N candidates, scoped to tenant and workspace and sealed by digest.
 
@@ -356,6 +370,7 @@ class SearchRunReport(BaseModel):
     selected_arm_id: str | None
     entries: tuple[RunReportEntry, ...]
     economics: RunEconomicsSummary | None = None
+    pairwise: tuple[PairwiseReportEntry, ...] = ()
     report_digest: str
 
     @model_validator(mode="after")
@@ -384,6 +399,13 @@ def with_search_run_economics(report: SearchRunReport, economics: RunEconomicsSu
     """The same report, re-sealed with the economic conclusions of the selected arm."""
     fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
     fields["economics"] = economics
+    return seal_search_run_report(**fields)
+
+
+def with_search_run_pairwise(report: SearchRunReport, pairwise: tuple[PairwiseReportEntry, ...]) -> SearchRunReport:
+    """The same report, re-sealed with the advisory comparisons; the decision is untouched."""
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["pairwise"] = pairwise
     return seal_search_run_report(**fields)
 
 

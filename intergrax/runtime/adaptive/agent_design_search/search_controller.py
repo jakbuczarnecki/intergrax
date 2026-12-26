@@ -10,10 +10,10 @@ import math
 import threading
 import time
 import uuid
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Protocol, runtime_checkable
+from typing import Protocol
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
@@ -79,10 +79,15 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     experiment_limits_from_aggregate,
     is_known_amount,
 )
+from intergrax.runtime.adaptive.agent_design_search.model_call_accounting import (
+    record_drained_calls,
+    recorder_of,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence, SelectionPolicy
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import (
     OwnerAggregateAccountingAdapter,
 )
+from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import PairwiseAssessorPort
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
     AdasEconomicReport,
     AdasTaskTrial,
@@ -117,7 +122,6 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
 from intergrax.runtime.execution.budget.aggregate_accounting import (
     ConsumptionKind,
     ExecutionAggregateAccounting,
-    ModelUsage,
 )
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     build_owner_accounting_from_environment,
@@ -136,19 +140,6 @@ class ArmMeasurement:
 
     wall_seconds: float | None
     parallel_work: int | None
-
-
-def _measured_call_seconds(component: object) -> float | None:
-    """The component's measured wall time of its drained calls; ``None`` when it did not measure."""
-    if not isinstance(component, _ModelCallTiming):
-        return None
-    try:
-        value = component.drain_model_wall_seconds()
-    except Exception:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value) or value < 0:
-        return None
-    return float(value)
 
 
 class _ArmMeter:
@@ -213,6 +204,14 @@ class AdasAdmissionContext:
 
 
 @dataclass(frozen=True, slots=True)
+class AdasPairwiseSettings:
+    """Blinded pairwise comparison of each candidate with the baseline: recorded, advisory only."""
+
+    assessor: PairwiseAssessorPort
+    rubric: Rubric
+
+
+@dataclass(frozen=True, slots=True)
 class AdasSelectionSettings:
     """W3 gates applied on top of the W1 comparison: they can withdraw a selection, never grant one."""
 
@@ -223,6 +222,8 @@ class AdasSelectionSettings:
     robustness: RobustnessPolicy | None = None
     # Receives the per-run selection report (AHS-W3-04); a sink that fails fails the evaluation.
     report_sink: Callable[[str, SelectionReport], None] | None = None
+    # W2 search only; None (the default) runs no comparison.
+    pairwise: AdasPairwiseSettings | None = None
 
 
 class AdasTrialHistoryPort(Protocol):
@@ -267,31 +268,6 @@ class AdasBudgetAccountingPort(Protocol):
         tokens: float | None,
         monetary: float | None,
     ) -> None: ...
-
-
-@runtime_checkable
-class _ModelUsageDrain(Protocol):
-    """A strategy or assessor that reports the model calls it made."""
-
-    def drain_model_usages(self) -> Iterable[ModelUsage]: ...
-
-
-@runtime_checkable
-class _ModelCallTiming(Protocol):
-    """A component that also reports the measured wall time of the calls it made."""
-
-    def drain_model_wall_seconds(self) -> object: ...
-
-
-@runtime_checkable
-class _ModelCallRecorder(Protocol):
-    """An accounting that records model calls."""
-
-    def record_model_call(self, *args: object, **kwargs: object) -> object: ...
-
-
-def _recorder_of(accounting: object) -> Callable[..., object] | None:
-    return accounting.record_model_call if isinstance(accounting, _ModelCallRecorder) else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -453,6 +429,9 @@ class AgentDesignSearchController:
         report_store: SelectionReportStore | None = None,
         experience: AdasExperienceFollowUp | None = None,
     ) -> None:
+        if accounting is not None and production_execution is not None:
+            # An arm reports its money as a token proxy; only the owner prices it.
+            raise ValueError("injected accounting is not supported with production execution")
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
         self._archive = archive
@@ -1535,41 +1514,20 @@ class AgentDesignSearchController:
         kind: ConsumptionKind,
         component: object,
     ) -> str | None:
-        """Record the model calls a strategy or assessor made through the owner; returns a failure type.
-
-        A component that makes model calls reports them through ``drain_model_usages`` and their
-        measured duration through ``drain_model_wall_seconds``. A component that does not report
-        the duration is recorded with an unknown wall time (``None``, never zero); one that does not
-        report usages makes no accounted call (no production component makes model calls today).
-        """
-        if not isinstance(component, _ModelUsageDrain):
-            return None
-        drain = component.drain_model_usages
-        try:
-            usages: tuple[ModelUsage, ...] = tuple(drain())
-            wall_seconds = _measured_call_seconds(component)
-            if not usages:
-                return None
-            record = (
+        """Record the model calls a strategy or assessor made through the owner; returns a failure type."""
+        return record_drained_calls(
+            component,
+            record=(
                 self._owner_default.record_model_call
                 if self._accounting is None
-                else _recorder_of(self._accounting.accounting)
-            )
-            if record is None:
-                # The injected accounting cannot record model calls: charge the per-run budget.
-                self._policy.charge_model_call(tokens=sum(item.tokens for item in usages), monetary=None)
-                return None
-            record(
-                AdasExperimentScope.from_envelope(objective.envelope),
-                f"{search_run_id}:{kind.value}",
-                kind,
-                usages,
-                wall_seconds=wall_seconds,
-            )
-        except Exception as exc:
-            _LOGGER.warning("ADAS model call accounting failed: %s", type(exc).__name__)
-            return type(exc).__name__
-        return None
+                else recorder_of(self._accounting.accounting)
+            ),
+            scope=AdasExperimentScope.from_envelope(objective.envelope),
+            call_id=f"{search_run_id}:{kind.value}",
+            kind=kind,
+            # The injected accounting cannot record model calls: charge the per-run budget.
+            unrecordable=lambda tokens: self._policy.charge_model_call(tokens=tokens, monetary=None),
+        )
 
     def _verify_owner_aggregate(self, objective: AgentDesignObjective) -> str | None:
         """Re-derive the aggregate from canonical execution records; a mismatch is a failure."""

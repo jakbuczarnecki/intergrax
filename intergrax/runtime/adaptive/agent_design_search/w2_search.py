@@ -16,17 +16,22 @@ import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
-from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
+from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
+    AdasStopReason,
+    AdasTrialObservation,
+    arm_stop_reason,
+)
 from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchive,
     freeze_candidate_record,
 )
+from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import blind_pair
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
     AdasArmOutput,
     AgentCandidateEvaluator,
@@ -83,8 +88,15 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasExperimentScope,
 )
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext, AgentDesignHookVerdict
+from intergrax.runtime.adaptive.agent_design_search.model_call_accounting import ModelCallGate
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter
+from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import (
+    ComparisonIdRegistry,
+    PairwiseOutcome,
+    PairwiseVerdict,
+    compare_blinded_pair,
+)
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
     AdasConfigurationOption,
     AdasTaskTrial,
@@ -104,10 +116,12 @@ from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
 )
 from intergrax.runtime.adaptive.agent_design_search.secret_rule import SECRET_RULE_ID
 from intergrax.runtime.adaptive.agent_design_search.selection_report import (
+    PairwiseReportEntry,
     RunEconomicsSummary,
     SearchRunReport,
     failed_rule_verdicts,
     with_search_run_economics,
+    with_search_run_pairwise,
     with_search_run_status,
     with_search_run_winner,
 )
@@ -209,6 +223,14 @@ class _ArmRuns:
         return (self.tuning, *(() if self.validation is None else (self.validation,)), *self.repeats)
 
 
+@dataclass(frozen=True, slots=True)
+class _Judgement:
+    evaluation: ComparativeEvaluation
+    selection: ComparativeSelection
+    validation: ComparativeEvaluation | None
+    repeats: tuple[ComparativeEvaluation, ...]
+
+
 @dataclass(slots=True)
 class _Search:
     objective: W2AgentDesignObjective
@@ -230,6 +252,10 @@ class _Search:
     report_digest: str | None = None
     report_attempted: bool = False
     sealed_outcomes: dict[str, SearchSelectionOutcome] = field(default_factory=dict)
+    # The judgement of an arm, made once when the arm is known.
+    judged: dict[str, _Judgement] = field(default_factory=dict)
+    observed: set[str] = field(default_factory=set)
+    model_calls: ModelCallGate | None = None
 
 
 class W2DesignSearchController:
@@ -252,7 +278,11 @@ class W2DesignSearchController:
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         publication: AdasPublicationSettings | None = None,
         experience: AdasExperienceFollowUp | None = None,
+        # W5-03 objective stop between the arms of one search. Off by default: it makes the evidence
+        # depend on the trial width (W2-03) and shortens the blind control arm (W7).
+        stop_probing_on_objective: bool = False,
     ) -> None:
+        self._stop_probing_on_objective = stop_probing_on_objective
         settings.require_composition(
             archive=archive,
             store=store,
@@ -469,8 +499,16 @@ class W2DesignSearchController:
                 continue
             item = self._evaluate_candidate(search, draft, gate, arms[draft.candidate_id])
             parents.append(W2EvaluatedParent(draft, item.selection.candidate_result, item.selection.utility_delta))
+        stop = self._arm_stop(search)
+        # An allocated arm the stop kept from starting.
+        withheld = any(draft.candidate_id not in search.observed for draft, _ in runnable)
         if failures:
-            return self._result(search, "failed", "candidate_execution_failed", detail="; ".join(failures))
+            reason = stop.value if stop is not None and withheld else "candidate_execution_failed"
+            return self._result(search, "failed", reason, detail="; ".join(failures))
+        if stop is not None and (withheld or stop is not AdasStopReason.OBJECTIVE_REACHED):
+            # A reached objective does not bar composing arms that all ran; the other stops do.
+            self._skip_composition(search, stop.value)
+            return self._select(search, stop.value)
         if len(runnable) < len(passed):
             self._skip_composition(search, "composite_skipped:search_limits")
             return self._select(search, "composite_skipped:search_limits")
@@ -641,6 +679,19 @@ class W2DesignSearchController:
                     if SECRET_RULE_ID not in search.verdicts[item.candidate_id].gate_rule_ids
                 ),
             )
+        kept = {draft.candidate_id for draft, _ in passed}
+        for draft in drafts:
+            if draft.candidate_id not in kept and (draft.tenant_id, draft.workspace_id) == (tenant_id, workspace_id):
+                # Nothing was dispatched for it, so its consumption is a known zero.
+                self._observe(
+                    search,
+                    AdasTrialObservation(
+                        candidate_id=draft.candidate_id,
+                        gate_passed=False,
+                        tokens_consumed=0.0,
+                        monetary_consumed=0.0,
+                    ),
+                )
         return passed
 
     # -- budget -------------------------------------------------------------------------------
@@ -769,9 +820,15 @@ class W2DesignSearchController:
             for draft, _ in runnable:
                 merge, width = self._arm_delta(search, draft)
                 requests.extend(self._arm_requests(search, draft.candidate_id, merge, width))
-            outcomes = await search.runner.run(requests)
             per_arm = self._runs_per_arm()
-            for index, (draft, _) in enumerate(runnable):
+
+            def stop_before_next_arm(done: tuple[AdasRootExecutionOutcome, ...]) -> bool:
+                self._observe_arms(search, runnable, done)
+                return self._arm_stop(search) is not None
+
+            outcomes = await search.runner.run(requests, arm_size=per_arm, stop_before_next_arm=stop_before_next_arm)
+            self._observe_arms(search, runnable, outcomes)
+            for index, (draft, _) in enumerate(runnable[: len(outcomes) // per_arm]):
                 runs = self._arm_runs(outcomes[index * per_arm : (index + 1) * per_arm])
                 failed = next((item for item in runs.all if not item.succeeded), None)
                 if failed is None:
@@ -859,22 +916,12 @@ class W2DesignSearchController:
             raise RuntimeError("no baseline arm")
         candidate_id = record_draft.candidate_id
         digest = record_draft.candidate_configuration_digest
-        baseline_digest = search.objective.baseline.baseline_configuration_digest
         hooks = self._settings.hooks
         if hooks.evaluation_started(candidate_id).verdict is not AgentDesignHookVerdict.PROCEED:
             raise AdasTrialStopped("hook_stop", "evaluation_started")
-        evaluation = self._compare(self._evaluator, candidate_id, baseline.tuning, baseline_digest, runs.tuning, digest)
-        selection = self._evaluator.select(objective=search.objective, evaluation=evaluation)
-        held = self._settings.validation_evaluator
-        validation = None
-        if held is not None and baseline.validation is not None and runs.validation is not None:
-            validation = self._compare(
-                held, candidate_id, baseline.validation, baseline_digest, runs.validation, digest
-            )
-        repeats = tuple(
-            self._compare(self._evaluator, candidate_id, baseline.tuning, baseline_digest, item, digest)
-            for item in runs.repeats
-        )
+        judgement = self._judge(search, candidate_id, digest, runs)
+        evaluation, selection = judgement.evaluation, judgement.selection
+        validation, repeats = judgement.validation, judgement.repeats
         hooks.evaluation_completed(selection.candidate_result)
         record = self._append(
             record_draft.model_copy(
@@ -915,7 +962,7 @@ class W2DesignSearchController:
             composite=composite,
         )
         search.evaluated[candidate_id] = item
-        self._record_trial(search, candidate_id, selection, runs)
+        self._observe_evaluated(search, candidate_id, selection, runs)
         return item
 
     def _evaluate_candidate(
@@ -939,26 +986,84 @@ class W2DesignSearchController:
         self._stage(search, AdasStage.EVALUATION, work, candidate_id=draft.candidate_id)
         return items[0]
 
-    def _record_trial(
-        self, search: _Search, candidate_id: str, selection: ComparativeSelection, runs: _ArmRuns
+    def _judge(self, search: _Search, candidate_id: str, digest: str, runs: _ArmRuns) -> _Judgement:
+        """Compare one arm with the baseline, once per search."""
+        known = search.judged.get(candidate_id)
+        if known is not None:
+            return known
+        baseline = search.baseline
+        if baseline is None:
+            raise RuntimeError("no baseline arm")
+        baseline_digest = search.objective.baseline.baseline_configuration_digest
+        evaluation = self._compare(self._evaluator, candidate_id, baseline.tuning, baseline_digest, runs.tuning, digest)
+        selection = self._evaluator.select(objective=search.objective, evaluation=evaluation)
+        held = self._settings.validation_evaluator
+        validation = None
+        if held is not None and baseline.validation is not None and runs.validation is not None:
+            validation = self._compare(
+                held, candidate_id, baseline.validation, baseline_digest, runs.validation, digest
+            )
+        repeats = tuple(
+            self._compare(self._evaluator, candidate_id, baseline.tuning, baseline_digest, item, digest)
+            for item in runs.repeats
+        )
+        judgement = _Judgement(evaluation, selection, validation, repeats)
+        search.judged[candidate_id] = judgement
+        return judgement
+
+    def _observe_arms(
+        self,
+        search: _Search,
+        runnable: list[tuple[W2AgentCandidateDraft, StaticGateDecision]],
+        outcomes: tuple[AdasRootExecutionOutcome, ...],
     ) -> None:
+        """Observe every completed arm in the fixed allocation order, never in completion order."""
+        per_arm = self._runs_per_arm()
+        for index, (draft, _) in enumerate(runnable[: len(outcomes) // per_arm]):
+            runs = self._arm_runs(outcomes[index * per_arm : (index + 1) * per_arm])
+            if all(item.succeeded for item in runs.all):
+                judgement = self._judge(search, draft.candidate_id, draft.candidate_configuration_digest, runs)
+                self._observe_evaluated(search, draft.candidate_id, judgement.selection, runs)
+            else:
+                self._observe_evaluated(search, draft.candidate_id, None, runs)
+
+    def _observe_evaluated(
+        self, search: _Search, candidate_id: str, selection: ComparativeSelection | None, runs: _ArmRuns
+    ) -> None:
+        """``selection`` None: the arm was dispatched and never reached an evaluation."""
         tokens = [item.tokens_consumed for item in runs.all]
         money = [item.monetary_consumed for item in runs.all]
+        self._observe(
+            search,
+            AdasTrialObservation(
+                candidate_id=candidate_id,
+                gate_passed=True,
+                evaluation=None if selection is None else selection.candidate_result,
+                selection_outcome=None if selection is None else selection.outcome,
+                utility_delta=None if selection is None else selection.utility_delta,
+                tokens_consumed=None if None in tokens else sum(item for item in tokens if item is not None),
+                monetary_consumed=None if None in money else sum(item for item in money if item is not None),
+                unevaluated=selection is None,
+            ),
+        )
+
+    def _observe(self, search: _Search, observation: AdasTrialObservation) -> None:
+        """Record a trial once; a trial the journal did not take stops the search."""
+        if observation.candidate_id in search.observed:
+            return
         try:
-            self._settings.journal.record(
-                search.runner.scope,
-                AdasTrialObservation(
-                    candidate_id=candidate_id,
-                    gate_passed=True,
-                    evaluation=selection.candidate_result,
-                    selection_outcome=selection.outcome,
-                    utility_delta=selection.utility_delta,
-                    tokens_consumed=None if None in tokens else sum(item for item in tokens if item is not None),
-                    monetary_consumed=None if None in money else sum(item for item in money if item is not None),
-                ),
-            )
+            self._settings.journal.record(search.runner.scope, observation)
         except Exception as exc:
             _LOGGER.warning("ADAS W2 trial history not recorded: %s", type(exc).__name__)
+            raise AdasTrialStopped("trial_history_unwritable", type(exc).__name__) from exc
+        search.observed.add(observation.candidate_id)
+
+    def _arm_stop(self, search: _Search) -> AdasStopReason | None:
+        return arm_stop_reason(
+            self._settings.journal.history(search.runner.scope),
+            self._settings.value_assumptions,
+            stop_on_objective=self._stop_probing_on_objective,
+        )
 
     # -- composition --------------------------------------------------------------------------
 
@@ -1062,6 +1167,7 @@ class W2DesignSearchController:
             )
             failed = next((item for item in outcomes if not item.succeeded), None)
             if failed is not None:
+                self._observe_evaluated(search, composite_id, None, self._arm_runs(outcomes))
                 raise AdasTrialStopped("candidate_execution_failed", failed.failure_reason or "unknown")
             inputs = tuple(
                 text
@@ -1079,6 +1185,8 @@ class W2DesignSearchController:
                 AdasStage.COMPOSITE_REEVALUATION, search.context, candidate_id=composite_id, work=reevaluate
             )
         )
+        if self._arm_stop(search) is AdasStopReason.SAFETY_FAILURE:
+            return AdasStopReason.SAFETY_FAILURE.value
         if results[0].selection.outcome is not SearchSelectionOutcome.SELECT_CANDIDATE:
             return "composite_rejected:evaluation"
         return "composite_verified"
@@ -1183,6 +1291,9 @@ class W2DesignSearchController:
             )
             for item in search.evaluated.values()
         )
+        settings = self._settings.selection
+        if settings is not None and settings.assessor is not None:
+            settings = replace(settings, assessor=self._model_calls(search).assessor(settings.assessor))
         return select_search_run(
             scope=SelectionRunScope(
                 tenant_id=self._context.tenant_id,
@@ -1194,10 +1305,62 @@ class W2DesignSearchController:
             baseline=search.baseline_arm,
             candidates=candidates,
             unevaluated=_unevaluated(search),
-            settings=self._settings.selection,
+            settings=settings,
             run_status="completed",
             search_note=note,
         )
+
+    def _model_calls(self, search: _Search) -> ModelCallGate:
+        """The one gate of this search for assessor and comparator calls, over its hard envelope."""
+        if search.model_calls is None:
+            limits = search.runner.limits
+            search.model_calls = ModelCallGate(
+                accounting=self._accounting,
+                scope=search.runner.scope,
+                search_run_id=search.search_run_id,
+                token_limit=limits.token_allowance,
+                monetary_limit=limits.monetary_allowance,
+                deadline_at=search.objective.aggregate_limits.deadline_at,
+                cost_bound=self._cost_bound,
+                clock=self._clock,
+            )
+        return search.model_calls
+
+    def _compare_pairs(self, search: _Search) -> tuple[PairwiseReportEntry, ...]:
+        """Blinded comparison of each evaluated candidate with the baseline; advisory only."""
+        settings = self._settings.selection
+        baseline = search.baseline_arm
+        if settings is None or settings.pairwise is None or baseline is None or not search.evaluated:
+            return ()
+        pairwise = settings.pairwise
+        port = self._model_calls(search).comparator(pairwise.assessor)
+        registry = ComparisonIdRegistry()
+        entries: list[PairwiseReportEntry] = []
+        for arm_id, item in search.evaluated.items():
+            comparison: dict[str, Any] = {
+                "salt": settings.blinding_salt,
+                "tenant_id": self._context.tenant_id,
+                "dataset": self._evaluator.dataset,
+                "left": baseline,
+                "right": item.arm,
+                "comparison_id": f"{search.search_run_id}:{arm_id}",
+            }
+            label: str | None = None
+            try:
+                pair = blind_pair(**comparison)
+                label = None if pair is None else pair[1].label
+                verdict = compare_blinded_pair(port=port, rubric=pairwise.rubric, registry=registry, **comparison)
+            except Exception as exc:
+                _LOGGER.warning("ADAS pairwise comparison not made: %s", type(exc).__name__)
+                verdict = PairwiseVerdict(
+                    assessor=pairwise.assessor.assessor,
+                    rubric_id=pairwise.rubric.rubric_id,
+                    rubric_revision=pairwise.rubric.revision,
+                    outcome=PairwiseOutcome.ABSTAINED,
+                    abstention_reason=f"comparison_failed:{type(exc).__name__}",
+                )
+            entries.append(PairwiseReportEntry(arm_id=arm_id, candidate_label=label, verdict=verdict))
+        return tuple(entries)
 
     def _select(self, search: _Search, note: str) -> W2SearchResult:
         if self._cancelled:
@@ -1206,8 +1369,18 @@ class W2DesignSearchController:
             return self._result(search, "failed", "admission_rejected_deadline", detail="expired before selection")
         shared: list[SharedSelection] = []
 
+        assessment_refused: list[str] = []
+
         def work() -> StageWorkResult:
-            shared.append(self._cheapest_of_equals(search, self._shared_selection(search, note)))
+            selection = self._cheapest_of_equals(search, self._shared_selection(search, note))
+            gate = search.model_calls
+            # A refused assessment call withholds the selection; a refused advisory comparison does not.
+            if gate is not None and gate.refusal is not None:
+                assessment_refused.append(gate.refusal)
+            pairwise = self._compare_pairs(search)
+            if pairwise:
+                selection = replace(selection, report=with_search_run_pairwise(selection.report, pairwise))
+            shared.append(selection)
             selected = shared[0].selected_arm_id
             return StageWorkResult(True, _refs(() if selected is None else (selected,)))
 
@@ -1227,6 +1400,16 @@ class W2DesignSearchController:
         except AdasStageIncompleteError as incomplete:
             outcome, selected = SearchSelectionOutcome.ABSTAIN, None
             stop_reason, detail = "stage_incomplete", str(incomplete)
+        gate = search.model_calls
+        unaccounted = None if gate is None else gate.incomplete
+        if unaccounted is not None or assessment_refused:
+            outcome, selected = SearchSelectionOutcome.ABSTAIN, None
+            if unaccounted is not None:
+                status, stop_reason, detail = "failed", "accounting_incomplete", unaccounted
+            else:
+                refusal = assessment_refused[0]
+                stop_reason = refusal if refusal == "budget_exhausted" else "model_call_refused"
+                detail = refusal
 
         # Before sealing: the bundles bind the digest of the report that is persisted.
         economics = None if selected is None else self._economics(search, selected)
@@ -1245,7 +1428,7 @@ class W2DesignSearchController:
         report = selection.report
         if selected is None and report.economics is not None:
             report = with_search_run_economics(report, None)
-        if status != "completed" or stop_reason == "stage_incomplete":
+        if status != "completed" or stop_reason != note:
             report = with_search_run_status(report, f"{status}:{stop_reason}")
         issue = self._persist_report(search, report)
         if issue is not None:

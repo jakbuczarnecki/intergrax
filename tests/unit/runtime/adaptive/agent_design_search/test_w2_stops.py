@@ -70,7 +70,7 @@ def _history(lab: _Lab, settings: Any) -> tuple[AdasTrialObservation, ...]:
 def test_reached_objective_stops_before_the_next_arm(tmp_path: Path) -> None:
     port = _Port()
     settings = _settings(tmp_path)
-    lab = _lab(tmp_path, port, limits=_WIDTH_ONE, settings=settings)
+    lab = _lab(tmp_path, port, limits=_WIDTH_ONE, settings=settings, stop_probing_on_objective=True)
 
     result = _run(lab)
 
@@ -79,6 +79,16 @@ def test_reached_objective_stops_before_the_next_arm(tmp_path: Path) -> None:
     assert len(port.requests) == 2
     assert result.selected_candidate_id is not None
     assert [item.gate_passed for item in _history(lab, settings)] == [True]
+
+
+def test_reached_objective_does_not_stop_probing_unless_asked_to(tmp_path: Path) -> None:
+    port = _Port()
+    lab = _lab(tmp_path, port, limits=_WIDTH_ONE, settings=_settings(tmp_path))
+
+    result = _run(lab)
+
+    assert result.stop_reason == "composite_verified"
+    assert len(port.requests) == 4
 
 
 def test_safety_failure_stops_before_the_next_arm(tmp_path: Path) -> None:
