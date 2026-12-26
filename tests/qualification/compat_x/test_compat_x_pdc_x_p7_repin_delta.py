@@ -134,6 +134,9 @@ _KNOWN_GROUPS = frozenset(
         "G-88d3b8981",
         # AFS-W7-05-P126 re-pin of the final repair package
         "G-725e71e12",
+        # AFS-W7-07 re-pin: FRZ-DEBT-03 alias and facade removals
+        "G-8d5b8a6c8",
+        "G-9d0e184a1",
     }
 )
 
