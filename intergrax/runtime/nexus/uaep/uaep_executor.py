@@ -74,6 +74,11 @@ from intergrax.runtime.execution.agent_runtime_io import (
     RuntimeRequest,
     canonical_runtime_request_tenant_id,
 )
+from intergrax.runtime.execution.reasoning_tool_planning_composition import (
+    COGNITION_FEEDBACK_KEY,
+    bind_strategy_feedback,
+    mark_tool_evidence,
+)
 from intergrax.runtime.governance.kernel_step_governance_resolution import (
     governance_resolution_from_kernel_step_record,
 )
@@ -512,6 +517,7 @@ class UAEPExecutor:
                     return answer, validation, None
 
                 exec_ctx.phase = ExecutionPhase.STEP_EXECUTION
+                mark_tool_evidence(exec_ctx.metadata)
                 hook_step = hook_base.model_copy(
                     update={
                         "step_id": step.step_id,
@@ -634,6 +640,13 @@ class UAEPExecutor:
                     break
 
                 decision = step_result.decision or self._decide_after_step(agent, step, step_result.output, exec_ctx)
+                decision = bind_strategy_feedback(
+                    decision,
+                    metadata=exec_ctx.metadata,
+                    run_id=run_id,
+                    step_id=step.step_id,
+                    agent_id=contract.id,
+                )
                 decision_ctx = hook_context_for_task(
                     task_id=task_id,
                     run_id=run_id,
@@ -728,6 +741,11 @@ class UAEPExecutor:
                             "step_id": step.step_id,
                             "policy_action": resolution.policy_decision.action.value,
                             "decision_record": decision_record.model_dump(mode="json"),
+                            **(
+                                {COGNITION_FEEDBACK_KEY: decision.payload[COGNITION_FEEDBACK_KEY]}
+                                if COGNITION_FEEDBACK_KEY in decision.payload
+                                else {}
+                            ),
                         },
                     )
                     await self._event_bus.publish(decision_event)
@@ -1032,6 +1050,10 @@ class UAEPExecutor:
                 else None
             ),
             pending_decisions=pending_decisions,
+            # Recorded by the checkpoint and plan owners; a step pause must not drop them.
+            goal_state=None if existing is None else existing.goal_state,
+            plan_revision=None if existing is None else existing.plan_revision,
+            invalidated_nodes={} if existing is None else dict(existing.invalidated_nodes),
             pending_human_request=(
                 resolution.human_request.model_dump(mode="json") if resolution.human_request is not None else None
             ),
