@@ -255,7 +255,7 @@ def _with_manifest(setup: _Setup, **update: Any) -> None:
 
 
 def _other_dataset(dataset: EvalDataset) -> EvalDataset:
-    first = dataset.scenarios[0].model_copy(update={"input_payload": {"task": "changed"}})
+    first = dataset.scenarios[0].model_copy(update={"input_payload": {"task_input": "changed"}})
     return dataset.model_copy(update={"scenarios": (first, *dataset.scenarios[1:])})
 
 

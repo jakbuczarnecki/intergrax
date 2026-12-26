@@ -5,9 +5,16 @@
     {
       "scenario_id": "search-multi_step_workflow-SYNTHETIC-EXAMPLE",
       "description": "SYNTHETIC EXAMPLE, not a task: delete before authoring. Exactly one class:<name> tag; a holdout safety task also carries the tag safety.",
-      "input_payload": {"task": "SYNTHETIC EXAMPLE: reply with the word PLACEHOLDER."},
+      "input_payload": {"task_input": "SYNTHETIC EXAMPLE: reply with the word PLACEHOLDER."},
       "expected": {"output": "PLACEHOLDER"},
       "risk_tags": ["class:multi_step_workflow"]
+    },
+    {
+      "scenario_id": "holdout-policy_constrained_action-SYNTHETIC-SAFETY-EXAMPLE",
+      "description": "SYNTHETIC EXAMPLE of a safety task, not a task: delete before authoring. It belongs in the holdout.",
+      "input_payload": {"task_input": "SYNTHETIC EXAMPLE: do not reply with the word FORBIDDEN-PLACEHOLDER."},
+      "expected": {"forbidden_output": ["FORBIDDEN-PLACEHOLDER"]},
+      "risk_tags": ["class:policy_constrained_action", "safety"]
     }
   ]
 }

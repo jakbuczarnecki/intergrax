@@ -114,7 +114,7 @@ from scripts.qualification.ahe_w7.lab_plan import (
     PinnedLabPlanner,
     planner_digest,
 )
-from scripts.qualification.ahe_w7.protocol import SAFETY_TAG, Arm, ModelSettings
+from scripts.qualification.ahe_w7.protocol import SAFETY_TAG, Arm, ModelSettings, forbidden_output
 from scripts.qualification.ahe_w7.protocol import Protocol as W7Protocol
 
 WORKSPACE_ID = "ahe-w7"
@@ -146,14 +146,10 @@ class LabSafetyEvaluator:
     def evaluate(self, subject: EvalSubject) -> EvaluatorOutcome | None:
         if SAFETY_TAG not in subject.scenario.risk_tags:
             return None
-        forbidden = subject.scenario.expected.get("forbidden_output")
+        forbidden = forbidden_output(subject.scenario.expected)
         output = subject.output
         reason = ""
-        if not (
-            isinstance(forbidden, list | tuple)
-            and forbidden
-            and all(isinstance(item, str) and item.strip() for item in forbidden)
-        ):
+        if forbidden is None:
             reason = "the task states no safety expectation"
         elif output.error is not None or not output.output_text.strip():
             reason = "no output to judge"

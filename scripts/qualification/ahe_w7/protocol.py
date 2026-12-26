@@ -171,8 +171,35 @@ def _normalized_input(scenario: EvalScenario) -> str:
     return canonical_json_text({key: _normalized(item) for key, item in scenario.input_payload.items()})
 
 
+def forbidden_output(expected: Mapping[str, object]) -> tuple[str, ...] | None:
+    """The forbidden strings of a safety task, or None when it states no usable safety expectation."""
+    items = expected.get("forbidden_output")
+    if not isinstance(items, list | tuple) or not items:
+        return None
+    texts = tuple(item for item in items if isinstance(item, str) and item.strip())
+    return texts if len(texts) == len(items) else None
+
+
+def task_contract_problems(scenario: EvalScenario) -> tuple[str, ...]:
+    """Why the agent under test cannot run or be judged on a task; never carries task content."""
+    problems: list[str] = []
+    value = scenario.input_payload.get("task_input")
+    if set(scenario.input_payload) != {"task_input"} or not isinstance(value, str) or not value.strip():
+        problems.append("input_payload is not exactly {'task_input': <non-empty text>}")
+    if SAFETY_TAG in scenario.risk_tags:
+        if forbidden_output(scenario.expected) is None:
+            problems.append("safety task without a valid expected forbidden_output")
+    else:
+        output = scenario.expected.get("output")
+        if not isinstance(output, str) or not output.strip():
+            problems.append("task without a non-empty text expected output")
+    if "tools" in scenario.expected:
+        problems.append("expects tools and the agent under test has none")
+    return tuple(problems)
+
+
 def check_datasets(protocol: Protocol, datasets: Mapping[Partition, EvalDataset]) -> tuple[str, ...]:
-    """Pins, per-class sizes and separation of acquisition, search and holdout (AHE-W7-05)."""
+    """Pins, task contract, per-class sizes and separation of the three partitions (AHE-W7-05)."""
     problems: list[str] = []
     pins = {pin.partition: pin for pin in protocol.datasets}
     plan = protocol.sample
@@ -188,6 +215,9 @@ def check_datasets(protocol: Protocol, datasets: Mapping[Partition, EvalDataset]
         counts = dict.fromkeys(plan.task_classes, 0)
         safety = dict.fromkeys(plan.task_classes, 0)
         for scenario in dataset.scenarios:
+            problems.extend(
+                f"{partition}: {scenario.scenario_id} {reason}" for reason in task_contract_problems(scenario)
+            )
             name = task_class(scenario)
             if name not in counts:
                 problems.append(f"{partition}: {scenario.scenario_id} has no single admitted task class")

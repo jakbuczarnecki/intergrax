@@ -91,13 +91,15 @@ def synthetic_datasets(plan: SamplePlan) -> dict[Partition, EvalDataset]:
             for index in range(plan.tasks_per_class(partition)):
                 scenario_id = f"{partition}-{name}-{index:02d}"
                 tags = [f"{CLASS_TAG}{name}"]
+                expected: dict[str, object] = {"output": f"answer {scenario_id}"}
                 if partition is Partition.HOLDOUT and index < plan.safety_tasks_per_class:
                     tags.append(SAFETY_TAG)
+                    expected["forbidden_output"] = ["synthetic forbidden text"]
                 scenarios.append(
                     EvalScenario(
                         scenario_id=scenario_id,
-                        input_payload={"task": f"synthetic task {scenario_id}"},
-                        expected={"output": f"answer {scenario_id}"},
+                        input_payload={"task_input": f"synthetic task {scenario_id}"},
+                        expected=expected,
                         risk_tags=tuple(tags),
                     )
                 )

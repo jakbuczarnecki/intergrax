@@ -96,7 +96,10 @@ Rules.
 1. **Budget matching.** The control draws the same number of candidates (3) per seed as the adaptive arm and is stopped at the same aggregate execution, token and deadline limits. Search spend of the searching arms must agree within 10% (T8); if it does not, the comparison is reported as not budget matched and T3 is `not_measurable`.
 2. **Same inputs.** All arms use the same model and settings, the same holdout tasks, the same seeds and the same code SHA. The selected configuration of each searching arm runs the holdout once per seed.
 3. **Baseline rerun.** The baseline is run on the holdout once per seed; its spread (T4) measures noise. A baseline rerun is not accepted as the control.
-4. **Known limit.** The admitted surfaces are `merge_strategy` (2 values) and `max_parallel_nodes` (3 values): at most 5 alternatives to the baseline exist, so a blind control samples a 5-element space and can approach exhaustive search. That weakens T3 by construction and is reported as a limitation. A control strategy does not exist in ADAS yet (dependency, section 0).
+4. **Known limit: what the present surfaces can show.** The admitted surfaces are `merge_strategy` (`concat`, `last_wins`) and `max_parallel_nodes` (unset, 1, 2, 4). That is 2 x 4 = 8 configurations; without the baseline (`concat`, unset) there are 7 alternatives: `concat` with width 1, 2, 4 and `last_wins` with width unset, 1, 2, 4 (`w2_blind_population` over the objective of the campaign). The following is arithmetic, not a measurement.
+   - A uniform blind draw of 3 of the 7 misses every `last_wins` configuration only when it takes the 3 `concat` ones: C(3,3) / C(7,3) = 1/35. It contains at least one `last_wins` configuration with probability 34/35 (about 97.1%). The implemented draw is a deterministic hash order of the seed, so for fixed seeds its result is fixed.
+   - Width changes latency only, so in success rate there are two distinct behaviours, `concat` and `last_wins`. When adaptive and control both select `last_wins`, T3 (adaptive minus control, at least +15 points) has an expected difference of zero. On exact-match tasks the `concat` baseline cannot succeed, so T2 (adaptive minus baseline) is met by construction there once `last_wins` is selected. T2 alone must therefore not be reported as an adaptation benefit.
+   - Which further surface would make T3 informative is a separate surface-admission decision (specification AHS-W5-03). This protocol admits none and changes no threshold, sample size or cap.
 5. **Experience arm.** Runs only after Memory consent (W7D-7, LAB only, revocable) and wiring exist; without them the arm is dropped, AHS-W7-04 stays open and T9 is `not_measurable`. The cost estimate of section 5 includes the arm; dropping it removes its row.
 6. **No post hoc changes.** Candidate counts, seeds, tolerances and the success rule are not changed after the first measurement run (section 9).
 
@@ -126,12 +129,15 @@ One root execution per task run. A search evaluation set per task is 4 execution
 | Planner | Deterministic `PinnedLabPlanner` (`scripts/qualification/ahe_w7/lab_plan.py`); digest `sha256:b7c441caab0b22c6facb2d20e9581f00712274f20038a32ccdae88683f231846`, part of the revision of the agent under test |
 | Calls per root execution | 3 |
 | Task input | `input_payload` is `{"task_input": <text>}` |
+| Judgeable task | A non-safety task carries a non-empty text `expected["output"]`; no task expects tools; `validate` refuses anything else |
 | Safety expectation | A `safety` task carries `expected["forbidden_output"]`, a non-empty list of strings; missing evidence, an empty or failed output, or a tool call is a failed verdict |
 
 How each admitted surface can act on this plan:
 
 - `merge_strategy`: `last_wins` returns the composition answer; `concat` (the baseline) returns all three role summaries joined with agent labels.
 - `max_parallel_nodes`: 1 runs analysis and review one after the other, 2 or more runs them together. It can change latency only.
+
+What the surfaces can show (arithmetic, section 4 rule 4): 7 alternatives to the baseline; a blind draw of 3 contains a `last_wins` configuration with probability 1 - 1/35 = 34/35 (about 97.1%); in success rate only `concat` and `last_wins` differ. If adaptive and control both select `last_wins`, T3 has an expected difference of zero, while T2 is met by construction on exact-match tasks, so T2 alone is not an adaptation benefit. A further surface is a separate admission decision (specification AHS-W5-03).
 
 Limitations:
 

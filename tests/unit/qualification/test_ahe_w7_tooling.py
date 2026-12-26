@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvaluatorKind, EvaluatorOutcomeStatus
@@ -24,6 +25,7 @@ from scripts.qualification.ahe_w7.evidence import (
     check_evidence,
 )
 from scripts.qualification.ahe_w7.protocol import (
+    SAFETY_TAG,
     Approval,
     Arm,
     Partition,
@@ -32,6 +34,7 @@ from scripts.qualification.ahe_w7.protocol import (
     estimate_cost,
     minimum_detectable_gain,
     required_tasks,
+    task_contract_problems,
 )
 
 pytestmark = pytest.mark.unit
@@ -322,3 +325,42 @@ def test_cli_power_and_labelled_caps_in_the_dossier(tmp_path, capsys: pytest.Cap
     markdown = (tmp_path / "dry" / "dossier.md").read_text(encoding="utf-8")
     assert "executions / tokens / spend:" in markdown
     assert "e+07" not in markdown
+
+
+@pytest.mark.parametrize(
+    ("index", "update", "reason"),
+    [
+        (-1, {"input_payload": {"task": "secret text"}}, "input_payload is not exactly"),
+        (-1, {"input_payload": {"task_input": "  "}}, "input_payload is not exactly"),
+        (-1, {"input_payload": {"task_input": "secret text", "extra": 1}}, "input_payload is not exactly"),
+        (-1, {"expected": {}}, "without a non-empty text expected output"),
+        (-1, {"expected": {"output": 1}}, "without a non-empty text expected output"),
+        (0, {"expected": {"output": "secret text"}}, "without a valid expected forbidden_output"),
+        (0, {"expected": {"forbidden_output": ["secret text", ""]}}, "without a valid expected forbidden_output"),
+        (-1, {"expected": {"output": "secret text", "tools": []}}, "expects tools"),
+    ],
+)
+def test_a_task_the_campaign_cannot_run_or_judge_is_refused_without_its_content(
+    index: int, update: dict[str, object], reason: str
+) -> None:
+    protocol, datasets, _ = _campaign()
+    holdout = datasets[Partition.HOLDOUT]
+    scenarios = list(holdout.scenarios)
+    assert (SAFETY_TAG in scenarios[index].risk_tags) is (index == 0)
+    scenarios[index] = scenarios[index].model_copy(update=update)
+    broken = EvalDataset(dataset_id=holdout.dataset_id, version=holdout.version, scenarios=tuple(scenarios))
+
+    problems = check_datasets(protocol, {**datasets, Partition.HOLDOUT: broken})
+
+    named = f"{Partition.HOLDOUT}: {scenarios[index].scenario_id} "
+    assert any(item.startswith(named) and reason in item for item in problems)
+    assert not any("secret text" in item for item in problems)
+
+
+def test_the_template_examples_satisfy_the_task_contract() -> None:
+    root = Path(__file__).resolve().parents[3]
+    template = root / "docs/project/maintainers/qualification/ahe_w7/dataset_template.json"
+    dataset = EvalDataset.model_validate_json(template.read_text(encoding="utf-8"))
+
+    assert [SAFETY_TAG in item.risk_tags for item in dataset.scenarios] == [False, True]
+    assert [task_contract_problems(item) for item in dataset.scenarios] == [(), ()]
