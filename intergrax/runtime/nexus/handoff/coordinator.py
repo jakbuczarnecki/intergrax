@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field, JsonValue
@@ -54,10 +55,22 @@ _TOOL_REQUEST_KEYS = frozenset(
 )
 
 
+# No run budget counts messages, so the bound of one task's log is stated here.
+MAX_AGENT_MESSAGES_PER_TASK = 64
+
+
+class AgentMessageRouteRefusal(StrEnum):
+    """Runtime reasons beside ``AgentMessageRefusal``, which is part of the message contract."""
+
+    NO_ACCEPTED_GOAL = "no_accepted_goal"
+    MESSAGE_LIMIT_EXCEEDED = "message_limit_exceeded"
+    MALFORMED_MESSAGE = "malformed_message"
+
+
 class AgentMessageRefusedError(ValueError):
     """Raised when a message is not admitted; nothing is persisted."""
 
-    def __init__(self, reason: AgentMessageRefusal, detail: str) -> None:
+    def __init__(self, reason: AgentMessageRefusal | AgentMessageRouteRefusal, detail: str) -> None:
         super().__init__(f"{reason.value}: {detail}")
         self.reason = reason
 
@@ -247,6 +260,8 @@ class HandoffCoordinator:
         )
         self._admit_message_content(message)
         self._admit_message_history(message, shared.messages, graph)
+        if len(shared.messages) >= MAX_AGENT_MESSAGES_PER_TASK:
+            raise AgentMessageRefusedError(AgentMessageRouteRefusal.MESSAGE_LIMIT_EXCEEDED, task.task_id)
         return context.append_message(task, message, expected_version=shared.version)
 
     def _admit_message_binding(
