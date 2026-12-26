@@ -33,6 +33,7 @@ from intergrax.contracts.execution_retry import (
     ExecutionRetryEligibilityRequest,
 )
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
+from intergrax.contracts.progress_verdict import ProgressAction
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.cancellation.coordinator import (
@@ -87,7 +88,12 @@ from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration i
 from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
     NexusFinishTaskFn,
 )
+from intergrax.runtime.nexus.orchestration.non_progress import PROGRESS_VERDICT_METADATA_KEY
 from intergrax.runtime.nexus.orchestration.task_events import NexusRuntimeEventPublisher
+from intergrax.runtime.nexus.planning.plan_revision import (
+    PLAN_REVISION_CONTEXT_METADATA_KEY,
+    PlanRevisionContext,
+)
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
 from intergrax.runtime.nexus.response.final_response_composer import (
     FinalResponseComposer,
@@ -170,6 +176,22 @@ def _project_goal(
         execution_state=execution_state,
         evidence=request.evidence.read(goal_ref=request.goal_ref, execution=execution),
     )
+
+
+def _non_progress_stop_reason(task: Task) -> str | None:
+    """Reason of a recorded non-progress stop; such a run is failed and never retried."""
+    verdict = task.metadata.get(PROGRESS_VERDICT_METADATA_KEY)
+    if isinstance(verdict, dict) and verdict.get("action") == ProgressAction.STOP.value:
+        return str(verdict.get("reason"))
+    return None
+
+
+def _accepted_plan(task: Task, plan: NexusPlan) -> NexusPlan:
+    """The accepted plan of the current revision; ``plan`` itself when nothing revised it."""
+    context = PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY))
+    if context is None or context.plan.plan_id != plan.plan_id or context.plan.revision <= plan.revision:
+        return plan
+    return context.plan
 
 
 def graph_failure_validation_errors(
@@ -409,6 +431,17 @@ class NexusGraphRunner:
                 task=task,
             )
 
+        async def on_plan_revised(revised_graph: ExecutionGraph) -> None:
+            nonlocal plan
+            plan = _accepted_plan(task, plan)
+            self.graph_executor.sync_execution_tree_into_task(task)
+            await self.maybe_checkpoint(
+                task,
+                progress_message="plan revised",
+                plan=plan,
+                graph=revised_graph,
+            )
+
         run_attempt = 0
         executions: list[AgentExecutionResult] = []
         retry_records: list[RetryRecord] = []
@@ -426,11 +459,12 @@ class NexusGraphRunner:
                 on_retry=on_retry,
                 on_node_start=callbacks.on_node_start,
                 on_node_complete=callbacks.on_node_complete,
+                on_plan_revised=on_plan_revised,
                 runtime_diagnostic_trace_port=runtime_diagnostic_port,
             )
             retry_records.extend(attempt_retries)
             failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
-            if not failed_nodes or graph_cancelled:
+            if not failed_nodes or graph_cancelled or _non_progress_stop_reason(task) is not None:
                 break
             if not coordinator.should_retry_run(
                 attempt=run_attempt,
@@ -745,7 +779,7 @@ class NexusGraphRunner:
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
         failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
-        if failed_nodes:
+        if failed_nodes or _non_progress_stop_reason(task) is not None:
             return await self._handle_graph_failure(
                 task,
                 plan=plan,
@@ -938,7 +972,14 @@ class NexusGraphRunner:
             executions=executions,
             validation=ValidationResult(
                 valid=False,
-                errors=graph_failure_validation_errors(graph, failed_nodes),
+                errors=list(
+                    dict.fromkeys(
+                        [
+                            *graph_failure_validation_errors(graph, failed_nodes),
+                            *filter(None, [_non_progress_stop_reason(task)]),
+                        ]
+                    )
+                ),
             ),
             plan=plan,
             retry_records=retry_records,
