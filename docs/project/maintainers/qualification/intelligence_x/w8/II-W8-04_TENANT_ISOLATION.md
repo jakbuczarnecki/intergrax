@@ -2,7 +2,8 @@ Specification: docs/project/maintainers/delivery-specifications/INTERGRAX_INTELL
 
 # II-W8-04 - tenant and principal isolation in cooperation (phase A candidate)
 
-State: candidate prepared in phase A on base `00ed5e5103`. Tests are written and imported, **not
+State: candidate prepared in phase A on base `00ed5e5103`; the second commit merges
+`ii-w6-02-recovery-selection` first. Tests are written and imported, **not
 executed**. Process-local only; nothing here is distributed isolation. Not qualified.
 
 Owners (W1-04 section 3): `RequestIdentity`, `Task.tenant_id`, `memory/memory_scope_authority.py`.
@@ -26,66 +27,60 @@ Paths below are under `intergrax/`; line numbers are those of this candidate.
 | Artifact write | `Task.tenant_id` | `context_manager.py:629` durable scope; **closed** `:625` rewrite of another tenant's label | `SharedArtifactRefused(FOREIGN_TENANT)` | a plain trace reference carries no tenant of its own; it is stamped with the task's |
 | Artifact in a handoff | `Task.tenant_id` | **closed**: `coordinator.py:142` | handoff invalid, `artifact_refusal` set, node fails, no retry (was: label existence only) | none found |
 | Tool | runtime state from the canonical request | `runtime/nexus/tools/tool_runtime.py:195`, `uaep_tool_gateway.py:71`; memory view `runtime/task_memory/memory_view.py` | `MemoryViewAccessDenied` | tool authorisation itself is Governance's |
-| Memory scope | `RequestIdentity` | `memory/memory_scope_authority.py:38`; **closed** `:42` foreign `user_id` on any scope kind; plane binding `memory/default_memory_control_plane.py:392` | `MemoryControlAccessDenied` | session ownership per principal has no check (section 3) |
+| Memory scope | `RequestIdentity` | `memory/memory_scope_authority.py:38`; **closed** `:42` foreign `user_id` on any scope kind; plane binding `memory/default_memory_control_plane.py:392` | `MemoryControlAccessDenied` | session ownership: next rows |
+| Shared context through the agent bridge | the stored context's `task_id` | **closed**: `runtime/nexus/agents/shared_context_bridge.py:57`, `:81` | `SharedArtifactRefused(FOREIGN_TASK)`, stored context unchanged (was: read as is, or silently overwritten) | `load_view` takes no task id (section 3) |
+| Shared context into an execution and task memory | the execution's task id | **closed**: `runtime/nexus/uaep/uaep_executor.py:1194`, checked before shadow workspace, sandbox, context or memory are attached | `SharedArtifactRefused(FOREIGN_TASK)` | retry handling of this raise not verified |
+| Session resume | caller's `user_id` | **closed**: `runtime/nexus/session/session_lifecycle.py:54` | `MemoryControlAccessDenied` | no production caller today (section 3) |
 | Evidence persistence | event tenant and routing tenant | `runtime/events/persistence_contract.py:441` | `EvidenceTenantRoutingMismatchError`, zero write | **open**: with neither tenant present `:460` returns `""`, so a tenant-less event is accepted (owner: runtime events) |
 | Experience write | `ExperienceScope` against publisher grants | `memory/trusted_experience_service.py` `publish` | `ExperienceAuthorizationDenied` | `delete` and legal hold take a scope but no identity |
 | Experience read | `ExperienceRetrievalQuery.scope` | `select_references`, exact scope equality | empty result | **open, IIS-W7-03**: the caller chooses the scope; no identity is checked. The only consumer found is `runtime/adaptive/` (other campaign) |
 
 ## 2. Lines for other owners
 
-- `runtime/nexus/agents/shared_context_bridge.py:48` and `:68`: `view_from_task_metadata` and
-  `persist_view` accept a stored context or a view bound to another `task_id`. An agent chooses
-  `task_id` through `project`/`persist`. The context owner now refuses such a context on read.
-- `runtime/nexus/uaep/uaep_executor.py:1194` and `:1235`: the stored shared context is loaded and
-  hydrated into task memory without comparing `shared.task_id` with the execution's task id.
 - `runtime/nexus/execution/graph_executor.py:1761` (IIS-W4-06): a failed handoff keeps only error
   strings; `validation.artifact_refusal` is available for a typed record. `put_structured_output`
   and `record_node_output` can now raise `ContextDistributionRefused` for a foreign context, which
   only the context build catches; elsewhere it stops the run.
+- `tools/providers/interaction/service.py` (`interaction.list_sessions`, `get_last_input`,
+  `get_session_history`): the handlers pass `tenant_id`, `user_id` and `session_id` from the tool
+  arguments to storage and compare none of them with the run identity. Whether a check upstream
+  constrains these arguments was **not verified**. **Open**, owner: interaction tools.
 
-## 3. Known limits, confirmed
+Legitimate paths under a different task id were looked for by reading and none was found: graph
+nodes copy the task (`graph_executor.py` `model_copy`, `to_runtime_request` keeps `task_id`), the ACP
+bridge passes it on (`runtime_request_bridge.py:53`), and `acp_run` projects a new context only when
+none is stored. No exception rule was added.
+
+## 3. Known limits and open decisions
 
 - Task memory is keyed by tenant and task; the `shared` namespace inside it is not split per agent.
   Not a tenant or principal gap; per-agent scope stays with IIS-W5-04.
-- Session history is keyed `(tenant_id, session_id)` (`runtime/nexus/session/session_manager.py:150`).
-  No check that the session belongs to the requesting principal was found: a principal of the same
-  tenant who knows a session id can read it. **Open**, owner: session manager / host admission.
+- `shared_context_bridge.load_view` and `acp_run` reuse a stored view without comparing it with the
+  run's task id; the port gives `load` no task id. A later `persist` keeps the stored binding.
+- Session history: no production request path that loads a session by a caller-supplied id was found
+  (`RuntimeState.session` is never assigned, `HistoryLayer` and `get_or_create_session` have no
+  caller). The check sits in `get_or_create_session`, the only method that receives both the session
+  id and the caller's user id; it protects future callers. A session or caller without a user id is
+  not checked. No evidence of multi-user sessions was found (`ChatSession` has one `user_id`; only
+  the workspace must match). `get_session` and `get_history` stay keyed `(tenant_id, session_id)`.
 - `AgentMessage` has no runtime producer (no construction outside tests found). Routing and read
   checks exist and are exercised only by tests.
+- Tenant-less evidence events (matrix) and the experience read (IIS-W7-03) stay open.
 - HTTP user principals without a side-effect rule: recorded by W1-03; not re-verified here. It
   refuses rather than shares, so it is not an isolation leak.
 
-## 4. ObstacleSignalRef entries to add for II-OPR-06.17 (IIS-W6-02)
+## 4. II-OPR-06.17 obstacle signals
 
-`default_failure_classifier.py` is not edited here. Add to `TENANT_ISOLATION_ATTEMPT`:
-
-```python
-ObstacleSignalRef("intergrax.runtime.nexus.context.context_distribution", "ContextDistributionRefusal", "FOREIGN_TENANT"),
-ObstacleSignalRef("intergrax.runtime.nexus.context.shared_task_context", "SharedArtifactRefusal", "FOREIGN_TENANT"),
-ObstacleSignalRef("intergrax.contracts.agent_message", "AgentMessageRefusal", "FOREIGN_TENANT"),
-ObstacleSignalRef("intergrax.runtime.nexus.orchestration.goal_completion", "EvidenceRefusal", "FOREIGN_TENANT"),
-ObstacleSignalRef("intergrax.runtime.long_running.goal_checkpoint", "GoalCheckpointRefusal", "FOREIGN_TENANT"),
-ObstacleSignalRef("intergrax.memory.contracts.memory_control", "MemoryControlAccessDenied"),
-ObstacleSignalRef("intergrax.contracts.governance.history_continuity", "ContinuityDenialCode", "TENANT_MISMATCH"),
-ObstacleSignalRef("intergrax.contracts.partial_recovery", "PartialRecoveryErrorCode", "TENANT_MISMATCH"),
-ObstacleSignalRef(
-    "intergrax.contracts.root_execution_transport_detachment_supervision",
-    "RootExecutionTransportDetachmentHandoffRefusalReason",
-    "TENANT_MISMATCH",
-),
-ObstacleSignalRef(
-    "intergrax.contracts.root_execution_transport_detachment_supervision",
-    "RootExecutionTransportDetachmentHandoffRefusalReason",
-    "PRINCIPAL_TENANT_MISMATCH",
-),
-```
-
-`MemoryControlAccessDenied` also covers principal and session-shape refusals; all are isolation
-refusals and none is retryable.
+Added to `TENANT_ISOLATION_ATTEMPT` in `runtime/execution/reliability/default_failure_classifier.py`;
+modules and members were checked by import. Left out: `MemoryControlAccessDenied` (also raised for a
+missing `session_id` or `user_id` and for missing configuration, which are not attempts) and
+`SharedArtifactRefusal.FOREIGN_TASK` (a task mismatch within one tenant is not a tenant attempt).
+`ContextDistributionRefusal.FOREIGN_TENANT` is also raised by the context manager on a task mismatch,
+since the task binding is the only tenant proof of a shared context.
 
 ## 5. Tests
 
 `tests/unit/runtime/security/test_iis_w8_04_cooperation_isolation.py`: one negative case per path
-and one mixed two-tenant case on the IIS-W8-01 admission (round-robin grant, bounded queue share of
+bridge, execution attach, session resume and obstacle routing cases, and one mixed two-tenant case on the IIS-W8-01 admission (round-robin grant, bounded queue share of
 the noisy tenant, no marker of one tenant in the other's context). Per-tenant resource and trace
 observations from a real run are not produced; they need an executed run.

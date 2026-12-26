@@ -124,6 +124,9 @@ from intergrax.runtime.nexus.context.shared_context_bridge import (
 )
 from intergrax.runtime.nexus.context.shared_task_context import (
     DEFAULT_SHARED_MEMORY_NAMESPACE,
+    SharedArtifactRefusal,
+    SharedArtifactRefused,
+    SharedTaskContext,
     load_shared_task_context_from_metadata,
 )
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
@@ -307,9 +310,10 @@ class UAEPExecutor:
             canonical_request_identity=self._canonical_request_identity_for_execute(request),
             event_emitter=_BusEventEmitter(self._event_bus) if self._event_bus else None,
         )
+        # First: a context bound to another task is refused before anything is written.
+        self._attach_shared_context(exec_ctx, request)
         self._attach_shadow_workspace(exec_ctx, request, task_id=task_id)
         self._attach_sandbox_session(exec_ctx, request, task_id=task_id)
-        self._attach_shared_context(exec_ctx, request)
         self._attach_memory_view(exec_ctx, request)
         from intergrax.runtime.cancellation.runtime_execution_cancellation_view import (
             attach_runtime_execution_cancellation_view,
@@ -1187,11 +1191,22 @@ class UAEPExecutor:
         return RuntimeAnswer(run_id=run_id, answer=summary)
 
     @staticmethod
+    def _shared_context_of_execution(
+        exec_ctx: RuntimeExecutionContext,
+        request: RuntimeRequest,
+    ) -> SharedTaskContext | None:
+        """The request's shared context, refused when it is bound to another task."""
+        shared = load_shared_task_context_from_metadata(request.metadata)
+        if shared is not None and shared.task_id != str(exec_ctx.task_id):
+            raise SharedArtifactRefused(SharedArtifactRefusal.FOREIGN_TASK, "shared_task_context")
+        return shared
+
+    @staticmethod
     def _attach_shared_context(
         exec_ctx: RuntimeExecutionContext,
         request: RuntimeRequest,
     ) -> None:
-        shared = load_shared_task_context_from_metadata(request.metadata)
+        shared = UAEPExecutor._shared_context_of_execution(exec_ctx, request)
         if shared is not None:
             exec_ctx.metadata["shared_task_context"] = shared.model_dump(mode="json")
 
@@ -1223,6 +1238,7 @@ class UAEPExecutor:
             return
         tenant_id = identity.tenant_id
         task_id = str(exec_ctx.task_id)
+        shared = self._shared_context_of_execution(exec_ctx, request)
         access_policy = self._memory_access_policy_for_request(request.metadata)
         exec_ctx.memory_view = PolicyScopedMemoryView(
             exec_ctx,
@@ -1232,7 +1248,6 @@ class UAEPExecutor:
             hook_registry=self._middleware.hooks,
             retention_days=self._retention_days_from_metadata(request.metadata),
         )
-        shared = load_shared_task_context_from_metadata(request.metadata)
         if shared is not None:
             hydrate_shared_context_memory(
                 self._task_memory_store,

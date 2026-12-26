@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from intergrax.memory.contracts.memory_control import MemoryControlAccessDenied
 from intergrax.runtime.nexus.session.chat_session import ChatSession
 from intergrax.runtime.nexus.session.session_storage import SessionStorage
 
@@ -50,6 +51,8 @@ class SessionLifecycleCoordinator:
     ) -> ChatSession:
         session = await self.get_session(tenant_id=tenant_id, session_id=session_id)
         if session is not None:
+            if user_id and session.user_id and session.user_id != user_id:
+                raise MemoryControlAccessDenied("session user_id conflicts with the caller's user_id")
             if workspace_id is not None and session.workspace_id != workspace_id:
                 raise ValueError(
                     "Session workspace mismatch for given session_id. "

@@ -39,6 +39,8 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     mint_task_id,
 )
+from intergrax.contracts.execution_retry import ObstacleClass
+from intergrax.contracts.shared_context import SharedContextView
 from intergrax.memory.contracts.memory_control import (
     MemoryControlAccessDenied,
     MemoryControlPlaneScope,
@@ -63,6 +65,8 @@ from intergrax.runtime.execution.local_execution_capacity_admission import (
     ExecutionCapacityQueueFullError,
     LocalExecutionCapacityAdmission,
 )
+from intergrax.runtime.execution.reliability.default_failure_classifier import resolve_obstacle
+from intergrax.runtime.nexus.agents.shared_context_bridge import persist_view, view_from_task_metadata
 from intergrax.runtime.nexus.artifacts.governed_access import ArtifactAccessContext
 from intergrax.runtime.nexus.context.context_distribution import (
     ContextDistributionRefusal,
@@ -79,6 +83,9 @@ from intergrax.runtime.nexus.context.shared_task_context import (
 )
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph, ExecutionNode
 from intergrax.runtime.nexus.handoff import AgentMessageRefusedError, HandoffCoordinator
+from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
+from intergrax.runtime.nexus.session.session_lifecycle import SessionLifecycleCoordinator
+from intergrax.runtime.nexus.uaep.uaep_executor import UAEPExecutor
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task_memory.memory_view import MemoryViewAccessDenied, PolicyScopedMemoryView
@@ -374,3 +381,48 @@ async def test_two_tenants_under_load_stay_apart_and_the_noisy_one_is_bounded() 
     assert order == ["noisy", "quiet", "noisy", "noisy"]
     assert all("marker-quiet" not in text for text in messages["noisy"])
     assert all("marker-noisy" not in text for text in messages["quiet"])
+
+
+def test_bridge_refuses_a_context_bound_to_another_task_and_keeps_it() -> None:
+    metadata: dict[str, object] = {}
+    persist_view(metadata, SharedContextView(task_id="task-own", structured_outputs={"k": "v"}))
+    stored = dict(metadata)
+
+    for attempt in (
+        lambda: view_from_task_metadata(metadata, task_id="task-other"),
+        lambda: persist_view(metadata, SharedContextView(task_id="task-other")),
+    ):
+        with pytest.raises(SharedArtifactRefused) as refused:
+            attempt()
+        assert refused.value.reason is SharedArtifactRefusal.FOREIGN_TASK
+        assert "task-own" not in str(refused.value)
+    assert metadata == stored
+
+
+def test_uaep_refuses_a_foreign_task_context_before_attaching_it() -> None:
+    metadata: dict[str, object] = {}
+    persist_view(metadata, SharedContextView(task_id="task-own"))
+    exec_ctx = SimpleNamespace(task_id="task-other", metadata={})
+
+    with pytest.raises(SharedArtifactRefused):
+        UAEPExecutor._attach_shared_context(exec_ctx, SimpleNamespace(metadata=metadata))
+    assert exec_ctx.metadata == {}
+
+
+@pytest.mark.asyncio
+async def test_session_of_another_user_is_not_resumed() -> None:
+    lifecycle = SessionLifecycleCoordinator(InMemorySessionStorage())
+    await lifecycle.get_or_create_session(tenant_id="tenant-a", user_id="user-a", session_id="s-1")
+
+    with pytest.raises(MemoryControlAccessDenied) as refused:
+        await lifecycle.get_or_create_session(tenant_id="tenant-a", user_id="user-b", session_id="s-1")
+    assert "user-a" not in str(refused.value)
+
+
+def test_typed_tenant_refusals_route_to_the_isolation_obstacle() -> None:
+    for reason in (
+        SharedArtifactRefusal.FOREIGN_TENANT,
+        ContextDistributionRefusal.FOREIGN_TENANT,
+        AgentMessageRefusal.FOREIGN_TENANT,
+    ):
+        assert resolve_obstacle(reason).obstacle_class is ObstacleClass.TENANT_ISOLATION_ATTEMPT
