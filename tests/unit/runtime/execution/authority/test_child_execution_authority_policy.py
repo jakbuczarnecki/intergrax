@@ -7,7 +7,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
-
 from intergrax.contracts.delegation_authority import (
     DelegationAuthorityError,
     EffectiveDelegationAuthority,
@@ -29,13 +28,13 @@ from intergrax.runtime.execution.boundary import (
 )
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.child import ChildExecutionRunner
-from intergrax.runtime.nexus.budget.budget_models import RunBudget
-
-_UNLIMITED_LEDGER = create_execution_budget_ledger(RunBudget())
 from intergrax.runtime.governance.active_execution_authority import (
     peek_active_effective_delegation,
     require_active_execution_authority,
 )
+from intergrax.runtime.nexus.budget.budget_models import RunBudget
+
+_UNLIMITED_LEDGER = create_execution_budget_ledger(RunBudget())
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 
@@ -69,7 +68,7 @@ class _CustomAuthorityPolicy:
     ) -> ChildAuthorityResolution:
         _ = context
         return ChildAuthorityResolution(
-            authority=ParentExecutionAuthority.scoped(("plugin-scope",)),
+            authority=ParentExecutionAuthority.scoped(("read",)),
             effective_delegation=None,
         )
 
@@ -101,7 +100,7 @@ async def test_child_runner_uses_injected_custom_policy() -> None:
         authority=_root_authority("read", "write", "delete"),
     ).execute(Ping(value="child"))
 
-    assert captured[0].permission_scopes == ("plugin-scope",)
+    assert captured[0].permission_scopes == ("read",)
 
 
 @pytest.mark.asyncio

@@ -1,0 +1,236 @@
+# © Artur Czarnecki. All rights reserved.
+# Intergrax framework – proprietary and confidential.
+
+"""Goal authorization and budget at admission (IIS-W2-03)."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from unittest.mock import MagicMock
+
+import pytest
+from intergrax.contracts.accepted_goal import (
+    AcceptedGoalId,
+    GoalRevisionRef,
+)
+from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
+from intergrax.contracts.delegation_authority import (
+    DelegationAuthorityError,
+    EffectiveDelegationAuthority,
+    ParentExecutionAuthority,
+)
+from intergrax.runtime.execution import child as child_module
+from intergrax.runtime.execution.authority.goal_admission import (
+    require_goal_workspace_admission,
+    root_goal_admission_refusal,
+)
+from intergrax.runtime.execution.authority.goal_binding import (
+    GOAL_ADMISSION_REFUSAL_KEY,
+    GoalAdmissionRefusal,
+)
+from intergrax.runtime.execution.authority.narrowing import require_narrowing_resolution
+from intergrax.runtime.execution.authority.policy import (
+    ChildAuthorityContext,
+    ChildAuthorityResolution,
+    DefaultStrictAuthorityPolicy,
+)
+from intergrax.runtime.execution.child import ChildExecutionRunner
+from intergrax.runtime.execution.execution_work_port import child_execution_work_port
+from intergrax.runtime.execution.orchestration import execute_root_task
+from intergrax.runtime.execution.request import ExecutionRequest
+from intergrax.runtime.execution.runtime import (
+    ExecutionRuntime,
+    RootExecutionOptions,
+    resolve_root_execution_context,
+    resolve_root_task_identity,
+)
+from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task_state import TaskState
+
+pytestmark = [pytest.mark.unit, pytest.mark.gate]
+
+_REF = GoalRevisionRef(
+    goal_id=AcceptedGoalId("goal_" + "a" * 32),
+    revision=1,
+    digest="sha256:" + "0" * 64,
+)
+
+
+class _Delegate:
+    def __init__(self, work: Callable[[], Awaitable[None]]) -> None:
+        self._work = work
+
+    async def execute(self, request: object) -> str:
+        await self._work()
+        return "done"
+
+
+class _WideningPolicy:
+    def resolve_child_authority(self, context: ChildAuthorityContext) -> ChildAuthorityResolution:
+        _ = context
+        return ChildAuthorityResolution(
+            authority=ParentExecutionAuthority.scoped(("admin",)),
+            effective_delegation=None,
+        )
+
+
+async def _run_root(work: Callable[[], Awaitable[None]]) -> None:
+    runtime = ExecutionRuntime[str, str](_Delegate(work), run_budget=RunBudget())
+    await runtime.execute(
+        "root",
+        resolve_root_execution_context(
+            RootExecutionOptions(authority=ParentExecutionAuthority.scoped(("read",))),
+        ),
+    )
+
+
+async def _noop() -> None:
+    return None
+
+
+def _task(*, goal: bool, workspace_id: str | None = None) -> Task:
+    return Task(
+        tenant_id="tenant-a",
+        user_id="user-1",
+        message="reconcile",
+        metadata={} if workspace_id is None else {"workspace_id": workspace_id},
+        accepted_goal_ref=_REF if goal else None,
+    )
+
+
+def test_narrower_resolution_is_admitted() -> None:
+    parent = ParentExecutionAuthority.scoped(("read", "write"))
+    resolution = DefaultStrictAuthorityPolicy().resolve_child_authority(
+        ChildAuthorityContext(parent_authority=parent, requested_permission_scopes=("read",)),
+    )
+    require_narrowing_resolution(parent, resolution)
+
+
+@pytest.mark.parametrize(
+    "authority",
+    [
+        ParentExecutionAuthority.scoped(("read", "admin")),
+        ParentExecutionAuthority.unrestricted_root(),
+    ],
+)
+def test_wider_resolution_is_refused(authority: ParentExecutionAuthority) -> None:
+    with pytest.raises(DelegationAuthorityError):
+        require_narrowing_resolution(
+            ParentExecutionAuthority.scoped(("read",)),
+            ChildAuthorityResolution(authority=authority, effective_delegation=None),
+        )
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        EffectiveDelegationAuthority(parent_unrestricted=True),
+        EffectiveDelegationAuthority(parent_effective_scopes=("admin",)),
+        EffectiveDelegationAuthority(effective_permission_scopes=("write",)),
+    ],
+)
+def test_forged_delegation_evidence_is_refused(evidence: EffectiveDelegationAuthority) -> None:
+    with pytest.raises(DelegationAuthorityError):
+        require_narrowing_resolution(
+            ParentExecutionAuthority.scoped(("read", "write")),
+            ChildAuthorityResolution(
+                authority=ParentExecutionAuthority.scoped(("read",)),
+                effective_delegation=evidence,
+            ),
+        )
+
+
+def test_missing_resolution_is_refused() -> None:
+    with pytest.raises(DelegationAuthorityError):
+        require_narrowing_resolution(ParentExecutionAuthority.scoped(("read",)), None)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_widening_policy_is_refused_before_the_child_runs() -> None:
+    ran: list[bool] = []
+
+    async def child() -> None:
+        ran.append(True)
+
+    async def work() -> None:
+        runner = ChildExecutionRunner[str, str](authority_policy=_WideningPolicy())
+        with pytest.raises(DelegationAuthorityError):
+            await runner.execute(request="child", delegate=_Delegate(child))
+
+    await _run_root(work)
+    assert ran == []
+
+
+@pytest.mark.asyncio
+async def test_configured_policy_reaches_the_work_port() -> None:
+    async def work() -> None:
+        port = child_execution_work_port(_Delegate(_noop), authority_policy=_WideningPolicy())
+        with pytest.raises(DelegationAuthorityError):
+            await port.execute(ExecutionRequest(input="child"))
+
+    await _run_root(work)
+
+
+@pytest.mark.asyncio
+async def test_failure_between_grant_and_boundary_releases_the_reservation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    released: list[object] = []
+
+    def _fail(state: object) -> object:
+        raise LookupError("bind failed")
+
+    async def work() -> None:
+        ledger = MagicMock()
+        ledger.release_child_budget.side_effect = released.append
+        runner = ChildExecutionRunner[str, str](ledger=ledger)
+        monkeypatch.setattr(child_module, "bind_active_execution_budget", _fail)
+        try:
+            with pytest.raises(LookupError):
+                await runner.execute(request="child", delegate=_Delegate(_noop))
+        finally:
+            monkeypatch.undo()
+
+    await _run_root(work)
+    assert len(released) == 1
+
+
+@pytest.mark.asyncio
+async def test_release_failure_does_not_hide_the_original_error() -> None:
+    async def child() -> None:
+        raise LookupError("child failed")
+
+    async def work() -> None:
+        ledger = MagicMock()
+        ledger.release_child_budget.side_effect = RuntimeError("release failed")
+        runner = ChildExecutionRunner[str, str](ledger=ledger)
+        with pytest.raises(LookupError) as raised:
+            await runner.execute(request="child", delegate=_Delegate(child))
+        assert any("release failed" in note for note in raised.value.__notes__)
+
+    await _run_root(work)
+
+
+def test_goal_task_without_workspace_is_refused_at_identity_admission() -> None:
+    admit = require_goal_workspace_admission(lambda task: MagicMock(spec=AdmittedRootGovernanceIdentity))
+    with pytest.raises(ValueError, match="workspace_unavailable"):
+        admit(_task(goal=True))
+    assert admit(_task(goal=True, workspace_id="ws-1")) is not None
+    assert admit(_task(goal=False)) is not None
+
+
+def test_goal_task_without_source_is_refused() -> None:
+    assert (
+        root_goal_admission_refusal(_task(goal=True), source=None, resume_checkpoint=None)
+        is GoalAdmissionRefusal.ACCEPTED_GOAL_UNAVAILABLE
+    )
+    assert root_goal_admission_refusal(_task(goal=False), source=None, resume_checkpoint=None) is None
+
+
+@pytest.mark.asyncio
+async def test_orchestration_root_refuses_goal_task_without_source() -> None:
+    task = _task(goal=True, workspace_id="ws-1")
+    result = await execute_root_task(task, nexus_loop=MagicMock(), identity=resolve_root_task_identity())
+    assert result.state is TaskState.FAILED
+    assert result.metadata[GOAL_ADMISSION_REFUSAL_KEY] == GoalAdmissionRefusal.ACCEPTED_GOAL_UNAVAILABLE.value

@@ -22,6 +22,16 @@ from intergrax.runtime.execution.active_execution_resume import (
     bind_active_execution_resume_plan,
     reset_active_execution_resume_plan,
 )
+from intergrax.runtime.execution.authority.goal_admission import (
+    attach_goal_admission_evidence,
+    goal_refused_task_result,
+    goal_workspace_refusal,
+    root_goal_admission_refusal,
+)
+from intergrax.runtime.execution.authority.goal_binding import (
+    AcceptedGoalSource,
+    GoalAdmissionRefusal,
+)
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
 from intergrax.runtime.execution.decision_lifecycle_host import (
     CanonicalDecisionLifecycleHost,
@@ -219,9 +229,20 @@ async def execute_root_task(
     resume_checkpoint: TaskCheckpoint | None = None,
     ledger_factory: ExecutionBudgetLedgerFactory | None = None,
     run_budget: RunBudget | None = None,
+    accepted_goal_source: AcceptedGoalSource | None = None,
 ) -> TaskResult:
     """execute_root_task: INTERNAL CERTIFIED HARNESS ENTRY (scheduler / resume bridge)."""
     _assert_task_governance_tenant_alignment(task, admitted_governance_identity)
+    goal_ref = task.accepted_goal_ref
+    goal_refusal = root_goal_admission_refusal(
+        task,
+        source=accepted_goal_source,
+        resume_checkpoint=resume_checkpoint,
+    ) or goal_workspace_refusal(task)
+    if goal_refusal is None and goal_ref is not None and admitted_governance_identity is None:
+        goal_refusal = GoalAdmissionRefusal.WORKSPACE_UNAVAILABLE
+    if goal_refusal is not None:
+        return goal_refused_task_result(task, identity.run_id, goal_refusal)
     if resume_checkpoint is not None:
         assert_root_execution_resume_checkpoint_admitted(
             task,
@@ -296,6 +317,7 @@ async def execute_root_task(
         root_cancellation_view=TaskMetadataCancellationView(
             metadata_source=lambda: task.metadata or {},
         ),
+        goal_ref=goal_ref,
     )
     governance_identity = admitted_governance_identity
     tenant_id = task.tenant_id
@@ -312,7 +334,11 @@ async def execute_root_task(
         segment_predecessor_root_execution_id=segment_predecessor_root_execution_id,
     )
     try:
-        return await runtime.execute(request, root_context)
+        return attach_goal_admission_evidence(
+            await runtime.execute(request, root_context),
+            goal_ref,
+            identity.execution_id,
+        )
     finally:
         if resume_plan_token is not None:
             reset_active_execution_resume_plan(resume_plan_token)
