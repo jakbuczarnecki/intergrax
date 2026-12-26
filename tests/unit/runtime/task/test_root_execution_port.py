@@ -19,6 +19,11 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
 )
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+    reset_active_execution_governance_identity,
+)
 from intergrax.runtime.task.root_execution_port import (
     CONFIGURATION_DIGEST_METADATA_KEY,
     CONFIGURATION_METADATA_KEY,
@@ -282,6 +287,36 @@ async def test_refused_admission_fails_the_arm_without_dispatch() -> None:
     assert outcome.execution_id == ""
     assert outcome.final_response == ""
     assert host.tasks == [] and _RecordingRunner.calls == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("bound_tenant", "admitted"), [("tenant-a", True), ("tenant-b", False)])
+async def test_a_request_of_another_tenant_than_the_bound_governance_identity_is_refused(
+    bound_tenant: str, admitted: bool
+) -> None:
+    host = _HostBelowRunner()
+    request = RootExecutionRequest(
+        tenant_id="tenant-a",
+        user_id="user-1",
+        agent_id="agent-1",
+        message="m",
+        effective_configuration={"merge_strategy": "concat"},
+        run_budget=RunBudget(max_total_tokens=100),
+    )
+    token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(tenant_id=bound_tenant, workspace_id="ws-a", principal_id="user-1")
+    )
+    try:
+        outcome = await _port(host).execute(request)
+    finally:
+        reset_active_execution_governance_identity(token)
+
+    assert outcome.succeeded is admitted
+    assert outcome.dispatched is admitted
+    assert bool(host.tasks) is admitted
+    if not admitted:
+        assert (outcome.failure_stage, outcome.failure_reason) == (STAGE_ADMISSION, "tenant_mismatch")
+        assert outcome.tokens == 0
 
 
 @pytest.mark.asyncio
