@@ -217,7 +217,7 @@ Every task in Part II uses these fields (the template's ten fields, with **Legac
 | **Scope** | what is included, with the baseline gap class (1.8); anything not listed is out of the task |
 | **Requirements** | functional or qualification requirements to satisfy |
 | **Contracts** | contract classes (1.9) and invariants (1.6) plus task-specific constraints |
-| **Depends** | scheduling edges. Before `soft:` stand only real inputs: code delivered by another task, a recorded external input, or the terminal closure order. After `soft:` stand **evidence inputs**: their accepted results are required for the final acceptance of this task but never delay its implementation or preparation. A task is accepted only when every task of this document listed in this field, before or after `soft:`, is accepted; text in parentheses is explanation, not a dependency. `none` means no input from another task |
+| **Depends** | scheduling edges. The goal engine opens a task only when every task before `soft:` is accepted, so only an input that exists no earlier than that acceptance stands there: a recorded external input, the published joint revision with the freeze candidate and its replays, the Campaign D findings, or the terminal closure order. After `soft:` stand **code inputs** (the delivered code is needed, not its acceptance; listed in Part III) and **evidence inputs**. The accepted results of both are required for the final acceptance of this task but never delay its implementation or preparation; a code input orders the work that consumes the code. A task is accepted only when every task of this document listed in this field, before or after `soft:`, is accepted; text in parentheses is explanation, not a dependency. `none` means no input from another task |
 | **Results** | artifacts and state changes produced |
 | **Acceptance** | verifiable criteria; all must hold |
 | **Evidence** | verification class (1.10) plus task-specific evidence |
@@ -329,7 +329,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** right tenant admitted, wrong tenant denied; occupancy held during the delegate; zero in flight after success, failure and denial; recording transport only at the external port; the real admission path. Gap class: G-EVD.
 - **Requirements:** R03 binding text; fail-closed, identity, authorization and ownership-release assertions kept.
 - **Contracts:** C-PROD for corrections; Q4.
-- **Depends:** ECS-S1-02.
+- **Depends:** soft: ECS-S1-02.
 - **Results:** seven-case admission results with OTLP configured.
 - **Acceptance:** 7/7 cases pass on the real admission path with a valid OTLP configuration; OTLP delivery latency or failure does not block a valid admission; in-flight count is 0 after each terminal outcome.
 - **Evidence:** V-RUN.
@@ -353,7 +353,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** instance-scoped typed authority; exact environment and dependency admission; real TOOL dependency-concurrency admission; canonical governance boundary; absent or mismatched dependency handling. Gap class: G-INT.
 - **Requirements:** R05 binding text; no LAB fallback; absent or mismatched dependency fails closed.
 - **Contracts:** C-PROD; I-3, I-4, I-6.
-- **Depends:** ECS-S1-01.
+- **Depends:** soft: ECS-S1-01.
 - **Results:** strict composition path; tests with negatives.
 - **Acceptance:** composition runs with `production_mode=True` on the real registry projection; the environment and dependency set admitted equals exactly the declared set; a run without strict composition is refused; an absent dependency and a mismatched dependency each fail closed with a typed error; TOOL dependency-concurrency admission is exercised on the real path; no LAB or default authority is reachable in STRICT (negative test).
 - **Evidence:** V-PROD.
@@ -365,7 +365,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** immutable policy bundle distinct from live policy; real bundle id, revision and digest; decision provenance including the pre-LLM default-allow decision; tenant and principal; task, run, execution, attempt and artifact binding; authoritative re-projection. Gap class: G-INT.
 - **Requirements:** R06 binding text; no synthetic bundle id.
 - **Contracts:** C-PROD; I-3.
-- **Depends:** ECS-S1-05.
+- **Depends:** soft: ECS-S1-05.
 - **Results:** provenance in decision records; tests.
 - **Acceptance:** recorded decisions carry the real bundle id, revision and digest of an immutable bundle; a mutation of live policy after bundle creation does not change the bundle; tenant, principal, task, run, execution, attempt, artifact and revision identities agree across decision, run record and evidence (identity-agreement test); a synthetic bundle id is rejected.
 - **Evidence:** V-PROD.
@@ -377,7 +377,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** same-instance authorized agent and operation port; durable invocation authority; execution, receipt, bundle and continuation ownership; cleanup. Gap class: G-INT.
 - **Requirements:** R07 binding text; no in-memory authority or store in STRICT.
 - **Contracts:** C-PROD; I-4.
-- **Depends:** ECS-S1-05.
+- **Depends:** soft: ECS-S1-05.
 - **Results:** same-instance wiring; ownership and cleanup tests.
 - **Acceptance:** an identity test proves the authorization boundary and stores used by execution are the instances composed by the host; ownership of execution, receipt, bundle and continuation is recorded and released on cleanup; an in-memory substitute in STRICT is rejected (negative test).
 - **Evidence:** V-PROD.
@@ -401,7 +401,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** ordering save → evaluate → terminal state; failure semantics; single governance authority; default behaviour without binding. Gap class: G-INT.
 - **Requirements:** failed save, failed evaluation or BLOCK fails the run with a terminal failure; two governance authorities are rejected at composition; without binding the default behaviour is unchanged; no terminal success before the post-run verdict.
 - **Contracts:** C-PROD; I-3, I-4.
-- **Depends:** ECS-S1-05, ECS-S1-08.
+- **Depends:** soft: ECS-S1-05, ECS-S1-08.
 - **Results:** binding in the host-built loop; tests.
 - **Acceptance:** tests prove save-before-evaluate ordering; each of failed save, failed evaluation and BLOCK ends in terminal failure; ALLOW completes; dual authority is rejected; the unbound default is unchanged (regression).
 - **Evidence:** V-PROD; `tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_nexus_loop.py`.
@@ -413,7 +413,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** UAEP path; request-tenant propagation. Gap class: G-INT.
 - **Requirements:** the ECS-S1-09 contract holds on UAEP; the request tenant reaches post-run governance.
 - **Contracts:** C-PROD; I-5.
-- **Depends:** ECS-S1-09.
+- **Depends:** soft: ECS-S1-09.
 - **Results:** UAEP binding; tests.
 - **Acceptance:** UAEP runs show save-before-evaluate ordering; BLOCK fails the run; the request tenant is the tenant evaluated (named test passes).
 - **Evidence:** V-PROD; `tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_http_smoke.py`.
@@ -425,7 +425,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** persisted traces without replay steps; absence of default thresholds; absence of artifact metadata. Gap class: G-IMP.
 - **Requirements:** a rule needing replay steps is rejected at composition or BLOCKs; thresholds are configurable, a configured breach blocks, absence is visible in evidence; a rule needing artifact metadata is rejected or BLOCKs; threshold values are not chosen by this task (D-1).
 - **Contracts:** C-PROD; I-4; I-8.
-- **Depends:** ECS-S1-09.
+- **Depends:** soft: ECS-S1-09.
 - **Results:** composition checks; negative tests.
 - **Acceptance:** one negative test per limit passes (rejection or BLOCK); a configured threshold breach BLOCKs; evidence of a run without configured thresholds records their absence; no default threshold value exists in code; pre-execution authorization, admission and budget controls stay in force and R07 artifact, receipt and bundle ownership is unaffected (regression).
 - **Evidence:** V-PROD.
@@ -437,7 +437,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** policy bundle; replay over the same trace database the loop writes; metrics; history; actions; tenant binding. Gap class: G-INT.
 - **Requirements:** missing path or tenant fails closed; a foreign tenant fails at run-record write before metrics; initial actions are logging, alerting, blocking in that order; history window 20; no default thresholds; block only on an actual BLOCK; any change of initial actions is D-1.
 - **Contracts:** C-PROD; I-3, I-4, I-5.
-- **Depends:** ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11.
+- **Depends:** soft: ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11.
 - **Results:** host composition; tests ALLOW completes and BLOCK fails.
 - **Acceptance:** the host's governance inputs are the same instances the loop writes (identity test); missing path and missing tenant each fail closed; foreign tenant fails at run-record write and no metric is written; action order and window 20 asserted; ALLOW completes and BLOCK fails.
 - **Evidence:** V-PROD.
@@ -449,7 +449,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** health, agent listing, authenticated run, STRICT witness, injection regression, strict launcher regression. Gap class: G-INT.
 - **Requirements:** R08 binding text: health 200, agent listing, completed `external_contractor.adapt`, smoke 3/3, explicit STRICT posture witness; the run passes admission (ECS-S1-03), the lease lifecycle (ECS-S1-04), post-run governance (ECS-S1-10, ECS-S1-12) and authorization; a host start or listing alone never satisfies this task.
 - **Contracts:** C-PROD; Q4; I-4, I-5. The GCA strict serving command (A4-040) is owned by ARCH-FREEZE (X-5); this task qualifies the composition path and records which serving entry point it used.
-- **Depends:** ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12.
+- **Depends:** soft: ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12.
 - **Results:** GCA host smoke record; this revision is the product-final revision unless a later correction supersedes it.
 - **Acceptance:** health returns 200 and the agent listing contains the GCA agent; smoke 3/3 green on one revision, each with a completed authenticated `external_contractor.adapt` run, a STRICT posture witness, the real bundle id and tenant in its run record and a post-run verdict; an unauthenticated request and a wrong-tenant request are refused; injection and strict launcher regressions pass.
 - **Evidence:** V-RUN with real process exit codes; V-PROD.
@@ -473,7 +473,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** `tests/unit/runtime/governance/test_runtime_context_governance.py::test_runtime_context_requires_governance_in_production_mode`; `tests/unit/runtime/governance/test_gov_x2_r3_post_run_tenant_contract.py::test_gov_x2_r3_03_uaep_propagates_request_tenant` (EC-owned); `tests/unit/agents/test_reference_harness_strict.py::test_strict_harness_builds_production_context_with_governance` and `::test_strict_harness_without_trace_db_raises_on_context_build` (ARCH-FREEZE-owned delivery; EC verifies). Gap class: G-EVD / G-DEF where red.
 - **Requirements:** runtime-context and post-run tenant contracts unregressed; a failure in an ARCH-FREEZE-owned case is routed to ARCH-FREEZE as an exact blocker, not fixed in parallel.
 - **Contracts:** C-RUN; C-PROD for EC-owned corrections; I-3.
-- **Depends:** ECS-S1-10.
+- **Depends:** soft: ECS-S1-10.
 - **Results:** run record of the four tests.
 - **Acceptance:** each test exits 0 as a real process on an identified revision, or (ARCH-FREEZE cases only) an exact blocker names the owning ARCH-FREEZE task.
 - **Evidence:** V-RUN.
@@ -1196,16 +1196,15 @@ D  ECS-S7-08 -> ECS-S7-09 -> EC CLOSED
 
 | Kind | Edges |
 |---|---|
-| Code input inside the GCA composition | ECS-S1-02 → ECS-S1-03; ECS-S1-01 → ECS-S1-05; ECS-S1-05 → ECS-S1-06, ECS-S1-07, ECS-S1-09; ECS-S1-08 → ECS-S1-09; ECS-S1-09 → ECS-S1-10, ECS-S1-11; ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11 → ECS-S1-12; ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12 → ECS-S1-13; ECS-S1-10 → ECS-S1-15 |
 | Recorded external input | ARCH-FREEZE FCS → ECS-S7-01; ARCH-FREEZE M3 → ECS-S7-04, ECS-S7-05 |
 | Published joint revision, input of the freeze candidate | ECS-S6-01 → ECS-S7-01 (M3 is recorded by then, because the publication that ECS-S6-01 needs follows ARCH-FREEZE closure) |
 | Recorded freeze candidate and its replays | ECS-S7-01 → ECS-S7-02, ECS-S7-05, ECS-S7-07; ECS-S7-02 → ECS-S7-03 |
 | Campaign D findings are the input of their correction | ECS-S7-05 → ECS-S7-06 |
 | Terminal closure | ECS-S6-01, ECS-S7-03, ECS-S7-04, ECS-S7-06, ECS-S7-07 → ECS-S7-08 → ECS-S7-09 |
 
-For a code input the delivered code is what the successor needs. Work on the successor may use it from the integration branch before the predecessor is accepted.
+**Code inputs inside the GCA composition** (after `soft:`): ECS-S1-02 → ECS-S1-03; ECS-S1-01 → ECS-S1-05; ECS-S1-05 → ECS-S1-06, ECS-S1-07, ECS-S1-09; ECS-S1-08 → ECS-S1-09; ECS-S1-09 → ECS-S1-10, ECS-S1-11; ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11 → ECS-S1-12; ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12 → ECS-S1-13; ECS-S1-10 → ECS-S1-15. The successor needs the delivered code, not its acceptance: the code is available as soon as it is on the integration branch, and the part of the successor that consumes it is written after that. These relations are real and keep the order of integration, but they do not stand before `soft:`, because the engine would then hold the successor until the predecessor is accepted, which for unpublished work is after publication (1.8b C). The predecessor must still be accepted before the successor is accepted.
 
-**Evidence inputs.** All other relations of roadmap §7 are kept as evidence inputs after `soft:`: EC-07 → EC-08; EC-01..04, EC-07 → EC-19; EC-10..13 → EC-09; EC-24 → EC-17, EC-16; EC-01..14, 19, 20 → EC-15 (final); EC-15 → EC-17 → EC-16; EC-16, 17, 24 → EC-25; EC-15, 16, 17, 25 → EC-18; EC-01..22, 24, 25 → EC-23 → EC-26. As section 1.11 says, a task is accepted only when all its evidence inputs are accepted; the engine schedules by the edges before `soft:` alone, so whoever accepts the task checks the evidence inputs. EC-02 → EC-07 is kept through ECS-S1-03. The edge EC-05 → EC-06 is not applied to the durable stores (ECS-S1-08), which do not consume the composition; EC-04, EC-14, EC-21 and EC-22 depend only on code drift, as in the roadmap.
+**Evidence inputs.** All other relations of roadmap §7 are kept after `soft:`, as evidence inputs: EC-07 → EC-08; EC-01..04, EC-07 → EC-19; EC-10..13 → EC-09; EC-24 → EC-17, EC-16; EC-01..14, 19, 20 → EC-15 (final); EC-15 → EC-17 → EC-16; EC-16, 17, 24 → EC-25; EC-15, 16, 17, 25 → EC-18; EC-01..22, 24, 25 → EC-23 → EC-26. As section 1.11 says, a task is accepted only when all its code and evidence inputs are accepted; the engine schedules by the edges before `soft:` alone, so whoever accepts the task checks both. EC-02 → EC-07 is kept through ECS-S1-03. The edge EC-05 → EC-06 is not applied to the durable stores (ECS-S1-08), which do not consume the composition; EC-04, EC-14, EC-21 and EC-22 depend only on code drift, as in the roadmap.
 
 **Effect of a later change.** No event reopens a stage or a campaign as a whole.
 
