@@ -86,9 +86,10 @@ from intergrax.runtime.execution.budget.aggregate_accounting import ModelPrice, 
 from intergrax.runtime.execution.budget.ledger import InMemoryExecutionBudgetLedger
 from scripts.qualification.ahe_w4 import lab_model
 
-DESIGN_PATH = Path(__file__).with_name("design.v1.json")
-#: The committed design. A changed design is a new version with a new file and a new pin.
-DESIGN_DIGEST = "sha256:426ab23814de3e12a6520daf5a93ed71d7496b350517b337dd25a3fc5b7702d4"
+DESIGN_PATH = Path(__file__).with_name("design.v2.json")
+#: The committed design. A changed design is a new version with a new file and a new pin. The result of
+#: design.v1 is bound to the commit its record names and reproduces there, not on a later mechanism.
+DESIGN_DIGEST = "sha256:3dd0918c4177cbdf664cdc235a98af4f106422be5f0aa819b54faeeea30f90b7"
 DESIGN_SCHEMA = "ahs_w4_04_experience_effect_design.v1"
 RESULT_SCHEMA = "ahs_w4_04_experience_effect_result.v1"
 #: The Operator's recorded LAB-only consent this LAB composition refers to.
