@@ -198,8 +198,14 @@ def usage_totals_to_run_budget(totals: BudgetUsageTotals) -> RunBudget:
 def reservation_remaining_to_run_budget(
     remaining: BudgetUsageTotals,
     scope: BudgetReservationScope,
+    *,
+    cost_remaining_micros: int | None = None,
 ) -> RunBudget:
-    """Map remaining allowance to RunBudget; non-reserved dimensions report ``0``."""
+    """Map remaining allowance to RunBudget; non-reserved dimensions report ``0``.
+
+    Cost is not a ``BudgetUsageTotals`` dimension, so the ledger passes it: None without a cost
+    limit, 0 when a limit applies and nothing of it is reserved or left.
+    """
     mapped = usage_totals_to_run_budget(remaining)
     return RunBudget(
         max_input_tokens=mapped.max_input_tokens if scope.input_tokens else 0,
@@ -212,6 +218,7 @@ def reservation_remaining_to_run_budget(
         max_wall_time_seconds=mapped.max_wall_time_seconds if scope.wall_time_seconds else 0.0,
         max_planner_iterations=mapped.max_planner_iterations if scope.planner_iterations else 0,
         max_replans=mapped.max_replans if scope.replans else 0,
+        max_cost_micros=cost_remaining_micros,
     )
 
 

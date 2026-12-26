@@ -4,7 +4,9 @@
 """Typed disagreement artifact contracts (DS-DELIB-03).
 
 Structured record of factual positions and conflicts between competing proposal
-branches. Describes what disagreements exist — not how to resolve them.
+branches. Describes what disagreements exist — not how to resolve them. It also
+keeps which evidence was excluded and why, who was absent, and which evidence
+justified a resolution; an open escalation is an ``UnresolvedQuestion``.
 """
 
 from __future__ import annotations
@@ -284,6 +286,35 @@ def _require_canonical_unresolved_questions(
         raise ValueError("unresolved_questions must be in canonical order without duplicates")
 
 
+def _require_canonical_exclusions(
+    exclusions: tuple[tuple[DecisionProposalRef, EvidenceReferenceId, str], ...],
+    *,
+    known: set[tuple[str | int | None, ...]],
+    boundary: DecisionIdentity,
+) -> None:
+    keys: list[tuple[str, str, str]] = []
+    for proposal_ref, evidence_ref, reason in exclusions:
+        _require_known_proposal_refs(
+            (proposal_ref,),
+            field_name="DecisionDisagreementArtifact.excluded_evidence",
+            known=known,
+            boundary=boundary,
+        )
+        validate_evidence_reference_id(evidence_ref)
+        _validate_canonical_string(reason, "DecisionDisagreementArtifact.excluded_evidence reason")
+        keys.append((str(proposal_ref.lineage_ref.branch_id), str(evidence_ref), reason))
+    if keys != sorted(set(keys)):
+        raise ValueError("excluded_evidence must be in canonical order without duplicates")
+
+
+def _require_canonical_absences(absences: tuple[tuple[str, str], ...]) -> None:
+    for participant_id, reason in absences:
+        _validate_canonical_string(participant_id, "DecisionDisagreementArtifact.absent_participants id")
+        _validate_canonical_string(reason, "DecisionDisagreementArtifact.absent_participants reason")
+    if list(absences) != sorted(set(absences)):
+        raise ValueError("absent_participants must be in canonical order without duplicates")
+
+
 @dataclass(frozen=True, slots=True)
 class DecisionDisagreementArtifact:
     """Structured disagreement across at least two distinct proposal branches.
@@ -297,6 +328,12 @@ class DecisionDisagreementArtifact:
     positions: tuple[DisagreementPosition, ...]
     conflicts: tuple[DisagreementConflict, ...]
     unresolved_questions: tuple[UnresolvedQuestion, ...] = ()
+    # (proposal, evidence reference, reason): evidence that did not count, kept on the record.
+    excluded_evidence: tuple[tuple[DecisionProposalRef, EvidenceReferenceId, str], ...] = ()
+    # (participant id, reason): participants without a position; never counted as agreement.
+    absent_participants: tuple[tuple[str, str], ...] = ()
+    # Admitted evidence that justifies the chosen position; empty when nothing was chosen on evidence.
+    justifying_evidence_refs: tuple[EvidenceReferenceId, ...] = ()
 
     def __post_init__(self) -> None:
         _require_canonical_proposal_refs(
@@ -334,6 +371,13 @@ class DecisionDisagreementArtifact:
                 known=known,
                 boundary=boundary,
             )
+
+        _require_canonical_exclusions(self.excluded_evidence, known=known, boundary=boundary)
+        _require_canonical_absences(self.absent_participants)
+        _require_canonical_evidence_refs(
+            self.justifying_evidence_refs,
+            field_name="DecisionDisagreementArtifact.justifying_evidence_refs",
+        )
 
 
 def disagreement_position(

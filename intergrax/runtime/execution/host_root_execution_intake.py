@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_capacity_admission import ExecutionCapacityPermit
 from intergrax.contracts.execution_intake import (
     CanonicalExecutionIntakePort,
@@ -15,6 +16,7 @@ from intergrax.contracts.execution_intake import (
     CanonicalExecutionIntakeResult,
 )
 from intergrax.runtime.execution.facade import Execution
+from intergrax.runtime.execution.host_root_launch_evidence import bounded_root_authority
 from intergrax.runtime.execution.request import ExecutionRequest
 from intergrax.runtime.execution.runtime import (
     ExecutionRuntime,
@@ -29,9 +31,10 @@ ResultT = TypeVar("ResultT")
 
 
 @dataclass(frozen=True, slots=True)
-class HostRootExecutionIntakePayload(Generic[RequestT]):
+class HostRootExecutionIntakePayload(Generic[RequestT]):  # noqa: UP046
     execution_request: RequestT
     held_root_capacity_permit: ExecutionCapacityPermit | None = None
+    authority_ceiling: ParentExecutionAuthority | None = None
 
 
 class HostFacadeRootExecutionIntake(
@@ -61,7 +64,10 @@ class HostFacadeRootExecutionIntake(
     ) -> CanonicalExecutionIntakeResult[TaskResult]:
         payload = request.payload
         options = RootExecutionOptions(
-            authority=request.trusted_parent_execution_authority,
+            authority=bounded_root_authority(
+                request.trusted_parent_execution_authority,
+                payload.authority_ceiling,
+            ),
             governance_identity=request.admitted_governance_identity,
             run_id=request.run_id,
             attempt_id=request.attempt_id,

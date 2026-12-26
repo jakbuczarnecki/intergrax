@@ -8,8 +8,14 @@ from dataclasses import dataclass
 
 from intergrax.contracts.council_strategy import (
     CouncilDeliberationInput,
+    CouncilDeliberationResult,
+    CouncilDisagreementAnalyzer,
+    CouncilParticipantProposal,
     CouncilStrategy,
+    CouncilSynthesisAttempt,
     CouncilSynthesisConfiguration,
+    CouncilSynthesisDisposition,
+    CouncilSynthesizer,
     council_context_surface,
     council_participant_failure_policy,
     council_round_policy,
@@ -20,6 +26,12 @@ from intergrax.contracts.decision_context_visibility import (
     participant_context_visibility_configuration,
     participant_context_visibility_policy,
 )
+from intergrax.contracts.decision_disagreement import (
+    DecisionDisagreementArtifact,
+    decision_disagreement_artifact,
+    disagreement_conflict,
+    disagreement_position,
+)
 from intergrax.contracts.decision_identity import DecisionIdentity
 from intergrax.contracts.decision_participants import (
     participant_binding,
@@ -28,6 +40,7 @@ from intergrax.contracts.decision_participants import (
 )
 from intergrax.contracts.decision_record import validate_decision_artifact_kind
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
+from intergrax.contracts.evidence_claims import EvidenceReferenceId
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
     reset_active_execution_identity,
@@ -37,35 +50,38 @@ from intergrax.runtime.execution.active_decision_lifecycle_host import (
     bind_active_decision_lifecycle_host,
     reset_active_decision_lifecycle_host,
 )
-from intergrax.runtime.governance.active_execution_authority import (
-    bind_active_execution_authority,
-    reset_active_execution_authority,
-)
-from intergrax.contracts.council_strategy import (
-    CouncilDeliberationResult,
-    CouncilParticipantProposal,
-    CouncilSynthesisAttempt,
-    CouncilSynthesisDisposition,
-    CouncilDisagreementAnalyzer,
-    CouncilSynthesizer,
-)
-from intergrax.contracts.decision_disagreement import (
-    DecisionDisagreementArtifact,
-    decision_disagreement_artifact,
-    disagreement_conflict,
-    disagreement_position,
-)
 from intergrax.runtime.execution.council_deliberation import (
     execute_council_deliberation,
     synthesis_candidate_from_proposals,
 )
+from intergrax.runtime.governance.active_execution_authority import (
+    bind_active_execution_authority,
+    reset_active_execution_authority,
+)
 
 from testing_support.decision_e2e.payloads import QualificationRecommendation
+
+# Fixture evidence: the one recommendation the qualification corpus can prove.
+_EVIDENCED_RECOMMENDATION = "monitor"
+_EVIDENCE_REF = EvidenceReferenceId("decision-e2e-evidence-monitor")
+
+
+def recommendation_position_key(payload: QualificationRecommendation) -> str | None:
+    """Position of a qualification answer: its recommendation only."""
+    return payload.recommendation.strip().lower() or None
+
+
+def admit_qualification_evidence(identity: DecisionIdentity, evidence_ref: EvidenceReferenceId) -> str | None:
+    del identity
+    return None if evidence_ref == _EVIDENCE_REF else "unknown_reference"
 
 
 class QualificationDisagreementAnalyzer(
     CouncilDisagreementAnalyzer[QualificationRecommendation],
 ):
+    def __init__(self, *, evidenced_recommendation: str | None = _EVIDENCED_RECOMMENDATION) -> None:
+        self._evidenced_recommendation = evidenced_recommendation
+
     def analyze(
         self,
         *,
@@ -79,6 +95,12 @@ class QualificationDisagreementAnalyzer(
             disagreement_position(
                 proposal_ref=proposal.proposal_ref,
                 summary=proposal.candidate.artifact.content.recommendation.strip(),
+                evidence_refs=(
+                    (_EVIDENCE_REF,)
+                    if recommendation_position_key(proposal.candidate.artifact.content)
+                    == self._evidenced_recommendation
+                    else ()
+                ),
             )
             for proposal in proposals
         )
@@ -115,7 +137,20 @@ class QualificationCouncilSynthesizer(
     ) -> CouncilSynthesisAttempt[QualificationRecommendation]:
         del round_state, synthesis_instruction
         self.disagreement_context_seen = disagreement is not None
-        chosen = proposals[0].candidate.artifact.content
+        evidenced = {
+            str(position.proposal_ref.lineage_ref.branch_id)
+            for position in disagreement.positions
+            if position.evidence_refs
+        }
+        # The evidenced position wins; without one the Council does not accept the choice anyway.
+        chosen = next(
+            (
+                proposal.candidate.artifact.content
+                for proposal in proposals
+                if str(proposal.proposal_ref.lineage_ref.branch_id) in evidenced
+            ),
+            proposals[0].candidate.artifact.content,
+        )
         candidate = synthesis_candidate_from_proposals(
             identity=proposals[0].candidate.identity,
             artifact_kind=proposals[0].candidate.artifact.kind,
@@ -137,8 +172,9 @@ async def run_council_deliberation(
     *,
     strategy,
     deliberation_input,
+    evidenced_recommendation: str | None = _EVIDENCED_RECOMMENDATION,
 ) -> tuple[CouncilDeliberationResult[QualificationRecommendation], int]:
-    analyzer = QualificationDisagreementAnalyzer()
+    analyzer = QualificationDisagreementAnalyzer(evidenced_recommendation=evidenced_recommendation)
     synthesizer = QualificationCouncilSynthesizer()
     calls_before = composition.work_port.invocation_count
     result = await execute_council_deliberation(
@@ -149,6 +185,8 @@ async def run_council_deliberation(
         disagreement_analyzer=analyzer,
         synthesizer=synthesizer,
         resilient_participant_failures=True,
+        admit_evidence=admit_qualification_evidence,
+        position_key=recommendation_position_key,
     )
     invocations = composition.work_port.invocation_count - calls_before
     return result, invocations

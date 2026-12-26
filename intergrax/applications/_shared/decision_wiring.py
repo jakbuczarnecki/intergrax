@@ -4,7 +4,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from functools import partial
+from json import dumps
 
 from intergrax.applications._shared.application_decision_composition import (
     ApplicationDecisionComposition,
@@ -14,14 +17,27 @@ from intergrax.applications._shared.application_decision_composition import (
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import DecisionProfile
-from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
+from intergrax.contracts.council_strategy import (
+    CouncilDeliberationResult,
+    CouncilDisagreementAnalyzer,
+    CouncilStrategy,
+    CouncilSynthesizer,
+)
 from intergrax.contracts.decision_flow_gate import DecisionFlowGate
 from intergrax.contracts.decision_verification_stage import VerificationStageRegistration
 from intergrax.contracts.host_orchestration_application_wiring_target import (
     HostOrchestrationApplicationWiringTarget,
 )
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
+from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.decision_verification_composition import ToolWiringEvalVerificationBridge
+from intergrax.runtime.execution.council_deliberation import (
+    EvidenceAdmission,
+    execute_council_deliberation,
+)
+from intergrax.runtime.execution.execution_work_port import ExecutionWorkPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
 
@@ -66,6 +82,57 @@ def application_decision_wiring_spec_from_environment(
     return application_decision_wiring_spec_from_profile(env.decision_profile)
 
 
+# Bound Council: call with ``deliberation_input`` and, when the host has one, ``budget_ledger``.
+ApplicationCouncil = Callable[..., Awaitable[CouncilDeliberationResult[AgentExecutionResult]]]
+
+
+def agent_result_position_key(result: AgentExecutionResult) -> object:
+    """Position of an agent answer: status, summary, structured data and artifacts.
+
+    Identity, cost, duration, confidence, tool lists and remarks are not the answer. A failed or
+    empty result, or content without a canonical JSON form, has no key and agrees with nothing.
+    """
+    summary = result.summary.strip()
+    if result.status is AgentExecutionStatus.FAILED:
+        return None
+    if not (summary or result.structured_data or result.artifacts):
+        return None
+    try:
+        content = dumps([result.structured_data, result.artifacts], sort_keys=True, allow_nan=False)
+    except (TypeError, ValueError):
+        return None
+    return (result.status.value, summary, content)
+
+
+def compose_application_council(
+    *,
+    strategy: CouncilStrategy,
+    work_port: ExecutionWorkPort[tuple[ChatMessage, ...], AgentExecutionResult, AgentExecutionResult],
+    concurrent_work_policy: ConcurrentExecutionWorkPolicy,
+    disagreement_analyzer: CouncilDisagreementAnalyzer[AgentExecutionResult],
+    synthesizer: CouncilSynthesizer[AgentExecutionResult],
+    admit_evidence: EvidenceAdmission | None = None,
+    escalation_authority: str | None = None,
+    position_key: Callable[[AgentExecutionResult], object] = agent_result_position_key,
+) -> ApplicationCouncil:
+    """Bind the existing Council to host ports; without ``admit_evidence`` a conflict only escalates.
+
+    Failed participants are recorded as absent instead of failing the whole deliberation.
+    """
+    return partial(
+        execute_council_deliberation,
+        strategy=strategy,
+        work_port=work_port,
+        concurrent_work_policy=concurrent_work_policy,
+        disagreement_analyzer=disagreement_analyzer,
+        synthesizer=synthesizer,
+        resilient_participant_failures=True,
+        admit_evidence=admit_evidence,
+        escalation_authority=escalation_authority,
+        position_key=position_key,
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ApplicationDecisionWiring:
     """Resolved Decision flow artifacts for a Tier-3 host."""
@@ -75,6 +142,7 @@ class ApplicationDecisionWiring:
     verify_uaep_step: bool
     composition: ApplicationDecisionComposition | None = None
     plugin_provenance: PluginProvenanceAdmission | None = None
+    council: ApplicationCouncil | None = None
 
 
 def resolve_application_decision_agent_id(
@@ -101,8 +169,12 @@ def wire_application_decision(
     eval_bridge: ToolWiringEvalVerificationBridge | None = None,
     extra_verification_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = (),
     plugin_provenance: PluginProvenanceAdmission | None = None,
+    council: ApplicationCouncil | None = None,
 ) -> ApplicationDecisionWiring:
-    """Materialize one reusable Decision flow gate from explicit composition spec."""
+    """Materialize one reusable Decision flow gate from explicit composition spec.
+
+    ``council`` is off unless the host declares it; the gate is composed the same way either way.
+    """
     contract = registry.get_contract(agent_id)
     composed = compose_application_decision(
         environment=environment,
@@ -119,6 +191,7 @@ def wire_application_decision(
         verify_uaep_step=composed.verify_uaep_step,
         composition=composed,
         plugin_provenance=plugin_provenance,
+        council=council,
     )
 
 

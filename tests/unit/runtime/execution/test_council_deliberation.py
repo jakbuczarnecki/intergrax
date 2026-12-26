@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import ast
 import asyncio
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
 from intergrax.contracts.council_strategy import (
     CouncilDeadlockReasonCode,
@@ -43,10 +42,8 @@ from intergrax.contracts.decision_identity import (
     DecisionExecutionLineage,
     DecisionIdentity,
     DecisionScope,
-    DecisionVersion,
     initial_decision_version,
     mint_decision_id,
-    next_decision_version,
 )
 from intergrax.contracts.decision_participants import (
     participant_binding,
@@ -56,10 +53,7 @@ from intergrax.contracts.decision_participants import (
 from intergrax.contracts.decision_record import (
     CandidateDecision,
     candidate_decision_ref,
-    decision_lineage_ref,
-    decision_proposal_ref,
     validate_decision_artifact_kind,
-    validate_decision_branch_id,
 )
 from intergrax.contracts.decision_strategy import decision_strategy_registry
 from intergrax.contracts.decision_verification import (
@@ -68,13 +62,13 @@ from intergrax.contracts.decision_verification import (
     verification_stage_record,
 )
 from intergrax.contracts.decision_verification_stage import (
-    VerificationStage,
     VerificationStageExecutionClass,
     VerificationStageKind,
     VerificationStageRegistration,
     validate_verification_stage_kind,
     verification_stage_registry,
 )
+from intergrax.contracts.evidence_claims import EvidenceReferenceId
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
     mint_execution_id,
@@ -84,7 +78,6 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.hybrid_strategy import (
     hybrid_phase,
     hybrid_strategy_registration,
-    register_hybrid_strategy,
 )
 from intergrax.contracts.single_model_strategy import (
     SingleModelInferenceConfiguration,
@@ -100,7 +93,6 @@ from intergrax.runtime.execution.council_deliberation import (
     materialize_participant_deliberation_input,
     participant_proposal_branch_id,
     synthesis_candidate_from_proposals,
-    untrusted_proposal_message_content,
 )
 from intergrax.runtime.execution.execution_work_port import ExecutionWorkPort
 from intergrax.runtime.execution.inference_profile import validate_inference_profile_id
@@ -112,11 +104,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.gate]
 _COUNCIL_TEST_CONCURRENT_WORK_POLICY = ConcurrentExecutionWorkPolicy(max_concurrency=3)
 
 _COUNCIL_DELIBERATION_PATH = (
-    Path(__file__).resolve().parents[4]
-    / "intergrax"
-    / "runtime"
-    / "execution"
-    / "council_deliberation.py"
+    Path(__file__).resolve().parents[4] / "intergrax" / "runtime" / "execution" / "council_deliberation.py"
 )
 
 _FORBIDDEN_IMPORT_FRAGMENTS = (
@@ -154,15 +142,11 @@ def _deliberation_input() -> CouncilDeliberationInput[CouncilPayload]:
         context_surfaces=(
             council_context_surface(
                 context_id="customer_context",
-                messages=(
-                    ChatMessage(role="user", content="CUSTOMER_CONTEXT_PAYLOAD"),
-                ),
+                messages=(ChatMessage(role="user", content="CUSTOMER_CONTEXT_PAYLOAD"),),
             ),
             council_context_surface(
                 context_id="internal_risk_context",
-                messages=(
-                    ChatMessage(role="user", content="INTERNAL_RISK_CONTEXT_PAYLOAD"),
-                ),
+                messages=(ChatMessage(role="user", content="INTERNAL_RISK_CONTEXT_PAYLOAD"),),
             ),
         ),
         output_type=CouncilPayload,
@@ -412,7 +396,17 @@ class BarrierRecordingWorkPort(
         raise ValueError("unknown inference profile in barrier recording work port")
 
 
+_EVIDENCE_REF = EvidenceReferenceId("council-test-evidence")
+
+
+def _admit_test_evidence(identity: DecisionIdentity, evidence_ref: EvidenceReferenceId) -> str | None:
+    return None if evidence_ref == _EVIDENCE_REF else "unknown_reference"
+
+
 class StructuredDisagreementAnalyzer(CouncilDisagreementAnalyzer[CouncilPayload]):
+    def __init__(self, *, evidenced: str | None = None) -> None:
+        self._evidenced = evidenced
+
     def analyze(
         self,
         *,
@@ -423,6 +417,9 @@ class StructuredDisagreementAnalyzer(CouncilDisagreementAnalyzer[CouncilPayload]
             disagreement_position(
                 proposal_ref=proposal.proposal_ref,
                 summary=proposal.candidate.artifact.content.recommendation,
+                evidence_refs=(
+                    (_EVIDENCE_REF,) if proposal.candidate.artifact.content.recommendation == self._evidenced else ()
+                ),
             )
             for proposal in proposals
         )
@@ -444,6 +441,7 @@ class StructuredDisagreementAnalyzer(CouncilDisagreementAnalyzer[CouncilPayload]
 class SynthesizerBehavior:
     unresolved_rounds: int = 0
     synthesis_instruction_seen: list[str] | None = None
+    choice: str = "synthesized"
 
     def __post_init__(self) -> None:
         if self.synthesis_instruction_seen is None:
@@ -474,7 +472,7 @@ class ConfigurableSynthesizer(CouncilSynthesizer[CouncilPayload]):
         candidate = synthesis_candidate_from_proposals(
             identity=proposals[0].candidate.identity,
             artifact_kind=proposals[0].candidate.artifact.kind,
-            payload=CouncilPayload(recommendation="synthesized"),
+            payload=CouncilPayload(recommendation=self._behavior.choice),
             parent_proposals=proposals,
         )
         return CouncilSynthesisAttempt(
@@ -486,9 +484,7 @@ class ConfigurableSynthesizer(CouncilSynthesizer[CouncilPayload]):
 @dataclass(frozen=True, slots=True)
 class PassedVerificationStage:
     kind: VerificationStageKind
-    execution_class: VerificationStageExecutionClass = (
-        VerificationStageExecutionClass.DETERMINISTIC
-    )
+    execution_class: VerificationStageExecutionClass = VerificationStageExecutionClass.DETERMINISTIC
 
     async def verify(
         self,
@@ -618,8 +614,9 @@ async def test_ds_council_03_synthesis_candidate_has_parent_lineage() -> None:
         deliberation_input=deliberation_input,
         work_port=work_port,
         concurrent_work_policy=_COUNCIL_TEST_CONCURRENT_WORK_POLICY,
-        disagreement_analyzer=StructuredDisagreementAnalyzer(),
-        synthesizer=ConfigurableSynthesizer(SynthesizerBehavior()),
+        disagreement_analyzer=StructuredDisagreementAnalyzer(evidenced="escalate"),
+        synthesizer=ConfigurableSynthesizer(SynthesizerBehavior(choice="escalate")),
+        admit_evidence=_admit_test_evidence,
     )
     assert result.disposition == CouncilResolutionDisposition.SYNTHESIZED
     assert result.candidate is not None
@@ -645,13 +642,36 @@ async def test_ds_council_03_candidate_feeds_verification_pipeline() -> None:
         deliberation_input=deliberation_input,
         work_port=work_port,
         concurrent_work_policy=_COUNCIL_TEST_CONCURRENT_WORK_POLICY,
-        disagreement_analyzer=StructuredDisagreementAnalyzer(),
-        synthesizer=ConfigurableSynthesizer(SynthesizerBehavior()),
+        disagreement_analyzer=StructuredDisagreementAnalyzer(evidenced="escalate"),
+        synthesizer=ConfigurableSynthesizer(SynthesizerBehavior(choice="escalate")),
+        admit_evidence=_admit_test_evidence,
     )
     assert result.candidate is not None
     pipeline = _verification_pipeline()
     verification = await pipeline.verify(result.candidate)
     assert verification.disposition is VerificationDisposition.PASSED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("choice", ["escalate", "synthesized"])
+async def test_ds_council_03_differing_positions_without_evidence_deadlock(choice: str) -> None:
+    result = await execute_council_deliberation(
+        strategy=_two_participant_strategy(),
+        deliberation_input=_deliberation_input(),
+        work_port=RecordingWorkPort(
+            responses={
+                "participant-a": CouncilPayload(recommendation="escalate"),
+                "participant-b": CouncilPayload(recommendation="contain"),
+            },
+        ),
+        concurrent_work_policy=_COUNCIL_TEST_CONCURRENT_WORK_POLICY,
+        disagreement_analyzer=StructuredDisagreementAnalyzer(),
+        synthesizer=ConfigurableSynthesizer(SynthesizerBehavior(choice=choice)),
+        admit_evidence=_admit_test_evidence,
+    )
+    assert result.disposition == CouncilResolutionDisposition.DEADLOCK
+    assert result.deadlock_reason == CouncilDeadlockReasonCode.PERSISTENT_DISAGREEMENT
+    assert result.candidate is None
 
 
 @pytest.mark.asyncio
@@ -759,8 +779,9 @@ async def test_ds_council_participant_failure_three_configured_two_fail() -> Non
             fail_participants=frozenset({"participant-c"}),
         ),
         concurrent_work_policy=_COUNCIL_TEST_CONCURRENT_WORK_POLICY,
-        disagreement_analyzer=StructuredDisagreementAnalyzer(),
-        synthesizer=ConfigurableSynthesizer(SynthesizerBehavior()),
+        disagreement_analyzer=StructuredDisagreementAnalyzer(evidenced="a"),
+        synthesizer=ConfigurableSynthesizer(SynthesizerBehavior(choice="a")),
+        admit_evidence=_admit_test_evidence,
         resilient_participant_failures=True,
     )
     assert result.disposition == CouncilResolutionDisposition.SYNTHESIZED
@@ -864,8 +885,9 @@ async def test_ds_council_resilient_parallel_failure_continues_with_barrier() ->
             deliberation_input=deliberation_input,
             work_port=work_port,
             concurrent_work_policy=_COUNCIL_TEST_CONCURRENT_WORK_POLICY,
-            disagreement_analyzer=StructuredDisagreementAnalyzer(),
-            synthesizer=ConfigurableSynthesizer(SynthesizerBehavior()),
+            disagreement_analyzer=StructuredDisagreementAnalyzer(evidenced="a"),
+            synthesizer=ConfigurableSynthesizer(SynthesizerBehavior(choice="a")),
+            admit_evidence=_admit_test_evidence,
             resilient_participant_failures=True,
         ),
     )
@@ -930,10 +952,7 @@ def test_resilient_council_uses_execution_concurrent_primitive() -> None:
     tree = ast.parse(source)
     resilient_function: ast.AsyncFunctionDef | None = None
     for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.AsyncFunctionDef)
-            and node.name == "execute_parallel_participant_proposals_resilient"
-        ):
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "execute_parallel_participant_proposals_resilient":
             resilient_function = node
             break
     assert resilient_function is not None
@@ -1036,9 +1055,7 @@ def test_hybrid_can_reference_registered_council_without_special_case() -> None:
         synthesis=strategy.synthesis,
     )
     registration = hybrid_strategy_registration(
-        phases=(
-            hybrid_phase(phase_id="council-phase", strategy_kind=council_strategy_kind()),
-        ),
+        phases=(hybrid_phase(phase_id="council-phase", strategy_kind=council_strategy_kind()),),
         registry=registry,
     )
     assert registration.kind == "hybrid"
