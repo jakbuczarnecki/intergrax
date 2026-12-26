@@ -50,6 +50,13 @@ from intergrax.runtime.execution.budget.sqlite_accounting_store import (
 pytestmark = pytest.mark.unit
 
 
+@pytest.fixture(autouse=True)
+def _lab_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ADAS SQLite store is LAB-only (AHS-W4-02); these tests exercise it in LAB."""
+    monkeypatch.setenv("INTERGRAX_ENV", "dev")
+    monkeypatch.setenv("INTERGRAX_ADAS_LAB", "1")
+
+
 def _sql(db: Path, statement: str, *args: object) -> list[tuple[object, ...]]:
     conn = sqlite3.connect(db)
     try:

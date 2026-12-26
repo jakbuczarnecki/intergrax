@@ -102,6 +102,8 @@ class PublicationAuthorization:
     publisher_id: str
     experience_id: str
     granted_at: datetime
+    # True when Memory stored the record but quarantined it: it is never retrieved.
+    quarantined: bool = False
 
 
 @dataclass(frozen=True, slots=True)
