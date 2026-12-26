@@ -202,6 +202,8 @@ class AdasPromotionProposal(_Frozen):
     target_version_id: str
     requested_by: str = Field(min_length=1)
     canary_traffic_percent: float = 0.0
+    canary_tenant_allowlist: tuple[str, ...] = ()
+    change_ticket_ref: str = ""
 
 
 class ConsumerEvidenceClass(StrEnum):

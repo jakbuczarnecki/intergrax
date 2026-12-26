@@ -143,8 +143,13 @@ def decide_continuation(
     budget: AdasBudgetVerdict,
     history: Sequence[AdasTrialObservation],
     assumptions: AdasValueAssumptions,
+    stop_on_objective: bool = True,
 ) -> AdasContinuationDecision:
-    """Deterministic precedence: safety, budget, objective, invalid candidates, expected value."""
+    """Deterministic precedence: safety, budget, objective, invalid candidates, expected value.
+
+    A reached objective ends the exploration of further candidates. Only the re-evaluation of a
+    composite of already successful candidates passes ``stop_on_objective=False``.
+    """
 
     def stop(reason: AdasStopReason, detail: str, value: float | None = None) -> AdasContinuationDecision:
         return AdasContinuationDecision(reason, detail, value)
@@ -158,7 +163,9 @@ def decide_continuation(
             AdasStopReason.ACCOUNTING_UNRELIABLE if refusal in _ACCOUNTING_REFUSALS else AdasStopReason.BUDGET_EXHAUSTED
         )
         return stop(reason, refusal.value)
-    if any(item.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE and not item.invalid for item in history):
+    if stop_on_objective and any(
+        item.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE and not item.invalid for item in history
+    ):
         return stop(AdasStopReason.OBJECTIVE_REACHED, "a candidate met the objective")
     trailing_invalid = 0
     for item in reversed(history):
