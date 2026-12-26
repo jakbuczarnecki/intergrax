@@ -209,6 +209,8 @@ def test_report_purge_is_scoped_and_keeps_held_runs(tmp_path: Path) -> None:
         store.put(report)
         assert store.purge_scope(TENANT, "ws-b") == 0
         assert store.purge_scope(TENANT, "ws-a", held_search_run_ids=frozenset({"run-1"})) == 0
+        assert store.purge_scope(TENANT, "ws-a", only_search_run_ids=frozenset()) == 0
+        assert store.purge_scope(TENANT, "ws-a", only_search_run_ids=frozenset({"run-9"})) == 0
         assert store.purge_scope(TENANT, "ws-a") == 1
         assert store.get(TENANT, "ws-a", "run-1") is None
         with pytest.raises(ValueError, match="needs a tenant and a workspace"):

@@ -9,6 +9,7 @@ store is durable. Only the adapter's production guard is widened for the seam po
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -20,12 +21,14 @@ from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.llm_adapters.base.usage_log import LLMAdapterUsageLog
 from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
 from intergrax.memory.contracts.trusted_experience import ExperiencePermission, ExperienceScope
+from intergrax.memory.experience_consent_registry import InMemoryExperienceConsentRegistry
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     SearchSelectionOutcome,
     W2AgentDesignObjective,
 )
 from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
+    LabPublicationConsent,
     build_lab_experience_service,
     compose_lab_experience,
     compose_lab_w2_search_controller,
@@ -36,6 +39,11 @@ from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     SelectionPolicy,
 )
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter
+from intergrax.runtime.adaptive.agent_design_search.promotion_composition import (
+    AdasPromotionStores,
+    compose_lab_adas_promotion,
+)
+from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import PromotionStage
 from intergrax.runtime.adaptive.agent_design_search.promotion_evidence import load_promotable_bundle
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasSelectionSettings
 from intergrax.runtime.adaptive.agent_design_search.selection_report import SQLiteSelectionReportStore
@@ -51,8 +59,17 @@ from intergrax.runtime.adaptive.agent_design_search.stage_records import (
 )
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
 from intergrax.runtime.adaptive.agent_design_search.w2_store import SQLiteW2Store
-from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from intergrax.runtime.adaptive.contracts import ProfileArtifactType
+from intergrax.runtime.adaptive.control_plane_governance import DirectAhiTenantScopeResolver
+from intergrax.runtime.adaptive.profile_mutation_store import SQLiteAdaptiveProfileMutationStore
+from intergrax.runtime.adaptive.profile_pointer_store import SQLiteProfileActivePointerStore
+from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore, SQLiteProfileVersionStore
+from intergrax.runtime.adaptive.signal_store import SQLiteSignalStore
+from intergrax.runtime.adaptive.verification_models import VerificationContext
 from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
+from intergrax.runtime.governance.control_plane_mutation_authorization import (
+    ControlPlaneMutationAuthorizationBoundary,
+)
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_contract import TaskExecutionMetrics, TaskIsolationSummary, TaskResultSummary
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
@@ -71,6 +88,13 @@ from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
 from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import accept_seam_ports, seam_root_execution_port
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import AdasLabBudgetLedger
 from tests.unit.runtime.adaptive.agent_design_search.test_static_gate import w2_objective
+from tests.unit.runtime.adaptive.agent_design_search.test_w6_promotion import (
+    _Approvals,
+    _Events,
+    _Evidence,
+    _Policy,
+    _World,
+)
 from tests.unit.runtime.adaptive.agent_design_search.w2_settings_fixture import lab_w2_settings
 
 pytestmark = pytest.mark.integration
@@ -193,11 +217,14 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
         str(tmp_path / "experience.db"), archive=archive, environment=_lab_environment
     )
     experience_port.grant(ExperienceScope(**_SCOPE), "user-1", ExperiencePermission.READ)
+    experience_port.grant(ExperienceScope(**_SCOPE), "feedback-1", ExperiencePermission.READ)
+    experience_port.grant(ExperienceScope(**_SCOPE), "feedback-1", ExperiencePermission.ADMINISTER)
     experience = compose_lab_experience(
         port=experience_port,
         journal=SQLiteExperienceUsageJournal(tmp_path / "usage.db"),
         archive=archive,
         identity=RequestIdentity(tenant_id="tenant-a", user_id="user-1"),
+        feedback_caller_id="feedback-1",
     )
     owner = build_owner_accounting(
         db_path=tmp_path / "accounting.db",
@@ -269,3 +296,131 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
         SQLiteAdasStageRecordStore(tmp_path / "stages.db").records(search_run_id=result.search_run_id, **_SCOPE)
         == records
     )
+
+
+class _OneChangeHost(_Host):
+    """Only the merge change helps, so the winner is one change, which is what becomes experience."""
+
+    async def answer(self, task: Task, configuration: dict[str, Any], run_id: Any) -> TaskResult:
+        result = await super().answer(task, configuration, run_id)
+        helps = (
+            configuration.get("merge_strategy") in (MergeStrategy.CONCAT, MergeStrategy.CONCAT.value)
+            and configuration.get("max_parallel_nodes") is None
+        )
+        return replace(result, answer=" ".join(LAB_MARKERS if helps else LAB_MARKERS[:1]))
+
+
+def test_published_experience_reaches_a_second_search_whose_winner_is_promoted_and_rolled_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    accept_seam_ports(monkeypatch)
+    host = _OneChangeHost(LLMAdapterUsageLog())
+    profiles = SQLiteProfileVersionStore(tmp_path / "profiles.db")
+    pointers = SQLiteProfileActivePointerStore(tmp_path / "profiles.db")
+    objective = _objective(profiles)  # type: ignore[arg-type]
+    pointers.swap_active(
+        tenant_id="tenant-a",
+        task_class="merge-lab",
+        artifact_type=ProfileArtifactType.ORCHESTRATION,
+        new_active_version_id=objective.baseline.baseline_version_id,
+        expected_active_version_id=None,
+    )
+    archive = SQLiteAgentDesignArchive(tmp_path / "archive.db")
+    store = SQLiteW2Store(tmp_path / "w2.db")
+    journal = SQLiteExperienceUsageJournal(tmp_path / "usage.db")
+    scope = ExperienceScope(**_SCOPE)
+    experience_port = build_lab_experience_service(
+        str(tmp_path / "experience.db"), archive=archive, environment=_lab_environment
+    )
+    experience_port.grant_publisher(scope, "user-1")
+    experience_port.grant(scope, "user-1", ExperiencePermission.READ)
+    experience_port.grant(scope, "feedback-1", ExperiencePermission.READ)
+    experience_port.grant(scope, "feedback-1", ExperiencePermission.ADMINISTER)
+    consent = InMemoryExperienceConsentRegistry(environment=_lab_environment)
+    consent.record_consent("test-explicit-consent", scope, granted_by="operator")
+    experience = compose_lab_experience(
+        port=experience_port,
+        journal=journal,
+        archive=archive,
+        identity=RequestIdentity(tenant_id="tenant-a", user_id="user-1"),
+        feedback_caller_id="feedback-1",
+        publication_consent=LabPublicationConsent(consent_ref="test-explicit-consent", **_SCOPE),
+        consent_registry=consent,
+    )
+
+    def search(name: str) -> Any:
+        directory = tmp_path / name
+        directory.mkdir()
+        owner = build_owner_accounting(
+            db_path=directory / "accounting.db",
+            price_table_path=_PRICE_TABLE,
+            execution_usage_logs=[host.log],
+        )
+        controller = compose_lab_w2_search_controller(
+            settings=lab_w2_settings(directory, retrieval=True, production_mode=True),
+            experience=experience,
+            archive=archive,
+            store=store,
+            static_gate=AgentStaticGate(profiles),  # type: ignore[arg-type]
+            evaluator=lab_evaluator(),
+            ledger=AdasLabBudgetLedger(),
+            accounting=OwnerAggregateAccountingAdapter(owner),
+            cost_bound=fixture_cost_bound(per_1k=2.0),
+            task_input=LAB_TASK_INPUT,
+            admission_context=lab_admission(),
+            production_execution=AdasProductionExecution(
+                seam_root_execution_port(_Factory(host)),  # type: ignore[arg-type]
+                agent_id="agent-1",
+                user_id="user-1",
+            ),
+        )
+        return asyncio.run(controller.run(objective))
+
+    first = search("first")
+    second = search("second")
+
+    usage = journal.for_search(search_run_id=second.search_run_id, **_SCOPE)
+    assert any(item.used_experience_ids for item in usage)
+    assert first.search_run_id != second.search_run_id
+    assert second.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    assert second.selected_candidate_id is not None
+
+    approvals = _Approvals()
+    events, evidence, policy = _Events(), _Evidence(), _Policy()
+    composition = compose_lab_adas_promotion(
+        stores=AdasPromotionStores(
+            archive=archive,
+            profile_versions=profiles,
+            active_pointers=pointers,
+            profile_mutations=SQLiteAdaptiveProfileMutationStore(tmp_path / "profiles.db"),
+            signals=SQLiteSignalStore(tmp_path / "signals.db"),
+            journal_path=tmp_path / "journal.db",
+            registrations_path=tmp_path / "registrations.db",
+            stage_approvals_path=Path(approvals.directory.name) / "approvals.db",
+        ),
+        control_plane=ControlPlaneMutationAuthorizationBoundary(evaluator=policy),
+        tenant_resolver=DirectAhiTenantScopeResolver(),
+        events=events,
+        evidence=evidence,
+        rollback_window=timedelta(hours=1),
+        environment=_lab_environment,
+    )
+    world = _World(
+        composition.bridge, profiles, pointers, approvals, events, evidence, policy, second.selected_candidate_id
+    )
+
+    world.promote(PromotionStage.SHADOW)
+    world.promote(PromotionStage.CANARY)
+    activation = world.promote(PromotionStage.PRODUCTION)
+    assert world.active() == activation.request.target_version_id
+
+    (verified,) = composition.resume_verifications(
+        RequestIdentity(tenant_id="tenant-a", user_id="operator-a"),
+        context=VerificationContext(),
+        now=datetime.now(UTC),
+        **_SCOPE,
+    )
+    assert verified.refusal is None and verified.result is not None
+
+    world.rollback(activation)
+    assert world.active() == objective.baseline.baseline_version_id

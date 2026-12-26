@@ -161,12 +161,23 @@ def test_production_composed_experience_source_is_the_memory_port_not_an_adas_st
     from intergrax.contracts.agent_run import RequestIdentity
     from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
     from intergrax.runtime.adaptive.agent_design_search.experience_memory import AdasExperienceMemory
-    from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter import PortExperienceMemory
+    from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter import (
+        ArchiveExperienceProvenanceVerifier,
+        PortExperienceMemory,
+    )
     from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import compose_lab_experience
+    from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_usage_journal import (
+        SQLiteExperienceUsageJournal,
+    )
 
-    svc = _svc()
+    archive = InMemoryAgentDesignArchive()
+    svc = InMemoryTrustedExperienceService(provenance_verifier=ArchiveExperienceProvenanceVerifier(archive=archive))
     composition = compose_lab_experience(
-        port=svc, archive=InMemoryAgentDesignArchive(), identity=RequestIdentity(tenant_id="tenant-a", user_id="u")
+        port=svc,
+        archive=archive,
+        identity=RequestIdentity(tenant_id="tenant-a", user_id="u"),
+        feedback_caller_id="feedback",
+        journal=SQLiteExperienceUsageJournal(Path(":memory:")),
     )
     for recaller in (composition.recaller, composition.strategy._memory, composition.w2_strategy.memory):
         assert type(recaller) is PortExperienceMemory

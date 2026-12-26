@@ -6,6 +6,10 @@ The archive is changed first: it decides which runs are held or expired, and the
 follow it. Every operation is safe to repeat, also after a crash between two stores. A run in
 progress is never touched. Records of the Budget, Memory and promotion owners are not deleted
 here; the report names them.
+
+Promotion operations and activation verifications are an audit record: a compaction or a purge
+keeps them. The promotion journal is only read, so that a candidate with a pending operation or
+an unverified activation stays; a deployed candidate stays by its deployment state.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     require_archive_read_scope,
 )
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import InMemoryExperienceUsageJournal
+from intergrax.runtime.adaptive.agent_design_search.promotion_journal import PromotionOperationJournal
 from intergrax.runtime.adaptive.agent_design_search.search_budget_store import SQLiteAdasSearchBudgetStore
 from intergrax.runtime.adaptive.agent_design_search.selection_report import (
     InMemorySelectionReportStore,
@@ -64,7 +69,7 @@ DATA_LIFECYCLE_RESOURCE_TYPE = "adas.data_lifecycle"
 RETAINED_BY_OTHER_OWNERS = (
     "budget accounting (adas_budget_scopes, adas_budget_executions, execution aggregate accounting)",
     "Memory trusted experience",
-    "promotion operation journal and agent registrations",
+    "promotion operation journal, activation verifications and agent registrations (audit record)",
     "Governance approvals",
 )
 
@@ -91,8 +96,6 @@ class AdasStoreStatus(StrEnum):
     FAILED = "failed"
     # Not attempted, because what it must keep could not be established.
     SKIPPED = "skipped"
-    # The store cannot do this operation by run; its rows stay.
-    LEFT = "left"
     NOT_CONFIGURED = "not_configured"
 
 
@@ -116,7 +119,7 @@ class AdasDataLifecycleReport(BaseModel):
     outcomes: tuple[AdasStoreOutcome, ...]
     held_candidate_ids: tuple[str, ...] = ()
     held_search_run_ids: tuple[str, ...] = ()
-    #: Kept because of an active deployment: withdraw it and repeat the purge.
+    #: Kept because of an active deployment or an unfinished promotion: finish or withdraw it and repeat.
     active_candidate_ids: tuple[str, ...] = ()
     active_deployment_search_run_ids: tuple[str, ...] = ()
     in_progress_search_run_ids: tuple[str, ...] = ()
@@ -196,6 +199,8 @@ class AdasDataStores:
     trial_journal: SQLiteAdasTrialJournal | None
     usage_journal: InMemoryExperienceUsageJournal | SQLiteExperienceUsageJournal | None
     selection_reports: InMemorySelectionReportStore | SQLiteSelectionReportStore | None
+    #: Read only: it names the candidates a removal must keep. Nothing in it is ever deleted.
+    promotion_journal: PromotionOperationJournal | None
 
 
 class _RunPurge(Protocol):
@@ -391,6 +396,16 @@ class AdasDataLifecycleService:
             opened = self.stores.stage_records.open_search_run_ids(tenant_id=tenant_id, workspace_id=workspace_id)
         return declared | alive | (opened - (frozenset(unreported) - alive))
 
+    def _unfinished_promotions(self, tenant_id: str, workspace_id: str) -> frozenset[str]:
+        journal = self.stores.promotion_journal
+        if journal is None:
+            return frozenset()
+        operations = (
+            *journal.pending_operations(tenant_id=tenant_id, workspace_id=workspace_id),
+            *journal.unverified_activations(tenant_id=tenant_id, workspace_id=workspace_id),
+        )
+        return frozenset(item.request.candidate_id for item in operations)
+
     def _run(
         self,
         action: AdasDataAction,
@@ -406,6 +421,8 @@ class AdasDataLifecycleService:
         removal: AdasArchiveRemovalReport | None = None
         try:
             running = self._running(tenant_id, workspace_id, active_search_run_ids)
+            # An unreadable journal removes nothing: the archive step fails and the others are skipped.
+            unfinished = self._unfinished_promotions(tenant_id, workspace_id)
             if compaction:
                 removal = self.stores.archive.compact(
                     tenant_id=tenant_id,
@@ -413,10 +430,14 @@ class AdasDataLifecycleService:
                     policy=self.retention_policy,
                     now=self.clock(),
                     protected_search_run_ids=running,
+                    unfinished_promotion_candidate_ids=unfinished,
                 )
             else:
                 removal = self.stores.archive.purge_scope(
-                    tenant_id=tenant_id, workspace_id=workspace_id, protected_search_run_ids=running
+                    tenant_id=tenant_id,
+                    workspace_id=workspace_id,
+                    protected_search_run_ids=running,
+                    unfinished_promotion_candidate_ids=unfinished,
                 )
             outcomes = [
                 AdasStoreOutcome(store="archive", status=AdasStoreStatus.DONE, removed=len(removal.removed_ids))
@@ -430,8 +451,6 @@ class AdasDataLifecycleService:
             elif removal is None:
                 # Held runs are unknown, so nothing else may be removed.
                 outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.SKIPPED))
-            elif compaction and name == "selection_reports":
-                outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.LEFT))
             else:
                 try:
                     # Read again per store: a run may have started since the previous one.
@@ -491,9 +510,6 @@ class AdasDataLifecycleService:
                 held_candidate_ids=None if running else frozenset(removal.held_run_candidate_ids),
                 only_candidate_ids=frozenset(removal.expired_candidate_ids) if compaction else None,
             )
-        if name == "selection_reports":
-            assert self.stores.selection_reports is not None
-            return self.stores.selection_reports.purge_scope(tenant_id, workspace_id, held_search_run_ids=held)
         purge: _RunPurge = store  # type: ignore[assignment]
         return purge.purge_scope(tenant_id, workspace_id, held_search_run_ids=held, only_search_run_ids=only)
 

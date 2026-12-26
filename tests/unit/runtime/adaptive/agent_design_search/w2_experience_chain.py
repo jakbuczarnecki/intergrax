@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from intergrax.memory.contracts.trusted_experience import ExperiencePermission
 from intergrax.memory.stores.sqlite_trusted_experience_store import SQLiteTrustedExperienceService
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import W2AgentDesignObjective
@@ -40,7 +41,9 @@ from .test_static_gate import w2_objective
 from .test_w2_search import _Port
 from .w2_settings_fixture import lab_w2_settings
 
-__all__ = ["IDENTITY", "W2Run", "W2World", "compose", "run_w2", "run_w2_async"]
+__all__ = ["FEEDBACK_CALLER", "IDENTITY", "W2Run", "W2World", "compose", "run_w2", "run_w2_async"]
+
+FEEDBACK_CALLER = "experience-feedback"
 
 
 @dataclass
@@ -65,7 +68,11 @@ def compose(tmp_path: Path, *, publish: bool = False, world: W2World | None = No
     if world is None:
         archive = InMemoryAgentDesignArchive()
         port = build_lab_experience_service(str(tmp_path / "experience.db"), archive=archive, environment=_lab)
-        port.grant_publisher(_SCOPE, IDENTITY.user_id)
+        port.grant_publisher(_SCOPE, str(IDENTITY.user_id))
+        # The composition grants nothing: search reads, feedback reads and administers.
+        port.grant(_SCOPE, str(IDENTITY.user_id), ExperiencePermission.READ)
+        port.grant(_SCOPE, FEEDBACK_CALLER, ExperiencePermission.READ)
+        port.grant(_SCOPE, FEEDBACK_CALLER, ExperiencePermission.ADMINISTER)
         journal = SQLiteExperienceUsageJournal(tmp_path / "usage.db")
     else:
         archive, port, journal = world.archive, world.port, world.journal
@@ -73,6 +80,7 @@ def compose(tmp_path: Path, *, publish: bool = False, world: W2World | None = No
         port=port,
         archive=archive,
         identity=IDENTITY,
+        feedback_caller_id=FEEDBACK_CALLER,
         journal=journal,
         publication_consent=_CONSENT if publish else None,
         consent_registry=_registry() if publish else None,

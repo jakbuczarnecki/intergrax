@@ -30,6 +30,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvaluatorKind,
     EvaluatorOutcomeStatus,
 )
+from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     ArmAssessment,
     ArmStatus,
@@ -524,13 +525,23 @@ class InMemorySelectionReportStore:
         return None if payload is None else _decode_run_report(payload)
 
     def purge_scope(
-        self, tenant_id: str, workspace_id: str, *, held_search_run_ids: frozenset[str] = frozenset()
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
-        """Remove every report of one scope except those of held search runs; returns the count."""
+        """Remove the reports of one scope, held runs excepted; ``only`` limits it to those runs."""
         _require_purge_scope(tenant_id, workspace_id)
         removed = 0
         for store in (self._reports, self._run_reports):
-            for key in [k for k in store if k[:2] == (tenant_id, workspace_id) and k[2] not in held_search_run_ids]:
+            selected = [
+                k
+                for k in store
+                if k[:2] == (tenant_id, workspace_id) and purge_selects(k[2], held_search_run_ids, only_search_run_ids)
+            ]
+            for key in selected:
                 del store[key]
                 removed += 1
         return removed
@@ -621,9 +632,14 @@ class SQLiteSelectionReportStore:
         return conn
 
     def purge_scope(
-        self, tenant_id: str, workspace_id: str, *, held_search_run_ids: frozenset[str] = frozenset()
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
-        """Remove every report of one scope except those of held search runs; returns the count."""
+        """Remove the reports of one scope, held runs excepted; ``only`` limits it to those runs."""
         _require_purge_scope(tenant_id, workspace_id)
         conn = self._connect()
         removed = 0
@@ -636,7 +652,7 @@ class SQLiteSelectionReportStore:
                     (tenant_id, workspace_id),
                 ).fetchall()
                 for (run_id,) in run_ids:
-                    if run_id in held_search_run_ids:
+                    if not purge_selects(run_id, held_search_run_ids, only_search_run_ids):
                         continue
                     conn.execute(
                         f"DELETE FROM {table} WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",

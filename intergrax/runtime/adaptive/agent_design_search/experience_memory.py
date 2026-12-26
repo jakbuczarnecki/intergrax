@@ -77,6 +77,7 @@ class ExperienceRecall:
     experiences: tuple[ApplicableExperience, ...] = ()
     rejected: tuple[RejectedExperience, ...] = ()
     truncated: bool = False
+    reason_code: str = ""  # why the read was refused; empty for an answered read
 
     @property
     def blocked_deltas(self) -> frozenset[ExperienceDelta]:

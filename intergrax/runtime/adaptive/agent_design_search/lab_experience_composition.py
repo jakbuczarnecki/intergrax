@@ -15,6 +15,11 @@ applies its own publisher grants. No caller in this repository supplies a consen
 Every call into the Memory service (recall, publication, feedback) is wired in ``compose_lab_experience``.
 The service must check publication provenance against the sealed ADAS archive; one with only the
 structural verifier is refused. ``build_lab_experience_service`` builds such a service.
+
+Memory authorizes every read and quality change by caller. The composition grants nothing: whoever
+builds the service grants ``read`` to the searching identity (``identity.user_id``) and ``read`` and
+``administer`` to ``feedback_caller_id``. A missing search grant gives a refused recall, recorded in the
+usage journal; a missing feedback grant gives a stated ``feedback_failed`` follow-up failure.
 """
 
 from __future__ import annotations
@@ -28,9 +33,13 @@ from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.memory.contracts.experience_consent import ExperienceConsentRegistryPort, ExperienceEnvironment
-from intergrax.memory.contracts.experience_quality import ExperienceQualityPort
+from intergrax.memory.contracts.experience_quality import (
+    AuthorizedExperienceQualityPort,
+    ExperienceProvenanceVerifier,
+)
 from intergrax.memory.contracts.trusted_experience import ExperienceScope, TrustedExperiencePort
 from intergrax.memory.experience_consent_registry import experience_environment_from_env
+from intergrax.memory.experience_quality import CallerBoundExperienceQuality
 from intergrax.memory.stores.sqlite_trusted_experience_store import SQLiteTrustedExperienceService
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
@@ -102,8 +111,11 @@ class LabPublicationConsent:
             raise ValueError("publication consent needs a reference, a tenant and a workspace")
 
 
-class LabExperienceService(TrustedExperiencePort, ExperienceQualityPort, Protocol):
+class LabExperienceService(TrustedExperiencePort, AuthorizedExperienceQualityPort, Protocol):
     """The Memory service a LAB composition needs: trusted experience and its quality controls."""
+
+    @property
+    def provenance_verifier(self) -> ExperienceProvenanceVerifier: ...
 
 
 class LabExperienceProvenanceRequired(ValueError):
@@ -125,9 +137,8 @@ def build_lab_experience_service(
 
 
 def _require_archive_provenance(port: LabExperienceService, archive: AgentDesignArchive) -> None:
-    # The Memory services expose no accessor for their verifier; a service that shows none is refused.
-    verifier = vars(port).get("_verifier")
-    if not (isinstance(verifier, ArchiveExperienceProvenanceVerifier) and vars(verifier).get("_archive") is archive):
+    verifier = port.provenance_verifier
+    if not (isinstance(verifier, ArchiveExperienceProvenanceVerifier) and verifier.checks_against(archive)):
         raise LabExperienceProvenanceRequired(
             "the Memory service needs ArchiveExperienceProvenanceVerifier bound to the search archive"
         )
@@ -257,6 +268,7 @@ def compose_lab_experience(
     port: LabExperienceService,
     archive: AgentDesignArchive,
     identity: RequestIdentity,
+    feedback_caller_id: str,
     journal: SQLiteExperienceUsageJournal,
     publication_consent: LabPublicationConsent | None = None,
     consent_registry: ExperienceConsentRegistryPort | None = None,
@@ -279,9 +291,11 @@ def compose_lab_experience(
             ExperienceScope(publication_consent.tenant_id, publication_consent.workspace_id),
         )
         publication = AdasPublicationSettings(publisher=recaller, identity=identity, retention=retention, grant=grant)
-    # Demotion acts on the service itself; an identity the service requires for it is added here.
     feedback = ExperienceFeedback(
-        journal=journal, outcomes=ArchiveSearchOutcomeReader(archive), quality=port, clock=clock
+        journal=journal,
+        outcomes=ArchiveSearchOutcomeReader(archive),
+        quality=CallerBoundExperienceQuality(port, caller_id=feedback_caller_id),
+        clock=clock,
     )
     return LabExperienceComposition(
         recaller=recaller,

@@ -139,9 +139,18 @@ class _SpyPort:
 
     def __init__(self, inner: InMemoryTrustedExperienceService) -> None:
         self.inner = inner
-        self._verifier = inner._verifier  # the composition checks the provenance verifier of the service
         self.retrieves = 0
         self.published: list[object] = []
+
+    @property
+    def provenance_verifier(self):  # type: ignore[no-untyped-def]
+        return self.inner.provenance_verifier  # the composition checks the verifier of the service
+
+    def quality_of(self, scope, experience_id, *, caller_id):  # type: ignore[no-untyped-def]
+        return self.inner.quality_of(scope, experience_id, caller_id=caller_id)
+
+    def demote(self, scope, experience_id, demotion, *, caller_id):  # type: ignore[no-untyped-def]
+        return self.inner.demote(scope, experience_id, demotion, caller_id=caller_id)
 
     def publish(self, request):  # type: ignore[no-untyped-def]
         self.published.append(request)
@@ -172,6 +181,7 @@ def _spy(archive: AgentDesignArchive | None = None) -> _SpyPort:
 
 def _compose(**options) -> LabExperienceComposition:  # type: ignore[no-untyped-def]
     """``compose_lab_experience`` with a volatile journal."""
+    options.setdefault("feedback_caller_id", str(_IDENTITY.user_id))
     return compose_lab_experience(journal=SQLiteExperienceUsageJournal(Path(":memory:")), **options)
 
 

@@ -66,6 +66,9 @@ def test_usage_record_round_trips_and_refuses_an_unknown_version() -> None:
     assert ExperienceUsageRecord.from_payload(usage.to_payload()) == usage
     with pytest.raises(ValueError):
         ExperienceUsageRecord.from_payload({**usage.to_payload(), "schema_version": "v0"})
+    first_version = {**usage.to_payload(), "schema_version": "adas_experience_usage.v1"}
+    del first_version["recall_reason_code"]
+    assert ExperienceUsageRecord.from_payload(first_version) == usage
 
 
 @pytest.mark.asyncio

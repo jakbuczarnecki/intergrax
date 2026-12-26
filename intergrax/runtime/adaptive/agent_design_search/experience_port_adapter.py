@@ -200,6 +200,10 @@ class ArchiveExperienceProvenanceVerifier:
     def __init__(self, *, archive: AgentDesignArchive) -> None:
         self._archive = archive
 
+    def checks_against(self, archive: AgentDesignArchive) -> bool:
+        """True when provenance is checked against this very archive."""
+        return self._archive is archive
+
     def verify(self, request: ExperiencePublicationRequest) -> bool:
         try:
             reference = derive_experience_reference(

@@ -307,6 +307,7 @@ class SQLiteAgentDesignArchive:
         policy: AdasRetentionPolicy,
         now: datetime,
         protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
         return self._remove(
             tenant_id=tenant_id,
@@ -314,10 +315,16 @@ class SQLiteAgentDesignArchive:
             policy=policy,
             now=now,
             protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
         )
 
     def purge_scope(
-        self, *, tenant_id: str, workspace_id: str, protected_search_run_ids: frozenset[str] = frozenset()
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
         return self._remove(
             tenant_id=tenant_id,
@@ -325,6 +332,7 @@ class SQLiteAgentDesignArchive:
             policy=None,
             now=None,
             protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
         )
 
     def _remove(
@@ -335,6 +343,7 @@ class SQLiteAgentDesignArchive:
         policy: AdasRetentionPolicy | None,
         now: datetime | None,
         protected: frozenset[str],
+        unfinished: frozenset[str],
     ) -> AdasArchiveRemovalReport:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         scope = (tenant_id, workspace_id)
@@ -367,6 +376,7 @@ class SQLiteAgentDesignArchive:
                 policy=policy,
                 now=now,
                 protected_search_run_ids=protected,
+                unfinished_promotion_candidate_ids=unfinished,
             )
             removed = set(report.removed_ids)
             conn.executemany(

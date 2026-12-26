@@ -13,6 +13,7 @@ import pytest
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.control_plane_mutation import ControlPlaneMutationRequest
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
+from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
 from intergrax.runtime.adaptive.agent_design_search.archive import (
     AdasRetentionPolicy,
@@ -31,14 +32,32 @@ from intergrax.runtime.adaptive.agent_design_search.data_lifecycle import (
     AdasDataStores,
     AdasStoreStatus,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_lifecycle_composition import (
+    AdasDataLifecycleCompositionError,
+    compose_lab_adas_data_lifecycle,
+)
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import (
     ExperienceUsageRecord,
     InMemoryExperienceUsageJournal,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_allocation import AdasAllocation
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
+from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
+    AgentCandidatePromotionRequest,
+    PromotionOperation,
+    PromotionOperationState,
+    PromotionStage,
+)
+from intergrax.runtime.adaptive.agent_design_search.promotion_journal import SQLitePromotionOperationJournal
 from intergrax.runtime.adaptive.agent_design_search.search_budget_store import SQLiteAdasSearchBudgetStore
 from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasSearchEnvelope
+from intergrax.runtime.adaptive.agent_design_search.selection_report import SQLiteSelectionReportStore
+from intergrax.runtime.adaptive.agent_design_search.shared_selection import (
+    SelectionRunScope,
+    UnevaluatedCandidate,
+    persist_search_run_report,
+    select_search_run,
+)
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_usage_journal import (
     SQLiteExperienceUsageJournal,
@@ -55,9 +74,11 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
     W2ResourceAccounting,
     W2SearchResult,
 )
+from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w3_04_selection_robustness import TUNING
 from tests.unit.runtime.adaptive.agent_design_search.test_contracts import sample_evaluation_mapping, sample_record
 
 pytestmark = pytest.mark.unit
@@ -112,6 +133,7 @@ class _Host:
             "trial_journal": self.trials,
             "usage_journal": self.usage,
             "selection_reports": None,
+            "promotion_journal": None,
             **stores,
         }
         return AdasDataLifecycleService(
@@ -562,3 +584,132 @@ def test_in_memory_stores_purge_by_scope_and_held_run() -> None:
     assert len(usage.for_search(tenant_id="tenant-a", workspace_id="ws-a", search_run_id="run-2")) == 1
     assert len(usage.for_search(tenant_id="tenant-b", workspace_id="ws-a", search_run_id="run-1")) == 1
     assert len(stages.records(tenant_id="tenant-b", workspace_id="ws-a", search_run_id="run-1")) == 1
+
+
+def _operation(candidate: str, stage: PromotionStage) -> PromotionOperation:
+    request = AgentCandidatePromotionRequest(
+        stage=stage,
+        tenant_id=_OWN[0],
+        workspace_id=_OWN[1],
+        task_class="merge-lab",
+        artifact_type=ProfileArtifactType.ORCHESTRATION,
+        objective_id="obj-1",
+        candidate_id=candidate,
+        evidence_bundle_id="bundle-1",
+        evidence_bundle_digest="e" * 64,
+        candidate_configuration_digest="c" * 64,
+        baseline_version_id="baseline-v1",
+        target_version_id=f"target-{candidate}",
+        requested_by="operator-a",
+        canary_traffic_percent=50.0 if stage is PromotionStage.CANARY else 0.0,
+    )
+    return PromotionOperation(
+        operation_id=request.operation_id,
+        request=request,
+        state=PromotionOperationState.PENDING,
+        approval_id="approval-1",
+        approver_id="approver-a",
+        recorded_at=_WRITTEN,
+    )
+
+
+@pytest.mark.parametrize("unfinished", ["pending", "unverified"])
+def test_a_purge_keeps_the_candidate_of_an_unfinished_promotion(host: _Host, tmp_path: Path, unfinished: str) -> None:
+    host.seed("run-live", "c-live")
+    host.seed("run-2", "c-2")
+    journal = SQLitePromotionOperationJournal(tmp_path / "journal.db")
+    stage = PromotionStage.SHADOW if unfinished == "pending" else PromotionStage.PRODUCTION
+    operation = journal.begin(_operation("c-live", stage))
+    if unfinished == "unverified":
+        journal.commit(operation.operation_id, tenant_id=_OWN[0], workspace_id=_OWN[1])
+    service = host.service(promotion_journal=journal)
+
+    report = _purge(service)
+
+    assert report.active_candidate_ids == ("c-live",)
+    assert host.rows("run-live")[:3] == (2, 1, 1)
+    assert host.rows("run-2") == _GONE
+    # The journal is the audit record: the purge only reads it.
+    assert journal.get(operation.operation_id, tenant_id=_OWN[0], workspace_id=_OWN[1]) is not None
+
+    if unfinished == "unverified":
+        journal.record_verification(operation.operation_id, tenant_id=_OWN[0], workspace_id=_OWN[1], passed=True)
+        _purge(service, operation="op-2")
+        assert host.rows("run-live") == _GONE
+        assert journal.get(operation.operation_id, tenant_id=_OWN[0], workspace_id=_OWN[1]) is not None
+
+
+def test_compaction_covers_the_selection_reports_of_the_removed_runs_only(host: _Host, tmp_path: Path) -> None:
+    reports = SQLiteSelectionReportStore(tmp_path / "reports.db")
+    host.seed("run-old", "c-old")
+    host.seed("run-young", "c-young", written=_NOW)
+    for run in ("run-old", "run-young"):
+        scope = SelectionRunScope(tenant_id=_OWN[0], workspace_id=_OWN[1], search_run_id=run, objective_id="obj-1")
+        decision = select_search_run(
+            scope=scope,
+            dataset=TUNING,
+            baseline=None,
+            candidates=(),
+            unevaluated=(UnevaluatedCandidate("gated-out", ("duplicate",)),),
+        )
+        persist_search_run_report(reports, decision.report)
+
+    host.service(selection_reports=reports).compact(
+        principal=_ADMIN,
+        tenant_id=_OWN[0],
+        workspace_id=_OWN[1],
+        operation_id="op-1",
+        active_search_run_ids=frozenset(),
+    )
+
+    assert reports.get_run(*_OWN, "run-old") is None
+    assert reports.get_run(*_OWN, "run-young") is not None
+
+
+def _lab_stores(host: _Host, tmp_path: Path, **changes: Any) -> AdasDataStores:
+    values: dict[str, Any] = {
+        "archive": host.archive,
+        "stage_records": host.stages,
+        "budget": host.budget,
+        "w2": host.w2,
+        "trial_journal": host.trials,
+        "usage_journal": host.usage,
+        "selection_reports": SQLiteSelectionReportStore(tmp_path / "reports.db"),
+        "promotion_journal": SQLitePromotionOperationJournal(tmp_path / "journal.db"),
+    }
+    return AdasDataStores(**{**values, **changes})
+
+
+def _compose_lifecycle(
+    host: _Host, stores: AdasDataStores, environment: ExperienceEnvironment = ExperienceEnvironment.LAB
+) -> AdasDataLifecycleService:
+    return compose_lab_adas_data_lifecycle(
+        stores=stores,
+        control_plane=ControlPlaneMutationAuthorizationBoundary(evaluator=host.policy),
+        events=host.sink,
+        retention_policy=_POLICY,
+        clock=lambda: _NOW,
+        environment=lambda: environment,
+    )
+
+
+def test_the_lab_composition_deletes_nothing(host: _Host, tmp_path: Path) -> None:
+    host.seed("run-1", "c-1")
+
+    _compose_lifecycle(host, _lab_stores(host, tmp_path))
+
+    assert host.rows("run-1") == _KEPT
+    assert host.sink.events == []
+
+
+def test_the_lab_composition_is_refused_outside_the_lab_and_on_volatile_stores(host: _Host, tmp_path: Path) -> None:
+    with pytest.raises(AdasDataLifecycleCompositionError):
+        _compose_lifecycle(host, _lab_stores(host, tmp_path), ExperienceEnvironment.PRODUCTION)
+    for changes in (
+        {"archive": InMemoryAgentDesignArchive()},
+        {"usage_journal": InMemoryExperienceUsageJournal()},
+        {"selection_reports": None},
+        {"promotion_journal": None},
+    ):
+        with pytest.raises(AdasDataLifecycleCompositionError):
+            _compose_lifecycle(host, _lab_stores(host, tmp_path, **changes))

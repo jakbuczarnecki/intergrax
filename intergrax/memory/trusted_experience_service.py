@@ -180,6 +180,11 @@ class InMemoryTrustedExperienceService:
         self._lock = threading.Lock()
 
     @property
+    def provenance_verifier(self) -> ExperienceProvenanceVerifier:
+        """The verifier every publication is checked with; a composition may refuse a weaker one."""
+        return self._verifier
+
+    @property
     def authorizations(self) -> tuple[PublicationAuthorization, ...]:
         return tuple(self._authorizations)
 

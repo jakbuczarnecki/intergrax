@@ -111,6 +111,7 @@ def _record_usage(
             blocking_experience_ids=blocking,
             truncated=recall.truncated,
             recorded_at=recorded_at,
+            recall_reason_code=recall.reason_code,
         )
     )
 

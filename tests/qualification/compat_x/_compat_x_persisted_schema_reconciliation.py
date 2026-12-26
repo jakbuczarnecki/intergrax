@@ -219,11 +219,11 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ),
         (
             EvidenceRef(
-                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 129, "class ArmMeasurement"
+                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 134, "class ArmMeasurement"
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                1379,
+                1394,
                 "wall_seconds=measurement.wall_seconds,",
             ),
             EvidenceRef(
@@ -245,10 +245,10 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         _VALUE,
         ("not a persisted schema: private in-memory stopwatch whose only output is an ArmMeasurement."),
         (
-            EvidenceRef("intergrax/runtime/adaptive/agent_design_search/search_controller.py", 149, "class _ArmMeter"),
+            EvidenceRef("intergrax/runtime/adaptive/agent_design_search/search_controller.py", 154, "class _ArmMeter"),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                172,
+                177,
                 "def finish(self, token: int, started: float | None) -> ArmMeasurement:",
             ),
             EvidenceRef(
@@ -275,7 +275,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                293,
+                298,
                 "class AdasAccountingSettings",
             ),
             EvidenceRef(
@@ -304,12 +304,12 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                234,
+                239,
                 "class AdasEconomicsSettings",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                197,
+                203,
                 (
                     "def record_economics(self, scope: AdasExperimentScope, search_run_id: "
                     "str, report: AdasEconomicReport) -> None:"
@@ -317,7 +317,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                79,
+                81,
                 'SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"',
             ),
         ),
@@ -336,14 +336,14 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ),
         (
             EvidenceRef(
-                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 203, "class AdasAdmissionContext"
+                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 208, "class AdasAdmissionContext"
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/sqlite_accounting_store.py", 29, "tenant_id TEXT NOT NULL,"
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                1950,
+                1976,
                 "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
         ),
@@ -366,27 +366,27 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                211,
+                216,
                 "class AdasSelectionSettings",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                362,
+                367,
                 "# The blinding salt is a secret of the run and is never recorded.",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                392,
+                439,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                1950,
+                1976,
                 "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                1973,
+                1999,
                 "selection_policy: Mapping[str, AdasJsonValue] | None = None",
             ),
         ),
@@ -406,7 +406,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                325,
+                330,
                 "class AdasPublicationSettings",
             ),
             EvidenceRef(
@@ -426,16 +426,16 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ("Protocol of two methods; it declares no field. The stored value is the observation it is given."),
         (
             EvidenceRef(
-                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 223, "class AdasTrialHistoryPort"
+                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 228, "class AdasTrialHistoryPort"
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                188,
+                194,
                 ("def record(self, scope: AdasExperimentScope, observation: AdasTrialObservation) -> None:"),
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                79,
+                81,
                 'SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"',
             ),
         ),
@@ -451,7 +451,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                244,
+                249,
                 "class AdasBudgetAccountingPort",
             ),
             EvidenceRef(
@@ -477,7 +477,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                311,
+                316,
                 "class AdasExperiencePublisher",
             ),
             EvidenceRef(
@@ -502,17 +502,17 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                424,
+                429,
                 "class AgentDesignSearchController",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                1232,
+                1247,
                 ("def _persist_report(self, search_run_id: str, report: SelectionReport | None) -> str | None:"),
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                392,
+                439,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
         ),
@@ -530,7 +530,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ),
         (
             EvidenceRef(
-                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 268, "class _ModelUsageDrain"
+                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 273, "class _ModelUsageDrain"
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/aggregate_accounting.py", 165, "usages: tuple[ModelUsage, ...]"
@@ -558,7 +558,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ),
         (
             EvidenceRef(
-                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 275, "class _ModelCallTiming"
+                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 280, "class _ModelCallTiming"
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/aggregate_accounting.py", 426, '"wall_seconds": record.wall_seconds'
@@ -583,7 +583,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ),
         (
             EvidenceRef(
-                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 282, "class _ModelCallRecorder"
+                "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 287, "class _ModelCallRecorder"
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/aggregate_accounting.py",
@@ -602,6 +602,135 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         ("ConsumptionRecord payload of the 'record' accounting event (wall_seconds, parallel_work)"),
         ("aggregate_accounting_events table, SqliteAccountingEventLog (sqlite_accounting_store.py)"),
         "versioned: payload key schema_version = aggregate_accounting_event.v1",
+    ),
+    PersistedSchemaFindingAssessment(
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "W2DesignSearchController",
+        _SERVICE,
+        (
+            "Orchestrating service. It persists only the records of other types: "
+            "trial records, the search result and the run report go to their versioned stores."
+        ),
+        (
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+                233,
+                "class W2DesignSearchController",
+            ),
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+                34,
+                'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
+            ),
+        ),
+        "W2SearchResult, W2TrialRecord and SearchRunReport",
+        "adas_w2_records table (SQLiteW2Store), adas_search_run_reports table (SQLiteSelectionReportStore)",
+        "versioned: adas_w2_record.v1 and the run report schema version",
+    ),
+    PersistedSchemaFindingAssessment(
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "W2ProposalStrategy",
+        _VALUE,
+        ("Protocol of the proposal strategy; it declares a method and no stored field."),
+        (
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+                165,
+                "class W2ProposalStrategy",
+            ),
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+                34,
+                'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
+            ),
+        ),
+        "W2SearchResult, W2TrialRecord and SearchRunReport",
+        "adas_w2_records table (SQLiteW2Store), adas_search_run_reports table (SQLiteSelectionReportStore)",
+        "versioned: adas_w2_record.v1 and the run report schema version",
+    ),
+    PersistedSchemaFindingAssessment(
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "W2RecallingStrategy",
+        _VALUE,
+        ("Protocol extension for strategies that recall experience; no stored field."),
+        (
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+                178,
+                "class W2RecallingStrategy",
+            ),
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+                34,
+                'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
+            ),
+        ),
+        "W2SearchResult, W2TrialRecord and SearchRunReport",
+        "adas_w2_records table (SQLiteW2Store), adas_search_run_reports table (SQLiteSelectionReportStore)",
+        "versioned: adas_w2_record.v1 and the run report schema version",
+    ),
+    PersistedSchemaFindingAssessment(
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "_StageStopped",
+        _VALUE,
+        ("Process-local control-flow exception; it is never written."),
+        (
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+                192,
+                "class _StageStopped",
+            ),
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+                34,
+                'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
+            ),
+        ),
+        "W2SearchResult, W2TrialRecord and SearchRunReport",
+        "adas_w2_records table (SQLiteW2Store), adas_search_run_reports table (SQLiteSelectionReportStore)",
+        "versioned: adas_w2_record.v1 and the run report schema version",
+    ),
+    PersistedSchemaFindingAssessment(
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "_ArmRuns",
+        _VALUE,
+        ("Process-local holder of the execution outcomes of one arm while a search runs."),
+        (
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+                198,
+                "class _ArmRuns",
+            ),
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+                34,
+                'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
+            ),
+        ),
+        "W2SearchResult, W2TrialRecord and SearchRunReport",
+        "adas_w2_records table (SQLiteW2Store), adas_search_run_reports table (SQLiteSelectionReportStore)",
+        "versioned: adas_w2_record.v1 and the run report schema version",
+    ),
+    PersistedSchemaFindingAssessment(
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "_Search",
+        _VALUE,
+        ("Process-local mutable state of one running search; only records of other types are stored."),
+        (
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+                211,
+                "class _Search:",
+            ),
+            EvidenceRef(
+                "intergrax/runtime/adaptive/agent_design_search/w2_store.py",
+                34,
+                'SCHEMA_ADAS_W2_RECORD_V1 = "adas_w2_record.v1"',
+            ),
+        ),
+        "W2SearchResult, W2TrialRecord and SearchRunReport",
+        "adas_w2_records table (SQLiteW2Store), adas_search_run_reports table (SQLiteSelectionReportStore)",
+        "versioned: adas_w2_record.v1 and the run report schema version",
     ),
 )
 

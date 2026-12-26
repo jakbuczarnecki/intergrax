@@ -67,6 +67,10 @@ class PromotionOperationJournal(Protocol):
         """Activations of one scope with no verification result and no committed rollback."""
         ...
 
+    def pending_operations(self, *, tenant_id: str, workspace_id: str) -> tuple[PromotionOperation, ...]:
+        """Operations of one scope that are not committed and have no committed rollback."""
+        ...
+
 
 def _require_same_intent(stored: PromotionOperation, incoming: PromotionOperation) -> PromotionOperation:
     if (stored.request, stored.rollback_of) != (incoming.request, incoming.rollback_of):
@@ -99,8 +103,21 @@ def _require_activation(operation: PromotionOperation | None) -> None:
         raise PromotionConflictError("no activation operation in this scope")
 
 
+def _rolled_back(operations: list[PromotionOperation]) -> set[str | None]:
+    return {item.rollback_of for item in operations if item.state is PromotionOperationState.COMMITTED}
+
+
+def _pending(operations: list[PromotionOperation]) -> tuple[PromotionOperation, ...]:
+    rolled_back = _rolled_back(operations)
+    return tuple(
+        item
+        for item in operations
+        if item.state is PromotionOperationState.PENDING and item.operation_id not in rolled_back
+    )
+
+
 def _unverified(operations: list[PromotionOperation], verified: set[str]) -> tuple[PromotionOperation, ...]:
-    rolled_back = {item.rollback_of for item in operations if item.state is PromotionOperationState.COMMITTED}
+    rolled_back = _rolled_back(operations)
     return tuple(
         item
         for item in operations
@@ -128,6 +145,10 @@ class InMemoryPromotionOperationJournal:
             [item for key, item in self._operations.items() if key[:2] == scope],
             {key[2] for key in self._verifications if key[:2] == scope},
         )
+
+    def pending_operations(self, *, tenant_id: str, workspace_id: str) -> tuple[PromotionOperation, ...]:
+        scope = (tenant_id, workspace_id)
+        return _pending([item for key, item in self._operations.items() if key[:2] == scope])
 
     def get(self, operation_id: str, *, tenant_id: str, workspace_id: str) -> PromotionOperation | None:
         return self._operations.get((tenant_id, workspace_id, operation_id))
@@ -200,6 +221,15 @@ class SQLitePromotionOperationJournal:
                 scope,
             ).fetchall()
         return _unverified([_decode(row[0]) for row in rows], {row[0] for row in verified})
+
+    def pending_operations(self, *, tenant_id: str, workspace_id: str) -> tuple[PromotionOperation, ...]:
+        with self._connection() as conn:
+            rows = conn.execute(
+                "SELECT payload_json FROM adas_promotion_operations "
+                "WHERE tenant_id = ? AND workspace_id = ? ORDER BY rowid",
+                (tenant_id, workspace_id),
+            ).fetchall()
+        return _pending([_decode(row[0]) for row in rows])
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:

@@ -202,10 +202,16 @@ class AgentDesignArchiveRetention(Protocol):
         policy: AdasRetentionPolicy,
         now: datetime,
         protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport: ...
 
     def purge_scope(
-        self, *, tenant_id: str, workspace_id: str, protected_search_run_ids: frozenset[str] = frozenset()
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport: ...
 
 
@@ -280,6 +286,7 @@ def plan_archive_removal(
     policy: AdasRetentionPolicy | None,
     now: datetime | None,
     protected_search_run_ids: frozenset[str] = frozenset(),
+    unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
 ) -> AdasArchiveRemovalReport:
     """Which candidates of one scope leave the archive. ``policy`` ``None`` is a purge of all of them.
 
@@ -287,6 +294,7 @@ def plan_archive_removal(
     that stays keeps every ancestor, so the lineage of retained records is never broken. Candidates of
     a protected run (one in progress) stay without being reported as held. A candidate with an active
     or unreadable latest deployment entry stays under a purge too, and is reported apart from holds.
+    So does a candidate the caller names as still needed by an unfinished promotion.
     """
     candidates: dict[str, _CandidateFacts] = {}
     for record in records:
@@ -324,7 +332,11 @@ def plan_archive_removal(
     running = closure(
         item for item, facts in candidates.items() if not facts.search_run_ids.isdisjoint(protected_search_run_ids)
     )
-    active_closure = closure(item for item, facts in candidates.items() if facts.active_deployment)
+    active_closure = closure(
+        item
+        for item, facts in candidates.items()
+        if facts.active_deployment or item in unfinished_promotion_candidate_ids
+    )
     removed = due - held_closure - running - active_closure - closure(set(candidates) - due)
     blocked = due & held_closure
     held_runs = {run for item in held_closure for run in candidates[item].search_run_ids}
@@ -764,6 +776,7 @@ class InMemoryAgentDesignArchive:
         policy: AdasRetentionPolicy,
         now: datetime,
         protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
         return self._remove(
             tenant_id=tenant_id,
@@ -771,10 +784,16 @@ class InMemoryAgentDesignArchive:
             policy=policy,
             now=now,
             protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
         )
 
     def purge_scope(
-        self, *, tenant_id: str, workspace_id: str, protected_search_run_ids: frozenset[str] = frozenset()
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        protected_search_run_ids: frozenset[str] = frozenset(),
+        unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
         return self._remove(
             tenant_id=tenant_id,
@@ -782,6 +801,7 @@ class InMemoryAgentDesignArchive:
             policy=None,
             now=None,
             protected=protected_search_run_ids,
+            unfinished=unfinished_promotion_candidate_ids,
         )
 
     def _remove(
@@ -792,6 +812,7 @@ class InMemoryAgentDesignArchive:
         policy: AdasRetentionPolicy | None,
         now: datetime | None,
         protected: frozenset[str],
+        unfinished: frozenset[str],
     ) -> AdasArchiveRemovalReport:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         scope = (tenant_id, workspace_id)
@@ -816,6 +837,7 @@ class InMemoryAgentDesignArchive:
             policy=policy,
             now=now,
             protected_search_run_ids=protected,
+            unfinished_promotion_candidate_ids=unfinished,
         )
         removed = set(report.removed_ids)
         self._removed_runs.update((*scope, item, run) for item, run in report.removed_candidate_runs)

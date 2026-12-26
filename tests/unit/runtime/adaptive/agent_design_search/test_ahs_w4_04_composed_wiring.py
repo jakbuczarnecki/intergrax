@@ -30,6 +30,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter impo
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionRequest
 from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
     LabExperienceProvenanceRequired,
+    build_lab_experience_service,
     compose_lab_experience,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AgentDesignSearchController
@@ -53,7 +54,7 @@ def _recalled(world: chain.W2World) -> list[str]:
         domain="orchestration.profile",
         reference_time=datetime.now(UTC) + timedelta(seconds=1),
     )
-    return [item.experience_id for item in world.port.retrieve(query)]
+    return [item.experience_id for item in world.port.retrieve(query, caller_id=chain.FEEDBACK_CALLER)]
 
 
 async def _run_w1(world: chain.W2World) -> tuple[Any, Any, Any]:
@@ -85,6 +86,7 @@ def test_a_service_without_the_archive_provenance_verifier_is_refused(tmp_path: 
                 port=service,
                 archive=archive,
                 identity=chain.IDENTITY,
+                feedback_caller_id=chain.FEEDBACK_CALLER,
                 journal=SQLiteExperienceUsageJournal(tmp_path / "usage.db"),
             )
 
@@ -290,3 +292,39 @@ async def test_equal_quality_is_decided_by_cost_and_economics_are_reported(tmp_p
     assert report.economics.conclusion and report.economics.quality_conclusion
     assert report.economics.cost_conclusion and report.economics.paired_tasks >= 0
     assert w2.result.report_digest == report.report_digest
+
+
+@pytest.mark.asyncio
+async def test_a_search_without_grants_records_the_refused_recall(tmp_path: Path) -> None:
+    archive = InMemoryAgentDesignArchive()
+    port = build_lab_experience_service(str(tmp_path / "experience.db"), archive=archive, environment=_lab)
+    journal = SQLiteExperienceUsageJournal(tmp_path / "usage.db")
+    experience = compose_lab_experience(
+        port=port,
+        archive=archive,
+        identity=chain.IDENTITY,
+        feedback_caller_id=chain.FEEDBACK_CALLER,
+        journal=journal,
+    )
+    world = chain.W2World(archive, port, journal, experience)
+
+    _, _, w1 = await _run_w1(world)
+    w2 = await chain.run_w2_async(tmp_path, world, retrieval=True)
+
+    for search_run_id in (w1.search_run_id, w2.result.search_run_id):
+        usage = journal.for_search(search_run_id=search_run_id, **_SCOPE)
+        assert usage
+        assert {item.recall_reason_code for item in usage} == {"experience_read_not_authorized"}
+
+
+def test_a_blank_feedback_identity_is_refused(tmp_path: Path) -> None:
+    archive = InMemoryAgentDesignArchive()
+    port = build_lab_experience_service(str(tmp_path / "experience.db"), archive=archive, environment=_lab)
+    with pytest.raises(ValueError):
+        compose_lab_experience(
+            port=port,
+            archive=archive,
+            identity=chain.IDENTITY,
+            feedback_caller_id=" ",
+            journal=SQLiteExperienceUsageJournal(tmp_path / "usage.db"),
+        )

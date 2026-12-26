@@ -16,6 +16,8 @@ from typing import Any, Protocol
 from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
 
 SCHEMA_ADAS_EXPERIENCE_USAGE_V1 = "adas_experience_usage.v1"
+#: v2 adds ``recall_reason_code``; v1 records are still read.
+SCHEMA_ADAS_EXPERIENCE_USAGE_V2 = "adas_experience_usage.v2"
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,7 +25,8 @@ class ExperienceUsageRecord:
     """One proposal (or deliberate withholding, ``candidate_id=None``) and the experience behind it.
 
     ``used_experience_ids`` supported the proposal, ``blocking_experience_ids`` are counterexamples that
-    constrained it, ``retrieved_experience_ids`` is everything Memory returned.
+    constrained it, ``retrieved_experience_ids`` is everything Memory returned. A non-empty
+    ``recall_reason_code`` says Memory refused the read, which is not the same as no experience.
     """
 
     tenant_id: str
@@ -36,18 +39,19 @@ class ExperienceUsageRecord:
     blocking_experience_ids: tuple[str, ...]
     truncated: bool
     recorded_at: datetime
+    recall_reason_code: str = ""
 
     def to_payload(self) -> dict[str, Any]:
         payload = asdict(self)
         payload["recorded_at"] = self.recorded_at.isoformat()
-        payload["schema_version"] = SCHEMA_ADAS_EXPERIENCE_USAGE_V1
+        payload["schema_version"] = SCHEMA_ADAS_EXPERIENCE_USAGE_V2
         return payload
 
     @classmethod
     def from_payload(cls, payload: Mapping[str, Any]) -> ExperienceUsageRecord:
         data = dict(payload)
         version = data.pop("schema_version", None)
-        if version != SCHEMA_ADAS_EXPERIENCE_USAGE_V1:
+        if version not in (SCHEMA_ADAS_EXPERIENCE_USAGE_V1, SCHEMA_ADAS_EXPERIENCE_USAGE_V2):
             raise ValueError(f"unsupported experience usage schema version {version!r}")
         for key in ("retrieved_experience_ids", "used_experience_ids", "blocking_experience_ids"):
             data[key] = tuple(data[key])

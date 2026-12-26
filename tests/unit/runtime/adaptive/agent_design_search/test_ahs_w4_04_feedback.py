@@ -4,13 +4,18 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
-from intergrax.memory.contracts.trusted_experience import ExperienceRetrievalQuery
+from intergrax.memory.contracts.trusted_experience import (
+    ExperienceAuthorizationDenied,
+    ExperiencePermission,
+    ExperienceRetrievalQuery,
+)
 from intergrax.memory.experience_quality import CallerBoundExperienceQuality
 from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
@@ -127,4 +132,22 @@ def test_unevaluated_candidate_and_foreign_scope_change_nothing(tmp_path: Path) 
 
     assert [e.action for e in report.entries] == [FeedbackAction.NOT_EVALUATED]
     assert feedback.apply(tenant_id="tenant-b", workspace_id="ws-a", search_run_id="s").entries == ()
+    assert _retrieved(service)
+
+
+def test_a_feedback_caller_without_administer_cannot_demote(tmp_path: Path) -> None:
+    journal = SQLiteExperienceUsageJournal(tmp_path / "usage.db")
+    archive, tenant, workspace, run_id = asyncio.run(_finished_search(journal, MergeStrategy.CONCAT))
+    service = _service()
+    service.grant(_A, "reader", ExperiencePermission.READ)
+    feedback = ExperienceFeedback(
+        journal=journal,
+        outcomes=ArchiveSearchOutcomeReader(archive),
+        quality=CallerBoundExperienceQuality(service, caller_id="reader"),
+        clock=lambda: _NOW,
+    )
+
+    with pytest.raises(ExperienceAuthorizationDenied):
+        feedback.apply(tenant_id=tenant, workspace_id=workspace, search_run_id=run_id)
+
     assert _retrieved(service)

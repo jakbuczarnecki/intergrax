@@ -169,6 +169,11 @@ class SQLiteTrustedExperienceService:
             self._conn.commit()
         self._add_grant_permission_columns()
 
+    @property
+    def provenance_verifier(self) -> ExperienceProvenanceVerifier:
+        """The verifier every publication is checked with; a composition may refuse a weaker one."""
+        return self._verifier
+
     def _add_grant_permission_columns(self) -> None:
         with self._write():
             present = {row[1] for row in self._conn.execute("PRAGMA table_info(trusted_experience_grants)")}
