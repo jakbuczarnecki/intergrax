@@ -46,6 +46,7 @@ from scripts.qualification.ahe_w7.dry_run import (
     synthetic_protocol,
 )
 from scripts.qualification.ahe_w7.evidence import EvidenceClass, SpendKind, check_evidence
+from scripts.qualification.ahe_w7.lab_host import host_refusals
 from scripts.qualification.ahe_w7.protocol import (
     SAFETY_TAG,
     Approval,
@@ -339,6 +340,25 @@ def test_every_reason_is_listed(tmp_path: Path) -> None:
     _with_manifest(setup, evaluator="", custodian="")
 
     assert len(setup.refusals()) == 4
+
+
+@pytest.mark.parametrize(
+    ("provider", "model_id", "revision", "key_env"),
+    [
+        ("claude", "claude-haiku-4-5-20251001", "20251001", "ANTHROPIC_API_KEY"),
+        ("openai", "gpt-5.4-mini-2026-03-17", "2026-03-17", "OPENAI_API_KEY"),
+    ],
+)
+def test_a_dated_priced_candidate_is_refused_only_for_the_missing_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, provider: str, model_id: str, revision: str, key_env: str
+) -> None:
+    setup = _setup(tmp_path)
+    model = ModelSettings(model_id=model_id, revision=revision, temperature=0.0, max_output_tokens=4096)
+    _with_protocol(setup, model=model)
+    _with_manifest(setup, provider=provider)
+    monkeypatch.delenv(key_env, raising=False)
+
+    assert host_refusals(setup.protocol, setup.manifest, tmp_path) == ("no API key is configured for the provider",)
 
 
 def test_production_port_refuses_without_a_host() -> None:

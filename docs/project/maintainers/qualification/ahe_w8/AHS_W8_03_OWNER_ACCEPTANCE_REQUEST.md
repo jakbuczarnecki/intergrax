@@ -1,6 +1,6 @@
 # AHS-W8-03 owner acceptance request: Scenario Factory integration
 
-**Status:** `OPEN`. No acceptance is recorded and no test has been run.
+**Status:** `OPEN`. No acceptance is recorded. Both test files under Reproduction ran at `8fb79b51f5` with no failure (runs u4 and u6 in [`AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md`](../AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md)).
 
 **Specification:** `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`, AHS-W8-03.
 
@@ -39,9 +39,8 @@ measurement of benefit and not production evidence.
 
 ## Open before acceptance
 
-`scenario_search_request` pins the dataset digest with the `sha256:` prefix, while `to_w2_objective` passes it to an
-objective that accepts bare hexadecimal only. By code reading, the design search test fails until the mapping strips
-the prefix.
+No technical item is recorded here. The earlier `sha256:` prefix remark no longer holds: `AdasSearchRequest` accepts
+the dataset digest with or without the prefix and keeps the bare hexadecimal.
 
 ## Acceptance (to be filled in by the owner)
 

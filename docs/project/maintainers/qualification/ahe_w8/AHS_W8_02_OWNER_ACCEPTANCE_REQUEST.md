@@ -2,7 +2,7 @@
 
 **Specification:** `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md`, task AHS-W8-02.
 **Addressee:** Intergrax Intelligence program owner (contract class C-XP).
-**Status:** open. No acceptance is recorded and no result is claimed. The integration test has not been run.
+**Status:** open. No acceptance is recorded.
 
 ## 1. What the owner is asked to accept
 
@@ -59,7 +59,7 @@ Items 2 and 3 are additive. Whether Runtime Intelligence is the entry point at a
 
 ## 5. Evidence for review
 
-- Integration test: `tests/integration/runtime/adaptive/agent_design_search/test_ahs_w8_02_intelligence.py` (written, not run; its W7 references are labelled test placeholders; its composition root is a lab one, not the production path).
+- Integration test: `tests/integration/runtime/adaptive/agent_design_search/test_ahs_w8_02_intelligence.py` (run at `8fb79b51f5` with no failure, run u4 in [`AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md`](../AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md); its W7 references are labelled test placeholders; its composition root is a lab one, not the production path).
 - Import boundary: `tests/unit/architecture/test_ahs_w8_adas_consumer_boundary.py`.
 
 ## 6. Acceptance (to be filled by the owner)
