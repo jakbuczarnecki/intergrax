@@ -7,10 +7,14 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.execution_retry import ExecutionRetryEligibilityRequest
 from intergrax.contracts.resilience_policy import FailureClass, FailureResponse, ResiliencePolicy
 from intergrax.contracts.tier2_agent import Tier2Agent
 from intergrax.contracts.validation import ValidationResult
+from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
+from intergrax.runtime.execution.retry.service import classify_retry_failure, select_execution_recovery
 from intergrax.runtime.hooks.governance_hooks import hook_context_for_task, run_hook_pair
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
@@ -21,6 +25,7 @@ from intergrax.runtime.task.task import Task
 
 ExecuteFn = Callable[[Tier2Agent], Awaitable[AgentExecutionResult]]
 RetryNotifyFn = Callable[[RetryRecord], None] | Callable[[RetryRecord], Awaitable[None]]
+EffectUnsettledFn = Callable[[AgentExecutionResult], bool]
 
 
 @dataclass(frozen=True)
@@ -30,7 +35,10 @@ class RetryPolicy:
 
 
 class RetryEngine:
-    """Controlled retry with optional alternate agent (§31, Phase B.5)."""
+    """Bounded local retry of the same agent (§31, Phase B.5).
+
+    Another agent is never chosen here: ``GraphExecutor`` owns the exchange of a role.
+    """
 
     def __init__(
         self,
@@ -49,6 +57,11 @@ class RetryEngine:
     def production_mode(self) -> bool:
         return self._production_mode
 
+    @property
+    def allows_exchange(self) -> bool:
+        """Without a retry budget the role is not handed to another agent either."""
+        return self._policy.max_retries > 0
+
     def decide(
         self,
         task: Task,
@@ -56,7 +69,10 @@ class RetryEngine:
         agent_id: str,
         validation: ValidationResult,
         attempt: int,
+        identical_failure: bool = False,
+        effect_unsettled: bool = False,
     ) -> RetryDecision:
+        """Whether ``agent_id`` may run the same step again."""
         if validation.valid:
             return RetryDecision(should_retry=False)
         if attempt >= self._policy.max_retries:
@@ -65,22 +81,35 @@ class RetryEngine:
         if not self._policy.retry_alternate_agent:
             return RetryDecision(should_retry=False, reason="retry_disabled")
 
-        alternate = self._find_alternate_agent(task, excluded={agent_id})
+        reason = "validation_failed"
         resilience_policy = _resilience_policy_from_task(task)
         if resilience_policy is not None:
-            return _retry_decision_from_resilience_policy(
+            resolution = resolve_failure_action(
+                FailureClass.QUALITY_ERROR,
                 policy=resilience_policy,
                 attempt=attempt,
-                alternate_agent_id=alternate,
             )
-        if alternate is None:
-            return RetryDecision(should_retry=False, reason="no_alternate_agent")
+            # ``retry_alternate`` belongs to the graph; only a plain retry repeats the agent here.
+            if resolution.response is not FailureResponse.RETRY:
+                return RetryDecision(should_retry=False, reason=resolution.reason)
+            reason = resolution.reason
 
-        return RetryDecision(
-            should_retry=True,
-            reason="validation_failed",
-            alternate_agent_id=alternate,
+        selection = select_execution_recovery(
+            ExecutionRetryEligibilityRequest(
+                classification=classify_retry_failure(
+                    reason="local_retry",
+                    failure_class=FailureClass.QUALITY_ERROR,
+                    has_unknown_side_effect=effect_unsettled,
+                ),
+                attempt_number=min(attempt + 1, 64),
+                max_attempts=min(self._policy.max_retries + 1, 64),
+                cancelled=CancellationCoordinator.is_requested(task.metadata),
+            ),
+            identical_failure=identical_failure,
         )
+        if selection.chosen is not RecoveryStrategy.RETRY:
+            return RetryDecision(should_retry=False, reason=selection.refused[0][1])
+        return RetryDecision(should_retry=True, reason=reason)
 
     async def execute_with_retry(
         self,
@@ -90,11 +119,13 @@ class RetryEngine:
         *,
         validate_fn: Callable[[AgentExecutionResult, Tier2Agent], ValidationResult],
         on_retry: RetryNotifyFn | None = None,
+        effect_unsettled: EffectUnsettledFn | None = None,
     ) -> tuple[AgentExecutionResult, list[RetryRecord], ValidationResult]:
         agent = initial_agent
         records: list[RetryRecord] = []
         attempt = 0
         validation = ValidationResult(valid=False, errors=["not executed"])
+        previous_failure: tuple[object, ...] | None = None
 
         while True:
             execution = await execute_fn(agent)
@@ -108,13 +139,17 @@ class RetryEngine:
             if validation.valid:
                 return execution, records, validation
 
+            failure = (execution.summary, tuple(execution.errors), tuple(validation.errors))
             decision = self.decide(
                 task,
                 agent_id=agent.get_contract().id,
                 validation=validation,
                 attempt=attempt,
+                identical_failure=failure == previous_failure,
+                effect_unsettled=effect_unsettled is not None and effect_unsettled(execution),
             )
-            if not decision.should_retry or not decision.alternate_agent_id:
+            previous_failure = failure
+            if not decision.should_retry:
                 return execution, records, validation
 
             ctx = hook_context_for_task(
@@ -136,13 +171,10 @@ class RetryEngine:
                 attempt=attempt,
                 agent_id=agent.get_contract().id,
                 reason=decision.reason,
-                alternate_agent_id=decision.alternate_agent_id,
             )
             records.append(record)
             if on_retry is not None:
                 await _notify_retry(on_retry, record)
-
-            agent = self._registry.get(decision.alternate_agent_id)
 
     def _find_alternate_agent(
         self,
@@ -169,28 +201,6 @@ class RetryEngine:
             if aid not in excluded:
                 return aid
         return None
-
-
-def _retry_decision_from_resilience_policy(
-    *,
-    policy: ResiliencePolicy,
-    attempt: int,
-    alternate_agent_id: str | None,
-) -> RetryDecision:
-    resolution = resolve_failure_action(
-        FailureClass.QUALITY_ERROR,
-        policy=policy,
-        attempt=attempt,
-    )
-    if resolution.response is FailureResponse.RETRY_ALTERNATE and alternate_agent_id:
-        return RetryDecision(
-            should_retry=True,
-            reason=resolution.reason,
-            alternate_agent_id=alternate_agent_id,
-        )
-    if resolution.response is FailureResponse.RETRY:
-        return RetryDecision(should_retry=True, reason=resolution.reason)
-    return RetryDecision(should_retry=False, reason=resolution.reason)
 
 
 async def _notify_retry(on_retry: RetryNotifyFn, record: RetryRecord) -> None:
