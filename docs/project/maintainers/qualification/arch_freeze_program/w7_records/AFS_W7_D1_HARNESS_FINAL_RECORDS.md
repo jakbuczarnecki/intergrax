@@ -482,3 +482,11 @@ verified); cross-platform tenant (TENANT-X, closed since, per the note at the en
 
 **Certification section 16** records IN-SCOPE BLOCKER 0, ENVIRONMENT/TEST ISSUE 0, unclassified 0. Basis: the certification's
 own baseline record; not re-measured at T4.
+
+Text supplied by the independent row auditor (AFS-W7-05-P324); appended unchanged.
+
+### 7.6 Auditor readings at T4 (correct 7.1)
+Row G: the sentence "Strict posture refuses every use without a configured sandbox" holds for `NexusLoop`, the graph path and `UaepExecutor`'s own manager. It is not shown for the direct ACP session path: `acp_uaep_shim.py:186` calls `attach_isolation_to_exec_ctx`, only `graph_executor.py:1061-1068` supplies the sandbox manager in metadata, and `exec_ctx_isolation.py:28-32` otherwise returns a default `SandboxSessionManager()` whatever the posture. Static reading, not reproduced.
+Row F: holds. `ContextManager` is built at `application_environment_context_composition.py:107` (with an engine), `nexus_loop.py:402` (guarded) and as the default at `graph_executor.py:283`; the only `GraphExecutor` construction found (`nexus_loop.py:463`) passes the loop's manager.
+Row R: at the vector store layer, vespa validates scope (`vespa/adapter.py:99`, `:135`, `:156`), native milvus CRUD refuses (`milvus/rag_store.py`), and the typesense and milvus integrations delegate to a required inner store. The tool path is outside this layer.
+Row C: "core" is read as the row's owner, core/plugins. No vendor-name comparison was found in `intergrax/core`; `runtime/transport/bootstrap.py:36`, `:52` select a transport backend and are not plugin runtime.

@@ -47,7 +47,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | EXE | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | FRZ | 13 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
 | GOV | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| HRN | 8 | 6 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 |
+| HRN | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | OBS | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | OWN | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | PLG | 8 | 6 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
@@ -61,7 +61,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | TEN | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | TRC | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | TYP | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | 225 | 191 | 15 | 3 | 4 | 1 | 2 | 2 | 2 | 5 |
+| **Total** | 225 | 191 | 15 | 3 | 4 | 1 | 1 | 2 | 3 | 5 |
 
 ## Notes on the sources (recorded, not resolved)
 
@@ -73,6 +73,8 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 - FRZ-DEBT-04: the verdict below was given before `EDER-D-0569` was recorded closed (now recorded by AFS-W7-05-P325; both register
   checkers exit 0). The auditor writes that after
   that record change the row "should be" RESIDUAL; no auditor file has re-ruled it.
+- FRZ-HRN-02, FRZ-HRN-08: `rows_m3_277d417a/WP_E_RERULING_T4_FINAL.md` supersedes `rows_m3_277d417a/WP_E_RERULING_T4.md` for
+  these two rows; the earlier file stays on record.
 - Not indexed: the eight KR entries of the WP-K verdict file (not checklist rows).
 
 ## Rows
@@ -250,13 +252,13 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | FRZ-EVOL-09 | PASS | CARRIES | `rows_m3_ef79ae44/WP_F_ROW_VERDICTS.md` |
 | FRZ-EVOL-10 | PASS | CARRIES | `rows_m3_ef79ae44/WP_F_ROW_VERDICTS.md` |
 | FRZ-HRN-01 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
-| FRZ-HRN-02 | NOT DETERMINABLE (P); scorecard written at a3369f5eba, ruling pending | RE-RULE | `rows_m3_277d417a/WP_E_RERULING_T4.md` |
+| FRZ-HRN-02 | NOT DETERMINABLE (P) (auditor to confirm 7.6 by reading) | RE-RULE | `rows_m3_277d417a/WP_E_RERULING_T4_FINAL.md` |
 | FRZ-HRN-03 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
 | FRZ-HRN-04 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
 | FRZ-HRN-05 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
 | FRZ-HRN-06 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
 | FRZ-HRN-07 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
-| FRZ-HRN-08 | RESIDUAL (OD-AF-82 point 3); the limitation text the addendum says is owed was written at a3369f5eba, not reviewed by an auditor | RE-RULE | `rows_m3_277d417a/WP_E_RERULING_T4.md` |
+| FRZ-HRN-08 | NOT DETERMINABLE (O) (supersedes RESIDUAL; open: EX-L-10 authority, row G direct-ACP sandbox path) | RE-RULE | `rows_m3_277d417a/WP_E_RERULING_T4_FINAL.md` |
 | FRZ-DOC-01 | FAIL (LOW) | RE-RULE | `rows_m3_277d417a/WP_J_RERULING_T4.md` |
 | FRZ-DOC-02 | PASS (one remark) | RE-RULE | `rows_m3_277d417a/WP_J_RERULING_T4.md` |
 | FRZ-DOC-03 | PASS | CARRIES | `rows_m3_ef79ae44/WP_J_ROW_VERDICTS.md` |
