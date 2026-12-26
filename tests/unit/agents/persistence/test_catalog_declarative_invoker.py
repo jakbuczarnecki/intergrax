@@ -237,8 +237,8 @@ def test_declarative_gate_alone_passes_side_effect_tool_without_matching_rule(tm
     ``DeclarativePolicyEnforcer.evaluate_tool_invocation`` returns ALLOW when no rule applies
     (declarative_enforcer.py) and ``require_meaningful_side_effect_authorization`` only requires an
     ENFORCE-mode enforcer. So once a bundle is carried, a side-effecting tool with NO matching rule
-    passes the gate. Deciding whether that default is acceptable is reserved to the Operator; if the
-    engine or the gate is changed, this test must change with that decision.
+    passes the gate. The Operator decided (OPD-16a) that such a call is refused; the refusal sits in
+    ``RuntimeToolInvoker``, see ``test_side_effect_tool_no_rule_names_is_refused_and_executes_nothing``.
     """
     from intergrax.runtime.policy.declarative_enforcer import resolve_declarative_policy_enforcer
     from intergrax.runtime.policy.rules.evaluation import PolicyEvaluationContext
@@ -270,7 +270,7 @@ class _CountingEchoHandler(ToolHandler[_In, _Out]):
         return _Out(result=request.input.value + 1)
 
 
-async def _invoke_side_effect_tool(tmp_path, *, action: str):  # noqa: ANN001, ANN202
+async def _invoke_side_effect_tool(tmp_path, *, action: str, rule_tool_id: str = TOOL_ID):  # noqa: ANN001, ANN202
     from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
     from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
     from intergrax.runtime.tools.in_memory_idempotency_store import InMemoryIdempotencyStore
@@ -282,7 +282,7 @@ async def _invoke_side_effect_tool(tmp_path, *, action: str):  # noqa: ANN001, A
         tool_invoker=RuntimeToolInvoker(
             registry=registry, executor=RegistryToolExecutor(registry)
         ).with_idempotency_store(InMemoryIdempotencyStore()),
-        policy_bundle=_bundle_with_rule(tmp_path, tool_id=TOOL_ID, action=action),
+        policy_bundle=_bundle_with_rule(tmp_path, tool_id=rule_tool_id, action=action),
     )
     from testing_support.builder import canonical_governed_execution_scope
 
@@ -316,6 +316,18 @@ async def test_rule_denying_a_side_effect_tool_executes_nothing(tmp_path) -> Non
     result, handler = await _invoke_side_effect_tool(tmp_path, action="deny")
     assert result.status != "success"
     assert result.error is not None and "rules=test.deny" in result.error
+    assert handler.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_side_effect_tool_no_rule_names_is_refused_and_executes_nothing(tmp_path) -> None:  # noqa: ANN001
+    """OPD-16a on a directly built invoker: neither a rule nor an authorization port covers the tool."""
+    from intergrax.runtime.policy.side_effect_authorization_errors import SideEffectAuthorizationFailureReason
+
+    result, handler = await _invoke_side_effect_tool(tmp_path, action="allow", rule_tool_id="some.other.tool")
+    assert result.status != "success"
+    assert result.error is not None
+    assert SideEffectAuthorizationFailureReason.NO_APPLICABLE_RULE.value in result.error
     assert handler.calls == 0
 
 
