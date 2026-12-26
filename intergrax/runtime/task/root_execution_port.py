@@ -33,6 +33,9 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.contracts.runtime_cost import tokens_to_cost_units
 from intergrax.runtime.execution.identity_authority import default_execution_identity_authority
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    peek_active_execution_governance_identity,
+)
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.runtime.task.task_state import TaskState
 
@@ -280,7 +283,11 @@ class CanonicalRootExecutionPort:
             configuration_digest=digest,
             nonce=nonce,
         )
+        bound = peek_active_execution_governance_identity()
         refusal = self._admission.refusal(request)
+        if refusal is None and bound is not None and bound.tenant_id != request.tenant_id:
+            # An active governance identity owns the model calls: never run another tenant under it.
+            refusal = "tenant_mismatch"
         if refusal is not None:
             # Refused before any run: no model call was made, so the tokens are a measured zero.
             return _failed(identity, STAGE_ADMISSION, refusal, dispatched=False, tokens=0)
