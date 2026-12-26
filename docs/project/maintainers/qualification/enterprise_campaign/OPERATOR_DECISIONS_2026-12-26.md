@@ -1,4 +1,4 @@
-# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-133)
+# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-136)
 
 This record states what the Operator accepted on 2026-12-26, so that campaign items can cite it by id. It continues `OPERATOR_DECISIONS_2026-12-14.md`. It sets no qualification status and closes no finding by itself: each item still has to meet its own criteria.
 
@@ -86,3 +86,23 @@ Owner of each: the Operator. The limitation stays recorded as a limitation, neve
 | OPD-133 | Publication of the EC changes on `development` | After ARCH-FREEZE closes, on the post-freeze path (`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`), by merge commit and not by squash, so that the evidence keeps its ancestry |
 
 OD-ARCH-FREEZE-01 (acceptance and closure text) belongs to ARCH-FREEZE and is not decided here; EC only waits for it (A7-029).
+
+## 7. Confirmation of three transcribed decisions (AF-PKG2-D01, D02, D07)
+
+The ARCH-FREEZE decision register holds these three rows as a transcription of an Operator chat order of 2026-12-13, not as Operator-written text. The orchestrator therefore presented each with a recommendation and asked (Polish, verbatim):
+
+> "Czy potwierdzasz D01, D02 i D07 zgodnie z rekomendacją?"
+
+The Operator's answer in chat, 2026-12-26, verbatim:
+
+> "Potwierdzam D01, D02 i D07 zgodnie z rekomendacją"
+
+English translation: "Do you confirm D01, D02 and D07 as recommended?" / "I confirm D01, D02 and D07 as recommended."
+
+| Id | Subject | Decision | Owner and reopening condition |
+|---|---|---|---|
+| OPD-134 | AF-PKG2-D01 (V4-R3, A4-031): a UAEP executor in a strict or production posture without a context engine or an LLM adapter | Confirmed: it refuses with `UAEPBlockedError`. The refusal is added at construction too; the run-time refusal stays. The laboratory posture keeps the skip. | Not a limitation. The rows close only when the refusal at construction and its negative test are delivered and checked. |
+| OPD-135 | AF-PKG2-D02 (A4-040): direct `uvicorn.run` | Confirmed: strict-production paths use the hosted serving pattern. Development and example serving is a documented limitation. | Owner Operator. The question to the Operator named no separate reopening condition. |
+| OPD-136 | AF-PKG2-D07 (A2-049): known miss of the restart/resume detector | Confirmed: accepted limitation; the detector scope is not widened. | Owner Operator. Reopen when the gap lets a real defect through. |
+
+The ARCH-FREEZE register is not edited here; it belongs to that campaign.
