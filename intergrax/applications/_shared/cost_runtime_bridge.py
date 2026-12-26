@@ -95,6 +95,7 @@ def merge_run_budget(existing: RunBudget | None, profile: CostProfile) -> RunBud
         max_wall_time_seconds=existing.max_wall_time_seconds,
         max_planner_iterations=explicit.max_planner_iterations or existing.max_planner_iterations,
         max_replans=existing.max_replans,
+        max_cost_micros=existing.max_cost_micros,
     )
 
 

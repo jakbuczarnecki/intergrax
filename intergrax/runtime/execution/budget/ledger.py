@@ -338,6 +338,12 @@ class InMemoryExecutionBudgetLedger:
                 reservation_allowance=reservation_remaining_to_run_budget(
                     requested,
                     reserved_scope,
+                    # The new hold was validated against the parent's remainder under this lock.
+                    cost_remaining_micros=(
+                        cost
+                        if cost is not None
+                        else self._cost_reservation_remaining_unlocked((execution_id, *parent_lineage))
+                    ),
                 ),
             )
 
@@ -505,7 +511,27 @@ class InMemoryExecutionBudgetLedger:
             return reservation_remaining_to_run_budget(
                 self._effective_remaining_for_record_unlocked(record),
                 record.reserved_scope,
+                cost_remaining_micros=self._cost_reservation_remaining_unlocked(
+                    self._lineage_unlocked(execution_id),
+                ),
             )
+
+    def _cost_reservation_remaining_unlocked(self, lineage: tuple[ExecutionId, ...]) -> int | None:
+        """What is left of the execution's own cost reservation; None when nothing limits its cost.
+
+        0 without an own reservation, after an overrun of any backing scope, or with an unknown charge.
+        """
+        if not self._cost.limited(lineage):
+            return None
+        state = self._cost.export_state()
+        own = next((hold for hold in state.holds if hold.execution_id == lineage[0]), None)
+        available = self._cost.available(lineage)
+        if own is None or state.unknown_charges or (available is not None and available < 0):
+            return 0
+        committed = sum(
+            max(hold.allowance_micros, hold.consumed_micros) for hold in state.holds if hold.backing == lineage[0]
+        )
+        return max(own.allowance_micros - own.consumed_micros - committed, 0)
 
     def export_snapshot(self, attempt_id: AttemptId) -> RunBudgetLedgerSnapshot:
         with self._lock:

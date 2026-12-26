@@ -16,7 +16,15 @@ from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Final, Literal, Protocol, TypeVar, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from intergrax.contracts.delegation_authority import (
     EffectiveDelegationAuthority,
@@ -99,6 +107,15 @@ class DelegatedExecutionBudgetBounds(BaseModel):
     max_wall_time_seconds: float | None = Field(default=None, ge=0.0)
     max_planner_iterations: int | None = Field(default=None, ge=0)
     max_replans: int | None = Field(default=None, ge=0)
+    max_cost_micros: int | None = Field(default=None, ge=0)
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_cost_limit(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+        """A projection without a cost limit serializes exactly as before the field existed."""
+        data = handler(self)
+        if self.max_cost_micros is None:
+            data.pop("max_cost_micros", None)
+        return data
 
 
 class DelegatedExecutionBudgetProjection(BaseModel):

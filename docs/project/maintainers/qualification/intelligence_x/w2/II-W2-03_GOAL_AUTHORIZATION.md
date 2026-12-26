@@ -35,11 +35,21 @@ No ADR or contract found that permits widening; `ADR-AW-001.md:145` states autho
 
 **Elevated path:** `intergrax/runtime/governance/default_root_execution_launcher.py` changed (`goal_ref` pass-through; plus the formatter and a `UP046` noqa that the commit hook requires). Publication needs its independent review record.
 
-## Behaviour notes on restore
+## Root authority bound (correction after `14674816bf`)
 
-- A restored root now receives admission's authority (from `host_upstream_collaborative_scopes`), not `task.execution_authority` directly. It can be refused now although it ran before.
-- A port is always composed (`_root_authority_admission` is a required field), so no default was added.
-- Pre-existing, fresh and restore alike: a restricted task authority with no scopes is submitted to admission with the host default scopes (`rx/host_root_launch_evidence.py:20`); the recorded authority does not cap admission.
+Defect fixed: a restricted-and-empty recorded authority (disjoint scopes, unknown current) was replaced by the host default scopes. `rx/host_root_launch_evidence.py` now computes the recorded ceiling, admission is asked for the recorded scopes, and `rx/host_root_execution_intake.py` caps admission's result with `narrow_resume_execution_authority`. Refusals are failed results with `root_authority_refusal` metadata, before the runtime starts; a held permit is released once.
+
+| Recorded authority | Result |
+| --- | --- |
+| restricted-and-empty (current, checkpoint, or their intersection), fresh or restored | refused `recorded_authority_empty` |
+| scoped | admission result intersected with it; nothing left: refused `admitted_authority_outside_record` |
+| unrestricted | admission is asked for the host default scopes and its result applies. It is not a widening: the record allows everything, so any admitted authority is within it, and admission still decides |
+| None, `restore_existing_execution` | admission must allow, the root runs with unknown (empty) authority, as before `14674816bf` |
+| None, checkpoint resume without restore | admission's result for the default scopes, as the fresh path gave before `14674816bf` |
+| None, fresh | unchanged |
+
+- Fresh roots with explicit restricted-and-empty authority are now refused too. It is distinct from None; no production caller sets it on a new task (the only writer is resume narrowing, `intergrax/runtime/long_running/coordinator.py:213`).
+- A restored root can be refused now although it ran before. A port is always composed (`_root_authority_admission` is required), so no default was added.
 - Adapted gate `test_host_q4_host_task_uses_execution_runtime`: the host no longer calls the facade itself; the gate now requires that and checks the facade call in the intake.
 
 ## Left as is
