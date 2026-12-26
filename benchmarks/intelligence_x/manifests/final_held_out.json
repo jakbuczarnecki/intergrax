@@ -1,0 +1,10 @@
+{
+  "population": "final_held_out",
+  "suite_version": "1.0.0",
+  "state": "empty_slot",
+  "open_entries": [],
+  "sealed_entries": [],
+  "custodian": null,
+  "sealed_at": null,
+  "declared_hash": "sha256:4e232e4bba0c158432f15791b0992a298ff25b41de09c0ee3de44cd9757dc13b"
+}
