@@ -15,7 +15,12 @@ from typing import Protocol
 class CallChargeSink(Protocol):
     """The call in progress: told how many tokens the provider usage already charged to the ledger."""
 
+    @property
+    def route(self) -> tuple[str, str] | None: ...
+
     def note_charged(self, tokens: int) -> None: ...
+
+    def note_cost_charged(self, micros: int) -> None: ...
 
 
 _ACTIVE_ADMISSION: ContextVar[CallChargeSink | None] = ContextVar("igx_call_active_admission", default=None)
@@ -36,4 +41,24 @@ def note_call_charged(tokens: int) -> None:
         admission.note_charged(tokens)
 
 
-__all__ = ["CallChargeSink", "activate_admission", "deactivate_admission", "note_call_charged"]
+def note_call_cost_charged(micros: int) -> None:
+    """Called when the price of provider usage is charged: credit the call in progress, if any."""
+    admission = _ACTIVE_ADMISSION.get()
+    if admission is not None:
+        admission.note_cost_charged(micros)
+
+
+def active_call_route() -> tuple[str, str] | None:
+    """(provider slug, model id) of the admitted call in progress, when known."""
+    admission = _ACTIVE_ADMISSION.get()
+    return None if admission is None else admission.route
+
+
+__all__ = [
+    "CallChargeSink",
+    "activate_admission",
+    "active_call_route",
+    "deactivate_admission",
+    "note_call_charged",
+    "note_call_cost_charged",
+]

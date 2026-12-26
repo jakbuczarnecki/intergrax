@@ -9,6 +9,7 @@ from enum import Enum
 
 from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 from intergrax.contracts.execution_identity import ExecutionId
+from intergrax.contracts.run_budget import RunBudget
 
 _UNLIMITED_DIMENSION = 2**62
 
@@ -36,6 +37,7 @@ def _usage_int_to_optional(value: int) -> int | None:
 def _usage_float_to_optional(value: float) -> float | None:
     return None if value >= float(_UNLIMITED_DIMENSION) else value
 
+
 # UE-8B2: BudgetEnforcer, budget_ticks, and LLM/tool/RAG/websearch usage counters
 # must feed this canonical ledger so runtime consumption is globally accounted.
 # Do not maintain duplicate permanent counters outside ExecutionBudgetLedger.
@@ -46,9 +48,6 @@ class ExecutionBudgetAllocationMode(Enum):
 
     SHARED = "shared"
     RESERVED = "reserved"
-
-
-from intergrax.runtime.nexus.budget.budget_models import RunBudget
 
 
 def run_budget_to_usage_totals(budget: RunBudget) -> BudgetUsageTotals:
@@ -106,9 +105,7 @@ class BudgetReservationScope:
             llm_calls=amounts.llm_calls if self.llm_calls else 0,
             tool_calls=amounts.tool_calls if self.tool_calls else 0,
             rag_invocations=amounts.rag_invocations if self.rag_invocations else 0,
-            websearch_invocations=amounts.websearch_invocations
-            if self.websearch_invocations
-            else 0,
+            websearch_invocations=amounts.websearch_invocations if self.websearch_invocations else 0,
             wall_time_seconds=amounts.wall_time_seconds if self.wall_time_seconds else 0.0,
             planner_iterations=amounts.planner_iterations if self.planner_iterations else 0,
             replans=amounts.replans if self.replans else 0,
@@ -211,9 +208,7 @@ def reservation_remaining_to_run_budget(
         max_llm_calls=mapped.max_llm_calls if scope.llm_calls else 0,
         max_tool_calls=mapped.max_tool_calls if scope.tool_calls else 0,
         max_rag_invocations=mapped.max_rag_invocations if scope.rag_invocations else 0,
-        max_websearch_invocations=mapped.max_websearch_invocations
-        if scope.websearch_invocations
-        else 0,
+        max_websearch_invocations=mapped.max_websearch_invocations if scope.websearch_invocations else 0,
         max_wall_time_seconds=mapped.max_wall_time_seconds if scope.wall_time_seconds else 0.0,
         max_planner_iterations=mapped.max_planner_iterations if scope.planner_iterations else 0,
         max_replans=mapped.max_replans if scope.replans else 0,
@@ -236,6 +231,8 @@ class ChildBudgetAllocationDecision:
 
     mode: ExecutionBudgetAllocationMode
     reservation_request: RunBudget | None = None
+    # Cost reserved for the child, in millionths of the price table currency (RESERVED only).
+    cost_reservation_micros: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
