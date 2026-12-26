@@ -14,6 +14,7 @@ evaluation that belongs to its adapter and tenant.
 
 from __future__ import annotations
 
+import logging
 import threading
 import weakref
 from collections.abc import Callable, Mapping, Sequence
@@ -22,6 +23,7 @@ from typing import Any, Protocol
 
 from intergrax.llm_adapters.contracts.capabilities import LLMFeature
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.llm_adapters.contracts.llm_provider import llm_provider_slug
 from intergrax.llm_adapters.contracts.routing_evaluator import RoutingEvaluator
 from intergrax.llm_adapters.contracts.routing_profile import LLMRoutingProfile
 from intergrax.llm_adapters.registry.model_router import ModelRouter, ModelRoutingDecision
@@ -42,6 +44,11 @@ from intergrax.llm_adapters.routing.evaluating_adapter import (
     RoutingEvaluatingLLMAdapter,
 )
 from intergrax.llm_adapters.routing.evaluating_hooks import RoutingEvaluationObserver
+from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
+from intergrax.runtime.execution.budget.cost_dimension import price_basis
+from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
+
+_LOG = logging.getLogger(__name__)
 
 _LLM_PROVIDER_NOT_CONFIGURED_MESSAGE = (
     "LLM provider not explicitly configured: set the environment profile llm_profile "
@@ -228,23 +235,115 @@ def resolve_llm_routing_decision(
 # --- adapter creation ---------------------------------------------------------------------------
 
 
+class NoQualifiedLLMProfileError(RuntimeError):
+    """No declared profile meets the declared quality floor of the task; no other profile is used."""
+
+    def __init__(self, decision: ModelRoutingDecision) -> None:
+        super().__init__(
+            f"no qualified LLM profile for task class {decision.task_complexity!r}: {decision.routing_reason}"
+        )
+        self.decision = decision
+
+
+_routing_decisions: weakref.WeakKeyDictionary[LLMAdapter, ModelRoutingDecision] = weakref.WeakKeyDictionary()
+
+
+def peek_model_routing_decision(adapter: LLMAdapter) -> ModelRoutingDecision | None:
+    """The task selection this adapter was built from; None when the host declared no quality."""
+    inner = adapter.inner_adapter if isinstance(adapter, RoutingEvaluatingLLMAdapter) else adapter
+    try:
+        with _records_lock:
+            return _routing_decisions.get(inner)
+    except TypeError:
+        return None
+
+
+def _declares_quality(profile: LLMProfile) -> bool:
+    return bool(profile.quality_floors) and any(
+        item.declared_quality is not None for item in (profile, *profile.fallback_profiles)
+    )
+
+
+def select_qualified_profiles(
+    profile: LLMProfile,
+    *,
+    hint: str | None,
+    task_class: str | None,
+    price_source: PriceSource | None = None,
+) -> tuple[tuple[LLMProfile, ...], ModelRoutingDecision]:
+    """``ModelRouter.select_for_task`` over the declared profiles, priced by the ledger's price source.
+
+    The declared cost of a route is its price of 1000 input plus 1000 output tokens; a route without
+    a known price stays unknown.
+    """
+    prices = price_source if price_source is not None else load_configured_price_source()
+    declared = (profile, *profile.fallback_profiles)
+    quality: dict[str, float] = {}
+    cost: dict[str, float] = {}
+    for item in declared:
+        profile_id = f"{llm_provider_slug(item.provider)}:{item.model or 'default'}"
+        if item.declared_quality is not None:
+            quality.setdefault(profile_id, item.declared_quality)
+        price = prices.price_for(item.model, llm_provider_slug(item.provider)) if item.model else None
+        if price is not None:
+            cost.setdefault(profile_id, price.input_per_1k + price.output_per_1k)
+    router = ModelRouter.from_profiles(profile, fallbacks=profile.fallback_profiles, policy_route_hint=hint)
+    return router.select_for_task(
+        permitted_profiles=declared,
+        declared_quality=quality,
+        declared_cost=cost,
+        cost_basis=price_basis(prices),
+        task_complexity=task_class,
+        quality_floors=profile.quality_floors,
+    )
+
+
+def _trace_model_routing_decision(decision: ModelRoutingDecision) -> None:
+    _LOG.info(
+        "llm model routing decision: selected=%s reason=%s task_class=%s required_quality=%s cost_basis=%s "
+        "candidates=%s",
+        decision.profile_id or "none",
+        decision.routing_reason,
+        decision.task_complexity,
+        decision.required_quality,
+        decision.cost_basis,
+        [dict(candidate) for candidate in decision.candidates],
+    )
+
+
 def _create_base_llm_adapter(
     env: LLMResolutionSource | None,
     profile: LLMProfile,
     *,
     hint: str | None,
+    task_class: str | None = None,
 ) -> LLMAdapter:
-    if profile.fallback_profiles or hint or profile.routing_policy_hint:
+    chain: tuple[LLMProfile, ...] | None = None
+    decision: ModelRoutingDecision | None = None
+    if _declares_quality(profile):
+        chain, decision = select_qualified_profiles(
+            profile, hint=hint or profile.routing_policy_hint, task_class=task_class
+        )
+        _trace_model_routing_decision(decision)
+        if not chain:
+            raise NoQualifiedLLMProfileError(decision)
+    if chain is not None or profile.fallback_profiles or hint or profile.routing_policy_hint:
         from intergrax.llm_adapters.registry.failover_policy import routing_authorisation_context
 
-        return create_adapter_with_failover(
+        adapter = create_adapter_with_failover(
             profile,
             policy_route_hint=hint,
             routing_authorisation=routing_authorisation_context(
                 env.llm_routing_profile if env is not None else None,
             ),
+            qualified_chain=chain,
         )
-    return create_adapter(profile)
+    else:
+        adapter = create_adapter(profile)
+    if decision is not None:
+        with _records_lock:
+            _routing_decisions[adapter] = decision
+    return adapter
 
 
 def create_adapter_for_routing_evaluation(
@@ -262,7 +361,7 @@ def create_adapter_for_routing_evaluation(
         live_hint = live_routing_hint_provider(context)
         if live_hint:
             hint = live_hint
-    return _create_base_llm_adapter(env, profile, hint=hint)
+    return _create_base_llm_adapter(env, profile, hint=hint, task_class=context.task_class)
 
 
 def _resolve_routing_context(
@@ -326,7 +425,7 @@ def _resolve_llm_adapter_impl(
         if live_hint:
             hint = live_hint
 
-    adapter = _create_base_llm_adapter(env, profile, hint=hint)
+    adapter = _create_base_llm_adapter(env, profile, hint=hint, task_class=context.task_class)
     if env is not None and env.llm_routing_profile is not None:
         routing_env = env
         live_provider = context_provider or _provider

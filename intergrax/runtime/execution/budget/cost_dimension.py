@@ -19,12 +19,14 @@ returned exactly once.
 from __future__ import annotations
 
 import math
+import threading
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.runtime.execution.budget.aggregate_accounting import ModelUsage, PriceSource, price_usages
 from intergrax.runtime.execution.budget.models import ExecutionBudgetReservationError
+from intergrax.runtime.execution.budget.price_table import FilePriceSource
 
 MICROS_PER_UNIT = 1_000_000
 # Float noise of the rate multiplication must not round an exact amount up by one millionth.
@@ -67,6 +69,23 @@ class CostState:
     consumed_micros: int = 0
     unknown_charges: int = 0
     holds: tuple[CostHoldState, ...] = ()
+    # ``price_ref@digest`` of the source that prices the charges; None without a versioned source.
+    price_basis: str | None = None
+
+
+def price_basis(prices: PriceSource | None) -> str | None:
+    """``price_ref@digest`` of a verified price table, the same text in ledger and routing records."""
+    if isinstance(prices, FilePriceSource):
+        return f"{prices.price_ref}@{prices.digest}"
+    return None
+
+
+@dataclass(slots=True, eq=False)
+class CallCostBook:
+    """Worst-case cost of the calls of one ledger that are admitted and not yet settled."""
+
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    reserved_micros: int = 0
 
 
 @dataclass(slots=True)

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Optional
 
 
 class BudgetEnforcementMode(Enum):
@@ -23,20 +22,23 @@ class RunBudget:
     All limits are optional; None means 'no limit'.
     """
 
-    max_input_tokens: Optional[int] = None
-    max_output_tokens: Optional[int] = None
-    max_total_tokens: Optional[int] = None
+    max_input_tokens: int | None = None
+    max_output_tokens: int | None = None
+    max_total_tokens: int | None = None
 
-    max_llm_calls: Optional[int] = None
-    max_tool_calls: Optional[int] = None
+    max_llm_calls: int | None = None
+    max_tool_calls: int | None = None
 
-    max_rag_invocations: Optional[int] = None
-    max_websearch_invocations: Optional[int] = None
+    max_rag_invocations: int | None = None
+    max_websearch_invocations: int | None = None
 
-    max_wall_time_seconds: Optional[float] = None
+    max_wall_time_seconds: float | None = None
 
-    max_planner_iterations: Optional[int] = None
-    max_replans: Optional[int] = None
+    max_planner_iterations: int | None = None
+    max_replans: int | None = None
+
+    # Spend limit in millionths of the price table currency; an unknown price is refused under it.
+    max_cost_micros: int | None = None
 
     def validate(self) -> None:
         for name, value in self.__dict__.items():
@@ -51,4 +53,4 @@ class BudgetPolicy:
     """Defines what runtime should do when a budget is exceeded."""
 
     enforcement_mode: BudgetEnforcementMode
-    hitl_reason: Optional[str] = None
+    hitl_reason: str | None = None

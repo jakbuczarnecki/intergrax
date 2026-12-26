@@ -57,6 +57,9 @@ def _charge_model_cost(*, provider: str, model_id: str, input_tokens: int, outpu
     if not ledger.cost_tracked():
         return None
     execution_id = require_active_execution_id()
+    if not (input_tokens or output_tokens) and active_call_route() is not None:
+        # An admitted call that reported no usage is charged at its reserved worst case when it settles.
+        return None
     if not model_id:
         provider, model_id = active_call_route() or ("", "")
     ledger.ensure_shared_participant(execution_id, parent_execution_id=ROOT_BUDGET_POOL_PARENT)

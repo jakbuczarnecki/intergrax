@@ -110,8 +110,12 @@ class RoutingEvaluatingLLMAdapter(BaseLLMAdapter):
         self.provider = self._inner.provider
         self.model = self._inner.model
 
-    def _evaluation_cache_key(self, evaluation: RoutingEvaluation) -> str:
-        return routing_evaluation_identity(evaluation)
+    def _evaluation_cache_key(self, evaluation: RoutingEvaluation, context: RoutingContext) -> str:
+        key = routing_evaluation_identity(evaluation)
+        # Under declared quality floors the qualified chain depends on the task class too.
+        if evaluation.selected_profile.quality_floors:
+            return f"{key}:task={context.task_class or ''}"
+        return key
 
     def _inner_matches_evaluation(self, evaluation: RoutingEvaluation) -> bool:
         profile = evaluation.selected_profile
@@ -122,7 +126,7 @@ class RoutingEvaluatingLLMAdapter(BaseLLMAdapter):
 
     def _swap_inner(self, evaluation: RoutingEvaluation, context: RoutingContext) -> None:
         self._inner = self._adapter_factory(evaluation, context)
-        self._cached_identity = self._evaluation_cache_key(evaluation)
+        self._cached_identity = self._evaluation_cache_key(evaluation, context)
         self._sync_identity_from_inner()
         if self._on_inner_swapped is not None:
             self._on_inner_swapped(self._inner, evaluation)
@@ -142,10 +146,14 @@ class RoutingEvaluatingLLMAdapter(BaseLLMAdapter):
             raise
         if self._on_evaluated is not None:
             self._on_evaluated(evaluation)
-        cache_key = self._evaluation_cache_key(evaluation)
+        cache_key = self._evaluation_cache_key(evaluation, context)
         if cache_key == self._cached_identity:
             return
-        if self._cached_identity is None and self._inner_matches_evaluation(evaluation):
+        if (
+            self._cached_identity is None
+            and not evaluation.selected_profile.quality_floors
+            and self._inner_matches_evaluation(evaluation)
+        ):
             self._cached_identity = cache_key
             return
         self._swap_inner(evaluation, context)
