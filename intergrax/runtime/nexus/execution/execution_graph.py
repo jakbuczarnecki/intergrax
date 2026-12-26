@@ -91,10 +91,18 @@ class ExecutionGraph(BaseModel):
     superseded_results: list[SupersededNodeResult] = Field(default_factory=list)
     # Nodes this instance ran to a result or a pause. Never serialized: a resumed run starts empty.
     _held_node_ids: set[str] = PrivateAttr(default_factory=set)
+    _retained_results: dict[str, AgentExecutionResult] = PrivateAttr(default_factory=dict)
 
     def hold(self, node_id: str) -> None:
         """Remember that ``node_id`` ran in this instance."""
         self._held_node_ids.add(node_id)
+
+    def retain_result(self, node_id: str, result: AgentExecutionResult) -> None:
+        """Keep a completed result that a run-level retry would otherwise drop."""
+        self._retained_results[node_id] = result
+
+    def retained_result(self, node_id: str) -> AgentExecutionResult | None:
+        return self._retained_results.get(node_id)
 
     def holds(self, node: ExecutionNode) -> bool:
         """True while the node's run here stands (current result or pause) and must not repeat."""

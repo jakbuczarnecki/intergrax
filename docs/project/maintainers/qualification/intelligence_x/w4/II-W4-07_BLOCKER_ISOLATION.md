@@ -43,6 +43,20 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 | `HandoffCoordinator.route_message` | No `AgentMessage` exists in `graph_executor.py`: no decision or result produces one. Nothing is constructed. A producer is needed (W4-04 open item) |
 | Legacy artifact payloads | No digest or class; they stay on the result |
 
+## Calls added for other accepted tasks (`graph_executor.py`)
+
+| Task | Call | Behaviour |
+|---|---|---|
+| IIS-W3-05 | `_emit_plan_revision_event` | The payload carries `cognition_feedback` from the decision, `None` without one |
+| IIS-W4-02 | `_execute_node`, `_validate_delegation_constraints` | The child reservation is `DelegationSpec.requested_budget()` (cost included); `delegation_topology_error` fails the node before it starts |
+| IIS-W3-06 | `_observe_progress` after each settled batch and applied revision | `observe_graph_progress` once per batch with `goal_completion=None` and empty tool attempts and running operations (the executor holds none of them). A batch where nothing ran or everything only paused is skipped |
+
+IIS-W3-06 reaction:
+
+- `alternative`: `consume_replan()`, `record_alternative`, `replan_feedback` in the request metadata of pending nodes (no consumer reads it yet). A budget error becomes `stop`.
+- `stop`: the nodes that could start next are failed with the reason; completed, paused and blocked nodes stay; a run-level retry observes and runs nothing. With nothing left to start, the last node of the batch is failed and keeps its result.
+- The plan loop policy is the `PlanLoopPolicy` default; the executor receives no configured one.
+
 ## 4. Needed outside the write scope
 
 | Owner | Item |
@@ -68,5 +82,5 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 | Check | State |
 |---|---|
 | `ruff check`, `ruff format`, `py_compile` on changed files | run |
-| Scenarios of `test_iis_w4_07_blocker_isolation.py` and `test_iis_w3_04_plan_revision.py` (without the parametrized one), called from a throwaway script | ran without error |
+| Scenarios of `test_iis_w4_07_blocker_isolation.py`, `test_graph_executor_delegation.py` and `test_iis_w3_04_plan_revision.py` (without the parametrized one), called from a throwaway script | ran without error |
 | pytest | not run |

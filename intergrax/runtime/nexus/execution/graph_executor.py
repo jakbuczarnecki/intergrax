@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, TypeVar
 
 from pydantic import ValidationError
@@ -31,6 +31,7 @@ from intergrax.contracts.artifact_ref import DurableArtifactRef
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
+from intergrax.contracts.delegation import delegation_topology_error
 from intergrax.contracts.delegation_authority import (
     EFFECTIVE_DELEGATION_AUTHORITY_NODE_KEY,
     EFFECTIVE_PERMISSION_SCOPES_METADATA_KEY,
@@ -69,6 +70,7 @@ from intergrax.contracts.orchestration_topology import (
     validate_orchestration_scheduling_policy,
     validate_orchestration_topology,
 )
+from intergrax.contracts.progress_verdict import ProgressAction
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
@@ -79,7 +81,8 @@ from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
 )
 from intergrax.runtime.execution.agentic import AgentExecutor
-from intergrax.runtime.execution.budget.models import ExecutionBudgetReservationError
+from intergrax.runtime.execution.budget.consumption import consume_replan
+from intergrax.runtime.execution.budget.models import ExecutionBudgetError, ExecutionBudgetReservationError
 from intergrax.runtime.execution.child import ChildExecutionRunner
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
@@ -109,6 +112,7 @@ from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.agent_router import AgentRouter
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
+from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.context.context_distribution import ContextDistributionRefused
 from intergrax.runtime.nexus.context.context_manager import ContextManager
@@ -132,6 +136,11 @@ from intergrax.runtime.nexus.execution.orchestration_node_execution import (
     OrchestrationNodeExecutionPort,
 )
 from intergrax.runtime.nexus.handoff.coordinator import HandoffCoordinator
+from intergrax.runtime.nexus.orchestration.non_progress import (
+    PROGRESS_VERDICT_METADATA_KEY,
+    observe_graph_progress,
+    record_alternative,
+)
 from intergrax.runtime.nexus.orchestration.swarm_policy import (
     SwarmCoordinationError,
     validate_swarm_parallel_batch,
@@ -697,6 +706,13 @@ class GraphExecutor:
         on_plan_revised: Callable[[ExecutionGraph], Awaitable[None]] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
+        stored_verdict = task.metadata.get(PROGRESS_VERDICT_METADATA_KEY)
+        if isinstance(stored_verdict, dict) and stored_verdict.get("action") == ProgressAction.STOP.value:
+            # A retry of a stopped run observes nothing again and runs nothing.
+            all_executions.extend(node.execution_result for node in graph.nodes if graph.holds(node))
+            self._stop_for_non_progress(graph, str(stored_verdict.get("reason")), ran=[], all_executions=all_executions)
+            return all_executions, all_retries, graph, False
+
         batches = graph.batches()
         position = 0
         # Nodes that paused in this pass stay paused; everything independent of them continues.
@@ -811,15 +827,20 @@ class GraphExecutor:
                     graph.hold(node.node_id)
 
             # The batch has settled, so no node of this run is active while a revision applies.
-            if await self._apply_plan_revisions(
+            revised = await self._apply_plan_revisions(
                 graph,
                 task,
                 requests=requests,
                 all_executions=all_executions,
                 prior_outputs=prior_outputs,
-            ):
-                if on_plan_revised is not None:
-                    await on_plan_revised(graph)
+            )
+            stop_reason = self._observe_progress(graph, task, requests=requests)
+            if revised and on_plan_revised is not None:
+                await on_plan_revised(graph)
+            if stop_reason is not None:
+                self._stop_for_non_progress(graph, stop_reason, ran=ready, all_executions=all_executions)
+                return all_executions, all_retries, graph, False
+            if revised:
                 batches = graph.batches()
                 position = 0
                 pending_only = True
@@ -827,6 +848,93 @@ class GraphExecutor:
         # The caller reads the last execution to detect a pause: independent work must not hide it.
         all_executions.sort(key=lambda result: result.status is AgentExecutionStatus.NEEDS_INPUT)
         return all_executions, all_retries, graph, False
+
+    def _observe_progress(
+        self,
+        graph: ExecutionGraph,
+        task: Task,
+        *,
+        requests: list[AgentExecutionResult],
+    ) -> str | None:
+        """
+        Assess the facts of one settled batch once; return the reason when the run has to stop.
+
+        A batch in which nothing ran, or everything only paused for a human, is no observation.
+        The executor holds no criterion projection, tool call records or operation states.
+        """
+        if CancellationCoordinator.is_requested(task.metadata):
+            return None
+        if all(result.status is AgentExecutionStatus.NEEDS_INPUT for result in requests):
+            return None
+        verdict = observe_graph_progress(
+            task.metadata,
+            graph,
+            goal_completion=None,
+            tool_attempts=(),
+            running_operations=(),
+        )
+        if verdict is None:
+            return None
+        if verdict.action is ProgressAction.ALTERNATIVE:
+            try:
+                consume_replan()
+            except (ExecutionBudgetError, BudgetExceededError):
+                verdict = replace(
+                    verdict,
+                    action=ProgressAction.STOP,
+                    reason=f"{verdict.reason}; stop=replan_budget_exhausted",
+                )
+                task.metadata[PROGRESS_VERDICT_METADATA_KEY] = verdict.to_metadata()
+            else:
+                record_alternative(task.metadata, verdict)
+                for node in graph.nodes:
+                    if node.status is ExecutionNodeStatus.PENDING and not graph.holds(node):
+                        node.metadata["replan_feedback"] = [verdict.reason]
+        task.sync_metadata()
+        return verdict.reason if verdict.action is ProgressAction.STOP else None
+
+    def _stop_for_non_progress(
+        self,
+        graph: ExecutionGraph,
+        reason: str,
+        *,
+        ran: list[ExecutionNode],
+        all_executions: list[AgentExecutionResult],
+    ) -> None:
+        """
+        Fail the run with ``reason``: the nodes that could start next fail, nothing else runs.
+
+        Completed results, paused nodes and blocked nodes stay. With nothing left to start, the
+        last node of the batch fails and keeps its result.
+        """
+        failed: list[ExecutionNode] = []
+        for batch in graph.batches():
+            for node in batch:
+                if (
+                    node.status is ExecutionNodeStatus.PENDING
+                    and not graph.holds(node)
+                    and not graph.mark_blocked(node)
+                ):
+                    node.status = ExecutionNodeStatus.FAILED
+                    failed.append(node)
+        if not failed and ran:
+            last = ran[-1]
+            if last.execution_result is not None:
+                graph.retain_result(last.node_id, last.execution_result)
+            last.status = ExecutionNodeStatus.FAILED
+            failed.append(last)
+        stopped = AgentExecutionResult(
+            agent_id=(failed[0].agent_id or "") if failed else "",
+            run_id=self._require_run_id(),
+            status=AgentExecutionStatus.FAILED,
+            summary="",
+            errors=[reason],
+        )
+        for node in failed:
+            node.execution_result = graph.retained_result(node.node_id) or stopped
+            node.metadata["node_validation_errors"] = [reason]
+        # Last, so that a pause earlier in the pass does not turn the stopped run into a waiting one.
+        all_executions.append(stopped)
 
     async def _apply_plan_revisions(
         self,
@@ -902,6 +1010,9 @@ class GraphExecutor:
             "decision_type": execution.agent_decision.type.value if execution.agent_decision else "",
             "replans_charged": 1,
             "charged_at": "decision_admission",
+            "cognition_feedback": execution.agent_decision.payload.get("cognition_feedback.v1")
+            if execution.agent_decision
+            else None,
         }
         await self._event_bus.publish(
             self._runtime_event_for_task(
@@ -1177,11 +1288,7 @@ class GraphExecutor:
         requested_budget: RunBudget | None = None
         if node.delegation is not None:
             requested_permission_scopes = node.delegation.permission_scopes
-            if node.delegation.max_llm_calls is not None or node.delegation.max_tool_calls is not None:
-                requested_budget = RunBudget(
-                    max_llm_calls=node.delegation.max_llm_calls,
-                    max_tool_calls=node.delegation.max_tool_calls,
-                )
+            requested_budget = node.delegation.requested_budget()
         try:
             child_result = await self._child_runner.execute(
                 request=child_request,
@@ -1346,6 +1453,9 @@ class GraphExecutor:
             critic_feedback = node.metadata.get("critic_feedback")
             if isinstance(critic_feedback, list) and critic_feedback:
                 request.metadata["critic_feedback"] = list(critic_feedback)
+            replan_feedback = node.metadata.get("replan_feedback")
+            if isinstance(replan_feedback, list) and replan_feedback:
+                request.metadata["replan_feedback"] = list(replan_feedback)
             if node.delegation is not None:
                 delegation = node.delegation
                 effective_authority = node.metadata.get(EFFECTIVE_DELEGATION_AUTHORITY_NODE_KEY)
@@ -1835,6 +1945,15 @@ class GraphExecutor:
     ) -> str | None:
         if node.delegation is None:
             return None
+        topology_error = delegation_topology_error(
+            node.delegation,
+            node_id=node.node_id,
+            node_agent_id=node.agent_id,
+            depends_on=tuple(node.depends_on),
+            run_id=str(self._require_run_id()),
+        )
+        if topology_error is not None:
+            return topology_error
         if self._max_delegation_depth is not None:
             depth = self._delegation_depth(graph, node)
             if depth > self._max_delegation_depth:

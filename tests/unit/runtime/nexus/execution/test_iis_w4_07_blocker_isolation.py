@@ -5,10 +5,12 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.delegation import DelegationSpec
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
@@ -22,6 +24,7 @@ from intergrax.contracts.orchestration_topology import (
     OrchestrationSlotOutcome,
     OrchestrationSlotStatus,
 )
+from intergrax.contracts.progress_verdict import PlanningOverhead, ProgressAction, ProgressVerdict
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
@@ -30,11 +33,13 @@ from intergrax.runtime.execution.active_execution_budget import (
 )
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
+from intergrax.runtime.execution.budget.models import ExecutionBudgetReservationError
 from intergrax.runtime.nexus.context.context_distribution import (
     ContextDistributionRefusal,
     ContextDistributionRefused,
 )
 from intergrax.runtime.nexus.context.context_manager import ContextManager
+from intergrax.runtime.nexus.execution import graph_executor as graph_executor_module
 from intergrax.runtime.nexus.execution.execution_graph import (
     BLOCKED_BY_FAILED_DEPENDENCY,
     BLOCKED_BY_PAUSED_DEPENDENCY,
@@ -45,6 +50,10 @@ from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionNodeStatus,
 )
 from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
+from intergrax.runtime.nexus.orchestration.non_progress import (
+    PROGRESS_VERDICT_METADATA_KEY,
+    history_from_plan,
+)
 from intergrax.runtime.nexus.planning.plan_revision import (
     PLAN_REVISION_CONTEXT_METADATA_KEY,
     PlanRevisionContext,
@@ -480,3 +489,151 @@ async def test_plan_revision_hook_runs_before_more_work(monkeypatch: pytest.Monk
 
     assert seen == [["a"]]
     assert ran == ["a", "b"]
+
+
+@pytest.mark.asyncio
+async def test_plan_revision_event_carries_cognition_feedback() -> None:
+    published: list[object] = []
+
+    async def _publish(event: object) -> None:
+        published.append(event)
+
+    executor = GraphExecutor(AgentRegistry(), event_bus=SimpleNamespace(publish=_publish))
+    feedback = {"note": "tool returned nothing"}
+    execution = SimpleNamespace(
+        agent_id="echo",
+        agent_decision=SimpleNamespace(
+            type=SimpleNamespace(value="replan"),
+            payload={"cognition_feedback.v1": feedback},
+        ),
+    )
+    record = SimpleNamespace(applied=True, model_dump=lambda mode: {})
+
+    class _Delegate:
+        async def execute(self, _request: object) -> None:
+            await executor._emit_plan_revision_event(_task(), "a", execution, record, 1)  # noqa: SLF001
+
+    await _in_boundary(_Delegate())
+
+    assert published[0].payload["cognition_feedback"] == feedback
+
+
+@pytest.mark.asyncio
+async def test_delegation_requests_the_declared_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    requested: list[object] = []
+
+    async def _refuse(self, **kwargs):  # type: ignore[no-untyped-def]
+        requested.append(kwargs["requested_budget"])
+        raise ExecutionBudgetReservationError("refused")
+
+    node = _node("a")
+    node.delegation = DelegationSpec(child_agent_id="echo", max_cost_micros=5)
+    registry = AgentRegistry()
+    registry.register(EchoAgent())
+    executor = GraphExecutor(registry)
+    monkeypatch.setattr(type(executor._child_runner), "execute", _refuse)  # noqa: SLF001
+
+    class _Delegate:
+        async def execute(self, _request: object) -> object:
+            return await executor.execute(_graph(node), _task())
+
+    await _in_boundary(_Delegate())
+
+    assert requested[0].max_cost_micros == 5
+
+
+@pytest.mark.asyncio
+async def test_delegation_with_a_foreign_parent_run_does_not_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    node = _node("a")
+    node.delegation = DelegationSpec(child_agent_id="echo", parent_run_id="other-run")
+    graph = _graph(node)
+
+    await _run(graph, _task())
+
+    assert node.status is ExecutionNodeStatus.FAILED
+    assert node.execution_result is not None
+    assert node.execution_result.errors[0].startswith("delegation_foreign_parent_run")
+
+
+def _verdict(action: ProgressAction) -> ProgressVerdict:
+    return ProgressVerdict(
+        action=action,
+        planning=PlanningOverhead(planning_attempts=None, revisions=0, planning_latency_ms=None),
+        repeated_element="plan:x",
+        reason="non_progress:repeated_plan",
+    )
+
+
+@pytest.mark.asyncio
+async def test_alternative_is_charged_once_and_handed_to_pending_nodes(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran = _stub_nodes(monkeypatch)
+    answers = iter([_verdict(ProgressAction.ALTERNATIVE), None])
+    charged: list[str] = []
+    recorded: list[ProgressVerdict] = []
+    monkeypatch.setattr(graph_executor_module, "observe_graph_progress", lambda *a, **k: next(answers))
+    monkeypatch.setattr(graph_executor_module, "consume_replan", lambda: charged.append("replan"))
+    monkeypatch.setattr(graph_executor_module, "record_alternative", lambda meta, verdict: recorded.append(verdict))
+    graph = _graph(_node("a"), _node("b", "a"))
+
+    await _run(graph, _task())
+
+    assert ran == ["a", "b"]
+    assert charged == ["replan"]
+    assert len(recorded) == 1
+    assert graph.node_by_id("b").metadata["replan_feedback"] == ["non_progress:repeated_plan"]
+
+
+@pytest.mark.asyncio
+async def test_slow_but_productive_run_continues(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran = _stub_nodes(monkeypatch)
+    stubbed = GraphExecutor._execute_node
+
+    async def _with_evidence(self, graph, task, node, prior_outputs, **kwargs):  # type: ignore[no-untyped-def]
+        outcome = await stubbed(self, graph, task, node, prior_outputs, **kwargs)
+        outcome[0].evidence.append({"found": node.node_id})
+        return outcome
+
+    async def _revision(self, graph, task, **kwargs):  # type: ignore[no-untyped-def]
+        context = PlanRevisionContext.from_metadata(task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY])
+        plan = context.plan.model_copy(update={"revision": context.plan.revision + 1})
+        task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY] = replace(context, plan=plan).to_metadata()
+        return False
+
+    monkeypatch.setattr(GraphExecutor, "_execute_node", _with_evidence)
+    monkeypatch.setattr(GraphExecutor, "_apply_plan_revisions", _revision)
+    task = _accepted_plan_task(0)
+    graph = _graph(_node("a"), _node("b", "a"), _node("c", "b"), _node("d", "c"))
+
+    await _run(graph, task)
+
+    assert ran == ["a", "b", "c", "d"]
+    assert task.metadata[PROGRESS_VERDICT_METADATA_KEY]["action"] == ProgressAction.CONTINUE.value
+    context = PlanRevisionContext.from_metadata(task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY])
+    assert len(history_from_plan(context.plan)) == 4
+
+
+@pytest.mark.asyncio
+async def test_stop_keeps_completed_results_and_a_retry_runs_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran = _stub_nodes(monkeypatch)
+    observed: list[str] = []
+
+    def _stop(metadata, graph, **facts):  # type: ignore[no-untyped-def]
+        observed.append("batch")
+        verdict = _verdict(ProgressAction.STOP)
+        metadata[PROGRESS_VERDICT_METADATA_KEY] = verdict.to_metadata()
+        return verdict
+
+    monkeypatch.setattr(graph_executor_module, "observe_graph_progress", _stop)
+    graph = _graph(_node("a"), _node("b", "a"), _node("c", "b"))
+
+    executions = await _passes(graph, _task())
+
+    assert ran == ["a"]
+    assert observed == ["batch"]
+    assert graph.node_by_id("a").status is ExecutionNodeStatus.COMPLETED
+    assert NODE_BLOCKED_METADATA_KEY in graph.node_by_id("c").metadata
+    assert [result.status for result in executions] == [
+        AgentExecutionStatus.COMPLETED,
+        AgentExecutionStatus.FAILED,
+    ]
+    assert executions[-1].errors == ["non_progress:repeated_plan"]
