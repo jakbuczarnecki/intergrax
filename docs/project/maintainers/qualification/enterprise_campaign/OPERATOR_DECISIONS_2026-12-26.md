@@ -65,6 +65,16 @@ Owner of each: the Operator. The limitation stays recorded as a limitation, neve
 | OPD-126 | A2-033, A7-027, A7-028 (EBH-5, EBH-6, EBH-7) | OD-EBH5-03 (tests on live providers): deferred, owner Operator, reopen before the first production deployment. OD-EBH5-05 (historical DIST-SCALE evidence): accepted for the named SHA only. OD-EBH6-ADR-* and F02-14: tracked debt, owner Operator, reopen when the module concerned changes. |
 | OPD-127 | ECS-S1-16: 14 merges to `development` with a red check | Confirmed as deliberate merges and recorded as exceptions, **not** as clean. Required `ci-smoke` red: #2058, #2059, #2060, #2285, #2286, #2287. Only `held-path-freeze` red: #2225, #2227, #2228, #2231, #2233, #2293, #2301, #2330. The final CI run checks the state of the dependencies. |
 
+**Campaign-session note (2026-12-26; added by the session, not part of any decision; no decision row is changed).**
+
+- OPD-127, further red checks: #2231 also had `governance-fast` red and #2330 also `arch-freeze-manifest-drift` red. Both checks are informational in the merge policy.
+- The six merges with a red required `ci-smoke` are all Dependabot changes of `pyproject.toml` only, and all six were reverted on `development`:
+  - #2060 (`5c58f4112a`), #2059 (`f3dc8e17e0`), #2058 (`e209c2073b`): reverted by `6bee06cedb` (#2093). The `pyproject.toml` blob before `5c58f4112a` and at `6bee06cedb` is the same: `761001476f5750d6a70cf78686f87c6473ed028e`.
+  - #2285 (`fbcccedc32`), #2286 (`4833a5a623`), #2287 (`588126a809`): reverted by `03ff1406a8`, `89ac2c937c`, `7712296013`. The blob at `9c7b55918a` and at `03ff1406a8` is the same: `80920ea0d29b7515d5d3d49b0058bfd53c24afa8`.
+  - All four revert commits are ancestors of `277d417a70`.
+  - Limit: a revert removes the effect on the code. It does not make the merges clean, and whether element 9 of R19 is satisfied stays with the Operator (finding V4-3).
+- OPD-126 calls F02-14 tracked debt, but the EBH-5 decision register records its withdrawal (OD-AF-26 R5, OD-AF-35 O8). This waits for the Operator.
+
 **Not decided** (the Operator answers each separately): row 28, A2-036 (H11 / DP-07, reconfirmation of the W5 signature session); row 29, A7-017 (confirmation of the seven HIST answers); row 30, A7-020 (publication of SIGN-6).
 
 ## 6. Consent to runs and publication

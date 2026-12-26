@@ -62,6 +62,32 @@ V9_ROWS = (
     "EQOA-A7-034",
     "EQOA-A8-014",
 )
+# Independent verdicts 10 and 11 (advisory reviews, not a G6 pass): the rows changed by the decisions of 2026-12-26, then
+# the three rows repaired after verdict 10. Both judge the row as recorded; a confirmed blocker stays a blocker.
+S3_09_V10 = f"{CAMPAIGN}/ECS-S3-09/INDEPENDENT_VERDICT_10.md"
+V10_SECTION = "## 2. Verdicts per row"
+V10_ROWS = (
+    "EQOA-A1-011",
+    "EQOA-A2-015",
+    "EQOA-A2-029",
+    "EQOA-A2-033",
+    "EQOA-A2-044",
+    "EQOA-A2-046",
+    "EQOA-A3-001",
+    "EQOA-A7-027",
+)
+S3_09_V11 = f"{CAMPAIGN}/ECS-S3-09/INDEPENDENT_VERDICT_11.md"
+V11_SECTION = "## 1. Verdicts"
+V11_ROWS = ("EQOA-A2-033", "EQOA-A3-001", "EQOA-A7-027")
+V11_REVIEWED_REVISION = "487de7d06770520aa8b2f76e243be83a57e5818a"
+# Text changed after verdict 11 because of its own finding: (finding id, sha256 of the judged blocker text, change).
+V11_TEXT_EDITS = {
+    "EQOA-A2-033": (
+        "N-1",
+        "916769ad0dc667cf9e5e6ae6cb09b1f1406c2a662c5b6c34ca694fedd972db57",
+        "the route now says that EDER-D-0161 (F02-14) is recorded only after the Operator's answer asked in EQOA-A7-027",
+    ),
+}
 # The scope of each CONFIRMED_SCOPED verdict 9, short; the verdict's own basis cell stays on the row as well.
 V9_ARCH_FREEZE_SCOPE = (
     "the closing criterion is text relayed from the ARCH-FREEZE orchestrator; no tracked record of that confirmation "
@@ -104,7 +130,15 @@ S3_09_ROUTE_BLOCKER_CHECK = f"{CAMPAIGN}/ECS-S3-09/W4_ROUTE_BLOCKER_CHECK.jsonl"
 # Operator decisions accepted on 2026-12-14 (OPD record): the only authority for the rows applied in S3_09_OPD.
 OPD_SOURCE = f"{CAMPAIGN}/OPERATOR_DECISIONS_2026-12-14.md"
 S3_09_OPD = f"{CAMPAIGN}/ECS-S3-09/W4_OPERATOR_DECISION_APPLICATION.jsonl"
+# Operator decisions accepted on 2026-12-26: a second, later application layer; the earlier state stays superseded.
+OPD_1226_SOURCE = f"{CAMPAIGN}/OPERATOR_DECISIONS_2026-12-26.md"
+S3_09_OPD_1226 = f"{CAMPAIGN}/ECS-S3-09/W4_OPERATOR_DECISION_APPLICATION_2026_12_26.jsonl"
+OPD_1226_KEY = "opd_application_2026_12_26"
+# The state each layered row had before its first layer, as first recorded. A dispositions file is rewritten by later
+# decisions; reading the earlier state from it would rewrite history (finding A-1 of the S3-05 final check).
+S3_09_FROZEN_BASE = f"{CAMPAIGN}/ECS-S3-09/W4_FROZEN_BASE.jsonl"
 OPD_ALLOWED_EFFECTS = (
+    "DECISION_APPLIED_REMAINDER_OPEN",
     "ACCEPTED_LIMITATION",
     "LIMITATION_ACCEPTED_CONDITION_OPEN",
     "OWNER_ARCH_FREEZE_CRITERION_OPEN",
@@ -389,6 +423,34 @@ def per_row_cells_v9(path):
     return found
 
 
+def per_row_verdicts_v10(path):
+    """Finding -> verdict word from the per-row table of verdict 10."""
+    section = read(path).split(V10_SECTION, 1)[1].split("\n## ", 1)[0]
+    found = {}
+    for line in section.split("\n"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 2 and re.fullmatch(r"EQOA-A\d-\d{3}", cells[0]):
+            word = cells[1].split(" ", 1)[0]
+            if word not in ("CONFIRMED", "CONFIRMED_SCOPED", "NOT_CONFIRMED"):
+                raise ValueError(f"{cells[0]}: verdict 10 verdict {cells[1]!r} cannot be ingested")
+            found[cells[0]] = word
+    return found
+
+
+def per_row_verdicts_v11(path):
+    """Finding -> verdict word from verdict 11; only the lines that name a row (`row EQOA-...`) are row verdicts."""
+    section = read(path).split(V11_SECTION, 1)[1].split("\n## ", 1)[0]
+    found = {}
+    for line in section.split("\n"):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        named = re.search(r"\brow (EQOA-A\d-\d{3})\b", cells[0])
+        if named and len(cells) >= 2:
+            if cells[1].split(";", 1)[0] != "CONFIRMED":
+                raise ValueError(f"{named[1]}: verdict 11 verdict {cells[1]!r} cannot be ingested")
+            found[named[1]] = "CONFIRMED"
+    return found
+
+
 def _mapped(cells_by_finding):
     return {f: "CONFIRMED" if c[1].startswith("ACCEPT") else "REJECTED" for f, c in cells_by_finding.items()}
 
@@ -423,6 +485,8 @@ def build_rows():
     checks = {r["finding_id"]: r for r in jsonl(S3_09_BLOCKER_CHECK)}
     route_checks = {r["finding_id"]: r for r in jsonl(S3_09_ROUTE_BLOCKER_CHECK)}
     opd = opd_records()
+    later = opd_records(OPD_1226_SOURCE, S3_09_OPD_1226)
+    frozen = {r["finding_id"]: r for r in jsonl(S3_09_FROZEN_BASE)}
     audited = {}
     for path in (S3_07_AUD, S3_08_AUD, S3_09_AUD):
         audited.update({f: {"verdict": v, "source": path} for f, v in verdicts(path).items()})
@@ -434,6 +498,11 @@ def build_rows():
     v9_cells = per_row_cells_v9(S3_09_V9)
     if tuple(sorted(v9_cells)) != V9_ROWS:
         raise ValueError(f"verdict 9 judges {sorted(v9_cells)}, expected {list(V9_ROWS)}")
+    v10 = per_row_verdicts_v10(S3_09_V10)
+    v11 = per_row_verdicts_v11(S3_09_V11)
+    for number, judged, expected in ((10, v10, V10_ROWS), (11, v11, V11_ROWS)):
+        if tuple(sorted(judged)) != expected:
+            raise ValueError(f"verdict {number} judges {sorted(judged)}, expected {list(expected)}")
     rows = []
     for finding, task in sorted(r13_routes().items()):
         source = accounting[finding]
@@ -493,6 +562,10 @@ def build_rows():
                 "owner": task,
             }
         correction = closures.get(finding)
+        if correction or finding in opd or finding in later:
+            if finding not in frozen:
+                raise ValueError(f"{finding}: a layered row has no frozen base state in {S3_09_FROZEN_BASE}")
+            row.update({k: frozen[finding][k] for k in ("disposition", "disposition_source", "blocker")})
         if correction:
             for key in ("disposition_source", "closure_evidence"):
                 for path in correction.get(key) if isinstance(correction.get(key), list) else [correction.get(key)]:
@@ -534,10 +607,17 @@ def build_rows():
             apply_opd(row, opd[finding], checks, route_checks)
         if finding in v9_cells:
             apply_v9(row, v9_cells[finding])
+        if finding in later:
+            apply_later_opd(row, later[finding], checks, route_checks)
+        if finding in v10:
+            apply_row_verdict(row, v10[finding], S3_09_V10, 10)
+        if finding in v11:
+            apply_row_verdict(row, v11[finding], S3_09_V11, 11)
         rows.append(row)
-    if not set(opd) <= {r["finding_id"] for r in rows}:
+    named = set(opd) | set(later)
+    if not named <= {r["finding_id"] for r in rows}:
         raise ValueError(
-            f"OPD application names rows outside the accounting: {sorted(set(opd) - {r['finding_id'] for r in rows})}"
+            f"OPD application names rows outside the accounting: {sorted(named - {r['finding_id'] for r in rows})}"
         )
     blocked_ids = {
         r["finding_id"] for r in rows if r["disposition"] in NOT_A_DISPOSITION and r["owning_task"] in W4_TASKS
@@ -560,11 +640,11 @@ def build_rows():
     return rows
 
 
-def opd_records():
+def opd_records(source=OPD_SOURCE, path=S3_09_OPD):
     """Finding -> application record of an Operator decision; each must quote the decision row that names the finding."""
-    text = read(OPD_SOURCE)
+    text = read(source)
     found = {}
-    for record in jsonl(S3_09_OPD):
+    for record in jsonl(path):
         finding = record["finding_id"]
         if finding in found:
             raise ValueError(f"{finding}: applied twice")
@@ -581,14 +661,14 @@ def opd_records():
     return found
 
 
-def apply_opd(row, record, checks, route_checks):
+def apply_opd(row, record, checks, route_checks, *, key="opd_application", source=OPD_SOURCE, record_path=S3_09_OPD):
     """Apply one Operator decision, only as far as its text goes; the earlier state stays visible under `superseded`."""
     finding = row["finding_id"]
     previous_check = checks.get(finding) or route_checks.get(finding)
     application = {
         "opd_id": record["opd_id"],
-        "source": OPD_SOURCE,
-        "record": S3_09_OPD,
+        "source": source,
+        "record": record_path,
         "decision_quote": record["decision_quote"],
         "effect": record["effect"],
         "not_settled": record.get("not_settled", []),
@@ -600,17 +680,17 @@ def apply_opd(row, record, checks, route_checks):
             "consequence_route": row["consequence_route"],
         },
     }
-    for key in ("closing_criterion", "limitation"):
-        if key in record:
-            application[key] = record[key]
+    for field in ("closing_criterion", "limitation"):
+        if field in record:
+            application[field] = record[field]
     if row["independent_verdict"]:
         application["independent_verdict_covers"] = (
             "the row as it was before this application; the changed wording or disposition is not independently verified"
         )
-    row["opd_application"] = application
+    row[key] = application
     if "new_disposition" in record:
         row["disposition"] = record["new_disposition"]
-        row["disposition_source"] = OPD_SOURCE
+        row["disposition_source"] = source
         row["blocker"] = None
         checks.pop(finding, None)
     if "consequence_execution" in record:
@@ -629,6 +709,42 @@ def apply_opd(row, record, checks, route_checks):
         if previous_check is None:
             raise ValueError(f"{finding}: no blocker check to narrow")
         checks[finding] = {**previous_check, **record["blocker_check"]}
+
+
+def apply_later_opd(row, record, checks, route_checks):
+    """Apply a decision of 2026-12-26 on top of the earlier layers; no earlier verdict covers the changed row."""
+    finding = row["finding_id"]
+    previous_check = checks.get(finding) or route_checks.get(finding)
+    if previous_check:
+        # The text the row carried after the earlier layers is the one built from its blocker check.
+        row["blocker"] = {"text": blocker_text(previous_check), "owner": previous_check["owner"]}
+    previous = row["independent_verdict"]
+    history = list(row.get("superseded_verdicts", []))
+    if previous:
+        entry = {
+            **previous,
+            "covers": "the row before the application of 2026-12-26; not covering the current text",
+        }
+        for field, name in (
+            ("verdict_qualifier", "qualifier"),
+            ("verdict_condition", "condition"),
+            ("blocker_text_edit_after_verdict", "blocker_text_edit"),
+        ):
+            if field in row:
+                entry[name] = row.pop(field)
+        history.append(entry)
+    if history:
+        row["superseded_verdicts"] = history
+    apply_opd(row, record, checks, route_checks, key=OPD_1226_KEY, source=OPD_1226_SOURCE, record_path=S3_09_OPD_1226)
+    row[OPD_1226_KEY]["independent_verdict_covers"] = (
+        "none: the row as changed by this application is not independently verified"
+    )
+    if "opd_application" in row:
+        row["opd_application"]["independent_verdict_covers"] = (
+            "the row as it was before the application of 2026-12-26 (superseded_verdicts)"
+        )
+    row["independent_verdict"] = None
+    row["verification_state"] = "PENDING_REVERIFICATION"
 
 
 def apply_v8(row, verdict, cells):
@@ -705,6 +821,33 @@ def apply_v9(row, cells):
         row["opd_application"]["independent_verdict_covers"] = (
             "the current text of the row, as changed by this application (verdict 9)"
         )
+
+
+def apply_row_verdict(row, word, source, number):
+    """Ingest a verdict 10 or 11 row verdict; an earlier one stays as history, disposition and blocker are not touched."""
+    finding = row["finding_id"]
+    if OPD_1226_KEY not in row:
+        raise ValueError(f"{finding}: verdict {number} judged a row changed on 2026-12-26, this one was not")
+    previous = row["independent_verdict"]
+    if previous:
+        row["superseded_verdicts"].append(
+            {
+                **previous,
+                "covers": f"an earlier text of this row; superseded by verdict {number} and not covering the current text",
+            }
+        )
+    row["independent_verdict"] = {"verdict": word, "source": source}
+    row.pop("verification_state", None)
+    row[OPD_1226_KEY]["independent_verdict_covers"] = f"the row as changed by this application (verdict {number})"
+    if number == 11 and finding in V11_TEXT_EDITS:
+        finding_id, reviewed_sha, change = V11_TEXT_EDITS[finding]
+        row["blocker_text_edit_after_verdict"] = {
+            "implements_finding": finding_id,
+            "verdict_11_reviewed_revision": V11_REVIEWED_REVISION,
+            "verdict_11_reviewed_blocker_text_sha256": reviewed_sha,
+            "change": change,
+            "independent_verification": "none for the edited wording; verdict 11 judged the earlier text and named this finding",
+        }
 
 
 def validate_check(finding, check):
@@ -810,6 +953,16 @@ def summarize(rows):
             if r["independent_verdict"]
             and r["independent_verdict"] == {"verdict": "CONFIRMED_SCOPED", "source": S3_09_V9}
         ),
+        "verdict_10_ingested": sorted(
+            r["finding_id"]
+            for r in rows
+            if r["independent_verdict"] and r["independent_verdict"]["source"] == S3_09_V10
+        ),
+        "verdict_11_ingested": sorted(
+            r["finding_id"]
+            for r in rows
+            if r["independent_verdict"] and r["independent_verdict"]["source"] == S3_09_V11
+        ),
         "verdict_8_confirmed_exact_blockers": sorted(
             r["finding_id"] for r in rows if r.get("verdict_qualifier", {}).get("counts_as_disposition") is False
         ),
@@ -823,7 +976,11 @@ def summarize(rows):
         "blocker_check_by_consumer": count(r["blocker_check"]["consumer"] for r in rows if r.get("blocker_check")),
         "closure_corrections": len([r for r in rows if r.get("closure_correction")]),
         "closure_corrections_pending_reverification": sorted(
-            r["finding_id"] for r in rows if r.get("verification_state") == "PENDING_REVERIFICATION"
+            r["finding_id"]
+            for r in rows
+            if r.get("closure_correction")
+            and r.get("verification_state") == "PENDING_REVERIFICATION"
+            and OPD_1226_KEY not in r
         ),
         "closure_corrections_by_disposition": count(r["disposition"] for r in rows if r.get("closure_correction")),
         "s5_listed_for_owning_task": sum(r["disposition"] == "LISTED_FOR_OWNING_S5_TASK" for r in rows),
@@ -845,6 +1002,16 @@ def summarize(rows):
             for r in rows
             if r.get("opd_application")
         },
+        "operator_decisions_applied_2026_12_26": {
+            r["finding_id"]: f"{r[OPD_1226_KEY]['opd_id']}: {r[OPD_1226_KEY]['effect']}"
+            for r in rows
+            if r.get(OPD_1226_KEY)
+        },
+        "rows_changed_on_2026_12_26_pending_verification": sorted(
+            r["finding_id"]
+            for r in rows
+            if r.get(OPD_1226_KEY) and r.get("verification_state") == "PENDING_REVERIFICATION"
+        ),
     }
 
 
@@ -858,6 +1025,14 @@ def worklist_line(row):
             f"`{SPEC}`, `{MATRIX}`",
         )
     correction = row.get("closure_correction")
+    if OPD_1226_KEY in row:
+        application = row[OPD_1226_KEY]
+        return (
+            finding,
+            row["disposition"],
+            f"{application['opd_id']} applied ({application['effect']}); the changed row is not independently verified",
+            f"`{OPD_1226_SOURCE}`, `{S3_09_OPD_1226}`",
+        )
     if correction is None:
         application = row["opd_application"]
         return (
@@ -906,7 +1081,8 @@ def render(rows, summary):
         f"- S5-listed rows (outside the 174): {summary['s5_listed_for_owning_task']} are listed for their owning S5 task; a listing is not a spec 1.8 disposition. The {len(summary['blocks_findings'])} BLOCKS rows are among them.",
         f"- Earlier dispositions ({summary['earlier_dispositions']}): {summary['earlier_dispositions_untouched']} untouched, {len(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])} keep the disposition word but gained evidence or a pointer ({', '.join(summary['earlier_dispositions_unchanged_with_evidence_only_correction'])}), {len(summary['earlier_dispositions_superseded'])} superseded by a recorded successor ({', '.join(summary['earlier_dispositions_superseded'])}); the original disposition stays visible under `superseded`. The word 'unchanged' is true of {summary['earlier_dispositions_unchanged']} dispositions by their word only.",
         f"- Verdict 8 ingested for {', '.join(summary['verdict_8_ingested'])}. A confirmed exact blocker ({', '.join(summary['verdict_8_confirmed_exact_blockers'])}) stays an exact blocker and is not counted as a disposition; the conditions of each verdict stay on its row under `verdict_qualifier` or `verdict_condition`.",
-        f"- Verdict 9 ingested for the {len(summary['verdict_9_ingested'])} rows changed since verdict 8: {', '.join(summary['verdict_9_ingested'])}. It judged the current text of each row; the verdicts it replaces stay under `superseded_verdicts`. CONFIRMED_SCOPED rows ({', '.join(summary['verdict_9_scoped'])}) carry their scope under `verdict_qualifier.scope`. It changes no disposition and no count.",
+        f"- Verdict 9 covers the current text of {len(summary['verdict_9_ingested'])} of the rows changed since verdict 8: {', '.join(summary['verdict_9_ingested'])}. It judged the text of each row as it stood then; rows changed on 2026-12-26 are not in this list and keep it as history. The verdicts it replaces stay under `superseded_verdicts`. CONFIRMED_SCOPED rows ({', '.join(summary['verdict_9_scoped'])}) carry their scope under `verdict_qualifier.scope`. It changes no disposition and no count.",
+        f"- Verdicts 10 and 11 are advisory reviews, not a G6 pass. Verdict 10 covers {', '.join(summary['verdict_10_ingested'])}; verdict 11 covers {', '.join(summary['verdict_11_ingested'])} (the verdicts of 10 on these stay under `superseded_verdicts`). A confirmed verdict confirms the recorded state of the row only; no blocker becomes a disposition. The A2-033 route was edited after verdict 11 for its finding N-1, and that wording is not verified (`blocker_text_edit_after_verdict`).",
         "- The ECS-S3-09 acceptance is NOT met: the exact blockers are not dispositions, and a verdict, a relayed confirmation or an ingest is not an Operator decision.",
         "",
         "## Item acceptance, read literally",
@@ -943,6 +1119,35 @@ def render(rows, summary):
                 )
                 for r in rows
                 if r.get("opd_application")
+            ],
+        ),
+        "",
+        "## Operator decisions applied (2026-12-26)",
+        "",
+        f"A second, later layer on top of the one above: `{OPD_1226_SOURCE}` is its authority (`{S3_09_OPD_1226}`), with the same quote check. The state after the earlier layers stays on the row under `{OPD_1226_KEY}.superseded`, and the earlier verdicts stay under `superseded_verdicts` as history. The independent verdict on each changed row is the one recorded on it (verdicts 10 and 11). A decision settles only what its text says.",
+        "",
+        *table(
+            (
+                "Finding",
+                "Decision",
+                "Effect",
+                "Disposition now",
+                "Limitation owner and reopening condition",
+                "Not settled",
+            ),
+            [
+                (
+                    r["finding_id"],
+                    r[OPD_1226_KEY]["opd_id"],
+                    r[OPD_1226_KEY]["effect"],
+                    r["disposition"],
+                    f"{limitation['owner']}: {limitation['reopening_condition']}"
+                    if (limitation := r[OPD_1226_KEY].get("limitation"))
+                    else "-",
+                    " ".join(r[OPD_1226_KEY]["not_settled"]) or "-",
+                )
+                for r in rows
+                if r.get(OPD_1226_KEY)
             ],
         ),
         "",
@@ -1054,14 +1259,14 @@ def render(rows, summary):
 def main():
     here = Path(__file__).resolve().parent
     rows = build_rows()
-    with open(here / "W4_ACCOUNTING.jsonl", "w", encoding="utf-8", newline="\n") as handle:
+    with open(here / "W4_ACCOUNTING.jsonl", "w", encoding="utf-8", newline="\r\n") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     summary = summarize(rows)
     (here / "W4_ACCOUNTING_SUMMARY.json").write_text(
         json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
-    (here / "W4_ACCOUNTING_RECORD.md").write_text(render(rows, summary), encoding="utf-8", newline="\n")
+    (here / "W4_ACCOUNTING_RECORD.md").write_text(render(rows, summary), encoding="utf-8", newline="\r\n")
     print(json.dumps(summary, indent=2))
 
 
