@@ -26,12 +26,13 @@ import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Protocol
+from typing import Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.runtime.adaptive.adaptation_models import AdaptationProposalPackage
+from intergrax.runtime.adaptive.canary_traffic import should_route_canary_traffic
 from intergrax.runtime.adaptive.contracts import (
     ProfileArtifactType,
     ProfileVersionRecord,
@@ -43,7 +44,10 @@ from intergrax.runtime.adaptive.policy_learning_approval import (
 )
 from intergrax.runtime.adaptive.profile_lifecycle import ProfileVersionLifecycleManager
 from intergrax.runtime.adaptive.profile_mutation_store import AdaptiveProfileMutationStore
-from intergrax.runtime.adaptive.profile_pointer_store import ProfileActivePointerStore
+from intergrax.runtime.adaptive.profile_pointer_store import (
+    ProfileActivePointerStore,
+    effective_active_pointer,
+)
 from intergrax.runtime.adaptive.profile_promotion import (
     ProfilePromotionEvidenceBundle,
     ProfilePromotionStage,
@@ -254,6 +258,18 @@ class CandidatePromotionSubmission(BaseModel):
     payload_digest: str = Field(min_length=1)
     requested_by: str = Field(min_length=1)
     evidence: ProfilePromotionEvidenceBundle
+    canary_traffic_percent: float = Field(default=0.0, ge=0.0, le=100.0)
+    canary_tenant_allowlist: tuple[str, ...] = ()
+
+
+class _CanaryAllocation(BaseModel):
+    """Recorded canary allocation: the approved submission and the reference of its approval."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal[1] = 1
+    approval_reference: str = Field(min_length=1, repr=False)
+    submission: CandidatePromotionSubmission
 
 
 def artifact_payload_digest(payload: Mapping[str, object]) -> str:
@@ -323,6 +339,10 @@ class AhiCandidatePromotionAuthority:
             target,
         ):
             raise PromotionAuthorityRefusedError("evidence is bound to a different version or stage")
+        if submission.stage is ProfilePromotionStage.CANARY and not (
+            submission.canary_traffic_percent > 0.0 and submission.canary_tenant_allowlist
+        ):
+            raise PromotionAuthorityRefusedError("canary without an approved percentage and tenant allow-list")
         verdict = evaluate_profile_promotion(evidence)
         if not verdict.approved:
             raise PromotionAuthorityRefusedError("; ".join(verdict.reasons))
@@ -354,6 +374,14 @@ class AhiCandidatePromotionAuthority:
         )
         record = self._require_approved_version(submission)
         target = _STATUSES_OF_STAGE[submission.stage][1]
+        if submission.stage is ProfilePromotionStage.CANARY:
+            # Recorded before the transition: a canary version is never without its bounds.
+            allocation = _CanaryAllocation(approval_reference=approval_reference, submission=submission)
+            self.profile_store.save_canary_allocation(
+                submission.version_id,
+                workspace_id=submission.workspace_id,
+                allocation_json=allocation.model_dump_json(),
+            )
         if submission.stage is ProfilePromotionStage.PRODUCTION:
             self.mutation_store.commit_workspace_apply(
                 tenant_id=submission.tenant_id,
@@ -385,6 +413,49 @@ class AhiCandidatePromotionAuthority:
         ):
             raise PromotionAuthorityRefusedError("version differs from the approved submission")
         return record
+
+    def authorizes_canary(
+        self,
+        record: ProfileVersionRecord,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        routing_key: str,
+    ) -> bool:
+        """Whether a recorded, still approved allocation of this workspace covers this request."""
+        stored = self.profile_store.canary_allocations(record.version_id).get(workspace_id)
+        if stored is None or self.approvals is None:
+            return False
+        try:
+            allocation = _CanaryAllocation.model_validate_json(stored)
+            submission = allocation.submission
+            if (submission.stage, submission.tenant_id, submission.workspace_id, submission.version_id) != (
+                ProfilePromotionStage.CANARY,
+                tenant_id,
+                workspace_id,
+                record.version_id,
+            ):
+                return False
+            if self._require_approved_version(submission).status is not ProfileVersionStatus.CANARY:
+                return False
+            pointer = effective_active_pointer(
+                self.pointer_store,
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+                task_class=submission.task_class,
+                artifact_type=submission.artifact_type,
+            )
+            if pointer is None or pointer.active_version_id != submission.baseline_version_id:
+                return False
+            self.approvals.verify(allocation.approval_reference, candidate_approval_scope(submission), now=self.clock())
+        except (ValidationError, PromotionAuthorityRefusedError, StageApprovalError):
+            return False
+        return should_route_canary_traffic(
+            tenant_id=tenant_id,
+            routing_key=routing_key,
+            canary_tenant_allowlist=list(submission.canary_tenant_allowlist),
+            canary_traffic_percent=submission.canary_traffic_percent,
+        )
 
     def withdraw_canary(
         self,

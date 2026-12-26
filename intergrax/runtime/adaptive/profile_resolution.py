@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Protocol
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.host_profile_slices import AdaptiveProfile
@@ -25,6 +27,19 @@ class ResolvedProfileVersions(BaseModel):
     candidate: dict[str, ProfileVersionRecord] = Field(default_factory=dict)
 
 
+class CanaryAuthorizationPort(Protocol):
+    """AHI-side confirmation that an approved canary allocation covers one request."""
+
+    def authorizes_canary(
+        self,
+        record: ProfileVersionRecord,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        routing_key: str,
+    ) -> bool: ...
+
+
 def resolve_profile_versions_for_request(
     *,
     tenant_id: str,
@@ -33,13 +48,29 @@ def resolve_profile_versions_for_request(
     adaptive_profile: AdaptiveProfile,
     profile_store: ProfileVersionStore,
     pointer_store: ProfileActivePointerStore,
+    workspace_id: str | None = None,
+    canary_authorization: CanaryAuthorizationPort | None = None,
 ) -> ResolvedProfileVersions:
     """Resolve active pointers and the latest canary candidate for a request.
 
     A shadow version is never a traffic candidate: shadow has no effects (AHS-W6-03).
+
+    A canary version with a recorded approved allocation is a candidate only when the host routes
+    this request and ``canary_authorization`` confirms it for the tenant, workspace and routing key,
+    so the host posture can narrow the approval but never widen it. Without an authorization or a
+    workspace the request keeps the active version. Other canary versions follow the host posture.
     """
     active: dict[str, ProfileVersionRecord] = {}
     candidate: dict[str, ProfileVersionRecord] = {}
+
+    use_candidate = False
+    if adaptive_profile.enabled and adaptive_profile.mode in {"canary", "apply"}:
+        use_candidate = should_route_canary_traffic(
+            tenant_id=tenant_id,
+            routing_key=routing_key,
+            canary_tenant_allowlist=adaptive_profile.canary_tenant_allowlist,
+            canary_traffic_percent=adaptive_profile.canary_traffic_percent,
+        )
 
     for artifact_type in ProfileArtifactType:
         pointer = pointer_store.get_pointer(
@@ -60,17 +91,19 @@ def resolve_profile_versions_for_request(
         )
         for record in reversed(versions):
             if record.status == ProfileVersionStatus.CANARY:
-                candidate[artifact_type.value] = record
+                if not profile_store.canary_allocations(record.version_id) or (
+                    use_candidate
+                    and workspace_id
+                    and canary_authorization is not None
+                    and canary_authorization.authorizes_canary(
+                        record,
+                        tenant_id=tenant_id,
+                        workspace_id=workspace_id,
+                        routing_key=routing_key,
+                    )
+                ):
+                    candidate[artifact_type.value] = record
                 break
-
-    use_candidate = False
-    if adaptive_profile.enabled and adaptive_profile.mode in {"canary", "apply"}:
-        use_candidate = should_route_canary_traffic(
-            tenant_id=tenant_id,
-            routing_key=routing_key,
-            canary_tenant_allowlist=adaptive_profile.canary_tenant_allowlist,
-            canary_traffic_percent=adaptive_profile.canary_traffic_percent,
-        )
 
     return ResolvedProfileVersions(
         tenant_id=tenant_id,

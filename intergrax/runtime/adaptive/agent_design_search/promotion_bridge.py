@@ -502,6 +502,8 @@ class AgentCandidatePromotionBridge:
             payload_digest=artifact_payload_digest(_candidate_payload(request, bundle)),
             requested_by=request.requested_by,
             evidence=evidence,
+            canary_traffic_percent=request.canary_traffic_percent,
+            canary_tenant_allowlist=request.canary_tenant_allowlist,
         )
 
     def _require_principal(

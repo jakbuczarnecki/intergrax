@@ -284,9 +284,10 @@ REPLAY_P7_ADDED_CLASSIFICATION: Final[Mapping[str, tuple[str, str]]] = {
         _S,
         "Required tenant of a promotion request.",
     ),
-    "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::PromotionApproval" + _SUFFIX: (
+    "intergrax/runtime/adaptive/promotion_authority.py::CandidatePromotionSubmission" + _SUFFIX: (
         _S,
-        "Tenant of a promotion approval; checked against the request.",
+        "Required non-empty tenant of a candidate promotion submission (AHS-W6-01); it is part of the approval "
+        "scope, and the version, pointers and recorded canary allocation are checked against it.",
     ),
     "intergrax/runtime/adaptive/agent_design_search/promotion_contracts.py::PromotionEvidenceAttestation" + _SUFFIX: (
         _S,
@@ -407,9 +408,10 @@ REPLAY_P7_REMOVED_SURFACE_IDS: Final[frozenset[str]] = frozenset(
     }
 )
 
-# SHA-256 (replay_class_field_ids_sha256) of all 891 class-field surface ids at the AFS-W7-05-P11 re-pin.
+# SHA-256 (replay_class_field_ids_sha256) of all 891 class-field surface ids at the AHS-W6-01 re-pin
+# (PromotionApproval replaced by CandidatePromotionSubmission; the count is unchanged).
 # A swap that keeps the count (one carrier removed, another added) changes it.
-TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "ee1fb1d315278c1670446d79e7fa77db95cfbc9fbf1d5796641d2b0befdb2f0e"
+TENANT_X_REPLAY_CLASS_FIELD_IDS_SHA256: Final[str] = "169e4397c72000604ede55ce54af6c2b1481fd62a0840acf27a80fbd393f9063"
 
 
 def replay_class_field_ids_sha256(ids: Iterable[str]) -> str:
