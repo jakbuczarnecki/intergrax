@@ -108,6 +108,7 @@ from intergrax.applications._shared.host_execution_capacity_policy import (
 from intergrax.applications._shared.host_orchestration_backend_spec_builder import (
     build_host_orchestration_loop_init_spec_from_environment,
 )
+from intergrax.applications._shared.learning_loop_wiring import HostLearningLoop
 from intergrax.applications._shared.observability_assembly_resolver import (
     assert_observability_assembly_valid,
 )
@@ -450,6 +451,7 @@ def build_harness_host_runtime(
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     accepted_goal_source: AcceptedGoalSource | None = None,
     goal_criterion_recipes: Sequence[GoalCriterionVerificationRecipe] = (),
+    learning: HostLearningLoop | None = None,
     recovery_settings: HostRecoverySettings | None = None,
     council: ApplicationCouncil | None = None,
     max_waiting_root_executions: int | None = None,
@@ -806,6 +808,8 @@ def build_harness_host_runtime(
         )
         if post_run_governance is not None:
             orchestration_spec = replace(orchestration_spec, post_run_governance=post_run_governance)
+        if learning is not None:
+            orchestration_spec = replace(orchestration_spec, planner=learning.planner(orchestration_spec.planner))
         orchestration = materialize_host_orchestration_backend(
             resolved_registry,
             orchestration_spec,
@@ -823,9 +827,10 @@ def build_harness_host_runtime(
         if accepted_goal_source is not None:
             if not isinstance(orchestration_host, _GoalRuntimeHost):
                 raise ValueError("accepted goal source configured but the orchestration backend cannot use it")
+            goal_verifiers = compose_goal_criterion_verifiers(goal_criterion_recipes)
             orchestration_host.apply_goal_runtime(
                 source=accepted_goal_source,
-                verifiers=compose_goal_criterion_verifiers(goal_criterion_recipes),
+                verifiers=goal_verifiers if learning is None else learning.observe(goal_verifiers),
                 finalization=resolved_decision_finalization_persistence
                 or default_decision_finalization_persistence(checkpoints_db_path),
             )
