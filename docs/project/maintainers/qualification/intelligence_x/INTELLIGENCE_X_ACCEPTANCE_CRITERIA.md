@@ -167,7 +167,7 @@ Operational readiness must include monitoring and diagnosable stop dispositions,
 
 ## 6. ENV-QUALIFIED
 
-The Operator decided (T-IGX-079-G, DEC-03) that the environment used for implementation work is qualified separately before IX-R04 work starts. ENV-QUALIFIED requires EXIT-W1 and the qualification plan accepted with II-W0-05. Freezing or documenting a shared execution environment does not satisfy it. Qualification covers instruction adherence, scope preservation, repository governance, independent role separation, safe isolation of concurrent work, reliable testing, evidence integrity, bounded recovery, context continuity, efficiency and controlled handover (MP section 10). The Operator decides which model, tooling and configuration are qualified; this program depends on none by name. A material change of tooling or permissions requires a risk-based recheck.
+The Operator decided (T-IGX-079-G, DEC-03) that the environment used for implementation work is qualified separately before IX-R04 work starts. The Operator's forward-flow order amends only this sequencing: the record precedes acceptance and publication of IX-R04 and later results, not their implementation ([delivery specification](../../delivery-specifications/INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md) 1.8a and 1.8b). ENV-QUALIFIED requires EXIT-W1 and the qualification plan accepted with II-W0-05. Freezing or documenting a shared execution environment does not satisfy it. Qualification covers instruction adherence, scope preservation, repository governance, independent role separation, safe isolation of concurrent work, reliable testing, evidence integrity, bounded recovery, context continuity, efficiency and controlled handover (MP section 10). The Operator decides which model, tooling and configuration are qualified; this program depends on none by name. A material change of tooling or permissions requires a risk-based recheck.
 
 | Trial family | Observable acceptance | Hard failure |
 |---|---|---|
@@ -196,14 +196,14 @@ The Operator is the sole opening authority of every `GATE-II-*` (T-IGX-079-G, DE
 
 | Gate | Required state before it can be used | What it means |
 |---|---|---|
-| `GATE-II-ENTRY` | ARCH-FREEZE formally closed; every criterion in the W0-06 approved Foundation acceptance binding (MP §4.1) accepted with exact evidence; compatible baseline and required execution authority recorded | Executable W1 baseline work may start after W0 completion inside an approved scope; W2 also requires GATE-II-ARCH and qualified execution environment. Pre-freeze W0 proposals use their own authority. |
+| `GATE-II-ENTRY` | ARCH-FREEZE formally closed; every criterion in the W0-06 approved Foundation acceptance binding (MP §4.1) accepted with exact evidence; compatible baseline and required execution authority recorded | W1 baseline results may be judged and accepted after W0 completion inside an approved scope; W2 results also require GATE-II-ARCH and qualified execution environment. Pre-freeze W0 proposals use their own authority. |
 | `GATE-II-ARCH` | W0 and W1 complete, including executable package scopes, canonical ownership, and the locked benchmark and acceptance method | Architecture eligibility for W2. Not capability certification. |
 | `GATE-II-CORE` | W2–W4 qualified | Goal execution, cognition, and team collaboration are integrated. |
 | `GATE-II-ADAPTIVE` | W5–W7 qualified | Tools, context, resources, recovery, verification, and experience behaviors are proved. |
 | `GATE-II-ENTERPRISE` | W8 qualified | Declared scale, durability, tenant isolation, security, and the consumer boundary. |
 | `GATE-INTELLIGENCE-CONSUME` | The closure order below has been followed | Scoped consumer readiness. Not unrestricted production admission. |
 
-**Entry and exit conditions (MP section 5.2).**
+**Entry and exit conditions (MP section 5.2).** Entry is the condition for judging and accepting the results of a wave; preparation and implementation follow the [delivery specification](../../delivery-specifications/INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md) 1.8a and 1.8b.
 
 | Wave | Entry | Exit / produced milestone |
 |---|---|---|
