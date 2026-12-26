@@ -81,14 +81,30 @@ class ExperienceRecall:
 
     @property
     def blocked_deltas(self) -> frozenset[ExperienceDelta]:
+        """Changes a harmful counterexample refutes for the whole task class."""
         return frozenset(
             item.reference.delta
             for item in self.experiences
-            if item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+            if item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE and item.reference.harmful
         )
 
+    @property
+    def preferred_deltas(self) -> frozenset[ExperienceDelta]:
+        """Changes with a verified improvement nothing contradicts; they are proposed first."""
+        return frozenset(item.reference.delta for item in self.experiences if self.supporting(item.reference.delta))
+
+    @property
+    def deprioritized_deltas(self) -> frozenset[ExperienceDelta]:
+        """Changes that only ever gave no gain; still admissible, proposed after the untried ones."""
+        non_improving = frozenset(
+            item.reference.delta
+            for item in self.experiences
+            if item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE and not item.reference.harmful
+        )
+        return non_improving - self.blocked_deltas - self.preferred_deltas
+
     def supporting(self, delta: ExperienceDelta) -> tuple[ApplicableExperience, ...]:
-        """Improvements for ``delta``; none while any applicable counterexample contradicts it."""
+        """Improvements for ``delta``; none while an applicable harmful counterexample contradicts it."""
         if self.truncated or delta in self.blocked_deltas:
             return ()
         return tuple(

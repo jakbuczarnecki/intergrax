@@ -41,6 +41,7 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import (
     RuleBasedVariantStrategy,
     RuleBasedW2VariantStrategy,
     _require_scope,
+    admitted_w2_variants,
 )
 
 
@@ -123,7 +124,7 @@ def _plain(value: object) -> str | int | None:
 
 
 class ExperienceGuidedVariantStrategy:
-    """W1 strategy: do not retry a verified counterexample; record verified support."""
+    """W1 strategy: do not retry a harmful counterexample; record verified support."""
 
     def __init__(
         self,
@@ -183,7 +184,9 @@ class ExperienceGuidedVariantStrategy:
         blocked_by = tuple(
             item.reference.experience_id
             for item in recall.experiences
-            if item.reference.delta == delta and item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+            if item.reference.delta == delta
+            and item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+            and item.reference.harmful
         )
         proposed = None if blocked_by else draft
         used = () if proposed is None else _supporting_ids(proposed, recall)
@@ -214,7 +217,7 @@ def propose_w2_with_experience(
     base: RuleBasedW2VariantStrategy | None = None,
     usage: ExperienceUsageJournal | None = None,
 ) -> tuple[W2AgentCandidateDraft, ...]:
-    """Exclude counterexample configurations so the bounded budget goes to other admitted variants."""
+    """Exclude harmful counterexamples and rank the rest, so the bounded budget goes to the better variants."""
     # A foreign objective is refused before any memory read.
     _require_scope(
         context,
@@ -225,30 +228,49 @@ def propose_w2_with_experience(
         search_run_id=search_run_id,
     )
     recall = _recall_for(memory, identity, objective, reference_time=reference_time, max_age=max_age)
-    blocked: set[str] = set()
-    for delta in recall.blocked_deltas:
+
+    def digest_of(delta: ExperienceDelta) -> str | None:
+        """Configuration the change yields from this baseline; None when it does not apply to it."""
         if delta.surface == "merge_strategy" and delta.prior_value == baseline_merge_strategy.value:
-            replacement = MergeStrategy(str(delta.replacement_value))
-            blocked.add(w2_configuration_digest(replacement, baseline_max_parallel_nodes))
-        elif (
+            return w2_configuration_digest(MergeStrategy(str(delta.replacement_value)), baseline_max_parallel_nodes)
+        if (
             delta.surface == "max_parallel_nodes"
             and delta.prior_value == baseline_max_parallel_nodes
             and type(delta.replacement_value) is int
         ):
-            blocked.add(w2_configuration_digest(baseline_merge_strategy, delta.replacement_value))
-    drafts = (base or RuleBasedW2VariantStrategy()).propose(
+            return w2_configuration_digest(baseline_merge_strategy, delta.replacement_value)
+        return None
+
+    def digests(deltas: frozenset[ExperienceDelta]) -> frozenset[str]:
+        return frozenset(found for found in map(digest_of, deltas) if found is not None)
+
+    blocked = digests(recall.blocked_deltas)
+    strategy = base or RuleBasedW2VariantStrategy()
+    drafts = strategy.propose(
         objective=objective,
         search_run_id=search_run_id,
         baseline_merge_strategy=baseline_merge_strategy,
         baseline_max_parallel_nodes=baseline_max_parallel_nodes,
         context=context,
-        known_configuration_digests=frozenset(blocked),
+        known_configuration_digests=blocked,
+        preferred_configuration_digests=digests(recall.preferred_deltas),
+        deprioritized_configuration_digests=digests(recall.deprioritized_deltas),
+    )
+    # Blocking is only what really excluded an admitted variant of this objective.
+    excluded = blocked & frozenset(
+        digest
+        for surface, _, _, digest in admitted_w2_variants(
+            objective, baseline_merge_strategy, baseline_max_parallel_nodes
+        )
+        if surface in objective.admitted_configuration_surface
     )
     proposals: list[W2AgentCandidateDraft] = []
     blocking = tuple(
         item.reference.experience_id
         for item in recall.experiences
         if item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
+        and item.reference.harmful
+        and digest_of(item.reference.delta) in excluded
     )
     for draft in drafts:
         if w2_executed_digest(draft.configuration_delta, baseline_merge_strategy, baseline_max_parallel_nodes) in (

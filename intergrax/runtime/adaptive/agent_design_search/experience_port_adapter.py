@@ -28,6 +28,7 @@ from intergrax.memory.contracts.trusted_experience import (
     ExperienceScope,
     TrustedExperiencePort,
 )
+from intergrax.memory.experience_quality import NO_REGRESSION_FAILURE_MODE
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import AdasChangeScope, AgentDesignObjective
 from intergrax.runtime.adaptive.agent_design_search.experience_contracts import (
@@ -57,6 +58,13 @@ _BOUND = 200
 # Confidence of a published LAB experience is therefore a configurable default, validated to 0..1 and
 # applied uniformly; it is never a hidden literal and a caller may set it per composition.
 DEFAULT_LAB_EXPERIENCE_CONFIDENCE = 0.8
+
+
+def _failure_modes(reference: AdasExperienceReference) -> tuple[str, ...]:
+    """ "Rejected with reason": the evaluated candidate did not beat the retained baseline."""
+    if reference.outcome is not ExperienceOutcome.COUNTEREXAMPLE:
+        return ()
+    return ("baseline_retained",) if reference.harmful else ("baseline_retained", NO_REGRESSION_FAILURE_MODE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,8 +133,7 @@ class PortExperienceMemory:
                 reference.baseline_evaluation_digest,
                 reference.candidate_evaluation_digest,
             ),
-            # "Rejected with reason": the evaluated candidate did not beat the retained baseline.
-            failure_modes=("baseline_retained",) if reference.outcome is ExperienceOutcome.COUNTEREXAMPLE else (),
+            failure_modes=_failure_modes(reference),
             provenance_ref=reference.evidence_bundle_id,
             observed_at=reference.observed_at,
             confidence=self._confidence,
@@ -216,8 +223,10 @@ class ArchiveExperienceProvenanceVerifier:
             )
         except (ExperienceQualificationError, ValueError, PermissionError, LookupError):
             return False
+        claims_no_regression = NO_REGRESSION_FAILURE_MODE in request.failure_modes
         return (
-            reference.experience_id == request.experience_id
+            not (claims_no_regression and reference.harmful)
+            and reference.experience_id == request.experience_id
             and reference.evidence_bundle_id == request.provenance_ref
             and reference.evidence_bundle_digest in request.evaluation_refs
         )

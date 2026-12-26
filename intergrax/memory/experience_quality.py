@@ -35,6 +35,8 @@ from intergrax.memory.contracts.trusted_experience import (
     require_caller,
 )
 
+# ``failure_modes`` entry of a counterexample that failed nothing its baseline passed: it gave no gain only.
+NO_REGRESSION_FAILURE_MODE = "no_regression"
 _REFERENCE = re.compile(r"\S{1,500}")
 _SECRET = re.compile(
     r"(?i)(?:\b(?:sk|ghp|gho|xox[abp])[-_][A-Za-z0-9_-]{8,}|\bAKIA[A-Z0-9]{12,}"
@@ -187,7 +189,8 @@ def find_contradictions(
     ]
     counter: dict[tuple[str, str, str], list[str]] = {}
     for req in live:
-        if req.outcome is ExperienceOutcomeKind.COUNTEREXAMPLE:
+        # A change that only gave no gain contradicts no improvement; an unmarked one is treated as harm.
+        if req.outcome is ExperienceOutcomeKind.COUNTEREXAMPLE and NO_REGRESSION_FAILURE_MODE not in req.failure_modes:
             counter.setdefault(_subject(req), []).append(req.experience_id)
     return tuple(
         sorted(
