@@ -1,0 +1,197 @@
+{
+  "item": "ECS-S7-04",
+  "arch_records_revision": "524805e7c0f8df4f66d515de73d9ec1445b6384f",
+  "m3": "ef79ae447d20f71099aea0a045c25c93f777cbe8",
+  "g2": "75879377930b61c29c420ae3ab7aad2db47abc4e",
+  "m3_authority": "M3 was pinned by the ARCH-FREEZE delegate under OD-AF-51 and is not ratified by the Operator (OD-AF-78; AFS_W6_11_M3_PIN_T3_RECORD.md).",
+  "m3_records": [
+    "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
+    "docs/project/maintainers/qualification/arch_freeze_program/AFS_W6_11_M3_PIN_T3_RECORD.md",
+    "docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md"
+  ],
+  "mapping": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
+  "classification": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-30/SURFACE_CLASSIFICATION.json",
+  "nodes": {
+    "PT-Q05": {
+      "owner_task": "AFS-W6-04",
+      "status": "BLOCKED",
+      "record": {
+        "path": "docs/project/maintainers/qualification/arch_freeze_program/w6_audits/AFS_W6_04_INDEPENDENT_VERDICT.md",
+        "quote": "**PASS** (all six counters 0, recomputed independently)"
+      },
+      "result_revision": "00234f0a3b38091a05d0b5306fb4cdf1e1110f27",
+      "verdict": "ROADMAP-REPLAY-X counters PASS and row CLOSED; DUP-X row CLOSED (at that pin)",
+      "produced_by": "executor of AFS_W6_04_REPLAY_DUP_AUDIT_PACKAGE.md",
+      "verified_by": "AI auditor session local_11da1461-1388-444e-977b-5f04f703d652 (role independent-quality-auditor); the record leaves RM@499 acceptance of an AI auditor to the Operator",
+      "blocker": {
+        "task": "AFS-W6-04",
+        "missing": "no ROADMAP-REPLAY-X counter / DUP-X result at M3 and no ARCH-FREEZE record carrying the earlier one to M3; the recorded result is at 00234f0a3b, an earlier G2 round, and product code differs from M3",
+        "clears": "an independent AFS-W6-04 verdict naming M3, or a recorded equivalence confirmation by an independent reviewer bound to M3 (ARCH_FREEZE_DELIVERY_SPECIFICATION.md section 1.8a rule 2)"
+      },
+      "note": "AFS_G2_01_CANDIDATE_GATES_RECORD.md lists the AFS-W6-04 independent audit under Missing audits for the newer candidate. The replay counter node passed at M3 in AFS_W4_04_FCS_T3_RECORD.md section (e); that is executor evidence of one node, not the PT-Q05 verdict."
+    },
+    "PT-Q06": {
+      "owner_task": "AFS-W6-05",
+      "status": "BLOCKED",
+      "record": {
+        "path": "docs/project/maintainers/qualification/arch_freeze_program/w6_audits/AFS_W6_05_INDEPENDENT_VERDICT.md",
+        "quote": "**PASS** (747 passed, 0 failed"
+      },
+      "result_revision": "5cc82183b07753e8a8d082584b96e639dfe11034",
+      "verdict": "STATE-X PASS; TRACE-X PASS (at that pin)",
+      "produced_by": "executor of AFS_W6_05_STATE_TRACE_REQUAL_RECORD.md",
+      "verified_by": "AI auditor session local_11da1461-1388-444e-977b-5f04f703d652 (role independent-quality-auditor); the record leaves RM@499 acceptance of an AI auditor to the Operator",
+      "blocker": {
+        "task": "AFS-W6-05",
+        "missing": "no STATE-X / TRACE-X result at M3 and no ARCH-FREEZE record carrying the earlier one to M3; the recorded result is at 5cc82183b0, an earlier G2 round, and product code differs from M3",
+        "clears": "an independent AFS-W6-05 verdict naming M3, or a recorded equivalence confirmation by an independent reviewer bound to M3 (ARCH_FREEZE_DELIVERY_SPECIFICATION.md section 1.8a rule 2)"
+      }
+    },
+    "PT-Q07": {
+      "owner_task": "AFS-W6-06",
+      "status": "BLOCKED",
+      "record": {
+        "path": "docs/project/maintainers/qualification/arch_freeze_program/w6_audits/AFS_W6_06_INDEPENDENT_VERDICT.md",
+        "quote": "| MCP-SERVER-X delta `eadb1c21..G2` | **PASS** |"
+      },
+      "result_revision": "00234f0a3b38091a05d0b5306fb4cdf1e1110f27",
+      "verdict": "TENANT-X PASS (inputs for TEN-REVAL); PROD-Q architecture scope PASS; MCP-SERVER-X delta PASS (at that pin)",
+      "produced_by": "executor of AFS_W6_06_TENANT_PROD_MCP_AUDIT_PACKAGE.md",
+      "verified_by": "AI auditor session local_11da1461-1388-444e-977b-5f04f703d652 (role independent-quality-auditor); the record leaves RM@499 acceptance of an AI auditor to the Operator",
+      "blocker": {
+        "task": "AFS-W6-06",
+        "missing": "no TENANT-X / PROD-Q / MCP-SERVER-X result at M3 and no ARCH-FREEZE record carrying the earlier one to M3; the recorded result is at 00234f0a3b, an earlier G2 round, and product code differs from M3",
+        "clears": "an independent AFS-W6-06 verdict naming M3, or a recorded equivalence confirmation by an independent reviewer bound to M3 (ARCH_FREEZE_DELIVERY_SPECIFICATION.md section 1.8a rule 2)"
+      }
+    },
+    "PT-Q08": {
+      "owner_task": "AFS-W6-03",
+      "status": "BLOCKED",
+      "surfaces": [
+        "TOOL-LIFE-X"
+      ],
+      "record": {
+        "path": "docs/project/maintainers/qualification/arch_freeze_program/w6_audits/AFS_W6_03_INDEPENDENT_VERDICT.md",
+        "quote": "**TOOL-LIFE-X verdict (A1): CLOSED**"
+      },
+      "result_revision": "60e71d74a0f9280f368140e8b2416454047ba49f",
+      "verdict": "TOOL-LIFE-X CLOSED per N3 at code-level criteria (addendum A1)",
+      "produced_by": "executor of afs_w6_03/AFS_W6_03_AUDIT_PACKAGE.md",
+      "verified_by": "AI auditor session local_11da1461-1388-444e-977b-5f04f703d652 (role independent-quality-auditor); the record leaves RM@499 acceptance of an AI auditor to the Operator",
+      "blocker": {
+        "task": "AFS-W6-03",
+        "missing": "no TOOL-LIFE-X RA-1 result at M3 and no ARCH-FREEZE record carrying the earlier one to M3; the recorded result is at 60e71d74a0, an earlier G2 round, and product code differs from M3",
+        "clears": "an independent AFS-W6-03 verdict naming M3, or a recorded equivalence confirmation by an independent reviewer bound to M3 (ARCH_FREEZE_DELIVERY_SPECIFICATION.md section 1.8a rule 2)"
+      }
+    },
+    "PT-Q09": {
+      "owner_task": "AFS-W6-03",
+      "status": "BLOCKED",
+      "surfaces": [
+        "DIST-SCALE-X"
+      ],
+      "record": {
+        "path": "docs/project/maintainers/qualification/arch_freeze_program/w6_audits/AFS_W6_03_INDEPENDENT_VERDICT.md",
+        "quote": "**DIST-SCALE-X verdict (A2): CLOSED** per N3"
+      },
+      "result_revision": "622085aa2abf1c5754959351ad465def5b947e0e",
+      "verdict": "DIST-SCALE-X CLOSED per N3 at the narrowed scope of R-W6-03-DSX only (addendum A2)",
+      "produced_by": "executor of afs_w6_03/AFS_W6_03_AUDIT_PACKAGE.md",
+      "verified_by": "AI auditor session local_11da1461-1388-444e-977b-5f04f703d652 (role independent-quality-auditor); the record leaves RM@499 acceptance of an AI auditor to the Operator",
+      "blocker": {
+        "task": "AFS-W6-03",
+        "missing": "no DIST-SCALE-X result at M3 and no ARCH-FREEZE record carrying the earlier one to M3; the recorded result is at 622085aa2a, an earlier G2 round, and product code differs from M3",
+        "clears": "an independent AFS-W6-03 verdict naming M3, or a recorded equivalence confirmation by an independent reviewer bound to M3 (ARCH_FREEZE_DELIVERY_SPECIFICATION.md section 1.8a rule 2)"
+      }
+    },
+    "PT-Q11": {
+      "owner_task": "AFS-W6-11",
+      "status": "RESULT",
+      "record": {
+        "path": "docs/project/maintainers/qualification/EBH_7_B6_T3_VERDICT_RECORD.md",
+        "quote": "AFS-W6-11 independent B6 audit (AFS-W7-05-P272)"
+      },
+      "result_revision": "ef79ae447d20f71099aea0a045c25c93f777cbe8",
+      "verdict": "independent B6 PASS at T3 (= M3), EBH-7 only",
+      "produced_by": "implementers of the integrated candidate and of PR 2341 (AFS_W6_11_M3_PIN_T3_RECORD.md)",
+      "verified_by": "independent AI auditor, AFS-W7-05-P272; verdict transcribed by the ARCH-FREEZE orchestrator; independence recognised by the Operator in OD-AF-77",
+      "note": "Covers EBH-7 only. The verdict holds only while development differs from T3 in allowlisted paths (not re-checked here). B6 acceptance by any criterion other than OD-AF-77 independence stays with the Operator."
+    },
+    "PT-Q12": {
+      "owner_task": "AFS-W6-07",
+      "status": "BLOCKED",
+      "record": {
+        "path": "docs/project/maintainers/qualification/AFS_W6_07_FAMILY_SUITES_COVERAGE_RECORD.md",
+        "quote": "This record is not an independent audit verdict (V-RUN evidence only)."
+      },
+      "result_revision": "18f8c0f3993c1473d2ff387123200807d3988619",
+      "verdict": "family suites green (executor coverage record, V-RUN only)",
+      "produced_by": "executor of the coverage record",
+      "verified_by": "none recorded",
+      "blocker": {
+        "task": "AFS-W6-07",
+        "missing": "no family-suite result at M3; the coverage record is at an earlier G2 round (run tree 18f8c0f399, certifying wave 38db01540e). The ci full run carried to M3 in AFS_W4_04_FCS_T3_RECORD.md is bound there to FCS, not to AFS-W6-07",
+        "clears": "an AFS-W6-07 suite result naming M3, or a record that binds the carried M3 checkpoint to AFS-W6-07 with its suite coverage (section 1.8a rule 2)"
+      }
+    },
+    "PT-Q13": {
+      "owner_task": "AFS-W7-02",
+      "status": "BLOCKED",
+      "record": {
+        "path": "docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_02_FREEZE_CERTIFYING_RUN_RECORD.md",
+        "quote": "**Acceptance MET at M3' = `4ca3faaa6c935424ecfb4ac027ae6222317cb412`.**"
+      },
+      "result_revision": "4ca3faaa6c935424ecfb4ac027ae6222317cb412",
+      "verdict": "Acceptance MET at the superseded pin M3' 4ca3faaa6c (later rounds wrote lock and run records without a verdict)",
+      "produced_by": "author of the certifying run record",
+      "verified_by": "none recorded for the run",
+      "blocker": {
+        "task": "AFS-W7-02",
+        "missing": "no FREEZE certifying run record at M3 ef79ae447d; the last acceptance statement is at the superseded pin 4ca3faaa6c",
+        "clears": "an AFS-W7-02 certifying run record at M3 (L1-L3, FULL, clean checkout, FRZ-AUD-10 LIVE, EDER populated)"
+      }
+    }
+  },
+  "surface_blockers": {
+    "SKILL-X": {
+      "task": "none (AFS-W6-13 candidate for the closure row only)",
+      "missing": "no PT-Q node and no ARCH-FREEZE task audits SKILL-X at M3; the AFS-W6-13 table row rests on pre-W6 evidence, which is not a PT-Q result at M3",
+      "clears": "ARCH-FREEZE program owner: a statement or task naming the SKILL-X evidence at M3"
+    },
+    "CONFIG-X": {
+      "task": "none for the surface verdict (FRZ rows: AFS-W7-05)",
+      "missing": "FRZ-CFG rows are owned by family; no task accepts the CONFIG-X surface requalification",
+      "clears": "ARCH-FREEZE program owner: decision that accepted rows equal the surface, or a surface task, then its result at M3"
+    },
+    "GOV-X": {
+      "task": "none for the surface verdict (FRZ rows: AFS-W7-05, AFS-W7-02)",
+      "missing": "no task accepts the GOV-X / GOV-X2 surface requalification",
+      "clears": "ARCH-FREEZE program owner: the same decision or task, then a record naming GOV-X at M3"
+    },
+    "CTRL-X": {
+      "task": "none for the surface verdict (FRZ rows: AFS-W7-05, AFS-W7-17)",
+      "missing": "no task accepts the CTRL-X surface requalification",
+      "clears": "ARCH-FREEZE program owner: the same decision or task, then a record naming CTRL-X at M3"
+    },
+    "COMPAT-X": {
+      "task": "AFS-W7-07 (with AFS-W2-05, AFS-W7-05)",
+      "missing": "no PT-Q node is mapped; no COMPAT-X surface verdict at M3",
+      "clears": "an AFS-W7-07 result at M3 that names the COMPAT-X surface, or an Operator decision that FRZ-CMP rows equal the surface"
+    },
+    "EBH-5/6/7": {
+      "task": "none for EBH-5 and EBH-6 (FRZ rows only)",
+      "missing": "PT-Q11 covers EBH-7 only; no task requalifies EBH-5 or EBH-6 as a surface",
+      "clears": "ARCH-FREEZE program owner: a surface task or an Operator decision for EBH-5 and EBH-6, then its result at M3"
+    },
+    "IIAC": {
+      "task": "AFS-W4-01, AFS-W4-02",
+      "missing": "no PT-Q05..PT-Q13 node is mapped. PT-Q02 and the RB-2 activation are recorded at G2 75879377930b, outside the node range of this item, and no record read here states them as an IIAC requalification result at M3",
+      "clears": "an ARCH-FREEZE record that states the IIAC requalification result and binds it to M3, or an Operator or EC decision that the G2-bound PT-Q02 result serves C09 for IIAC"
+    },
+    "PDC-X": {
+      "task": "none",
+      "missing": "no ARCH-FREEZE task recertifies PDC-X (legacy ref of AFS-W6-13 and N3 only); the pre-W6 closure in the AFS-W6-13 table is not a PT-Q result at M3",
+      "clears": "ARCH-FREEZE program owner: a statement or task naming who audits PDC-X at M3"
+    }
+  }
+}
