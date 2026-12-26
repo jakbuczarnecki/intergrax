@@ -70,7 +70,7 @@ from intergrax.contracts.orchestration_topology import (
     validate_orchestration_scheduling_policy,
     validate_orchestration_topology,
 )
-from intergrax.contracts.progress_verdict import ProgressAction
+from intergrax.contracts.progress_verdict import PlanningOverhead, ProgressAction, ProgressVerdict
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
@@ -706,12 +706,12 @@ class GraphExecutor:
         on_plan_revised: Callable[[ExecutionGraph], Awaitable[None]] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
-        stored_verdict = task.metadata.get(PROGRESS_VERDICT_METADATA_KEY)
-        if isinstance(stored_verdict, dict) and stored_verdict.get("action") == ProgressAction.STOP.value:
+        if graph.stopped_reason is not None:
             # A retry of a stopped run observes nothing again and runs nothing.
             all_executions.extend(node.execution_result for node in graph.nodes if graph.holds(node))
-            self._stop_for_non_progress(graph, str(stored_verdict.get("reason")), ran=[], all_executions=all_executions)
+            self._stop_for_non_progress(graph, graph.stopped_reason, all_executions=all_executions)
             return all_executions, all_retries, graph, False
+        self._reopen_after_stop(task)
 
         batches = graph.batches()
         position = 0
@@ -837,8 +837,9 @@ class GraphExecutor:
             stop_reason = self._observe_progress(graph, task, requests=requests)
             if revised and on_plan_revised is not None:
                 await on_plan_revised(graph)
-            if stop_reason is not None:
-                self._stop_for_non_progress(graph, stop_reason, ran=ready, all_executions=all_executions)
+            if stop_reason is not None and self._stop_for_non_progress(
+                graph, stop_reason, all_executions=all_executions
+            ):
                 return all_executions, all_retries, graph, False
             if revised:
                 batches = graph.batches()
@@ -893,19 +894,38 @@ class GraphExecutor:
         task.sync_metadata()
         return verdict.reason if verdict.action is ProgressAction.STOP else None
 
+    def _reopen_after_stop(self, task: Task) -> None:
+        """
+        A stored stop does not block a resume: the human input behind it is a new fact.
+
+        The observation window restarts at the stop, so the same repetition stops the run again.
+        """
+        stored = task.metadata.get(PROGRESS_VERDICT_METADATA_KEY)
+        if not isinstance(stored, dict) or stored.get("action") != ProgressAction.STOP.value:
+            return
+        record_alternative(
+            task.metadata,
+            ProgressVerdict(
+                action=ProgressAction.STOP,
+                planning=PlanningOverhead(planning_attempts=None, revisions=0, planning_latency_ms=None),
+                repeated_element=stored.get("repeated_element"),
+            ),
+        )
+        task.metadata.pop(PROGRESS_VERDICT_METADATA_KEY)
+        task.sync_metadata()
+
     def _stop_for_non_progress(
         self,
         graph: ExecutionGraph,
         reason: str,
         *,
-        ran: list[ExecutionNode],
         all_executions: list[AgentExecutionResult],
-    ) -> None:
+    ) -> bool:
         """
-        Fail the run with ``reason``: the nodes that could start next fail, nothing else runs.
+        Fail the nodes that could start next; return whether there were any.
 
-        Completed results, paused nodes and blocked nodes stay. With nothing left to start, the
-        last node of the batch fails and keeps its result.
+        Completed, paused and blocked nodes are never touched. With nothing left to start no node
+        changes: the graph ends on its own facts (finished, failed or waiting for a human).
         """
         failed: list[ExecutionNode] = []
         for batch in graph.batches():
@@ -917,24 +937,23 @@ class GraphExecutor:
                 ):
                     node.status = ExecutionNodeStatus.FAILED
                     failed.append(node)
-        if not failed and ran:
-            last = ran[-1]
-            if last.execution_result is not None:
-                graph.retain_result(last.node_id, last.execution_result)
-            last.status = ExecutionNodeStatus.FAILED
-            failed.append(last)
+        if any(node.status is ExecutionNodeStatus.FAILED for node in graph.nodes):
+            graph.stop(reason)
+        if not failed:
+            return False
         stopped = AgentExecutionResult(
-            agent_id=(failed[0].agent_id or "") if failed else "",
+            agent_id=failed[0].agent_id or "",
             run_id=self._require_run_id(),
             status=AgentExecutionStatus.FAILED,
             summary="",
             errors=[reason],
         )
         for node in failed:
-            node.execution_result = graph.retained_result(node.node_id) or stopped
+            node.execution_result = stopped
             node.metadata["node_validation_errors"] = [reason]
         # Last, so that a pause earlier in the pass does not turn the stopped run into a waiting one.
         all_executions.append(stopped)
+        return True
 
     async def _apply_plan_revisions(
         self,

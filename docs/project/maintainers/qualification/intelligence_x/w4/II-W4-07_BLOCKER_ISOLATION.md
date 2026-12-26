@@ -54,7 +54,8 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 IIS-W3-06 reaction:
 
 - `alternative`: `consume_replan()`, `record_alternative`, `replan_feedback` in the request metadata of pending nodes (no consumer reads it yet). A budget error becomes `stop`.
-- `stop`: the nodes that could start next are failed with the reason; completed, paused and blocked nodes stay; a run-level retry observes and runs nothing. With nothing left to start, the last node of the batch is failed and keeps its result.
+- `stop`: the nodes that could start next are failed with the reason; completed, paused and blocked nodes are never touched; a run-level retry observes and runs nothing. With nothing left to start no node changes and no result is added: the verdict stays recorded and the graph ends finished, failed or waiting for a human.
+- A stored `stop` does not block a resume (new graph instance): the observation window restarts there, so the same repetition stops the run again. The planning runner's own assessment on resume is not changed here.
 - The plan loop policy is the `PlanLoopPolicy` default; the executor receives no configured one.
 
 ## 4. Needed outside the write scope
