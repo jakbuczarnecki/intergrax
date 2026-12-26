@@ -217,6 +217,31 @@ _NODE_LOCAL_ERRORS = (
 )
 
 
+def _digest_or_none(payload: dict[str, object]) -> str | None:
+    """Digest of a payload, or None: recording is diagnostics and never changes a call's outcome."""
+    try:
+        return stable_payload_hash(payload)
+    except Exception:
+        return None
+
+
+def _take_unproductive_attempts(graph: ExecutionGraph) -> tuple[ToolAttemptFact, ...]:
+    """
+    Drain the recorded calls; keep those of failed nodes, each counted within its own node.
+
+    A completed node's calls are not a loop (its result is node evidence), and a paused node is
+    not charged for what it repeats after the resume.
+    """
+    attempts: list[ToolAttemptFact] = []
+    for node in graph.nodes:
+        recorded = node.metadata.pop(TOOL_ATTEMPT_FACTS_NODE_KEY, ())
+        if node.status is ExecutionNodeStatus.FAILED:
+            attempts.extend(
+                ToolAttemptFact(**{**fact, "operation": f"{node.node_id}/{fact['operation']}"}) for fact in recorded
+            )
+    return tuple(attempts)
+
+
 class _AttemptRecordingInvoker:
     """Declarative invoker of one node that keeps digests of each call, never its content."""
 
@@ -235,8 +260,9 @@ class _AttemptRecordingInvoker:
         args: JsonObject,
         idempotency_key: str | None,
     ) -> DeclarativeToolInvokeResult:
-        arguments_digest = stable_payload_hash({"args": args})
+        arguments_digest = _digest_or_none({"args": args})
         evidence_digest: str | None = None
+        unknown = arguments_digest is None
         try:
             result = await self._inner.invoke(
                 tenant_id=tenant_id,
@@ -249,12 +275,15 @@ class _AttemptRecordingInvoker:
             )
             # A failed or denied call, including a rejected tool review, yields no evidence.
             if result.status == "success":
-                evidence_digest = stable_payload_hash({"output": result.output})
+                evidence_digest = _digest_or_none({"output": result.output})
+                unknown = unknown or evidence_digest is None
             return result
         finally:
-            self._node.metadata.setdefault(TOOL_ATTEMPT_FACTS_NODE_KEY, []).append(
-                {"operation": tool_id, "arguments_digest": arguments_digest, "evidence_digest": evidence_digest},
-            )
+            # An undigestible call records nothing: unknown is not "no evidence".
+            if not unknown:
+                self._node.metadata.setdefault(TOOL_ATTEMPT_FACTS_NODE_KEY, []).append(
+                    {"operation": tool_id, "arguments_digest": arguments_digest, "evidence_digest": evidence_digest},
+                )
 
 
 class _BindingAttemptRecordingInvoker(_AttemptRecordingInvoker):
@@ -811,6 +840,7 @@ class GraphExecutor:
                 and all(dependency in present for dependency in node.depends_on)
             ):
                 node.metadata.pop(GOVERNANCE_PAUSE_NODE_KEY, None)
+                node.metadata.pop(TOOL_ATTEMPT_FACTS_NODE_KEY, None)
                 node.status = ExecutionNodeStatus.PENDING
                 node.execution_result = None
                 graph.nodes.append(node)
@@ -1002,8 +1032,10 @@ class GraphExecutor:
 
         A batch in which nothing ran, or everything only paused for a human, is no observation.
         The executor holds no criterion projection or operation states. Tool attempts are the
-        digests recorded for declarative calls since the previous observation.
+        digests of declarative calls made by nodes that failed since the previous observation.
         """
+        # Drained before the early returns, so calls made before a pause are not carried over.
+        tool_attempts = _take_unproductive_attempts(graph)
         if CancellationCoordinator.is_requested(task.metadata):
             return None
         if all(result.status is AgentExecutionStatus.NEEDS_INPUT for result in requests):
@@ -1012,11 +1044,7 @@ class GraphExecutor:
             task.metadata,
             graph,
             goal_completion=None,
-            tool_attempts=tuple(
-                ToolAttemptFact(**fact)
-                for node in graph.nodes
-                for fact in node.metadata.pop(TOOL_ATTEMPT_FACTS_NODE_KEY, ())
-            ),
+            tool_attempts=tool_attempts,
             running_operations=(),
         )
         if verdict is None:

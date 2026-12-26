@@ -138,7 +138,13 @@ def _progress_flags(history: Sequence[ProgressObservation]) -> list[bool]:
     flags: list[bool] = []
     for item in history:
         evidence = set(item.evidence)
-        evidence.update(found for attempt in item.tool_attempts if (found := attempt.accepted_evidence))
+        # A raw output digest differs with any timestamp or id, so only a judged result counts as
+        # progress; a raw one still ends the repeat streak of its own call.
+        evidence.update(
+            found
+            for attempt in item.tool_attempts
+            if attempt.verdict is not None and (found := attempt.accepted_evidence)
+        )
         criteria = set(item.satisfied_criteria or ())
         flags.append(bool(evidence - seen_evidence or criteria - satisfied or item.running_operations))
         seen_evidence |= evidence
