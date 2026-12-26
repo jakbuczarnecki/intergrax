@@ -54,8 +54,12 @@ def rank_categories(
     *,
     allowed_tool_ids: Sequence[str] | None = None,
 ) -> tuple[CategoryRank, ...]:
-    """Pass 1 — rank category buckets by query overlap."""
-    allowed = frozenset(allowed_tool_ids) if allowed_tool_ids else None
+    """
+    Pass 1 — rank category buckets by query overlap.
+
+    ``allowed_tool_ids=None`` means no filter; an empty sequence allows nothing.
+    """
+    allowed = frozenset(allowed_tool_ids) if allowed_tool_ids is not None else None
     buckets: dict[str, list[str]] = {}
     for registered in registry.list():
         tool_id = registered.contract.tool_id

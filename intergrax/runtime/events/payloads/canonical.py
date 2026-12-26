@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from pydantic import Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from intergrax.contracts.application_observability_attributes import (
     ObservabilityAttributeValue,
@@ -93,6 +93,23 @@ class DelegationGrantedPayloadV1(RuntimeEventPayload):
     permission_scopes: tuple[str, ...] = ()
 
 
+AGENT_SELECTION_MAX_CANDIDATES = 16
+AGENT_SELECTION_MAX_TEXT = 256
+
+
+class AgentCandidateRecordV1(BaseModel):
+    """One considered agent: match evidence and routing-policy admission, not Execution admission."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    agent_id: str = Field(max_length=AGENT_SELECTION_MAX_TEXT)
+    matched: bool
+    score: float = 0.0
+    rationale: str = Field(default="", max_length=AGENT_SELECTION_MAX_TEXT)
+    routable: bool | None = None
+    rejection_reason: str = Field(default="", max_length=AGENT_SELECTION_MAX_TEXT)
+
+
 class AgentSelectionPayloadV1(RuntimeEventPayload):
     schema_id = "agent_selection.v1"
 
@@ -102,6 +119,10 @@ class AgentSelectionPayloadV1(RuntimeEventPayload):
     match_score: float | None = None
     selection_reason: str = ""
     fallback_used: bool = False
+    candidate_decisions: tuple[AgentCandidateRecordV1, ...] = Field(
+        default=(), max_length=AGENT_SELECTION_MAX_CANDIDATES
+    )
+    candidate_count: int = 0
 
 
 class GraphNodePayloadV1(RuntimeEventPayload):

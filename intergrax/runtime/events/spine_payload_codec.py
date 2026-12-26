@@ -616,6 +616,8 @@ def legacy_spine_payload_to_typed(
             match_score=float(raw["match_score"]) if raw.get("match_score") is not None else None,
             selection_reason=_str_field(raw, "selection_reason"),
             fallback_used=bool(raw.get("fallback_used", False)),
+            candidate_decisions=tuple(raw.get("candidate_decisions") or ()),
+            candidate_count=int(raw.get("candidate_count") or 0),
         )
         promote = {k: raw[k] for k in ("selected_agent_id", "selection_reason") if k in raw}
         return typed, promote or None
