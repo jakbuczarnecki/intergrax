@@ -182,6 +182,27 @@ def _w2_delta(
     )
 
 
+def admitted_w2_variants(
+    objective: W2AgentDesignObjective,
+    baseline_merge_strategy: MergeStrategy,
+    baseline_max_parallel_nodes: int | None,
+) -> list[tuple[str, str | int | None, str | int, str]]:
+    """Every single-delta variant of the objective: surface, prior, replacement, configuration digest."""
+    variants: list[tuple[str, str | int | None, str | int, str]] = []
+    flip = {
+        MergeStrategy.LAST_WINS: MergeStrategy.CONCAT,
+        MergeStrategy.CONCAT: MergeStrategy.LAST_WINS,
+    }.get(baseline_merge_strategy)
+    if flip is not None and flip in objective.allowed_merge_strategies:
+        digest = w2_configuration_digest(flip, baseline_max_parallel_nodes)
+        variants.append(("merge_strategy", baseline_merge_strategy.value, flip.value, digest))
+    for width in sorted(objective.allowed_max_parallel_nodes):
+        if width != baseline_max_parallel_nodes:
+            digest = w2_configuration_digest(baseline_merge_strategy, width)
+            variants.append(("max_parallel_nodes", baseline_max_parallel_nodes, width, digest))
+    return variants
+
+
 class RuleBasedW2VariantStrategy:
     """Deterministic bounded single-delta candidates for the W2 LAB profile."""
 
@@ -201,6 +222,8 @@ class RuleBasedW2VariantStrategy:
         baseline_max_parallel_nodes: int | None,
         context: AgentDesignContext,
         known_configuration_digests: frozenset[str] = frozenset(),
+        preferred_configuration_digests: frozenset[str] = frozenset(),
+        deprioritized_configuration_digests: frozenset[str] = frozenset(),
     ) -> tuple[W2AgentCandidateDraft, ...]:
         """Propose from the context scope; a request that lies outside it is refused."""
         _require_scope(
@@ -212,18 +235,17 @@ class RuleBasedW2VariantStrategy:
             search_run_id=search_run_id,
         )
         limit = min(objective.aggregate_limits.max_candidates, self._max_proposals, W2_MAX_CANDIDATES_CAP)
-        variants: list[tuple[str, str | int | None, str | int, str]] = []
-        flip = {
-            MergeStrategy.LAST_WINS: MergeStrategy.CONCAT,
-            MergeStrategy.CONCAT: MergeStrategy.LAST_WINS,
-        }.get(baseline_merge_strategy)
-        if flip is not None and flip in objective.allowed_merge_strategies:
-            digest = w2_configuration_digest(flip, baseline_max_parallel_nodes)
-            variants.append(("merge_strategy", baseline_merge_strategy.value, flip.value, digest))
-        for width in sorted(objective.allowed_max_parallel_nodes):
-            if width != baseline_max_parallel_nodes:
-                digest = w2_configuration_digest(baseline_merge_strategy, width)
-                variants.append(("max_parallel_nodes", baseline_max_parallel_nodes, width, digest))
+        # Stable order: verified improvements, then untried variants, then those that gave no gain.
+        variants = sorted(
+            admitted_w2_variants(objective, baseline_merge_strategy, baseline_max_parallel_nodes),
+            key=lambda item: (
+                0
+                if item[3] in preferred_configuration_digests
+                else 2
+                if item[3] in deprioritized_configuration_digests
+                else 1
+            ),
+        )
 
         seen = {objective.baseline.baseline_configuration_digest, *known_configuration_digests}
         drafts: list[W2AgentCandidateDraft] = []

@@ -121,8 +121,8 @@ class _Proposed:
     blocking: tuple[str, ...]
 
 
-def _w2(memory: object) -> _Proposed:
-    objective = w2_objective(InMemoryProfileVersionStore())
+def _w2(memory: object, *, surfaces: tuple[str, ...] = ("merge_strategy", "max_parallel_nodes")) -> _Proposed:
+    objective = w2_objective(InMemoryProfileVersionStore(), surfaces=surfaces)
     usage = InMemoryExperienceUsageJournal()
     drafts = propose_w2_with_experience(
         memory=memory,  # type: ignore[arg-type]
@@ -170,9 +170,12 @@ async def test_a_non_improving_counterexample_ranks_last_and_does_not_block(kind
     assert item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
     assert item.reference.harmful is False
 
+    # Three untried widths go first and fill the limit; alone on its surface the change is still admitted.
     proposed = _w2(memory)
-    assert proposed.changes == [("max_parallel_nodes", 1), ("max_parallel_nodes", 2), _FLIP]
+    assert proposed.changes == [("max_parallel_nodes", width) for width in (1, 2, 4)]
     assert proposed.blocking == ()
+    alone = _w2(memory, surfaces=("merge_strategy",))
+    assert alone.changes == [_FLIP] and alone.blocking == ()
 
     guided = ExperienceGuidedVariantStrategy(memory=memory, identity=_IDENTITY)
     explained = guided.propose_explained(
@@ -220,10 +223,10 @@ async def test_ranking_and_blocking_follow_the_kind_of_evidence() -> None:
     assert proposed.used == (best.experience_id,)
 
     harmful = about(2, outcome=ExperienceOutcome.COUNTEREXAMPLE, harmful=True)
-    elsewhere = about(4, outcome=ExperienceOutcome.COUNTEREXAMPLE, harmful=True)  # width 4 is never proposed
+    elsewhere = about(8, outcome=ExperienceOutcome.COUNTEREXAMPLE, harmful=True)  # width 8 is never proposed
     neutral = about(1, outcome=ExperienceOutcome.COUNTEREXAMPLE, harmful=False)
     proposed = _w2(_Recalled(best, harmful, elsewhere, neutral))
-    assert proposed.changes == [_FLIP, ("max_parallel_nodes", 1)]
+    assert proposed.changes == [_FLIP, ("max_parallel_nodes", 4), ("max_parallel_nodes", 1)]
     assert proposed.used == ()  # a harmful counterexample contradicts the support
     assert proposed.blocking == (harmful.experience_id,)  # only what really excluded a variant
 

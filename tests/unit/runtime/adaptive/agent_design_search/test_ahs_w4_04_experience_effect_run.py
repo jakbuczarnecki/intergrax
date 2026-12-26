@@ -86,9 +86,10 @@ async def test_experience_of_a_real_earlier_search_is_used_and_a_seeded_regressi
 
     assert [row["selection_outcome"] for row in result["history"]] == ["retain_baseline"]
     for row in result["searches"]:
-        assert row["retrieval_on"]["experience"]["blocking"] == 2
+        # The harmful concat is blocked; width_2 only gave no gain, so it ranks after the untried width_4.
+        assert row["retrieval_on"]["experience"]["blocking"] == 1
         assert row["retrieval_off"]["experience"]["retrieved"] == 0
-        assert "width_4" in [item["configuration"] for item in row["retrieval_on"]["candidates"]]
+        assert [item["configuration"] for item in row["retrieval_on"]["candidates"]] == ["width_4", "width_2"]
         assert "width_4" not in [item["configuration"] for item in row["retrieval_off"]["candidates"]]
     measurement = result["measurement"]
     assert measurement["status"] == "measured"
