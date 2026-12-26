@@ -1,6 +1,6 @@
 # SFS-W0-06 evidence: entry decisions OD-SFX-05, OD-SFX-09 and OD-SFX-14
 
-Evidence note for review. It is not a PASS and not a gate opening. No decision record was edited, and no signature or option was added.
+Evidence note for review. It is not a PASS and not a gate opening. When this note was first written, no decision record had been edited and no signature or option had been added; the supplements of 2026-12-26 came later (see the update below).
 
 Sources: [OD-SFX-05](operator_decisions/OD-SFX-05.md), [OD-SFX-09](operator_decisions/OD-SFX-09.md), [OD-SFX-14](operator_decisions/OD-SFX-14.md), [OD-SFX-22](operator_decisions/OD-SFX-22.md), [decision register](../SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) section 2.3, and the [entry decision package](SFX_ENTRY_DECISION_PACKAGE.md) at the blob the records name, `de69d96e846c4fc5c9215d5d156aa22a4136aebc` (merge `02a45d104a99a2cb5423023d95ee06c56c0b99c6`). The current package file differs from that blob (status updated after the answer).
 
