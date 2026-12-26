@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Mapping
+from dataclasses import asdict, dataclass, replace
 from typing import Protocol, cast
 
 from intergrax.agents.persistence.skill_host_wiring import (
@@ -18,6 +18,7 @@ from intergrax.agents.persistence.skill_host_wiring import (
 from intergrax.agents.persistence.tool_invoker_wiring import (
     inject_acp_tool_invoker_metadata,
 )
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
@@ -70,6 +71,15 @@ from intergrax.runtime.execution.active_execution_resume import (
     reset_active_execution_resume_plan,
 )
 from intergrax.runtime.execution.agentic import AgentEnginePort
+from intergrax.runtime.execution.authority.goal_binding import (
+    GOAL_ADMISSION_EVIDENCE_KEY,
+    GOAL_ADMISSION_REFUSAL_KEY,
+    AcceptedGoalSource,
+    GoalAdmissionRefusal,
+    accepted_goal_refusal,
+    goal_admission_evidence,
+    root_goal_refusal,
+)
 from intergrax.runtime.execution.boundary import ExecutionDelegate
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
 from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
@@ -499,6 +509,35 @@ class _HostTaskTerminalPublishingDelegate:
         return result
 
 
+def _goal_refused_result(
+    task: Task,
+    run_id: RunId,
+    reason: GoalAdmissionRefusal,
+) -> TaskResult:
+    return TaskResult(
+        task_id=task.task_id,
+        run_id=run_id,
+        state=TaskState.FAILED,
+        answer=f"root execution admission DENIED: goal {reason.value}",
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        metadata={GOAL_ADMISSION_REFUSAL_KEY: reason.value},
+    )
+
+
+def _with_goal_evidence(
+    result: TaskResult,
+    goal_ref: GoalRevisionRef | None,
+    execution_id: ExecutionId,
+) -> TaskResult:
+    if goal_ref is not None:
+        result.metadata[GOAL_ADMISSION_EVIDENCE_KEY] = goal_admission_evidence(
+            goal_ref,
+            execution_id=execution_id,
+            parent_execution_id=None,
+        )
+    return result
+
+
 class HostTaskExecutionPort(Protocol):
     async def execute(
         self,
@@ -541,6 +580,7 @@ class HostTaskExecution:
     _governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
     _trace_store: RunTraceWriter | None = None
     _decision_finalization_persistence: DecisionFinalizationPersistence | None = None
+    _accepted_goal_source: AcceptedGoalSource | None = None
 
     def with_skill_pinning_store(self, pinning_store: SkillExecutionPinningStore) -> HostTaskExecution:
         """Return this execution bound to ``pinning_store`` for skill-bound runs.
@@ -562,6 +602,7 @@ class HostTaskExecution:
         task: Task,
         *,
         execution_capacity_admission: ExecutionCapacityAdmissionPort | None,
+        goal_ref: GoalRevisionRef | None = None,
     ) -> DefaultRootExecutionLauncher[
         HostRootExecutionIntakePayload[ExecutionRequest[TaskExecutionInput, TaskResult]],
         TaskResult,
@@ -570,6 +611,7 @@ class HostTaskExecution:
             self._execution_runtime_for_task(
                 task,
                 execution_capacity_admission=execution_capacity_admission,
+                goal_ref=goal_ref,
             ),
         )
         return DefaultRootExecutionLauncher(
@@ -582,6 +624,7 @@ class HostTaskExecution:
         task: Task,
         *,
         execution_capacity_admission: ExecutionCapacityAdmissionPort | None,
+        goal_ref: GoalRevisionRef | None = None,
     ) -> ExecutionRuntime[
         ExecutionRequest[TaskExecutionInput, TaskResult],
         TaskResult,
@@ -624,6 +667,35 @@ class HostTaskExecution:
             root_cancellation_view=TaskMetadataCancellationView(
                 metadata_source=lambda: task.metadata or {},
             ),
+            goal_ref=goal_ref,
+        )
+
+    def _goal_admission_refusal(
+        self,
+        task: Task,
+        resume_checkpoint: TaskCheckpoint | None,
+    ) -> GoalAdmissionRefusal | None:
+        goal_ref = task.accepted_goal_ref
+        if resume_checkpoint is not None:
+            # A resumed execution keeps the recorded reference: no replacing, no dropping.
+            snapshot = resume_checkpoint.task_snapshot
+            if isinstance(snapshot, Mapping):
+                supplied = None if goal_ref is None else asdict(goal_ref)
+                if snapshot.get("accepted_goal_ref") != supplied:
+                    return GoalAdmissionRefusal.GOAL_REFERENCE_MISMATCH
+        refusal = root_goal_refusal(goal_ref)
+        if refusal is not None or goal_ref is None:
+            return refusal
+        source = self._accepted_goal_source
+        if source is None:
+            return GoalAdmissionRefusal.ACCEPTED_GOAL_UNAVAILABLE
+        return accepted_goal_refusal(
+            goal_ref,
+            tenant_id=task.tenant_id,
+            goal=source.load_current_accepted_goal(
+                tenant_id=task.tenant_id,
+                goal_id=goal_ref.goal_id,
+            ),
         )
 
     async def execute(
@@ -664,6 +736,10 @@ class HostTaskExecution:
             ),
         )
         identity = resolved_root
+        goal_ref = task.accepted_goal_ref
+        goal_refusal = self._goal_admission_refusal(task, resume_checkpoint)
+        if goal_refusal is not None:
+            return _goal_refused_result(task, identity.run_id, goal_refusal)
         segment_predecessor_root_execution_id = None
         resume_plan_token = None
         if resume_checkpoint is not None:
@@ -760,16 +836,23 @@ class HostTaskExecution:
                     task_id=task.task_id,
                     segment_predecessor_root_execution_id=segment_predecessor_root_execution_id,
                 )
+                if goal_ref is not None and continuation_admitted.tenant_id != task.tenant_id:
+                    return _goal_refused_result(task, identity.run_id, GoalAdmissionRefusal.TENANT_MISMATCH)
                 execution = Execution(
                     self._execution_runtime_for_task(
                         task,
                         execution_capacity_admission=runtime_capacity,
+                        goal_ref=goal_ref,
                     ),
                 )
-                return await execution.execute(
-                    request,
-                    options=continuation_options,
-                    held_root_capacity_permit=held_root_capacity,
+                return _with_goal_evidence(
+                    await execution.execute(
+                        request,
+                        options=continuation_options,
+                        held_root_capacity_permit=held_root_capacity,
+                    ),
+                    goal_ref,
+                    identity.execution_id,
                 )
             try:
                 admitted_identity = self._admit_root_governance_identity(task)
@@ -781,9 +864,12 @@ class HostTaskExecution:
                     answer=f"root governance identity admission failed: {exc}",
                     authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
                 )
+            if goal_ref is not None and admitted_identity.tenant_id != task.tenant_id:
+                return _goal_refused_result(task, identity.run_id, GoalAdmissionRefusal.TENANT_MISMATCH)
             launcher = self._launcher_for_task(
                 task,
                 execution_capacity_admission=runtime_capacity,
+                goal_ref=goal_ref,
             )
             launch_result = await launcher.launch(
                 RootExecutionLaunchRequest(
@@ -813,7 +899,7 @@ class HostTaskExecution:
                     authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
                 )
             assert launch_result.intake_result is not None
-            return launch_result.intake_result.result
+            return _with_goal_evidence(launch_result.intake_result.result, goal_ref, identity.execution_id)
         finally:
             if self._root_child_work_ingress is not None:
                 self._root_child_work_ingress.unbind_supervised_task(task.task_id)

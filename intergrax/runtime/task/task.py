@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.decision_authoritative_exposure import AuthoritativeDecisionExposure
@@ -73,6 +74,8 @@ class Task(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
     canonical_identity: RequestIdentity | None = None
     execution_authority: ParentExecutionAuthority | None = None
+    # Accepted goal revision this work is for; verified at Execution admission (IIS-W2-02).
+    accepted_goal_ref: GoalRevisionRef | None = None
 
     _registry: Any | None = PrivateAttr(default=None)
 

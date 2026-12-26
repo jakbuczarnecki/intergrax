@@ -29,6 +29,11 @@ from intergrax.runtime.execution.active_execution_budget import (
     peek_active_execution_budget,
     reset_active_execution_budget,
 )
+from intergrax.runtime.execution.authority.goal_binding import (
+    bind_child_goal_binding,
+    inherited_goal_ref,
+    reset_goal_binding,
+)
 from intergrax.runtime.execution.authority.policy import (
     ChildAuthorityContext,
     DefaultStrictAuthorityPolicy,
@@ -144,6 +149,8 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
         parent_execution_id = require_active_execution_id()
         lineage_state = peek_active_execution_lineage()
         parent_authority = require_active_execution_authority()
+        # Refused before any grant: the goal comes from the parent, never from the caller.
+        goal_ref = inherited_goal_ref(parent_execution_id)
 
         resolution = self._authority_policy.resolve_child_authority(
             ChildAuthorityContext(
@@ -271,9 +278,20 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
                 admission=child_admission,
                 monotonic_clock=monotonic_clock,
             )
+        goal_token = (
+            None
+            if goal_ref is None
+            else bind_child_goal_binding(
+                goal_ref,
+                execution_id=child_execution_id,
+                parent_execution_id=parent_execution_id,
+            )
+        )
         try:
             return await boundary.execute(request)
         finally:
+            if goal_token is not None:
+                reset_goal_binding(goal_token)
             if deadline_scope_tokens is not None:
                 reset_active_execution_deadline_scope(*deadline_scope_tokens)
             reset_active_execution_budget(budget_token)
