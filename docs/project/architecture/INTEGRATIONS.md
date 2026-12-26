@@ -417,7 +417,7 @@ Canonical package layout under `intergrax/integrations/providers/<category>/<slu
 external IntegrationPlugin
   → catalog registration
   → IntegrationProfile binding
-  → resolve_from_profile → catalog factory path
+  → profile.resolve → catalog factory path
 ```
 
 Quickstart: [`EXTENSION_AUTHOR_GUIDE.md`](../technical/guides/EXTENSION_AUTHOR_GUIDE.md) §2 · example: `intergrax/integrations/examples/custom_memory_kv/`
@@ -792,7 +792,7 @@ Derived, contract-aware **read model** over canonical catalog entries. **Does no
 - prevent duplicate projection rows,
 - reject `default_enabled=true` registrations,
 - expose deterministic list/get inspection,
-- build immutable snapshots via `build_contract_registry_snapshot()`.
+- build immutable snapshots via `build_contract_registry_snapshot()` (alias: `build_contract_registry()`).
 
 Normative discovery rules: [Provider discovery contract (canonical)](#provider-discovery-contract-canonical--p2-003-doc). Built-in shipped providers **MUST** publish provider-owned explicit `IntegrationContractSpec` declarations at `register_from_manifest(..., contract_specs=...)`. Transitional `contract_capture` remains only until **P2-003-C** removes it — **not** an extension point. External plugins **MUST** pass explicit `contract_specs` when exposing typed platform contracts.
 
@@ -872,10 +872,9 @@ Scoped broker enforces **tenant**, **execution**, **operation/purpose**, **integ
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.integrations.registry.factory import resolve_from_profile
 
 profile = IntegrationProfile(key_value_cache=MyIntegrationPlugin)
-cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
+cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)
 ctx = ToolWiringContext.from_integration_profile(profile)
 ```
 

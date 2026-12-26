@@ -184,8 +184,8 @@ Catalog identity is the string **slug** (`"s3"`, `"postgresql"`) registered at r
 | `providers/<category>/<slug>/manifest.py` | `MANIFEST = IntegrationManifest(slug=…)` - canonical metadata per provider |
 | `register_from_manifest(MANIFEST, factory)` | Registers in runtime catalog (`registry/catalog.py`) |
 | `IntegrationProfile` | Declares slot: manifest, plugin class, slug `str`, or pre-built instance |
-| `resolve_from_profile(profile, IntegrationCategory.…)` | Instantiates via registered factory |
-| `registry/presets.py` | Typed **preset** factories returning `IntegrationProfile` (see Named integration presets) |
+| `profile.resolve(IntegrationCategory.…)` | Instantiates via registered factory |
+| `catalog_manifests.py` | Lightweight **preset** copies for lab/product profiles only (not exhaustive) |
 | `IntegrationPlugin` | External packages: `integration_manifest()` + `create_integration()` |
 | `bootstrap_catalogs()` | Unified Tier-3 bootstrap; `integration_preset="core"` or `"full"` |
 
@@ -255,7 +255,6 @@ from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.contracts.shipped_manifests import POSTGRESQL, QDRANT
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.integrations.registry.factory import resolve_from_profile
 
 register_default_integrations()
 profile = IntegrationProfile(
@@ -268,14 +267,14 @@ profile = IntegrationProfile(
     },
 )
 
-store = resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE)
+store = profile.resolve(IntegrationCategory.RELATIONAL_STORE)
 ```
 
 **Example - lab defaults (no external vendors):**
 
 ```python
 profile = IntegrationProfile.lab()
-# relational_store → sqlite, notification_channel → log, document_parser → docling
+# relational_store → sqlite, notification_channel → log, interaction_surface → lab_json
 ```
 
 **Example - product profile with SQLite observability fallback:**

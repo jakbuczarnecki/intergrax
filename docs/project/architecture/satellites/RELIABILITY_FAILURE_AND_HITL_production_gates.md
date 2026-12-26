@@ -21,7 +21,7 @@ AutonomyLevel:
     AUTONOMOUS
 ```
 
-**Mid-run changes:** autonomy MAY change at any time via `TaskExecutionOptions.governance.autonomy_level` or operator API - PolicyEngine re-evaluates **before the next UAEP step** and before each tool invocation (UAEP §42.11).
+**Mid-run changes:** autonomy MAY change at any time via `TaskExecutionOptions.autonomy_level` or operator API - PolicyEngine re-evaluates **before the next UAEP step** and before each tool invocation (UAEP §42.11).
 
 ## 35.2 Resolution order
 
@@ -56,9 +56,9 @@ effective_autonomy = min(
 - Downgrade (AUTONOMOUS → MANUAL) MUST be **immediate** for new steps; in-flight tool calls follow cancel-or-complete policy per `CancellationCoordinator`.
 - Upgrade (MANUAL → AUTONOMOUS) MUST NOT bypass unresolved HITL items.
 
-**As-built (2026-06-09):** `AutonomyLevel` on `TaskExecutionOptions.governance.autonomy_level`; effective level via `autonomy_resolver` + `AutonomyGovernanceMiddleware`; trace events `AUTONOMY_LEVEL_SET` / `AUTONOMY_LEVEL_CHANGED`. **Mid-run HTTP API** (`POST …/tasks/{id}/autonomy`) mounted on the lab host and on product hosts with `INCLUDE_TASK_CONTROL` on (default) - runtime downgrade/upgrade works on all paths when set on task envelope.
+**As-built (2026-06-09):** `AutonomyLevel` on `TaskExecutionOptions`; effective level via `autonomy_resolver` + `AutonomyGovernanceMiddleware`; trace events `AUTONOMY_LEVEL_SET` / `AUTONOMY_LEVEL_CHANGED`. **Mid-run HTTP API** (`POST …/tasks/{id}/autonomy`) mounted on the lab host and on product hosts with `INCLUDE_TASK_CONTROL` on (default) - runtime downgrade/upgrade works on all paths when set on task envelope.
 
-**Tier-3 debt:** product hosts with task control off (no `mount_canonical_harness_task_routes`) require client to set `options.governance.autonomy_level` on task create or resume payload.
+**Tier-3 debt:** product hosts with task control off (no `mount_canonical_harness_task_routes`) require client to set `autonomy_level` on task create or resume payload.
 
 **Plan:** [`maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md`](../../maintainers/plans/RELIABILITY_FAILURE_AND_HITL.md) Phase REL-ADV (**Done**); surface parity → H-APP-WIRING.1.
 

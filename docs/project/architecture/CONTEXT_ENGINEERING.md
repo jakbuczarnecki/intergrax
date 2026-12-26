@@ -533,7 +533,7 @@ Tier-3  intergrax/applications/_shared/context_*  profile bridges, presets, wiri
 | `ContextEngine`, `DefaultNexusContextEngine`, `CodebaseContextEngine` | 1 | Nexus turn-critical (CE-3 - shipped) |
 | `ContextCompiler`, `apply_degradation_ladder` | 1 | Budget allocator on ACP + engine assemble paths |
 | `ContextSourceProvider` Protocol | 0 / providers | `intergrax/context/providers` + app entry points |
-| `context/quality.py` (scoring) | 0 | Shared types (`intergrax/context/quality.py`) |
+| `context/quality.py` (scoring) | 0 | Shared types; shim in `context_engineering.py` |
 | `ContextProfile` | 3 contract | Environment composition root |
 
 ---
@@ -633,7 +633,7 @@ class AssembledContext:
 | `ContextCandidate` | `context_compiler_models.py` | **Shipped** - message-index based |
 | `AgentContextBundle` | `context_manager.py` | **Shipped** - graph path |
 | `ContextProvenance` | `context_models.py` | **Shipped** |
-| `ContextChunkSignal` | `context/quality.py` | **Shipped** - quality eval only |
+| `ContextChunkSignal` | `context_engineering.py` | **Shipped** - quality eval only |
 | `ContextAssemblyRequest` | `intergrax/context/contracts.py` | **Shipped** - step fields populated on ACP/graph (CE-4) |
 | `ContextFragment` | `intergrax/context/contracts.py` | **Shipped** |
 | `ContextPluginRegistry` | `intergrax/context/registry.py` | **Shipped** |

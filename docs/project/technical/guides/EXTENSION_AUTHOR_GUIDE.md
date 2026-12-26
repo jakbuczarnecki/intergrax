@@ -544,14 +544,13 @@ from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.contracts.base import IntegrationCategory
 from my_app.integrations.my_kv.contract_spec import CONTRACT_SPECS
 from my_app.integrations.my_kv.plugin import MyIntegrationPlugin
-from intergrax.integrations.registry.factory import resolve_from_profile
 
 register_integration_plugin(
     MyIntegrationPlugin,
     contract_specs=CONTRACT_SPECS,
 )  # explicit typed metadata — no EP required
 profile = IntegrationProfile(key_value_cache=MyIntegrationPlugin)
-cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
+cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)
 ```
 
 Same `IntegrationPlugin` contract and explicit `contract_specs` requirement as external packages; host owns qualification (`PluginDeliverySource.HOST_EMBEDDED_EXTENSION`). See §15.2.
@@ -564,13 +563,11 @@ Same `IntegrationPlugin` contract and explicit `contract_specs` requirement as e
 - **`env_prefix` exception:** integrations may declare `IntegrationManifest.env_prefix`; the factory may read `os.environ` under that prefix. This is **integration-specific** - do not copy to Tool/Skill plugins.
 
 ```python
-from intergrax.integrations.registry.factory import resolve_from_profile
-
 profile = IntegrationProfile(
     key_value_cache=MANIFEST,
     options={MANIFEST.slug: {"pool_size": 4}},
 )
-cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
+cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)
 ```
 
 ### Dependency injection and runtime use
@@ -581,11 +578,10 @@ Downstream components receive **resolved provider instances** - not raw plugin c
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.tools.registry.wiring import ToolWiringContext
-from intergrax.integrations.registry.factory import resolve_from_profile
 
 profile = IntegrationProfile(key_value_cache=MyIntegrationPlugin)
 ctx = ToolWiringContext.from_integration_profile(profile)  # tools consume slots
-cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)  # direct backend access
+cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)  # direct backend access
 ```
 
 `ToolWiringContext.from_integration_profile(profile)` resolves all configured categories once for tool handler wiring.
@@ -600,7 +596,7 @@ IntegrationPlugin / provider package
   → Integration Catalog entry (slug + factory + contract_specs)
   → registry_v2 / discovery projection (derived, read-only)
   → IntegrationProfile selects slug/class per category
-  → resolve_from_profile(profile, category) → factory(**merged options)   # runtime materialization
+  → profile.resolve(category) → factory(**merged options)   # runtime materialization
 ```
 
 Setuptools entry-point scanning (`intergrax.integrations`) may **locate** an `IntegrationPlugin` class in an installed wheel — that is **package/plugin discovery**. It **MUST NOT** infer typed contract metadata from the plugin implementation. Typed contract discovery is **only** through explicit `IntegrationContractSpec` rows registered into the catalog.
@@ -658,11 +654,9 @@ def test_register_integration_plugin_external_b1_with_explicit_spec_succeeds() -
 Runtime resolve after explicit registration:
 
 ```python
-from intergrax.integrations.registry.factory import resolve_from_profile
-
 register_integration_plugin(MyIntegrationPlugin, contract_specs=CONTRACT_SPECS)
 profile = IntegrationProfile(key_value_cache=MyIntegrationPlugin)
-cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
+cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)
 assert_key_value_cache(cache)
 ```
 
@@ -1245,7 +1239,7 @@ Use the **domain-owned** primitive for your surface - the platform does not prov
 
 | Surface | Enablement / config | Credentials | Materialization |
 |---------|---------------------|-------------|-----------------|
-| Integration | `IntegrationProfile` + `ApplicationEnvironmentProfile` | Host resolves; optional `IntegrationManifest.env_prefix` (domain contract) | `resolve_from_profile(profile, IntegrationCategory.…)` |
+| Integration | `IntegrationProfile` + `ApplicationEnvironmentProfile` | Host resolves; optional `IntegrationManifest.env_prefix` (domain contract) | `profile.resolve(IntegrationCategory.…)` |
 | Tool | `ToolProfile` | `ToolWiringContext` integration slots | `register_tools(registry, ctx)` |
 | Skill | `SkillProfile` | Via tools at invoke time | `register_skills(registry)` |
 | Context | `ContextProfile` | Typically none at plugin boundary | `register(registry)` - see [`CONTEXT_PLUGIN_AUTHOR_GUIDE.md`](CONTEXT_PLUGIN_AUTHOR_GUIDE.md) |
@@ -1264,10 +1258,9 @@ Integrations may declare `env_prefix` on `IntegrationManifest`. The host/profile
 # Host resolves provider; integration may read INTERGRAX_MY_KV_* when env_prefix is set.
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.registry.factory import resolve_from_profile
 
 profile = IntegrationProfile(key_value_cache=MyIntegrationPlugin)
-cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
+cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)
 ```
 
 ### 14.4 Tool wiring example
@@ -1396,7 +1389,7 @@ Typed reference (first-party, migrated): `intergrax/integrations/providers/notif
 5. **Enable discovery** - `bootstrap_catalogs(discover_entry_points=True)` or `INTERGRAX_DISCOVER_PLUGINS=true` (locates plugin; typed catalog row still requires step 3).
 6. **Configure host** - set `IntegrationProfile.<category>` to your slug or plugin class; pass `options` if needed.
 7. **Qualification** - host collects semantic production evidence (§15) before activation.
-8. **Resolve** - `resolve_from_profile(profile, IntegrationCategory.…)` in composition root or `ToolWiringContext.from_integration_profile(profile)`.
+8. **Resolve** - `profile.resolve(IntegrationCategory.…)` in composition root or `ToolWiringContext.from_integration_profile(profile)`.
 
 Full walkthrough: [§2](#2-external-integration-plugin) · [`INTEGRATIONS.md`](../../architecture/INTEGRATIONS.md#provider-discovery-contract-canonical--p2-003-doc).
 
@@ -1406,7 +1399,7 @@ Full walkthrough: [§2](#2-external-integration-plugin) · [`INTEGRATIONS.md`](.
 2. **Explicit typed registration** - `register_integration_plugin(MyIntegrationPlugin, contract_specs=CONTRACT_SPECS)` from composition root (no wheel/EP).
 3. **Host qualification** - `build_host_embedded_capability_subject` (§15.2).
 4. **Wire profile** - `IntegrationProfile(key_value_cache=MyIntegrationPlugin)` (or appropriate category slot).
-5. **Resolve** - same `resolve_from_profile(profile, category)` path as external packages.
+5. **Resolve** - same `profile.resolve(category)` path as external packages.
 
 ### 16.6 External skill package quickstart
 

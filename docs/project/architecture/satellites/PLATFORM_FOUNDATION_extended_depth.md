@@ -245,7 +245,6 @@ applications/legal_application/host/settings.py
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.bootstrap import register_default_integrations
 from intergrax.integrations.registry.profile import IntegrationProfile
-from intergrax.integrations.registry.factory import resolve_from_profile
 
 register_default_integrations()
 profile = IntegrationProfile(
@@ -253,8 +252,8 @@ profile = IntegrationProfile(
     relational_store="sqlite",
     options={"sqlite": {"data_dir": "build/lab"}},
 )
-cache = resolve_from_profile(profile, IntegrationCategory.KEY_VALUE_CACHE)
-db = resolve_from_profile(profile, IntegrationCategory.RELATIONAL_STORE)
+cache = profile.resolve(IntegrationCategory.KEY_VALUE_CACHE)
+db = profile.resolve(IntegrationCategory.RELATIONAL_STORE)
 ```
 
 Declarative YAML (Tier-3 / deployment only):

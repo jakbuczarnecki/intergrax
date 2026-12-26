@@ -1059,7 +1059,7 @@ GraphSpecSeedingPlanner wraps inner planner
 
 ### 8.3 Declarative graph (`ApplicationGraphSpec`)
 
-`application_graph_spec_to_plan.py` mapping:
+`graph_spec_to_plan.py` mapping:
 
 | Edge kind | Effect on `NexusPlan` |
 |-----------|----------------------|

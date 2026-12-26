@@ -721,7 +721,7 @@ result = await my_agent.run(request: AgentRunRequest) -> AgentRunResult
 
 `Agent.run()` on the base class orchestrates harness services; subclasses implement **domain logic only** via **`on_next_step`** (§32), ACP hooks, or `@step` methods. See §29 for full contract and §31 for **`AgentRunTrace`** on the result.
 
-**Internal engine:** `run()` → merge environment §30 → **step loop** (`AgentRuntime.advance_step` → `on_next_step`) → UAEP/policy/trace. Authors MUST NOT reimplement this stack.
+**Internal engine:** `run()` → merge environment §30 → **step loop** (`execute_next_step` → `on_next_step`) → UAEP/policy/trace. Authors MUST NOT reimplement this stack.
 
 ## 13.2 Primary author API - step `on_next_step()` (ADR-AGENT-003)
 
@@ -749,7 +749,7 @@ One **`run()`** invocation executes **many** iterations of **`advance_step`** un
 |---------|----------------|-------------------|
 | `run(AgentRunRequest)` | Base `IntergraxAgent` / `CognitiveAgent` | **Public - agent decision loop** |
 | `on_next_step(AgentStepContext)` | Subclass | **Public - domain step** |
-| `AgentRuntime.advance_step` | Framework only | **Internal - one iteration** |
+| `AgentRuntime.advance_step` | Framework only | **Internal - one iteration; alias `execute_next_step`** |
 | `HarnessKernel.execute_step` | Tier-0/1 kernel | **Internal - deterministic harness cycle** |
 | `perceive` / `reason` / `act` / `evaluate` | Subclass / pattern base | **Public - may delegate to `on_next_step`** |
 | `@step` methods | Subclass | **Public - linear pipelines** |
@@ -798,7 +798,7 @@ Legacy UAEP names (implementation today):
 | `RuntimeEngine` / `RuntimePipeline` / `runtime_steps` | **Removed** - [ADR-FLOW-005](../technical/adr/entries/2026-06-12/ADR-FLOW-005.md) |
 | `agents/*/steps/pipeline.py` / `uaep_pipeline_bridge.py` | **Removed** - use `on_next_step` + cognitive patterns |
 | `execute()` pseudocode | Replaced by `run()` + `on_next_step` |
-| Override `advance_step` | **Forbidden** - bypasses policy/trace |
+| Override `execute_next_step` / `advance_step` | **Forbidden** - bypasses policy/trace |
 | `nexus.run()` as agent session API | **Forbidden** - use `Agent.run()`; NexusLoop for Task only §38 |
 
 **Author loop control (normative):** every domain iteration is decided in **`on_next_step`** (or a cognitive pattern delegating to it). The harness runs **`HarnessKernel.execute_step`** - policy, trace, gateways, budgets - without choosing tools, models, or termination.
