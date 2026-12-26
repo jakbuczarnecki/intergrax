@@ -13,8 +13,10 @@ from intergrax.runtime.nexus.tools.tool_chain_spec import (
     ChainInputSource,
     ChainStep,
     FieldRef,
+    ToolChainSpec,
 )
 from intergrax.tools.core.contracts import ToolContract
+from intergrax.tools.registry import ToolRegistry
 
 
 def resolve_mapping_value(
@@ -58,3 +60,56 @@ def build_chain_step_input(
             prior_outputs=prior_outputs,
         )
     return contract.input_schema.model_validate(kwargs)
+
+
+def step_dependencies(step: ChainStep) -> tuple[int, ...]:
+    """Indexes of the earlier steps whose validated output this step consumes."""
+    return tuple(sorted({s.step for s in step.input_mappings.values() if isinstance(s, FieldRef)}))
+
+
+def validate_chain(chain: ToolChainSpec, *, registry: ToolRegistry, user_query: str) -> None:
+    """
+    Refuse a chain that cannot be wired, before any of its steps runs.
+
+    Checks tool existence, target and source field names, required inputs, and fully
+    validates the input of every step that depends on no other step. Values taken from a
+    predecessor are validated against the target schema when that step is built.
+    """
+    contracts: list[ToolContract] = []
+    for index, step in enumerate(chain.steps):
+        try:
+            contract = registry.get(step.tool_id).contract
+        except KeyError as exc:
+            raise ValueError(f"Chain step {index} names an unknown tool: {step.tool_id}") from exc
+        contracts.append(contract)
+        _validate_step_wiring(index, step, contract=contract, predecessors=contracts)
+        if not step_dependencies(step):
+            build_chain_step_input(step, contract=contract, user_query=user_query, prior_outputs=())
+
+
+def _validate_step_wiring(
+    index: int,
+    step: ChainStep,
+    *,
+    contract: ToolContract,
+    predecessors: Sequence[ToolContract],
+) -> None:
+    if not step.input_mappings:
+        return
+    fields = contract.input_schema.model_fields
+    unknown = sorted(set(step.input_mappings) - set(fields))
+    if unknown:
+        raise ValueError(f"Chain step {index} maps unknown input fields: {', '.join(unknown)}")
+    missing = sorted(n for n, f in fields.items() if f.is_required() and n not in step.input_mappings)
+    if missing:
+        raise ValueError(f"Chain step {index} is missing required inputs: {', '.join(missing)}")
+    for source in step.input_mappings.values():
+        if not isinstance(source, FieldRef):
+            continue
+        output_schema = predecessors[source.step].output_schema
+        if output_schema.model_config.get("extra") == "allow":
+            continue
+        if source.field not in output_schema.model_fields and source.field not in output_schema.model_computed_fields:
+            raise ValueError(
+                f"Chain step {index} reads field '{source.field}' that step {source.step} does not declare"
+            )

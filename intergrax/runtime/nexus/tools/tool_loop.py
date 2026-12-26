@@ -471,37 +471,50 @@ def execute_planned_tool_calls(
             for index, call in enumerate(calls)
         ]
 
-    indexed = list(enumerate(calls))
+    # Side effects run alone and in the requested order; only neighbouring read-only calls
+    # share a group, so no read overtakes a write listed before it.
+    groups: list[list[tuple[int, PlannedToolCall]]] = []
+    previous_read_only = False
+    for index, call in enumerate(calls):
+        read_only = not _call_has_side_effects(invoker, call)
+        if read_only and previous_read_only:
+            groups[-1].append((index, call))
+        else:
+            groups.append([(index, call)])
+        previous_read_only = read_only
+
     results: dict[int, PlannedToolCallOutcome] = {}
-    read_only = [(index, call) for index, call in indexed if not _call_has_side_effects(invoker, call)]
-    mutating = [(index, call) for index, call in indexed if _call_has_side_effects(invoker, call)]
+    invoke_lock = threading.Lock()
+    # A refused call (governance, policy, scope, approval) stops every call not yet started.
+    refused = threading.Event()
 
-    if read_only:
-        invoke_lock = threading.Lock()
-        workers = min(max_parallel_read_only, len(read_only))
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = {}
-            for index, call in read_only:
-                worker_context = copy_context()
-                futures[
-                    pool.submit(
-                        worker_context.run,
-                        _invoke_planned_call,
-                        call=call,
-                        index=index,
-                        invoke_lock=invoke_lock,
-                        **invoke_kwargs,
-                    )
-                ] = index
+    def _invoke_unless_refused(index: int, call: PlannedToolCall) -> PlannedToolCallOutcome | None:
+        if refused.is_set():
+            return None
+        try:
+            return _invoke_planned_call(
+                call=call,
+                index=index,
+                invoke_lock=invoke_lock,
+                **invoke_kwargs,
+            )
+        except BaseException:
+            refused.set()
+            raise
+
+    for group in groups:
+        if len(group) == 1:
+            index, call = group[0]
+            results[index] = _invoke_planned_call(call=call, index=index, **invoke_kwargs)
+            continue
+        with ThreadPoolExecutor(max_workers=min(max_parallel_read_only, len(group))) as pool:
+            futures = {
+                pool.submit(copy_context().run, _invoke_unless_refused, index, call): index for index, call in group
+            }
             for future in as_completed(futures):
-                results[futures[future]] = future.result()
-
-    for index, call in mutating:
-        results[index] = _invoke_planned_call(
-            call=call,
-            index=index,
-            **invoke_kwargs,
-        )
+                outcome = future.result()
+                if outcome is not None:
+                    results[futures[future]] = outcome
 
     return [results[index] for index in range(len(calls))]
 
