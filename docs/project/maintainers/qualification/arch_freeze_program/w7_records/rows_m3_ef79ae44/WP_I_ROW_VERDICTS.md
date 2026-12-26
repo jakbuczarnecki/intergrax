@@ -11,6 +11,7 @@ Independent row auditor, families DEBT (6) and REL (11), 17 rows (AFS-W7-10, AFS
 | D3 | Local run, `tests/qualification/pdc_x/d3/`: f01, f02, f03, f07, f08, f13, r004, r006_r015, r011: 138 passed, 7 skipped, 30 failed. All 30 failures are absent optional provider packages (`mistralai`, `cohere`, `google.genai`, `langchain_ollama`) in f01, f02, f08. Rerun of those three files with the extras `llm-mistral`, `llm-langchain-ollama`, `llm-gemini`, `llm-cohere-native`: 94 passed, 0 failed, 0 skipped. |
 | L | Local runs: `test_tool_life_x_batch_a_deadline_hierarchy.py` 9 passed; `test_rw_runtime_timeout_enforced.py` 65 passed; `test_fc2_sandbox_composition_fail_closed.py` 7 passed; prod_q IG-F01 and S2b 2 passed; `test_xd_05_host_background.py` 4 passed; `test_rw_supply_strict_validator_refuses_weak.py` with `test_rw_supply_host_strict_security_composition.py` 15 passed. |
 | C | Read-only checkers on an export of `ef79ae447d`: compatibility seam inventory OK, 169 entries (exit 0); enterprise debt register check OK (exit 0); `eder_freeze_counters.py --check` exit 1: 1073 rows, one undisposed (`TRIAGE_PENDING`), partial 1, unassessed 0. |
+| X | Closing round for FRZ-DEBT-05: the 48 files of section 4, run once at M3 code, one area per pytest call (21 calls), admission check on, with the extras `dev-ci`, `llm-mistral`, `llm-langchain-ollama`, `llm-gemini`, `llm-cohere-native`. 20 calls exit 0. Totals over 21 calls: 592 passed, 4 failed, 1 skipped. The failures are all in the COMPAT-X pin file and the skip is the live Chroma test (section 4). |
 
 Local JUnit files are kept in the auditor worktree under `.tmp/w7rows/` and are not committed.
 
@@ -22,7 +23,7 @@ Local JUnit files are kept in the auditor worktree under `.tmp/w7rows/` and are 
 | FRZ-DEBT-02 unresolved transitional authority = 0 | EXCLUDED (X-1) | - | `OD-AF-35` O9 (DEBT-02 excluded, not passed; NT-DEBT-02-1 not implemented, the property is not mechanically gated); `OD-AF-64` point 8 (the exclusion holds at the final candidate), ratified by `OD-AF-67`. | Decision record, not SHA-bound evidence. | none for the row |
 | FRZ-DEBT-03 temporary compatibility seam = 0 | PASS | - | C: 169 entries, of which 156 `bundle.py::create_*` are durable by `OD-AF-60` and the rest are covered by `OD-AF-35` O4. The uninventoried surfaces found earlier are removed (`docling_converter_factory.py` and the four `websearch/providers` re-exports are absent at M3) or durable (`docling_server_parser.py`, `document_loader_config.py`, `OD-AF-63`; `search_hit.py`, `response_schema.py`, `PRIOR_AGENT_OUTPUTS_KEY`, `OD-AF-62`, `OD-AF-63`). A new wording scan of `intergrax/`, `agents/`, `applications/` found no uncovered surface declared temporary as a compatibility seam (see section 5 for three transitional markers that are not seams). | CI (both `test_rw_debt03_*` architecture tests are gate-marked); checker run at M3. | none |
 | FRZ-DEBT-04 PARTIAL inside frozen scope = 0 | NOT DETERMINABLE | P | Two records still say PARTIAL. (a) `EDER-D-0569`: counter partial = 1 (section 3). (b) `PDC-D6-R024`, not among the 15 items of `OD-AF-47` ruling 1: `PDC_EXCEPTION_REGISTER.md` `EX-D6-05` "the row stays PARTIAL"; debt register section 6 `F-D6-10`. The code gap of (b) is closed: `assert_product_host_security_configuration` (`security_assembly_resolver.py`) is called from host startup in `harness_host_runtime.py`, with negative tests (L: 15 passed, an independent confirmation at M3). The PDC matrix PARTIAL column is a generated planning snapshot and was not used as the count. | L at M3. | One record change under AFS-W7-10: close `EDER-D-0569` as in section 3, and close `EX-D6-05` / `F-D6-10` with `PDC-D6-R024` rated (D6 owner, T-IGX-051-B), citing this run. |
-| FRZ-DEBT-05 DEFERRED inside frozen scope = 0 | NOT DETERMINABLE | E | Register: no `DEFERRED` disposition (C). Exceptions out of scope are named by `OD-AF-47` ruling 4 and `OD-AF-48`. Ruling 4 closes the repaired exceptions only after independent confirmation by tests at M3. The "Facts at M3" table of the exception register cites 69 test files; 55 of them are not collected by the unit gate shards and have no run at `ef79ae447d` (six of the 55 were run here). This is not "few files" under the task limit, so they were not run. | Old M3 `026479a835` results do not carry: product code differs. | Run the files of section 4 once at `ef79ae447d`, with the extras they need, and keep JUnit. |
+| FRZ-DEBT-05 DEFERRED inside frozen scope = 0 | PASS | - | Register: no `DEFERRED` disposition (C). Exceptions out of scope are named by `OD-AF-47` ruling 4 and `OD-AF-48`. Ruling 4 closes the repaired exceptions only after independent confirmation by tests at M3; that confirmation now exists. The "Facts at M3" table of the exception register cites 69 test files: the 14 collected by the unit gate shards (CI), and 55 others, of which one is a fixture and 54 were run by this auditor (L, D3, X). Every file cited for an exception passed. The four failures of X are in a file the register names as not cited for ownership (`EX-D4-05`); the one skip is a live test no exception relies on (`EX-L-04` states it does not assert the property). | CI; runs at M3 code. | none |
 | FRZ-DEBT-06 every N/A or outside-scope item evidence-backed | PASS | - | C: 195 rows `SUPERSEDED` (67) or `WITHDRAWN` (128), all classified `NA-EVIDENCED` by the counter (none undisposed for lack of evidence); out-of-scope PDC items and exceptions cite `OD-AF-47` / `OD-AF-48`. Observation carried: part of the `path@sha` citations name a record that does not exist at that sha; the record exists at head. | Register read at `524805e7c0`. | none |
 | FRZ-REL-01 timeout ownership explicit | PASS | - | L: deadline hierarchy 9 passed, LLM enforced timeout 65 passed; D3 f03 passed. R-P7-04 stays a stated limitation. | Runs at M3. | none |
 | FRZ-REL-02 retry ownership explicit | PASS | - | `provider_retry_budget.py:8` and `local_provider_retry_budget.py:11` derive from `contracts/retry_budget.py`; no `intergrax/` import of `step_retry_budget`; `test_r1_step_retry_budget_does_not_mint_attempt` (CI). Duplicate dormant budgets accepted as `EDER-F-0143`. | CI. | none |
@@ -45,9 +46,27 @@ Local JUnit files are kept in the auditor worktree under `.tmp/w7rows/` and are 
 - Exact closing action: update the row in `enterprise_debt_register/register.jsonl` to closed (`CLOSED_VERIFIED`), `closure_evidence` = the B6 verdict record at its `path@sha` plus run 51930252239 and the artifact sha256, `independent_audit_ref` = this file or the B6 record; remove it from `partial_inventory.jsonl`; regenerate dependent register views; `check_enterprise_debt_register.py` and `eder_freeze_counters.py --check` must both exit 0.
 - Owner: the AFS-W7-10 record owner (the integrator or register writer of the closure flow), not this auditor and not the Operator.
 
-## 4. Files for the FRZ-DEBT-05 closing run
+## 4. FRZ-DEBT-05 closing run
 
-Source: files cited in "Facts at M3" of `PDC_EXCEPTION_REGISTER.md` that are not in the unit gate shards. Already run here and left out of the list: `test_xd_05_host_background.py`, the two `test_rw_supply_*strict*` files, `test_document_store_worker_loop_resilience.py`, `test_d3_f02_refusal_paths.py`, `test_rw_runtime_timeout_enforced.py`. `tests/fixtures/g09_tenant_evaluation_registry.py` is a fixture, not a test file. Run per area, one pytest at a time.
+Result (all at code identical to `ef79ae447d` outside `docs/`):
+
+| Area | Files | Result |
+| --- | --- | --- |
+| `tests/integration/agent_distribution` | 2 | 11 passed |
+| `tests/integration/eval` | 1 | 2 passed |
+| `tests/integration/rag` | 3 | 6 passed, 1 skipped (`test_chroma_live_qualification.py:332`, needs `INTERGRAX_RUN_CHROMA_LIVE=1`; live, X-1) |
+| `tests/qualification/compat_x` | 1 | 4 passed, **4 failed** (section 5) |
+| `tests/qualification/control_planes/ctrl_x` | 1 | 8 passed |
+| `tests/qualification/mcp_server_x` | 3 | 65 passed |
+| `tests/qualification/pdc_x/d1_repair`, `d4`, `d5`, `d7`, `p6_repair` | 6 | 79 passed |
+| `tests/unit/agent_distribution` | 1 | 14 passed |
+| `tests/unit/applications` | 10 | 71 passed |
+| `tests/unit/core`, `eval`, `hosting` | 4 | 17 passed |
+| `tests/unit/llm_adapters` | 3 | 149 passed |
+| `tests/unit/queueing` | 6 | 88 passed |
+| `tests/unit/rag`, `runtime`, `tools` | 7 | 78 passed |
+
+Source of the list: files cited in "Facts at M3" of `PDC_EXCEPTION_REGISTER.md` that are not in the unit gate shards. Already run here and left out of the list: `test_xd_05_host_background.py`, the two `test_rw_supply_*strict*` files, `test_document_store_worker_loop_resilience.py`, `test_d3_f02_refusal_paths.py`, `test_rw_runtime_timeout_enforced.py`. `tests/fixtures/g09_tenant_evaluation_registry.py` is a fixture, not a test file. Run per area, one pytest at a time.
 
 ```text
 tests/integration/agent_distribution/test_ac6_trust_lifecycle_e2e.py
@@ -104,6 +123,8 @@ tests/unit/tools/providers/vector_store/test_vector_store_tools.py
 
 - Transitional markers with no register or exception row, not seen by the seam checker patterns: `intergrax/runtime/execution/agentic.py:7-8` (RuntimeRequest "TRANSITIONAL"), `intergrax/prompts/inventory/default_inventory.py:16` and `models.py:60` ("transitional"), `intergrax/contracts/tracing/events.py:138-139` (names a "Nexus compatibility re-export").
 
+- Red at M3 (pre-existing, not repaired here): `tests/qualification/compat_x/test_compat_x_rp4_pin_negatives.py`, 4 failed (`test_the_pinned_exclusions_are_satisfied_by_the_inventory` and the three RP5 exclusion pins, each on `_pinned() <= _inventory()`). Pinned wire-exclusion ids in `uaep_step_bridge.py` and `tool_loop.py` are absent from the inventory. Both source files changed in the FRZ-DEBT-03 removals (`088c969ddf`, `8d5b8a6c83`, 2026-12-25) after the last COMPAT-X re-pin (`67d5041eea`); line-moved ids are the likely cause, not verified further. `ci full` does not run `tests/qualification/compat_x` (DF-198). It bears on no DEBT or REL verdict; the owner of the COMPAT rows should judge it.
+
 ## 6. Residual re-read for FRZ-REL-03 and FRZ-REL-05 (independent review of section E, `AFS_W7_05_9D91C812_NONRUN_EVIDENCE.md`)
 
 - `git diff --stat 9d91c812 ef79ae447d` over the section E code paths (history continuity contract, composition and adapters, external operation seams, `tests/qualification/prod_q`) shows only two `prod_q` test files (3 lines). The section E code statements for `EDER-D-0364`, `-0296` and `-0344` still hold.
@@ -114,10 +135,10 @@ tests/unit/tools/providers/vector_store/test_vector_store_tools.py
 
 | Family | PASS | PASS (A) | EXCLUDED | RESIDUAL | FAIL | NOT DETERMINABLE |
 | --- | --- | --- | --- | --- | --- | --- |
-| DEBT (6) | 3 | 0 | 1 | 0 | 0 | 2 (P: DEBT-04; E: DEBT-05) |
+| DEBT (6) | 4 | 0 | 1 | 0 | 0 | 1 (P: DEBT-04) |
 | REL (11) | 5 | 6 | 0 | 0 | 0 | 0 |
-| Total (17) | 8 | 6 | 1 | 0 | 0 | 2 |
+| Total (17) | 9 | 6 | 1 | 0 | 0 | 1 |
 
 ## 8. Owed by the Operator
 
-Nothing for these 17 rows. Both open rows close with a test run and record changes inside the campaign. Row statuses, B6 acceptance and ENTRY / CLOSED stay with the Operator and are not claimed here.
+Nothing for these 17 rows. The one open row (DEBT-04) closes with a record change inside the campaign; `EDER-D-0569` and DEBT-04 are to be re-ruled after that change. Row statuses, B6 acceptance and ENTRY / CLOSED stay with the Operator and are not claimed here.
