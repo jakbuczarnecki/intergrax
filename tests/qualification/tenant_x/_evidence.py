@@ -245,6 +245,17 @@ def _returns_same_parameter(func: ast.FunctionDef | ast.AsyncFunctionDef) -> boo
     return False
 
 
+def _echoes_sole_non_tenant_parameter(func: ast.FunctionDef | ast.AsyncFunctionDef, name: str) -> bool:
+    """True when ``name`` is the only parameter, names no tenant and is never reassigned: nothing to substitute."""
+    args = func.args
+    declared = (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg)
+    if "tenant" in name or [a.arg for a in declared if a is not None] != [name]:
+        return False
+    return not any(
+        isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Store) for node in ast.walk(func)
+    )
+
+
 def _is_resolve_hosted_sandbox_session_call(node: ast.Call) -> bool:
     if isinstance(node.func, ast.Name):
         return node.func.id == "resolve_hosted_sandbox_session"
@@ -401,7 +412,7 @@ def _collect_authority_semantics_in_function(
                     )
                 )
             elif isinstance(node.value, ast.Name) and node.value.id in params:
-                if "caller" in node.value.id:
+                if "caller" in node.value.id and not _echoes_sole_non_tenant_parameter(func, node.value.id):
                     evidence.append(
                         TenantAstEvidence(
                             kind=TenantAstEvidenceKind.TENANT_KWARG_LITERAL_REWRITE.value,
