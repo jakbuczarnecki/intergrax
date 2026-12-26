@@ -11,6 +11,7 @@ from json import dumps
 
 from intergrax.applications._shared.application_decision_composition import (
     ApplicationDecisionComposition,
+    ApplicationDecisionCompositionError,
     ApplicationDecisionWiringSpec,
     compose_application_decision,
     compose_application_decision_exposure_selection,
@@ -22,16 +23,24 @@ from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWor
 from intergrax.contracts.council_strategy import (
     CouncilDeliberationResult,
     CouncilDisagreementAnalyzer,
+    CouncilResolutionDisposition,
     CouncilStrategy,
     CouncilSynthesizer,
 )
-from intergrax.contracts.decision_flow_gate import DecisionFlowGate
+from intergrax.contracts.decision_flow_gate import (
+    DecisionFlowGate,
+    DecisionFlowIdentitySeed,
+    DecisionFlowRequest,
+    DecisionFlowResult,
+    DecisionFlowScope,
+)
 from intergrax.contracts.decision_verification_stage import VerificationStageRegistration
 from intergrax.contracts.host_orchestration_application_wiring_target import (
     HostOrchestrationApplicationWiringTarget,
 )
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.llm.messages import ChatMessage
+from intergrax.runtime.decision_flow_host import evaluate_agent_execution_flow
 from intergrax.runtime.decision_verification_composition import ToolWiringEvalVerificationBridge
 from intergrax.runtime.execution.council_deliberation import (
     EvidenceAdmission,
@@ -143,6 +152,53 @@ class ApplicationDecisionWiring:
     composition: ApplicationDecisionComposition | None = None
     plugin_provenance: PluginProvenanceAdmission | None = None
     council: ApplicationCouncil | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CouncilDecisionOutcome:
+    """A Council deliberation after the host gate; a deadlock has no verdict and is escalated."""
+
+    deliberation: CouncilDeliberationResult[AgentExecutionResult]
+    flow: DecisionFlowResult[AgentExecutionResult] | None
+
+    @property
+    def escalated(self) -> bool:
+        return self.deliberation.disposition is CouncilResolutionDisposition.DEADLOCK
+
+
+async def deliberate_through_decision_gate(
+    wiring: ApplicationDecisionWiring,
+    *,
+    deliberation_input: object,
+    budget_ledger: object | None = None,
+) -> CouncilDecisionOutcome:
+    """Run the composed Council; only the host gate can accept a synthesized candidate."""
+    if wiring.council is None:
+        raise ApplicationDecisionCompositionError("this host composed no Council")
+    arguments: dict[str, object] = {"deliberation_input": deliberation_input}
+    if budget_ledger is not None:
+        arguments["budget_ledger"] = budget_ledger
+    deliberation = await wiring.council(**arguments)
+    if deliberation.disposition is CouncilResolutionDisposition.DEADLOCK:
+        return CouncilDecisionOutcome(deliberation, None)
+    candidate = deliberation.candidate
+    if candidate is None:
+        raise ApplicationDecisionCompositionError("synthesized Council result without a candidate")
+    flow = await evaluate_agent_execution_flow(
+        wiring.gate,
+        DecisionFlowRequest(
+            identity_seed=DecisionFlowIdentitySeed(
+                scope=candidate.identity.scope,
+                tenant_id=candidate.identity.tenant_id,
+                execution=candidate.identity.execution,
+                decision_id=candidate.identity.decision_id,
+            ),
+            artifact_kind=candidate.artifact.kind,
+            payload=candidate.artifact.content,
+            flow_scope=DecisionFlowScope.GRAPH_FINAL,
+        ),
+    )
+    return CouncilDecisionOutcome(deliberation, flow)
 
 
 def resolve_application_decision_agent_id(

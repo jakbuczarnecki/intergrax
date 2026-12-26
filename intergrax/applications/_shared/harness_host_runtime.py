@@ -42,6 +42,8 @@ from intergrax.applications._shared.cost_wiring import (
     wire_application_cost,
 )
 from intergrax.applications._shared.decision_wiring import (
+    ApplicationCouncil,
+    ApplicationDecisionWiring,
     application_decision_wiring_spec_from_environment,
     resolve_application_decision_agent_id,
     wire_application_decision,
@@ -307,6 +309,7 @@ class HarnessHostRuntime:
     registry_projection_evidence: RegistryProjectionEvidence | None = None
     boundary_event_buffer: BoundaryEventBuffer | None = None
     host_recovery: HostRecoveryComposition | None = None
+    decision_wiring: ApplicationDecisionWiring | None = None
     control_plane_governance: HarnessControlPlaneGovernance | None = None
     profile_resolution: ProfileResolution | None = None
     effective_profile_revision: EffectiveProfileRevision | None = None
@@ -404,6 +407,7 @@ def build_harness_host_runtime(
     accepted_goal_source: AcceptedGoalSource | None = None,
     goal_criterion_recipes: Sequence[GoalCriterionVerificationRecipe] = (),
     recovery_settings: HostRecoverySettings | None = None,
+    council: ApplicationCouncil | None = None,
     max_waiting_root_executions: int | None = None,
     max_waiting_per_tenant: int | None = None,
     execution_wait_timeout_seconds: float | None = None,
@@ -654,6 +658,7 @@ def build_harness_host_runtime(
         spec=decision_spec,
         environment=effective_environment,
         plugin_provenance=env_wiring.composition.plugin_provenance,
+        council=council,
     )
     task_memory = wire_task_memory_from_profile(
         effective_environment,
@@ -950,6 +955,7 @@ def build_harness_host_runtime(
             compensation_queue_store=resolved_compensation_queue_store,
             boundary_event_buffer=boundary_event_buffer,
             host_recovery=host_recovery,
+            decision_wiring=decision_wiring,
             control_plane_governance=control_plane_governance,
             profile_resolution=profile_resolution,
             effective_profile_revision=effective_profile_revision,
