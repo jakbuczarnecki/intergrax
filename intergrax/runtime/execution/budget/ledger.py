@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Protocol
 
@@ -16,8 +17,8 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
 from intergrax.runtime.execution.budget.cost_dimension import (
-    CallCostBook,
     CostAccount,
+    CostBooking,
     price_basis,
     price_call_micros,
 )
@@ -111,10 +112,17 @@ class ExecutionBudgetLedger(Protocol):
     def cost_available_micros(self, execution_id: ExecutionId) -> int | None:
         """Cost still free for this execution; None when nothing limits it."""
 
-    @property
-    def call_cost_book(self) -> CallCostBook:
-        """In-flight cost reservations shared by every execution of this ledger."""
-        ...
+    def book_call_cost(self, execution_id: ExecutionId, quote: Callable[[int], int]) -> CostBooking | None:
+        """Atomically admit and book the worst case of one call; None when nothing limits its cost.
+
+        ``quote`` gets the cost still free of recorded spend, reservations and calls in flight.
+        """
+
+    def draw_call_cost(self, booking: CostBooking, micros: int) -> None:
+        """Reduce a booking by the part of it that is now recorded spend."""
+
+    def settle_call_cost(self, booking: CostBooking, top_up_micros: int) -> None:
+        """Drop the booking, recording ``top_up_micros`` of it as spent; only once."""
 
     def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
         """Price of a call in millionths; None when unknown."""
@@ -231,7 +239,6 @@ class InMemoryExecutionBudgetLedger:
     """
 
     __slots__ = (
-        "_call_cost_book",
         "_closed",
         "_cost",
         "_lock",
@@ -255,7 +262,6 @@ class InMemoryExecutionBudgetLedger:
         self._root_shared_consumed = BudgetUsageTotals()
         self._root_permanent_consumed = BudgetUsageTotals()
         self._cost = CostAccount(cost_limit_micros if cost_limit_micros is not None else root_limits.max_cost_micros)
-        self._call_cost_book = CallCostBook()
         self._prices = prices
         self._closed: set[ExecutionId] = set()
 
@@ -457,9 +463,22 @@ class InMemoryExecutionBudgetLedger:
         with self._lock:
             return self._cost.known_consumed_micros()
 
-    @property
-    def call_cost_book(self) -> CallCostBook:
-        return self._call_cost_book
+    def book_call_cost(self, execution_id: ExecutionId, quote: Callable[[int], int]) -> CostBooking | None:
+        with self._lock:
+            return self._cost.book(self._lineage_unlocked(execution_id), quote)
+
+    def draw_call_cost(self, booking: CostBooking, micros: int) -> None:
+        with self._lock:
+            self._cost.draw(booking, micros)
+
+    def settle_call_cost(self, booking: CostBooking, top_up_micros: int) -> None:
+        with self._lock:
+            self._cost.settle(booking, top_up_micros)
+
+    def cost_in_flight_micros(self) -> int:
+        """Worst case still booked for the calls admitted and not settled."""
+        with self._lock:
+            return self._cost.in_flight_micros()
 
     def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
         return price_call_micros(
@@ -519,19 +538,15 @@ class InMemoryExecutionBudgetLedger:
     def _cost_reservation_remaining_unlocked(self, lineage: tuple[ExecutionId, ...]) -> int | None:
         """What is left of the execution's own cost reservation; None when nothing limits its cost.
 
-        0 without an own reservation, after an overrun of any backing scope, or with an unknown charge.
+        0 without an own reservation, when exhausted or overrun, or with an unknown charge.
         """
         if not self._cost.limited(lineage):
             return None
         state = self._cost.export_state()
-        own = next((hold for hold in state.holds if hold.execution_id == lineage[0]), None)
         available = self._cost.available(lineage)
-        if own is None or state.unknown_charges or (available is not None and available < 0):
+        if available is None or state.unknown_charges or all(hold.execution_id != lineage[0] for hold in state.holds):
             return 0
-        committed = sum(
-            max(hold.allowance_micros, hold.consumed_micros) for hold in state.holds if hold.backing == lineage[0]
-        )
-        return max(own.allowance_micros - own.consumed_micros - committed, 0)
+        return max(available, 0)
 
     def export_snapshot(self, attempt_id: AttemptId) -> RunBudgetLedgerSnapshot:
         with self._lock:

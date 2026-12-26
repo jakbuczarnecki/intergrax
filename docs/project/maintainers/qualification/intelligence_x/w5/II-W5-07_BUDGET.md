@@ -21,9 +21,11 @@ Base: `6583821a167ba2676407e591fc652a54ecc5b219`. Lines of unchanged files are a
 | --- | --- |
 | No cost dimension in the ledger | `B/cost_dimension.py` `CostAccount`, owned by the one ledger, same lock, same snapshot; integer millionths of the price table currency |
 | Price | `ledger.price_call` over `price_usages`; unknown is `None`, never 0; under a limit it is refused and blocks later admissions |
+| Available cost of a child | `CostAccount.available`: its own reservation, usable in full; each backing scope and the root count the unspent part of the hold back in, so only money no longer there (ancestor or sibling overrun) narrows it |
 | Cost reservation per child | `ChildBudgetAllocationDecision.cost_reservation_micros`; backed by the nearest cost-reserving ancestor or the root; released once |
 | Overrun | actual spend is recorded, visible to siblings at once, then refused |
-| Pre-call cost reservation | `B/call_bound.py` `_admit_call_cost`: worst case reserved before dispatch, only under an active `CallTokenBound` |
+| Pre-call cost reservation | `B/call_bound.py` `_admit_call_cost`, `admit_cost_only_call`: worst case booked before dispatch (`ledger.book_call_cost`, check and booking under the ledger lock) |
+| Calls in flight | `B/cost_dimension.py` `CostBooking` on the scope a charge would go to; counted by admissions and new reservations, never persisted; moves to the backing scope if that reservation is released; `settle_call_cost` records and drops it in one step |
 | Late work | `ledger.close_execution` refuses new grants and work-start counters; `B/consumption.py` `_assert_new_work_admissible` refuses after the deadline |
 | Restart | snapshot gains `cost` and `closed`; a snapshot without them decodes as no cost limit |
 
@@ -47,14 +49,14 @@ Not wired (outside this write scope):
 
 | Place | Effect |
 | --- | --- |
-| Child cost reservation admission (`B/cost_dimension.py` `CostAccount.available`) | the allowance and projection now carry the reservation (IIS-W4-05), but a child that reserved the whole remainder is still refused priced work, because its own hold is subtracted from the root remainder too |
 | `intergrax/runtime/execution/child.py` | no `close_execution` for a single cancelled child; the reservation leak is IIS-W2-03 |
 
 Limits:
 
 - A child cost limit without a root limit or a price table refuses the calls (fail closed).
 - Without `max_tokens`, a priced call under a cost limit is capped at `COST_ONLY_DEFAULT_OUTPUT_TOKENS` (4096).
-- The in-flight reservation is ledger-wide, so sibling calls are bounded conservatively.
+- Provider usage is recorded (`charge_cost`) just before its booking is reduced (`draw_call_cost`): between the two
+  the amount counts twice, which can only refuse. Making it one step needs `B/consumption.py`.
 - Adapters not derived from `BaseLLMAdapter` get no pre-dispatch admission.
 - `price_basis` in a snapshot is that of the current price source; it is not pinned across a restart.
 - `snapshot_root_available` does not report cost.
