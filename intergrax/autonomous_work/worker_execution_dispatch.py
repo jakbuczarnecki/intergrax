@@ -18,22 +18,23 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Final, Generic, TypeVar
+from typing import Final
 
 from intergrax.autonomous_work.execution_authority_admission import (
     WorkerExecutionAdmissionService,
     WorkerExecutionAuthorityDenied,
-)
-from intergrax.autonomous_work.worker_budget_admission import WorkerBudgetAdmissionService
-from intergrax.autonomous_work.worker_budget_ports import WorkerBudgetProfileResolutionError
-from intergrax.autonomous_work.worker_execution_accounting import (
-    WorkerExecutionAccountingService,
 )
 from intergrax.autonomous_work.repository import (
     ResponsibilityRepository,
     WorkerGoalRepository,
     WorkerInstanceRepository,
 )
+from intergrax.autonomous_work.worker_budget_admission import WorkerBudgetAdmissionService
+from intergrax.autonomous_work.worker_budget_ports import WorkerBudgetProfileResolutionError
+from intergrax.autonomous_work.worker_execution_accounting import (
+    WorkerExecutionAccountingService,
+)
+from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.autonomous_work.execution_authority import (
     WorkerExecutionAuthorityRequest,
 )
@@ -44,24 +45,21 @@ from intergrax.contracts.autonomous_work.execution_dispatch import (
     WorkerExecutionDispatchRequest,
     WorkerExecutionDispatchResult,
 )
-from intergrax.contracts.autonomous_work.worker_budget_accounting import (
-    WorkerBudgetAdmissionDisposition,
-)
-from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.contracts.autonomous_work.goal import WorkerGoalStatus
 from intergrax.contracts.autonomous_work.lifecycle import WorkerLifecycleState
 from intergrax.contracts.autonomous_work.responsibility import ResponsibilityStatus
+from intergrax.contracts.autonomous_work.worker_budget_accounting import (
+    WorkerBudgetAdmissionDisposition,
+    WorkerExecutionReservationState,
+)
+from intergrax.contracts.execution_identity import ExecutionId
 from intergrax.contracts.execution_intake import CanonicalExecutionInvocationFailed
-from intergrax.contracts.admitted_root_governance_identity import AdmittedRootGovernanceIdentity
 from intergrax.contracts.root_execution_launch import (
     RootExecutionLaunchDisposition,
     RootExecutionLaunchPort,
     RootExecutionLaunchRequest,
 )
 from intergrax.contracts.root_execution_operation import RootExecutionOperation
-
-InputT = TypeVar("InputT")
-OutputT = TypeVar("OutputT")
 
 _INELIGIBLE_WORKER_LIFECYCLE_STATES: Final[frozenset[WorkerLifecycleState]] = frozenset(
     {
@@ -77,7 +75,7 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-class WorkerExecutionDispatchService(Generic[InputT, OutputT]):
+class WorkerExecutionDispatchService[InputT, OutputT]:
     """Canonical Worker → Execution dispatch with fail-closed admission gates."""
 
     def __init__(
@@ -91,7 +89,13 @@ class WorkerExecutionDispatchService(Generic[InputT, OutputT]):
         budget_admission_service: WorkerBudgetAdmissionService | None = None,
         execution_accounting_service: WorkerExecutionAccountingService | None = None,
         clock: Callable[[], datetime] | None = None,
+        required_tenant_id: str | None = None,
+        required_workspace_id: str | None = None,
+        reject_replayed_dispatch: bool = False,
     ) -> None:
+        self._required_tenant_id = required_tenant_id
+        self._required_workspace_id = required_workspace_id
+        self._reject_replayed_dispatch = reject_replayed_dispatch
         self._worker_instance_repository = worker_instance_repository
         self._responsibility_repository = responsibility_repository
         self._worker_goal_repository = worker_goal_repository
@@ -175,6 +179,16 @@ class WorkerExecutionDispatchService(Generic[InputT, OutputT]):
                     correlation=base_correlation,
                     reason=WorkerExecutionDispatchRejectionReason.BUDGET_DENIED,
                 )
+            reservation = budget_result.reservation
+            if (
+                self._reject_replayed_dispatch
+                and reservation is not None
+                and reservation.state is WorkerExecutionReservationState.BOUND_TO_EXECUTION
+            ):
+                return self._rejected(
+                    correlation=base_correlation,
+                    reason=WorkerExecutionDispatchRejectionReason.BUDGET_CONFLICT,
+                )
             budget_reserved = True
 
         try:
@@ -193,6 +207,15 @@ class WorkerExecutionDispatchService(Generic[InputT, OutputT]):
             )
 
         principal = authority_context.resolved_principal
+        if (self._required_tenant_id is not None and principal.tenant_id != self._required_tenant_id) or (
+            self._required_workspace_id is not None and principal.workspace_id != self._required_workspace_id
+        ):
+            if budget_reserved:
+                self._release_budget_reservation(request)
+            return self._rejected(
+                correlation=base_correlation,
+                reason=WorkerExecutionDispatchRejectionReason.OWNERSHIP_MISMATCH,
+            )
         admitted_identity = AdmittedRootGovernanceIdentity(
             tenant_id=principal.tenant_id,
             workspace_id=principal.workspace_id,
