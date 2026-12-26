@@ -21,6 +21,8 @@ GOAL_COMPLETION_KEY = "goal_completion.v1"
 GOAL_REFUSAL_KEY = "goal_refusal.v1"
 GOAL_OUTCOME_KEY = "goal_outcome.v1"
 _PROGRESS_VERDICT_KEY = "progress_verdict.v1"
+# Written by root Execution admission, before any run exists.
+_ADMISSION_REFUSAL_KEY = "goal_admission_refusal"
 _VERIFIED_VERDICT = "verified_complete"
 _SATISFIED = "satisfied"
 
@@ -105,7 +107,7 @@ def goal_consumption_result(
         if item.mandatory and str(item.criterion_id) not in verified
     )
     evidence = tuple(str(ref) for item in criteria for ref in item.get("evidence_refs", ()))
-    refusal = _text(metadata.get(GOAL_REFUSAL_KEY))
+    refusal = _text(metadata.get(GOAL_REFUSAL_KEY)) or _text(metadata.get(_ADMISSION_REFUSAL_KEY))
     verdict = metadata.get(_PROGRESS_VERDICT_KEY)
     stopped = isinstance(verdict, Mapping) and verdict.get("action") == "stop"
     stop = _text(verdict.get("kind")) if stopped else None

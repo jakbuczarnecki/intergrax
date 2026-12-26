@@ -202,6 +202,12 @@ from intergrax.collaborative_work.persistence import (
 from intergrax.contracts.active_execution_task_scope import ActiveExecutionTaskScopePort
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
+from intergrax.contracts.goal_consumption import (
+    GoalConsumptionRequest,
+    GoalConsumptionResult,
+    GoalCostFacts,
+    goal_consumption_result,
+)
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
@@ -211,6 +217,7 @@ from intergrax.contracts.meaningful_side_effect_policy import (
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
 from intergrax.contracts.run_trace_store import RunTraceStore
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
@@ -243,6 +250,7 @@ from intergrax.runtime.execution.harness_host_orchestration_wiring import (
     orchestration_application_wiring_target_from_materialization,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecution
+from intergrax.runtime.execution.reasoning_tool_planning_composition import accepted_plan_ref
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
     HostRootExecutionTransportDetachmentSupervisor,
     build_host_root_execution_transport_detachment_supervisor,
@@ -266,6 +274,7 @@ from intergrax.runtime.nexus.orchestration.goal_completion import GoalCriterionV
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
 from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.providers.hitl.bundle import HITL_BUNDLE_ID, HITL_TOOL_IDS
@@ -334,6 +343,41 @@ class HarnessHostRuntime:
     def close(self) -> None:
         """Stop tool admission, event bus delivery, and bounded sink workers (W5-B2)."""
         close_harness_host_runtime(self)
+
+
+class GoalExecutionPort(Protocol):
+    """The canonical task execution of a host, possibly behind a host guard."""
+
+    async def execute(self, task: Task) -> TaskResult: ...
+
+
+async def consume_goal(execution: GoalExecutionPort, request: GoalConsumptionRequest) -> GoalConsumptionResult:
+    """Run one accepted goal through the host execution and project the shared consumer result."""
+    result = await execution.execute(
+        Task(
+            tenant_id=request.tenant_id,
+            user_id=request.user_id,
+            message=request.message,
+            metadata={"workspace_id": request.workspace_id},
+            accepted_goal_ref=request.goal_ref,
+        ),
+    )
+    metadata = result.metadata
+    plan = accepted_plan_ref(metadata)
+    summary = metadata.get(TaskResultMetadataKey.APPLICATION_RUN_SUMMARY)
+    # The run summary reports 0 when nothing was measured; unknown stays None.
+    tokens = summary.get("total_tokens") if isinstance(summary, dict) else None
+    latency = metadata.get("planning_latency_ms")
+    return goal_consumption_result(
+        request.goal,
+        metadata,
+        plan_id=plan.plan_id if plan is not None else metadata.get("plan_id") or None,
+        plan_revision=None if plan is None else plan.revision,
+        cost=GoalCostFacts(
+            total_tokens=tokens or None,
+            planning_latency_ms=None if latency is None else float(latency),
+        ),
+    )
 
 
 @runtime_checkable
