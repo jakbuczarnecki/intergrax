@@ -5,23 +5,82 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Any, Dict, Optional  # noqa: F401, UP035
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.agent_message import AgentMessage
+from intergrax.contracts.artifact_ref import ArtifactClass
 from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
 
 DEFAULT_SHARED_MEMORY_NAMESPACE = "shared"
 
 
+class SharedArtifactRefusal(StrEnum):
+    """Why a shared artifact reference is not handed out or replaced."""
+
+    FOREIGN_TENANT = "foreign_tenant"
+    FOREIGN_TASK = "foreign_task"
+    STALE_REVISION = "stale_revision"
+    UNKNOWN_REVISION = "unknown_revision"
+    SUPERSEDED = "superseded"
+    UNAUTHORIZED = "unauthorized"
+    UNRESOLVABLE = "unresolvable"
+    NOT_PRODUCER = "not_producer"
+
+
+class SharedArtifactRefused(ValueError):
+    """A typed refusal of one shared artifact operation."""
+
+    def __init__(self, reason: SharedArtifactRefusal, label: str, detail: str = "") -> None:
+        super().__init__(f"shared artifact refused ({reason.value}): {label} {detail}".rstrip())
+        self.reason = reason
+        self.label = label
+
+
 class SharedArtifactEntry(BaseModel):
-    """Lightweight artifact reference keyed in ``SharedTaskContext.artifacts``."""
+    """Lightweight artifact reference keyed in ``SharedTaskContext.artifacts``.
+
+    ``None`` means the provenance is unknown; it is never derived after the write.
+    """
+
+    model_config = ConfigDict(frozen=True)
 
     artifact_id: str
     kind: str
     size_bytes: int = 0
+    tenant_id: str | None = None
+    task_id: str | None = None
+    producer_agent_id: str | None = None
+    execution_id: str | None = None
+    goal_revision: GoalRevisionRef | None = None
+    content_digest: str | None = None
+    artifact_class: ArtifactClass | None = None
+    artifact_version: int | None = None
+    label_version: int = 1
+
+    def refusal(
+        self,
+        *,
+        tenant_id: str,
+        task_id: str,
+        accepted_revision: GoalRevisionRef | None,
+    ) -> SharedArtifactRefusal | None:
+        """Scope and currency check; permission stays with the governed artifact port."""
+        if self.tenant_id is not None and self.tenant_id != tenant_id:
+            return SharedArtifactRefusal.FOREIGN_TENANT
+        if self.task_id is not None and self.task_id != task_id:
+            return SharedArtifactRefusal.FOREIGN_TASK
+        if accepted_revision is None:
+            return None
+        if self.goal_revision is None:
+            return SharedArtifactRefusal.UNKNOWN_REVISION
+        if self.goal_revision != accepted_revision:
+            return SharedArtifactRefusal.STALE_REVISION
+        return None
 
     @classmethod
     def from_ref(cls, ref: TraceArtifactRef) -> SharedArtifactEntry:
@@ -98,6 +157,8 @@ __all__ = [
     "DEFAULT_SHARED_MEMORY_NAMESPACE",
     "TaskMetadataKey",
     "SharedArtifactEntry",
+    "SharedArtifactRefusal",
+    "SharedArtifactRefused",
     "SharedContextConflictError",
     "SharedTaskContext",
     "get_or_create_shared_task_context",
