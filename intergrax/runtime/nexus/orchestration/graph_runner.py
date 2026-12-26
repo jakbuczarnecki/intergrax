@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
+from intergrax.contracts.accepted_goal import AcceptedGoal, GoalCriterionId, GoalRevisionRef
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -71,8 +72,12 @@ from intergrax.runtime.nexus.execution.graph_executor import (
 )
 from intergrax.runtime.nexus.orchestration.goal_completion import (
     GoalCompletionProjection,
+    GoalCriterionArtifact,
+    GoalCriterionVerifierResolver,
     GoalProjectionRequest,
+    VerifiedGoalEvidence,
     project_goal_completion,
+    verify_goal_criteria,
 )
 from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
     GraphTraceCallbacks,
@@ -153,6 +158,18 @@ def _project_goal(
 ) -> GoalCompletionProjection:
     """Project the goal for the active execution from its recorded verification results."""
 
+    execution = _active_decision_lineage(task)
+    return project_goal_completion(
+        goal=request.goal,
+        goal_ref=request.goal_ref,
+        tenant_id=task.tenant_id,
+        execution=execution,
+        execution_state=execution_state,
+        evidence=request.evidence.read(goal_ref=request.goal_ref, execution=execution),
+    )
+
+
+def _active_decision_lineage(task: Task) -> DecisionExecutionLineage:
     from intergrax.runtime.decision_flow_host import agent_execution_decision_context
 
     run_id, attempt_id = require_active_execution_identity()
@@ -162,19 +179,11 @@ def _project_goal(
         attempt_id=attempt_id,
         tenant_id=task.tenant_id,
     )
-    execution = DecisionExecutionLineage(
+    return DecisionExecutionLineage(
         task_id=context.task_id,
         run_id=context.run_id,
         attempt_id=context.attempt_id,
         execution_id=context.execution_id,
-    )
-    return project_goal_completion(
-        goal=request.goal,
-        goal_ref=request.goal_ref,
-        tenant_id=task.tenant_id,
-        execution=execution,
-        execution_state=execution_state,
-        evidence=request.evidence.read(goal_ref=request.goal_ref, execution=execution),
     )
 
 
@@ -192,6 +201,61 @@ def _accepted_plan(task: Task, plan: NexusPlan) -> NexusPlan:
     if context is None or context.plan.plan_id != plan.plan_id or context.plan.revision <= plan.revision:
         return plan
     return context.plan
+
+
+@dataclass(frozen=True, slots=True)
+class GoalRunBinding:
+    """Goal of a live run and the host-composed verifiers its criteria name."""
+
+    goal: AcceptedGoal
+    goal_ref: GoalRevisionRef
+    verifiers: GoalCriterionVerifierResolver
+    #: Newest known revision; None when the goal can no longer be read, so nothing is verified.
+    current_goal_ref: Callable[[], GoalRevisionRef | None]
+
+
+async def _verify_goal(
+    task: Task,
+    binding: GoalRunBinding,
+    plan: NexusPlan,
+    graph: ExecutionGraph,
+) -> GoalProjectionRequest:
+    """Offer each node result to the criteria its plan step covers and verify them."""
+    execution = _active_decision_lineage(task)
+    # A single step without declared coverage is the admitted "whole objective" plan.
+    whole = len(plan.steps) == 1 and not plan.steps[0].covers_criteria
+    results = {node.node_id: node.execution_result for node in graph.nodes}
+    artifacts: list[GoalCriterionArtifact] = []
+    for step in plan.steps:
+        result = results.get(step.step_id)
+        if result is None or result.status is not AgentExecutionStatus.COMPLETED:
+            continue
+        covered = [item.criterion_id for item in binding.goal.success_criteria] if whole else step.covers_criteria
+        artifacts.extend(
+            GoalCriterionArtifact(
+                criterion_id=GoalCriterionId(criterion_id),
+                execution=execution,
+                plan_id=plan.plan_id,
+                result=result,
+            )
+            for criterion_id in covered
+        )
+    current = binding.current_goal_ref()
+    evidence = (
+        VerifiedGoalEvidence(())
+        if current is None
+        else await verify_goal_criteria(
+            goal=binding.goal,
+            goal_ref=binding.goal_ref,
+            current_goal_ref=current,
+            tenant_id=task.tenant_id,
+            execution=execution,
+            current_plan_id=plan.plan_id,
+            artifacts=artifacts,
+            verifiers=binding.verifiers,
+        )
+    )
+    return GoalProjectionRequest(goal=binding.goal, goal_ref=binding.goal_ref, evidence=evidence)
 
 
 def graph_failure_validation_errors(
@@ -377,7 +441,10 @@ class NexusGraphRunner:
         runtime_event_metric_scope: RuntimeEventMetricScope,
         hold_persisted_trace_finalize: bool = False,
         goal_request: GoalProjectionRequest | None = None,
+        goal_binding: GoalRunBinding | None = None,
     ) -> GraphPhaseOutcome:
+        if goal_binding is not None and goal_request is not None:
+            raise ValueError("pass either goal_request or goal_binding")
         if goal_request is not None:
             goal_request.require_bound_to(tenant_id=task.tenant_id)
         callbacks = GraphTraceCallbacks(task=task, trace_emitter=trace_emitter)
@@ -664,6 +731,8 @@ class NexusGraphRunner:
             final_state = TaskState.COMPLETED
 
         goal_completion: GoalCompletionProjection | None = None
+        if goal_binding is not None:
+            goal_request = await _verify_goal(task, goal_binding, plan, graph)
         if goal_request is not None:
             goal_completion = _project_goal(task, goal_request, final_state)
             if final_state is TaskState.COMPLETED and not goal_completion.verified:

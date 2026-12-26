@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
@@ -24,6 +24,10 @@ from intergrax.applications._shared.acp_checkpoint_host_wiring import (
 )
 from intergrax.applications._shared.application_composition_context import (
     ApplicationCompositionContext,
+)
+from intergrax.applications._shared.application_decision_composition import (
+    GoalCriterionVerificationRecipe,
+    compose_goal_criterion_verifiers,
 )
 from intergrax.applications._shared.application_host_wiring import (
     apply_application_environment_state_wiring,
@@ -247,6 +251,7 @@ from intergrax.runtime.human.persistence_contract import HumanDecisionPersistenc
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
 )
+from intergrax.runtime.nexus.orchestration.goal_completion import GoalCriterionVerifierResolver
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -320,7 +325,12 @@ class HarnessHostRuntime:
 
 @runtime_checkable
 class _GoalRuntimeHost(Protocol):
-    def apply_goal_runtime(self, *, source: AcceptedGoalSource) -> None: ...
+    def apply_goal_runtime(
+        self,
+        *,
+        source: AcceptedGoalSource,
+        verifiers: GoalCriterionVerifierResolver | None = None,
+    ) -> None: ...
 
 
 def build_harness_host_runtime(
@@ -381,6 +391,7 @@ def build_harness_host_runtime(
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     accepted_goal_source: AcceptedGoalSource | None = None,
+    goal_criterion_recipes: Sequence[GoalCriterionVerificationRecipe] = (),
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -735,7 +746,12 @@ def build_harness_host_runtime(
         if accepted_goal_source is not None:
             if not isinstance(orchestration_host, _GoalRuntimeHost):
                 raise ValueError("accepted goal source configured but the orchestration backend cannot use it")
-            orchestration_host.apply_goal_runtime(source=accepted_goal_source)
+            orchestration_host.apply_goal_runtime(
+                source=accepted_goal_source,
+                verifiers=compose_goal_criterion_verifiers(goal_criterion_recipes),
+            )
+        elif goal_criterion_recipes:
+            raise ValueError("goal criterion verifiers configured without an accepted goal source")
         from intergrax.applications._shared.capability_alias_intake_wiring import (
             apply_capability_alias_wiring,
         )
