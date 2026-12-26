@@ -6,7 +6,11 @@ Sources: [OD-SFX-05](operator_decisions/OD-SFX-05.md), [OD-SFX-09](operator_deci
 
 Form of signature: package section 1 ("One answer in chat is enough"). The answer quoted in each record is "accept as recommended" for section 2, group A.
 
-## Clauses per record
+## Update of 2026-12-26
+
+The Operator confirmed in chat the options, the chosen option and the consequence of each of the three decisions. Each record now has the section "Options and consequence (supplement of 2026-12-26)". With it, all clauses of the table below are MET. The table and the gaps "Options" and "Consequence" describe the records **before** the supplement and are kept as history; the other limits stay.
+
+## Clauses per record (before the supplement)
 
 | Clause | OD-SFX-05 | OD-SFX-09 | OD-SFX-14 |
 |---|---|---|---|
@@ -24,4 +28,4 @@ Form of signature: package section 1 ("One answer in chat is enough"). The answe
 - **OD-SFX-09 amendment.** [OD-SFX-22](operator_decisions/OD-SFX-22.md) replaces the per-wave rhythm with one consolidated re-bind at the qualification SHA. Its status is "RECORDED - OPERATOR INSTRUCTION (NOT SIGNED)", effective when the Operator merges the change that adds it. The scope is unchanged.
 - **IIAC scope.** The task scope names "IIAC scope and re-bind". OD-SFX-09 states the ECAP re-bind scope; its question mentions ECAP/IIAC, but its decision text states no separate IIAC stage scope. OD-SFX-05 covers only the IIAC treatment of the lockfile.
 
-Whether the two literal gaps are accepted as they are, or closed by a new or amended record signed by the Operator, is not decided here.
+The two literal gaps were closed by the supplements of 2026-12-26 (see the update above).
