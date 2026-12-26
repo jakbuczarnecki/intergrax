@@ -41,7 +41,7 @@ A raise carries no certainty. A raise after an entered attempt (for example auth
 
 - The boundary object is read from the context variable on the submitting thread (2219) and captured by the worker closure, so the pool thread marks the right invocation. The variable is reset around `_execute_once` (1509).
 - Timeout or abandoned worker: the flag is set before the handler runs, and the timeout path relies on `may_have_started`, not on the flag. A queued, cancelled or expired worker never sets it.
-- Nested and re-entrant invocation (same and different invoker object): pool threads start with an empty variable, a nested call sets and resets its own, and the outer result stays correct (probe, two variants).
+- Nested invocation from inside a handler, through a second invoker: the pool thread starts with an empty variable, the nested call sets and resets its own, and the outer result stays correct (probe, two variants). Re-entry into the same invoker object was not probed; by reading it behaves the same, because the boundary and the variable token are per call.
 - Sanctioned redrive (2418) calls `_execute_once` without setting the variable. It returns success or raises, and settles claims from `may_have_started`, so no certainty is derived from the missing flag (by reading).
 
 ## 4. Claim settlement and `ABANDONED`
