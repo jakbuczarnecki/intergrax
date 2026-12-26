@@ -40,9 +40,8 @@ IIS-W4-02, IIS-W6-08. State: candidate prepared in phase A. Tests are written an
   mapping set `agent_decision`, so a `governance` key in agent output is ignored.
 - A resolution that blocks execution and does not pause fails the node even with a valid answer. A
   dependent node does not start. A blocking interrupt pauses instead and reports waiting for a human.
-- After a denial or a spent interrupt budget neither the node retry nor the graph run is retried. Still
-  open until `graph_executor.py` changes: the role exchange and the evaluator revise loop can run a blocked
-  node again.
+- After a denial or a spent interrupt budget the node retry, the role exchange, the evaluator revise loop
+  and the graph run do not repeat the work. A node stopped this way routes no agent messages.
 - A mandatory escalation that neither pauses nor denies fails the node and is reported as impossible.
 - A later graph pass with no recorded outcome, and a goal refusal, report no reason.
 - Waiting for resources has no controlled stop reason and reports none.
@@ -59,3 +58,5 @@ IIS-W4-02, IIS-W6-08. State: candidate prepared in phase A. Tests are written an
 - II-HW-J: run `tests/unit/runtime/human/test_iis_hw_j_stop_events.py`, `test_iis_w6_08_controlled_stop.py`
   and the existing Nexus orchestration tests; confirm on a real run that budget exhaustion and a
   reconciliation wait are reconstructed from persisted events.
+- Bundle 11: run `tests/unit/runtime/nexus/execution/test_iis_hw_j_safe_stop_graph.py` with the team
+  replacement, evaluator loop and agent message tests of the graph executor.

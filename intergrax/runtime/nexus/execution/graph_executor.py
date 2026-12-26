@@ -109,7 +109,11 @@ from intergrax.runtime.governance.orchestration_consequential_effect_reliability
 )
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
-from intergrax.runtime.interrupts.handler import admitted_plan_revision
+from intergrax.runtime.interrupts.handler import (
+    admitted_plan_revision,
+    is_safe_stop,
+    recorded_stop_reason,
+)
 from intergrax.runtime.long_running.checkpoint_builder import (
     apply_runtime_checkpoint_to_graph,
     record_graph_node_completion,
@@ -1653,6 +1657,7 @@ class GraphExecutor:
             and node.status is ExecutionNodeStatus.FAILED
             and "handoff_validation_errors" not in node.metadata
             and "context_distribution_refusal" not in node.metadata
+            and not is_safe_stop(recorded_stop_reason(result.execution))
         )
 
     def _agent_named_by_request(self, task: Task, node: ExecutionNode, agent_id: str) -> bool:
@@ -2089,6 +2094,7 @@ class GraphExecutor:
                 loop_spec is not None
                 and loop_spec.revise_node_id == node.node_id
                 and attempt + 1 < loop_spec.max_iterations
+                and not is_safe_stop(recorded_stop_reason(execution))
             )
             if not can_revise:
                 node.status = ExecutionNodeStatus.FAILED
