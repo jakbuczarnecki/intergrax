@@ -1,6 +1,6 @@
 # EBH-7 — Closure evidence audit matrix (G01–G09)
 
-**TEST_EXECUTION_SHA:** `9d91c8120c83b6de36e1d7f164f78e351ee97002`
+**TEST_EXECUTION_SHA:** `ef79ae447d20f71099aea0a045c25c93f777cbe8`
 
 **OPEN_FINDING count:** 0 (must be 0 before independent B6)
 
@@ -128,7 +128,7 @@
 | G05 | EBH7-XDM-032 | PASS | tests.qualification.tenant_x.test_tenant_x_r1_fast::test_tx_r1_q12_adversarial_tool_scope_same_te... | DENY |
 | G05 | EBH7-XDM-033 | PASS | tests.qualification.dup_x.test_dup_x_mechanical_exit_gates::test_dup_x_section_13_measure_open_by... | REJECT |
 | G05 | EBH7-XDM-034 | PASS | tests.qualification.dup_x.test_dup_x_b4_npsc_orchestration_backend_negative_boundary::test_b4_mat... | REJECT |
-| G06 | INT2E bundle regression | N/A_WITH_EVIDENCE | import_smoke_modules=43; tests/qualification/ebh_7/test_ebh_7_int2e_bundle_regression.py | Not full platform E2E — changed-bundle import + relational/message_bus resolv... |
+| G06 | INT2E bundle regression | N/A_WITH_EVIDENCE | import_smoke_modules=44; tests/qualification/ebh_7/test_ebh_7_int2e_bundle_regression.py | Not full platform E2E — changed-bundle import + relational/message_bus resolv... |
 | G07 | ECAP C1–C5 + PROHIBITED | PASS | assert_ebh7_rpl_certification_ssot + assert_ebh7_ten_xdm_evidence_ssot; count_prohibited_unresolv... | ECAP C1–C5 derived @ HEAD — agent readiness only (not independent B6 acceptance) |
 | G08 | Protocol 03 replay + digests | PASS | assert_ebh7_p03_* integrity bundle (excludes closure audit — replay vs acceptance separation) | Independent auditor must checkout TEST_EXECUTION_SHA and replay MANIFEST pyte... |
 | G09 | W6-ID-REGISTRY-ONLY | PASS | tests/qualification/ebh_7/test_ebh_7_semantic_proof_binding_gates.py::test_ebh7_semantic_exact_bl... | CORRECTIVE_PYTEST: TEN/XDM EXACT counts + disposition registry — not scenario... |

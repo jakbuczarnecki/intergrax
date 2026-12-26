@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent document:** [`ENTERPRISE_CAMPAIGN_ROADMAP.md`](../qualification/ENTERPRISE_CAMPAIGN_ROADMAP.md) – defines the goal, scope, invariants, dependencies and Operator-reserved decisions of the undertaking. Binding companions: [`ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md`](../qualification/ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md), [`ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md`](../qualification/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md), [`PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md`](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md).
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for the Enterprise Campaign (EC). Every other task list, WBS, DAG, ticket, execution plan or report (EC-P plan, EQO master WBS and DAG, EC receipts, T-IGX tickets) is historical or derived and serves only as requirement or traceability source; where it disagrees with this document, this document wins. Where this document disagrees with the parent roadmap on a goal, scope, criterion or reserved decision, the roadmap wins and this document is corrected.
-**Spec baseline:** `development` at `c44eadcab` (2026-12-10). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4. The gap class given in each task (section 1.8) is the classification at the spec baseline and only orients the work; acceptance does not depend on it.
+**Spec baseline:** `development` at `c44eadcab` (2026-12-10). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4. The gap class given in each task (section 1.8) is the classification at the spec baseline and only orients the work; acceptance does not depend on it. The execution model is the forward closure flow of sections 1.8a, 1.8b and Part III.
 
 ---
 
@@ -17,7 +17,7 @@ A reader who receives only this document (plus read access to the repository) mu
 2. execute each task from its definition alone, without reconstructing scope from historical plans, tickets or receipts;
 3. verify each task, each stage and the whole undertaking against unambiguous criteria.
 
-The document is independent of any tool, model, agent runtime or orchestration mechanism. It defines outcomes, contracts, dependencies and evidence; it does not define who executes a task, how work is coordinated, how changes are versioned or published, or which tests run while a change is being made. Test selection during implementation belongs to the Execution Environment; this document names only the behaviours, named regressions, negative controls and qualification checkpoints that acceptance requires.
+The document is independent of any tool, model, agent runtime or orchestration mechanism. It defines outcomes, contracts, dependencies and evidence; it does not define who executes a task, how work is coordinated, how changes are versioned or published, or which tests run while a change is being made. The one exception is the campaign-specific order of work in sections 1.8a and 1.8b: implementation first, then one consolidated qualification, then publication and closure. It changes neither the global execution policy nor any other campaign. Test selection during implementation belongs to the Execution Environment; this document names only the behaviours, named regressions, negative controls and qualification checkpoints that acceptance requires.
 
 ### 1.2 Overarching goal
 
@@ -27,7 +27,7 @@ Two milestones, distinct and never merged:
 
 | Milestone | Definition | Depends on ARCH-FREEZE |
 |---|---|---|
-| **EC PRODUCT COMPLETE** | Stages S0–S6 accepted (roadmap rows EC-01..EC-25): every product requirement R01–R19 delivered and jointly requalified (R20) on one revision of `development`; every EC-owned finding, debt row and work item dispositioned or bound to an exact external blocker. | No. It is independent of the freeze ladder. |
+| **EC PRODUCT COMPLETE** | Stages S0–S6 accepted (roadmap rows EC-01..EC-25): every product requirement R01–R19 delivered and jointly requalified (R20) on one revision of `development`; every EC-owned finding, debt row and work item dispositioned or bound to an exact external blocker. | Content: no. No ladder result is an input to its implementation, qualification or acceptance. Date: yes. Its results must be on `development` (P4), and by Operator order that publication follows ARCH-FREEZE closure (1.8b C). |
 | **EC CLOSED** | EC PRODUCT COMPLETE plus stage S7 accepted (roadmap row EC-26) and C01–C25 met. | Yes: ARCH-FREEZE FCS and M3 (and the results named in section 1.5) are required inputs. |
 
 If only ARCH-FREEZE results are missing, the recorded state is "EC product complete, closure blocked" (roadmap section 12). EC CLOSED is not ARCH-FREEZE closure, not an FRZ promotion and not a live provider admission.
@@ -84,23 +84,25 @@ External inputs consumed by S7 (never scheduled by this document): ARCH-FREEZE F
 |---|---|
 | Q1 | History is preserved; evidence is append-only; historical FAIL, BLOCKED and counts are preserved, never rewritten. |
 | Q2 | Independence: every audit, acceptance or qualification marked independent is performed by a party independent of the producer of the audited change and bound to an exact revision. |
-| Q3 | Red-first: every product correction is preceded by a failing test or gate that proves the defect, then turned green by the fix. |
+| Q3 | Red-first: every product correction is preceded by a failing test or gate that proves the defect, then turned green by the fix. In the forward closure flow the failing state is proven as section 1.8a point 7 says. |
 | Q4 | Real composition: evidence runs the real product composition with negative cases; fakes only at external ports and disclosed in the evidence. |
 | Q5 | Evidence integrity: every result records command, real process exit code, revision and tree, provenance; it is bound to a revision on `development` that is an ancestor of the qualified candidate, or it is rerun; no required gate is bypassed. A hung process, a ticket label, an author's report or green CI alone is not acceptance. |
-| Q6 | Invalidation: a revision change marks dependent evidence INVALIDATED until reclassified under ECS-S5-01 rules; unavailable measurements are recorded as unavailable; an exact blocker is never converted into a pass. |
+| Q6 | Selective invalidation: a change marks INVALIDATED only the evidence whose inputs it affects, by the change-impact rule of section 1.8a; a new revision alone invalidates nothing and reopens no stage; every verdict stays bound to the revision it was given on; unavailable measurements are recorded as unavailable; an exact blocker is never converted into a pass. |
 | I-1 | Parent invariants 1–30 (`PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md` §1) hold. |
 | I-2 | Tier boundaries: `intergrax/` imports nothing from `agents/` or `applications/`; `agents/` imports nothing from `applications/`. |
 | I-3 | Contracts over implementations; one semantic owner per mechanism; no parallel mechanism is introduced where an owner mechanism exists (Single Semantic Ownership). |
 | I-4 | Explicit typed authority; fail closed; no LAB or default fallback in PRODUCT or STRICT posture (C15); no foreign execution authority (C16). |
 | I-5 | Tenant isolation: tenant-bound state and evidence never cross tenants (C17). |
-| I-6 | Held paths are frozen from ARCH-FREEZE G2: an EC change to a held path lands before G2 or through an ARCH-FREEZE invalidation; EC never moves a ladder rung. |
+| I-6 | Held paths are frozen from ARCH-FREEZE G2: an EC change to a held path lands before G2, through an ARCH-FREEZE invalidation decided by its authority, or, after ARCH-FREEZE is CLOSED, under its post-freeze policy (1.8b C). EC never moves a ladder rung. |
 | I-7 | No secrets in source, arguments or logs; no new vendor, Docker or production configuration. |
 | I-8 | Operator-reserved decisions (section 1.7) are recorded only by the deciding authority; no task infers, simulates or pre-empts them. |
 | I-9 | Existing Code First: a correct existing mechanism is reused; when only proof is missing, the task delivers proof, not a re-implementation. |
 
 ### 1.7 Milestone chain and reserved decisions
 
-`S0 -> S1..S5 -> S6 (EC PRODUCT COMPLETE) -> [ARCH-FREEZE FCS, M3] -> S7 (EC CLOSED)`
+`S0..S5 implementation -> consolidated qualification -> [ARCH-FREEZE CLOSED, with FCS and M3] -> publication -> S6 (EC PRODUCT COMPLETE) -> S7 (EC CLOSED)`
+
+This is the order of acceptance of the milestones. The order of work is section 1.8b.
 
 | Point | Definition | Decided by |
 |---|---|---|
@@ -108,7 +110,7 @@ External inputs consumed by S7 (never scheduled by this document): ARCH-FREEZE F
 | Product-final revision | Revision after the last EC product change (ECS-S1-13 accepted and any later product correction of S3/S5) | recorded |
 | Joint qualification revision | Revision at which ECS-S6-01 qualifies R01–R19 together | recorded |
 | FCS, M3 | ARCH-FREEZE ladder records | ARCH-FREEZE deciding authority |
-| Freeze candidate | Revision on which Campaign D (ECS-S7-05) runs | recorded from ARCH-FREEZE |
+| Freeze candidate | Revision on which S7 and Campaign D (ECS-S7-05) run: the published revision of `development` that contains the EC changes and has FCS and M3 as ancestors, with every held-path difference from G2 covered by the post-freeze policy. Without an EC product change after M3 it is the M3 revision itself. It is not a ladder rung and changes none. | recorded by ECS-S7-01 from the ARCH-FREEZE records |
 | Closure revision | Revision publishing the closure record (ECS-S7-09) | recorded |
 
 Operator-reserved decisions (roadmap §11), each consumed by the named tasks and never taken by a task:
@@ -129,16 +131,61 @@ Operator-reserved decisions (roadmap §11), each consumed by the named tasks and
 | Authenticated strict run | A completed `external_contractor.adapt` execution via the GCA host in STRICT posture (`production_mode=True`) through the host's own authorization boundary, with an explicit STRICT posture witness in the evidence. A smoke with `production_mode=False` is invalid (R01). |
 | Disposition | One of: delivered fix, completed requalification, settling owner decision, justified no-action, Operator-accepted limitation. An exact blocker is not a disposition. |
 | Exact blocker | A recorded statement naming the missing input, its owner, the revision and what unblocks it. |
+| Implemented, pending verification | The change exists on a branch and its required tests are written, but qualification, or confirmation of applicable existing evidence, is still owed. It is not a PASS, is counted as neither complete nor accepted, and satisfies no Acceptance criterion. |
+| Qualification candidate | The one immutable revision that contains all implemented EC changes and on which the consolidated qualification runs. When it is accepted it is the product-final and the joint qualification revision (1.7). |
+| Evidence portfolio | The single indexed set of runs, audits and dispositions, kept in the existing registers (1.4) and evidence paths, from which every task takes its evidence. |
 | Evidence reuse classes | REUSED, INVALIDATED, REEXECUTED, REVALIDATION_REQUIRED (R15). |
 | Campaign A / B / C / D | A: 240 findings; B: adversarial W2/W3 campaign (13 W2 items, WB01–WB12, 51 findings); C: pre-freeze drift campaign (18 surfaces, 2 findings); D: final enterprise challenge on the freeze candidate. |
 | Gap classes | **G-IMP** missing implementation; **G-INT** missing integration with the real product path; **G-DEF** real defect; **G-EVD** missing test or evidence; **G-IQ** missing independent qualification; **G-DEC** Operator-reserved decision pending. |
 | Residue (EC-10..EC-13) | The part of a requirement whose delivery ARCH-FREEZE owns and which EC verifies; a residue found is corrected in the owner's mechanism. |
 
+### 1.8a Execution rules of the forward closure flow
+
+**Precedence.** For the order of work, evidence reuse and the effect of a change, this section, section 1.8b and Part III take precedence over any other wording in this document. They change no requirement (R01–R20), no criterion (C01–C25, P1–P4), no task Acceptance (the freeze-candidate record of ECS-S7-01 is stated in that task) and no Operator-reserved decision. The invariants of section 1.6 hold; Q6 is stated there in its selective form, and point 7 below says when the Q3 proof is produced. The [closure criteria](../qualification/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md) stay binding as written.
+
+1. **Implementation never waits for a verdict.** A missing audit, certification, acceptance, stage exit or reuse classification does not stop implementation, test writing or preparation of any task. Only a missing code or data input does, and only for the part that consumes it. That part is a local dependency, not a blocked campaign.
+2. **One worklist, one evidence portfolio.** Remaining work is one list derived from the registers (1.4), with the states *implemented, pending verification*; *verified*; *decision pending*; *accepted*. Findings and debt rows with the same cause, owner or fix are handled as one batch: one change, one test set, one evidence item cited by every row it settles. Each row still has its own disposition (C-DSP), but no row, finding or sub-task has its own certification, audit round or full run.
+3. **Change impact is selective.** A change affects an evidence item if it touches anything that item depends on in one of the eight dimensions of R15: oracle, code, dependencies, configuration, environment, inputs, provenance or policy, transitive inputs and execution context included. For each change after an evidence revision, the impact record lists the affected items.
+   - Affected: INVALIDATED. Only those items are rerun.
+   - Not affected: the item stays valid **on its own revision** and is REUSED only with recorded equality on all eight R15 dimensions, judged over what the item depends on (ECS-S5-01, ECS-S5-43) and confirmed by a party independent of the change (Q2). A non-impact analysis may show that equality; it never replaces it. A dimension that is not shown equal makes the item uncertain or affected. The verdict is never relabelled to another revision.
+   - Uncertain: REVALIDATION_REQUIRED for that item only. If the affected set cannot be determined, the smallest suite that covers the uncertainty runs once on the qualification candidate.
+4. **Shared runs, separate verdicts.** Campaigns A, B, C and D, the joint qualification and the criteria consume the same portfolio. A scope proven by a valid item is not executed again for another campaign, task or criterion. Checks with a different subject keep their own verdict and independence: the author never audits own work, and the Campaign D challenger is independent of the producers. A probe that is unique to a campaign still runs, once.
+5. **One full run.** Existing runs are inventoried first. A full requalification runs once, on the last eligible qualification candidate. A documentation commit, a new merge commit with an equal tree, a new ladder rung or another task ID is no reason to repeat it. A red run stays red and a skipped job is not a PASS.
+6. **Scoped repair.** A failed test, a negative audit or a Campaign D finding invalidates only the criteria it concerns. Findings of one qualification pass are collected, fixed in batches with the defect closure chain, and only the affected obligations are verified again. No stage and no campaign restarts.
+7. **Red-first in this flow (Q3).** The regression test is written with the fix. The failing state is proven during qualification, by running that test against the preserved revision without the fix. Without that proof the correction is not accepted.
+8. **Decisions.** Needed Operator decisions (1.7) are collected in one list with options and a recommendation. A pending decision holds only the work that consumes it.
+9. **Protections.** Repository guards, required reviews, tenant isolation, fail-closed authority and the real GCA STRICT path (R01) hold in every phase. A refused publication is not an implementation dependency, and no guard is bypassed because of it.
+
+### 1.8b Phases of the forward closure flow
+
+The phases are working modes of the same tasks. They are not new tasks, stages or acceptance gates, and nothing certifies the passage from one to the next.
+
+| Phase | Work | Ends when |
+|---|---|---|
+| A Implementation | all remaining product changes, tests, runners and record drafts | no available implementation work is left; what remains is exactly blocked |
+| B Consolidated qualification | one qualification candidate, all remaining runs and independent audits | every S0–S6 Acceptance has its evidence or an exact external blocker |
+| C Publication and freeze-bound work | after ARCH-FREEZE closure: publication to `development`, EC PRODUCT COMPLETE, then S7 on the freeze candidate (1.7) | ECS-S7-01..ECS-S7-07 have their evidence |
+| D Closure | ECS-S7-08, ECS-S7-09 | EC CLOSED |
+
+**A Implementation.** Existing EC work on `development`, branches and pull requests is inventoried, and every unique change is integrated once on one EC integration branch. All remaining implementation of every stage proceeds in parallel, limited only by real code inputs. Required tests, including negative and tenant-isolation cases, are written with the code. Which tests a change needs is still chosen as section 1.1 says; running them, full CI, qualification, certification and independent audits belong to phase B; mandatory repository safeguards still apply to every commit and publication. Work owned by ARCH-FREEZE, Intergrax Intelligence, the Adaptive Harness or another program (1.5) is consumed, never rebuilt.
+
+**B Consolidated qualification.** The integration branch is brought level with `development`, and the result is fixed as the qualification candidate. The remaining runs of ECS-S1-13..ECS-S5-42, the final reuse classification (ECS-S5-43), the completeness matrix (ECS-S5-44) and the joint record (ECS-S6-01) are executed against it as one portfolio, in parallel where independent. All failures are collected before repair (1.8a point 6). A repair creates a new candidate, and only affected items run again on it.
+
+**C Publication and freeze-bound work.** By Operator order of 2026-12-26, EC product changes are published to `development` only after ARCH-FREEZE is closed and the admissible publication path is confirmed (I-6, D-5). This is a publication constraint, not a technical dependency: it holds up neither the work of phase A nor that of phase B, only the acceptance of tasks whose evidence is bound to the unpublished candidate, of ECS-S6-01 and of what follows it.
+
+- **Publication path.** The path is the ARCH-FREEZE post-freeze policy in [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](../qualification/INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md) in its `POST_FREEZE` phase: a held-path exception record with its recertification, an Architecture Reopen Record for a Class C change, and the scoped requalification and identity checks that the policy requires. The consolidated qualification supplies that evidence; no second qualification is opened for it. If the policy does not admit a change, that change is an exact blocker for the Operator and is not published.
+- **G2, FCS and M3 stay as recorded.** They describe the product without the later EC changes. EC invalidates none of them and moves no rung. EC product work that is not on `development` at the final G2 is not part of that freeze; this is its EC-side disposition for the ARCH-FREEZE rule that EC work is landed or dispositioned before G2, and ARCH-FREEZE records its own side.
+- **Findings with impact BLOCKS are not deferred** (C24). Such a finding goes to the ARCH-FREEZE authority as soon as it is known, with its fix, and follows the invalidation path of I-6. It does not wait for this phase.
+- **Evidence.** Publication keeps the qualification candidate as an ancestor of `development`. If the published product tree equals the qualified tree, the evidence stands (P4, Q5); otherwise the difference goes through the change-impact rule. Roadmap §8 and Q5 are not relaxed: a task is accepted only on evidence whose revision is on `development`. Until publication, a task whose evidence is bound to the qualification candidate on the integration branch is therefore qualified but not accepted, and that evidence is complete and is not produced again. Publication puts the candidate itself on `development`; the task is then accepted on the same evidence, before ECS-S6-01. Evidence whose revision is not on `development` after publication is rerun. **EC PRODUCT COMPLETE** is recorded when stages S0–S6 are accepted (1.2) and P1–P4 hold on `development`.
+- **S7 and ancestry.** S7 then runs on the freeze candidate of 1.7. An EC evidence revision newer than FCS is not an ancestor of FCS, so ECS-S7-01 lists it for ECS-S7-02, which replays on the freeze candidate what the change-impact rule finds affected. Every evidence revision is an ancestor of the freeze candidate or explicitly invalidated. ARCH-FREEZE results bound to M3 are cited as M3 results and are not claimed for the EC changes; those are covered by the evidence of phase B and ECS-S7-02. Campaign D runs once, on the freeze candidate recorded by ECS-S7-01, with every disposition settled that does not itself wait for a freeze-bound input; those are settled in ECS-S7-07. The dossier names the rows still waiting. ECS-S7-05 is accepted, with its Acceptance unchanged, once ECS-S7-07 has settled those rows and the challenger has confirmed them on the same candidate; the other probes do not run again.
+
+**D Closure.** The C01–C25 matrix is verified independently and the closure record is published. **EC CLOSED** is recorded only when all of Part IV holds.
+
 ### 1.9 Contract classes (referenced from task blocks)
 
 | Class | Binding contract |
 |---|---|
-| C-PROD | Product change: red-first (Q3); tier boundaries (I-2); one owner (I-3); fail closed (I-4); no new vendor (I-7); unit and integration tests for the changed behaviour with negative cases; lands on held paths before G2 (I-6). |
+| C-PROD | Product change: red-first (Q3); tier boundaries (I-2); one owner (I-3); fail closed (I-4); no new vendor (I-7); unit and integration tests for the changed behaviour with negative cases; lands on held paths only as I-6 allows. |
 | C-GATE | Gate or guard: executable, deterministic, fail-closed; a negative test proves it blocks the violation it guards; machine-readable output. |
 | C-DOC | Documentation or register: no product-behaviour claim without evidence; counts recomputed, never edited; architecture/plan doc pairs consistent. |
 | C-AUD | Independent audit: Q2; verdict per item; bound to an exact revision; findings carry severity. |
@@ -170,44 +217,43 @@ Every task in Part II uses these fields (the template's ten fields, with **Legac
 | **Scope** | what is included, with the baseline gap class (1.8); anything not listed is out of the task |
 | **Requirements** | functional or qualification requirements to satisfy |
 | **Contracts** | contract classes (1.9) and invariants (1.6) plus task-specific constraints |
-| **Depends** | tasks of this document that must be complete before this one starts (hard dependencies only); external ARCH-FREEZE or Operator inputs follow `soft:` and are consumed, not scheduled |
+| **Depends** | scheduling edges. The goal engine opens a task only when every task before `soft:` is accepted, so only an input that exists no earlier than that acceptance stands there: a recorded external input, the published joint revision with the freeze candidate and its replays, the Campaign D findings, or the terminal closure order. After `soft:` stand **code inputs** (the delivered code is needed, not its acceptance; listed in Part III) and **evidence inputs**. The accepted results of both are required for the final acceptance of this task but never delay its implementation or preparation; a code input orders the work that consumes the code. A task is accepted only when every task of this document listed in this field, before or after `soft:`, is accepted; text in parentheses is explanation, not a dependency. `none` means no input from another task |
 | **Results** | artifacts and state changes produced |
 | **Acceptance** | verifiable criteria; all must hold |
 | **Evidence** | verification class (1.10) plus task-specific evidence |
 | **Sources** | requirements, criteria, findings and source documents |
 
-Stage blocks additionally define **entry** and **exit** criteria. A stage is complete only when every task in it is complete and the exit criteria hold. Parametric tasks (`#### <ID> .. <ID>`) are used only for structurally identical instances and carry a per-instance table whose last column lists instance prerequisites.
+Stage blocks group scope. Their **closure evidence** says what must be proven for the group; it is no entry gate for other work. A stage is accepted only when every task in it is accepted and its closure evidence holds; the milestones of section 1.2 require it. Parametric tasks (`#### <ID> .. <ID>`) are used only for structurally identical instances and carry a per-instance table whose last column lists instance prerequisites.
 
 ---
 
 ## Part II – Stages and tasks
 
-### 2.0 Stage overview and critical path
+### 2.0 Stage overview and closure path
 
-| Stage | Name | Entry | Exit |
+| Stage | Name | Real input from outside the stage | Closure evidence |
 |---|---|---|---|
-| S0 | Baseline | spec baseline | baseline revision pinned; registers reconciled; governance-fast failures classified; A4-007 closed |
-| S1 | Strict GCA product | spec baseline (no stage predecessor) | R01–R09 accepted separately; authenticated strict run 3/3; EC-20 regressions green; R19 owner binding |
-| S2 | Compatibility and production delta | ECS-S1-13 accepted (product-final revision) | R10, R11, R12 accepted on the product-final revision |
-| S3 | Findings and evidence debt | spec baseline | 186 W4 findings and 1073 debt rows dispositioned or exact-blocked; EC-10..EC-13 residue verified |
-| S4 | Independent residual tracks | spec baseline | SCHED-Q1..Q15 accepted; TRACE-X residuals independently dispositioned |
-| S5 | Qualification campaigns | ECS-S0-01 accepted | Campaigns B and C closed; cross-cutting findings settled (pre-freeze part); evidence reuse finally classified; completeness matrix accepted |
-| S6 | Joint qualification | S1–S5 exits hold | R20 record accepted: **EC PRODUCT COMPLETE** |
-| S7 | Closure | ECS-S6-01 accepted; soft: ARCH-FREEZE FCS and M3 recorded | C01–C25 met; closure record published: **EC CLOSED** |
+| S0 | Baseline | none | baseline revision pinned; registers reconciled; governance-fast failures classified; A4-007 closed |
+| S1 | Strict GCA product | none | R01–R09 accepted separately; authenticated strict run 3/3; EC-20 regressions green; R19 owner binding |
+| S2 | Compatibility and production delta | none for preparation; measured on the qualification candidate | R10, R11, R12 accepted on the product-final revision |
+| S3 | Findings and evidence debt | none | 186 W4 findings and 1073 debt rows dispositioned or exact-blocked; EC-10..EC-13 residue verified |
+| S4 | Independent residual tracks | none | SCHED-Q1..Q15 accepted; TRACE-X residuals independently dispositioned |
+| S5 | Qualification campaigns | none for corrections and preparation | Campaigns B and C closed; cross-cutting findings settled (pre-freeze part); evidence reuse finally classified; completeness matrix accepted |
+| S6 | Joint qualification | the qualification candidate | S0–S5 accepted; R20 record accepted: **EC PRODUCT COMPLETE** |
+| S7 | Closure | recorded ARCH-FREEZE FCS and M3 | C01–C25 met; closure record published: **EC CLOSED** |
 
-Critical path:
-`ECS-S1-01 -> ECS-S1-05 -> ECS-S1-09 -> ECS-S1-11 -> ECS-S1-12 -> ECS-S1-13 -> ECS-S2-01 -> ECS-S2-03 -> ECS-S5-24 (WB10) -> ECS-S5-27 -> ECS-S5-30 -> ECS-S5-31 -> ECS-S5-32 -> ECS-S5-42 -> ECS-S5-44 -> ECS-S6-01 -> [FCS, M3] -> ECS-S7-01 -> ECS-S7-05 -> ECS-S7-06 -> ECS-S7-07 -> ECS-S7-08 -> ECS-S7-09` (22 tasks; ARCH-FREEZE FCS and M3 are external inputs between ECS-S6-01 and S7).
-Secondary long chains: evidence debt `ECS-S3-10 -> ECS-S3-11 -> ECS-S3-12 -> ECS-S3-14 -> ECS-S3-15 -> ECS-S5-43`; W4 findings `ECS-S3-06 -> ECS-S3-09` (bounded by decision D-2).
+Closure path:
+`remaining implementation (S1–S5, one integration branch) -> qualification candidate -> consolidated evidence of S1–S5 with ECS-S5-43, ECS-S5-44, ECS-S6-01 -> [ARCH-FREEZE CLOSED, with FCS and M3] -> publication -> EC PRODUCT COMPLETE -> ECS-S7-01..ECS-S7-07 -> ECS-S7-08 -> ECS-S7-09`.
 
 Task accounting: 93 task IDs; 93 active tasks; 0 withdrawn. Per stage (active / IDs): S0 3/3, S1 16/16, S2 3/3, S3 15/15, S4 2/2, S5 44/44 (two parametric tasks: 13 W2 instances and 12 WB instances), S6 1/1, S7 9/9.
 
-Parallelism: only the **Depends** fields and stage entry criteria order tasks. S0, S1, S3 and S4 start in parallel at the spec baseline; inside S1 the transport, admission, lease, projection and store tasks (ECS-S1-01, -02, -04, -08) run in parallel; inside S3 the ARCH-FREEZE residue tasks, the four W4 categories and the debt chain run in parallel; inside S5 the 13 W2 instances, the 12 WB instances (except their instance prerequisites), Campaign C findings and the cross-cutting tasks run in parallel. The roadmap §7 ordering EC-01 → EC-05 → EC-06 → EC-07 → EC-08 is kept only where it is a real dependency (projection before composition; composition and stores before post-run binding; binding before host composition; product-final revision before the production delta).
+Parallelism: everything runs in parallel except the scheduling edges listed in Part III. Stage numbers are scope groups, not an order of work. The register work on evidence debt (ECS-S3-10..ECS-S3-15) and on findings (ECS-S3-05..ECS-S3-09, Campaigns B and C) is done in batches (1.8a point 2).
 
 ---
 
 ### Stage S0 – Baseline
 
-**Entry:** spec baseline. **Exit:** ECS-S0-01..ECS-S0-03 accepted; the baseline revision is recorded and used by every S5 task as starting pin.
+**Closure evidence:** ECS-S0-01..ECS-S0-03 accepted; the baseline revision is recorded and used by every S5 task as starting pin.
 
 #### ECS-S0-01 Baseline pins, census and register reconciliation
 - **Legacy refs:** EC-24, EQO-W0-01, EQO-W0-02, EQO-W0-05, EC-P-00, EC-P-00b, EC-P-01, EC-P-22.
@@ -227,7 +273,7 @@ Parallelism: only the **Depends** fields and stage entry criteria order tasks. S
 - **Scope:** governance-fast profile result on the baseline revision; known-red register correlation. Gap class: G-EVD.
 - **Requirements:** each failing check has a root-cause class (product defect, test defect, environment, known-red with KR id) and an owner; a known-red entry is never treated as a waiver (C14).
 - **Contracts:** C-RUN; Q5.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** failure classification table.
 - **Acceptance:** 0 unclassified failures; every class names an owner and either a fixing ECS task, an owning program task or a KR id with its class.
 - **Evidence:** V-RUN with exit codes.
@@ -239,7 +285,7 @@ Parallelism: only the **Depends** fields and stage entry criteria order tasks. S
 - **Scope:** the A4-007 behaviour on the baseline revision. Gap class: G-EVD.
 - **Requirements:** a negative test proves the guarded behaviour, or the exact call site is named with evidence that the finding's condition is unreachable.
 - **Contracts:** C-PROD where a test is added.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** negative test or call-site record (evidence for the A4-007 disposition, which ECS-S5-19 records).
 - **Acceptance:** the negative test fails on a seeded violation and passes on the product, or the call site is recorded with reachability evidence and is linked from ECS-S5-19.
 - **Evidence:** V-PROD or V-DOC.
@@ -249,7 +295,7 @@ Parallelism: only the **Depends** fields and stage entry criteria order tasks. S
 
 ### Stage S1 – Strict GCA product
 
-**Entry:** spec baseline. **Exit:** R01–R09 accepted separately (R05, R06, R07, R08, R09 each with its own evidence); the authenticated strict run (1.8) is green 3/3 with STRICT witness; EC-20 regressions green with real process exit codes; R19 owner binding recorded.
+**Closure evidence:** R01–R09 accepted separately (R05, R06, R07, R08, R09 each with its own evidence); the authenticated strict run (1.8) is green 3/3 with STRICT witness; EC-20 regressions green with real process exit codes; R19 owner binding recorded.
 
 Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths; the GCA host and its governance are composed from the product's existing owner mechanisms (`build_registry_projection`, `OtlpTransportPort`, `HostTaskExecutionPort`, `RunRecordStore`, `ReplayArtifactStore`, the canonical governance boundary) – no parallel mechanism.
 
@@ -283,7 +329,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** right tenant admitted, wrong tenant denied; occupancy held during the delegate; zero in flight after success, failure and denial; recording transport only at the external port; the real admission path. Gap class: G-EVD.
 - **Requirements:** R03 binding text; fail-closed, identity, authorization and ownership-release assertions kept.
 - **Contracts:** C-PROD for corrections; Q4.
-- **Depends:** ECS-S1-02.
+- **Depends:** soft: ECS-S1-02.
 - **Results:** seven-case admission results with OTLP configured.
 - **Acceptance:** 7/7 cases pass on the real admission path with a valid OTLP configuration; OTLP delivery latency or failure does not block a valid admission; in-flight count is 0 after each terminal outcome.
 - **Evidence:** V-RUN.
@@ -307,7 +353,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** instance-scoped typed authority; exact environment and dependency admission; real TOOL dependency-concurrency admission; canonical governance boundary; absent or mismatched dependency handling. Gap class: G-INT.
 - **Requirements:** R05 binding text; no LAB fallback; absent or mismatched dependency fails closed.
 - **Contracts:** C-PROD; I-3, I-4, I-6.
-- **Depends:** ECS-S1-01.
+- **Depends:** soft: ECS-S1-01.
 - **Results:** strict composition path; tests with negatives.
 - **Acceptance:** composition runs with `production_mode=True` on the real registry projection; the environment and dependency set admitted equals exactly the declared set; a run without strict composition is refused; an absent dependency and a mismatched dependency each fail closed with a typed error; TOOL dependency-concurrency admission is exercised on the real path; no LAB or default authority is reachable in STRICT (negative test).
 - **Evidence:** V-PROD.
@@ -319,7 +365,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** immutable policy bundle distinct from live policy; real bundle id, revision and digest; decision provenance including the pre-LLM default-allow decision; tenant and principal; task, run, execution, attempt and artifact binding; authoritative re-projection. Gap class: G-INT.
 - **Requirements:** R06 binding text; no synthetic bundle id.
 - **Contracts:** C-PROD; I-3.
-- **Depends:** ECS-S1-05.
+- **Depends:** soft: ECS-S1-05.
 - **Results:** provenance in decision records; tests.
 - **Acceptance:** recorded decisions carry the real bundle id, revision and digest of an immutable bundle; a mutation of live policy after bundle creation does not change the bundle; tenant, principal, task, run, execution, attempt, artifact and revision identities agree across decision, run record and evidence (identity-agreement test); a synthetic bundle id is rejected.
 - **Evidence:** V-PROD.
@@ -331,7 +377,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** same-instance authorized agent and operation port; durable invocation authority; execution, receipt, bundle and continuation ownership; cleanup. Gap class: G-INT.
 - **Requirements:** R07 binding text; no in-memory authority or store in STRICT.
 - **Contracts:** C-PROD; I-4.
-- **Depends:** ECS-S1-05.
+- **Depends:** soft: ECS-S1-05.
 - **Results:** same-instance wiring; ownership and cleanup tests.
 - **Acceptance:** an identity test proves the authorization boundary and stores used by execution are the instances composed by the host; ownership of execution, receipt, bundle and continuation is recorded and released on cleanup; an in-memory substitute in STRICT is rejected (negative test).
 - **Evidence:** V-PROD.
@@ -355,7 +401,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** ordering save → evaluate → terminal state; failure semantics; single governance authority; default behaviour without binding. Gap class: G-INT.
 - **Requirements:** failed save, failed evaluation or BLOCK fails the run with a terminal failure; two governance authorities are rejected at composition; without binding the default behaviour is unchanged; no terminal success before the post-run verdict.
 - **Contracts:** C-PROD; I-3, I-4.
-- **Depends:** ECS-S1-05, ECS-S1-08.
+- **Depends:** soft: ECS-S1-05, ECS-S1-08.
 - **Results:** binding in the host-built loop; tests.
 - **Acceptance:** tests prove save-before-evaluate ordering; each of failed save, failed evaluation and BLOCK ends in terminal failure; ALLOW completes; dual authority is rejected; the unbound default is unchanged (regression).
 - **Evidence:** V-PROD; `tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_nexus_loop.py`.
@@ -367,7 +413,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** UAEP path; request-tenant propagation. Gap class: G-INT.
 - **Requirements:** the ECS-S1-09 contract holds on UAEP; the request tenant reaches post-run governance.
 - **Contracts:** C-PROD; I-5.
-- **Depends:** ECS-S1-09.
+- **Depends:** soft: ECS-S1-09.
 - **Results:** UAEP binding; tests.
 - **Acceptance:** UAEP runs show save-before-evaluate ordering; BLOCK fails the run; the request tenant is the tenant evaluated (named test passes).
 - **Evidence:** V-PROD; `tests/qualification/prod_q/test_prod_q_ec06_strict_post_run_governance_http_smoke.py`.
@@ -379,7 +425,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** persisted traces without replay steps; absence of default thresholds; absence of artifact metadata. Gap class: G-IMP.
 - **Requirements:** a rule needing replay steps is rejected at composition or BLOCKs; thresholds are configurable, a configured breach blocks, absence is visible in evidence; a rule needing artifact metadata is rejected or BLOCKs; threshold values are not chosen by this task (D-1).
 - **Contracts:** C-PROD; I-4; I-8.
-- **Depends:** ECS-S1-09.
+- **Depends:** soft: ECS-S1-09.
 - **Results:** composition checks; negative tests.
 - **Acceptance:** one negative test per limit passes (rejection or BLOCK); a configured threshold breach BLOCKs; evidence of a run without configured thresholds records their absence; no default threshold value exists in code; pre-execution authorization, admission and budget controls stay in force and R07 artifact, receipt and bundle ownership is unaffected (regression).
 - **Evidence:** V-PROD.
@@ -391,7 +437,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** policy bundle; replay over the same trace database the loop writes; metrics; history; actions; tenant binding. Gap class: G-INT.
 - **Requirements:** missing path or tenant fails closed; a foreign tenant fails at run-record write before metrics; initial actions are logging, alerting, blocking in that order; history window 20; no default thresholds; block only on an actual BLOCK; any change of initial actions is D-1.
 - **Contracts:** C-PROD; I-3, I-4, I-5.
-- **Depends:** ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11.
+- **Depends:** soft: ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11.
 - **Results:** host composition; tests ALLOW completes and BLOCK fails.
 - **Acceptance:** the host's governance inputs are the same instances the loop writes (identity test); missing path and missing tenant each fail closed; foreign tenant fails at run-record write and no metric is written; action order and window 20 asserted; ALLOW completes and BLOCK fails.
 - **Evidence:** V-PROD.
@@ -403,7 +449,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** health, agent listing, authenticated run, STRICT witness, injection regression, strict launcher regression. Gap class: G-INT.
 - **Requirements:** R08 binding text: health 200, agent listing, completed `external_contractor.adapt`, smoke 3/3, explicit STRICT posture witness; the run passes admission (ECS-S1-03), the lease lifecycle (ECS-S1-04), post-run governance (ECS-S1-10, ECS-S1-12) and authorization; a host start or listing alone never satisfies this task.
 - **Contracts:** C-PROD; Q4; I-4, I-5. The GCA strict serving command (A4-040) is owned by ARCH-FREEZE (X-5); this task qualifies the composition path and records which serving entry point it used.
-- **Depends:** ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12.
+- **Depends:** soft: ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12.
 - **Results:** GCA host smoke record; this revision is the product-final revision unless a later correction supersedes it.
 - **Acceptance:** health returns 200 and the agent listing contains the GCA agent; smoke 3/3 green on one revision, each with a completed authenticated `external_contractor.adapt` run, a STRICT posture witness, the real bundle id and tenant in its run record and a post-run verdict; an unauthenticated request and a wrong-tenant request are refused; injection and strict launcher regressions pass.
 - **Evidence:** V-RUN with real process exit codes; V-PROD.
@@ -415,7 +461,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** affected D4, AC3, revision-mismatch and tier-boundary tests. Gap class: G-EVD.
 - **Requirements:** R09 binding text; no assertion weakened.
 - **Contracts:** C-RUN; I-2.
-- **Depends:** ECS-S1-13.
+- **Depends:** soft: ECS-S1-13.
 - **Results:** regression record on the product-final revision; assertion diff review.
 - **Acceptance:** all named regressions pass on the product-final revision; the diff from the baseline revision of each of these tests removes or relaxes no assertion (reviewed list).
 - **Evidence:** V-RUN; V-DOC for the assertion review.
@@ -427,7 +473,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** `tests/unit/runtime/governance/test_runtime_context_governance.py::test_runtime_context_requires_governance_in_production_mode`; `tests/unit/runtime/governance/test_gov_x2_r3_post_run_tenant_contract.py::test_gov_x2_r3_03_uaep_propagates_request_tenant` (EC-owned); `tests/unit/agents/test_reference_harness_strict.py::test_strict_harness_builds_production_context_with_governance` and `::test_strict_harness_without_trace_db_raises_on_context_build` (ARCH-FREEZE-owned delivery; EC verifies). Gap class: G-EVD / G-DEF where red.
 - **Requirements:** runtime-context and post-run tenant contracts unregressed; a failure in an ARCH-FREEZE-owned case is routed to ARCH-FREEZE as an exact blocker, not fixed in parallel.
 - **Contracts:** C-RUN; C-PROD for EC-owned corrections; I-3.
-- **Depends:** ECS-S1-10.
+- **Depends:** soft: ECS-S1-10.
 - **Results:** run record of the four tests.
 - **Acceptance:** each test exits 0 as a real process on an identified revision, or (ARCH-FREEZE cases only) an exact blocker names the owning ARCH-FREEZE task.
 - **Evidence:** V-RUN.
@@ -439,7 +485,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** owners for observability, compatibility/replay, W4, evidence debt, strict GCA; OTLP, P2C and strict GCA lifecycle results; R19 element table (write-set accounted, required gates, identifiable revision, traceability, integration branch, revision binding, ancestry, resolvable history, no gate bypass, independent qualification evidence). Gap class: G-IQ.
 - **Requirements:** R19 binding elements; roadmap §8 integrity rules.
 - **Contracts:** C-DOC; C-AUD for the independent element.
-- **Depends:** ECS-S1-01, ECS-S1-02, ECS-S1-03, ECS-S1-04, ECS-S1-13.
+- **Depends:** soft: ECS-S1-01, ECS-S1-02, ECS-S1-03, ECS-S1-04, ECS-S1-13.
 - **Results:** owner table; R19 element record with independent evidence.
 - **Acceptance:** each of the five areas names exactly one accountable owner; OTLP, P2C and strict GCA lifecycle results hold on the product-final revision; every binding R19 element has evidence, including an independent qualification statement.
 - **Evidence:** V-DOC; V-AUD.
@@ -449,7 +495,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 
 ### Stage S2 – Compatibility and production delta
 
-**Entry:** ECS-S1-13 accepted. **Exit:** R10, R11, R12 accepted on the product-final revision; any later product correction re-runs this stage's acceptance (Q6).
+**Closure evidence:** R10, R11, R12 accepted on the product-final revision; after a later product correction only the delta members, paths and gates it affects are measured again (Q6).
 
 #### ECS-S2-01 Exact compat-membership delta
 - **Legacy refs:** EC-08, R10, EC-P-10, T-IGX-098-B (package C).
@@ -457,7 +503,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** three new heuristic hits and one removed candidate; COMPAT-X gates; `COMPAT_EXACT_DELTA.json`. Gap class: G-EVD.
 - **Requirements:** R10 binding text; classifier unchanged; negative controls for an extra path, a hidden removal and a balanced substitution.
 - **Contracts:** C-GATE; I-3.
-- **Depends:** ECS-S1-13.
+- **Depends:** soft: ECS-S1-13.
 - **Results:** exact delta record; negative-control results.
 - **Acceptance:** recorded delta equals exactly the reviewed member list: the original three added and one removed members plus the attributed later changes (T-IGX-236-A two added, one removed; AFS-W3-22 KR-15 five added; AFS-W3G-09 two added; AFS-W3-22-P19 twelve members approved by the Operator 2026-12-14, PR 1980), twenty-four added and two removed in total (Operator decisions 2026-12-11 and 2026-12-14); classifier logic is unchanged from the baseline: four classifier sources are byte-identical and `_compat_x_closed_world.py` differs only by the AFS-W3G-09 change (`b7b6dce70`), which adds the relocated modules to the discovery roots, removes one unused local and reformats three expressions; each negative control fails the gate; COMPAT-X gates exit 0.
 - **Evidence:** V-GATE; `tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py`.
@@ -469,7 +515,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** stale row `intergrax/runtime/__init__.py`; blob identity; `test_compat_x_pdc_x_p7_repin_delta.py`. Gap class: G-EVD.
 - **Requirements:** R12 binding text: exactly the stale row removed, blobs shown identical, other records and assertions unchanged; DUP-X pin kept.
 - **Contracts:** C-DOC; C-GATE.
-- **Depends:** ECS-S1-13.
+- **Depends:** soft: ECS-S1-13.
 - **Results:** reconciled inventory; blob identity record.
 - **Acceptance:** the inventory diff removes exactly the one stale row; blob digests are identical; the repin-delta test passes; the DUP-X pin is unchanged.
 - **Evidence:** V-GATE; V-DOC.
@@ -481,7 +527,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** 26 paths of `REPLAY_UNSCOPED_PATHS.jsonl` and `REPLAY_SUMMARY.json` (`eqo_closure/runs/ec_acceleration_03_4dc76c0e/`), including VBN; historical invalidation gates `test_replay_x_closure_counters_computed` and `test_replay_x_b6_r2_reconciliation_zero` (`tests/qualification/roadmap_replay_x/test_roadmap_replay_x_mechanical_exit_gates.py`); mechanical gates; five LKW residuals (`ec03_residual_scoped_paths()` in `tests/qualification/roadmap_replay_x/_ec03_prod_delta.py`). Gap class: G-DEF (gates red at baseline) / G-EVD.
 - **Requirements:** R11 binding text; counters recomputed; no path with failing or missing witnesses; negative controls stale, cross-path and unauthorized; DUP-X acceptance pin kept. The unscoped-delta gates may count from a recorded re-pin base instead; the window between the last replayed head and that base is then inventoried path by path with origin commits, records no replay PASS, and is requalified by ECS-S5-36 and the change-impact classes.
 - **Contracts:** C-GATE; C-PROD for corrections; I-3.
-- **Depends:** ECS-S1-13, ECS-S2-01.
+- **Depends:** soft: ECS-S1-13, ECS-S2-01.
 - **Results:** per-path delta table with owner and witness; gate results; LKW justification.
 - **Acceptance:** 26/26 paths have owner provenance and passing witnesses; both historical invalidation gates and all mechanical gates exit 0; each negative control fails; each of the five LKW residuals carries a justification accepted by its owner.
 - **Evidence:** V-GATE; V-RUN.
@@ -491,15 +537,15 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 
 ### Stage S3 – Findings and evidence debt
 
-**Entry:** spec baseline. **Exit:** the 174 findings routed to EQO-W4-02..EQO-W4-05 each carry a disposition or an exact blocker naming a reserved decision (the remaining 12 of the 186 R13 findings are owned by ECS-S5-03 and ECS-S5-34..ECS-S5-41); EC-10..EC-13 residue verified; 1073 debt rows dispositioned under the evidence-debt rules; no new exception or BLOCKS change without D-2.
+**Closure evidence:** the 174 findings routed to EQO-W4-02..EQO-W4-05 each carry a disposition or an exact blocker naming a reserved decision (the remaining 12 of the 186 R13 findings are owned by ECS-S5-03 and ECS-S5-34..ECS-S5-41); EC-10..EC-13 residue verified; 1073 debt rows dispositioned under the evidence-debt rules; no new exception or BLOCKS change without D-2.
 
 #### ECS-S3-01 STATE-X support module residue
 - **Legacy refs:** EC-10, EQOA-A3-018, EQO-W4-02 (split row).
 - **Goal:** the STATE-X support modules delivered by ARCH-FREEZE exist, the catalogue agrees with the accepted verdict and the restore claim has real test evidence.
 - **Scope:** STATE-X catalogue, verdict, restore tests, including the durable store module from ECS-S1-08. Gap class: G-EVD.
-- **Requirements:** residue found is corrected in the owner's catalogue or tests (I-3), on held paths before G2 (I-6).
+- **Requirements:** residue found is corrected in the owner's catalogue or tests (I-3), on held paths as I-6 allows.
 - **Contracts:** C-DOC; C-GATE.
-- **Depends:** ECS-S1-08.
+- **Depends:** soft: ECS-S1-08.
 - **Results:** catalogue/verdict comparison; restore test evidence; A3-018 disposition.
 - **Acceptance:** catalogue and accepted verdict agree row by row; the restore claim is backed by a passing test that performs a real restore; A3-018 carries a disposition.
 - **Evidence:** V-GATE; V-DSP.
@@ -571,7 +617,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** the 5 findings routed `EQO-W4-04 / EC-09` (Appendix A.5). Gap class: G-IQ.
 - **Requirements:** the owner's formal gate is run; failure turns the finding into a defect handled under the defect closure chain.
 - **Contracts:** C-RUN; C-AUD.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** requalification runs; dispositions.
 - **Acceptance:** 5/5 findings have a requalification run with exit code and an independent verdict, or a defect record with closure chain, or an exact blocker.
 - **Evidence:** V-RUN; V-AUD.
@@ -595,7 +641,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** all 186 R13 findings (240 minus 51 Campaign B, 2 Campaign C and EQOA-A2-025, which ECS-S5-41 owns): 174 routed to EQO-W4-02..EQO-W4-05 and dispositioned by ECS-S3-01..ECS-S3-08; 12 routed to EQO-W2-02 and EQO-X-02..EQO-X-08, dispositioned by their S5 tasks and listed here with owning task; 34 earlier dispositions; 77 obligation patches; 57 delivered corrections; BLOCKS impacts; independent verdicts. Gap class: G-IQ.
 - **Requirements:** R13 binding text; BLOCKS impacts and independent verdicts retained; corrections possible among the 57 delivered, exact blockers otherwise.
 - **Contracts:** C-DSP; C-AUD.
-- **Depends:** ECS-S3-01, ECS-S3-02, ECS-S3-03, ECS-S3-04, ECS-S3-05, ECS-S3-06, ECS-S3-07, ECS-S3-08.
+- **Depends:** soft: ECS-S3-01, ECS-S3-02, ECS-S3-03, ECS-S3-04, ECS-S3-05, ECS-S3-06, ECS-S3-07, ECS-S3-08.
 - **Results:** W4 accounting record with independent verification.
 - **Acceptance:** 174/174 W4-routed findings dispositioned and the 12 others listed with their owning S5 task, so 186/186 are accounted exactly once (none missing, none double; their S5 dispositions are verified in ECS-S5-44); 34 earlier dispositions unchanged; no BLOCKS impact removed without D-2; every disposition independently verified; exact blockers listed separately with owners.
 - **Evidence:** V-DSP; V-AUD.
@@ -619,7 +665,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** all 1073 rows. Gap class: G-EVD.
 - **Requirements:** after values deterministic; mechanical derivation never closes a row; a missing path is UNKNOWN.
 - **Contracts:** C-DOC.
-- **Depends:** ECS-S3-10.
+- **Depends:** soft: ECS-S3-10.
 - **Results:** classification and severity per row; delta before/after.
 - **Acceptance:** re-running the derivation reproduces identical after values; no row closed by mechanical derivation; each row has severity and track.
 - **Evidence:** V-RUN; V-DOC.
@@ -631,7 +677,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** the five owner-gap lists and all rows. Gap class: G-DEC.
 - **Requirements:** owner confirmation is recorded by its authority; rows without confirmed owner stay INGESTED with reason.
 - **Contracts:** C-DEC.
-- **Depends:** ECS-S3-11.
+- **Depends:** soft: ECS-S3-11.
 - **Results:** owner confirmations; INGESTED reasons.
 - **Acceptance:** every row has a confirmed owner or is INGESTED with a recorded reason and an exact blocker naming the pending confirmation.
 - **Evidence:** V-DEC.
@@ -643,7 +689,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** the 174 rows carrying `independent_audit_ref` (at the spec baseline all bound to an ARCH-FREEZE freeze audit, `BOUND:ARCH-FREEZE:...`, `re_audit_on_freeze_sha=true`) and every row whose decided audit need is yes. Gap class: G-IQ.
 - **Requirements:** each reference resolves to an audit bound to an exact revision.
 - **Contracts:** C-AUD.
-- **Depends:** ECS-S3-11.
+- **Depends:** soft: ECS-S3-11.
 - **Results:** resolved audit references.
 - **Acceptance:** every reference resolves to an audit bound to an exact revision, or (freeze-bound references) is recorded as an exact blocker on the named ARCH-FREEZE audit and settled in ECS-S7-07; every row with audit need = yes has a resolving reference or an exact blocker; EC PRODUCT COMPLETE never waits on a freeze audit.
 - **Evidence:** V-AUD.
@@ -655,7 +701,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** impact, exception, lifecycle and meta-link holds of all rows. Gap class: G-DEC.
 - **Requirements:** an unknown impact never becomes an accepted exception; a new accepted exception or BLOCKS change only by D-2.
 - **Contracts:** C-DEC; C-DOC.
-- **Depends:** ECS-S3-12.
+- **Depends:** soft: ECS-S3-12.
 - **Results:** impact per row; exception decisions.
 - **Acceptance:** 0 rows with an accepted exception and unknown impact; every exception has a decision record.
 - **Evidence:** V-DEC; V-DOC.
@@ -667,7 +713,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Scope:** all rows; before/after delta; TRIAGED criteria (confirmed owner, rated severity, known impact, classified track, non-template closure conditions, decided audit need). Gap class: G-IQ.
 - **Requirements:** R14 binding text; historical counts preserved.
 - **Contracts:** C-DSP; C-AUD.
-- **Depends:** ECS-S3-12, ECS-S3-13, ECS-S3-14.
+- **Depends:** soft: ECS-S3-12, ECS-S3-13, ECS-S3-14.
 - **Results:** dispositioned register; exact before/after delta; independent review.
 - **Acceptance:** 1073/1073 rows dispositioned (TRIAGED only when all six criteria hold, else INGESTED with reason); delta reproducible and independently reviewed; historical counts unchanged.
 - **Evidence:** V-DSP; V-AUD.
@@ -677,13 +723,13 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 
 ### Stage S4 – Independent residual tracks
 
-**Entry:** spec baseline. **Exit:** ECS-S4-01 and ECS-S4-02 accepted.
+**Closure evidence:** ECS-S4-01 and ECS-S4-02 accepted.
 
 #### ECS-S4-01 SCHED-01 current-revision recertification
 - **Legacy refs:** EC-21, EC-P-19, SCHED-01 (platform roadmap SCOPED EVIDENCE at 433ff5fb9), SCHED-Q1..SCHED-Q15.
 - **Goal:** one-shot durable resume via `HostTaskExecutionPort` is recertified on the current revision.
 - **Scope:** SCHED-Q1..Q15 per `HARNESS_RESIDUAL_SCHED_01_CURRENT_HEAD_RECERTIFICATION.md`. Gap class: G-IQ.
-- **Requirements:** duplicate resume, lost fencing, restart and idempotency negatives; independent acceptance; changes to held paths before G2 (I-6).
+- **Requirements:** duplicate resume, lost fencing, restart and idempotency negatives; independent acceptance; changes to held paths as I-6 allows.
 - **Contracts:** C-RUN; C-AUD; C-PROD for corrections.
 - **Depends:** none.
 - **Results:** SCHED-Q1..Q15 results; independent acceptance.
@@ -707,9 +753,9 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 
 ### Stage S5 – Qualification campaigns
 
-**Entry:** ECS-S0-01 accepted. **Exit:** Campaign B closed (ECS-S5-27); Campaign C closed (ECS-S5-32); cross-cutting pre-freeze part settled (ECS-S5-42); final reuse classification (ECS-S5-43); completeness matrix accepted (ECS-S5-44).
+**Closure evidence:** Campaign B closed (ECS-S5-27); Campaign C closed (ECS-S5-32); cross-cutting pre-freeze part settled (ECS-S5-42); final reuse classification (ECS-S5-43); completeness matrix accepted (ECS-S5-44).
 
-Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any run (preregistration); historical FAIL and BLOCKED preserved (Q1); corrections follow the defect closure chain (reproduction, severity, reachability, owner, fix, targeted regression, independent verification, requalification of the delta, evidence; no iteration limit); a correction on a held path lands before G2 (I-6).
+Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any run (preregistration); historical FAIL and BLOCKED preserved (Q1); corrections follow the defect closure chain (reproduction, severity, reachability, owner, fix, targeted regression, independent verification, requalification of the delta, evidence; no iteration limit, each iteration limited to the affected obligations); a correction on a held path follows I-6.
 
 #### ECS-S5-01 Evidence reuse classification (initial)
 - **Legacy refs:** EC-15, R15, EQO-RV-01, EC-P-17, NEW-DEF.
@@ -717,7 +763,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** all evidence items cited by EC rows and receipts. Gap class: G-EVD.
 - **Requirements:** R15 binding text; REUSED only if oracle, code, dependencies, configuration, environment, inputs, provenance and policy are equal; doubt revalidates.
 - **Contracts:** C-DOC; Q6.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** classification table with equality evidence.
 - **Acceptance:** 0 unclassified items; every REUSED item shows equality on all eight dimensions; every doubtful item is REVALIDATION_REQUIRED.
 - **Evidence:** V-DOC; V-RUN for equality computation.
@@ -729,7 +775,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** one W2 item per instance. Gap class: G-EVD; W2-13 G-DEC (A4-040).
 - **Requirements:** a W2 item is met by ARCH-FREEZE evidence where ARCH-FREEZE delivered the change; findings routed to an instance are dispositioned; missing change becomes a defect or an exact blocker.
 - **Contracts:** C-RUN; C-DSP; Q4.
-- **Depends:** ECS-S5-01.
+- **Depends:** soft: ECS-S5-01.
 - **Results:** per-item evidence record and disposition.
 - **Acceptance:** for each instance the product change is located on an identified revision, a test exercising it passes, and its routed findings carry a disposition, or an exact blocker names the missing input.
 - **Evidence:** V-RUN; V-DSP.
@@ -753,11 +799,11 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 
 #### ECS-S5-15 .. ECS-S5-26 Campaign B work areas WB01–WB12
 - **Legacy refs:** EC-17, R17, EQO-W3-WBnn-{DES, EXE, EVD, DIS, AUD, COR, DRV, CLS} (96 items), EQO-CL-01 (Campaign B part), EQO-RV-01 (DRV part).
-- **Goal:** each work area is executed end to end: preregistered probe, execution, evidence manifest, disposition, independent audit on the same revision, correction, revalidation if the pin moved, closure.
+- **Goal:** each work area is executed end to end: preregistered probe, execution, evidence manifest, disposition, independent audit on the same revision, correction, revalidation if a change affects the evidence, closure.
 - **Scope:** one work area per instance with its findings (closure criteria WB map). Gap class per instance in the table.
-- **Requirements:** DES: probe and oracle SHA256 fixed before EXE; EXE: probe run on an identified revision; EVD: manifest with commands, exit codes, digests; DIS: each finding dispositioned; AUD: independent verdict on the same revision; COR: correction for every confirmed defect or N/A with evidence; DRV: revalidation when the pin moves; CLS: area closed. WB08 has no findings and closes on its reachability verdict (memory/context).
+- **Requirements:** DES: probe and oracle SHA256 fixed before EXE; EXE: probe run on an identified revision; EVD: manifest with commands, exit codes, digests; DIS: each finding dispositioned; AUD: independent verdict on the same revision; COR: correction for every confirmed defect or N/A with evidence; DRV: revalidation when a change affects the area's evidence (Q6); CLS: area closed. WB08 has no findings and closes on its reachability verdict (memory/context).
 - **Contracts:** C-RUN; C-AUD; C-DSP; C-PROD for corrections; Q2, Q3.
-- **Depends:** ECS-S5-01.
+- **Depends:** soft: ECS-S5-01.
 - **Results:** per-area dossier (preregistration hash, run, manifest, dispositions, audit, corrections, closure).
 - **Acceptance:** for each instance all eight stages have a record; the preregistration hash predates the run; every routed finding has a disposition or an exact blocker; the independent verdict is bound to the run revision; negative tests exist for each corrected defect.
 - **Evidence:** V-RUN; V-AUD; V-DSP.
@@ -769,12 +815,12 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 | ECS-S5-16 | WB02 | A4-006, A4-027, A7-009, A7-028, A7-031, A8-006 | G-IQ | none |
 | ECS-S5-17 | WB03 | A4-026, A4-031, A4-037, A3-027 | G-DEC (OD-031) | none |
 | ECS-S5-18 | WB04 | A2-047, A7-013, A5-015 | G-IQ | none |
-| ECS-S5-19 | WB05 | A2-009, A4-007, A4-020, A3-011, A7-021 | G-IQ | ECS-S0-03 |
+| ECS-S5-19 | WB05 | A2-009, A4-007, A4-020, A3-011, A7-021 | G-IQ | soft: ECS-S0-03 |
 | ECS-S5-20 | WB06 | A4-025, A4-042, A5-002 | G-IQ | none |
 | ECS-S5-21 | WB07 | A2-043, A2-049, A4-034, A4-045 | G-DEF (duplicate retry budgets and vocabularies: one owner) | none |
 | ECS-S5-22 | WB08 | none (reachability verdict memory/context) | G-IQ | none |
 | ECS-S5-23 | WB09 | A2-027, A4-040 | G-DEC (A4-040, X-5; a missing result is an exact external blocker, settled in ECS-S7-07, and does not gate S5 or S6) | none (external input, never scheduled here: the A4-040 result; D-3) |
-| ECS-S5-24 | WB10 | A2-019, A2-030, A5-012 | G-DEF (replay gates) | ECS-S2-03 |
+| ECS-S5-24 | WB10 | A2-019, A2-030, A5-012 | G-DEF (replay gates) | soft: ECS-S2-03 |
 | ECS-S5-25 | WB11 | A6-007, A7-037, A1-008, A1-012, A1-015, A2-023, A2-024, A2-051, A7-003, A7-007 | G-IQ | none |
 | ECS-S5-26 | WB12 | A3-019, A4-039, A4-047, A5-010, A8-020, A2-031 | G-DEF / G-DEC (two receipt models; scenario contract and receipt identity decisions) | none |
 
@@ -784,7 +830,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** results of ECS-S5-02..ECS-S5-26. Gap class: G-IQ.
 - **Requirements:** R17 binding text; independence; negative tests; historical FAIL/BLOCKED preserved; accepted limitations only by D-2.
 - **Contracts:** C-DSP; C-AUD.
-- **Depends:** ECS-S5-02..ECS-S5-26.
+- **Depends:** soft: ECS-S5-02..ECS-S5-26.
 - **Results:** Campaign B dossier.
 - **Acceptance:** 13/13 W2, 12/12 WB, 51/51 findings accounted once each; every disposition independently verified; every exact blocker names owner and unblocking input; dossier reproducible.
 - **Evidence:** V-DSP; V-AUD.
@@ -796,7 +842,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** HIST-85 history row. Gap class: G-EVD.
 - **Requirements:** disposition per finding rules.
 - **Contracts:** C-DSP.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** A3-004 disposition.
 - **Acceptance:** A3-004 carries an evidenced disposition verified independently.
 - **Evidence:** V-DSP; V-AUD.
@@ -808,7 +854,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** manifest finding A6-004. Gap class: G-EVD.
 - **Requirements:** disposition rests on the coverage map of ECS-S3-03.
 - **Contracts:** C-DSP.
-- **Depends:** ECS-S3-03.
+- **Depends:** soft: ECS-S3-03.
 - **Results:** A6-004 disposition.
 - **Acceptance:** A6-004 carries an evidenced disposition verified independently.
 - **Evidence:** V-DSP; V-AUD.
@@ -820,7 +866,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** TOOL-LIFE-X, SKILL-X, DIST-SCALE-X, TENANT-X, CONFIG-X, GOV-X, CTRL-X, TRACE-X, STATE-X, DUP-X, COMPAT-X, EBH-5/6/7, ROADMAP-REPLAY-X, ENT-AUDIT-X, IIAC, MCP-SERVER-X, PDC-X, CODEOWNERS delta; classes NO_PRODUCT_DELTA, TARGETED_REPLAY, FULL_REQUAL_REQUIRED. Gap class: G-IQ.
 - **Requirements:** R16 binding text; no UNKNOWN; classification computed against the product revision after Campaign B corrections.
 - **Contracts:** C-DOC; C-RUN.
-- **Depends:** ECS-S1-13, ECS-S2-03, ECS-S5-27.
+- **Depends:** soft: ECS-S1-13, ECS-S2-03, ECS-S5-27.
 - **Results:** 18-surface classification.
 - **Acceptance:** 18/18 surfaces classified with change-impact evidence; 0 UNKNOWN.
 - **Evidence:** V-RUN; V-DOC.
@@ -832,7 +878,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** surfaces classified TARGETED_REPLAY or FULL_REQUAL_REQUIRED. Gap class: G-IQ.
 - **Requirements:** PT-Q gates stay with their ARCH-FREEZE owner; EC binds, never reruns them.
 - **Contracts:** C-RUN.
-- **Depends:** ECS-S5-30.
+- **Depends:** soft: ECS-S5-30.
 - **Results:** replay results; requalification bindings.
 - **Acceptance:** every TARGETED_REPLAY surface has a replay with exit code on an identified revision; every FULL_REQUAL_REQUIRED surface names its owner task or an exact blocker.
 - **Evidence:** V-RUN.
@@ -844,7 +890,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** results of ECS-S5-28..ECS-S5-31. Gap class: G-IQ.
 - **Requirements:** both findings disposed; 18 surfaces classified; targeted replays run; full requalifications bound.
 - **Contracts:** C-DSP; C-AUD.
-- **Depends:** ECS-S5-28, ECS-S5-29, ECS-S5-31.
+- **Depends:** soft: ECS-S5-28, ECS-S5-29, ECS-S5-31.
 - **Results:** Campaign C dossier.
 - **Acceptance:** 2/2 findings dispositioned; 18/18 surfaces classified, 0 UNKNOWN; replays and bindings complete; dossier independently verified and reproducible.
 - **Evidence:** V-DSP; V-AUD.
@@ -856,7 +902,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** the gate on the current revision. Gap class: G-EVD.
 - **Requirements:** real exit code; failure handled by the defect closure chain.
 - **Contracts:** C-RUN.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** gate run (evidence for the A4-003 and A4-004 dispositions, which ECS-S5-03 records).
 - **Acceptance:** gate run recorded with exit code on an identified revision and linked from ECS-S5-03; a failing gate opens a defect under the defect closure chain.
 - **Evidence:** V-RUN.
@@ -868,7 +914,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** the three predecessor programs. Gap class: G-IQ / G-DEC.
 - **Requirements:** evidence bound to an exact revision and independent; the owner decision of both findings recorded.
 - **Contracts:** C-AUD; C-DEC.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** exact-revision evidence; decisions.
 - **Acceptance:** each program has independent evidence bound to an exact revision that is an ancestor of the joint qualification revision (ECS-S6-01); A2-001 and A2-002 carry dispositions.
 - **Evidence:** V-AUD; V-DEC.
@@ -880,7 +926,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** IIAC entry-into-force record (owned by IIAC owner and ARCH-FREEZE AFS-W4-02). Gap class: G-DEC.
 - **Requirements:** EC never records IIAC entry into force; it consumes the record.
 - **Contracts:** C-DSP; I-8.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** A0-007 disposition or exact blocker naming D-5.
 - **Acceptance:** A0-007 carries a disposition citing the IIAC IN_FORCE record, or an exact blocker naming the pending record.
 - **Evidence:** V-DSP.
@@ -892,7 +938,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** counter and its mechanical gates. Gap class: G-IQ.
 - **Requirements:** counter recomputed, not edited.
 - **Contracts:** C-RUN.
-- **Depends:** ECS-S2-03.
+- **Depends:** soft: ECS-S2-03.
 - **Results:** counter requalification; A5-007 disposition.
 - **Acceptance:** counter recomputed by the gate on an identified revision with exit 0 and independent verdict; A5-007 dispositioned.
 - **Evidence:** V-RUN; V-AUD.
@@ -904,7 +950,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** TENANT-X delta gates. Gap class: G-IQ.
 - **Requirements:** tenant isolation holds after S1 changes (C17).
 - **Contracts:** C-RUN; C-AUD.
-- **Depends:** ECS-S1-13.
+- **Depends:** soft: ECS-S1-13.
 - **Results:** requalification; A3-012 disposition.
 - **Acceptance:** TENANT-X gates exit 0 on the product-final revision with an independent verdict; A3-012 dispositioned.
 - **Evidence:** V-RUN; V-AUD.
@@ -916,7 +962,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** KR-01..KR-28. Gap class: G-EVD.
 - **Requirements:** known-red is not a waiver (C14); classes agree with ARCH-FREEZE's register.
 - **Contracts:** C-DOC; C-RUN.
-- **Depends:** ECS-S0-02.
+- **Depends:** soft: ECS-S0-02.
 - **Results:** classification table.
 - **Acceptance:** 28/28 rows classified on a named revision; 0 unclassified; each EC-owned red has a fixing task or disposition.
 - **Evidence:** V-RUN; V-DOC.
@@ -928,7 +974,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** EDER-N-0001, EDER-N-0002. Gap class: G-EVD.
 - **Requirements:** evidence-debt rules.
 - **Contracts:** C-DSP.
-- **Depends:** ECS-S3-10.
+- **Depends:** soft: ECS-S3-10.
 - **Results:** dispositions.
 - **Acceptance:** both rows dispositioned under the evidence-debt rules with evidence.
 - **Evidence:** V-DSP.
@@ -940,7 +986,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** five findings. Gap class: G-IQ / G-DEC.
 - **Requirements:** BLOCKS impact removed only after verified fix or D-2; never deferred past the freeze (C24).
 - **Contracts:** C-AUD; C-DEC.
-- **Depends:** ECS-S0-01.
+- **Depends:** soft: ECS-S0-01.
 - **Results:** verification and dispositions.
 - **Acceptance:** each of the five carries a verified disposition, or keeps BLOCKS with an exact blocker; no BLOCKS removed without verification or decision.
 - **Evidence:** V-AUD; V-DEC.
@@ -964,7 +1010,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** results of ECS-S5-33..ECS-S5-41 plus open BLOCKS impacts from Campaigns B and C. The post-freeze-candidate part is ECS-S7-07. Gap class: G-IQ.
 - **Requirements:** C07 (no unresolved BLOCKER), C14, C16 on the product-final revision.
 - **Contracts:** C-DSP; C-AUD.
-- **Depends:** ECS-S5-27, ECS-S5-32, ECS-S5-33, ECS-S5-34, ECS-S5-35, ECS-S5-36, ECS-S5-37, ECS-S5-38, ECS-S5-39, ECS-S5-40, ECS-S5-41.
+- **Depends:** soft: ECS-S5-27, ECS-S5-32, ECS-S5-33, ECS-S5-34, ECS-S5-35, ECS-S5-36, ECS-S5-37, ECS-S5-38, ECS-S5-39, ECS-S5-40, ECS-S5-41.
 - **Results:** cross-cutting record.
 - **Acceptance:** every cross-cutting finding dispositioned or exact-blocked on an external owner; 0 EC-owned unresolved BLOCKER; independent verification recorded.
 - **Evidence:** V-DSP; V-AUD.
@@ -976,7 +1022,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** evidence of S1–S5. Gap class: G-EVD.
 - **Requirements:** ECS-S5-01 rules; every INVALIDATED item is rerun or blocked.
 - **Contracts:** C-DOC; Q6.
-- **Depends:** ECS-S1-14, ECS-S1-15, ECS-S1-16, ECS-S2-02, ECS-S2-03, ECS-S3-09, ECS-S3-15, ECS-S5-01, ECS-S5-27, ECS-S5-32, ECS-S5-42.
+- **Depends:** soft: ECS-S1-14, ECS-S1-15, ECS-S1-16, ECS-S2-02, ECS-S2-03, ECS-S3-09, ECS-S3-15, ECS-S5-01, ECS-S5-27, ECS-S5-32, ECS-S5-42.
 - **Results:** final classification table.
 - **Acceptance:** 0 unclassified; 0 INVALIDATED without a rerun or exact blocker; equality evidence for every REUSED item.
 - **Evidence:** V-DOC.
@@ -988,7 +1034,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** 151 work items, their dependencies, 240 findings, 1073 debt rows, C01–C25 matrix, changes since the previous checkpoint. Gap class: G-IQ.
 - **Requirements:** R18 binding text; no status exceeds its evidence; C10–C13, C22, C23.
 - **Contracts:** C-DSP; C-AUD.
-- **Depends:** ECS-S3-09, ECS-S3-15, ECS-S4-01, ECS-S4-02, ECS-S5-27, ECS-S5-32, ECS-S5-42, ECS-S5-43.
+- **Depends:** soft: ECS-S3-09, ECS-S3-15, ECS-S4-01, ECS-S4-02, ECS-S5-27, ECS-S5-32, ECS-S5-42, ECS-S5-43.
 - **Results:** completeness matrix with evidence links.
 - **Acceptance:** 151/151 items, 240/240 findings, 1073/1073 rows present exactly once; every dependency satisfied or blocked; C01–C25 each with current status and evidence revision; 0 status above evidence; checker exits 0 and fails on a seeded missing or double item.
 - **Evidence:** V-DSP; V-GATE; V-AUD.
@@ -998,15 +1044,15 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 
 ### Stage S6 – Joint qualification (EC PRODUCT COMPLETE)
 
-**Entry:** exits of S1–S5 hold. **Exit:** ECS-S6-01 accepted; milestone **EC PRODUCT COMPLETE** recorded.
+**Closure evidence:** every task of S0–S5 and ECS-S6-01 accepted, and P1–P4 (Part IV) hold; then the milestone **EC PRODUCT COMPLETE** is recorded.
 
 #### ECS-S6-01 Joint R01–R19 qualification on one revision (R20)
 - **Legacy refs:** EC-23, R20, EC-P-21 (external gates), EC-P-23, NEW-CLOSE, AUD-EC04-07.
 - **Goal:** all R01–R19 hold together on one revision with real gate results, independently confirmed.
 - **Scope:** one consolidated record of 20 results; residuals; measurement sources; external gate states (ARCH-FREEZE, EVOL-X, TRACE-X owner). Gap class: G-IQ.
-- **Requirements:** R20 binding text; unavailable measurements marked unavailable; full requalification justified here (qualification checkpoint).
+- **Requirements:** R20 binding text; unavailable measurements marked unavailable; the one full requalification of the campaign, on the qualification candidate (1.8a point 5); unaffected evidence is cited from the portfolio.
 - **Contracts:** C-RUN; C-AUD; Q5, Q6.
-- **Depends:** ECS-S1-14, ECS-S1-15, ECS-S1-16, ECS-S2-01, ECS-S2-02, ECS-S2-03, ECS-S4-01, ECS-S4-02, ECS-S5-42, ECS-S5-44.
+- **Depends:** soft: ECS-S1-14, ECS-S1-15, ECS-S1-16, ECS-S2-01, ECS-S2-02, ECS-S2-03, ECS-S4-01, ECS-S4-02, ECS-S5-42, ECS-S5-44.
 - **Results:** joint qualification record; EC PRODUCT COMPLETE record.
 - **Acceptance:** 20/20 results on one revision of `development`, each with command, real exit code and evidence; the authenticated strict run (ECS-S1-13) is among them; residuals listed with owners; independent confirmation on the same revision.
 - **Evidence:** V-RUN; V-AUD.
@@ -1016,27 +1062,27 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 
 ### Stage S7 – Closure (EC CLOSED)
 
-**Entry:** ECS-S6-01 accepted; ARCH-FREEZE FCS recorded (for ECS-S7-01..ECS-S7-03) and M3 recorded (for ECS-S7-04 onward). **Exit:** C01–C25 met under the closure rule; closure record published on `development`: **EC CLOSED**.
+**External inputs:** the recorded ARCH-FREEZE FCS and M3. ECS-S7-01 names both in its Acceptance, and every other S7 task works on the freeze candidate that it records. Runners, binding tables and record drafts are prepared without them. **Closure evidence:** C01–C25 met under the closure rule; closure record published on `development`: **EC CLOSED**.
 
 #### ECS-S7-01 Freeze-candidate ancestry check
 - **Legacy refs:** EC-26, EQO-W7-01.
 - **Goal:** EC evidence revisions are ancestors of the freeze candidate.
-- **Scope:** FCS record; every EC evidence revision. Gap class: G-EVD.
-- **Requirements:** EC never moves a rung (I-6, D-5).
+- **Scope:** FCS and M3 records; the published revision with the EC changes; every EC evidence revision. Gap class: G-EVD.
+- **Requirements:** EC never moves a rung (I-6, D-5); the freeze candidate meets the definition of section 1.7 and is recorded only once M3 is recorded and the EC changes are published.
 - **Contracts:** C-RUN.
-- **Depends:** ECS-S6-01, arch-freeze/AFS-W4-04 (the ARCH-FREEZE FCS record; a task of the goal `arch-freeze`, never scheduled here).
-- **Results:** ancestry record.
-- **Acceptance:** every EC evidence revision is an ancestor of FCS, or the evidence is listed for rerun in ECS-S7-02.
+- **Depends:** arch-freeze/AFS-W4-04 (the ARCH-FREEZE FCS record; a task of the goal `arch-freeze`, never scheduled here), ECS-S6-01 (the published joint revision; the M3 record is stated in the Acceptance).
+- **Results:** freeze-candidate record (SHA); ancestry record.
+- **Acceptance:** the freeze candidate is recorded with its SHA and meets section 1.7, with the recorded FCS and M3 as ancestors; every EC evidence revision is an ancestor of FCS, or the evidence is listed for rerun in ECS-S7-02.
 - **Evidence:** V-RUN.
 - **Sources:** roadmap EC-26; trace W7-01.
 
 #### ECS-S7-02 Development delta change impact and targeted replay
 - **Legacy refs:** EC-26, EQO-W7-02, C-05 part.
 - **Goal:** every product change between the joint qualification revision and the freeze candidate has a change-impact record and targeted replay.
-- **Scope:** `git diff` joint-qualification revision → FCS on product paths. Gap class: G-IQ.
+- **Scope:** `git diff` on product paths joint-qualification revision → freeze candidate, and FCS → freeze candidate for the evidence listed by ECS-S7-01. Gap class: G-IQ.
 - **Requirements:** C10.
 - **Contracts:** C-RUN.
-- **Depends:** ECS-S7-01.
+- **Depends:** ECS-S7-01 (the recorded freeze candidate).
 - **Results:** change-impact table; replays.
 - **Acceptance:** every changed product path has an impact class and, where affected, a replay with exit code on the candidate.
 - **Evidence:** V-RUN.
@@ -1048,7 +1094,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** all EC evidence. Gap class: G-EVD.
 - **Requirements:** ECS-S5-01 rules on the candidate.
 - **Contracts:** C-DOC; Q6.
-- **Depends:** ECS-S7-02.
+- **Depends:** ECS-S7-02 (its replays are the evidence reconciled here).
 - **Results:** reconciled evidence table.
 - **Acceptance:** 0 unclassified invalidation; every INVALIDATED item rerun or exact-blocked.
 - **Evidence:** V-DOC.
@@ -1058,9 +1104,9 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Legacy refs:** EC-26, EQO-W7-04, EQO-C-05.
 - **Goal:** EC requalification needs are bound to ARCH-FREEZE PT-Q results, reused not rerun.
 - **Scope:** PT-Q05..PT-Q13 nodes; Campaign C FULL_REQUAL_REQUIRED surfaces. Gap class: G-IQ.
-- **Requirements:** C09; EC never reruns a PT-Q gate.
+- **Requirements:** C09; EC never reruns a PT-Q gate; a surface that an EC change after M3 affects also cites its phase B or ECS-S7-02 evidence, because the PT-Q result does not cover that change.
 - **Contracts:** C-DOC.
-- **Depends:** ECS-S7-01, ECS-S5-31, arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; the PT-Q05 to PT-Q13 results are acceptance evidence, never a prerequisite: the Acceptance takes a cited result bound to M3 or an exact blocker on ARCH-FREEZE).
+- **Depends:** arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; the PT-Q05 to PT-Q13 results are acceptance evidence, never a prerequisite: the Acceptance takes a cited result bound to M3 or an exact blocker on ARCH-FREEZE); soft: ECS-S7-01, ECS-S5-31.
 - **Results:** binding table.
 - **Acceptance:** every FULL_REQUAL_REQUIRED surface cites a PT-Q result bound to M3, or an exact blocker on ARCH-FREEZE.
 - **Evidence:** V-DOC.
@@ -1072,7 +1118,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** freeze candidate after M3. Gap class: G-IQ.
 - **Requirements:** probes preregistered and hashed; the challenge may invalidate the candidate; it is not a predecessor of the freeze candidate.
 - **Contracts:** C-RUN; C-AUD; Q2.
-- **Depends:** ECS-S7-01, arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; a task of the goal `arch-freeze`, never scheduled here).
+- **Depends:** arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; a task of the goal `arch-freeze`, never scheduled here), ECS-S7-01 (the recorded freeze candidate); soft: ECS-S6-01.
 - **Results:** Campaign D dossier with findings.
 - **Acceptance:** every preregistered probe ran on the candidate with recorded exit code; every finding has severity and owner; the challenger is independent of the producers; the challenge confirms on the candidate that all finding and debt dispositions exist, no BLOCKER is open, no freeze impact is unknown, every scope exclusion has authority, and every evidence revision is an ancestor of the candidate or explicitly invalidated (C12, C13, C24).
 - **Evidence:** V-RUN; V-AUD.
@@ -1082,7 +1128,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Legacy refs:** EC-26, EQO-W8-02, EQO-W8-CLS.
 - **Goal:** every Campaign D defect runs the defect closure chain to the end.
 - **Scope:** Campaign D findings. Gap class: G-DEF.
-- **Requirements:** defect closure chain, no iteration limit; a product fix after G2 returns through ARCH-FREEZE invalidation (I-6).
+- **Requirements:** defect closure chain, no iteration limit; a product fix after G2 follows I-6 (invalidation, or the post-freeze policy after ARCH-FREEZE closure).
 - **Contracts:** C-PROD; C-AUD; C-DSP.
 - **Depends:** ECS-S7-05.
 - **Results:** closed defects; Campaign D closure.
@@ -1096,7 +1142,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** every exact blocker of ECS-S3-01..ECS-S3-15 and ECS-S5-02..ECS-S5-42 whose external input (FCS, M3, PT-Q result, A4-040 result, IIAC record, Operator decision) is now recorded; freeze-SHA re-audits of the debt rows whose `independent_audit_ref` is bound to an ARCH-FREEZE freeze audit (C05); the independent audit under IIAC in force covering the delivered code (C19); C07, C08, C14, C15, C16, C17, C24 on the candidate; FRZ mandatory evidence (C06). Gap class: G-IQ / G-DEC.
 - **Requirements:** an exact blocker is not a disposition for C01–C05; each settled blocker runs the disposition rules of its source task; no unresolved BLOCKER; no BLOCKS deferred past the freeze; external results consumed, not produced.
 - **Contracts:** C-AUD; C-DSP.
-- **Depends:** ECS-S7-04, ECS-S7-06 (the IIAC IN_FORCE record, AFS-W4-02, precedes M3 and so ECS-S7-04; the A4-040 result is decision D-3 and the FRZ mandatory evidence is C06, both stated in the Acceptance, never a prerequisite).
+- **Depends:** ECS-S7-01 (the recorded freeze candidate); soft: ECS-S7-04, ECS-S7-06 (the IIAC IN_FORCE record, AFS-W4-02, precedes M3 and so ECS-S7-04; the A4-040 result is decision D-3 and the FRZ mandatory evidence is C06, both stated in the Acceptance, never a prerequisite).
 - **Results:** candidate-level cross-cutting record.
 - **Acceptance:** 0 exact blockers remain from S3 and S5 (each settled into a disposition with evidence); every freeze-bound debt audit reference resolves to an audit on the freeze candidate; the C19 audit is bound to the candidate and to the IIAC IN_FORCE record; each listed criterion has an evidence revision equal to or ancestor-qualified for the candidate; A4-040 has a recorded fix or Operator-accepted exception; 0 unresolved BLOCKER.
 - **Evidence:** V-AUD.
@@ -1108,7 +1154,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** all 25 criteria. Gap class: G-IQ.
 - **Requirements:** closure rule: none NOT_MET, BLOCKED or NOT_VERIFIED; partial never meets.
 - **Contracts:** C-DSP; C-AUD.
-- **Depends:** ECS-S7-03, ECS-S7-04, ECS-S7-06, ECS-S7-07.
+- **Depends:** ECS-S6-01, ECS-S7-03, ECS-S7-04, ECS-S7-06, ECS-S7-07.
 - **Results:** closure matrix.
 - **Acceptance:** 25/25 criteria MET, each with evidence revision and satisfying task; independent verification of the matrix.
 - **Evidence:** V-DSP; V-AUD.
@@ -1128,24 +1174,49 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 
 ---
 
-## Part III – Dependencies
+## Part III – Dependencies and closure flow
 
-Hard dependencies are those listed in each task's **Depends** field (and instance prerequisites of parametric tasks). The graph is acyclic; every dependency names an active task of this document. Stage-level ordering:
+A task reference in a **Depends** field is a scheduling edge only when it stands before `soft:` (1.11). The graph is acyclic and every reference names an active task of this document or a named ARCH-FREEZE record.
 
 ```text
-S0 ───────────────┐
-S1 -> S2 ─────────┼─> S5 ─┐
-S3 ───────────────┤       ├─> S6 (EC PRODUCT COMPLETE) -> [ARCH-FREEZE FCS, M3] -> S7 (EC CLOSED)
-S4 ───────────────┴───────┘
+A  implementation of S1..S5 (one EC integration branch, parallel)
+        |
+B  qualification candidate -> one evidence portfolio (S0..S5) -> ECS-S6-01 run
+        |
+        |  [ARCH-FREEZE CLOSED, with FCS and M3 recorded]
+        |
+C  publication to development -> EC PRODUCT COMPLETE
+        |
+        +------> ECS-S7-01 .. ECS-S7-07 on the freeze candidate (1.7)
+        |
+D  ECS-S7-08 -> ECS-S7-09 -> EC CLOSED
 ```
 
-Cross-stage task edges: S1 → S2 (ECS-S1-13); S1 → S3 (ECS-S1-08 → ECS-S3-01); S1 → S5 (ECS-S1-13 → ECS-S5-30, ECS-S5-37); S2 → S5 (ECS-S2-03 → ECS-S5-24, ECS-S5-30, ECS-S5-36); S3 → S5 (ECS-S3-03 → ECS-S5-29; ECS-S3-10 → ECS-S5-39; ECS-S3-09, ECS-S3-15 → ECS-S5-43, ECS-S5-44); S4 → S5/S6; S0 → S3/S5 (ECS-S0-01 → ECS-S3-07, ECS-S5-01; ECS-S0-02 → ECS-S5-38; ECS-S0-03 → ECS-S5-19).
+**Scheduling edges.**
 
-Roadmap §7 edges are kept as follows: EC-01 → EC-05 (ECS-S1-01 → ECS-S1-05); EC-05 → EC-06 (ECS-S1-05 → ECS-S1-09); EC-06 → EC-07 (ECS-S1-09, ECS-S1-11 → ECS-S1-12); EC-07 → EC-08 (ECS-S1-13 → S2); EC-02 → EC-03 (ECS-S1-02 → ECS-S1-03); EC-02/03 → EC-07 (→ ECS-S1-13); EC-01..04, EC-07 → EC-19 (→ ECS-S1-16); EC-10..13 → EC-09 (→ ECS-S3-09); EC-24 → EC-17, EC-16 (ECS-S0-01 → ECS-S5-01 → S5); EC-01..14, 19, 20 → EC-15 final (→ ECS-S5-43); EC-15 → EC-17 (ECS-S5-01 → ECS-S5-02..26); EC-17 → EC-16 (ECS-S5-27 → ECS-S5-30); EC-16, 17, 24 → EC-25 (→ ECS-S5-42); EC-15, 16, 17, 25 → EC-18 (→ ECS-S5-44); EC-01..22, 24, 25 → EC-23 (→ ECS-S6-01); EC-23 → EC-26 (→ S7). The edge EC-05 → EC-06 is not applied to the durable stores (ECS-S1-08), which do not consume the composition; EC-04, EC-14, EC-21, EC-22 depend only on code drift, as in the roadmap.
+| Kind | Edges |
+|---|---|
+| Recorded external input | ARCH-FREEZE FCS → ECS-S7-01; ARCH-FREEZE M3 → ECS-S7-04, ECS-S7-05 |
+| Published joint revision, input of the freeze candidate | ECS-S6-01 → ECS-S7-01 (M3 is recorded by then, because the publication that ECS-S6-01 needs follows ARCH-FREEZE closure) |
+| Recorded freeze candidate and its replays | ECS-S7-01 → ECS-S7-02, ECS-S7-05, ECS-S7-07; ECS-S7-02 → ECS-S7-03 |
+| Campaign D findings are the input of their correction | ECS-S7-05 → ECS-S7-06 |
+| Terminal closure | ECS-S6-01, ECS-S7-03, ECS-S7-04, ECS-S7-06, ECS-S7-07 → ECS-S7-08 → ECS-S7-09 |
 
-Additional hard edges beyond roadmap §7, each a real input: ECS-S2-01 → ECS-S2-03 (the per-path delta consumes the exact membership delta); ECS-S1-08 → ECS-S3-01 (the STATE-X residue check covers the durable store module); ECS-S2-03 → ECS-S5-24 and ECS-S2-03 → ECS-S5-36 (WB10 findings and the A5-007 counter concern the replay gates that ECS-S2-03 makes green); ECS-S5-27, ECS-S5-32, ECS-S5-42 → ECS-S5-43 (Campaign corrections can move the product revision).
+**Code inputs inside the GCA composition** (after `soft:`): ECS-S1-02 → ECS-S1-03; ECS-S1-01 → ECS-S1-05; ECS-S1-05 → ECS-S1-06, ECS-S1-07, ECS-S1-09; ECS-S1-08 → ECS-S1-09; ECS-S1-09 → ECS-S1-10, ECS-S1-11; ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11 → ECS-S1-12; ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12 → ECS-S1-13; ECS-S1-10 → ECS-S1-15. The successor needs the delivered code, not its acceptance: the code is available as soon as it is on the integration branch, and the part of the successor that consumes it is written after that. These relations are real and keep the order of integration, but they do not stand before `soft:`, because the engine would then hold the successor until the predecessor is accepted, which for unpublished work is after publication (1.8b C). The predecessor must still be accepted before the successor is accepted.
 
-Return rules: an exact blocker recorded in S3 or S5 is settled in ECS-S7-07 once its external input is recorded; a product change after the product-final revision re-opens S2 acceptance and invalidates dependent evidence (Q6) until reclassified; a product change after G2 returns through the ARCH-FREEZE invalidation path (I-6); an independent audit FAIL returns the item to its producing task; a Campaign D finding that invalidates the candidate returns to ECS-S7-01 on the new candidate.
+**Evidence inputs.** All other relations of roadmap §7 are kept after `soft:`, as evidence inputs: EC-07 → EC-08; EC-01..04, EC-07 → EC-19; EC-10..13 → EC-09; EC-24 → EC-17, EC-16; EC-01..14, 19, 20 → EC-15 (final); EC-15 → EC-17 → EC-16; EC-16, 17, 24 → EC-25; EC-15, 16, 17, 25 → EC-18; EC-01..22, 24, 25 → EC-23 → EC-26. As section 1.11 says, a task is accepted only when all its code and evidence inputs are accepted; the engine schedules by the edges before `soft:` alone, so whoever accepts the task checks both. EC-02 → EC-07 is kept through ECS-S1-03. The edge EC-05 → EC-06 is not applied to the durable stores (ECS-S1-08), which do not consume the composition; EC-04, EC-14, EC-21 and EC-22 depend only on code drift, as in the roadmap.
+
+**Effect of a later change.** No event reopens a stage or a campaign as a whole.
+
+| Event | Effect |
+|---|---|
+| Product change after an evidence revision | change-impact rule (1.8a point 3): only the affected evidence is rerun, including the affected part of S2 |
+| Independent audit FAIL | the failed items return to their producing task; other verdicts stand |
+| Campaign D finding | correction in ECS-S7-06; ECS-S7-01..ECS-S7-04 are renewed only for what the correction affects |
+| Product change on a held path after G2 | the path of I-6: an invalidation decided by the ARCH-FREEZE authority, or its post-freeze policy after closure (1.8b C); EC invalidates no rung itself |
+| External input recorded for an exact blocker | the blocker is settled in its source task, or in ECS-S7-07 when it is bound to the freeze candidate |
+
+**One-time adoption by a campaign in progress.** The existing execution record is synchronized once with this specification; no new record is opened. Accepted work and its evidence stay as recorded. The outcome is checked for removed, ambiguous, unreadable and reopened entries, and obsolete waits are released by supported operations, never by editing the record. Work that is unmerged, unrun or unaudited is never recorded as accepted because of the adoption. Execution then continues in the phase the campaign has actually reached.
 
 ---
 
@@ -1194,7 +1265,7 @@ Return rules: an exact blocker recorded in S3 or S5 is settled in ECS-S7-07 once
 
 ## Part V – Conformance to the template
 
-This document follows Part V of the ARCH-FREEZE Delivery Specification: Part I sections 1.1–1.11; Part II stages with entry/exit criteria and the SDD block of section 1.11; two parametric tasks for structurally identical instances with per-instance tables; Part III dependencies and return rules; Part IV final criteria mapped to tasks; Appendix A requirement → task mapping covering 100% of the sources; Appendix B legacy-ID mapping; state-freedom and independence from execution tooling.
+This document follows Part V of the ARCH-FREEZE Delivery Specification: Part I sections 1.1–1.11; Part II stages with closure evidence and the SDD block of section 1.11; two parametric tasks for structurally identical instances with per-instance tables; Part III dependencies, closure flow and change effects; Part IV final criteria mapped to tasks; Appendix A requirement → task mapping covering 100% of the sources; Appendix B legacy-ID mapping; state-freedom and independence from execution tooling.
 
 ---
 ## Appendix A – Requirement → task mapping (100%)
@@ -1389,8 +1460,8 @@ Total: 1073 rows, each covered by ECS-S3-10..ECS-S3-15; rows without task: 0.
 
 | Rule | Where enforced |
 |---|---|
-| §7 dependency order | Part III (kept edges listed; non-real edges named) |
-| §8 evidence rules (revision binding, real exit code, preserved history, reuse classes, no gate bypass) | Q1–Q6; ECS-S5-01, ECS-S5-43, ECS-S7-03 |
+| §7 dependency order | Part III (scheduling edges and evidence inputs listed; non-real edges named) |
+| §8 evidence rules (revision binding, real exit code, preserved history, reuse classes, no gate bypass) | Q1–Q6, 1.8a; ECS-S5-01, ECS-S5-43, ECS-S7-03 |
 | §10 held paths frozen from G2 | I-6; S1 and S3 product tasks; ECS-S7-06 |
 | §10 PT-Q02 inputs (EC-09, EC-14, EC-16, A4-003/A4-004) | ECS-S3-09, ECS-S3-15, ECS-S5-32, ECS-S5-33 |
 | §10 PT-Q05..Q13, FCS, M3 reused | ECS-S7-01, ECS-S7-04, ECS-S7-05 |
