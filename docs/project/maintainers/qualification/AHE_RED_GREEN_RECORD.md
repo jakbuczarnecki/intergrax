@@ -10,6 +10,8 @@ Item: AHS-W2-09. This record claims no PASS, acceptance or qualification status.
   documents only.
 - Not covered: the later `ahe-integration` commits `039ca54200`, `fff0af6f3a` and `327cc524cb` (B-3 and M-5 work,
   delivered by others after this record's runs). "Open: B-3" below is as of `153aab398c`.
+- The repair batch joined on `ahe-r2-join` at `40d60032c6` is listed in "Repair batch". The package sections and
+  their "Open:" notes stay as of `153aab398c`; that section states what changed since.
 - These red runs were taken after delivery, not before it. They do not show that the tests were written first.
 - Red run: the candidate tests with the package's product files put back to the pre-change commit
   (`git restore --source=<pre> -- <files>`; files absent at `<pre>` removed), then restored to `HEAD`; the tree was
@@ -373,6 +375,43 @@ Direct tests for clauses that had none (`U/test_ahs_clause_gaps_boundaries.py`):
 
 ## Clauses without a red run
 
-- W4-04 measured effect over real searches: NOT MEASURED (B-2).
+- W4-04 measured effect over real searches: not measured at `153aab398c` (B-2). Measured since, twice; see
+  "Repair batch".
 - W2-06 (one controller call, per-stage records) and W6-03 (LAB only): only the absent or interface red of the
   package, or none. The W3/W5 bypass clauses of W2-06, the W5-03 and the W6-05 clauses have the guard mutations above.
+
+## Repair batch (joined at `40d60032c6`)
+
+Rows come from the commit history of the joined branch. "Committed before" means the failing test is its own commit
+ahead of the fix; it shows the order of commits, and the red runs were not repeated for this record. "Made
+afterwards" means the test followed the product code, so it has no red run.
+
+| Finding, task | Red or witness commit | Fix commit | Red before or after the fix |
+|---------------|-----------------------|------------|-----------------------------|
+| B-1, W3-03: W2 assessor calls unaccounted | `f7d2b3d4d4` | `c89d656551` | committed before |
+| M-1, M-2; W5-01, W5-03, W3-02: stops, pairwise wiring, injected money | `4051757c2d` | `c89d656551` | committed before |
+| W5-01: a model call is reserved before dispatch | `16a50ed8bd` | `826ad5ca81` | committed before |
+| M-5, W6-06: export needs an audited authorisation | `16a50ed8bd` | `c8e42e0dff` | committed before |
+| W5-01, W5-03: default objective stop granularity | `f80f1f3149` | none (behaviour kept) | made afterwards |
+| B-3, W6-03: approved candidate runs in LAB shadow | `039ca54200` | `fff0af6f3a` | committed before |
+| M-5, W6-06: only the authorising service reaches the destructive operations | `327cc524cb` | none (service from `981d633792`) | made afterwards |
+| m-3, W2-06: root execution of another tenant refused | `461024901e` | `dd9e1ae540` | committed before |
+| W4-04: only a harmful counterexample blocks a task class | `aefed7b0c7` | `da54df59b5` | committed before |
+| M-3, W2-06: one-call lifecycle on the production-registered Execution port | `04ec514081` | none (test change) | made afterwards |
+| F-1 to F-6 and the boundary clauses, W2-09 | `6e6aa29f2e` | none (tests only) | made afterwards; guard mutations above |
+| W6-06: the composed LAB W2 controller can authorise export | `1e5c9b55c2` (interface red, `TypeError`) | `617f6205a9` | committed before |
+
+W4-04 measured effect (details in `ahe_w4/AHS_W4_04_EXPERIENCE_EFFECT_RECORD.md`). `83c212e6f3` added the runner; it
+is not a red test. Both runs use a deterministic LAB model and are no evidence of a W7 gain.
+
+| Design | Measured commit | Effect, interval | Regressions | Reading |
+|--------|-----------------|------------------|-------------|---------|
+| `AHS-W4-04-LAB-1` | `fbec257bc5` | 0.0, [0, 0] (the arm with retrieval dispatched nothing) | 0 | `no_effect_shown` |
+| `AHS-W4-04-LAB-2` | `3c8515e5ee` | 0.06875, [0.0231, 0.1144] | 1 (`m06`, adversarial) | `no_effect_shown` |
+
+Limits of the joined code:
+
+- Aggregate admission is atomic only within one owner instance, not across processes.
+- Shadow sees effects only at `RuntimeToolInvoker`.
+- Under a robustness policy every counterexample counts as harmful.
+- An export without a composed authorizer is refused.
