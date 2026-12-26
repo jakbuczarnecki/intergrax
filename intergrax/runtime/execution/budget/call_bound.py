@@ -29,6 +29,7 @@ import json
 import logging
 import threading
 from collections.abc import Iterable, Iterator
+from contextlib import nullcontext
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field, fields, is_dataclass
 from types import GeneratorType
@@ -53,6 +54,10 @@ _FIXED_OVERHEAD_TOKENS = 256
 _MAX_DEPTH = 12
 _UNWALKED_BYTES = 100_000
 _LOG = logging.getLogger(__name__)
+_UNKNOWN_PRICE = "model price is unknown and a cost limit is set"
+_COST_DOES_NOT_FIT = "the worst-case cost of the call exceeds the remaining cost"
+# Output cap of a cost-only admission when the caller set none.
+COST_ONLY_DEFAULT_OUTPUT_TOKENS = 4096
 _NON_TEXT_PART_TYPES = frozenset(
     {"image", "image_url", "input_image", "audio", "input_audio", "file", "input_file", "video", "document"}
 )
@@ -125,7 +130,6 @@ class _InFlight:
 
     lock: threading.Lock = field(default_factory=threading.Lock)
     reserved: int = 0
-    reserved_cost_micros: int = 0
     ledger: ExecutionBudgetLedger | None = None
     admitted: int = 0
 
@@ -164,9 +168,11 @@ class CallTokenBound:
 class CallAdmission:
     """One admitted call: the ``max_tokens`` to dispatch with and the reservation to settle."""
 
-    max_tokens: int
+    # None: cost-only admission of a call that needs no output cap.
+    max_tokens: int | None
     reserved: int
-    _bound: CallTokenBound
+    # None: the call is admitted for its cost only; no per-call token bound is active.
+    _bound: CallTokenBound | None
     _state: ActiveExecutionBudgetState
     charged: int = 0
     route: tuple[str, str] | None = None
@@ -194,8 +200,9 @@ class CallAdmission:
         reserved worst case; the charge is made before the reservation is released, so the room is never
         offered to another call while it is still unaccounted.
         """
-        book = self._bound._book
-        with book.lock:
+        book = None if self._bound is None else self._bound._book
+        cost_book = self._state.ledger.call_cost_book
+        with book.lock if book is not None else nullcontext(), cost_book.lock:
             if self._settled:
                 return
             self._settled = True
@@ -220,8 +227,9 @@ class CallAdmission:
                         ledger.charge_cost(self._state.execution_id, cost_top_up)
                         self.charged_cost_micros += cost_top_up
             finally:
-                book.reserved = max(book.reserved - self.reserved, 0)
-                book.reserved_cost_micros = max(book.reserved_cost_micros - self.reserved_cost_micros, 0)
+                if book is not None:
+                    book.reserved = max(book.reserved - self.reserved, 0)
+                cost_book.reserved_micros = max(cost_book.reserved_micros - self.reserved_cost_micros, 0)
 
 
 class GuardedStream:
@@ -361,9 +369,8 @@ def admit_model_call(
         )
         if output <= 0:
             raise BudgetExceededError("Budget exceeded: no output tokens left within the per-call ceiling")
-        cost = _admit_call_cost(state, book, route, input_tokens=input_tokens, output_tokens=output)
+        cost = _admit_call_cost(state, route, input_tokens=input_tokens, output_tokens=output)
         book.reserved += input_tokens + output
-        book.reserved_cost_micros += cost
         book.admitted += 1
         return CallAdmission(
             max_tokens=output,
@@ -377,32 +384,104 @@ def admit_model_call(
 
 def _admit_call_cost(
     state: ActiveExecutionBudgetState,
-    book: _InFlight,
     route: tuple[str, str] | None,
     *,
     input_tokens: int,
     output_tokens: int,
 ) -> int:
-    """Worst-case price of the call under a cost limit (0 without one); refuses what does not fit."""
+    """Reserve the worst-case price of the call under a cost limit (0 without one); refuse what does not fit."""
     ledger = state.ledger
     if not ledger.cost_tracked():
         return 0
     refusal = ledger.cost_admission_error(state.execution_id)
     if refusal is not None:
         raise BudgetExceededError(f"Budget exceeded: {refusal}")
-    available = ledger.cost_available_micros(state.execution_id)
-    if available is None:
-        return 0
-    worst = None
-    if route is not None:
-        worst = ledger.price_call(
-            provider=route[0], model_id=route[1], input_tokens=input_tokens, output_tokens=output_tokens
-        )
-    if worst is None:
-        raise BudgetExceededError("Budget exceeded: model price is unknown and a cost limit is set")
-    if worst > available - book.reserved_cost_micros:
-        raise BudgetExceededError("Budget exceeded: the worst-case cost of the call exceeds the remaining cost")
+    cost_book = ledger.call_cost_book
+    with cost_book.lock:
+        available = ledger.cost_available_micros(state.execution_id)
+        if available is None:
+            return 0
+        worst = None
+        if route is not None:
+            worst = ledger.price_call(
+                provider=route[0], model_id=route[1], input_tokens=input_tokens, output_tokens=output_tokens
+            )
+        if worst is None:
+            raise BudgetExceededError(f"Budget exceeded: {_UNKNOWN_PRICE}")
+        if worst > available - cost_book.reserved_micros:
+            raise BudgetExceededError(f"Budget exceeded: {_COST_DOES_NOT_FIT}")
+        cost_book.reserved_micros += worst
     return worst
+
+
+def cost_limit_active() -> bool:
+    """Whether a cost limit applies to the active execution."""
+    state = peek_active_execution_budget()
+    if state is None or not state.ledger.cost_tracked():
+        return False
+    return state.ledger.cost_available_micros(state.execution_id) is not None
+
+
+def admit_cost_only_call(
+    max_tokens: int | None,
+    *,
+    args: tuple[object, ...],
+    kwargs: dict[str, object],
+    route: tuple[str, str],
+) -> CallAdmission | None:
+    """Admit a call without a per-call token bound against the cost limit; None when no limit applies.
+
+    The call is refused when its route has no known price or its worst case does not fit. A priced
+    output is capped to what the remaining cost affords, and without an explicit ``max_tokens`` to
+    ``COST_ONLY_DEFAULT_OUTPUT_TOKENS``, so the worst case is finite.
+    """
+    state = peek_active_execution_budget()
+    if state is None or not cost_limit_active():
+        return None
+    ledger = state.ledger
+    refusal = ledger.cost_admission_error(state.execution_id)
+    if refusal is not None:
+        raise BudgetExceededError(f"Budget exceeded: {refusal}")
+    provider, model_id = route
+    output_rate = ledger.price_call(provider=provider, model_id=model_id, input_tokens=0, output_tokens=1000)
+    if output_rate is None:
+        raise BudgetExceededError(f"Budget exceeded: {_UNKNOWN_PRICE}")
+    try:
+        input_tokens = estimate_input_tokens_upper_bound(args, kwargs)
+    except NonTextInputError:
+        raise BudgetExceededError(
+            "Budget exceeded: a call with a non-text attachment cannot be bounded without a declared worst case"
+        ) from None
+    cost_book = ledger.call_cost_book
+    with cost_book.lock:
+        available = ledger.cost_available_micros(state.execution_id)
+        if available is None:
+            return None
+        room = available - cost_book.reserved_micros
+        input_cost = ledger.price_call(provider=provider, model_id=model_id, input_tokens=input_tokens, output_tokens=0)
+        if input_cost is None:
+            raise BudgetExceededError(f"Budget exceeded: {_UNKNOWN_PRICE}")
+        output = max_tokens
+        if output_rate > 0:
+            requested = max_tokens if max_tokens is not None else COST_ONLY_DEFAULT_OUTPUT_TOKENS
+            output = min(requested, (room - input_cost) * 1000 // output_rate)
+            if output <= 0:
+                raise BudgetExceededError(f"Budget exceeded: {_COST_DOES_NOT_FIT}")
+        priced_output = output if output is not None else COST_ONLY_DEFAULT_OUTPUT_TOKENS
+        worst = ledger.price_call(
+            provider=provider, model_id=model_id, input_tokens=input_tokens, output_tokens=priced_output
+        )
+        if worst is None or worst > room:
+            raise BudgetExceededError(f"Budget exceeded: {_COST_DOES_NOT_FIT}")
+        cost_book.reserved_micros += worst
+    return CallAdmission(
+        max_tokens=output,
+        reserved=0,
+        route=route,
+        reserved_cost_micros=worst,
+        _bound=None,
+        _state=state,
+    )
 
 
 def admit_call(
@@ -429,6 +508,9 @@ __all__ = [
     "NonTextInputError",
     "activate_admission",
     "admit_call",
+    "admit_cost_only_call",
+    "cost_limit_active",
+    "COST_ONLY_DEFAULT_OUTPUT_TOKENS",
     "deactivate_admission",
     "note_call_charged",
     "CallAdmission",

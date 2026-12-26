@@ -105,6 +105,8 @@ class LLMAdapterUsageLog(LLMRunStatsReader):
             input_tokens=call.input_tokens,
             output_tokens=call.output_tokens,
             total_tokens=call.total_tokens,
+            provider=call.provider,
+            model_id=call.model,
         )
 
         st = self._run_stats.get(call.run_id)

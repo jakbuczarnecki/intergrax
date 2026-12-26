@@ -25,10 +25,11 @@ from intergrax.integrations.contracts.document_store import (
     DocumentStore,
 )
 from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
-from intergrax.runtime.execution.budget.cost_dimension import CostHoldState, CostState
+from intergrax.runtime.execution.budget.cost_dimension import CallCostBook, CostHoldState, CostState
 from intergrax.runtime.execution.budget.ledger import (
     ExecutionBudgetLedger,
     InMemoryExecutionBudgetLedger,
+    composition_price_source,
     create_execution_budget_ledger,
 )
 from intergrax.runtime.execution.budget.models import (
@@ -148,7 +149,7 @@ def _optional_float(raw: object) -> float | None:
 
 
 def _run_budget_to_json(budget: RunBudget) -> dict[str, int | float | None]:
-    return {
+    payload: dict[str, int | float | None] = {
         "max_input_tokens": budget.max_input_tokens,
         "max_output_tokens": budget.max_output_tokens,
         "max_total_tokens": budget.max_total_tokens,
@@ -160,6 +161,10 @@ def _run_budget_to_json(budget: RunBudget) -> dict[str, int | float | None]:
         "max_planner_iterations": budget.max_planner_iterations,
         "max_replans": budget.max_replans,
     }
+    # Written only when set, so a budget without a cost limit keeps its earlier payload.
+    if budget.max_cost_micros is not None:
+        payload["max_cost_micros"] = budget.max_cost_micros
+    return payload
 
 
 def _run_budget_from_json(raw: object) -> RunBudget:
@@ -176,6 +181,7 @@ def _run_budget_from_json(raw: object) -> RunBudget:
         max_wall_time_seconds=_optional_float(raw.get("max_wall_time_seconds")),
         max_planner_iterations=_optional_int(raw.get("max_planner_iterations")),
         max_replans=_optional_int(raw.get("max_replans")),
+        max_cost_micros=_optional_int(raw.get("max_cost_micros")),
     )
 
 
@@ -264,6 +270,7 @@ def _cost_to_json(cost: CostState) -> dict[str, object]:
         "limit_micros": cost.limit_micros,
         "consumed_micros": cost.consumed_micros,
         "unknown_charges": cost.unknown_charges,
+        "price_basis": cost.price_basis,
         "holds": [
             {
                 "execution_id": str(hold.execution_id),
@@ -296,7 +303,11 @@ def _cost_from_json(raw: object) -> CostState:
             )
         )
     limit = raw.get("limit_micros")
+    basis = raw.get("price_basis")
+    if basis is not None and not isinstance(basis, str):
+        raise RunBudgetLedgerSnapshotError("price_basis must be str or null")
     return CostState(
+        price_basis=basis,
         limit_micros=None if limit is None else _require_int(limit, field="limit_micros"),
         consumed_micros=_require_int(raw.get("consumed_micros"), field="consumed_micros"),
         unknown_charges=_require_int(raw.get("unknown_charges"), field="unknown_charges"),
@@ -588,6 +599,10 @@ class DurableExecutionBudgetLedger:
     def cost_consumed_micros(self) -> int | None:
         return self._inner.cost_consumed_micros()
 
+    @property
+    def call_cost_book(self) -> CallCostBook:
+        return self._inner.call_cost_book
+
     def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
         return self._inner.price_call(
             provider=provider, model_id=model_id, input_tokens=input_tokens, output_tokens=output_tokens
@@ -666,7 +681,11 @@ class DurableRunBudgetLedgerFactory:
         scoped_attempt_id = validate_attempt_id(attempt_id)
         raw = self.persistence.load_snapshot(tenant_id=tenant_id, run_id=scoped_run_id)
         if raw is None:
-            inner = create_execution_budget_ledger(limits, cost_limit_micros=self.cost_limit_micros, prices=self.prices)
+            prices = composition_price_source(
+                self.prices,
+                limited=self.cost_limit_micros is not None or limits.max_cost_micros is not None,
+            )
+            inner = create_execution_budget_ledger(limits, cost_limit_micros=self.cost_limit_micros, prices=prices)
             snapshot = inner.export_snapshot(scoped_attempt_id)
             if self.persistence.compare_and_swap_snapshot(
                 tenant_id=tenant_id,
@@ -706,7 +725,8 @@ class DurableRunBudgetLedgerFactory:
         attempt_id: AttemptId,
     ) -> ExecutionBudgetLedger:
         snapshot = _decode_or_fail(raw)
-        inner = create_execution_budget_ledger(snapshot.root_limits, prices=self.prices)
+        prices = composition_price_source(self.prices, limited=snapshot.cost.limit_micros is not None)
+        inner = create_execution_budget_ledger(snapshot.root_limits, prices=prices)
         inner.restore_snapshot(snapshot)
         if snapshot.attempt_id != attempt_id:
             inner.prepare_for_attempt_redelivery()
@@ -729,7 +749,7 @@ class DurableRunBudgetLedgerFactory:
                 if current_snapshot.attempt_id == attempt_id:
                     winner_inner = create_execution_budget_ledger(
                         current_snapshot.root_limits,
-                        prices=self.prices,
+                        prices=prices,
                     )
                     winner_inner.restore_snapshot(current_snapshot)
                     return DurableExecutionBudgetLedger(

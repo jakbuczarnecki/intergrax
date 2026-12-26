@@ -23,22 +23,33 @@ Phase A candidate. Base: `8638948ab1`. Nothing below was proven by a test run; n
 | Unknowns | Quality, cost, availability and cost basis are recorded as `unknown`; unknown quality fails a floor |
 | Deterministic path | `requires_model=False` returns without looking at any profile |
 
+## Wiring (branch `ii-w5-07-wiring`)
+
+| Point | Code |
+|---|---|
+| Declaration | `llm_adapters/contracts/llm_profile.py` `LLMProfile.declared_quality`, `quality_floors` (on the primary profile); omitted from serialization when absent |
+| Selection | `runtime/wiring/llm_resolver.py` `select_qualified_profiles`, only with floors and at least one declared quality |
+| Chain | `registry/profile.py` `create_adapter_with_failover(qualified_chain=...)`; empty chain raises `NoQualifiedLLMProfileError` |
+| Trace | log record with candidates, reason, cost basis; `peek_model_routing_decision(adapter)` |
+| Cost | price of 1000 input plus 1000 output tokens from the ledger price source; same `price_ref@digest` text |
+| Adapter cache | `routing/evaluating_adapter.py` `_evaluation_cache_key` includes the task class when floors exist |
+
 ## State
 
 | Question | Answer |
 |---|---|
 | Code exists | Yes |
-| Wired to a host | No. No host declares quality figures, floors, costs per profile or task complexity |
+| Wired to a host | Resolver path yes; no host declares quality or floors, so behaviour is unchanged |
 | Behaviour proven | No; tests written, not run |
 
-## Needed changes outside this task's write scope
+Open limits:
 
-| File or owner | Change |
-|---|---|
-| `llm_adapters/contracts/llm_profile.py` or host configuration | Declared quality and complexity floors. `LLMProfile.options` is not usable: it is passed to the adapter constructor |
-| `runtime/wiring/llm_resolver.py` | Call `select_for_task`, build the failover chain from its result (not from `ordered_profiles`), trace the decision |
-| `runtime/execution/budget` (IIS-W5-07) | Per-profile declared cost and price table digest as `declared_cost` / `cost_basis` |
-| `llm_adapters/registry/profile.py` | `create_adapter_with_failover` must accept the qualified chain |
+- A task class without a declared floor is refused (router fail-closed). The task class may come from the
+  `capability` metadata key. With no task class, no floor is applied.
+- The ledger records `price_basis` only when a cost limit loads a price source.
+- `resolve_runtime_llm_profile` reports the declared profile, not the qualified selection.
+- The decision is not a runtime event; it is a log record and a per-adapter record.
+- Availability and per-profile ineligibility are not supplied by the resolver (recorded as unknown).
 
 ## Limits of the existing path
 
@@ -50,5 +61,5 @@ Phase A candidate. Base: `8638948ab1`. Nothing below was proven by a test run; n
 
 ## Phase B must run
 
-`tests/unit/llm_adapters/test_model_router_task_selection.py`, the existing router, routing and failover tests,
-and after host wiring: profile-matched trials, quota and failure traces, cost and quality comparison.
+`tests/unit/llm_adapters/test_model_router_task_selection.py`, `test_iis_w5_06_resolver_wiring.py`, the existing router, routing and failover tests,
+and after a host declaration: profile-matched trials, quota and failure traces, cost and quality comparison.

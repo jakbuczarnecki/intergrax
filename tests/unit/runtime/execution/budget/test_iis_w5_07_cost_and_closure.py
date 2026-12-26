@@ -218,7 +218,7 @@ def test_snapshot_written_without_cost_still_decodes() -> None:
     snapshot = InMemoryExecutionBudgetLedger(root_limits=RunBudget()).export_snapshot(mint_attempt_id())
     raw = encode_run_budget_snapshot(snapshot)
     legacy = raw.replace(b'"closed":[],', b"").replace(
-        b'"cost":{"consumed_micros":0,"holds":[],"limit_micros":null,"unknown_charges":0},', b""
+        b'"cost":{"consumed_micros":0,"holds":[],"limit_micros":null,"price_basis":null,"unknown_charges":0},', b""
     )
 
     assert legacy != raw

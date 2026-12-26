@@ -158,9 +158,10 @@ def _is_call_bounded(method: Callable[..., Any]) -> bool:
 
 
 def _with_call_token_bound(method: Callable[..., Any], *, streaming: bool) -> Callable[..., Any]:
-    """Admit the call under an active per-call token bound (AHS-W5-01), before any dispatch.
+    """Admit the call under an active per-call token bound (AHS-W5-01) or cost limit, before any dispatch.
 
-    No bound active: the call is passed through unchanged. Bound active: the worst case of the call
+    Neither active: the call is passed through unchanged. A cost limit without a token bound admits the
+    call for its cost only (``admit_cost_only_call``). Bound active: the worst case of the call
     (conservative input estimate plus the output cap) is reserved against the canonical ledger, the
     call is refused when it does not fit or its route is not a declared one, ``max_tokens`` is capped
     to what was reserved, and the reservation is released when the call settles, also on error and
@@ -176,19 +177,28 @@ def _with_call_token_bound(method: Callable[..., Any], *, streaming: bool) -> Ca
             activate_admission,
             adapter_already_admitted,
             admit_call,
+            admit_cost_only_call,
+            cost_limit_active,
             deactivate_admission,
             mark_adapter_admitted,
             peek_call_token_bound,
             reset_adapter_admitted,
         )
 
-        if peek_call_token_bound() is None or self.igx_delegates_model_calls or adapter_already_admitted(id(self)):
+        token_bounded = peek_call_token_bound() is not None
+        if (
+            self.igx_delegates_model_calls
+            or adapter_already_admitted(id(self))
+            or not (token_bounded or cost_limit_active())
+        ):
             return method(self, *args, **kwargs)
         route = (llm_provider_slug(self.provider), str(self.model or ""))
-        admission = admit_call(kwargs.get("max_tokens"), args=args, kwargs=kwargs, route=route)
+        admit = admit_call if token_bounded else admit_cost_only_call
+        admission = admit(kwargs.get("max_tokens"), args=args, kwargs=kwargs, route=route)
         if admission is None:
             return method(self, *args, **kwargs)
-        kwargs["max_tokens"] = admission.max_tokens
+        if admission.max_tokens is not None:
+            kwargs["max_tokens"] = admission.max_tokens
         marker = mark_adapter_admitted(id(self))
         active = activate_admission(admission)
         try:
