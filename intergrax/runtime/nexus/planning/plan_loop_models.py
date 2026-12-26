@@ -31,6 +31,9 @@ class PlanLoopPolicy:
     max_replans: int = 1
     # If replanning produces the same engine plan repeatedly, fail fast / escalate.
     max_same_plan_repeats: int = 1
+    # Non-progress thresholds (IIS-W3-06): repeats tolerated before an alternative or a stop.
+    max_identical_tool_retries: int = 1
+    max_revisions_without_progress: int = 2
 
     on_max_replans: OnMaxReplansPolicy = OnMaxReplansPolicy.RAISE
 
