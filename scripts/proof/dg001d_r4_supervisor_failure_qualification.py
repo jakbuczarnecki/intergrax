@@ -22,6 +22,7 @@ for _bootstrap_entry in (
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -30,6 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from intergrax.runtime.diagnostics.diagnostic_subject import DiagnosticSubjectKind
+from scripts.proof.dg001b_r5_qualification_support import redact_child_output
 from scripts.proof.dg001d_r4_qualification_contracts import qualification_secret_sentinel
 from scripts.proof.dg001d_r4_qualification_support import (
     DiagnosticReadEvidence,
@@ -90,11 +92,6 @@ def _parse_args() -> argparse.Namespace:
         help="Supervisor child, reader child, or full orchestration.",
     )
     parser.add_argument("--marker", default="", help="Qualification marker for reader mode.")
-    parser.add_argument(
-        "--env-json",
-        default="",
-        help="Reader/supervisor mode: JSON file containing the resolved qualification environment.",
-    )
     parser.add_argument(
         "--not-before-iso",
         default="",
@@ -216,16 +213,6 @@ def _write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 
-def _load_environment(path: Path) -> dict[str, str]:
-    loaded = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(loaded, dict):
-        raise ValueError("qualification environment json must be an object")
-    environment: dict[str, str] = {}
-    for key, value in loaded.items():
-        environment[str(key)] = str(value)
-    return environment
-
-
 def _diagnostic_to_json(evidence: DiagnosticReadEvidence) -> dict[str, str | int]:
     return {
         "application_id": evidence.application_id,
@@ -246,9 +233,7 @@ def _diagnostic_to_json(evidence: DiagnosticReadEvidence) -> dict[str, str | int
 
 
 def _reader_main(args: argparse.Namespace) -> int:
-    if not args.env_json:
-        raise ValueError("reader mode requires --env-json")
-    environment = _load_environment(Path(args.env_json))
+    environment = dict(os.environ)  # handed over by the parent; credentials never touch disk or argv
     not_before = None
     if args.not_before_iso:
         not_before = datetime.fromisoformat(args.not_before_iso)
@@ -268,12 +253,15 @@ def _reader_main(args: argparse.Namespace) -> int:
     return 0
 
 
-def _supervisor_to_json(supervisor: SupervisorProcessEvidence) -> dict[str, str | int | None]:
+def _supervisor_to_json(
+    supervisor: SupervisorProcessEvidence,
+    environment: dict[str, str],
+) -> dict[str, str | int | None]:
     return {
         "pid": supervisor.pid,
         "exit_code": supervisor.exit_code,
-        "stdout": supervisor.stdout,
-        "stderr": supervisor.stderr,
+        "stdout": redact_child_output(supervisor.stdout, environment),
+        "stderr": redact_child_output(supervisor.stderr, environment),
         "started_at": supervisor.started_at.isoformat(),
         "finished_at": supervisor.finished_at.isoformat(),
         "instance_id": supervisor.instance_id,
@@ -282,7 +270,7 @@ def _supervisor_to_json(supervisor: SupervisorProcessEvidence) -> dict[str, str 
 
 def _supervisor_main(config: QualificationRunConfig, environment: dict[str, str]) -> int:
     supervisor = spawn_supervisor_child(environment)
-    _write_json(config.evidence_dir / "supervisor_process.json", _supervisor_to_json(supervisor))
+    _write_json(config.evidence_dir / "supervisor_process.json", _supervisor_to_json(supervisor, environment))
     print(f"SUPERVISOR_EXIT_CODE={supervisor.exit_code}")
     return supervisor.exit_code
 
@@ -294,8 +282,6 @@ def _spawn_reader_subprocess(
     not_before: datetime,
     expected_instance_id: str | None = None,
 ) -> DiagnosticReadEvidence | None:
-    env_path = config.evidence_dir / "qualification_environment.json"
-    _write_json(env_path, environment)
     script_path = Path(__file__).resolve()
     command = [
         sys.executable,
@@ -304,8 +290,6 @@ def _spawn_reader_subprocess(
         _READER_MODE,
         "--marker",
         config.marker,
-        "--env-json",
-        str(env_path),
         "--not-before-iso",
         not_before.isoformat(),
     ]
@@ -314,6 +298,7 @@ def _spawn_reader_subprocess(
     completed = subprocess.run(
         command,
         cwd=str(repository_root()),
+        env=dict(environment),
         capture_output=True,
         text=True,
         check=False,
@@ -322,8 +307,8 @@ def _spawn_reader_subprocess(
         config.evidence_dir / "reader_process.json",
         {
             "exit_code": completed.returncode,
-            "stdout": completed.stdout,
-            "stderr": completed.stderr,
+            "stdout": redact_child_output(completed.stdout, environment),
+            "stderr": redact_child_output(completed.stderr, environment),
         },
     )
     for line in completed.stdout.splitlines():
@@ -497,8 +482,6 @@ def _orchestrate(args: argparse.Namespace) -> int:
         attempt_data_home=config.attempt_data_home,
         base_environment=resolved.environment,
     )
-    _write_json(config.evidence_dir / "qualification_environment.json", base_environment)
-
     recurrence_passed = False
     recurrence_payload: dict[str, object] | None = None
     first_instance_id = "dg001d-r4-instance-001"
@@ -513,7 +496,7 @@ def _orchestrate(args: argparse.Namespace) -> int:
     first_supervisor = spawn_supervisor_child(first_environment)
     _write_json(
         config.evidence_dir / "supervisor_process_first.json",
-        _supervisor_to_json(first_supervisor),
+        _supervisor_to_json(first_supervisor, first_environment),
     )
     first_read = _spawn_reader_subprocess(
         config=config,
@@ -540,7 +523,7 @@ def _orchestrate(args: argparse.Namespace) -> int:
         second_supervisor = spawn_supervisor_child(second_environment)
         _write_json(
             config.evidence_dir / "supervisor_process_second.json",
-            _supervisor_to_json(second_supervisor),
+            _supervisor_to_json(second_supervisor, second_environment),
         )
         second_read = _spawn_reader_subprocess(
             config=config,
@@ -621,9 +604,7 @@ def main() -> int:
         if not attempt_id:
             raise ValueError("supervisor mode requires --attempt-id or --marker")
         config = _build_run_config(attempt_id)
-        if not args.env_json:
-            raise ValueError("supervisor mode requires --env-json")
-        environment = _load_environment(Path(args.env_json))
+        environment = dict(os.environ)
         if args.instance_id.strip():
             environment["DG001D_R4_INSTANCE_ID"] = args.instance_id.strip()
         return _supervisor_main(config, environment)

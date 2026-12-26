@@ -181,10 +181,12 @@ class TraceEmitter(Protocol):
 class _ExternalEffectBoundary:
     """Tracks whether ToolExecutor may have been entered for post-claim safety."""
 
-    __slots__ = ("may_have_started",)
+    __slots__ = ("handler_entered", "may_have_started")
 
     def __init__(self) -> None:
         self.may_have_started = False
+        # A worker reached ToolExecutor.execute; an error raised from there is never a refusal to start.
+        self.handler_entered = False
 
 
 class _ToolPhysicalAttemptParentDeadlineExceeded(Exception):
@@ -199,6 +201,11 @@ class _RuntimeToolInvokerNotAcceptingAttemptsError(RuntimeError):
     """The invoker stopped admission (closing, closed or swapped); nothing was submitted."""
 
 
+# Carries the invocation's boundary to the submit of one physical attempt.
+_submitting_boundary_var: ContextVar[_ExternalEffectBoundary | None] = ContextVar(
+    "intergrax_tool_submitting_boundary",
+    default=None,
+)
 _autonomy_grant_receipts_var: ContextVar[set[tuple[str, str, str, str]] | None] = ContextVar(
     "intergrax_autonomy_grant_receipts", default=None
 )
@@ -1490,15 +1497,19 @@ class RuntimeToolInvoker:
 
             start_perf = time.perf_counter()
             try:
-                raw_out = self._execute_once(
-                    state,
-                    agent_id,
-                    contract,
-                    request,
-                    effect_boundary=effect_boundary,
-                    physical_attempt_sequence=attempt,
-                    pre_effect_claim=pre_effect_claim,
-                )
+                submitting = _submitting_boundary_var.set(effect_boundary)
+                try:
+                    raw_out = self._execute_once(
+                        state,
+                        agent_id,
+                        contract,
+                        request,
+                        effect_boundary=effect_boundary,
+                        physical_attempt_sequence=attempt,
+                        pre_effect_claim=pre_effect_claim,
+                    )
+                finally:
+                    _submitting_boundary_var.reset(submitting)
                 out = self._validate_output(contract.output_schema, raw_out)
                 duration_ms = max(0, int((time.perf_counter() - start_perf) * 1000))
 
@@ -1684,7 +1695,9 @@ class RuntimeToolInvoker:
                 # Every attempt was refused because the invoker or its boundary no longer admits
                 # attempts: nothing was submitted, so the certainty is NOT_STARTED rather than UNCERTAIN.
                 failure_certainty = (
-                    ToolEffectCertainty.NOT_STARTED if every_attempt_refused else ToolEffectCertainty.UNCERTAIN
+                    ToolEffectCertainty.NOT_STARTED
+                    if every_attempt_refused and not effect_boundary.handler_entered
+                    else ToolEffectCertainty.UNCERTAIN
                 )
                 if must_abandon_after_retry_exhaustion(
                     effect_may_have_started=effect_boundary.may_have_started,
@@ -2172,10 +2185,13 @@ class RuntimeToolInvoker:
         """Submit one attempt that must not start once its caller's wait has expired."""
         start_before = time.monotonic() + timeout_s
         execute = self._executor.execute
+        boundary = _submitting_boundary_var.get()
 
         def _start_within_deadline() -> BaseModel:
             if time.monotonic() >= start_before:
                 raise FuturesTimeoutError("tool attempt expired before execution started")
+            if boundary is not None:
+                boundary.handler_entered = True
             return execute(request)
 
         with self._inflight_lock:

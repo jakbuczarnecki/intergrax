@@ -320,3 +320,63 @@ def test_every_attempt_refused_is_not_started() -> None:
     assert result.success is False
     assert executor.effects == []
     assert result.effect_certainty is ToolEffectCertainty.NOT_STARTED
+
+
+class _NestedRefusalExecutor:
+    """The handler runs, does its work and raises the public boundary-closed refusal itself."""
+
+    def __init__(self, *, stop_admission: bool = False) -> None:
+        self.effects: list[int] = []
+        self.invoker: RuntimeToolInvoker | None = None
+        self._stop_admission = stop_admission
+
+    def execute(self, request: Any) -> Any:
+        self.effects.append(request.input.value)
+        if self._stop_admission:
+            assert self.invoker is not None
+            with self.invoker._inflight_lock:
+                self.invoker._admission_stopped = True
+                self.invoker._execution_pool.shutdown(wait=False)
+        raise DependencyAttemptExecutionBoundaryClosedError("a nested boundary is closed")
+
+
+@pytest.mark.parametrize("with_boundary", [False, True])
+def test_refusal_raised_by_a_running_handler_is_uncertain(with_boundary: bool) -> None:
+    executor = _NestedRefusalExecutor()
+    invoker = _invoker(
+        executor,
+        contract=_contract(timeout_ms=_TIMEOUT_MS),
+        boundary=_counting_boundary() if with_boundary else None,
+    )
+
+    result = _invoke(invoker, 2)
+
+    assert result.success is False
+    assert executor.effects == [2]
+    assert result.effect_certainty is ToolEffectCertainty.UNCERTAIN
+    invoker.close()
+
+
+def test_handler_refusal_then_invoker_refusal_is_uncertain() -> None:
+    executor = _NestedRefusalExecutor(stop_admission=True)
+    invoker = _invoker(executor, contract=_retry_contract())
+    executor.invoker = invoker
+
+    result = _invoke(invoker, 2)
+
+    assert result.success is False
+    assert executor.effects == [2]
+    assert result.effect_certainty is ToolEffectCertainty.UNCERTAIN
+
+
+def test_closed_boundary_refusal_is_not_started() -> None:
+    executor = _NestedRefusalExecutor()
+    boundary = _counting_boundary()
+    invoker = _invoker(executor, contract=_retry_contract(), boundary=boundary)
+    boundary.close()
+
+    result = _invoke(invoker, 2)
+
+    assert result.success is False
+    assert executor.effects == []
+    assert result.effect_certainty is ToolEffectCertainty.NOT_STARTED

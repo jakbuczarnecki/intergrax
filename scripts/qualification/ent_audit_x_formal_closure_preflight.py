@@ -263,12 +263,15 @@ def _check_frz_aud(repo: Path, mode: str | None, errors: list[str]) -> None:
         errors.append("missing freeze acceptance checklist")
         return
     status: dict[int, str] = {}
+    qualifier: dict[int, str] = {}
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         match = re.match(r"^\|\s*FRZ-AUD-(\d{2})\s*\|", line)
         if not match:
             continue
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         status[int(match.group(1))] = cells[4] if len(cells) > 4 else ""
+        # OPD-123: the qualifier lives in its own "Status qualifier" column, not in the status cell.
+        qualifier[int(match.group(1))] = cells[6] if len(cells) > 6 else ""
     for number in range(1, 11):
         value = status.get(number)
         if value is None:
@@ -277,6 +280,7 @@ def _check_frz_aud(repo: Path, mode: str | None, errors: list[str]) -> None:
             errors.append(f"FRZ-AUD-{number:02d} still OPEN in freeze checklist")
     row10 = status.get(10, "").upper()
     if row10 and not row10.startswith("OPEN"):
+        row10 = qualifier.get(10, "").upper()
         if mode == "compensating" and "COMPENSATING" not in row10:
             errors.append("FRZ-AUD-10 must read COMPENSATING (SCOPED) when od_ent_02_mode is compensating")
         if mode == "live" and "LIVE" not in row10:

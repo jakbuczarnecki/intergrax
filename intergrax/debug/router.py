@@ -79,6 +79,7 @@ from intergrax.http_auth.harness_auth import (
     resolve_harness_authenticated_principal_for_state,
 )
 from intergrax.http_auth.harness_principal import harness_principal_to_approver_evidence
+from intergrax.runtime.cancellation.resume_admission import CheckpointNotResumableError
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.transport_read import RuntimeEventView, read_task_runtime_event_views
 from intergrax.runtime.human.models import HumanResponseVerdict
@@ -87,6 +88,7 @@ from intergrax.runtime.interactions.intake_service import InteractionIntakeServi
 from intergrax.runtime.interactions.models import InteractionIntakeResponse
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.long_running.checkpoint_resume_validation import CheckpointResumeValidationError
+from intergrax.runtime.long_running.checkpoint_revision import StaleCheckpointWriteError
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
 from intergrax.runtime.metrics.export import export_run_metrics
 from intergrax.runtime.notifications.deliveries.delivery_ledger_protocol import DeliveryLedger
@@ -530,6 +532,10 @@ def create_debug_router(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except CheckpointResumeValidationError as exc:
             raise HTTPException(status_code=409, detail="checkpoint_restore_validation_failed") from exc
+        except CheckpointNotResumableError as exc:
+            raise HTTPException(status_code=409, detail="checkpoint_not_resumable") from exc
+        except StaleCheckpointWriteError as exc:
+            raise HTTPException(status_code=409, detail="checkpoint_write_conflict") from exc
         except ValueError as exc:
             message = str(exc)
             if message.startswith("No checkpoint found"):

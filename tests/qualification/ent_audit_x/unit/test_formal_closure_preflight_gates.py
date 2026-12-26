@@ -42,15 +42,17 @@ def _digest(root: Path, rel: Path | str) -> str:
     return hashlib.sha256((root / rel).read_bytes()).hexdigest()
 
 
-def _frz(
-    status10: str = "PASS — COMPENSATING (SCOPED)", open_rows: tuple[int, ...] = (), skip: int | None = None
-) -> str:
-    rows = ["| ID | Family | Requirement | Owner | Status | Note |", "| --- | --- | --- | --- | --- | --- |"]
+def _frz(qualifier10: str = "COMPENSATING (SCOPED)", open_rows: tuple[int, ...] = (), skip: int | None = None) -> str:
+    rows = [
+        "| ID | Family | Requirement | Owner | Status | Note | Status qualifier |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
     for n in range(1, 11):
         if n == skip:
             continue
-        status = "OPEN" if n in open_rows else (status10 if n == 10 else "PASS")
-        rows.append(f"| FRZ-AUD-{n:02d} | Continuous enterprise audit | requirement | ENT-AUDIT-X | {status} | — |")
+        status = "OPEN" if n in open_rows else "PASS"
+        row = f"| FRZ-AUD-{n:02d} | Continuous enterprise audit | requirement | ENT-AUDIT-X | {status} | — |"
+        rows.append(f"{row} {qualifier10} |" if n == 10 and qualifier10 else row)
     return "\n".join(rows) + "\n"
 
 
@@ -206,7 +208,7 @@ GATE_A = {
     "od02_mode_unknown": ({"status": {"od_ent_02_mode": "equivalent"}}, "od_ent_02_mode"),
     "frz_row_open": ({"frz": {"open_rows": (3,)}}, "FRZ-AUD-03 still OPEN"),
     "frz_row_missing": ({"frz": {"skip": 7}}, "FRZ-AUD-07 row missing"),
-    "frz_row10_not_compensating": ({"frz": {"status10": "PASS"}}, "COMPENSATING"),
+    "frz_row10_not_compensating": ({"frz": {"qualifier10": ""}}, "COMPENSATING"),
     "roadmap_premature_headline": ({"roadmap": pre.HEADLINE + "\n"}, "premature"),
     "roadmap_legacy_headline": ({"roadmap": pre.LEGACY_HEADLINE + "\n"}, "superseded"),
 }
@@ -229,15 +231,20 @@ def test_compensating_verifier_failure_blocks(tmp_path: Path) -> None:
 
 
 def test_live_mode_requires_live_verifier_and_row10_live(tmp_path: Path) -> None:
-    tree = make_tree(tmp_path, status={"od_ent_02_mode": "live"}, frz={"status10": "PASS — LIVE"})
+    tree = make_tree(tmp_path, status={"od_ent_02_mode": "live"}, frz={"qualifier10": "LIVE"})
     assert run(tree) == []
     errors = run(tree, live_verifier=lambda: ["Missing required status check context"])
     assert any("OD-ENT-02 live:" in e for e in errors), errors
 
 
 def test_compensating_row10_must_not_claim_live(tmp_path: Path) -> None:
-    errors = run(make_tree(tmp_path, frz={"status10": "PASS — LIVE"}))
+    errors = run(make_tree(tmp_path, frz={"qualifier10": "LIVE"}))
     assert any("COMPENSATING" in e for e in errors), errors
+
+
+def test_live_mode_rejects_a_missing_row10_qualifier(tmp_path: Path) -> None:
+    errors = run(make_tree(tmp_path, status={"od_ent_02_mode": "live"}, frz={"qualifier10": ""}))
+    assert any("FRZ-AUD-10 must read LIVE" in e for e in errors), errors
 
 
 GATE_B = {

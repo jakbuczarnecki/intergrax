@@ -180,3 +180,20 @@ async def test_tenant_intake_global_declaration_does_not_help_a_request_without_
     result, checks = await _intake(monkeypatch, tenant_id=None, resource_is_global=True)
     assert result.action == HookAction.BLOCK
     assert checks == []
+
+
+@pytest.mark.asyncio
+async def test_tenant_intake_denial_reason_names_no_tenant_id(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level("WARNING", logger="intergrax.applications._shared.application_security_wiring"):
+        result, checks = await _intake(monkeypatch, tenant_id="tenant-a", resource_tenant_id="tenant-b")
+
+    assert result.action == HookAction.BLOCK
+    assert result.reason
+    assert "tenant-a" not in result.reason
+    assert "tenant-b" not in result.reason
+    assert checks[0].passed is False
+    [record] = caplog.records
+    assert "tenant-a" in record.getMessage()
+    assert "tenant-b" in record.getMessage()

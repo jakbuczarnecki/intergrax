@@ -200,7 +200,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/long_running/checkpoint_resume_validation.py",
-                43,
+                45,
                 "CANONICAL_TASK_CHECKPOINT_SCHEMA_VERSION",
             ),
         ),

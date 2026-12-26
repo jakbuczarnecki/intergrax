@@ -17,6 +17,7 @@ for _bootstrap_entry in (str(_APPLICATIONS_BOOTSTRAP_ROOT), str(_REPO_BOOTSTRAP_
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -42,6 +43,7 @@ from scripts.proof.dg001b_r5_qualification_support import (
     qualification_qdrant_url,
     query_observability_export_by_instance,
     read_diagnostic_evidence,
+    redact_child_output,
     repository_root,
     spawn_worker_child,
 )
@@ -84,11 +86,6 @@ def _parse_args() -> argparse.Namespace:
         help="Worker child, reader child, or full orchestration.",
     )
     parser.add_argument("--marker", default="", help="Qualification marker for reader mode.")
-    parser.add_argument(
-        "--env-json",
-        default="",
-        help="Reader mode: JSON file containing the resolved qualification environment.",
-    )
     parser.add_argument(
         "--not-before-iso",
         default="",
@@ -200,20 +197,8 @@ def _write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
 
 
-def _load_environment(path: Path) -> dict[str, str]:
-    loaded = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(loaded, dict):
-        raise ValueError("qualification environment json must be an object")
-    environment: dict[str, str] = {}
-    for key, value in loaded.items():
-        environment[str(key)] = str(value)
-    return environment
-
-
 def _reader_main(args: argparse.Namespace) -> int:
-    if not args.env_json:
-        raise ValueError("reader mode requires --env-json")
-    environment = _load_environment(Path(args.env_json))
+    environment = dict(os.environ)  # handed over by the parent; credentials never touch disk or argv
     not_before = None
     if args.not_before_iso:
         not_before = datetime.fromisoformat(args.not_before_iso)
@@ -251,17 +236,17 @@ def _diagnostic_to_json(evidence: DiagnosticReadEvidence) -> dict[str, str]:
 
 def _worker_main(config: QualificationRunConfig, environment: dict[str, str]) -> int:
     worker = spawn_worker_child(environment)
-    _write_json(config.evidence_dir / "worker_process.json", _worker_to_json(worker))
+    _write_json(config.evidence_dir / "worker_process.json", _worker_to_json(worker, environment))
     print(f"WORKER_EXIT_CODE={worker.exit_code}")
     return worker.exit_code
 
 
-def _worker_to_json(worker: WorkerProcessEvidence) -> dict[str, str | int | None]:
+def _worker_to_json(worker: WorkerProcessEvidence, environment: dict[str, str]) -> dict[str, str | int | None]:
     return {
         "pid": worker.pid,
         "exit_code": worker.exit_code,
-        "stdout": worker.stdout,
-        "stderr": worker.stderr,
+        "stdout": redact_child_output(worker.stdout, environment),
+        "stderr": redact_child_output(worker.stderr, environment),
         "started_at": worker.started_at.isoformat(),
         "finished_at": worker.finished_at.isoformat(),
     }
@@ -273,8 +258,6 @@ def _spawn_reader_subprocess(
     environment: dict[str, str],
     not_before: datetime,
 ) -> DiagnosticReadEvidence | None:
-    env_path = config.evidence_dir / "qualification_environment.json"
-    _write_json(env_path, environment)
     script_path = Path(__file__).resolve()
     completed = subprocess.run(
         [
@@ -284,12 +267,11 @@ def _spawn_reader_subprocess(
             _READER_MODE,
             "--marker",
             config.marker,
-            "--env-json",
-            str(env_path),
             "--not-before-iso",
             not_before.isoformat(),
         ],
         cwd=str(repository_root()),
+        env=dict(environment),
         capture_output=True,
         text=True,
         check=False,
@@ -298,8 +280,8 @@ def _spawn_reader_subprocess(
         config.evidence_dir / "reader_process.json",
         {
             "exit_code": completed.returncode,
-            "stdout": completed.stdout,
-            "stderr": completed.stderr,
+            "stdout": redact_child_output(completed.stdout, environment),
+            "stderr": redact_child_output(completed.stderr, environment),
         },
     )
     for line in completed.stdout.splitlines():
@@ -436,10 +418,8 @@ def _orchestrate(args: argparse.Namespace) -> int:
         attempt_data_home=config.attempt_data_home,
         base_environment=resolved.environment,
     )
-    _write_json(config.evidence_dir / "qualification_environment.json", environment)
-
     worker = spawn_worker_child(environment)
-    _write_json(config.evidence_dir / "worker_process.json", _worker_to_json(worker))
+    _write_json(config.evidence_dir / "worker_process.json", _worker_to_json(worker, environment))
 
     diagnostic_read = _spawn_reader_subprocess(
         config=config,
@@ -555,10 +535,7 @@ def main() -> int:
         if not attempt_id:
             raise ValueError("worker mode requires --attempt-id or --marker")
         config = _build_run_config(attempt_id)
-        if not args.env_json:
-            raise ValueError("worker mode requires --env-json")
-        environment = _load_environment(Path(args.env_json))
-        return _worker_main(config, environment)
+        return _worker_main(config, dict(os.environ))
     return _orchestrate(args)
 
 

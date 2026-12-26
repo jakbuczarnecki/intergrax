@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -190,3 +191,110 @@ def test_spawn_supervisor_child_uses_qualification_child_script(tmp_path: Path) 
     )
     assert evidence.exit_code == 1
     assert evidence.instance_id == "dg001d-r4-instance-001"
+
+
+_CHILD_PASSWORD = "s3cretpass-sentinel"
+_CHILD_API_KEY = "api-key-value-sentinel"
+
+
+def _credential_environment() -> dict[str, str]:
+    return {
+        "INTERGRAX_MONGODB_URI": f"mongodb://operator:{_CHILD_PASSWORD}@127.0.0.1:27017/db",
+        "OPENAI_API_KEY": _CHILD_API_KEY,
+    }
+
+
+def _assert_no_credentials_on_disk(directory: Path) -> None:
+    for path in directory.rglob("*"):
+        if path.is_file():
+            content = path.read_text(encoding="utf-8")
+            assert _CHILD_PASSWORD not in content, path.name
+            assert _CHILD_API_KEY not in content, path.name
+
+
+def test_reader_child_gets_the_environment_from_its_process_and_evidence_is_redacted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    environment = _credential_environment()
+    calls: list[tuple[list[str], dict[str, object]]] = []
+    payload = {
+        "application_id": "app",
+        "instance_id": _CHILD_API_KEY,
+        "tenant_id": "t1",
+        "problem_id": "p",
+        "occurrence_id": "o",
+        "subject_kind": "application_instance",
+        "phase": "bootstrap",
+        "reason_code": "reason",
+        "exception_type": "TypeError",
+        "occurrence_count": 1,
+    }
+
+    def _run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(
+            args=command,
+            returncode=0,
+            stdout=f"connecting {environment['INTERGRAX_MONGODB_URI']}\nREADER_RESULT={json.dumps(payload)}\n",
+            stderr=f"rejected key {_CHILD_API_KEY} for mongodb://other:other-password-sentinel@db.invalid/x",
+        )
+
+    monkeypatch.setattr(dg001d_r4_script.subprocess, "run", _run)
+    config = SimpleNamespace(evidence_dir=tmp_path, marker="marker")
+
+    evidence = dg001d_r4_script._spawn_reader_subprocess(
+        config=config, environment=environment, not_before=datetime.now(UTC)
+    )
+
+    assert evidence is not None
+    assert evidence.instance_id == _CHILD_API_KEY  # parsed from the raw output
+    [(command, kwargs)] = calls
+    assert kwargs["env"] == environment
+    assert _CHILD_PASSWORD not in " ".join(command)
+    assert _CHILD_API_KEY not in " ".join(command)
+    _assert_no_credentials_on_disk(tmp_path)
+    recorded = (tmp_path / "reader_process.json").read_text(encoding="utf-8")
+    assert "other-password-sentinel" not in recorded
+    assert "mongodb://127.0.0.1:27017/db" in recorded
+
+
+def test_orchestrator_writes_no_credentials_before_the_child_starts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def child(_environment: dict[str, str], **_kwargs: object) -> None:
+        raise _ChildStarted
+
+    monkeypatch.setattr(dg001d_r4_script, "repository_root", lambda: tmp_path)
+    monkeypatch.setattr(
+        dg001d_r4_script,
+        "resolve_proof_environment",
+        lambda **_kwargs: SimpleNamespace(environment=_credential_environment()),
+    )
+    monkeypatch.setattr(
+        dg001d_r4_script, "evaluate_prerequisites", lambda **_kwargs: SimpleNamespace(environment_ready=True)
+    )
+    monkeypatch.setattr(dg001d_r4_script, "spawn_supervisor_child", child)
+    arguments = argparse.Namespace(attempt_id="no-secrets", ensure_redis=False, ensure_mongo_replica_set=False)
+
+    with pytest.raises(_ChildStarted):
+        dg001d_r4_script._orchestrate(arguments)
+
+    _assert_no_credentials_on_disk(tmp_path)
+
+
+def test_child_process_evidence_is_redacted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    environment = _credential_environment()
+    now = datetime.now(UTC)
+    child = dg001d_r4_support.SupervisorProcessEvidence(
+        pid=None,
+        exit_code=1,
+        stdout=f"using {environment['INTERGRAX_MONGODB_URI']}",
+        stderr=f"key={_CHILD_API_KEY}",
+        started_at=now,
+        finished_at=now,
+    )
+    monkeypatch.setattr(dg001d_r4_script, "spawn_supervisor_child", lambda _environment: child)
+
+    dg001d_r4_script._supervisor_main(SimpleNamespace(evidence_dir=tmp_path), environment)
+
+    _assert_no_credentials_on_disk(tmp_path)

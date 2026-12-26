@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 
 from intergrax.applications._shared.security_runtime_bridge import (
@@ -57,6 +58,8 @@ from intergrax.runtime.security.tool_injection_guard import (
     ToolInjectionError,
     assert_tool_input_safe,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def default_prompt_defense_profile() -> PromptDefenseProfile:
@@ -209,11 +212,17 @@ class TenantSecurityMiddleware(RuntimeMiddleware):
         )
         report = verify_tenant_security(checks=[check], audit_events=[audit_event])
         if not report.passed:
+            # The reason reaches the caller, so the tenant ids are recorded here only.
+            logger.warning(
+                "tenant isolation check failed: request tenant %r, resource tenant %r (%s)",
+                request_tenant_id,
+                resource_tenant_id,
+                scope_denial,
+            )
             return HookResult(
                 action=HookAction.BLOCK,
                 reason=(
-                    f"Tenant isolation check failed: {request_tenant_id} -> "
-                    f"{resource_tenant_id or 'no tenant'} ({scope_denial})"
+                    f"Tenant isolation check failed ({scope_denial})"
                     if scope_denial is not None
                     else "; ".join(report.reasons) or "tenant security verification failed"
                 ),
