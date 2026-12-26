@@ -4,13 +4,14 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
 import pytest
 from intergrax.applications._shared.decision_wiring import (
     ApplicationDecisionWiring,
     compose_application_council,
 )
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
 from intergrax.contracts.council_strategy import (
     CouncilDeadlockReasonCode,
@@ -33,6 +34,7 @@ from intergrax.runtime.execution.council_deliberation import (
     execute_council_deliberation,
     synthesis_candidate_from_proposals,
 )
+from intergrax.runtime.execution.request import ExecutionRequest
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from tests.unit.runtime.execution.test_council_deliberation import (
     CouncilPayload,
@@ -271,3 +273,98 @@ def test_council_is_off_unless_declared() -> None:
     declared = {field.name: field.default for field in fields(ApplicationDecisionWiring)}
 
     assert declared["council"] is None
+
+
+class _AgentPort:
+    """Each participant answers as its own agent run with its own cost and confidence."""
+
+    def __init__(self, a: str, b: str) -> None:
+        self._answers = {"profile-a": ("agent-a", a, 0.1), "profile-b": ("agent-b", b, 0.9)}
+
+    async def execute(self, request: ExecutionRequest) -> AgentExecutionResult:
+        return _agent_result(*self._answers[str(request.inference_profile_id)])
+
+
+def _agent_result(agent_id: str, answer: str, cost: float) -> AgentExecutionResult:
+    return AgentExecutionResult(
+        agent_id=agent_id,
+        run_id=f"run-{agent_id}",
+        status=AgentExecutionStatus.COMPLETED,
+        summary=answer,
+        confidence=cost,
+        cost=cost,
+        duration_seconds=cost,
+        used_tools=[agent_id],
+    )
+
+
+class _AgentAnalyzer:
+    def __init__(self, evidenced: str | None) -> None:
+        self._evidenced = evidenced
+
+    def analyze(self, *, proposals) -> DecisionDisagreementArtifact:
+        refs = tuple(proposal.proposal_ref for proposal in proposals)
+        return decision_disagreement_artifact(
+            proposal_refs=refs,
+            positions=tuple(
+                disagreement_position(
+                    proposal_ref=proposal.proposal_ref,
+                    summary=proposal.candidate.artifact.content.summary or "no answer",
+                    evidence_refs=(
+                        (EvidenceReferenceId("ev-agent"),)
+                        if proposal.candidate.artifact.content.summary == self._evidenced
+                        else ()
+                    ),
+                )
+                for proposal in proposals
+            ),
+            conflicts=(disagreement_conflict(dimension="answer", proposal_refs=refs, summary="answers"),),
+        )
+
+
+class _AgentSynthesizer:
+    def __init__(self, answer: str) -> None:
+        self._answer = answer
+
+    def synthesize(self, *, proposals, disagreement, round_state, synthesis_instruction):
+        return CouncilSynthesisAttempt(
+            disposition=CouncilSynthesisDisposition.RESOLVED,
+            candidate=synthesis_candidate_from_proposals(
+                identity=proposals[0].candidate.identity,
+                artifact_kind=proposals[0].candidate.artifact.kind,
+                payload=_agent_result("council", self._answer, 0.5),
+                parent_proposals=proposals,
+            ),
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("answers", "evidenced", "choice", "expected"),
+    [
+        (("contain", "contain"), None, "contain", CouncilResolutionDisposition.SYNTHESIZED),
+        (("contain", "escalate"), "contain", "contain", CouncilResolutionDisposition.SYNTHESIZED),
+        (("contain", "escalate"), None, "contain", CouncilResolutionDisposition.DEADLOCK),
+        (("contain", "contain"), None, "escalate", CouncilResolutionDisposition.DEADLOCK),
+        (("contain", "escalate"), "contain", "contain it later", CouncilResolutionDisposition.DEADLOCK),
+        (("", ""), None, "", CouncilResolutionDisposition.DEADLOCK),
+    ],
+)
+async def test_composed_council_compares_agent_answers_not_runs(
+    answers: tuple[str, str],
+    evidenced: str | None,
+    choice: str,
+    expected: CouncilResolutionDisposition,
+) -> None:
+    council = compose_application_council(
+        strategy=_two_participant_strategy(),
+        work_port=_AgentPort(*answers),
+        concurrent_work_policy=_POLICY,
+        disagreement_analyzer=_AgentAnalyzer(evidenced),
+        synthesizer=_AgentSynthesizer(choice),
+        admit_evidence=_admit_all,
+    )
+
+    result = await council(deliberation_input=replace(_deliberation_input(), output_type=AgentExecutionResult))
+
+    assert result.disposition == expected

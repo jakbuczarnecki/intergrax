@@ -229,13 +229,13 @@ def _build_participant_proposal[T](
 
 
 @dataclass(frozen=True, slots=True)
-class _Stance[T]:
+class _Stance:
     """One participant position in one round, with its evidence already admitted or excluded."""
 
     round_number: int
     participant_id: str
     proposal_ref: DecisionProposalRef
-    payload: T
+    key: object  # position identity; None when the answer cannot be told apart
     summary: str
     evidence: tuple[EvidenceReferenceId, ...]
     admitted: tuple[EvidenceReferenceId, ...]
@@ -249,9 +249,10 @@ def _round_stances[T](
     proposals: tuple[CouncilParticipantProposal[T], ...],
     disagreement: DecisionDisagreementArtifact,
     admit_evidence: EvidenceAdmission | None,
-) -> list[_Stance[T]]:
+    position_key: Callable[[T], object] | None,
+) -> list[_Stance]:
     positions = {decision_proposal_ref_sort_key(position.proposal_ref): position for position in disagreement.positions}
-    stances: list[_Stance[T]] = []
+    stances: list[_Stance] = []
     for proposal in proposals:
         position = positions.get(decision_proposal_ref_sort_key(proposal.proposal_ref))
         if position is None:
@@ -269,7 +270,7 @@ def _round_stances[T](
                 round_number=round_number,
                 participant_id=proposal.participant_id,
                 proposal_ref=proposal.proposal_ref,
-                payload=proposal.candidate.artifact.content,
+                key=_position_key(proposal.candidate.artifact.content, position_key),
                 summary=position.summary,
                 evidence=position.evidence_refs,
                 admitted=tuple(admitted),
@@ -279,48 +280,72 @@ def _round_stances[T](
     return stances
 
 
-def _distinct_payloads[T](stances: list[_Stance[T]]) -> list[T]:
-    payloads: list[T] = []
+def _position_key[T](payload: T, position_key: Callable[[T], object] | None) -> object:
+    return payload if position_key is None else position_key(payload)
+
+
+def _same_position(key: object, other: object) -> bool:
+    """An answer without a key agrees with nothing, itself included."""
+    return key is not None and other is not None and bool(key == other)
+
+
+def _distinct_positions(stances: list[_Stance]) -> list[list[_Stance]]:
+    positions: list[list[_Stance]] = []
     for stance in stances:
-        if stance.payload not in payloads:
-            payloads.append(stance.payload)
-    return payloads
+        for group in positions:
+            if _same_position(group[0].key, stance.key):
+                group.append(stance)
+                break
+        else:
+            positions.append([stance])
+    return positions
 
 
-def _evidence_justification[T](
-    stances: list[_Stance[T]],
-    chosen: T,
+def _missing_evidence(positions: list[list[_Stance]]) -> str | None:
+    """Why competing positions cannot be decided on evidence; None when exactly one is supported."""
+    supported = [group for group in positions if any(stance.admitted for stance in group)]
+    if not supported:
+        return "admissible evidence for any of the competing positions"
+    if len(supported) > 1:
+        return "evidence that invalidates all but one of the evidenced positions"
+    return None
+
+
+def _evidence_justification(
+    stances: list[_Stance],
+    chosen: object,
 ) -> tuple[tuple[EvidenceReferenceId, ...], str | None]:
     """(justifying evidence, what is missing). The second item is None when the choice may stand.
 
     All rounds count, so a later convergence does not erase an earlier contrary position.
     """
-    supported = _distinct_payloads([stance for stance in stances if stance.admitted])
     justifying = tuple(
-        sorted({ref for stance in stances if stance.payload == chosen for ref in stance.admitted}, key=str),
+        sorted({ref for stance in stances if _same_position(stance.key, chosen) for ref in stance.admitted}, key=str),
     )
-    positions = _distinct_payloads(stances)
+    positions = _distinct_positions(stances)
     if len(positions) == 1:
-        if chosen != positions[0]:
+        if not _same_position(positions[0][0].key, chosen):
             return (), "a synthesis that follows the only position taken"
         return justifying, None
-    if not supported:
-        return (), "admissible evidence for any of the competing positions"
-    if len(supported) > 1:
-        return (), "evidence that invalidates all but one of the evidenced positions"
-    if chosen != supported[0]:
+    missing = _missing_evidence(positions)
+    if missing is not None:
+        return (), missing
+    supported = next(group for group in positions if any(stance.admitted for stance in group))
+    if not _same_position(supported[0].key, chosen):
         return (), "a synthesis that follows the only position with admissible evidence"
     return justifying, None
 
 
 def _escalation_question[T](
-    stances: list[_Stance[T]],
+    stances: list[_Stance],
     *,
     missing: str,
     escalation_authority: str | None,
 ) -> UnresolvedQuestion:
-    latest = {stance.participant_id: stance for stance in stances}
-    conflicting = "; ".join(f"{participant}: {latest[participant].summary}" for participant in sorted(latest))
+    conflicting = "; ".join(
+        ", ".join(sorted({f"{stance.participant_id}: {stance.summary}" for stance in group}))
+        for group in _distinct_positions(stances)
+    )
     refs = {decision_proposal_ref_sort_key(stance.proposal_ref): stance.proposal_ref for stance in stances}
     return unresolved_question(
         question=(
@@ -335,14 +360,14 @@ def _escalation_question[T](
 def _recorded_disagreement[T](
     disagreement: DecisionDisagreementArtifact,
     *,
-    stances: list[_Stance[T]],
+    stances: list[_Stance],
     absences: set[tuple[str, str]],
     justifying: tuple[EvidenceReferenceId, ...] = (),
     escalation: UnresolvedQuestion | None = None,
 ) -> DecisionDisagreementArtifact:
     """The analyzer's last artifact plus everything no later round or synthesis may drop."""
     refs = {decision_proposal_ref_sort_key(ref): ref for ref in disagreement.proposal_refs}
-    latest: dict[tuple[str | int | None, ...], _Stance[T]] = {}
+    latest: dict[tuple[str | int | None, ...], _Stance] = {}
     evidence: dict[tuple[str | int | None, ...], set[EvidenceReferenceId]] = {}
     for stance in stances:
         key = decision_proposal_ref_sort_key(stance.proposal_ref)
@@ -353,7 +378,7 @@ def _recorded_disagreement[T](
     notes: list[UnresolvedQuestion] = []
     for stance in stances:
         key = decision_proposal_ref_sort_key(stance.proposal_ref)
-        if stance.summary != latest[key].summary:
+        if stance is not latest[key] and not _same_position(stance.key, latest[key].key):
             notes.append(
                 unresolved_question(
                     question=(
@@ -549,19 +574,24 @@ async def execute_council_deliberation[T](
     resilient_participant_failures: bool = False,
     admit_evidence: EvidenceAdmission | None = None,
     escalation_authority: str | None = None,
+    position_key: Callable[[T], object] | None = None,
 ) -> CouncilDeliberationResult[T]:
     """Run bounded Council deliberation and return one typed semantic result.
 
     Competing positions resolve only when admitted evidence supports exactly one of them and the
     synthesis follows it. Without ``admit_evidence`` no reference counts, so a conflict ends in a
     deadlock that carries the escalation to ``escalation_authority``.
+
+    ``position_key`` says when two payloads are the same position (default: payload equality). It
+    reads the answer only, never confidence, vote count or order; None means "cannot tell" and is
+    never agreement. The synthesized payload is judged through the same key, not by its lineage.
     """
     max_rounds = strategy.round_policy.max_rounds
     minimum_successful = strategy.synthesis.failure_policy.minimum_successful_participants
     disagreement: DecisionDisagreementArtifact | None = None
     proposals: tuple[CouncilParticipantProposal[T], ...] = ()
     round_number = 0
-    stances: list[_Stance[T]] = []
+    stances: list[_Stance] = []
     absences: set[tuple[str, str]] = set()
 
     def _record(
@@ -633,6 +663,7 @@ async def execute_council_deliberation[T](
                 proposals=proposals,
                 disagreement=disagreement,
                 admit_evidence=admit_evidence,
+                position_key=position_key,
             ),
         )
         round_state = CouncilRoundState(
@@ -650,7 +681,10 @@ async def execute_council_deliberation[T](
         if synthesis_attempt.disposition == CouncilSynthesisDisposition.RESOLVED:
             if synthesis_attempt.candidate is None:
                 raise ValueError("resolved synthesis attempt requires candidate")
-            justifying, unjustified = _evidence_justification(stances, synthesis_attempt.candidate.artifact.content)
+            justifying, unjustified = _evidence_justification(
+                stances,
+                _position_key(synthesis_attempt.candidate.artifact.content, position_key),
+            )
             if unjustified is None:
                 resolved_record = _record(justifying=justifying)
                 assert resolved_record is not None
@@ -661,12 +695,8 @@ async def execute_council_deliberation[T](
                     rounds_used=round_number,
                 )
             missing = unjustified
-        elif len(_distinct_payloads(stances)) > 1:
-            supported = _distinct_payloads([stance for stance in stances if stance.admitted])
-            if not supported:
-                missing = "admissible evidence for any of the competing positions"
-            elif len(supported) > 1:
-                missing = "evidence that invalidates all but one of the evidenced positions"
+        elif len(_distinct_positions(stances)) > 1:
+            missing = _missing_evidence(_distinct_positions(stances)) or missing
         if round_number >= max_rounds:
             return council_deliberation_result_deadlock(
                 result_payload_type=deliberation_input.output_type,

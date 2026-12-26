@@ -201,3 +201,23 @@ def test_wall_only_limit_binds_a_deadline_projection() -> None:
     runtime = ExecutionRuntime(_ProjectionDelegate(), run_budget=RunBudget(max_wall_time_seconds=30.0))
 
     assert asyncio.run(runtime.execute(_Request(), _root_context())) is not None
+
+
+@pytest.mark.parametrize(
+    ("limit", "requested", "expected"),
+    [(None, None, None), (100, 60, 60), (100, None, 0), (100, 100, 100)],
+)
+def test_child_allowance_carries_the_cost_reservation(limit, requested, expected) -> None:
+    ledger = InMemoryExecutionBudgetLedger(root_limits=RunBudget(max_cost_micros=limit), prices=_PRICES)
+
+    grant = ledger.grant_child_budget(
+        execution_id=mint_execution_id(),
+        parent_execution_id=mint_execution_id(),
+        decision=ChildBudgetAllocationDecision(
+            mode=ExecutionBudgetAllocationMode.RESERVED,
+            reservation_request=RunBudget(max_llm_calls=1, max_cost_micros=requested),
+        ),
+    )
+
+    assert grant.reservation_allowance is not None
+    assert grant.reservation_allowance.max_cost_micros == expected
