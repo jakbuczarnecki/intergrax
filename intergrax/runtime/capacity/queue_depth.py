@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Protocol
 
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.queueing.contracts.task_queue import TaskStatus
@@ -37,5 +38,23 @@ def make_queue_depth_provider(
 
     def _provider() -> float:
         return pending_queue_depth(kv_store, tenant_id, provider=provider)
+
+    return _provider
+
+
+class ProcessLocalAdmissionQueue(Protocol):
+    """Admission that reports how many callers it has queued in this process."""
+
+    @property
+    def waiting_count(self) -> int: ...
+
+
+def make_process_local_admission_depth_provider(
+    admission: ProcessLocalAdmissionQueue,
+) -> Callable[[], float]:
+    """Queue depth of one in-process admission line, not of a broker or a cluster."""
+
+    def _provider() -> float:
+        return float(admission.waiting_count)
 
     return _provider
