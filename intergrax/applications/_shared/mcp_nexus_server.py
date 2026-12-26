@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+from typing import TYPE_CHECKING
 
 from fastmcp import FastMCP
 
@@ -60,6 +61,9 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext, TaskResult
 from intergrax.tools.registry.runtime import ToolRegistry
+
+if TYPE_CHECKING:
+    from intergrax.runtime.nexus.config import RuntimeConfig
 
 MCP_IDENTITY_ASSERTION_METADATA_KEY = "mcp_identity_assertion"
 
@@ -281,6 +285,7 @@ def build_nexus_mcp_server(
     max_call_seconds: float | None = None,
     fails_closed: bool = False,
     harness_auth: HarnessAuthState | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> FastMCP:
     """
     Register ``list_agents`` and ``run_agent`` on a FastMCP instance.
@@ -322,5 +327,6 @@ def build_nexus_mcp_server(
         fails_closed=fails_closed,
         harness_auth=harness_auth,
         max_call_seconds=max_call_seconds,
+        runtime_config=runtime_config,
     )
     return compose_mcp_server_from_definition(definition, deps)

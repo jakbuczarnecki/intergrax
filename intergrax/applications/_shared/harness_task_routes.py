@@ -27,6 +27,7 @@ from intergrax.applications._shared.task_control_governance import (
 )
 from intergrax.contracts.autonomy_level import AutonomyLevel
 from intergrax.contracts.execution_identity import mint_task_id
+from intergrax.contracts.execution_reconstruction import ExecutionReconstructionReader
 from intergrax.fastapi_core.errors.untrusted_task_state import register_untrusted_task_state_handler
 from intergrax.http_auth.harness_auth import (
     require_harness_api_key,
@@ -154,6 +155,7 @@ def mount_canonical_harness_task_routes(
     async_index: AsyncTaskIndexProtocol | None = None,
     mutation_boundary: ControlPlaneMutationAuthorizationBoundary | None = None,
     require_authenticated_principal: bool = False,
+    reconstruction_reader: ExecutionReconstructionReader | None = None,
 ) -> APIRouter:
     """Harness task routes routed through canonical host task execution.
 
@@ -202,7 +204,12 @@ def mount_canonical_harness_task_routes(
         principal=Depends(resolve_harness_authenticated_principal),
     ) -> dict[str, Any]:
         tenant_id = principal.tenant_id if principal is not None else None
-        return await get_async_status(task_id, index=async_index, tenant_id=tenant_id)
+        return await get_async_status(
+            task_id,
+            index=async_index,
+            tenant_id=tenant_id,
+            reconstruction_reader=reconstruction_reader,
+        )
 
     @router.post("/{task_id}/cancel", response_model=HarnessTaskControlResponse)
     async def cancel_task(
