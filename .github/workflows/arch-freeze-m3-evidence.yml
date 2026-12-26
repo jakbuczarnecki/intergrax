@@ -1,5 +1,5 @@
-# ARCH-FREEZE evidence run (AFS-W7-05-P296): the tests/qualification directories that no other workflow runs, one
-# directory per job and per pytest process, at the head of afs-w7-compat-pin-repair.
+# ARCH-FREEZE evidence run (AFS-W7-05-P299): one PROD-Q test file, five separate pytest processes, at three
+# checkouts (final G2, M3, head of afs-w7-compat-pin-repair), to judge the d7 child-termination red.
 # Evidence only; never merged (a merge would move the M3 pin). Not a required check; reads the repository and
 # publishes artifacts, nothing else. Environment set-up as the `ci full` unit gate (unit-tests.yml, gate-tests-shard).
 name: arch-freeze-m3-evidence
@@ -25,79 +25,43 @@ jobs:
           ref: afs-w7-compat-pin-repair
           persist-credentials: false
 
-      - name: Resolve and print the SHA under test
+      - name: Resolve and print the branch head
         id: head
         run: |
           sha="$(git rev-parse HEAD)"
-          echo "SHA under test: ${sha}"
+          echo "Head of afs-w7-compat-pin-repair: ${sha}"
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
 
-  qualification:
+  d7:
     needs: resolve
-    name: qualification (${{ matrix.dir }})
+    name: d7 (${{ matrix.checkout }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        dir:
-          - bg_01
-          - ce_01
-          - ce_02
-          - compat_x
-          - config_x
-          - control_planes
-          - dist_scale_x
-          - ebh_6
-          - enterprise_campaign
-          - existing_capability_configuration
-          - external_contract_compatibility
-          - governance
-          - harness_02
-          - host_01
-          - inspect_01
-          - mcp_server_x
-          - memory_behavior
-          - mp6
-          - multiplayer
-          - pdc_x
-          - plug_03
-          - plug_04
-          - plug_final
-          - prod_q
-          - qual_x
-          - sched_01
-          - session_01
-          - state_x
-          # Partly run elsewhere: one node (pt_b01) and a manifest-driven manual replay (ebh7_p3_l3).
-          - roadmap_replay_x
-          - ebh_7
-
-    services:
-      postgresql:
-        image: postgres:16.6
-        ports:
-          - 5434:5432
-        env:
-          POSTGRES_USER: intergrax
-          POSTGRES_PASSWORD: intergrax
-          POSTGRES_DB: intergrax
-        options: >-
-          --health-cmd "pg_isready -U intergrax -d intergrax"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+        include:
+          - checkout: g2
+            sha: 75879377930b61c29c420ae3ab7aad2db47abc4e
+          - checkout: m3
+            sha: ef79ae447d20f71099aea0a045c25c93f777cbe8
+          - checkout: pin-repair
+            sha: ""
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ needs.resolve.outputs.sha }}
+          ref: ${{ matrix.sha || needs.resolve.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Print the checked-out SHA
-        run: git rev-parse HEAD
+      - name: Assert and print the checked-out SHA
+        env:
+          EXPECTED_SHA: ${{ matrix.sha || needs.resolve.outputs.sha }}
+        run: |
+          echo "SHA under test: $(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
 
       - name: Install uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
@@ -111,24 +75,23 @@ jobs:
           --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
           --group platform-proofs-vpi-dataset --frozen
 
-      - name: Environment conformance (CI profile)
-        run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
-
-      - name: Run one qualification directory
-        env:
-          QUALIFICATION_DIR: ${{ matrix.dir }}
+      - name: Run the test file five times, one process each
         run: |
-          set -o pipefail
           mkdir -p evidence
           git rev-parse HEAD > evidence/environment.txt
-          uv run --frozen pytest "tests/qualification/${QUALIFICATION_DIR}" -q --tb=line --durations=10 \
-            --continue-on-collection-errors --junitxml="evidence/${QUALIFICATION_DIR}.xml" 2>&1 \
-            | tee "evidence/${QUALIFICATION_DIR}.log"
+          uname -a >> evidence/environment.txt
+          failed=0
+          for rep in 1 2 3 4 5; do
+            set -o pipefail
+            uv run --frozen pytest tests/qualification/prod_q/test_prod_q_p0_integrity.py -v --tb=long \
+              --junitxml="evidence/rep${rep}.xml" 2>&1 | tee "evidence/rep${rep}.log" || failed=1
+          done
+          exit "$failed"
 
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: qualification-${{ matrix.dir }}
+          name: d7-${{ matrix.checkout }}
           path: evidence/
           if-no-files-found: error
