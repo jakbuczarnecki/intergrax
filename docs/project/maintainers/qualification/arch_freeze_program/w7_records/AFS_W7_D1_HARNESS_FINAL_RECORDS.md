@@ -490,3 +490,10 @@ Row G: the sentence "Strict posture refuses every use without a configured sandb
 Row F: holds. `ContextManager` is built at `application_environment_context_composition.py:107` (with an engine), `nexus_loop.py:402` (guarded) and as the default at `graph_executor.py:283`; the only `GraphExecutor` construction found (`nexus_loop.py:463`) passes the loop's manager.
 Row R: at the vector store layer, vespa validates scope (`vespa/adapter.py:99`, `:135`, `:156`), native milvus CRUD refuses (`milvus/rag_store.py`), and the typesense and milvus integrations delegate to a required inner store. The tool path is outside this layer.
 Row C: "core" is read as the row's owner, core/plugins. No vendor-name comparison was found in `intergrax/core`; `runtime/transport/bootstrap.py:36`, `:52` select a transport backend and are not plugin runtime.
+
+Text supplied by the independent row auditor (AFS-W7-05-P327); appended unchanged.
+
+### 7.7 Confirmed finding after this scorecard (AFS-W7-05-P326)
+Row R, tool path: `rag.retrieve` takes the tenant from its tool argument and does not consult the run's tenant (`tools/providers/rag/service.py:66-80`); with `integration_profile` wired, a vector store manager is built for the requested tenant (`scope.py:65-97`). Confirmed by probe in `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md`, severity High; reachability on a shipped host is a static reading. The ENTERPRISE QUALIFIED classification in 7.1 is that of the certification and is not re-affirmed for the row R tool path or for row Z tenant isolation. The statement "IN-SCOPE BLOCKER 0" in certification section 16 does not hold at this SHA. FRZ-TEN-04 and FRZ-TEN-11 carry the defect.
+
+Row G: the same record confirms the sandbox fallback of 7.6 by reading (severity Low); it found no shipped path to it.
