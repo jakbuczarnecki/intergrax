@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
@@ -16,6 +16,7 @@ from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.governed_execution_governance_evidence import (
     GovernedExecutionEvaluationPoint,
 )
+from intergrax.contracts.progress_verdict import ProgressAction, ProgressObservation
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
@@ -54,6 +55,13 @@ from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration i
 )
 from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
     NexusFinishTaskFn,
+)
+from intergrax.runtime.nexus.orchestration.non_progress import (
+    PROGRESS_VERDICT_METADATA_KEY,
+    assess_progress,
+    history_from_plan,
+    plan_signature,
+    with_history,
 )
 from intergrax.runtime.nexus.orchestration.planning_coordination_advisory import (
     build_coordination_advisory_event,
@@ -106,7 +114,8 @@ class _PlanAdmission:
     plan: NexusPlan
     errors: list[str]
     proposed_step_count: int
-    stop_kind: ReasoningFailureKind = ReasoningFailureKind.PLANNER_VALIDATION_FAILED
+    # ``None`` means the stop is not a planner failure (non-progress).
+    stop_kind: ReasoningFailureKind | None = ReasoningFailureKind.PLANNER_VALIDATION_FAILED
 
 
 @dataclass
@@ -126,6 +135,7 @@ class NexusPlanningRunner:
     hitl_continuation: InternalOrchestrationContinuation | None = None
     governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
     production_mode: bool = False
+    plan_loop_policy: PlanLoopPolicy = field(default_factory=PlanLoopPolicy)
 
     async def run(
         self,
@@ -305,11 +315,40 @@ class NexusPlanningRunner:
                     classification=classification,
                 )
 
-        admission = self._plan_and_admit(task, governance_scope, goal=accepted_goal)
+        restored = self._restored_context(task)
+        history = () if restored is None else history_from_plan(restored.plan)
+        if restored is not None and self._same_goal(restored, accepted_goal):
+            accepted_goal = restored.goal
+            errors = validate_nexus_plan(
+                restored.plan,
+                self.registry,
+                production_mode=self.production_mode,
+                requested_capability=task.context.capability,
+                goal=restored.goal,
+                # Completed work of the paused run must not be charged against the budget again.
+                remaining_budget=None,
+            )
+            admission = _PlanAdmission(plan=restored.plan, errors=errors, proposed_step_count=len(restored.plan.steps))
+        else:
+            restored = None
+            admission = self._plan_and_admit(task, governance_scope, goal=accepted_goal)
+            if not admission.errors:
+                history = (*history, self._admission_observation(admission.plan, accepted_goal, history))
+        if not admission.errors:
+            admission, history = self._react_to_non_progress(
+                task,
+                governance_scope,
+                admission,
+                history,
+                goal=accepted_goal,
+                restored=restored is not None,
+            )
         plan = admission.plan
         if admission.errors:
-            task.metadata["reasoning_failure_kind"] = admission.stop_kind.value
-            record_planning_failure(kind=admission.stop_kind.value)
+            # A non-progress stop is described by ``progress_verdict.v1``, not by a planner failure.
+            if admission.stop_kind is not None:
+                task.metadata["reasoning_failure_kind"] = admission.stop_kind.value
+                record_planning_failure(kind=admission.stop_kind.value)
             task.sync_metadata()
             lifecycle.transition(task, TaskState.FAILED)
             return PlanningPhaseOutcome(
@@ -338,7 +377,13 @@ class NexusPlanningRunner:
             task.metadata[key] = value
         # Reserved for this runner: only an admitted plan can be the parent of a revision.
         task.metadata.pop(PLAN_REVISION_CONTEXT_METADATA_KEY, None)
-        if isinstance(task.metadata.get("replan_policy.v1"), dict):
+        # Also for long-running tasks: a resume must find the accepted plan and its progress history.
+        if (
+            restored is not None
+            or task.options.long_running.enabled
+            or isinstance(task.metadata.get("replan_policy.v1"), dict)
+        ):
+            plan = with_history(plan, history)
             task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY] = PlanRevisionContext(
                 plan=plan,
                 goal=accepted_goal,
@@ -371,7 +416,8 @@ class NexusPlanningRunner:
             },
         )
         for key in ("proposed_step_count", "planning_latency_ms"):
-            decision.metadata[key] = plan.plan_metadata[key]
+            if key in plan.plan_metadata:
+                decision.metadata[key] = plan.plan_metadata[key]
         repair_history = plan.plan_metadata.get(PLAN_REPAIR_HISTORY_METADATA_KEY)
         if repair_history:
             decision.metadata[PLAN_REPAIR_HISTORY_METADATA_KEY] = repair_history
@@ -469,6 +515,123 @@ class NexusPlanningRunner:
             lifecycle.transition(task, TaskState.RUNNING)
 
         return PlanningPhaseOutcome(plan=plan, classification=classification)
+
+    def _restored_context(self, task: Task) -> PlanRevisionContext | None:
+        """
+        The accepted plan of the paused run, only on a task restored from a checkpoint.
+
+        Task input cannot supply it: the checkpoint coordinator replaces the metadata entry.
+        """
+        if task.runtime.orchestration.checkpoint_id is None:
+            return None
+        context = PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY))
+        if context is None or context.plan.task_id != task.task_id:
+            return None
+        return context
+
+    @staticmethod
+    def _same_goal(context: PlanRevisionContext, goal: AcceptedGoal | None) -> bool:
+        if goal is None:
+            return True
+        accepted = context.goal
+        return accepted is not None and (accepted.goal_id, accepted.revision) == (goal.goal_id, goal.revision)
+
+    @staticmethod
+    def _admission_observation(
+        plan: NexusPlan,
+        goal: AcceptedGoal | None,
+        history: tuple[ProgressObservation, ...],
+    ) -> ProgressObservation:
+        if history:
+            unmet = history[-1].unmet_criteria
+        else:
+            unmet = () if goal is None else tuple(str(item.criterion_id) for item in goal.success_criteria)
+        latency = plan.plan_metadata.get("planning_latency_ms")
+        repairs = plan.plan_metadata.get(PLAN_REPAIR_HISTORY_METADATA_KEY)
+        return ProgressObservation(
+            plan_id=plan.plan_id,
+            plan_revision=plan.revision,
+            plan_signature=plan_signature(plan),
+            admitted=True,
+            unmet_criteria=unmet,
+            planning_attempts=1 if not repairs else len(json.loads(repairs)),
+            planning_latency_ms=None if latency is None else float(latency),
+        )
+
+    @staticmethod
+    def _has_completed_work(task: Task) -> bool:
+        checkpoint = task.runtime.orchestration.runtime_checkpoint
+        if checkpoint is None:
+            return False
+        nodes = (checkpoint.graph_snapshot or {}).get("nodes")
+        return (
+            bool(checkpoint.prior_node_outputs)
+            or "completed" in checkpoint.node_states.values()
+            or any(isinstance(node, dict) and node.get("status") == "completed" for node in nodes or ())
+        )
+
+    def _react_to_non_progress(
+        self,
+        task: Task,
+        governance_scope: ActiveExecutionGovernanceIdentity | None,
+        admission: _PlanAdmission,
+        history: tuple[ProgressObservation, ...],
+        *,
+        goal: AcceptedGoal | None,
+        restored: bool,
+    ) -> tuple[_PlanAdmission, tuple[ProgressObservation, ...]]:
+        """
+        Continue, take one alternative plan through the replan budget, or stop with the verdict.
+
+        A restored plan with completed work is never replaced here: node results are restored by
+        node id, so only a plan revision may change it.
+        """
+        verdict = assess_progress(history, self.plan_loop_policy)
+        task.metadata.pop(PROGRESS_VERDICT_METADATA_KEY, None)
+        if verdict.action is ProgressAction.CONTINUE:
+            return admission, history
+        task.metadata[PROGRESS_VERDICT_METADATA_KEY] = verdict.to_metadata()
+
+        def _stop(cause: str) -> tuple[_PlanAdmission, tuple[ProgressObservation, ...]]:
+            stopped = replace(verdict, action=ProgressAction.STOP, reason=f"{verdict.reason}; stop={cause}")
+            task.metadata[PROGRESS_VERDICT_METADATA_KEY] = stopped.to_metadata()
+            return replace(admission, errors=[stopped.reason], stop_kind=None), history
+
+        if verdict.action is ProgressAction.STOP:
+            return _stop("alternative_exhausted")
+        if restored and self._has_completed_work(task):
+            return _stop("alternative_requires_plan_revision")
+        if governance_scope is not None:
+            decision = self._evaluate_planning_policy(task, governance_scope, repair_attempt=len(history))
+            if decision.action is PolicyAction.DENY:
+                return _stop("alternative_denied_by_policy")
+        started = time.perf_counter()
+        try:
+            consume_replan()
+            plan = self._request_repair(task, [verdict.reason], use_fallback=False, goal=goal)
+        except (ExecutionBudgetError, BudgetExceededError):
+            return _stop("replan_budget_exhausted")
+        if self._validate(task, plan, goal):
+            return _stop("alternative_invalid")
+        signature = plan_signature(plan)
+        if any(item.plan_signature == signature for item in history):
+            return _stop("planner_returned_equivalent_plan")
+        latency = (time.perf_counter() - started) * 1000.0
+        metadata = {
+            **plan.plan_metadata,
+            "proposed_step_count": str(len(plan.steps)),
+            "accepted_step_count": str(len(plan.steps)),
+            "planning_latency_ms": f"{latency:.1f}",
+        }
+        if goal is not None:
+            metadata["goal_id"] = str(goal.goal_id)
+            metadata["goal_revision"] = str(goal.revision)
+        plan = plan.model_copy(update={"plan_metadata": metadata})
+        observation = replace(
+            self._admission_observation(plan, goal, history),
+            alternative_for=verdict.repeated_element,
+        )
+        return replace(admission, plan=plan, errors=[]), (*history, observation)
 
     def _evaluate_planning_policy(
         self,
@@ -628,7 +791,7 @@ class NexusPlanningRunner:
             return _finish(plan, errors)
 
         attempt = 0
-        for attempt in range(1, PlanLoopPolicy().max_replans + 1):
+        for attempt in range(1, self.plan_loop_policy.max_replans + 1):
             if governance_scope is not None:
                 decision = self._evaluate_planning_policy(task, governance_scope, repair_attempt=attempt)
                 if decision.action is PolicyAction.DENY:
