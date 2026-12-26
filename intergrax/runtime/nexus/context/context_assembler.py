@@ -35,6 +35,7 @@ def bridge_shared_context_reads(
     *,
     tenant_id: str,
     accepted_revision: GoalRevisionRef | None = None,
+    own_handoffs_only: bool = False,
 ) -> dict[str, Any]:
     """Select relevant ``SharedTaskContext`` entries for the current graph node, as copies."""
     reads: dict[str, Any] = {}
@@ -45,6 +46,8 @@ def bridge_shared_context_reads(
     if policy.include_shared_handoffs:
         for key, value in shared.structured_outputs.items():
             if key.startswith(HANDOFF_STRUCTURED_OUTPUT_PREFIX):
+                if own_handoffs_only and value.get("to_agent_id") != node.agent_id:
+                    continue
                 reads[key] = deepcopy(value)
 
     if policy.include_shared_artifacts:

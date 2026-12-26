@@ -3,16 +3,18 @@
 
 from __future__ import annotations  # noqa: I001
 
+from collections.abc import Iterable
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Dict, List, Optional  # noqa: F401, UP035
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from intergrax.contracts.accepted_goal import GoalRevisionRef
+from intergrax.contracts.accepted_goal import AcceptedGoal, GoalRevisionRef
 from intergrax.contracts.agent_message import AgentMessage
 from intergrax.contracts.artifact_ref import DurableArtifactRef
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
+from intergrax.runtime.nexus.context import context_distribution as distribution
 from intergrax.runtime.nexus.context.context_assembler import (
     bridge_shared_context_reads,
     collect_dependency_records,
@@ -48,7 +50,6 @@ from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.nexus.context.context_budget import (
     ContextBudgetPolicy,
     ContextTrimResult,
-    trim_message_to_budget,
 )
 from intergrax.runtime.nexus.context.graph_assembly import (
     build_graph_assembly_request,
@@ -68,6 +69,7 @@ if TYPE_CHECKING:
     from intergrax.context.protocols import ContextEngine
     from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
     from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
+    from intergrax.runtime.nexus.planning.task_planner import PlanStep
 
 
 class AgentContextBundle(BaseModel):
@@ -171,6 +173,8 @@ class ContextManager:
         *,
         policy: TaskContextAssemblyOptions | None = None,
         accepted_revision: GoalRevisionRef | None = None,
+        plan_step: PlanStep | None = None,
+        accepted_goal: AcceptedGoal | None = None,
     ) -> AgentContextBundle:
         """Graph context assembly — uses ``ContextEngine.assemble`` when wired (CE-3.7)."""
         engine = self._context_engine
@@ -187,6 +191,8 @@ class ContextManager:
             policy=policy,
             emit_events=not use_engine,
             accepted_revision=accepted_revision,
+            plan_step=plan_step,
+            accepted_goal=accepted_goal,
         )
         if not use_engine:
             return bundle
@@ -202,9 +208,7 @@ class ContextManager:
             node_id=node.node_id,
             agent_id=node.agent_id,
             phase=ExecutionPhase.CONTEXT_BUILDING,
-            subject=MiddlewareExecutionSubjectFacet(
-                tenant_id=task.tenant_id or None,
-            ),
+            subject=MiddlewareExecutionSubjectFacet(tenant_id=task.tenant_id or None),
             payload=LlmInferenceHookPayload(
                 prompt=task.message or None,
             ),
@@ -225,18 +229,21 @@ class ContextManager:
         shared = self.ensure_shared_context(task)
         prior_records, _, _ = collect_dependency_records(
             node,
-            prior_outputs,
+            distribution.current_prior_outputs(shared, prior_outputs),
             policy=resolved_policy,
             shared_version=shared.version,
         )
         shared_reads = bundle.shared_reads
-        request = build_graph_assembly_request(task, node, policy=resolved_policy, budget_policy=self._budget_policy)
         # Non-strict development assembly: the adapter is passed through unwrapped.
-        # TRACE-X P4 pins this site by line number
-        # (tests/qualification/trace_x/_trace_x_p4_production_composition_registry.py);
-        # keep the statement below at line 239, or update that registry together with it.
-
+        # TRACE-X P4 pins the statement below by line number; keep it at line 239.
         runtime_config = RuntimeConfig(llm_adapter=self._llm_adapter, production_mode=False)
+        scope = distribution.scope_agent_context(
+            task, node, plan_step=plan_step, accepted_goal=accepted_goal, accepted_revision=accepted_revision
+        )
+        if scope.mandatory_block:
+            # The engine sees this agent's part of the goal, not the whole task message.
+            task = task.model_copy(update={"message": scope.mandatory_block})
+        request = build_graph_assembly_request(task, node, policy=resolved_policy, budget_policy=self._budget_policy)
         runtime, handles, sources = build_graph_provider_context_bundle(
             task,
             runtime_config=runtime_config,
@@ -261,6 +268,10 @@ class ContextManager:
             )
         else:
             assembled = await engine.assemble(request, provider_ctx=provider_ctx)
+        if scope.mandatory_block and not any(scope.mandatory_block in (m.content or "") for m in assembled.messages):
+            raise distribution.ContextDistributionRefused(
+                distribution.ContextDistributionRefusal.MANDATORY_OVER_BUDGET, "trimmed by the context engine"
+            )
         final_message = compatibility_text_from_assembled_messages(assembled.messages)
         original_chars = len(bundle.message)
         final_chars = len(final_message)
@@ -271,6 +282,10 @@ class ContextManager:
             final_chars=final_chars,
         )
         bundle_metadata = dict(bundle.metadata)
+        bundle_metadata[distribution.CONTEXT_MANIFEST_METADATA_KEY] = [
+            *bundle_metadata[distribution.CONTEXT_MANIFEST_METADATA_KEY],
+            *distribution.assembled_manifest(assembled),
+        ]
         bundle_metadata.update(
             {
                 "context_trimmed": trim.trimmed,
@@ -328,10 +343,18 @@ class ContextManager:
         *,
         policy: TaskContextAssemblyOptions | None = None,
         accepted_revision: GoalRevisionRef | None = None,
+        plan_step: PlanStep | None = None,
+        accepted_goal: AcceptedGoal | None = None,
     ) -> AgentContextBundle:
         """Sync graph context assembly (legacy trim path when engine is not wired)."""
         return self._build_agent_context_core(
-            task, node, prior_outputs, policy=policy, accepted_revision=accepted_revision
+            task,
+            node,
+            prior_outputs,
+            policy=policy,
+            accepted_revision=accepted_revision,
+            plan_step=plan_step,
+            accepted_goal=accepted_goal,
         )
 
     def _build_agent_context_core(
@@ -343,9 +366,16 @@ class ContextManager:
         policy: TaskContextAssemblyOptions | None = None,
         emit_events: bool = True,
         accepted_revision: GoalRevisionRef | None = None,
+        plan_step: PlanStep | None = None,
+        accepted_goal: AcceptedGoal | None = None,
     ) -> AgentContextBundle:
         shared = self.ensure_shared_context(task)
         resolved_policy = policy or self.resolve_policy(task)
+        scope = distribution.scope_agent_context(
+            task, node, plan_step=plan_step, accepted_goal=accepted_goal, accepted_revision=accepted_revision
+        )
+        prior_outputs = distribution.current_prior_outputs(shared, prior_outputs)
+        visible, manifest = distribution.distribute_shared_context(shared, node, tenant_id=task.tenant_id, scope=scope)
 
         records, evidence, provenance = collect_dependency_records(
             node,
@@ -354,7 +384,12 @@ class ContextManager:
             shared_version=shared.version,
         )
         shared_reads = bridge_shared_context_reads(
-            shared, node, resolved_policy, tenant_id=task.tenant_id, accepted_revision=accepted_revision
+            shared,
+            node,
+            resolved_policy,
+            tenant_id=task.tenant_id,
+            accepted_revision=scope.accepted_revision,
+            own_handoffs_only=bool(scope.mandatory_block),
         )
         provenance.extend(provenance_for_shared_reads(shared_reads, shared_version=shared.version))
 
@@ -367,18 +402,39 @@ class ContextManager:
                 ),
             )
 
-        structured = deepcopy(shared.structured_outputs)
+        structured = deepcopy(visible.structured_outputs)
         structured.update(prior_outputs_dict(records))
 
         message = compose_agent_message(
-            task,
+            task.model_copy(update={"message": ""}) if scope.mandatory_block else task,
             node=node,
             records=records,
             evidence=evidence,
             shared_reads=shared_reads,
             policy=resolved_policy,
         )
-        trim: ContextTrimResult = trim_message_to_budget(message, self._budget_policy)
+        trim: ContextTrimResult = distribution.fit_to_budget(scope.mandatory_block, message, self._budget_policy)
+        manifest = [*scope.manifest, *manifest]
+        for record in records:
+            manifest.append(
+                distribution.manifest_entry(
+                    distribution.ContextDisposition.INCLUDED,
+                    ContextSourceType.DEPENDENCY_OUTPUT.value,
+                    record.node_id,
+                    text=record.summary,
+                )
+            )
+        for key, value in shared_reads.items():
+            if key == "artifacts" or key in node.depends_on:
+                continue
+            manifest.append(
+                distribution.manifest_entry(
+                    distribution.ContextDisposition.INCLUDED,
+                    ContextSourceType.SHARED_CONTEXT.value,
+                    key,
+                    text=str(value.get("content", "")) if isinstance(value, dict) else "",
+                )
+            )
 
         bundle_metadata = {
             "node_id": node.node_id,
@@ -390,6 +446,7 @@ class ContextManager:
             "context_trimmed": trim.trimmed,
             "context_original_chars": trim.original_chars,
             "context_final_chars": trim.final_chars,
+            distribution.CONTEXT_MANIFEST_METADATA_KEY: manifest,
         }
         if node.delegation is not None:
             bundle_metadata["delegation_memory_namespace"] = node.delegation.resolved_memory_namespace(
@@ -416,8 +473,7 @@ class ContextManager:
             message=trim.message,
             prior_outputs=structured,
             evidence=evidence,
-            # Addressed messages reach their recipient through ``shared_reads`` only.
-            shared_context=shared.model_copy(update={"messages": []}),
+            shared_context=visible,
             shared_reads=shared_reads,
             prior_records=records,
             provenance=provenance,
@@ -429,7 +485,7 @@ class ContextManager:
         """Return task copy with bounded message, provenance, and shared context for agent execution."""
         shared = bundle.shared_context or self.ensure_shared_context(task)
         # A caller-built bundle may still carry the log; the agent copy never does.
-        shared = shared.model_copy(update={"messages": []})
+        shared = shared.model_copy(update={"messages": [], "withdrawn_outputs": shared.withdrawal_tombstones()})
         if bundle.shared_context is not None:
             bundle = bundle.model_copy(update={"shared_context": shared})
         task_metadata = {
@@ -475,8 +531,38 @@ class ContextManager:
                 "shared_version": shared.version,
             },
         }
+        for item in shared.withdrawn_outputs:
+            if item["node_id"] == node.node_id:
+                item["active"] = False
         shared.version += 1
         save_shared_task_context(task, shared)
+        return shared
+
+    def withdraw_node_outputs(
+        self,
+        task: Task,
+        *,
+        node_ids: Iterable[str],
+        reason: str,
+    ) -> SharedTaskContext:
+        """Stop distributing the output of ``node_ids``; keep it as history marked superseded.
+
+        A later ``record_node_output`` of the same node makes its new output current again.
+        """
+        shared = self.ensure_shared_context(task)
+        withdrawn = False
+        for node_id in dict.fromkeys(node_ids):
+            if node_id in shared.withdrawn_node_ids():
+                continue
+            entry = shared.structured_outputs.pop(node_id, None)
+            # A node with nothing recorded is still marked, so a caller-held result is not handed on.
+            shared.withdrawn_outputs.append(
+                {"node_id": node_id, "superseded": True, "active": True, "reason": reason, "entry": entry}
+            )
+            withdrawn = True
+        if withdrawn:
+            shared.version += 1
+            save_shared_task_context(task, shared)
         return shared
 
     def put_structured_output(
