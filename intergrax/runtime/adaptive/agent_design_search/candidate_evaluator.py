@@ -94,6 +94,10 @@ class AgentCandidateEvaluator:
         self._code_sha = code_sha
         self._seed = seed
 
+    @property
+    def dataset(self) -> EvalDataset:
+        return self._dataset
+
     def matches_objective(self, objective: AgentDesignObjective | W2AgentDesignObjective) -> bool:
         return (
             objective.dataset_id == self._dataset.dataset_id

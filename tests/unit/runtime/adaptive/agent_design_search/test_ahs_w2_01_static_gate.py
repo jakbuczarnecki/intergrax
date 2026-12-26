@@ -34,6 +34,7 @@ from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedW
 from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from tests.unit.runtime.adaptive.agent_design_search.w2_settings_fixture import lab_w2_settings
 
 from .cost_bound import fixture_cost_bound
 from .lab_eval import LAB_DATASET_DIGEST, LAB_TASK_INPUT, lab_admission, lab_evaluator
@@ -236,6 +237,7 @@ def _controller(
     strategy: Any,
 ) -> W2DesignSearchController:
     return W2DesignSearchController(
+        settings=lab_w2_settings(tmp_path),
         archive=archive,
         store=InMemoryW2Store(),
         static_gate=_gate(profiles),

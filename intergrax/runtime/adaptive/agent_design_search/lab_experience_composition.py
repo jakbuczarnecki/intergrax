@@ -54,6 +54,7 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStat
 from intergrax.runtime.adaptive.agent_design_search.strategies import RuleBasedW2VariantStrategy
 from intergrax.runtime.adaptive.agent_design_search.trials import AdasReservingAccountingPort
 from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSearchController
+from intergrax.runtime.adaptive.agent_design_search.w2_settings import W2SearchSettings
 from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store
 
 __all__ = [
@@ -94,6 +95,10 @@ class LabW2ExperienceStrategy:
         self._identity = identity
         self._max_age = max_age
         self._clock = clock
+
+    def without_experience(self) -> RuleBasedW2VariantStrategy:
+        """The same proposals with no recall, for a protocol that records retrieval as off."""
+        return RuleBasedW2VariantStrategy()
 
     def propose(
         self,
@@ -205,6 +210,7 @@ def compose_lab_search_controller(
 
 def compose_lab_w2_search_controller(
     *,
+    settings: W2SearchSettings,
     experience: LabExperienceComposition,
     archive: AgentDesignArchive,
     store: InMemoryW2Store,
@@ -220,6 +226,7 @@ def compose_lab_w2_search_controller(
 ) -> W2DesignSearchController:
     """W2 search whose proposals are guided by Memory-port recall."""
     return W2DesignSearchController(
+        settings=settings,
         archive=archive,
         store=store,
         static_gate=static_gate,

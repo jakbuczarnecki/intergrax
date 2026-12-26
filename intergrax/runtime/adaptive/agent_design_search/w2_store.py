@@ -82,7 +82,7 @@ class W2ResourceAccounting(BaseModel):
 
     tokens_consumed: float | None = Field(ge=0)
     monetary_consumed: float | None = Field(ge=0)
-    root_executions_consumed: int = Field(ge=0, le=4)
+    root_executions_consumed: int = Field(ge=0, le=12)
 
 
 class W2SearchResult(BaseModel):
@@ -98,12 +98,18 @@ class W2SearchResult(BaseModel):
     stop_reason: str
     detail: str = ""
     baseline_execution_id: str | None = None
+    # Optional additions; records written before them read back with the defaults.
+    used_experience_ids: tuple[str, ...] = ()
+    allocation_stop_reason: str | None = None
+    report_digest: str | None = None
     execution_ids: tuple[str, ...] = ()
     candidates: tuple[W2CandidateVerdict, ...] = ()
     resource_accounting: W2ResourceAccounting
 
 
 class InMemoryW2Store:
+    is_durable = False
+
     def __init__(self) -> None:
         self._rows: dict[_Key, str] = {}
 
@@ -172,6 +178,7 @@ class InMemoryW2Store:
 class SQLiteW2Store(InMemoryW2Store):
     def __init__(self, db_path: Path) -> None:
         super().__init__()
+        self.is_durable = str(db_path) != ":memory:"
         self._connection = sqlite3.connect(Path(db_path), isolation_level=None)
         self._connection.execute(
             "CREATE TABLE IF NOT EXISTS adas_w2_records (kind TEXT NOT NULL, "

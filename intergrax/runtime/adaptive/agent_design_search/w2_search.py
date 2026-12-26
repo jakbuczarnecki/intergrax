@@ -1,23 +1,27 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""W2 propose-probe-compose search: bounded, configuration-only, LAB.
+"""W2 propose-probe-compose search: bounded, configuration-only; the single production search path.
 
-One iteration: baseline, at most two single-change candidates, at most one composite. It adds no
-execution engine, budget authority or promotion authority, and fails closed.
+One iteration: baseline, at most two single-change candidates, at most one composite. Every stage runs
+through ``AdasStageRunner``; selection is the shared W3 selection, dispatch is bounded by the W5
+allocation. It adds no execution engine, budget authority or promotion authority, and fails closed.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
+import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
 from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchive,
     freeze_candidate_record,
@@ -25,6 +29,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import (
     AdasArmOutput,
     AgentCandidateEvaluator,
+    ComparativeEvaluation,
     ComparativeSelection,
 )
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import (
@@ -33,15 +38,23 @@ from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter 
 )
 from intergrax.runtime.adaptive.agent_design_search.composition import (
     CompositionRejected,
+    W2CompositeCandidate,
     W2EvaluatedParent,
     compose_candidates,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AgentCandidateEvaluationResult,
     AgentCandidateRecord,
     AgentCandidateStatus,
     SearchSelectionOutcome,
     W2AgentCandidateDraft,
     W2AgentDesignObjective,
+    W2CompositeConfigurationDelta,
+)
+from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import evaluate_search_economics
+from intergrax.runtime.adaptive.agent_design_search.experiment_allocation import (
+    AdasExperimentProposal,
+    allocate_experiments,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
@@ -50,16 +63,47 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasScenarioDispatch,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasExperimentBudgetGuard,
     AdasExperimentScope,
 )
-from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
+from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext, AgentDesignHookVerdict
+from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
+from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter
+from intergrax.runtime.adaptive.agent_design_search.resource_economics import AdasTaskTrial
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasAdmissionContext,
+    _ArmMeter,
+    _leaf_strings,
+    _selection_record,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
     AdasArmCostBound,
     AdasSearchBudgetReport,
     AdasSearchEnvelope,
+)
+from intergrax.runtime.adaptive.agent_design_search.secret_rule import SECRET_RULE_ID
+from intergrax.runtime.adaptive.agent_design_search.selection_report import (
+    SearchRunReport,
+    with_search_run_status,
+)
+from intergrax.runtime.adaptive.agent_design_search.shared_selection import (
+    SelectionCandidate,
+    SelectionRunScope,
+    SharedSelection,
+    UnevaluatedCandidate,
+    persist_search_run_report,
+    select_search_run,
+)
+from intergrax.runtime.adaptive.agent_design_search.stage_completeness import (
+    AdasStageIncompleteError,
+    require_stage_completeness,
+)
+from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import (
+    AdasStage,
+    AdasStageRunner,
+    RuntimeBusStageEventSink,
+    StageOutcome,
+    StageWorkResult,
 )
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     AgentStaticGate,
@@ -72,6 +116,15 @@ from intergrax.runtime.adaptive.agent_design_search.trials import (
     AdasTrialStopped,
     W2TrialRunner,
 )
+from intergrax.runtime.adaptive.agent_design_search.w2_evidence import (
+    W2EvaluatedCandidate,
+    bundle_outcome,
+    seal_w2_bundle,
+)
+from intergrax.runtime.adaptive.agent_design_search.w2_settings import (
+    W2SearchCompositionError,
+    W2SearchSettings,
+)
 from intergrax.runtime.adaptive.agent_design_search.w2_store import (
     InMemoryW2Store,
     W2CandidateVerdict,
@@ -79,7 +132,11 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
     W2SearchResult,
 )
 
+_LOGGER = logging.getLogger(__name__)
 _MAX_SINGLES = W2_MAX_CANDIDATES_CAP
+_BASELINE = "baseline"
+_EXPERIENCE_SUFFIX = "; experience="
+_REF = re.compile(r"[A-Za-z0-9_.:\-/]{1,200}")
 
 
 class W2ProposalStrategy(Protocol):
@@ -94,20 +151,60 @@ class W2ProposalStrategy(Protocol):
     ) -> tuple[W2AgentCandidateDraft, ...]: ...
 
 
+@runtime_checkable
+class W2RecallingStrategy(W2ProposalStrategy, Protocol):
+    """A strategy whose ``propose`` recalls experience first."""
+
+    def without_experience(self) -> W2ProposalStrategy:
+        """The same proposals with no recall, for a protocol that records retrieval as off."""
+        ...
+
+
+class _StageStopped(RuntimeError):
+    def __init__(self, outcome: StageOutcome) -> None:
+        super().__init__(f"{outcome.stage.value}:{outcome.reason_code}")
+
+
+@dataclass(frozen=True, slots=True)
+class _ArmRuns:
+    """The runs of one arm: tuning, validation partition and tuning repeats."""
+
+    tuning: AdasRootExecutionOutcome
+    validation: AdasRootExecutionOutcome | None
+    repeats: tuple[AdasRootExecutionOutcome, ...]
+
+    @property
+    def all(self) -> tuple[AdasRootExecutionOutcome, ...]:
+        return (self.tuning, *(() if self.validation is None else (self.validation,)), *self.repeats)
+
+
 @dataclass(slots=True)
 class _Search:
     objective: W2AgentDesignObjective
     search_run_id: str
     runner: W2TrialRunner
+    context: AgentDesignContext
+    stages: AdasStageRunner
     scenarios: tuple[AdasScenarioDispatch, ...] = ()
+    validation_scenarios: tuple[AdasScenarioDispatch, ...] = ()
+    merge: MergeStrategy | None = None
+    width: int | None = None
     verdicts: dict[str, W2CandidateVerdict] = field(default_factory=dict)
-    baseline: AdasRootExecutionOutcome | None = None
+    baseline: _ArmRuns | None = None
+    baseline_arm: ArmEvidence | None = None
+    baseline_trials: tuple[AdasTaskTrial, ...] = ()
+    evaluated: dict[str, W2EvaluatedCandidate] = field(default_factory=dict)
+    used_experience_ids: tuple[str, ...] = ()
+    allocation_stop_reason: str | None = None
+    report_digest: str | None = None
+    report_attempted: bool = False
 
 
 class W2DesignSearchController:
     def __init__(
         self,
         *,
+        settings: W2SearchSettings,
         archive: AgentDesignArchive,
         store: InMemoryW2Store,
         static_gate: AgentStaticGate,
@@ -122,6 +219,16 @@ class W2DesignSearchController:
         admission_context: AdasAdmissionContext,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
+        settings.require_composition(
+            archive=archive,
+            store=store,
+            accounting=accounting,
+            experiment_bridge=experiment_bridge,
+            production_execution=production_execution,
+        )
+        if settings.protocol.experience_retrieval_enabled and not isinstance(strategy, W2RecallingStrategy):
+            raise W2SearchCompositionError("the protocol has retrieval on and the strategy recalls no experience")
+        self._settings = settings
         self._archive = archive
         self._store = store
         self._gate = static_gate
@@ -141,17 +248,46 @@ class W2DesignSearchController:
         self._cancelled = True
 
     def budget_report(self, search_run_id: str) -> AdasSearchBudgetReport | None:
-        """The envelope-versus-consumption report of a finished search, taken when it ended."""
+        """The envelope-versus-consumption report of a search finished by this controller."""
         return self._budget_reports.get(search_run_id)
 
     async def run(self, objective: W2AgentDesignObjective) -> W2SearchResult:
         """Return and persist the terminal result; every failure abstains."""
-        limits = objective.aggregate_limits
+        search = self._open(objective)
+        # A search of a foreign scope is refused before anything is read or written.
+        scope = (self._context.tenant_id, self._context.workspace_id)
+        if (objective.tenant_id, objective.workspace_id) != scope:
+            result = self._result(search, "failed", "baseline_binding_rejected", detail="scope_mismatch")
+            self._budget_reports[search.search_run_id] = search.runner.budget_report()
+            return result
+        try:
+            result = await self._search(search)
+        except asyncio.CancelledError:
+            result = self._result(search, "cancelled", "cancelled", detail="task cancelled")
+            self._finish(search, result)
+            raise
+        except AdasTrialStopped as stop:
+            # A stop the runner did not record itself (an arm request that could not be built).
+            search.runner.note_stop(stop, ())
+            status = "cancelled" if stop.reason == "cancelled" else "failed"
+            result = self._result(search, status, stop.reason, detail=stop.detail)
+        except _StageStopped as stopped:
+            result = self._result(search, "failed", "stage_stopped", detail=str(stopped))
+        except Exception as exc:
+            result = self._result(search, "failed", "search_stage_failed", detail=type(exc).__name__)
+        return self._finish(search, result)
+
+    # -- composition of one search ------------------------------------------------------------
+
+    def _open(self, objective: W2AgentDesignObjective) -> _Search:
+        settings = self._settings
         # Declared once from the authorized objective; the accounting authority enforces it.
-        envelope = AdasSearchEnvelope.from_w2_limits(limits)
-        search = _Search(
+        envelope = AdasSearchEnvelope.from_w2_limits(objective.aggregate_limits)
+        search_run_id = f"run_{uuid.uuid4().hex[:24]}"
+        identity = settings.identity
+        return _Search(
             objective=objective,
-            search_run_id=f"run_{uuid.uuid4().hex[:24]}",
+            search_run_id=search_run_id,
             runner=W2TrialRunner(
                 bridge=self._bridge,
                 ledger=self._ledger,
@@ -163,177 +299,713 @@ class W2DesignSearchController:
                 cost_bound=self._cost_bound,
                 cancelled=lambda: self._cancelled,
                 clock=self._clock,
+                meter=_ArmMeter(),
+                canonical_settlement=settings.production_mode,
             ),
-        )
-        # A search of a foreign scope is refused before anything is read or written.
-        scope = (self._context.tenant_id, self._context.workspace_id)
-        if (objective.tenant_id, objective.workspace_id) != scope:
-            result = self._result(search, "failed", "baseline_binding_rejected", detail="scope_mismatch")
-            self._budget_reports[search.search_run_id] = search.runner.budget_report()
-            return result
-        try:
-            result = await self._search(search)
-        except asyncio.CancelledError:
-            self._store.append_search_result(self._result(search, "cancelled", "cancelled", detail="task cancelled"))
-            self._budget_reports[search.search_run_id] = search.runner.budget_report()
-            raise
-        except AdasTrialStopped as stop:
-            # A stop the runner did not record itself (an arm request that could not be built).
-            search.runner.note_stop(stop, ())
-            status = "cancelled" if stop.reason == "cancelled" else "failed"
-            result = self._result(search, status, stop.reason, detail=stop.detail)
-        except Exception as exc:
-            result = self._result(search, "failed", "search_stage_failed", detail=type(exc).__name__)
-        self._store.append_search_result(result)
-        self._budget_reports[search.search_run_id] = search.runner.budget_report()
-        return result
-
-    async def _search(self, search: _Search) -> W2SearchResult:
-        objective = search.objective
-        decision, values = self._gate.resolve_w2_baseline(
-            objective=objective,
-            authoritative_tenant_id=self._context.tenant_id,
-            authoritative_workspace_id=self._context.workspace_id,
-        )
-        if values is None:
-            return self._result(search, "failed", "baseline_binding_rejected", detail=",".join(decision.rule_ids))
-        if not self._evaluator.matches_objective(objective):
-            return self._result(search, "failed", "evaluation_dataset_rejected", detail="eval_dataset_mismatch")
-        scenarios = self._evaluator.scenario_dispatches(self._task_input)
-        if scenarios is None or (scenarios and not self._bridge.dispatches_scenarios):
-            return self._result(
-                search,
-                "failed",
-                "evaluation_dataset_rejected",
-                detail="eval_scenario_input_unbound",
-            )
-        search.scenarios = scenarios
-        merge, width = values
-        search.runner.open()
-
-        (baseline,) = await search.runner.run((self._request(search, "baseline", merge, width),))
-        search.baseline = baseline
-        if not baseline.succeeded:
-            return self._result(
-                search,
-                "failed",
-                "baseline_execution_failed",
-                detail=baseline.failure_reason or "unknown",
-            )
-
-        drafts = self._strategy.propose(
-            objective=objective,
-            search_run_id=search.search_run_id,
-            baseline_merge_strategy=merge,
-            baseline_max_parallel_nodes=width,
             context=AgentDesignContext(
                 tenant_id=self._context.tenant_id,
                 workspace_id=self._context.workspace_id,
                 objective_id=objective.objective_id,
-                search_run_id=search.search_run_id,
+                search_run_id=search_run_id,
                 task_class=objective.task_class,
                 correlation_id=objective.envelope.correlation_id,
                 trace_id=objective.envelope.trace_id,
             ),
+            stages=AdasStageRunner(
+                RuntimeBusStageEventSink(
+                    bus=settings.event_bus,
+                    task_id=identity.task_id,
+                    run_id=identity.run_id,
+                    attempt_id=identity.attempt_id,
+                    execution_id=identity.execution_id,
+                ),
+                settings.hooks,
+                records=settings.stage_records,
+                baseline_agent_id=settings.baseline_agent_id,
+                actor=settings.actor,
+                clock=self._clock,
+            ),
         )
-        cap = min(_MAX_SINGLES, objective.aggregate_limits.max_candidates)
-        if len(drafts) > cap or len({item.candidate_id for item in drafts}) != len(drafts):
+
+    def _stage(
+        self,
+        search: _Search,
+        stage: AdasStage,
+        work: Callable[[], StageWorkResult],
+        *,
+        candidate_id: str | None = None,
+        gate_may_fail: bool = False,
+    ) -> None:
+        self._require(
+            search.stages.run_stage(stage, search.context, candidate_id=candidate_id, work=work), gate_may_fail
+        )
+
+    @staticmethod
+    def _require(outcome: StageOutcome, gate_may_fail: bool = False) -> None:
+        if outcome.error is not None:
+            raise outcome.error
+        if outcome.proceeded or (gate_may_fail and outcome.work_ran and outcome.reason_code == "gate_failed"):
+            return
+        raise _StageStopped(outcome)
+
+    def _hook_stop(self, search: _Search) -> bool:
+        return self._settings.hooks.should_stop(search.context).verdict is not AgentDesignHookVerdict.PROCEED
+
+    # -- the search ---------------------------------------------------------------------------
+
+    async def _search(self, search: _Search) -> W2SearchResult:
+        rejection = self._resolve_baseline(search)
+        if rejection is not None:
+            return self._result(search, "failed", rejection[0], detail=rejection[1])
+        search.runner.open()
+        self._settings.budget_store.declare(
+            search.runner.scope, search.search_run_id, search.runner.search_envelope, now=self._clock()
+        )
+
+        failure = await self._run_baseline(search)
+        if failure is not None:
+            return self._result(search, "failed", "baseline_execution_failed", detail=failure)
+        search.stages.skip_stage(AdasStage.DIAGNOSIS, search.context, reason_code="diagnosis_not_performed")
+        if self._hook_stop(search):
+            return self._result(search, "completed", "hook_stop")
+
+        drafts = self._propose(search)
+        cap = min(_MAX_SINGLES, search.objective.aggregate_limits.max_candidates)
+        proposal_ok = len(drafts) <= cap and len({item.candidate_id for item in drafts}) == len(drafts)
+        self._stage(
+            search,
+            AdasStage.CANDIDATE_PROPOSAL,
+            lambda: StageWorkResult(proposal_ok, _refs(item.candidate_id for item in drafts)),
+            gate_may_fail=True,
+        )
+        if not proposal_ok:
             return self._result(search, "failed", "proposal_rejected", detail="over_cap_or_duplicate_identity")
         if not drafts:
             return self._result(search, "completed", "no_candidate")
 
-        passed = self._gate_drafts(search, drafts, merge, width)
+        passed = self._gate_drafts(search, drafts)
         if not passed:
             reason = "repeated_gate_failure" if len(drafts) > 1 else "static_gate_rejected"
             return self._result(search, "completed", reason)
+        if self._hook_stop(search):
+            return self._result(search, "completed", "hook_stop")
 
-        # Candidates beyond the execution limit are not dispatched and stay unevaluated.
-        room = objective.aggregate_limits.max_root_executions - search.runner.dispatched
-        runnable = passed[:room]
-        requests: list[AdasRootExecutionRequest] = []
-        for draft, _ in runnable:
-            delta = draft.configuration_delta
-            arm_merge, arm_width = merge, width
-            if delta.admitted_field == "merge_strategy":
-                arm_merge = MergeStrategy(str(delta.replacement_value))
-            else:
-                arm_width = int(str(delta.replacement_value))
-            requests.append(self._request(search, draft.candidate_id, arm_merge, arm_width))
-        outcomes = await search.runner.run(requests)
-
+        allocated = self._allocate(search, tuple(draft.candidate_id for draft, _ in passed))
+        runnable = [item for item in passed if item[0].candidate_id in allocated]
+        if not runnable:
+            return self._select(search, "allocation_refused")
+        arms, failures = await self._probe(search, runnable)
         parents: list[W2EvaluatedParent] = []
-        failures: list[str] = []
-        for (draft, gate), outcome in zip(runnable, outcomes, strict=True):
-            if not outcome.succeeded:
-                failures.append(f"{draft.candidate_id}: {outcome.failure_reason or 'unknown'}")
+        for draft, gate in runnable:
+            if draft.candidate_id not in arms:
                 continue
-            selection = self._evaluate(search, draft.candidate_id, draft.candidate_configuration_digest, outcome)
-            self._snapshot(draft, objective, 2, AgentCandidateStatus.EVALUATED, gate, selection)
-            parents.append(W2EvaluatedParent(draft, selection.candidate_result, selection.utility_delta))
-
+            item = self._evaluate_candidate(search, draft, gate, arms[draft.candidate_id])
+            parents.append(W2EvaluatedParent(draft, item.selection.candidate_result, item.selection.utility_delta))
         if failures:
             return self._result(search, "failed", "candidate_execution_failed", detail="; ".join(failures))
         if len(runnable) < len(passed):
+            self._skip_composition(search, "composite_skipped:search_limits")
             return self._select(search, "composite_skipped:search_limits")
         if self._cancelled:
             # Nothing is composed, stored or archived after cancel.
             return self._result(search, "cancelled", "cancelled", detail="search cancelled")
+        if self._hook_stop(search):
+            return self._result(search, "completed", "hook_stop")
         note = await self._compose_and_verify(search, parents)
         return self._select(search, note)
 
+    def _resolve_baseline(self, search: _Search) -> tuple[str, str] | None:
+        """BASELINE_RESOLUTION; returns the stop reason and detail of a rejection."""
+        rejection: list[tuple[str, str]] = []
+        validation = self._settings.validation_evaluator
+
+        def work() -> StageWorkResult:
+            decision, values = self._gate.resolve_w2_baseline(
+                objective=search.objective,
+                authoritative_tenant_id=self._context.tenant_id,
+                authoritative_workspace_id=self._context.workspace_id,
+            )
+            if values is None:
+                rejection.append(("baseline_binding_rejected", ",".join(decision.rule_ids)))
+                return StageWorkResult(False)
+            if not self._evaluator.matches_objective(search.objective):
+                rejection.append(("evaluation_dataset_rejected", "eval_dataset_mismatch"))
+                return StageWorkResult(False)
+            scenarios = self._evaluator.scenario_dispatches(self._task_input)
+            held = () if validation is None else validation.scenario_dispatches(self._task_input)
+            if scenarios is None or held is None or ((scenarios or held) and not self._bridge.dispatches_scenarios):
+                rejection.append(("evaluation_dataset_rejected", "eval_scenario_input_unbound"))
+                return StageWorkResult(False)
+            search.scenarios, search.validation_scenarios = scenarios, held
+            search.merge, search.width = values
+            return StageWorkResult(True, _refs((search.objective.baseline.baseline_version_id,)))
+
+        self._stage(search, AdasStage.BASELINE_RESOLUTION, work, gate_may_fail=True)
+        return rejection[0] if rejection else None
+
+    async def _run_baseline(self, search: _Search) -> str | None:
+        """BASELINE_EXECUTION with its validation and repeat runs; returns a failure reason."""
+        failure: list[str] = []
+        merge = search.merge
+        if merge is None:
+            raise RuntimeError("baseline not resolved")
+
+        async def work() -> StageWorkResult:
+            requests = self._arm_requests(search, _BASELINE, merge, search.width)
+            outcomes = await search.runner.run(requests)
+            failure.extend(item.failure_reason or "unknown" for item in outcomes if not item.succeeded)
+            if failure:
+                return StageWorkResult(False)
+            runs = self._arm_runs(outcomes)
+            search.baseline = runs
+            self._baseline_evidence(search, runs)
+            return StageWorkResult(True, _refs(item.execution_id for item in runs.all))
+
+        self._require(
+            await search.stages.arun_stage(AdasStage.BASELINE_EXECUTION, search.context, work=work),
+            gate_may_fail=True,
+        )
+        return failure[0] if failure else None
+
+    def _propose(self, search: _Search) -> tuple[W2AgentCandidateDraft, ...]:
+        """EXPERIENCE_RETRIEVAL (or its recorded switch-off) and the strategy's proposals."""
+        protocol = self._settings.protocol
+        strategy = self._strategy
+        merge = search.merge
+        if merge is None:
+            raise RuntimeError("baseline not resolved")
+        drafts: list[W2AgentCandidateDraft] = []
+
+        def propose(source: W2ProposalStrategy) -> None:
+            drafts.extend(
+                source.propose(
+                    objective=search.objective,
+                    search_run_id=search.search_run_id,
+                    baseline_merge_strategy=merge,
+                    baseline_max_parallel_nodes=search.width,
+                    context=search.context,
+                )
+            )
+
+        if not protocol.experience_retrieval_enabled:
+            search.stages.disable_experience_retrieval(search.context, protocol)
+            propose(strategy.without_experience() if isinstance(strategy, W2RecallingStrategy) else strategy)
+            return tuple(drafts)
+
+        def work() -> StageWorkResult:
+            # No references: a rationale is not yet gated, so nothing of it may reach a stage record.
+            propose(strategy)
+            return StageWorkResult(True)
+
+        self._stage(search, AdasStage.EXPERIENCE_RETRIEVAL, work)
+        return tuple(drafts)
+
     def _gate_drafts(
-        self,
-        search: _Search,
-        drafts: tuple[W2AgentCandidateDraft, ...],
-        baseline_merge: MergeStrategy,
-        baseline_width: int | None,
+        self, search: _Search, drafts: tuple[W2AgentCandidateDraft, ...]
     ) -> list[tuple[W2AgentCandidateDraft, StaticGateDecision]]:
-        """Archive every proposal; a foreign-scope draft is rejected and never written."""
+        """CANDIDATE_VALIDATION per proposal; a foreign-scope or secret-bearing draft is never written."""
         tenant_id, workspace_id = self._context.tenant_id, self._context.workspace_id
+        merge = search.merge
+        if merge is None:
+            raise RuntimeError("baseline not resolved")
         seen = {search.objective.baseline.baseline_configuration_digest}
         passed: list[tuple[W2AgentCandidateDraft, StaticGateDecision]] = []
         for draft in drafts:
-            in_scope = (draft.tenant_id, draft.workspace_id) == (tenant_id, workspace_id)
-            gate = self._gate.validate_w2_candidate(
-                draft,
-                objective=search.objective,
-                search_run_id=search.search_run_id,
-                authoritative_tenant_id=tenant_id,
-                authoritative_workspace_id=workspace_id,
-            )
-            # Dedup on the executed values: a declared surface must not make an identical run distinct.
-            executed = (
-                w2_executed_digest(draft.configuration_delta, baseline_merge, baseline_width)
-                or draft.candidate_configuration_digest
-            )
-            if gate.passed and executed in seen:
-                gate = StaticGateDecision(False, "duplicate configuration", ("duplicate_configuration",), None)
-            seen.add(executed)
-            if in_scope:
-                self._snapshot(draft, search.objective, 0, AgentCandidateStatus.DRAFT)
-                status = (
-                    AgentCandidateStatus.STATIC_GATE_PASSED if gate.passed else AgentCandidateStatus.STATIC_GATE_FAILED
+
+            def work(draft: W2AgentCandidateDraft = draft) -> StageWorkResult:
+                in_scope = (draft.tenant_id, draft.workspace_id) == (tenant_id, workspace_id)
+                gate = self._gate.validate_w2_candidate(
+                    draft,
+                    objective=search.objective,
+                    search_run_id=search.search_run_id,
+                    authoritative_tenant_id=tenant_id,
+                    authoritative_workspace_id=workspace_id,
                 )
-                self._snapshot(draft, search.objective, 1, status, gate)
-            search.verdicts[draft.candidate_id] = W2CandidateVerdict(
+                # Dedup on the executed values: a declared surface must not make an identical run distinct.
+                executed = (
+                    w2_executed_digest(draft.configuration_delta, merge, search.width)
+                    or draft.candidate_configuration_digest
+                )
+                if gate.passed and executed in seen:
+                    gate = StaticGateDecision(False, "duplicate configuration", ("duplicate_configuration",), None)
+                seen.add(executed)
+                secret = SECRET_RULE_ID in gate.rule_ids
+                if secret:
+                    # Only the candidate id, digest and rule ids survive: nothing carries its values.
+                    gate = StaticGateDecision(False, "rejected by the secret rule", gate.rule_ids, None)
+                verdict = self._settings.hooks.static_gate_completed(gate).verdict
+                admitted = gate.passed and verdict is AgentDesignHookVerdict.PROCEED
+                if in_scope and not secret:
+                    self._snapshot(search, draft, 0, AgentCandidateStatus.DRAFT)
+                    status = (
+                        AgentCandidateStatus.STATIC_GATE_PASSED
+                        if gate.passed
+                        else AgentCandidateStatus.STATIC_GATE_FAILED
+                    )
+                    self._snapshot(search, draft, 1, status, gate)
+                search.verdicts[draft.candidate_id] = W2CandidateVerdict(
+                    candidate_id=draft.candidate_id,
+                    configuration_digest=draft.candidate_configuration_digest,
+                    gate_rule_ids=gate.rule_ids,
+                )
+                if admitted:
+                    passed.append((draft, gate))
+                return StageWorkResult(admitted, _refs(gate.rule_ids))
+
+            self._stage(
+                search,
+                AdasStage.CANDIDATE_VALIDATION,
+                work,
                 candidate_id=draft.candidate_id,
-                configuration_digest=draft.candidate_configuration_digest,
-                gate_rule_ids=gate.rule_ids,
+                gate_may_fail=True,
             )
-            if gate.passed:
-                passed.append((draft, gate))
+        # A secret-bearing rationale is never read back into the result.
+        search.used_experience_ids = _experience_ids(
+            [item for item in drafts if SECRET_RULE_ID not in search.verdicts[item.candidate_id].gate_rule_ids]
+        )
         return passed
 
-    def _snapshot(
+    # -- budget -------------------------------------------------------------------------------
+
+    def _runs_per_arm(self) -> int:
+        return 1 + (self._settings.validation_evaluator is not None) + self._settings.repeat_runs
+
+    def _allocate(self, search: _Search, candidate_ids: tuple[str, ...]) -> tuple[str, ...]:
+        """The candidates the remaining budget and the expected improvement allow to dispatch."""
+        limits = search.objective.aggregate_limits
+        runner = search.runner
+        runs = self._runs_per_arm()
+        share = runs / limits.max_root_executions
+        budget = AdasExperimentBudgetGuard(scope=runner.scope, limits=runner.limits, accounting=self._accounting).check(
+            requested=runner.scope,
+            now=self._clock(),
+            local_executions=runner.dispatched,
+            local_tokens=runner.tokens_consumed,
+            local_monetary=runner.monetary_consumed,
+        )
+        free_slots = limits.max_candidates - len(search.evaluated)
+        allocation = allocate_experiments(
+            tuple(
+                AdasExperimentProposal(
+                    candidate_id=candidate_id,
+                    expected_tokens=limits.aggregate_token_allowance * share,
+                    expected_monetary=limits.aggregate_monetary_allowance * share,
+                )
+                for candidate_id in candidate_ids
+            ),
+            budget=budget,
+            history=self._settings.journal.history(runner.scope),
+            assumptions=self._settings.value_assumptions,
+            max_trials=max(0, min(free_slots, (limits.max_root_executions - runner.dispatched) // runs)),
+        )
+        self._settings.journal.record_allocation(runner.scope, search.search_run_id, allocation)
+        if allocation.stop_reason is not None:
+            search.allocation_stop_reason = allocation.stop_reason.value
+        return allocation.dispatch
+
+    # -- execution and evaluation -------------------------------------------------------------
+
+    def _request(
         self,
+        search: _Search,
+        label: str,
+        merge: MergeStrategy,
+        width: int | None,
+        *,
+        evidence_of: str | None = None,
+        partition: str = "tuning",
+    ) -> AdasRootExecutionRequest:
+        # Resolved now from the baseline profile each arm runs with, never supplied by a caller.
+        model_settings = self._gate.w2_baseline_model_settings_digest(search.objective)
+        if model_settings is None:
+            raise AdasTrialStopped("comparability_mismatch", "model_settings")
+        return AdasRootExecutionRequest(
+            tenant_id=self._context.tenant_id,
+            workspace_id=self._context.workspace_id,
+            task_input=self._task_input,
+            merge_strategy=merge,
+            max_parallel_nodes=width,
+            search_run_id=search.search_run_id,
+            objective_id=search.objective.objective_id,
+            label=label,
+            # Replaced by the runner with the common per-arm envelope.
+            admitted_run_budget=RunBudget(),
+            scenario_inputs=search.validation_scenarios if partition == "validation" else search.scenarios,
+            model_settings_digest=model_settings,
+            evidence_of=evidence_of,
+            partition=partition,
+        )
+
+    def _arm_requests(
+        self, search: _Search, label: str, merge: MergeStrategy, width: int | None
+    ) -> tuple[AdasRootExecutionRequest, ...]:
+        """The tuning run, then the validation and repeat runs: every one a real execution."""
+        requests = [self._request(search, label, merge, width)]
+        if self._settings.validation_evaluator is not None:
+            requests.append(
+                self._request(search, f"{label}.validation", merge, width, evidence_of=label, partition="validation")
+            )
+        requests.extend(
+            self._request(search, f"{label}.repeat{index}", merge, width, evidence_of=label)
+            for index in range(1, self._settings.repeat_runs + 1)
+        )
+        return tuple(requests)
+
+    def _arm_runs(self, outcomes: tuple[AdasRootExecutionOutcome, ...]) -> _ArmRuns:
+        held = 1 if self._settings.validation_evaluator is not None else 0
+        return _ArmRuns(outcomes[0], outcomes[1] if held else None, tuple(outcomes[1 + held :]))
+
+    def _arm_delta(self, search: _Search, draft: W2AgentCandidateDraft) -> tuple[MergeStrategy, int | None]:
+        merge, width = search.merge, search.width
+        if merge is None:
+            raise RuntimeError("baseline not resolved")
+        delta = draft.configuration_delta
+        if delta.admitted_field == "merge_strategy":
+            return MergeStrategy(str(delta.replacement_value)), width
+        return merge, int(str(delta.replacement_value))
+
+    async def _probe(
+        self, search: _Search, runnable: list[tuple[W2AgentCandidateDraft, StaticGateDecision]]
+    ) -> tuple[dict[str, _ArmRuns], list[str]]:
+        """EXPERIMENTAL_EXECUTION: all allocated candidates, in parallel on the root execution port."""
+        arms: dict[str, _ArmRuns] = {}
+        failures: list[str] = []
+
+        async def work() -> StageWorkResult:
+            requests: list[AdasRootExecutionRequest] = []
+            for draft, _ in runnable:
+                merge, width = self._arm_delta(search, draft)
+                requests.extend(self._arm_requests(search, draft.candidate_id, merge, width))
+            outcomes = await search.runner.run(requests)
+            per_arm = self._runs_per_arm()
+            for index, (draft, _) in enumerate(runnable):
+                runs = self._arm_runs(outcomes[index * per_arm : (index + 1) * per_arm])
+                failed = next((item for item in runs.all if not item.succeeded), None)
+                if failed is None:
+                    arms[draft.candidate_id] = runs
+                else:
+                    failures.append(f"{draft.candidate_id}: {failed.failure_reason or 'unknown'}")
+            return StageWorkResult(not failures, _refs(item.execution_id for item in outcomes))
+
+        self._require(
+            await search.stages.arun_stage(AdasStage.EXPERIMENTAL_EXECUTION, search.context, work=work),
+            gate_may_fail=True,
+        )
+        return arms, failures
+
+    def _compare(
+        self,
+        evaluator: AgentCandidateEvaluator,
+        candidate_id: str,
+        baseline: AdasRootExecutionOutcome,
+        baseline_digest: str,
+        outcome: AdasRootExecutionOutcome,
+        digest: str,
+    ) -> ComparativeEvaluation:
+        return evaluator.evaluate(
+            tenant_id=self._context.tenant_id,
+            candidate_id=candidate_id,
+            baseline=_arm_output(baseline, baseline_digest),
+            candidate=_arm_output(outcome, digest),
+        )
+
+    def _baseline_evidence(self, search: _Search, runs: _ArmRuns) -> None:
+        digest = search.objective.baseline.baseline_configuration_digest
+        tuning = self._compare(self._evaluator, _BASELINE, runs.tuning, digest, runs.tuning, digest)
+        held = self._settings.validation_evaluator
+        validation = None
+        if held is not None and runs.validation is not None:
+            validation = self._compare(held, _BASELINE, runs.validation, digest, runs.validation, digest)
+        repeats = tuple(
+            self._compare(self._evaluator, _BASELINE, runs.tuning, digest, item, digest) for item in runs.repeats
+        )
+        search.baseline_arm = ArmEvidence(
+            arm_id=search.objective.baseline.baseline_version_id,
+            run=tuning.baseline_run,
+            outputs={item.scenario_id: item.output_text for item in tuning.baseline_outputs},
+            validation_run=None if validation is None else validation.baseline_run,
+            repeat_runs=tuple(item.candidate_run for item in repeats),
+        )
+        search.baseline_trials = self._trials(
+            (runs.tuning, *runs.repeats),
+            (tuning.baseline_result, *(item.candidate_result for item in repeats)),
+        )
+
+    def _trials(
+        self,
+        outcomes: tuple[AdasRootExecutionOutcome, ...],
+        results: tuple[AgentCandidateEvaluationResult, ...],
+    ) -> tuple[AdasTaskTrial, ...]:
+        """One task trial per tuning run; the same index of two arms is the same task."""
+        return tuple(
+            AdasTaskTrial(
+                task_id=f"tuning.{index}",
+                execution_id=outcome.execution_id,
+                model_ref=self._settings.model_ref,
+                tool_ids=frozenset(),
+                verification=result,
+                tokens_consumed=outcome.tokens_consumed,
+                monetary_consumed=outcome.monetary_consumed,
+            )
+            for index, (outcome, result) in enumerate(zip(outcomes, results, strict=True))
+        )
+
+    def _evaluate(
+        self,
+        search: _Search,
+        record_draft: AgentCandidateRecord,
+        gate: StaticGateDecision,
+        runs: _ArmRuns,
+        proposal_inputs: tuple[str, ...],
+        *,
+        composite: bool,
+    ) -> W2EvaluatedCandidate:
+        """Judge one arm against the baseline, archive its EVALUATED snapshot and keep the evidence."""
+        baseline = search.baseline
+        if baseline is None:
+            raise RuntimeError("no baseline arm")
+        candidate_id = record_draft.candidate_id
+        digest = record_draft.candidate_configuration_digest
+        baseline_digest = search.objective.baseline.baseline_configuration_digest
+        hooks = self._settings.hooks
+        if hooks.evaluation_started(candidate_id).verdict is not AgentDesignHookVerdict.PROCEED:
+            raise AdasTrialStopped("hook_stop", "evaluation_started")
+        evaluation = self._compare(self._evaluator, candidate_id, baseline.tuning, baseline_digest, runs.tuning, digest)
+        selection = self._evaluator.select(objective=search.objective, evaluation=evaluation)
+        held = self._settings.validation_evaluator
+        validation = None
+        if held is not None and baseline.validation is not None and runs.validation is not None:
+            validation = self._compare(
+                held, candidate_id, baseline.validation, baseline_digest, runs.validation, digest
+            )
+        repeats = tuple(
+            self._compare(self._evaluator, candidate_id, baseline.tuning, baseline_digest, item, digest)
+            for item in runs.repeats
+        )
+        hooks.evaluation_completed(selection.candidate_result)
+        record = self._append(
+            record_draft.model_copy(
+                update={
+                    "snapshot_id": f"snap_{candidate_id}_2",
+                    "sequence": 2,
+                    "status": AgentCandidateStatus.EVALUATED,
+                    "evaluation_result": selection.candidate_result.model_dump(mode="json"),
+                }
+            )
+        )
+        hooks.candidate_archived(record)
+        search.verdicts[candidate_id] = search.verdicts[candidate_id].model_copy(
+            update={
+                "execution_id": runs.tuning.execution_id,
+                "evaluation": selection.candidate_result,
+                "outcome": selection.outcome,
+                "utility_delta": selection.utility_delta,
+            }
+        )
+        item = W2EvaluatedCandidate(
+            record=record,
+            gate=gate,
+            evaluation=evaluation,
+            selection=selection,
+            arm=ArmEvidence(
+                arm_id=candidate_id,
+                run=evaluation.candidate_run,
+                outputs={entry.scenario_id: entry.output_text for entry in evaluation.candidate_outputs},
+                validation_run=None if validation is None else validation.candidate_run,
+                repeat_runs=tuple(entry.candidate_run for entry in repeats),
+                proposal_inputs=proposal_inputs,
+            ),
+            trials=self._trials(
+                (runs.tuning, *runs.repeats),
+                (selection.candidate_result, *(entry.candidate_result for entry in repeats)),
+            ),
+            composite=composite,
+        )
+        search.evaluated[candidate_id] = item
+        self._record_trial(search, candidate_id, selection, runs)
+        return item
+
+    def _evaluate_candidate(
+        self, search: _Search, draft: W2AgentCandidateDraft, gate: StaticGateDecision, runs: _ArmRuns
+    ) -> W2EvaluatedCandidate:
+        items: list[W2EvaluatedCandidate] = []
+
+        def work() -> StageWorkResult:
+            items.append(
+                self._evaluate(
+                    search,
+                    self._draft_record(search, draft, 2, AgentCandidateStatus.EVALUATED, gate),
+                    gate,
+                    runs,
+                    (draft.design_rationale, *_leaf_strings(draft.model_dump(mode="json"))),
+                    composite=False,
+                )
+            )
+            return StageWorkResult(True, _refs((items[0].evaluation.candidate_run.run_id,)))
+
+        self._stage(search, AdasStage.EVALUATION, work, candidate_id=draft.candidate_id)
+        return items[0]
+
+    def _record_trial(
+        self, search: _Search, candidate_id: str, selection: ComparativeSelection, runs: _ArmRuns
+    ) -> None:
+        tokens = [item.tokens_consumed for item in runs.all]
+        money = [item.monetary_consumed for item in runs.all]
+        try:
+            self._settings.journal.record(
+                search.runner.scope,
+                AdasTrialObservation(
+                    candidate_id=candidate_id,
+                    gate_passed=True,
+                    evaluation=selection.candidate_result,
+                    selection_outcome=selection.outcome,
+                    utility_delta=selection.utility_delta,
+                    tokens_consumed=None if None in tokens else sum(item for item in tokens if item is not None),
+                    monetary_consumed=None if None in money else sum(item for item in money if item is not None),
+                ),
+            )
+        except Exception as exc:
+            _LOGGER.warning("ADAS W2 trial history not recorded: %s", type(exc).__name__)
+
+    # -- composition --------------------------------------------------------------------------
+
+    def _skip_composition(self, search: _Search, note: str) -> None:
+        reason = note.replace(":", ".")
+        for stage in (AdasStage.COMPOSITION, AdasStage.COMPOSITE_REEVALUATION):
+            search.stages.skip_stage(stage, search.context, reason_code=reason)
+
+    async def _compose_and_verify(self, search: _Search, parents: list[W2EvaluatedParent]) -> str:
+        """Return the structured stop note; the composite is evaluated like any new candidate."""
+        limits = search.objective.aggregate_limits
+        note: str | None = None
+        if len(parents) < 2:
+            note = "composite_skipped:too_few_parents"
+        elif not any(item.utility_delta is not None and item.utility_delta > 0 for item in parents):
+            note = "composite_skipped:no_improvement"
+        elif (
+            limits.max_candidates <= len(search.verdicts)
+            or limits.max_root_executions - search.runner.dispatched < self._runs_per_arm()
+        ):
+            note = "composite_skipped:search_limits"
+        if note is not None:
+            self._skip_composition(search, note)
+            return note
+
+        composed: list[W2CompositeCandidate] = []
+        rejected: list[str] = []
+
+        def compose() -> StageWorkResult:
+            try:
+                composed.append(
+                    compose_candidates(
+                        parents,
+                        objective=search.objective,
+                        search_run_id=search.search_run_id,
+                        static_gate=self._gate,
+                        authoritative_tenant_id=self._context.tenant_id,
+                        authoritative_workspace_id=self._context.workspace_id,
+                    )
+                )
+            except CompositionRejected as refusal:
+                rejected.append(refusal.rule_id)
+                return StageWorkResult(False)
+            return StageWorkResult(True, _refs((composed[0].composite_id,)))
+
+        self._stage(search, AdasStage.COMPOSITION, compose, gate_may_fail=True)
+        if rejected:
+            note = f"composite_rejected:{rejected[0]}"
+            search.stages.skip_stage(
+                AdasStage.COMPOSITE_REEVALUATION, search.context, reason_code=note.replace(":", ".")
+            )
+            return note
+        composite = composed[0]
+        composite_id = composite.composite_id
+        gate = StaticGateDecision(True, "composite passed the static gate", composite.static_gate_rule_ids, None)
+        record = self._composite_record(search, composite, gate)
+
+        def validate() -> StageWorkResult:
+            self._store.append_composite(
+                composite,
+                archive=self._archive,
+                tenant_id=self._context.tenant_id,
+                workspace_id=self._context.workspace_id,
+            )
+            self._append(
+                record.model_copy(
+                    update={
+                        "snapshot_id": f"snap_{composite_id}_0",
+                        "sequence": 0,
+                        "status": AgentCandidateStatus.DRAFT,
+                        "static_gate_result": None,
+                    }
+                )
+            )
+            self._append(record)
+            search.verdicts[composite_id] = W2CandidateVerdict(
+                candidate_id=composite_id,
+                configuration_digest=composite.candidate_configuration_digest,
+                composite=True,
+            )
+            verdict = self._settings.hooks.static_gate_completed(gate).verdict
+            return StageWorkResult(verdict is AgentDesignHookVerdict.PROCEED, _refs(gate.rule_ids))
+
+        self._stage(search, AdasStage.CANDIDATE_VALIDATION, validate, candidate_id=composite_id)
+
+        if composite_id not in self._allocate(search, (composite_id,)):
+            note = "composite_skipped:allocation"
+            search.stages.skip_stage(
+                AdasStage.COMPOSITE_REEVALUATION, search.context, reason_code=note.replace(":", ".")
+            )
+            return note
+
+        results: list[W2EvaluatedCandidate] = []
+
+        async def reevaluate() -> StageWorkResult:
+            outcomes = await search.runner.run(
+                self._arm_requests(search, composite_id, composite.merge_strategy, composite.max_parallel_nodes)
+            )
+            failed = next((item for item in outcomes if not item.succeeded), None)
+            if failed is not None:
+                raise AdasTrialStopped("candidate_execution_failed", failed.failure_reason or "unknown")
+            inputs = tuple(
+                text
+                for parent in parents
+                for text in (
+                    parent.draft.design_rationale,
+                    *_leaf_strings(parent.draft.model_dump(mode="json")),
+                )
+            )
+            results.append(self._evaluate(search, record, gate, self._arm_runs(outcomes), inputs, composite=True))
+            return StageWorkResult(True, _refs((results[0].evaluation.candidate_run.run_id,)))
+
+        self._require(
+            await search.stages.arun_stage(
+                AdasStage.COMPOSITE_REEVALUATION, search.context, candidate_id=composite_id, work=reevaluate
+            )
+        )
+        if results[0].selection.outcome is not SearchSelectionOutcome.SELECT_CANDIDATE:
+            return "composite_rejected:evaluation"
+        return "composite_verified"
+
+    # -- archive records ----------------------------------------------------------------------
+
+    def _append(self, record: AgentCandidateRecord) -> AgentCandidateRecord:
+        return self._archive.append_candidate_snapshot(
+            freeze_candidate_record(record),
+            tenant_id=record.tenant_id,
+            workspace_id=record.workspace_id,
+        )
+
+    def _draft_record(
+        self,
+        search: _Search,
         draft: W2AgentCandidateDraft,
-        objective: W2AgentDesignObjective,
         sequence: int,
         status: AgentCandidateStatus,
         gate: StaticGateDecision | None = None,
-        selection: ComparativeSelection | None = None,
-    ) -> None:
-        record = AgentCandidateRecord(
+    ) -> AgentCandidateRecord:
+        objective = search.objective
+        return AgentCandidateRecord(
             snapshot_id=f"snap_{draft.candidate_id}_{sequence}",
             sequence=sequence,
             candidate_id=draft.candidate_id,
@@ -355,135 +1027,221 @@ class W2DesignSearchController:
                 else {"declared_surface": draft.declared_surface.model_dump(mode="json")}
             ),
             static_gate_result=None if gate is None else gate.as_record_payload(),
-            evaluation_result=(None if selection is None else selection.candidate_result.model_dump(mode="json")),
             rejection_reason=None if gate is None or gate.passed else gate.reason,
         )
-        self._archive.append_candidate_snapshot(
-            freeze_candidate_record(record),
-            tenant_id=draft.tenant_id,
-            workspace_id=draft.workspace_id,
-        )
 
-    def _request(
-        self, search: _Search, label: str, merge: MergeStrategy, width: int | None
-    ) -> AdasRootExecutionRequest:
-        # Resolved now from the baseline profile each arm runs with, never supplied by a caller.
-        settings = self._gate.w2_baseline_model_settings_digest(search.objective)
-        if settings is None:
-            raise AdasTrialStopped("comparability_mismatch", "model_settings")
-        return AdasRootExecutionRequest(
-            tenant_id=self._context.tenant_id,
-            workspace_id=self._context.workspace_id,
-            task_input=self._task_input,
-            merge_strategy=merge,
-            max_parallel_nodes=width,
-            search_run_id=search.search_run_id,
-            objective_id=search.objective.objective_id,
-            label=label,
-            # Replaced by the runner with the common per-arm envelope.
-            admitted_run_budget=RunBudget(),
-            scenario_inputs=search.scenarios,
-            model_settings_digest=settings,
-        )
+    def _snapshot(
+        self,
+        search: _Search,
+        draft: W2AgentCandidateDraft,
+        sequence: int,
+        status: AgentCandidateStatus,
+        gate: StaticGateDecision | None = None,
+    ) -> None:
+        self._append(self._draft_record(search, draft, sequence, status, gate))
 
-    def _evaluate(
-        self, search: _Search, candidate_id: str, digest: str, outcome: AdasRootExecutionOutcome
-    ) -> ComparativeSelection:
-        baseline = search.baseline
-        if baseline is None:
-            raise RuntimeError("no baseline arm")
-        evaluation = self._evaluator.evaluate(
-            tenant_id=self._context.tenant_id,
-            candidate_id=candidate_id,
-            baseline=_arm_output(baseline, search.objective.baseline.baseline_configuration_digest),
-            candidate=_arm_output(outcome, digest),
-        )
-        selection = self._evaluator.select(objective=search.objective, evaluation=evaluation)
-        search.verdicts[candidate_id] = search.verdicts[candidate_id].model_copy(
-            update={
-                "execution_id": outcome.execution_id,
-                "evaluation": selection.candidate_result,
-                "outcome": selection.outcome,
-                "utility_delta": selection.utility_delta,
-            }
-        )
-        return selection
-
-    async def _compose_and_verify(self, search: _Search, parents: list[W2EvaluatedParent]) -> str:
-        """Return the structured stop note; the composite is evaluated like any new candidate."""
-        limits = search.objective.aggregate_limits
-        if len(parents) < 2:
-            return "composite_skipped:too_few_parents"
-        if not any(item.utility_delta is not None and item.utility_delta > 0 for item in parents):
-            return "composite_skipped:no_improvement"
-        if limits.max_candidates <= len(search.verdicts) or limits.max_root_executions <= search.runner.dispatched:
-            return "composite_skipped:search_limits"
-        try:
-            composite = compose_candidates(
-                parents,
-                objective=search.objective,
-                search_run_id=search.search_run_id,
-                static_gate=self._gate,
-                authoritative_tenant_id=self._context.tenant_id,
-                authoritative_workspace_id=self._context.workspace_id,
-            )
-        except CompositionRejected as rejected:
-            return f"composite_rejected:{rejected.rule_id}"
-        self._store.append_composite(
-            composite,
-            archive=self._archive,
-            tenant_id=self._context.tenant_id,
-            workspace_id=self._context.workspace_id,
-        )
-        search.verdicts[composite.composite_id] = W2CandidateVerdict(
+    def _composite_record(
+        self, search: _Search, composite: W2CompositeCandidate, gate: StaticGateDecision
+    ) -> AgentCandidateRecord:
+        """The composite's STATIC_GATE_PASSED snapshot; later snapshots are copies of it."""
+        objective = search.objective
+        return AgentCandidateRecord(
+            snapshot_id=f"snap_{composite.composite_id}_1",
+            sequence=1,
             candidate_id=composite.composite_id,
-            configuration_digest=composite.candidate_configuration_digest,
-            composite=True,
+            objective_id=objective.objective_id,
+            search_run_id=search.search_run_id,
+            tenant_id=composite.tenant_id,
+            workspace_id=composite.workspace_id,
+            lineage_id=f"lin_{composite.lineage_digest[:24]}",
+            status=AgentCandidateStatus.STATIC_GATE_PASSED,
+            envelope=objective.envelope,
+            baseline=composite.baseline,
+            candidate_configuration_digest=composite.candidate_configuration_digest,
+            configuration_delta=W2CompositeConfigurationDelta(
+                parent_candidate_ids=composite.parent_candidate_ids,
+                components=composite.deltas,
+            ),
+            created_by=objective.created_by,
+            created_at=self._clock(),
+            agent_contract_snapshot={"parent_candidate_ids": list(composite.parent_candidate_ids)},
+            static_gate_result=gate.as_record_payload(),
         )
-        request = self._request(search, composite.composite_id, composite.merge_strategy, composite.max_parallel_nodes)
-        (outcome,) = await search.runner.run((request,))
-        if not outcome.succeeded:
-            raise AdasTrialStopped("candidate_execution_failed", outcome.failure_reason or "unknown")
-        selection = self._evaluate(search, composite.composite_id, composite.candidate_configuration_digest, outcome)
-        if selection.outcome is not SearchSelectionOutcome.SELECT_CANDIDATE:
-            return "composite_rejected:evaluation"
-        return "composite_verified"
+
+    # -- selection, evidence and report -------------------------------------------------------
+
+    def _shared_selection(self, search: _Search, note: str) -> SharedSelection:
+        candidates = tuple(
+            SelectionCandidate(
+                arm=item.arm,
+                comparison_outcome=item.selection.outcome,
+                utility_delta=item.selection.utility_delta,
+                composite=item.composite,
+            )
+            for item in search.evaluated.values()
+        )
+        return select_search_run(
+            scope=SelectionRunScope(
+                tenant_id=self._context.tenant_id,
+                workspace_id=self._context.workspace_id,
+                search_run_id=search.search_run_id,
+                objective_id=search.objective.objective_id,
+            ),
+            dataset=self._evaluator.dataset,
+            baseline=search.baseline_arm,
+            candidates=candidates,
+            unevaluated=_unevaluated(search),
+            settings=self._settings.selection,
+            run_status="completed",
+            search_note=note,
+        )
 
     def _select(self, search: _Search, note: str) -> W2SearchResult:
         if self._cancelled:
             return self._result(search, "cancelled", "cancelled", detail="search cancelled")
         if self._clock() >= search.objective.aggregate_limits.deadline_at:
             return self._result(search, "failed", "admission_rejected_deadline", detail="expired before selection")
-        evaluated = [item for item in search.verdicts.values() if item.evaluation is not None]
-        if not evaluated:
-            # No candidate was measured: nothing supports keeping the baseline either.
-            return self._result(search, "completed", note)
-        # A selected candidate always carries a measured gain; a missing one is never read as zero.
-        winners = [
-            item
-            for item in evaluated
-            if item.outcome is SearchSelectionOutcome.SELECT_CANDIDATE and item.utility_delta is not None
-        ]
-        if winners:
-            # Highest gain; on a tie the single change wins over the composite.
-            best = min(
-                winners,
-                key=lambda item: (
-                    -(item.utility_delta if item.utility_delta is not None else 0.0),
-                    item.composite,
-                    item.configuration_digest,
+        shared: list[SharedSelection] = []
+
+        def work() -> StageWorkResult:
+            shared.append(self._shared_selection(search, note))
+            selected = shared[0].selected_arm_id
+            return StageWorkResult(True, _refs(() if selected is None else (selected,)))
+
+        self._stage(search, AdasStage.SELECTION, work)
+        selection = shared[0]
+        outcome, selected = selection.outcome, selection.selected_arm_id
+        status, stop_reason, detail = "completed", note, ""
+        try:
+            require_stage_completeness(
+                self._settings.stage_records.records(
+                    tenant_id=self._context.tenant_id,
+                    workspace_id=self._context.workspace_id,
+                    search_run_id=search.search_run_id,
+                ),
+                self._settings.protocol,
+            )
+        except AdasStageIncompleteError as incomplete:
+            outcome, selected = SearchSelectionOutcome.ABSTAIN, None
+            stop_reason, detail = "stage_incomplete", str(incomplete)
+
+        try:
+            self._seal_evidence(search, selection, outcome, selected)
+        except Exception as exc:
+            outcome, selected = SearchSelectionOutcome.ABSTAIN, None
+            status, stop_reason, detail = "failed", "evidence_sealing_failed", type(exc).__name__
+
+        report = selection.report
+        if status != "completed" or stop_reason == "stage_incomplete":
+            report = with_search_run_status(report, f"{status}:{stop_reason}")
+        issue = self._persist_report(search, report)
+        if issue is not None:
+            detail = f"{detail}; {issue}" if detail else issue
+        result = self._result(search, status, stop_reason, detail=detail, outcome=outcome, selected=selected)
+        if selected is not None:
+            self._record_economics(search, selected)
+        return result
+
+    def _seal_evidence(
+        self,
+        search: _Search,
+        selection: SharedSelection,
+        outcome: SearchSelectionOutcome,
+        selected: str | None,
+    ) -> None:
+        """EVIDENCE_ARCHIVAL: one sealed bundle per evaluated candidate with complete evidence."""
+        accounting = _accounting(search.runner)
+        settings = self._settings.selection
+        policy = (
+            None
+            if settings is None or selection.decision is None
+            else _selection_record(settings, selection.decision, selection.report.report_digest)
+        )
+
+        def work() -> StageWorkResult:
+            sealed = [
+                seal_w2_bundle(
+                    archive=self._archive,
+                    objective=search.objective,
+                    item=item,
+                    outcome=bundle_outcome(item, outcome, selected),
+                    accounting=accounting,
+                    selection_policy=policy,
+                    now=self._clock(),
+                )
+                for item in search.evaluated.values()
+            ]
+            return StageWorkResult(True, _refs(item for item in sealed if item is not None))
+
+        self._stage(search, AdasStage.EVIDENCE_ARCHIVAL, work)
+
+    def _persist_report(self, search: _Search, report: SearchRunReport) -> str | None:
+        search.report_attempted = True
+        try:
+            persist_search_run_report(
+                self._settings.report_store, report, production_mode=self._settings.production_mode
+            )
+        except Exception as exc:
+            _LOGGER.warning("ADAS W2 selection report not persisted: %s", type(exc).__name__)
+            return f"report_persistence_failed:{type(exc).__name__}"
+        search.report_digest = report.report_digest
+        return None
+
+    def _record_economics(self, search: _Search, selected: str) -> None:
+        """Cost per verified success of the selected arm against the baseline (W5)."""
+        try:
+            records = (
+                self._accounting.read_records(search.runner.scope)
+                if isinstance(self._accounting, OwnerAggregateAccountingAdapter)
+                else None
+            )
+            self._settings.journal.record_economic_evaluation(
+                search.runner.scope,
+                search.search_run_id,
+                evaluate_search_economics(
+                    baseline_trials=search.baseline_trials,
+                    selected_trials=search.evaluated[selected].trials,
+                    search_records=records,
                 ),
             )
-            return self._result(
-                search,
-                "completed",
-                note,
-                outcome=SearchSelectionOutcome.SELECT_CANDIDATE,
-                selected=best.candidate_id,
-            )
-        retained = all(item.outcome is SearchSelectionOutcome.RETAIN_BASELINE for item in evaluated)
-        outcome = SearchSelectionOutcome.RETAIN_BASELINE if retained else SearchSelectionOutcome.ABSTAIN
-        return self._result(search, "completed", note, outcome=outcome)
+        except Exception as exc:
+            _LOGGER.warning("ADAS W2 economic evaluation not recorded: %s", type(exc).__name__)
+
+    def _finish(self, search: _Search, result: W2SearchResult) -> W2SearchResult:
+        """Persist the report of an early terminal path, the budget report and the result."""
+        if not search.report_attempted:
+            try:
+                report = select_search_run(
+                    scope=SelectionRunScope(
+                        tenant_id=self._context.tenant_id,
+                        workspace_id=self._context.workspace_id,
+                        search_run_id=search.search_run_id,
+                        objective_id=search.objective.objective_id,
+                    ),
+                    dataset=self._evaluator.dataset,
+                    baseline=None,
+                    candidates=(),
+                    unevaluated=_unevaluated(search, include_evaluated=True),
+                    run_status=f"{result.status}:{result.stop_reason}",
+                    search_note=result.stop_reason,
+                ).report
+            except Exception as exc:
+                _LOGGER.warning("ADAS W2 selection report not built: %s", type(exc).__name__)
+            else:
+                if self._persist_report(search, report) is None:
+                    result = result.model_copy(update={"report_digest": search.report_digest})
+        budget = search.runner.budget_report()
+        self._budget_reports[search.search_run_id] = budget
+        # A search refused before its envelope was declared has nothing durable to close.
+        if search.merge is not None:
+            try:
+                self._settings.budget_store.save_report(
+                    search.runner.scope, search.search_run_id, budget, now=self._clock()
+                )
+            except Exception as exc:
+                _LOGGER.warning("ADAS W2 budget report not persisted: %s", type(exc).__name__)
+        self._store.append_search_result(result)
+        return result
 
     def _result(
         self,
@@ -507,15 +1265,49 @@ class W2DesignSearchController:
             selected_candidate_id=selected,
             stop_reason=stop_reason,
             detail=detail,
-            baseline_execution_id=None if baseline is None else baseline.execution_id or None,
+            baseline_execution_id=None if baseline is None else baseline.tuning.execution_id or None,
             execution_ids=runner.execution_ids,
             candidates=tuple(search.verdicts.values()),
-            resource_accounting=W2ResourceAccounting(
-                tokens_consumed=None if runner.tokens_unknown else runner.tokens_consumed,
-                monetary_consumed=None if runner.monetary_unknown else runner.monetary_consumed,
-                root_executions_consumed=runner.dispatched,
-            ),
+            resource_accounting=_accounting(runner),
+            used_experience_ids=search.used_experience_ids,
+            allocation_stop_reason=search.allocation_stop_reason,
+            report_digest=search.report_digest,
         )
+
+
+def _accounting(runner: W2TrialRunner) -> W2ResourceAccounting:
+    return W2ResourceAccounting(
+        tokens_consumed=None if runner.tokens_unknown else runner.tokens_consumed,
+        monetary_consumed=None if runner.monetary_unknown else runner.monetary_consumed,
+        root_executions_consumed=runner.dispatched,
+    )
+
+
+def _unevaluated(search: _Search, *, include_evaluated: bool = False) -> tuple[UnevaluatedCandidate, ...]:
+    return tuple(
+        UnevaluatedCandidate(
+            arm_id=verdict.candidate_id,
+            reasons=verdict.gate_rule_ids or ("not_evaluated",),
+            composite=verdict.composite,
+        )
+        for verdict in search.verdicts.values()
+        if include_evaluated or verdict.candidate_id not in search.evaluated
+    )
+
+
+def _refs(values: Iterable[object]) -> tuple[str, ...]:
+    """Only well-formed identifiers become stage references."""
+    return tuple(item for item in values if isinstance(item, str) and _REF.fullmatch(item))
+
+
+def _experience_ids(drafts: list[W2AgentCandidateDraft]) -> tuple[str, ...]:
+    """Ids the recalling strategy cited in the drafts' rationale."""
+    found: dict[str, None] = {}
+    for draft in drafts:
+        _, marker, ids = draft.design_rationale.rpartition(_EXPERIENCE_SUFFIX)
+        if marker:
+            found.update(dict.fromkeys(item for item in ids.split(",") if item))
+    return tuple(found)
 
 
 def _arm_output(outcome: AdasRootExecutionOutcome, digest: str) -> AdasArmOutput:

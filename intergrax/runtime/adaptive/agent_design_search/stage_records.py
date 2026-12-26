@@ -140,6 +140,8 @@ def _decode(payload: str) -> AdasStageRecord:
 class InMemoryAdasStageRecordStore:
     """Process-local store (LAB and tests); not restart-safe."""
 
+    is_durable = False
+
     def __init__(self) -> None:
         self._rows: dict[_Key, str] = {}
 
@@ -171,6 +173,10 @@ CREATE TABLE IF NOT EXISTS adas_stage_records (
 
 class SQLiteAdasStageRecordStore:
     """Restart-safe stage record store."""
+
+    @property
+    def is_durable(self) -> bool:
+        return str(self._db_path) != ":memory:"
 
     def __init__(self, db_path: Path) -> None:
         self._db_path = Path(db_path)
