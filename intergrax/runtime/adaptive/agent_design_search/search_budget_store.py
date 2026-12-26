@@ -113,6 +113,7 @@ def _report(data: dict[str, Any]) -> AdasSearchBudgetReport:
 
 class SQLiteAdasSearchBudgetStore:
     def __init__(self, db_path: Path) -> None:
+        self.is_durable = str(db_path) != ":memory:"
         self._connection = sqlite3.connect(Path(db_path), isolation_level=None)
         self._connection.executescript(_SCHEMA)
 

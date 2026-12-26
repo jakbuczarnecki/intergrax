@@ -51,6 +51,11 @@ class AdasRootExecutionRequest:
     # them can incur; both come from the search's cost bound. None: not declared (no route check).
     priced_routes: tuple[tuple[str, str], ...] | None = None
     max_cost_per_token: float | None = None
+    # Set on a validation or repeat run: the label of the arm it measures again. Such a run takes an
+    # execution and its share of the budget, never a candidate slot.
+    evidence_of: str | None = None
+    # Dataset partition the arm runs ("tuning" or "validation"); inputs are comparable per partition.
+    partition: str = "tuning"
 
 
 @dataclass(frozen=True, slots=True)

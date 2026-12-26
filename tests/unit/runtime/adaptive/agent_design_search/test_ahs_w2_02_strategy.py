@@ -71,7 +71,7 @@ def test_caps_are_declared_by_the_limit_model() -> None:
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("max_candidates", 4), ("max_root_executions", 5), ("max_search_iterations", 2), ("max_parallel_trials", 3)],
+    [("max_candidates", 4), ("max_root_executions", 13), ("max_search_iterations", 2), ("max_parallel_trials", 3)],
 )
 def test_limits_above_the_cap_are_refused(field: str, value: int) -> None:
     kwargs: dict[str, Any] = {

@@ -146,6 +146,10 @@ def _evaluation_record(payload: str) -> AdasEconomicEvaluation:
 class SQLiteAdasTrialJournal:
     """Restart-safe ``AdasTrialHistoryPort`` and economic report store."""
 
+    @property
+    def is_durable(self) -> bool:
+        return str(self._db_path) != ":memory:"
+
     def __init__(self, db_path: Path) -> None:
         self._db_path = Path(db_path)
         self._connection: sqlite3.Connection | None = None
