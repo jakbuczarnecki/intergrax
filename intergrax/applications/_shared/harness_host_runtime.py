@@ -4,10 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from intergrax.contracts.execution_continuation_state_store import (
@@ -25,6 +25,10 @@ from intergrax.applications._shared.acp_checkpoint_host_wiring import (
 from intergrax.applications._shared.application_composition_context import (
     ApplicationCompositionContext,
 )
+from intergrax.applications._shared.application_decision_composition import (
+    GoalCriterionVerificationRecipe,
+    compose_goal_criterion_verifiers,
+)
 from intergrax.applications._shared.application_host_wiring import (
     apply_application_environment_state_wiring,
     apply_application_host_wiring,
@@ -38,6 +42,8 @@ from intergrax.applications._shared.cost_wiring import (
     wire_application_cost,
 )
 from intergrax.applications._shared.decision_wiring import (
+    ApplicationCouncil,
+    ApplicationDecisionWiring,
     application_decision_wiring_spec_from_environment,
     resolve_application_decision_agent_id,
     wire_application_decision,
@@ -96,6 +102,9 @@ from intergrax.applications._shared.harness_registry_authority import (
     resolve_harness_host_registry,
     resolve_registry_assembly_mode,
 )
+from intergrax.applications._shared.host_execution_capacity_policy import (
+    compose_host_execution_capacity_admission,
+)
 from intergrax.applications._shared.host_orchestration_backend_spec_builder import (
     build_host_orchestration_loop_init_spec_from_environment,
 )
@@ -118,6 +127,11 @@ from intergrax.applications._shared.profile_resolution.execution_admission impor
 )
 from intergrax.applications._shared.profile_resolution.wiring import (
     resolve_effective_profile_persistence_wiring,
+)
+from intergrax.applications._shared.recovery_contract_wiring import (
+    HostRecoveryComposition,
+    HostRecoverySettings,
+    compose_host_recovery,
 )
 from intergrax.applications._shared.registry_projection import (
     MaterializedRegistryProjection,
@@ -188,6 +202,12 @@ from intergrax.collaborative_work.persistence import (
 from intergrax.contracts.active_execution_task_scope import ActiveExecutionTaskScopePort
 from intergrax.contracts.decision_requirement_policy import DecisionRequirementPolicy
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
+from intergrax.contracts.goal_consumption import (
+    GoalConsumptionRequest,
+    GoalConsumptionResult,
+    GoalCostFacts,
+    goal_consumption_result,
+)
 from intergrax.contracts.host_observability_stores import HostObservabilityStores
 from intergrax.contracts.meaningful_side_effect_authorization import (
     MeaningfulSideEffectAuthorizationPort,
@@ -197,6 +217,7 @@ from intergrax.contracts.meaningful_side_effect_policy import (
 )
 from intergrax.contracts.provider_invocation_store import ProviderInvocationStore
 from intergrax.contracts.run_trace_store import RunTraceStore
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.core.plugins.admission import PluginProvenanceAdmission
 from intergrax.distributed.contracts.kv_store import DistributedKVStore
 from intergrax.integrations.contracts.document_store import DocumentStore
@@ -210,6 +231,7 @@ from intergrax.runtime.execution.application_declarative_tool_composition import
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.execution.authority.goal_source_composition import with_accepted_goal_source
 from intergrax.runtime.execution.decision_finalization_composition import (
+    default_decision_finalization_persistence,
     require_strict_decision_finalization_persistence,
 )
 from intergrax.runtime.execution.decision_finalization_persistence import (
@@ -228,6 +250,7 @@ from intergrax.runtime.execution.harness_host_orchestration_wiring import (
     orchestration_application_wiring_target_from_materialization,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecution
+from intergrax.runtime.execution.reasoning_tool_planning_composition import accepted_plan_ref
 from intergrax.runtime.execution.root_execution_transport_detachment_supervision import (
     HostRootExecutionTransportDetachmentSupervisor,
     build_host_root_execution_transport_detachment_supervisor,
@@ -247,9 +270,11 @@ from intergrax.runtime.human.persistence_contract import HumanDecisionPersistenc
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
 )
+from intergrax.runtime.nexus.orchestration.goal_completion import GoalCriterionVerifierResolver
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
 from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.providers.hitl.bundle import HITL_BUNDLE_ID, HITL_TOOL_IDS
@@ -292,6 +317,8 @@ class HarnessHostRuntime:
     compensation_queue_store: CompensationQueueStore
     registry_projection_evidence: RegistryProjectionEvidence | None = None
     boundary_event_buffer: BoundaryEventBuffer | None = None
+    host_recovery: HostRecoveryComposition | None = None
+    decision_wiring: ApplicationDecisionWiring | None = None
     control_plane_governance: HarnessControlPlaneGovernance | None = None
     profile_resolution: ProfileResolution | None = None
     effective_profile_revision: EffectiveProfileRevision | None = None
@@ -316,6 +343,52 @@ class HarnessHostRuntime:
     def close(self) -> None:
         """Stop tool admission, event bus delivery, and bounded sink workers (W5-B2)."""
         close_harness_host_runtime(self)
+
+
+class GoalExecutionPort(Protocol):
+    """The canonical task execution of a host, possibly behind a host guard."""
+
+    async def execute(self, task: Task) -> TaskResult: ...
+
+
+async def consume_goal(execution: GoalExecutionPort, request: GoalConsumptionRequest) -> GoalConsumptionResult:
+    """Run one accepted goal through the host execution and project the shared consumer result."""
+    result = await execution.execute(
+        Task(
+            tenant_id=request.tenant_id,
+            user_id=request.user_id,
+            message=request.message,
+            metadata={"workspace_id": request.workspace_id},
+            accepted_goal_ref=request.goal_ref,
+        ),
+    )
+    metadata = result.metadata
+    plan = accepted_plan_ref(metadata)
+    summary = metadata.get(TaskResultMetadataKey.APPLICATION_RUN_SUMMARY)
+    # The run summary reports 0 when nothing was measured; unknown stays None.
+    tokens = summary.get("total_tokens") if isinstance(summary, dict) else None
+    latency = metadata.get("planning_latency_ms")
+    return goal_consumption_result(
+        request.goal,
+        metadata,
+        plan_id=plan.plan_id if plan is not None else metadata.get("plan_id") or None,
+        plan_revision=None if plan is None else plan.revision,
+        cost=GoalCostFacts(
+            total_tokens=tokens or None,
+            planning_latency_ms=None if latency is None else float(latency),
+        ),
+    )
+
+
+@runtime_checkable
+class _GoalRuntimeHost(Protocol):
+    def apply_goal_runtime(
+        self,
+        *,
+        source: AcceptedGoalSource,
+        verifiers: GoalCriterionVerifierResolver | None = None,
+        finalization: DecisionFinalizationPersistence | None = None,
+    ) -> None: ...
 
 
 def build_harness_host_runtime(
@@ -376,6 +449,12 @@ def build_harness_host_runtime(
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     accepted_goal_source: AcceptedGoalSource | None = None,
+    goal_criterion_recipes: Sequence[GoalCriterionVerificationRecipe] = (),
+    recovery_settings: HostRecoverySettings | None = None,
+    council: ApplicationCouncil | None = None,
+    max_waiting_root_executions: int | None = None,
+    max_waiting_per_tenant: int | None = None,
+    execution_wait_timeout_seconds: float | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -623,6 +702,7 @@ def build_harness_host_runtime(
         spec=decision_spec,
         environment=effective_environment,
         plugin_provenance=env_wiring.composition.plugin_provenance,
+        council=council,
     )
     task_memory = wire_task_memory_from_profile(
         effective_environment,
@@ -633,6 +713,19 @@ def build_harness_host_runtime(
         ),
     )
     resolved_tenant_id = (tenant_id or "").strip()
+    host_recovery = compose_host_recovery(recovery_settings, tenant_id=resolved_tenant_id)
+    execution_capacity_admission = None
+    if max_waiting_root_executions is not None:
+        execution_capacity_admission = compose_host_execution_capacity_admission(
+            effective_environment,
+            max_waiting_root_executions=max_waiting_root_executions,
+            max_waiting_per_tenant=max_waiting_per_tenant,
+            wait_timeout_seconds=execution_wait_timeout_seconds,
+        )
+        if execution_capacity_admission is None:
+            raise ValueError("root execution admission configured without a max_inflight_nodes limit")
+    elif max_waiting_per_tenant is not None or execution_wait_timeout_seconds is not None:
+        raise ValueError("root execution queue settings require max_waiting_root_executions")
     orchestration_governance_evidence_recorder = (
         build_orchestration_governance_evidence_recorder(
             governance_evidence_persistence=strict_governance_evidence_persistence,
@@ -727,6 +820,17 @@ def build_harness_host_runtime(
         )
         assert_security_assembly_valid(security_wiring, effective_environment, orchestration_host=orchestration_host)
         assert_guardrail_assembly_valid(guardrail_wiring, effective_environment, orchestration_host=orchestration_host)
+        if accepted_goal_source is not None:
+            if not isinstance(orchestration_host, _GoalRuntimeHost):
+                raise ValueError("accepted goal source configured but the orchestration backend cannot use it")
+            orchestration_host.apply_goal_runtime(
+                source=accepted_goal_source,
+                verifiers=compose_goal_criterion_verifiers(goal_criterion_recipes),
+                finalization=resolved_decision_finalization_persistence
+                or default_decision_finalization_persistence(checkpoints_db_path),
+            )
+        elif goal_criterion_recipes:
+            raise ValueError("goal criterion verifiers configured without an accepted goal source")
         from intergrax.applications._shared.capability_alias_intake_wiring import (
             apply_capability_alias_wiring,
         )
@@ -854,6 +958,8 @@ def build_harness_host_runtime(
             root_authority_admission=harness_execution_governance.root_authority_admission,
             admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
             decision_finalization_persistence=resolved_decision_finalization_persistence,
+            recovery_admission=None if host_recovery is None else host_recovery.recovery_admission,
+            execution_capacity_admission=execution_capacity_admission,
         )
         execution = with_accepted_goal_source(execution, accepted_goal_source)
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
@@ -892,6 +998,8 @@ def build_harness_host_runtime(
             agent_checkpoint_store=resolved_agent_checkpoint_store,
             compensation_queue_store=resolved_compensation_queue_store,
             boundary_event_buffer=boundary_event_buffer,
+            host_recovery=host_recovery,
+            decision_wiring=decision_wiring,
             control_plane_governance=control_plane_governance,
             profile_resolution=profile_resolution,
             effective_profile_revision=effective_profile_revision,

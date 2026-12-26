@@ -13,6 +13,7 @@ from intergrax.utils.cooperative_cancellation import (
     CooperativeCancellationAbort,
     cooperative_delay_seconds,
 )
+from intergrax.utils.time_provider import SystemTimeProvider
 
 CANCELLATION_REQUESTED_KEY = "cancellation_requested"
 CANCELLATION_REASON_KEY = "cancellation_reason"
@@ -38,7 +39,23 @@ class CancellationCoordinator:
         task.metadata[CANCELLATION_REQUESTED_KEY] = True
         if reason:
             task.metadata[CANCELLATION_REASON_KEY] = reason
+        CancellationCoordinator.close_wait(task)
         task.sync_metadata()
+
+    @staticmethod
+    def close_wait(task: Task) -> bool:
+        """Expire an unanswered human wait so a later approval is refused; the request is kept."""
+        gov = task.runtime.governance
+        request = gov.human_request
+        if request is None:
+            return False
+        resolution = gov.hitl_resolution
+        if resolution is not None and resolution.human_request_id == request.request_id:
+            return False
+        if request.timeout_seconds is None:
+            gov.human_request = request.model_copy(update={"timeout_seconds": 1})
+        gov.human_request_expires_at = SystemTimeProvider.utc_now().isoformat()
+        return True
 
     @staticmethod
     def clear(task: Task) -> None:
@@ -60,6 +77,9 @@ class CancellationCoordinator:
         cancelled_ids: list[str] = []
         for node in graph.nodes:
             if node.status in (ExecutionNodeStatus.PENDING, ExecutionNodeStatus.RUNNING):
+                # A node that was running may have caused an effect; keep that visible.
+                if node.status is ExecutionNodeStatus.RUNNING:
+                    node.metadata["cancelled_in_flight"] = True
                 node.status = ExecutionNodeStatus.SKIPPED
                 node.metadata["cancelled"] = True
                 cancelled_ids.append(node.node_id)

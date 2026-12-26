@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import logging
+from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
@@ -16,6 +17,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_application_plugins,
     bootstrap_harness_host_platform,
 )
+from intergrax.applications._shared.harness_host_runtime import consume_goal
 from intergrax.applications._shared.identity_wiring import resolve_mcp_composition_harness_auth
 from intergrax.applications._shared.interaction_wiring import (
     wire_interaction_intake_service,
@@ -538,4 +540,7 @@ def create_local_workspace_backend_app(
     app.state.lkw_host_readiness = resolved_readiness
     app.state.lkw_task_executor = lkw_task_executor
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
+    # Shared goal consumer contract (IIS-W2-06). Without a composed accepted-goal source,
+    # root admission refuses a goal request with a typed reason.
+    app.state.consume_goal = partial(consume_goal, lkw_host_execution)
     return app

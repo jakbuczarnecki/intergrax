@@ -10,6 +10,7 @@ from collections.abc import Callable
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
+from intergrax.contracts.execution_capacity_admission import ExecutionCapacityAdmissionPort
 from intergrax.contracts.execution_continuation_state_store import (
     ExecutionContinuationStateStore,
 )
@@ -78,6 +79,7 @@ def build_worker_host_task_execution_from_registry(
     root_authority_admission: RootExecutionAuthorityAdmissionPort,
     retry_policy: HostOrchestrationRunRetrySpec | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+    execution_capacity_admission: ExecutionCapacityAdmissionPort | None = None,
     context_manager: ContextManager | None = None,
 ) -> HostTaskExecutionPort:
     """Materialize governed worker host execution without exposing Nexus to runtime/task."""
@@ -117,6 +119,7 @@ def build_worker_host_task_execution_from_registry(
         admit_root_governance_identity=admit_root_governance_identity,
         run_budget_persistence=run_budget_persistence,
         deadline_authority_resolver=deadline_authority_resolver,
+        execution_capacity_admission=execution_capacity_admission,
         decision_finalization_persistence=require_strict_decision_finalization_persistence(
             explicit=decision_finalization_persistence,
             production_mode=production_mode,

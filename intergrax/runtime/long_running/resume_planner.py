@@ -5,28 +5,33 @@
 
 from __future__ import annotations
 
+from typing import Protocol, runtime_checkable
 
+from intergrax.contracts.agent_decision import AgentDecisionType
+from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
     validate_attempt_id,
     validate_run_id,
 )
-from intergrax.contracts.agent_decision import AgentDecisionType
-from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
 from intergrax.contracts.human_approver import (
     HumanApproverAuthMode,
     HumanApproverEvidence,
 )
-from intergrax.runtime.human.models import HumanResponseVerdict
-from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
 from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
 )
+from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.long_running.checkpoint_resume_validation import (
+    CheckpointResumeEligibility,
+    CheckpointResumeValidationError,
+    CheckpointResumeValidationResult,
     assert_checkpoint_resume_materialization_eligible,
 )
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 from intergrax.runtime.long_running.scheduled_resume_metadata import (
     validate_scheduled_resume_metadata,
@@ -37,6 +42,43 @@ from intergrax.runtime.task.task_contract import (
     TaskHumanInput,
     TaskLongRunningOptions,
 )
+
+RESUME_CHECKPOINT_MISSING = "resume_checkpoint_missing"
+RESUME_CHECKPOINT_UNREADABLE = "resume_checkpoint_unreadable"
+
+
+@runtime_checkable
+class _LatestReader(Protocol):
+    def get_latest(self, task_id: str, tenant_id: str) -> TaskCheckpoint | None: ...
+
+
+def load_resume_checkpoint(
+    reader: TaskCheckpointReader,
+    *,
+    task_id: str,
+    tenant_id: str,
+    resume_token: str,
+) -> tuple[TaskCheckpoint, TaskCheckpoint]:
+    """The named resume checkpoint and the latest one of its task, for the stale check.
+
+    A missing or unreadable checkpoint is a typed refusal. Store unavailability is not: errors other
+    than ``ValueError`` (decode and validation errors of a stored row) propagate unchanged. A reader
+    that reports no latest checkpoint yields the named one twice.
+    """
+    try:
+        checkpoint = reader.get_by_token(task_id, tenant_id, resume_token)
+        if checkpoint is None:
+            raise _refusal(RESUME_CHECKPOINT_MISSING)
+        latest = reader.get_latest(task_id, tenant_id) if isinstance(reader, _LatestReader) else None
+    except ValueError as exc:
+        raise _refusal(RESUME_CHECKPOINT_UNREADABLE) from exc
+    return checkpoint, latest or checkpoint
+
+
+def _refusal(reason: str) -> CheckpointResumeValidationError:
+    return CheckpointResumeValidationError(
+        CheckpointResumeValidationResult(eligibility=CheckpointResumeEligibility.REJECT_MALFORMED, reason=reason)
+    )
 
 
 def _scheduler_approver_evidence(task: Task) -> HumanApproverEvidence:
@@ -68,9 +110,7 @@ def execution_identity_from_checkpoint(
 ) -> tuple[RunId, AttemptId]:
     runtime = checkpoint.runtime
     if runtime is None:
-        raise ValueError(
-            f"checkpoint {checkpoint.checkpoint_id!r} missing canonical execution identity"
-        )
+        raise ValueError(f"checkpoint {checkpoint.checkpoint_id!r} missing canonical execution identity")
     return validate_run_id(runtime.run_id), validate_attempt_id(runtime.attempt_id)
 
 

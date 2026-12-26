@@ -1,0 +1,319 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""IIS-W2-06: one accepted goal through the shared host path to a verified outcome."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from intergrax.applications._shared.application_decision_composition import (
+    GoalCriterionSemanticRecipe,
+    GoalCriterionVerificationRecipe,
+    compose_goal_criterion_verifiers,
+)
+from intergrax.applications._shared.harness_host_runtime import (
+    HarnessHostRuntime,
+    build_harness_host_runtime,
+    consume_goal,
+)
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.applications.contracts.manifest import AgentBinding, ApplicationManifest
+from intergrax.contracts.accepted_goal import (
+    AcceptedGoal,
+    AcceptedGoalId,
+    GoalCriterionId,
+    GoalSuccessCriterion,
+    mint_accepted_goal_id,
+)
+from intergrax.contracts.actor_identity import ActorKind
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.decision_identity import DecisionExecutionLineage
+from intergrax.contracts.decision_record import CandidateDecision, candidate_decision_ref
+from intergrax.contracts.decision_verification import (
+    VerificationStageKind,
+    VerificationStageOutcome,
+    VerificationStageRecord,
+    verification_stage_record,
+)
+from intergrax.contracts.decision_verification_stage import (
+    VerificationStageExecutionClass,
+    VerificationStageRegistration,
+)
+from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
+from intergrax.contracts.goal_consumption import (
+    GOAL_COMPLETION_KEY,
+    GOAL_OUTCOME_KEY,
+    GoalConsumptionRequest,
+    GoalConsumptionStatus,
+)
+from intergrax.contracts.semantic_verification import resolved_semantic_rubric, semantic_rubric_ref
+from intergrax.runtime.decision_verification_stages.independence import EvaluatorIdentity, SemanticEvaluator
+from intergrax.runtime.execution.decision_finalization_composition import default_decision_finalization_persistence
+from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GoalCriterionArtifact,
+    project_goal_completion,
+    verify_goal_criteria,
+)
+from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task_state import TaskState
+from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
+from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
+
+from echo.echo_agent import EchoAgent
+
+pytestmark = [pytest.mark.integration]
+
+_TENANT = "tenant-goal"
+_KEY = GoalCriterionId("echo-answered")
+_STAGE = VerificationStageKind("deterministic.domain_oracle")
+_REF = "check:echo"
+
+
+@dataclass(frozen=True)
+class _EchoOracle:
+    """Deterministic check: the artifact carries the echoed answer."""
+
+    @property
+    def kind(self) -> VerificationStageKind:
+        return _STAGE
+
+    @property
+    def execution_class(self) -> VerificationStageExecutionClass:
+        return VerificationStageExecutionClass.DETERMINISTIC
+
+    async def verify(self, candidate: CandidateDecision[AgentExecutionResult]) -> VerificationStageRecord:
+        assert "echo:" in candidate.artifact.payload.summary
+        return verification_stage_record(
+            proposal_ref=candidate_decision_ref(candidate),
+            stage=_STAGE,
+            outcome=VerificationStageOutcome.PASSED,
+        )
+
+
+class _DeniedEchoAgent(EchoAgent):
+    """The effect of the step is refused; no result may count as evidence."""
+
+    async def act(self, step_ctx, reasoning):
+        raise PermissionError("effect denied by policy")
+
+
+class _SamePartyJudge:
+    def is_available(self) -> bool:
+        return True
+
+    def judge(self, params: EvalJudgeInput) -> EvalJudgeOutput:
+        return EvalJudgeOutput(rubric_id=params.rubric_id, score=1.0, passed=True, reasons=[])
+
+
+@dataclass(frozen=True)
+class _Producer:
+    identity: EvaluatorIdentity
+
+    def resolve(self, candidate):
+        return self.identity
+
+
+@dataclass
+class _Goals:
+    goal: AcceptedGoal
+
+    def load_current_accepted_goal(self, *, tenant_id: str, goal_id: AcceptedGoalId) -> AcceptedGoal | None:
+        if tenant_id != self.goal.tenant_id or goal_id != self.goal.goal_id:
+            return None
+        return self.goal
+
+
+def _goal(stage: str = _STAGE) -> AcceptedGoal:
+    return AcceptedGoal(
+        goal_id=mint_accepted_goal_id(),
+        tenant_id=_TENANT,
+        revision=1,
+        parent=None,
+        objective="answer the request",
+        success_criteria=(
+            GoalSuccessCriterion(
+                criterion_id=_KEY,
+                statement="the request is echoed",
+                mandatory=True,
+                verification_stage_kind=VerificationStageKind(stage),
+                verification_ref=_REF,
+                evidence_expectation="answer text",
+            ),
+        ),
+        constraints=(),
+        scope_refs=(),
+        input_refs=(),
+        budget_ref="budget:1",
+        policy_refs=(),
+        accepted_by_kind=ActorKind.USER,
+        accepted_by_actor_id="user-1",
+        accepted_at=datetime(2026, 12, 26, tzinfo=UTC),
+    )
+
+
+def _oracle_recipe() -> GoalCriterionVerificationRecipe:
+    return GoalCriterionVerificationRecipe(
+        verification_ref=_REF,
+        contract=EchoAgent().get_contract(),
+        deterministic_stages=(VerificationStageRegistration(kind=_STAGE, stage=_EchoOracle(), required=True),),
+    )
+
+
+def _host(
+    tmp_path: Path,
+    goal: AcceptedGoal | None,
+    *,
+    recipes: tuple[GoalCriterionVerificationRecipe, ...] = (),
+    agent: type[EchoAgent] = EchoAgent,
+) -> HarnessHostRuntime:
+    manifest = ApplicationManifest.lab(
+        app_id="goal_outcome_test",
+        name="Goal Outcome Test",
+        route_prefix="/v1/goal_outcome_test",
+        env_prefix="GOAL_OUTCOME_TEST_",
+        agents=[AgentBinding.mount(agent, contract_id="echo", capabilities=["echo.basic"])],
+    )
+    return build_harness_host_runtime(
+        manifest,
+        ApplicationEnvironmentProfile.lab_defaults(profile_id="goal_outcome_test.lab"),
+        use_in_memory_trace=True,
+        checkpoints_db_path=tmp_path / "checkpoints.db",
+        accepted_goal_source=None if goal is None else _Goals(goal),
+        goal_criterion_recipes=recipes,
+    )
+
+
+def _request(goal: AcceptedGoal) -> GoalConsumptionRequest:
+    return GoalConsumptionRequest(goal=goal, message="hello", user_id="user-1", workspace_id="ws-1")
+
+
+async def _consume(tmp_path: Path, goal: AcceptedGoal, **kwargs):
+    runtime = _host(tmp_path, goal, **kwargs)
+    try:
+        return await consume_goal(runtime.execution, _request(goal))
+    finally:
+        runtime.close()
+
+
+@pytest.mark.asyncio
+async def test_goal_reaches_a_verified_result_without_a_model(tmp_path: Path) -> None:
+    result = await _consume(tmp_path, _goal(), recipes=(_oracle_recipe(),))
+
+    assert result.status is GoalConsumptionStatus.VERIFIED
+    assert result.verified_criteria == (_KEY,)
+    assert result.unmet_criteria == ()
+    assert result.plan_id
+    assert result.cost.total_tokens is None
+
+
+@pytest.mark.asyncio
+async def test_missing_verification_evidence_is_incomplete(tmp_path: Path) -> None:
+    result = await _consume(tmp_path, _goal())
+
+    assert result.status is GoalConsumptionStatus.INCOMPLETE
+    assert result.unmet_criteria == (_KEY,)
+
+
+@pytest.mark.asyncio
+async def test_denied_effect_never_verifies_the_goal(tmp_path: Path) -> None:
+    result = await _consume(tmp_path, _goal(), recipes=(_oracle_recipe(),), agent=_DeniedEchoAgent)
+
+    assert result.status is not GoalConsumptionStatus.VERIFIED
+    assert result.unmet_criteria == (_KEY,)
+
+
+@pytest.mark.asyncio
+async def test_producer_cannot_verify_itself(tmp_path: Path) -> None:
+    producer = EvaluatorIdentity("echo", "profile-p", "openai", "model-p")
+    recipe = GoalCriterionVerificationRecipe(
+        verification_ref=_REF,
+        contract=EchoAgent().get_contract(),
+        semantic=GoalCriterionSemanticRecipe(
+            rubric=resolved_semantic_rubric(
+                ref=semantic_rubric_ref(rubric_id="echo", version=1),
+                criteria=("the answer echoes the request",),
+                min_score=0.5,
+                provenance_ref="test.rubric",
+            ),
+            evaluators=(SemanticEvaluator(_SamePartyJudge(), producer),),
+            producer_identity=_Producer(producer),
+        ),
+    )
+
+    result = await _consume(tmp_path, _goal("semantic"), recipes=(recipe,))
+
+    assert result.status is not GoalConsumptionStatus.VERIFIED
+    assert result.unmet_criteria == (_KEY,)
+
+
+@pytest.mark.asyncio
+async def test_restarted_commit_keeps_one_authoritative_outcome(tmp_path: Path) -> None:
+    goal = _goal()
+    execution = DecisionExecutionLineage(
+        task_id=canonical_task_id_for_tests("w2-06"),
+        run_id=canonical_run_id_for_tests("w2-06"),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+    reader = await verify_goal_criteria(
+        goal=goal,
+        goal_ref=goal.revision_ref,
+        current_goal_ref=goal.revision_ref,
+        tenant_id=_TENANT,
+        execution=execution,
+        current_plan_id="plan-1",
+        artifacts=(
+            GoalCriterionArtifact(
+                criterion_id=_KEY,
+                execution=execution,
+                plan_id="plan-1",
+                result=AgentExecutionResult(
+                    agent_id="echo",
+                    run_id=execution.run_id,
+                    status=AgentExecutionStatus.COMPLETED,
+                    summary="echo: hello",
+                ),
+            ),
+        ),
+        verifiers=compose_goal_criterion_verifiers((_oracle_recipe(),)),
+    )
+    projection = project_goal_completion(
+        goal=goal,
+        goal_ref=goal.revision_ref,
+        tenant_id=_TENANT,
+        execution=execution,
+        execution_state=TaskState.VALIDATING,
+        evidence=reader.read(goal_ref=goal.revision_ref, execution=execution),
+    )
+
+    def commit(state: TaskState) -> str | None:
+        # A new store over the same file stands for a restarted process.
+        loop = SimpleNamespace(
+            _goal_finalization=default_decision_finalization_persistence(tmp_path / "checkpoints.db"),
+        )
+        task = SimpleNamespace(state=state, tenant_id=_TENANT)
+        return NexusLoop._commit_goal_outcome(loop, task, projection)  # noqa: SLF001
+
+    first = commit(TaskState.COMPLETED)
+    second = commit(TaskState.FAILED)
+
+    assert first == "accepted"
+    assert second == first
+
+
+@pytest.mark.asyncio
+async def test_task_without_a_goal_behaves_as_before(tmp_path: Path) -> None:
+    runtime = _host(tmp_path, None)
+    try:
+        result = await runtime.execution.execute(Task(tenant_id=_TENANT, user_id="user-1", message="hello"))
+    finally:
+        runtime.close()
+
+    assert result.state is TaskState.COMPLETED
+    assert GOAL_COMPLETION_KEY not in result.metadata
+    assert GOAL_OUTCOME_KEY not in result.metadata

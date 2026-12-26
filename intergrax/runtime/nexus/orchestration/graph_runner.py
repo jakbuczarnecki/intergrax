@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
+from intergrax.contracts.accepted_goal import AcceptedGoal, GoalCriterionId, GoalRevisionRef
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -29,10 +30,12 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.execution_retry import (
-    ExecutionFailureKind,
     ExecutionRetryEligibilityRequest,
+    RecoveryStrategy,
 )
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
+from intergrax.contracts.progress_verdict import ProgressAction
+from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.cancellation.coordinator import (
@@ -53,12 +56,13 @@ from intergrax.runtime.execution.attempt_lifecycle.service import (
 from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
 )
-from intergrax.runtime.execution.retry.classification import classify_execution_failure
-from intergrax.runtime.execution.retry.service import ExecutionAttemptRetryService
+from intergrax.runtime.execution.retry.service import ExecutionAttemptRetryService, classify_retry_failure
+from intergrax.runtime.human.pause import CONTROLLED_STOP_REASON_KEY
 from intergrax.runtime.human.request_contract import (
     HumanTimeoutCoordinator,
     human_request_event_payload,
 )
+from intergrax.runtime.interrupts.handler import DEFAULT_HUMAN_WAIT_SECONDS, bounded_human_wait
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
@@ -70,8 +74,12 @@ from intergrax.runtime.nexus.execution.graph_executor import (
 )
 from intergrax.runtime.nexus.orchestration.goal_completion import (
     GoalCompletionProjection,
+    GoalCriterionArtifact,
+    GoalCriterionVerifierResolver,
     GoalProjectionRequest,
+    VerifiedGoalEvidence,
     project_goal_completion,
+    verify_goal_criteria,
 )
 from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
     GraphTraceCallbacks,
@@ -87,7 +95,12 @@ from intergrax.runtime.nexus.orchestration.internal_continuation_orchestration i
 from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
     NexusFinishTaskFn,
 )
+from intergrax.runtime.nexus.orchestration.non_progress import PROGRESS_VERDICT_METADATA_KEY
 from intergrax.runtime.nexus.orchestration.task_events import NexusRuntimeEventPublisher
+from intergrax.runtime.nexus.planning.plan_revision import (
+    PLAN_REVISION_CONTEXT_METADATA_KEY,
+    PlanRevisionContext,
+)
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
 from intergrax.runtime.nexus.response.final_response_composer import (
     FinalResponseComposer,
@@ -104,6 +117,7 @@ from intergrax.runtime.observability.qualification_runtime_trace import (
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_state import ControlledStopReason, stop_reason_for_obstacle
 from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
     TaskTraceEmitter,
@@ -147,6 +161,18 @@ def _project_goal(
 ) -> GoalCompletionProjection:
     """Project the goal for the active execution from its recorded verification results."""
 
+    execution = _active_decision_lineage(task)
+    return project_goal_completion(
+        goal=request.goal,
+        goal_ref=request.goal_ref,
+        tenant_id=task.tenant_id,
+        execution=execution,
+        execution_state=execution_state,
+        evidence=request.evidence.read(goal_ref=request.goal_ref, execution=execution),
+    )
+
+
+def _active_decision_lineage(task: Task) -> DecisionExecutionLineage:
     from intergrax.runtime.decision_flow_host import agent_execution_decision_context
 
     run_id, attempt_id = require_active_execution_identity()
@@ -156,20 +182,89 @@ def _project_goal(
         attempt_id=attempt_id,
         tenant_id=task.tenant_id,
     )
-    execution = DecisionExecutionLineage(
+    return DecisionExecutionLineage(
         task_id=context.task_id,
         run_id=context.run_id,
         attempt_id=context.attempt_id,
         execution_id=context.execution_id,
     )
-    return project_goal_completion(
-        goal=request.goal,
-        goal_ref=request.goal_ref,
-        tenant_id=task.tenant_id,
-        execution=execution,
-        execution_state=execution_state,
-        evidence=request.evidence.read(goal_ref=request.goal_ref, execution=execution),
+
+
+def _non_progress_stop_reason(task: Task) -> str | None:
+    """Reason of a recorded non-progress stop; such a run is failed and never retried."""
+    verdict = task.metadata.get(PROGRESS_VERDICT_METADATA_KEY)
+    if isinstance(verdict, dict) and verdict.get("action") == ProgressAction.STOP.value:
+        return str(verdict.get("reason"))
+    return None
+
+
+def _record_controlled_stop(task: Task, reason: ControlledStopReason) -> None:
+    """Why the graph run stopped retrying, on the key the canonical wait projection uses."""
+    task.metadata[CONTROLLED_STOP_REASON_KEY] = reason.value
+    task.sync_metadata()
+
+
+def _accepted_plan(task: Task, plan: NexusPlan) -> NexusPlan:
+    """The accepted plan of the current revision; ``plan`` itself when nothing revised it."""
+    context = PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY))
+    if context is None or context.plan.plan_id != plan.plan_id or context.plan.revision <= plan.revision:
+        return plan
+    return context.plan
+
+
+@dataclass(frozen=True, slots=True)
+class GoalRunBinding:
+    """Goal of a live run and the host-composed verifiers its criteria name."""
+
+    goal: AcceptedGoal
+    goal_ref: GoalRevisionRef
+    verifiers: GoalCriterionVerifierResolver
+    #: Newest known revision; None when the goal can no longer be read, so nothing is verified.
+    current_goal_ref: Callable[[], GoalRevisionRef | None]
+
+
+async def _verify_goal(
+    task: Task,
+    binding: GoalRunBinding,
+    plan: NexusPlan,
+    graph: ExecutionGraph,
+) -> GoalProjectionRequest:
+    """Offer each node result to the criteria its plan step covers and verify them."""
+    execution = _active_decision_lineage(task)
+    # A single step without declared coverage is the admitted "whole objective" plan.
+    whole = len(plan.steps) == 1 and not plan.steps[0].covers_criteria
+    results = {node.node_id: node.execution_result for node in graph.nodes}
+    artifacts: list[GoalCriterionArtifact] = []
+    for step in plan.steps:
+        result = results.get(step.step_id)
+        if result is None or result.status is not AgentExecutionStatus.COMPLETED:
+            continue
+        covered = [item.criterion_id for item in binding.goal.success_criteria] if whole else step.covers_criteria
+        artifacts.extend(
+            GoalCriterionArtifact(
+                criterion_id=GoalCriterionId(criterion_id),
+                execution=execution,
+                plan_id=plan.plan_id,
+                result=result,
+            )
+            for criterion_id in covered
+        )
+    current = binding.current_goal_ref()
+    evidence = (
+        VerifiedGoalEvidence(())
+        if current is None
+        else await verify_goal_criteria(
+            goal=binding.goal,
+            goal_ref=binding.goal_ref,
+            current_goal_ref=current,
+            tenant_id=task.tenant_id,
+            execution=execution,
+            current_plan_id=plan.plan_id,
+            artifacts=artifacts,
+            verifiers=binding.verifiers,
+        )
     )
+    return GoalProjectionRequest(goal=binding.goal, goal_ref=binding.goal_ref, evidence=evidence)
 
 
 def graph_failure_validation_errors(
@@ -289,10 +384,7 @@ class NexusGraphRunner:
         )
         now_monotonic = time.monotonic()
         request = ExecutionRetryEligibilityRequest(
-            classification=classify_execution_failure(
-                kind=ExecutionFailureKind.RETRYABLE_TRANSIENT,
-                reason="graph_retry",
-            ),
+            classification=classify_retry_failure(reason="graph_retry", failure_class=FailureClass.QUALITY_ERROR),
             attempt_number=attempt_number,
             max_attempts=max_attempts,
             cancelled=CancellationCoordinator.is_requested(task.metadata),
@@ -355,7 +447,10 @@ class NexusGraphRunner:
         runtime_event_metric_scope: RuntimeEventMetricScope,
         hold_persisted_trace_finalize: bool = False,
         goal_request: GoalProjectionRequest | None = None,
+        goal_binding: GoalRunBinding | None = None,
     ) -> GraphPhaseOutcome:
+        if goal_binding is not None and goal_request is not None:
+            raise ValueError("pass either goal_request or goal_binding")
         if goal_request is not None:
             goal_request.require_bound_to(tenant_id=task.tenant_id)
         callbacks = GraphTraceCallbacks(task=task, trace_emitter=trace_emitter)
@@ -409,6 +504,17 @@ class NexusGraphRunner:
                 task=task,
             )
 
+        async def on_plan_revised(revised_graph: ExecutionGraph) -> None:
+            nonlocal plan
+            plan = _accepted_plan(task, plan)
+            self.graph_executor.sync_execution_tree_into_task(task)
+            await self.maybe_checkpoint(
+                task,
+                progress_message="plan revised",
+                plan=plan,
+                graph=revised_graph,
+            )
+
         run_attempt = 0
         executions: list[AgentExecutionResult] = []
         retry_records: list[RetryRecord] = []
@@ -426,16 +532,30 @@ class NexusGraphRunner:
                 on_retry=on_retry,
                 on_node_start=callbacks.on_node_start,
                 on_node_complete=callbacks.on_node_complete,
+                on_plan_revised=on_plan_revised,
                 runtime_diagnostic_trace_port=runtime_diagnostic_port,
             )
             retry_records.extend(attempt_retries)
             failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
-            if not failed_nodes or graph_cancelled:
+            if graph_cancelled:
                 break
-            if not coordinator.should_retry_run(
+            if _non_progress_stop_reason(task) is not None:
+                _record_controlled_stop(task, ControlledStopReason.NON_PROGRESS)
+                break
+            if not failed_nodes:
+                break
+            # No policy decision reserves a step here, so an ESCALATE choice stops like STOP.
+            selection = coordinator.select_run_recovery(
                 attempt=run_attempt,
                 error_code=RuntimeErrorCode.VALIDATION_ERROR,
-            ):
+            )
+            if RuntimeErrorCode.VALIDATION_ERROR not in retry_codes or selection.chosen is not RecoveryStrategy.RETRY:
+                _record_controlled_stop(
+                    task,
+                    ControlledStopReason.IMPOSSIBLE
+                    if selection.obstacle is None
+                    else stop_reason_for_obstacle(selection.obstacle),
+                )
                 break
             run_id, attempt_id = self.graph_executor.execution_identity.require()
             await self.events.publish(
@@ -630,6 +750,8 @@ class NexusGraphRunner:
             final_state = TaskState.COMPLETED
 
         goal_completion: GoalCompletionProjection | None = None
+        if goal_binding is not None:
+            goal_request = await _verify_goal(task, goal_binding, plan, graph)
         if goal_request is not None:
             goal_completion = _project_goal(task, goal_request, final_state)
             if final_state is TaskState.COMPLETED and not goal_completion.verified:
@@ -745,7 +867,7 @@ class NexusGraphRunner:
                 runtime_event_metric_scope=runtime_event_metric_scope,
             )
         failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
-        if failed_nodes:
+        if failed_nodes or _non_progress_stop_reason(task) is not None:
             return await self._handle_graph_failure(
                 task,
                 plan=plan,
@@ -856,7 +978,10 @@ class NexusGraphRunner:
         human_request = paused.human_request
         if human_request is None:
             raise RuntimeError("human_request required for graph HITL pause")
-        HumanTimeoutCoordinator.attach_to_task(task, human_request)
+        HumanTimeoutCoordinator.attach_to_task(
+            task,
+            bounded_human_wait(human_request, default_wait_seconds=DEFAULT_HUMAN_WAIT_SECONDS),
+        )
         pause_record = task.runtime.governance.pause_record
         if pause_record is not None and pause_record.human_request_id == human_request.request_id:
             pause_id = pause_record.pause_id
@@ -938,7 +1063,14 @@ class NexusGraphRunner:
             executions=executions,
             validation=ValidationResult(
                 valid=False,
-                errors=graph_failure_validation_errors(graph, failed_nodes),
+                errors=list(
+                    dict.fromkeys(
+                        [
+                            *graph_failure_validation_errors(graph, failed_nodes),
+                            *filter(None, [_non_progress_stop_reason(task)]),
+                        ]
+                    )
+                ),
             ),
             plan=plan,
             retry_records=retry_records,

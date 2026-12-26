@@ -3,13 +3,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
 from contextvars import ContextVar
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
+from intergrax.contracts.accepted_goal import AcceptedGoal, GoalRevisionRef
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -26,6 +29,15 @@ from intergrax.contracts.decision_authoritative_exposure import (
 from intergrax.contracts.decision_exposure_selection import (
     DecisionExposureSelectionHostBinding,
 )
+from intergrax.contracts.decision_finalization import decision_finalization_key
+from intergrax.contracts.decision_identity import (
+    DecisionIdentity,
+    DecisionScope,
+    initial_decision_version,
+    validate_decision_id,
+)
+from intergrax.contracts.decision_record import AuthoritativeAcceptedDecision, candidate_decision
+from intergrax.contracts.decision_resolution import AuthoritativeResolutionRecord, DecisionResolution
 from intergrax.contracts.diagnostics.terminal_execution_diagnostic_port import (
     TerminalExecutionDiagnosticPort,
     TerminalExecutionDiagnosticRequest,
@@ -54,6 +66,7 @@ from intergrax.contracts.execution_terminal import (
     ExecutionTerminalConflictError,
     ExecutionTerminalError,
 )
+from intergrax.contracts.goal_consumption import GOAL_OUTCOME_KEY, GOAL_REFUSAL_KEY
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
@@ -97,6 +110,8 @@ from intergrax.runtime.execution.continuation.lifecycle_driver import (
 from intergrax.runtime.execution.continuation.service import (
     ExecutionContinuationService,
 )
+from intergrax.runtime.execution.decision_finalization_composition import GOAL_OUTCOME_ARTIFACT_KIND
+from intergrax.runtime.execution.decision_finalization_persistence import DecisionFinalizationPersistence
 from intergrax.runtime.execution.execution_terminal import (
     ExecutionTerminalService,
     wire_execution_terminal_store,
@@ -153,9 +168,24 @@ from intergrax.runtime.human.persistence_contract import (
 )
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceNotConfiguredError
 from intergrax.runtime.interrupts.handler import ExecutionInterruptHandler
+from intergrax.runtime.long_running.checkpoint_resume_validation import CheckpointResumeValidationError
+from intergrax.runtime.long_running.goal_checkpoint import (
+    AcceptedGoalReader,
+    CriterionResultRecord,
+    GoalCheckpointRefusal,
+    GoalCheckpointRefusedError,
+    read_goal_checkpoint,
+    record_goal_once,
+    record_goal_progress,
+    resolve_run_goal,
+)
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
+)
+from intergrax.runtime.long_running.resume_planner import (
+    RESUME_CHECKPOINT_MISSING,
+    RESUME_CHECKPOINT_UNREADABLE,
 )
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.middleware.trace_middleware import TraceEmittingMiddleware
@@ -166,7 +196,11 @@ from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph
 from intergrax.runtime.nexus.execution.graph_builder import plan_to_execution_graph
 from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
-from intergrax.runtime.nexus.orchestration.graph_runner import NexusGraphRunner
+from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GoalCompletionProjection,
+    GoalCriterionVerifierResolver,
+)
+from intergrax.runtime.nexus.orchestration.graph_runner import GoalRunBinding, NexusGraphRunner
 from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.human_response import persist_human_decision
 from intergrax.runtime.nexus.orchestration.intake_runner import NexusIntakeRunner
@@ -215,6 +249,9 @@ from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.unconfigured_manager import UnconfiguredSandboxSessionManager
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
@@ -246,6 +283,13 @@ class ProductionContextCompositionError(RuntimeError):
 
 # Wall-clock start of the task being handled, scoped to its async context.
 _RUN_STARTED_AT: ContextVar[float | None] = ContextVar("nexus_run_started_at", default=None)
+
+
+class _NoGoalVerifiers:
+    """A host that composed no verifier leaves every criterion unverified."""
+
+    def resolve(self, verification_ref: str) -> None:
+        return None
 
 
 class NexusLoop:
@@ -361,6 +405,9 @@ class NexusLoop:
             raise ValueError("configure governance_service or post_run_governance, not both")
         self._governance_service = governance_service
         self._post_run_governance = post_run_governance
+        self._goal_source: AcceptedGoalReader | None = None
+        self._goal_verifiers: GoalCriterionVerifierResolver = _NoGoalVerifiers()
+        self._goal_finalization: DecisionFinalizationPersistence | None = None
         self._governance_evidence_recorder = governance_evidence_recorder
         self._terminal_diagnostic_trigger = terminal_diagnostic_trigger
         self._interrupt_handler = interrupt_handler or ExecutionInterruptHandler(
@@ -749,6 +796,162 @@ class NexusLoop:
             verify_uaep_step=verify_uaep_step,
         )
 
+    def apply_goal_runtime(
+        self,
+        *,
+        source: AcceptedGoalReader,
+        verifiers: GoalCriterionVerifierResolver | None = None,
+        finalization: DecisionFinalizationPersistence | None = None,
+    ) -> None:
+        """Compose the goal parts used by goal-bound tasks; without a source nothing changes."""
+        self._goal_source = source
+        self._goal_finalization = finalization
+        self._goal_verifiers = _NoGoalVerifiers() if verifiers is None else verifiers
+
+    def _current_goal_ref(self, task: Task, goal: AcceptedGoal) -> GoalRevisionRef | None:
+        """Newest known revision: the checkpoint record when there is one, else the source."""
+        store = self._checkpoint_store
+        latest = None if store is None else store.get_latest(task.task_id, task.tenant_id)
+        if latest is not None:
+            stored = read_goal_checkpoint(latest, tenant_id=task.tenant_id, task_id=task.task_id)
+            if stored is not None and stored.goal.goal_id == goal.goal_id:
+                return stored.goal.revision_ref
+        source = self._goal_source
+        if source is None:
+            return None
+        current = source.load_current_accepted_goal(tenant_id=task.tenant_id, goal_id=goal.goal_id)
+        return None if current is None else current.revision_ref
+
+    def _commit_goal_outcome(
+        self,
+        task: Task,
+        projection: GoalCompletionProjection,
+    ) -> str | None:
+        """
+        Commit the one authoritative outcome of a goal-bound run and return its resolution.
+
+        Only a settled run is committed; a run that already has an outcome keeps it.
+        """
+        store = self._goal_finalization
+        if store is None or terminal_outcome_from_task_state(task.state) is None:
+            return None
+        run_id = projection.execution.run_id
+        goal_id = projection.goal_ref.goal_id
+        digest = hashlib.sha256(f"{task.tenant_id}/{run_id}/{goal_id}".encode()).hexdigest()
+        identity = DecisionIdentity(
+            decision_id=validate_decision_id(f"decision_{digest[:32]}"),
+            version=initial_decision_version(),
+            scope=DecisionScope(namespace="goal_outcome", subject=f"{goal_id}/{run_id}"),
+            tenant_id=task.tenant_id,
+            execution=projection.execution,
+        )
+        key = decision_finalization_key(identity)
+        guard = store.load_guard_state(key=key)
+        outcome = None if guard is None else guard.authoritative_outcome
+        if outcome is None:
+            if task.state is TaskState.COMPLETED and projection.verified:
+                candidate = candidate_decision(
+                    identity=identity,
+                    artifact_kind=GOAL_OUTCOME_ARTIFACT_KIND,
+                    payload=projection.to_metadata(),
+                )
+                requested = AuthoritativeAcceptedDecision(
+                    identity=identity,
+                    artifact=candidate.artifact,
+                    lineage=candidate.lineage,
+                )
+            else:
+                requested = AuthoritativeResolutionRecord(identity, DecisionResolution.UNRESOLVED)
+            outcome = store.commit_authoritative_outcome(
+                key=key,
+                requested_outcome=requested,
+            ).guard_state.authoritative_outcome
+        if isinstance(outcome, AuthoritativeResolutionRecord):
+            return outcome.resolution.value
+        return DecisionResolution.ACCEPTED.value
+
+    def _record_goal_progress(
+        self,
+        task: Task,
+        projection: GoalCompletionProjection,
+        goal: AcceptedGoal,
+        plan: NexusPlan,
+    ) -> None:
+        store = self._checkpoint_store
+        if store is None:
+            return
+        latest = store.get_latest(task.task_id, task.tenant_id)
+        if latest is None or latest.runtime is None or latest.runtime.goal_state is None:
+            return
+        references = {item.criterion_id: item.verification_ref for item in goal.success_criteria}
+        record_goal_progress(
+            store,
+            tenant_id=task.tenant_id,
+            task_id=task.task_id,
+            goal_ref=projection.goal_ref,
+            results=[
+                CriterionResultRecord(
+                    criterion_id=item.criterion_id,
+                    verification_ref=references[item.criterion_id],
+                    status=item.status.value,
+                    evidence_refs=item.evidence_refs,
+                )
+                for item in projection.criteria
+            ],
+            plan_id=plan.plan_id,
+            plan_revision=plan.revision,
+        )
+
+    async def _refused_goal_result(
+        self,
+        task: Task,
+        trace_emitter: TaskTraceEmitter,
+        lifecycle: TaskLifecycle,
+        reason: str,
+        runtime_event_metric_scope: RuntimeEventMetricScope,
+    ) -> TaskResult:
+        task.metadata[GOAL_REFUSAL_KEY] = reason
+        task.sync_metadata()
+        lifecycle.transition(task, TaskState.FAILED)
+        result = await self._finish_task(
+            task,
+            trace_emitter,
+            answer="",
+            executions=[],
+            validation=ValidationResult(valid=False, errors=[f"goal_refused:{reason}"]),
+            plan=None,
+            retry_records=[],
+            graph_id="",
+            runtime_event_metric_scope=runtime_event_metric_scope,
+        )
+        result.metadata[GOAL_REFUSAL_KEY] = reason
+        return result
+
+    def _refused_resume_result(self, task: Task, lifecycle: TaskLifecycle, reason: str) -> TaskResult:
+        """Typed failed result of a resume that names no usable checkpoint; nothing starts afresh."""
+        run_id, _ = require_active_execution_identity()
+        lifecycle.transition(task, TaskState.FAILED)
+        return self._with_authoritative_decision_exposure(
+            task,
+            TaskResult(
+                task_id=task.task_id,
+                run_id=run_id,
+                state=TaskState.FAILED,
+                answer=f"resume refused: {reason}",
+                authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+                metadata={"resume_refusal": reason},
+            ),
+        )
+
+    def _record_goal_after_checkpoint(self, task: Task) -> None:
+        source, store, goal_ref = self._goal_source, self._checkpoint_store, task.accepted_goal_ref
+        if source is None or store is None or goal_ref is None:
+            return
+        goal = source.load_current_accepted_goal(tenant_id=task.tenant_id, goal_id=goal_ref.goal_id)
+        if goal is None or goal.revision_ref != goal_ref or goal.revision != 1:
+            return
+        record_goal_once(store, goal=goal, task_id=task.task_id)
+
     def apply_decision_exposure_selection(
         self,
         selection: DecisionExposureSelectionHostBinding,
@@ -978,20 +1181,49 @@ class NexusLoop:
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
     ) -> TaskResult:
-        intake = await self._intake_runner.run(
-            task,
-            lifecycle=lifecycle,
-            trace_emitter=trace_emitter,
-            runtime_event_metric_scope=runtime_event_metric_scope,
-        )
+        try:
+            intake = await self._intake_runner.run(
+                task,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        except CheckpointResumeValidationError as exc:
+            if exc.result.reason not in (RESUME_CHECKPOINT_MISSING, RESUME_CHECKPOINT_UNREADABLE):
+                raise
+            return self._refused_resume_result(task, lifecycle, str(exc.result.reason))
         if intake.early_result is not None:
             return self._with_authoritative_decision_exposure(task, intake.early_result)
+
+        goal: AcceptedGoal | None = None
+        if self._goal_source is not None and task.accepted_goal_ref is not None:
+            try:
+                goal = resolve_run_goal(
+                    self._goal_source,
+                    self._checkpoint_store,
+                    tenant_id=task.tenant_id,
+                    task_id=task.task_id,
+                    goal_ref=task.accepted_goal_ref,
+                    resumed=task.runtime.orchestration.checkpoint_id is not None,
+                )
+                if (
+                    goal.revision != 1
+                    and task.options.long_running.enabled
+                    and task.runtime.orchestration.checkpoint_id is None
+                ):
+                    # Only a first revision can be recorded, so such a run could not resume.
+                    raise GoalCheckpointRefusedError(GoalCheckpointRefusal.NOT_INITIAL_REVISION)
+            except GoalCheckpointRefusedError as exc:
+                return await self._refused_goal_result(
+                    task, trace_emitter, lifecycle, exc.reason.value, runtime_event_metric_scope
+                )
 
         planning = await self._planning_runner.run(
             task,
             lifecycle=lifecycle,
             trace_emitter=trace_emitter,
             runtime_event_metric_scope=runtime_event_metric_scope,
+            accepted_goal=goal,
         )
         if planning.early_result is not None:
             return self._with_authoritative_decision_exposure(task, planning.early_result)
@@ -1011,6 +1243,14 @@ class NexusLoop:
             trace_emitter=trace_emitter,
             hold_persisted_trace_finalize=self._hold_persisted_trace_finalize,
             runtime_event_metric_scope=runtime_event_metric_scope,
+            goal_binding=None
+            if goal is None
+            else GoalRunBinding(
+                goal=goal,
+                goal_ref=goal.revision_ref,
+                verifiers=self._goal_verifiers,
+                current_goal_ref=partial(self._current_goal_ref, task, goal),
+            ),
         )
         if phase.deferred_persisted_trace_finalize is not None:
             self._pending_deferred_persisted_trace_finalize = phase.deferred_persisted_trace_finalize
@@ -1021,8 +1261,10 @@ class NexusLoop:
         assert phase.graph is not None
         assert phase.plan is not None
         assert phase.final_validation is not None
+        if phase.goal_completion is not None and goal is not None:
+            self._record_goal_progress(task, phase.goal_completion, goal, phase.plan)
 
-        return await self._finish_task(
+        result = await self._finish_task(
             task,
             trace_emitter,
             answer=self._composer.compose_summary(phase.executions),
@@ -1032,7 +1274,13 @@ class NexusLoop:
             retry_records=phase.retry_records,
             graph_id=phase.graph.graph_id,
             runtime_event_metric_scope=runtime_event_metric_scope,
+            goal_completion=phase.goal_completion,
         )
+        if phase.goal_completion is not None and goal is not None:
+            resolution = self._commit_goal_outcome(task, phase.goal_completion)
+            if resolution is not None:
+                result.metadata[GOAL_OUTCOME_KEY] = resolution
+        return result
 
     async def _finish_task(
         self,
@@ -1046,6 +1294,7 @@ class NexusLoop:
         retry_records: list[RetryRecord],
         graph_id: str,
         runtime_event_metric_scope: RuntimeEventMetricScope,
+        goal_completion: GoalCompletionProjection | None = None,
     ) -> TaskResult:
         try:
             await self._lifecycle_hooks.before(
@@ -1080,6 +1329,7 @@ class NexusLoop:
                 retry_records=retry_records,
                 graph_id=graph_id,
                 runtime_event_metric_scope=runtime_event_metric_scope,
+                goal_completion=goal_completion,
             )
             return blocked if refusal is None else withhold_task_result_output(blocked, refusal)
 
@@ -1113,6 +1363,7 @@ class NexusLoop:
             retry_records=retry_records,
             graph_id=graph_id,
             runtime_event_metric_scope=runtime_event_metric_scope,
+            goal_completion=goal_completion,
         )
         if failure is not None:
             result = withhold_task_result_output(result, failure)
@@ -1235,6 +1486,7 @@ class NexusLoop:
         retry_records: list[RetryRecord],
         graph_id: str,
         runtime_event_metric_scope: RuntimeEventMetricScope,
+        goal_completion: GoalCompletionProjection | None = None,
     ) -> TaskResult:
         exposure = self._resolve_authoritative_decision_exposure_for_build(task)
         result = build_nexus_task_result(
@@ -1253,6 +1505,7 @@ class NexusLoop:
             run_id=require_active_execution_identity()[0],
             authoritative_decision_exposure=exposure,
             runtime_events_count=runtime_event_metric_scope.count(),
+            goal_completion=goal_completion,
         )
         return self._with_decision_revision_records(result)
 
@@ -1306,6 +1559,7 @@ class NexusLoop:
             last_execution=last_execution,
             execution_lineage_persistence=self._execution_lineage_persistence,
         )
+        self._record_goal_after_checkpoint(task)
 
     async def _publish_runtime_event(
         self,

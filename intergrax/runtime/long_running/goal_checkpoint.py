@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Protocol
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -37,6 +37,17 @@ from intergrax.utils.time_provider import SystemTimeProvider
 
 GOAL_CHECKPOINT_SCHEMA_VERSION = "goal_checkpoint.v1"
 _SNAPSHOT_GOAL_REF_FIELD = "accepted_goal_ref"
+
+
+class AcceptedGoalReader(Protocol):
+    """Read side of the host's accepted-goal source."""
+
+    def load_current_accepted_goal(
+        self,
+        *,
+        tenant_id: str,
+        goal_id: AcceptedGoalId,
+    ) -> AcceptedGoal | None: ...
 
 
 class GoalCheckpointRefusal(StrEnum):
@@ -94,6 +105,10 @@ class GoalCheckpointState(BaseModel):
     plan_id: str | None = None
     plan_revision: int | None = None
     criterion_results: tuple[StampedCriterionResult, ...] = ()
+    #: Set by a goal-record append: its own checkpoint id and the execution-state revision
+    #: under it, so the running writer of that state still passes the compare-and-set.
+    append_checkpoint_id: str | None = None
+    append_base_revision: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -357,6 +372,62 @@ def _require_goal(
     return latest, stored
 
 
+def revision_after_goal_appends(latest: TaskCheckpoint, expected_revision: int | None) -> int | None:
+    """Revision a live writer must compare with when only goal records were appended since its save.
+
+    Any other writer's checkpoint keeps ``expected_revision`` and so is still refused.
+    """
+    state = None if latest.runtime is None else latest.runtime.goal_state
+    if (
+        state is not None
+        and state.get("append_checkpoint_id") == latest.checkpoint_id
+        and state.get("append_base_revision") == expected_revision
+    ):
+        return latest.revision
+    return expected_revision
+
+
+def resolve_run_goal(
+    source: AcceptedGoalReader,
+    store: TaskCheckpointReader | None,
+    *,
+    tenant_id: str,
+    task_id: str,
+    goal_ref: GoalRevisionRef,
+    resumed: bool,
+) -> AcceptedGoal:
+    """The goal a live run works for; a resumed run also has to agree with its checkpoint."""
+    if resumed and store is not None:
+        latest = store.get_latest(task_id, tenant_id)
+        if latest is not None and latest.runtime is not None:
+            restored = resume_goal_from_checkpoint(
+                latest,
+                tenant_id=tenant_id,
+                task_id=task_id,
+                expected_ref=goal_ref,
+            )
+            if restored is not None:
+                return restored.goal
+    goal = source.load_current_accepted_goal(tenant_id=tenant_id, goal_id=goal_ref.goal_id)
+    if goal is None or goal.tenant_id != tenant_id:
+        raise GoalCheckpointRefusedError(GoalCheckpointRefusal.MISSING_GOAL)
+    _require_current_ref(goal, goal_ref)
+    return goal
+
+
+def record_goal_once(
+    store: TaskCheckpointPersistence,
+    *,
+    goal: AcceptedGoal,
+    task_id: str,
+) -> None:
+    """Attach the goal after the first checkpoint of the task; later calls change nothing."""
+    latest = store.get_latest(task_id, goal.tenant_id)
+    if latest is None or latest.runtime is None or latest.runtime.goal_state is not None:
+        return
+    record_accepted_goal(store, tenant_id=goal.tenant_id, task_id=task_id, goal=goal)
+
+
 def _append(
     store: TaskCheckpointPersistence,
     latest: TaskCheckpoint,
@@ -365,9 +436,18 @@ def _append(
     goal_ref: GoalRevisionRef,
 ) -> TaskCheckpoint:
     assert latest.runtime is not None
+    checkpoint_id = f"ckpt_{uuid4().hex[:16]}"
+    previous = latest.runtime.goal_state
+    chained = previous is not None and previous.get("append_checkpoint_id") == latest.checkpoint_id
+    state = state.model_copy(
+        update={
+            "append_checkpoint_id": checkpoint_id,
+            "append_base_revision": previous.get("append_base_revision") if chained else latest.revision,
+        }
+    )
     checkpoint = latest.model_copy(
         update={
-            "checkpoint_id": f"ckpt_{uuid4().hex[:16]}",
+            "checkpoint_id": checkpoint_id,
             "revision": None,
             "store_sequence": None,
             "created_at_utc": SystemTimeProvider.utc_now().isoformat(),
@@ -391,7 +471,10 @@ __all__ = [
     "checkpoint_goal_refusal",
     "read_goal_checkpoint",
     "record_accepted_goal",
+    "record_goal_once",
     "record_goal_progress",
+    "resolve_run_goal",
     "resume_goal_from_checkpoint",
+    "revision_after_goal_appends",
     "revise_checkpointed_goal",
 ]

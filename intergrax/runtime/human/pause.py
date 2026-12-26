@@ -62,11 +62,16 @@ from intergrax.contracts.task_metadata_keys import (
     HUMAN_RESPONSE_KEY,
     TaskMetadataKey,
 )
+from intergrax.runtime.human.escalation import answer_binding_violation
 from intergrax.runtime.human.models import HumanResponseVerdict
 from intergrax.runtime.human.request_contract import HumanTimeoutCoordinator
 from intergrax.runtime.human.response_parser import parse_human_response
 from intergrax.runtime.human.resume_rotation import resume_root_rotated as _resume_root_rotated
-from intergrax.runtime.interrupts.handler import GovernanceResolution
+from intergrax.runtime.interrupts.handler import (
+    DEFAULT_HUMAN_WAIT_SECONDS,
+    GovernanceResolution,
+    bounded_human_wait,
+)
 from intergrax.runtime.long_running.resume_planner import timeout_action_to_verdict
 from intergrax.runtime.task.execution_continuation_projection import (
     apply_canonical_projection_fields,
@@ -77,8 +82,10 @@ from intergrax.runtime.task.task_contract import (
     HumanApprovalResolution,
     TaskPauseRecord,
 )
+from intergrax.runtime.task.task_state import ControlledStopReason
 
 __all__ = [
+    "CONTROLLED_STOP_REASON_KEY",
     "ESCALATION_CHAIN_KEY",
     "ESCALATION_LEVEL_KEY",
     "ESCALATION_TARGET_KEY",
@@ -96,6 +103,17 @@ __all__ = [
     "TaskMetadataKey",
     "approved_resolution_for_resume",
 ]
+
+
+# Task metadata key holding the typed stop reason of the last canonical continuation state.
+CONTROLLED_STOP_REASON_KEY = "controlled_stop_reason"
+
+_STOP_REASON_BY_CONTINUATION_STATE = {
+    ExecutionContinuationLifecycleState.WAITING_FOR_HUMAN: ControlledStopReason.WAITING_FOR_HUMAN,
+    ExecutionContinuationLifecycleState.ESCALATED: ControlledStopReason.WAITING_FOR_HUMAN,
+    ExecutionContinuationLifecycleState.REJECTED: ControlledStopReason.DENIED,
+    ExecutionContinuationLifecycleState.CANCELLED: ControlledStopReason.CANCELLED,
+}
 
 
 class HumanApprovalResolutionError(ValueError):
@@ -211,6 +229,52 @@ class HumanPauseCoordinator:
         accepted_hitl_resolution: HumanApprovalResolution | None = None,
     ) -> ExecutionContinuationProjectionResult:
         """Project one canonical continuation snapshot onto Task (idempotent per revision)."""
+        gov = task.runtime.governance
+        earlier = (gov.human_request, gov.human_request_created_at, gov.human_request_expires_at)
+        result = HumanPauseCoordinator._apply_projection(
+            task,
+            pending,
+            projection_sink,
+            accepted_hitl_resolution=accepted_hitl_resolution,
+        )
+        reason = _STOP_REASON_BY_CONTINUATION_STATE.get(pending.lifecycle_state)
+        if reason is ControlledStopReason.WAITING_FOR_HUMAN:
+            HumanPauseCoordinator._bound_wait(task, *earlier)
+        if reason is None:
+            task.metadata.pop(CONTROLLED_STOP_REASON_KEY, None)
+        else:
+            task.metadata[CONTROLLED_STOP_REASON_KEY] = reason.value
+        return result
+
+    @staticmethod
+    def _bound_wait(
+        task: Task,
+        earlier_request: HumanRequest | None,
+        earlier_created_at: str | None,
+        earlier_expires_at: str | None,
+    ) -> None:
+        """Give the canonical wait a deadline; a repeated projection never moves an existing one."""
+        gov = task.runtime.governance
+        request = gov.human_request
+        if request is None:
+            return
+        bounded = bounded_human_wait(request, default_wait_seconds=DEFAULT_HUMAN_WAIT_SECONDS)
+        if earlier_expires_at and earlier_request is not None and earlier_request.request_id == request.request_id:
+            gov.human_request = bounded
+            gov.human_request_created_at = earlier_created_at
+            gov.human_request_expires_at = earlier_expires_at
+            task.sync_metadata()
+            return
+        HumanTimeoutCoordinator.attach_to_task(task, bounded)
+
+    @staticmethod
+    def _apply_projection(
+        task: Task,
+        pending: PendingExecutionContinuation,
+        projection_sink: ExecutionContinuationProjectionSink | None,
+        *,
+        accepted_hitl_resolution: HumanApprovalResolution | None,
+    ) -> ExecutionContinuationProjectionResult:
         if projection_sink is not None:
             return projection_sink.project(pending)
         if accepted_hitl_resolution is not None:
@@ -585,6 +649,14 @@ class HumanPauseCoordinator:
             pause_id=active_pause_id,
             human_request_id=active_request_id,
         )
+        violation = answer_binding_violation(
+            human_request,
+            run_id=str(pending.identity.run_id),
+            goal_ref=task.accepted_goal_ref,
+            approver=approver,
+        )
+        if violation is not None:
+            raise HumanApprovalResolutionError(violation)
         return pending, resolved_attempt, resolved_execution
 
     @staticmethod
