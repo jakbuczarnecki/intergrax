@@ -180,12 +180,12 @@ ResultT = TypeVar("ResultT")
 
 
 DECISION_REVISION_RERUN_NODE_KEY = "decision_revision_rerun"
+"""Node metadata flag: host-requested re-run after a Decision revision (bypasses checkpoint skip)."""
 # Task metadata: which agents each node and plan revision already used up, and who holds the role now.
 ROLE_REPLACEMENT_METADATA_KEY = "role_replacement.v1"
 # Node metadata: the typed reason a failed role was not handed to another agent.
 ROLE_REPLACEMENT_REFUSAL_NODE_KEY = "role_replacement_refusal"
 _ATTEMPT_TOOLS_NODE_KEY = "role_attempt_tools"
-"""Node metadata flag: host-requested re-run after a Decision revision (bypasses checkpoint skip)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -1403,6 +1403,15 @@ class GraphExecutor:
             )
             if substitute is None:
                 break
+            exchange = RetryRecord(
+                attempt=len(retries) + 1,
+                agent_id=failed_agent_id,
+                reason="role_replacement",
+                alternate_agent_id=substitute.get_contract().id,
+            )
+            retries.append(exchange)
+            if on_retry is not None:
+                on_retry(exchange)
             node.status = ExecutionNodeStatus.RUNNING
             node.metadata.pop("node_validation_errors", None)
             node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
@@ -1430,6 +1439,7 @@ class GraphExecutor:
         """Whether the agent failed the node; a refused context or handoff is not its failure to redo."""
         return (
             result.failed
+            and self._retry_engine.allows_exchange
             and not result.cancelled
             and node.status is ExecutionNodeStatus.FAILED
             and "handoff_validation_errors" not in node.metadata
@@ -1795,6 +1805,11 @@ class GraphExecutor:
                     execute_fn,
                     validate_fn=validate_fn,
                     on_retry=on_retry,
+                    effect_unsettled=lambda result: self._effect_unsettled(
+                        task,
+                        node,
+                        frozenset({agent.get_contract().id}),
+                    ),
                 )
             accumulated_retries.extend(retries)
 
