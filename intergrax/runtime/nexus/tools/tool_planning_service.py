@@ -435,9 +435,11 @@ class ToolPlanningService:
                 )
             )
 
+        # The transcript pairs these with the plan calls, so disallowed proposals stay out;
+        # they remain visible only in ``response.tool_calls``.
         return NativePlannerRound(
             response=result,
             tool_plan=ToolCallPlan(calls=calls),
             action_context=action_context,
-            materialized_tool_calls=business_tool_calls,
+            materialized_tool_calls=tuple(tc for tc in business_tool_calls if allowed is None or tc.name in allowed),
         )
