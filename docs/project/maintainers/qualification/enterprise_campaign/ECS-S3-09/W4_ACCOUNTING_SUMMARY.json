@@ -110,6 +110,18 @@
     "EQOA-A7-023",
     "EQOA-A8-014"
   ],
+  "verdict_10_ingested": [
+    "EQOA-A1-011",
+    "EQOA-A2-015",
+    "EQOA-A2-029",
+    "EQOA-A2-044",
+    "EQOA-A2-046"
+  ],
+  "verdict_11_ingested": [
+    "EQOA-A2-033",
+    "EQOA-A3-001",
+    "EQOA-A7-027"
+  ],
   "verdict_8_confirmed_exact_blockers": [
     "EQOA-A7-034"
   ],
@@ -177,14 +189,11 @@
     "ECS-S3-07": 1
   },
   "independent_verdicts": {
-    "CONFIRMED": 121,
+    "CONFIRMED": 129,
     "CONFIRMED_SCOPED": 45
   },
-  "w4_routed_without_independent_verdict": 8,
-  "w4_routed_without_independent_verdict_by_task": {
-    "ECS-S3-05": 6,
-    "ECS-S3-06": 2
-  },
+  "w4_routed_without_independent_verdict": 0,
+  "w4_routed_without_independent_verdict_by_task": {},
   "decided_consequences_without_named_ecs_task": [],
   "consequence_routes_by_state": {
     "EXACT_BLOCKER": 10,
@@ -219,14 +228,5 @@
     "EQOA-A3-001": "OPD-123: DECISION_APPLIED_REMAINDER_OPEN",
     "EQOA-A7-027": "OPD-126: DECISION_APPLIED_REMAINDER_OPEN"
   },
-  "rows_changed_on_2026_12_26_pending_verification": [
-    "EQOA-A1-011",
-    "EQOA-A2-015",
-    "EQOA-A2-029",
-    "EQOA-A2-033",
-    "EQOA-A2-044",
-    "EQOA-A2-046",
-    "EQOA-A3-001",
-    "EQOA-A7-027"
-  ]
+  "rows_changed_on_2026_12_26_pending_verification": []
 }
