@@ -2,7 +2,7 @@
 
 Base: `6583821a16`. Every value here is a proposal until the deciding authority accepts it. No baseline has been measured. Specification line 462 asks W1-07 to lock these; this phase A candidate does not do that.
 
-Metric definitions, sample rules and load numbers come from II-W1-05 (branch `ii-w1-05-workloads`: `II-W1-05_WORKLOAD_SUITE.md` sections 7 and 8, `benchmarks/intelligence_x/metrics.py`).
+Metric definitions, sample rules and load numbers come from II-W1-05 (integrated candidate: `II-W1-05_WORKLOAD_SUITE.md` sections 7 and 8, `benchmarks/intelligence_x/metrics.py`).
 
 ## 1. Common rules
 
