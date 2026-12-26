@@ -25,6 +25,7 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | ID | Subject |
 |---|---|
 | [OD-SFX-21](scenario_factory_x/operator_decisions/OD-SFX-21.md) | Human pilot removed from pre-freeze documentation closure only; SFX-P12-05 and OD-SFX-07 unchanged |
+| [OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md) (2026-12-26) | Forward delivery flow; the external gates block real consumption, activation, publication and final acceptance, not isolated implementation; one consolidated re-bind (amends the rhythm of OD-SFX-09) |
 | [OD-SFX-R2-GOV-01](scenario_factory_x/operator_decisions/OD-SFX-R2-GOV-01.md) | Accept F-GOV-01 scoped, with the governance finding kept |
 | R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. Formal adoption executed on 2026-12-13 under `OD-II-W0-06-ADOPTION-01` (SC-10 `CLOSED_ON_ADOPTION`) |
 | [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md) (2026-12-07) | Acceptance of the roadmap set, D1-D5, F-01..F-04 and the source-of-truth cut-over (section 2.2) |
@@ -61,7 +62,7 @@ Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry 
 |---|---|---|
 | [OD-SFX-05](scenario_factory_x/operator_decisions/OD-SFX-05.md) | Node LTS and `npm`; committed lockfile as an enumerated IIAC neutral row; path-filtered web workflow | Decision part of GATE-SFX-ENTRY; SFX-U03, SFX-U17 |
 | [OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md) | ADR-SFX-001..006 Accepted as amended, with the answers to their open questions (this includes C-ECAP-01 / OD-ECAP-16 for SFX) | Decision part of GATE-SFX-ENTRY; SFX-U36 |
-| [OD-SFX-09](scenario_factory_x/operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11) | Decision part of GATE-SFX-ENTRY; every post-freeze wave; SFX-U36 |
+| [OD-SFX-09](scenario_factory_x/operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11); rhythm amended by OD-SFX-22 | Decision part of GATE-SFX-ENTRY; every post-freeze wave; SFX-U36 |
 | [OD-SFX-14](scenario_factory_x/operator_decisions/OD-SFX-14.md) | SFX-scoped SAST and dependency jobs first; global gates unchanged | Decision part of GATE-SFX-ENTRY; SFX-U10, SFX-U17 |
 | [OD-SFX-10](scenario_factory_x/operator_decisions/OD-SFX-10.md) | One-way edge SFX to SEF-X; SFX as named intake consumer; human submission stays | GATE-SEF-CONSUME (this condition only); SFX-U13 |
 | [OD-SFX-17](scenario_factory_x/operator_decisions/OD-SFX-17.md) | Any door may record approvals, only with a human-attributable principal; API-key callers at L0 and L1 | SFX-U01 contracts; SFX-U06, U13, U14 |

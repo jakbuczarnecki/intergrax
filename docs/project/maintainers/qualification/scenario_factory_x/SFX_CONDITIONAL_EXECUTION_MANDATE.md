@@ -7,6 +7,8 @@
 | Takes effect | Only through the Operator's explicit start order, after every condition of section 2 holds |
 | Delivery specification | `docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md` (pull request #1890) |
 
+**Amended on 2026-12-26 by [OD-SFX-22](operator_decisions/OD-SFX-22.md).** The Operator gave the start order. Conditions 1 and 2 of section 2 no longer hold back implementation on an isolated branch; they still hold back real gated consumption, activation, publication on `development` and final acceptance. Where sections 2, 4 and 5 make them a condition of any product code, OD-SFX-22 and the [delivery specification](../../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md) (section 1.8b) control. Everything else that section 4 excludes stays excluded.
+
 ## 1. What this record is
 
 No execution mandate for SCENARIO-FACTORY-X exists. The Execution Environment no longer has a mandate artifact: commit `cd6ee42f7` (#1345, 2026-12-09) removed mandates, and [the core rules](../../../../../agent-env/rules/intergrax-core.md) (Delivery) state that the Operator's order authorizes the task and its scope.

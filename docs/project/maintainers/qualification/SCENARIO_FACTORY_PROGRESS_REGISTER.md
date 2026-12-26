@@ -14,11 +14,11 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | `SSOT` | ACTIVE (from merge) |
 | `ROADMAP_PUBLICATION` | PUBLISHED (from merge); publication is not delivered runtime |
 | `PRODUCT_IMPLEMENTATION` | NOT STARTED |
-| `EXECUTION_MANDATE` | NOT IN FORCE. A [conditional record](scenario_factory_x/SFX_CONDITIONAL_EXECUTION_MANDATE.md) is prepared; it is not a permission. Only the Operator's start order, after both gates, authorizes work |
+| `EXECUTION_MANDATE` | No mandate artifact exists. The Operator's start order of 2026-12-26 ([OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md)) covers implementation on an isolated branch; the [conditional record](scenario_factory_x/SFX_CONDITIONAL_EXECUTION_MANDATE.md) of 2026-12-13 is amended by it |
 | `SCENARIO-FACTORY-X` | NOT CLOSED |
 | `SFX_PRE_FREEZE_DOCS_CLOSED` (documentation status) | Reached (PR #507, `7d1d89415eb234531b6f6592160c1bcbd236b859`) |
 | `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |
-| `IMPLEMENTATION_AUTHORIZED` | NO |
+| `IMPLEMENTATION_AUTHORIZED` | Isolated branch only (OD-SFX-22); real gated consumption, activation, publication on `development` and final acceptance: NO |
 | ARCH-FREEZE | Closure not confirmed (`FREEZE_CERTIFICATION_SHA` not set in the ARCH-FREEZE ladder) |
 | GATE-SFX-ENTRY | Not met |
 | GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
@@ -33,7 +33,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 
 ## 2. Reporting waves
 
-"Published" means documents are on `development`. It is not delivered runtime functionality. Waves are a reporting grouping only; blockers belong to units ([roadmap section 4](SCENARIO_FACTORY_ROADMAP.md#4-canonical-product-graph)).
+"Published" means documents are on `development`. It is not delivered runtime functionality. Waves are a reporting grouping only; blockers belong to units ([roadmap section 4](SCENARIO_FACTORY_ROADMAP.md#4-canonical-product-graph)). A gate named under "Open" blocks real consumption, activation, publication and final acceptance, not implementation on the isolated branch (OD-SFX-22).
 
 | Wave | Historical units | Documentation | Runtime / product | Open |
 |---|---|---|---|---|

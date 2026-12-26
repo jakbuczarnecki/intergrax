@@ -143,7 +143,7 @@ One line per area (as of 2026-11-26 @ `646e63953`); "not applicable" lines state
 | Configuration | Proposed blueprint/profile composition reuses existing `CONFIG-X` and integration/environment profile contracts (`SFX-MASTER-PLAN.md` §5, §7); no new configuration engine is introduced. |
 | Observability | Proposed SFX reporter/ROI and qualification outputs reuse the existing evidence plane (`EvidencePersistencePort`), usage, and observability domains; no second telemetry pipeline is introduced. |
 | Failure & Recovery | Deferred to SFX-P5+ implementation (post-`ARCH-FREEZE`): when implemented, failure handling, retries, and recovery delegate to [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) and [`ENTERPRISE_RELIABILITY_LAYER.md`](../../architecture/ENTERPRISE_RELIABILITY_LAYER.md) with fail-closed L0–L2 boundaries. |
-| Tests | SFX-P0..P4 are documentation and research only; no SFX product code or runtime test suite exists at baseline. Implementation qualification and security gates are planned for SFX-P5+ after `ARCH-FREEZE` = CLOSED and `GATE-SFX-ENTRY`. |
+| Tests | SFX-P0..P4 are documentation and research only; no SFX product code or runtime test suite exists at baseline. Tests for SFX-P5+ are written with the implementation; qualification and security gates follow the [delivery specification](../../maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md), and publication needs `ARCH-FREEZE` = CLOSED and `GATE-SFX-ENTRY`. |
 
 ## Related domain architecture
 

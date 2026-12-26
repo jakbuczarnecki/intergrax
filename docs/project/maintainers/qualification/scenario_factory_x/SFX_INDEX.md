@@ -50,6 +50,7 @@ Records are written under [`operator_decisions/`](./operator_decisions/). The im
 | [`OD-SFX-04.md`](./operator_decisions/OD-SFX-04.md) | Pre-freeze scope: docs, roadmap, research, design, IDE toolkit v0 in agent-env only |
 | [`OD-SFX-15.md`](./operator_decisions/OD-SFX-15.md) | Pre-freeze sequencing: SFX-P0..P4 now; STOP before SFX-P5; target `PRE_IMPLEMENTATION_READY` |
 | [`OD-SFX-16.md`](./operator_decisions/OD-SFX-16.md) | C-OD-01 resolution (adapters ship with agent-env); delegated ticket approvals; sub-session independence |
+| [`OD-SFX-22.md`](./operator_decisions/OD-SFX-22.md) | Forward delivery flow, meaning of the external gates, consolidated re-bind. Recorded, not signed |
 | [`OD-SFX-21.md`](./operator_decisions/OD-SFX-21.md) | Pre-freeze closure scope: human usability pilot (round 0, TTFS with people) removed from the documentation closure. Recorded, not signed. Takes number 21 because OD-SFX-17..20 are PROPOSED in `SFX_GAP_ANALYSIS.md` |
 
 The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-12-13 (records below). OD-SFX-07, 08, 11, 12, 13 and R2-01 stay open; their recommendations are in [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md).
