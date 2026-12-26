@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from pydantic import BaseModel
@@ -15,16 +15,18 @@ from intergrax.contracts.agent_decision import (
     AgentDecisionType,
     HumanRequest,
     HumanRequestUrgency,
+    PlanDelta,
     human_request_fields_from_payload,
 )
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.declarative_hitl import DeclarativeHitlPendingApproval
-from intergrax.contracts.execution_interrupt import ExecutionInterrupt, InterruptType
 from intergrax.contracts.execution_identity import (
     RunId,
     TaskId,
     validate_run_id,
     validate_task_id,
 )
+from intergrax.contracts.execution_interrupt import ExecutionInterrupt, InterruptType
 from intergrax.contracts.governed_execution_governance_evidence import (
     GovernedExecutionEvaluationPoint,
 )
@@ -50,9 +52,9 @@ class GovernanceResolution(BaseModel):
 
     policy_decision: PolicyDecision
     agent_decision: AgentDecision
-    interrupt: Optional[ExecutionInterrupt] = None
-    human_request: Optional[HumanRequest] = None
-    declarative_hitl_pending: Optional[DeclarativeHitlPendingApproval] = None
+    interrupt: ExecutionInterrupt | None = None
+    human_request: HumanRequest | None = None
+    declarative_hitl_pending: DeclarativeHitlPendingApproval | None = None
     schema_version: str = "governance_resolution.v1"
 
     @property
@@ -90,6 +92,31 @@ class GovernanceResolution(BaseModel):
         return False
 
 
+def admitted_plan_revision(execution: AgentExecutionResult) -> PlanDelta | None:
+    """
+    The plan revision request of ``execution`` that governance allowed, if any.
+
+    Handoffs also travel as MODIFY_PLAN and are not revisions.
+    """
+    decision = execution.agent_decision
+    if decision is None or decision.type is not AgentDecisionType.MODIFY_PLAN:
+        return None
+    delta = decision.suggested_plan_delta
+    if delta is None or not delta.is_revision_request:
+        return None
+    from intergrax.contracts.agent_handoff import handoff_from_decision
+
+    if handoff_from_decision(decision) is not None or decision.payload.get("handoff"):
+        return None
+    if execution.status is not AgentExecutionStatus.COMPLETED:
+        return None
+    governance = execution.structured_data.get("governance")
+    policy = governance.get("policy_decision") if isinstance(governance, dict) else None
+    if not isinstance(policy, dict) or policy.get("action") != PolicyAction.ALLOW:
+        return None
+    return delta
+
+
 class ExecutionInterruptHandler:
     """Maps ``AgentDecision`` / ``ExecutionInterrupt`` to policy-backed governance outcomes."""
 
@@ -115,11 +142,11 @@ class ExecutionInterruptHandler:
         *,
         decision: AgentDecision,
         policy: PolicyDecision,
-        interrupt: Optional[ExecutionInterrupt],
+        interrupt: ExecutionInterrupt | None,
         task_id: str,
         run_id: str,
         agent_id: str,
-        step_id: Optional[str],
+        step_id: str | None,
     ) -> None:
         recorder = self._governance_evidence_recorder
         if recorder is None or recorder.persistence is None:
@@ -171,11 +198,11 @@ class ExecutionInterruptHandler:
         task_id: str,
         run_id: str,
         agent_id: str,
-        step_id: Optional[str] = None,
-        context: Optional[Dict[str, Any]] = None,
+        step_id: str | None = None,
+        context: dict[str, Any] | None = None,
         decision_policy_context: AgentDecisionPolicyContext | None = None,
     ) -> GovernanceResolution:
-        interrupt: Optional[ExecutionInterrupt] = None
+        interrupt: ExecutionInterrupt | None = None
         policy_ctx = dict(context or {})
         decision_ctx = decision_policy_context or AgentDecisionPolicyContext()
 
@@ -201,14 +228,19 @@ class ExecutionInterruptHandler:
             handoff = handoff_from_decision(decision)
             if handoff is None:
                 if self._allow_dynamic_replan and (
-                    policy_ctx.get("nexus_replan_boundary")
-                    or policy_ctx.get("engine_replan_boundary")
+                    policy_ctx.get("nexus_replan_boundary") or policy_ctx.get("engine_replan_boundary")
                 ):
                     policy = PolicyDecision(
                         action=PolicyAction.ALLOW,
                         reason="nexus_replan_allowed",
                         policy_rule_id="orchestration.allow_dynamic_replan",
                     )
+                    delta = decision.suggested_plan_delta
+                    if delta is not None and delta.is_revision_request:
+                        # A revision changes the run, so runtime policy may still refuse it.
+                        evaluated = self._policy.evaluate_decision(decision, context=decision_ctx)
+                        if evaluated.action is not PolicyAction.ALLOW:
+                            policy = evaluated
                 else:
                     policy = PolicyDecision(
                         action=PolicyAction.DENY,
@@ -222,8 +254,7 @@ class ExecutionInterruptHandler:
 
         human_request = decision.human_request
         if human_request is None and (
-            decision.type == AgentDecisionType.REQUEST_HUMAN
-            or policy.action == PolicyAction.REQUIRE_HUMAN
+            decision.type == AgentDecisionType.REQUEST_HUMAN or policy.action == PolicyAction.REQUIRE_HUMAN
         ):
             human_request = HumanRequest(
                 request_id=f"hr_{uuid4().hex[:12]}",
@@ -253,7 +284,7 @@ class ExecutionInterruptHandler:
         self,
         interrupt: ExecutionInterrupt,
         *,
-        context: Optional[Dict[str, Any]] = None,
+        context: dict[str, Any] | None = None,
     ) -> GovernanceResolution:
         policy_ctx = dict(context or {})
         budget_decision = self._interrupt_budget_decision(policy_ctx)
@@ -263,7 +294,7 @@ class ExecutionInterruptHandler:
             policy = self._policy.evaluate_interrupt(interrupt)
             self._increment_interrupt_count(policy_ctx)
         decision_type = interrupt.recommended_action
-        human_request: Optional[HumanRequest] = None
+        human_request: HumanRequest | None = None
         if policy.action == PolicyAction.REQUIRE_HUMAN:
             human_request = self._human_request_for_interrupt(interrupt)
         agent_decision = AgentDecision(
@@ -288,7 +319,7 @@ class ExecutionInterruptHandler:
         )
 
     @staticmethod
-    def _interrupt_budget_decision(policy_ctx: Dict[str, Any]) -> PolicyDecision | None:
+    def _interrupt_budget_decision(policy_ctx: dict[str, Any]) -> PolicyDecision | None:
         count = int(policy_ctx.get(INTERRUPT_COUNT_KEY, 0))
         max_interrupts = int(policy_ctx.get("max_interrupts_per_run", 16))
         if count >= max_interrupts:
@@ -305,17 +336,15 @@ class ExecutionInterruptHandler:
         return None
 
     @staticmethod
-    def _increment_interrupt_count(policy_ctx: Dict[str, Any]) -> None:
-        policy_ctx[INTERRUPT_COUNT_KEY] = (
-            int(policy_ctx.get(INTERRUPT_COUNT_KEY, 0)) + 1
-        )
+    def _increment_interrupt_count(policy_ctx: dict[str, Any]) -> None:
+        policy_ctx[INTERRUPT_COUNT_KEY] = int(policy_ctx.get(INTERRUPT_COUNT_KEY, 0)) + 1
 
     @staticmethod
     def _human_request_for_interrupt(interrupt: ExecutionInterrupt) -> HumanRequest:
         options = ["approve", "reject", "escalate"]
         urgency = HumanRequestUrgency.NORMAL
-        timeout_seconds: Optional[int] = None
-        default_on_timeout: Optional[AgentDecisionType] = None
+        timeout_seconds: int | None = None
+        default_on_timeout: AgentDecisionType | None = None
         if interrupt.interrupt_type == InterruptType.SAFETY_VIOLATION:
             urgency = HumanRequestUrgency.CRITICAL
             timeout_seconds = 1800
@@ -336,7 +365,7 @@ class ExecutionInterruptHandler:
         task_id: str,
         run_id: str,
         agent_id: str,
-        step_id: Optional[str],
+        step_id: str | None,
     ) -> ExecutionInterrupt:
         raw_type = decision.payload.get("interrupt_type")
         interrupt_type = InterruptType.HUMAN_JUDGMENT_REQUIRED
@@ -355,8 +384,6 @@ class ExecutionInterruptHandler:
             task_id=task_id,
             run_id=run_id,
             blocking=blocking,
-            recommended_action=decision.payload.get(
-                "recommended_action", AgentDecisionType.REQUEST_HUMAN
-            ),
+            recommended_action=decision.payload.get("recommended_action", AgentDecisionType.REQUEST_HUMAN),
             metadata=dict(decision.payload),
         )
