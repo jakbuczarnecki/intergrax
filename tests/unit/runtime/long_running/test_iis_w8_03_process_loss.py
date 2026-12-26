@@ -14,8 +14,10 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
+from intergrax.applications._shared.task_control import governed_resume_checkpoint_task
 from intergrax.contracts.idempotency_store import ClaimOutcome, InvocationClaim
 from intergrax.contracts.lease_claim import StaleClaimError
 from intergrax.runtime.execution.execution_terminal.persistence import InMemoryExecutionTerminalStore
@@ -231,14 +233,113 @@ def test_loaded_checkpoint_keeps_the_latest_for_the_stale_check(tmp_path: Path) 
         expected_revision=first.revision,
     )
 
-    loaded = load_resume_checkpoint(store, task_id=first.task_id, tenant_id=_TENANT, resume_token=first.resume_token)
+    named, latest = load_resume_checkpoint(
+        store, task_id=first.task_id, tenant_id=_TENANT, resume_token=first.resume_token
+    )
 
-    assert loaded.latest.revision == newer.revision
+    assert latest.revision == newer.revision
     with pytest.raises(CheckpointResumeValidationError) as refused:
         build_checkpoint_resume_task(
-            loaded.checkpoint,
+            named,
             target_task_id=first.task_id,
             target_tenant_id=_TENANT,
-            latest_checkpoint=loaded.latest,
+            latest_checkpoint=latest,
         )
     assert refused.value.result.eligibility is CheckpointResumeEligibility.REJECT_STALE
+
+
+# ---------------------------------------------------------------- wired refusals
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("damage", ["missing", "unreadable"])
+async def test_scheduler_skips_an_unloadable_target_once_and_runs_the_others(tmp_path: Path, damage: str) -> None:
+    db = str(tmp_path / "w.db")
+    broken_schedule = _due_schedule(db)
+    with sqlite3.connect(db) as conn:
+        if damage == "missing":
+            conn.execute("UPDATE scheduled_resumes SET resume_token = 'no-such-token'")
+        else:
+            conn.execute("UPDATE task_checkpoints SET task_snapshot_json = '{'")
+    healthy_schedule = _due_schedule(db)
+
+    executor = RecordingExecutor()
+    scheduler = _recovering_scheduler(db, executor)
+    await scheduler.tick(now=datetime.now(UTC))
+    expire_leases(db)
+    await scheduler.tick(now=datetime.now(UTC))
+
+    assert executor.fired == [healthy_schedule]
+    assert _status(db, broken_schedule) == "skipped"
+
+
+@pytest.mark.asyncio
+async def test_unavailable_checkpoint_store_stays_retryable(tmp_path: Path) -> None:
+    class _UnavailableOnce(SQLiteTaskCheckpointStore):
+        failed = False
+
+        def get_by_token(self, task_id: str, tenant_id: str, resume_token: str):  # type: ignore[no-untyped-def]
+            if not type(self).failed:
+                type(self).failed = True
+                raise sqlite3.OperationalError("database is locked")
+            return super().get_by_token(task_id, tenant_id, resume_token)
+
+    db = str(tmp_path / "w.db")
+    schedule_id = _due_schedule(db)
+    executor = RecordingExecutor()
+    terminal = ExecutionTerminalService(InMemoryExecutionTerminalStore())
+    store = _UnavailableOnce(db_path=Path(db))
+    reconciler = UncertainReconciler(
+        store,
+        ExecutionTerminalEvidence(terminal, schedule_attempt_counter=started_marker_attempt_counter(store)),
+    )
+    scheduler = LongRunningScheduler(
+        store,
+        executor,
+        schedule_store=store,
+        ledger=store,
+        owner_id="survivor",
+        execution_terminal=terminal,
+        uncertain_reconciler=reconciler,
+    )
+
+    with pytest.raises(sqlite3.OperationalError):
+        await scheduler.tick(now=datetime.now(UTC))
+    expire_leases(db)
+    for _ in range(2):
+        await scheduler.tick(now=datetime.now(UTC))
+
+    assert executor.fired == [schedule_id]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("damage", "detail"),
+    [("missing", "invalid_resume_token"), ("unreadable", RESUME_CHECKPOINT_UNREADABLE)],
+)
+async def test_operator_resume_refuses_an_unloadable_checkpoint(tmp_path: Path, damage: str, detail: str) -> None:
+    db = tmp_path / "w.db"
+    store = SQLiteTaskCheckpointStore(db_path=db)
+    checkpoint = save_paused(store, tenant_id=_TENANT)
+    token = checkpoint.resume_token
+    if damage == "missing":
+        token = "no-such-token"
+    else:
+        with sqlite3.connect(db) as conn:
+            conn.execute("UPDATE task_checkpoints SET task_snapshot_json = '{'")
+    runner = MagicMock()
+
+    outcome = await governed_resume_checkpoint_task(
+        runner,
+        task_id=checkpoint.task_id,
+        tenant_id=_TENANT,
+        resume_token=token,
+        mutation_id="m-1",
+        principal=MagicMock(),
+        mutation_boundary=None,
+        checkpoint_store=store,
+    )
+
+    assert outcome.accepted is False
+    assert outcome.blocked is not None and outcome.blocked.detail == detail
+    assert runner.mock_calls == []

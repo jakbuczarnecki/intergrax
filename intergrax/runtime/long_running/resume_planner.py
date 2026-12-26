@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.agent_decision import AgentDecisionType
 from intergrax.contracts.agent_run_enums import PrincipalType
@@ -47,12 +47,9 @@ RESUME_CHECKPOINT_MISSING = "resume_checkpoint_missing"
 RESUME_CHECKPOINT_UNREADABLE = "resume_checkpoint_unreadable"
 
 
-@dataclass(frozen=True, slots=True)
-class ResumeCheckpoint:
-    """The checkpoint a resume names, with the latest one of the same task for the stale check."""
-
-    checkpoint: TaskCheckpoint
-    latest: TaskCheckpoint
+@runtime_checkable
+class _LatestReader(Protocol):
+    def get_latest(self, task_id: str, tenant_id: str) -> TaskCheckpoint | None: ...
 
 
 def load_resume_checkpoint(
@@ -61,20 +58,21 @@ def load_resume_checkpoint(
     task_id: str,
     tenant_id: str,
     resume_token: str,
-) -> ResumeCheckpoint:
-    """Read a resume checkpoint; a missing or unreadable one is a typed refusal, never a fresh start.
+) -> tuple[TaskCheckpoint, TaskCheckpoint]:
+    """The named resume checkpoint and the latest one of its task, for the stale check.
 
-    Store unavailability is not a refusal: errors other than ``ValueError`` (decode and validation
-    errors of a stored row) propagate unchanged.
+    A missing or unreadable checkpoint is a typed refusal. Store unavailability is not: errors other
+    than ``ValueError`` (decode and validation errors of a stored row) propagate unchanged. A reader
+    that reports no latest checkpoint yields the named one twice.
     """
     try:
         checkpoint = reader.get_by_token(task_id, tenant_id, resume_token)
-        latest = reader.get_latest(task_id, tenant_id)
+        if checkpoint is None:
+            raise _refusal(RESUME_CHECKPOINT_MISSING)
+        latest = reader.get_latest(task_id, tenant_id) if isinstance(reader, _LatestReader) else None
     except ValueError as exc:
         raise _refusal(RESUME_CHECKPOINT_UNREADABLE) from exc
-    if checkpoint is None or latest is None:
-        raise _refusal(RESUME_CHECKPOINT_MISSING)
-    return ResumeCheckpoint(checkpoint=checkpoint, latest=latest)
+    return checkpoint, latest or checkpoint
 
 
 def _refusal(reason: str) -> CheckpointResumeValidationError:

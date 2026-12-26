@@ -39,6 +39,7 @@ from intergrax.runtime.long_running.resume_planner import (
     build_scheduled_resume_task,
     build_timeout_resume_task,
     execution_identity_from_checkpoint,
+    load_resume_checkpoint,
     timeout_action_to_verdict,
 )
 from intergrax.runtime.long_running.scheduled_resume import (
@@ -231,19 +232,33 @@ class LongRunningScheduler:
     async def _process_claimed_schedule(self, claim: ScheduledResumeClaim, now: datetime) -> int:
         entry = claim.entry
         recurring = RECURRENCE_RULE_METADATA_KEY in entry.resume_metadata
-        if recurring and self._recurrence is not None:
-            # A failing eligibility read must not end the chain (G-02): hand the claim back, retry next tick.
-            try:
-                checkpoint = self._eligible_target(entry, probe_terminal_authority=True)
-            except Exception:
-                logger.exception(
-                    "eligibility check failed for schedule_id=%s; releasing the claim for retry",
-                    claim.schedule_id,
-                )
-                self._release_claim(claim)
-                return 0
-        else:
-            checkpoint = self._eligible_target(entry)
+        try:
+            if recurring and self._recurrence is not None:
+                # A failing eligibility read must not end the chain (G-02): hand the claim back, retry next tick.
+                try:
+                    checkpoint = self._eligible_target(entry, probe_terminal_authority=True)
+                except CheckpointResumeValidationError:
+                    raise
+                except Exception:
+                    logger.exception(
+                        "eligibility check failed for schedule_id=%s; releasing the claim for retry",
+                        claim.schedule_id,
+                    )
+                    self._release_claim(claim)
+                    return 0
+            else:
+                checkpoint = self._eligible_target(entry)
+        except CheckpointResumeValidationError as exc:
+            # A missing or unreadable target stays so: end the row SKIPPED (never completed, never retried).
+            logger.error(
+                "scheduled resume %s refused: %s; claim skipped, nothing executed",
+                claim.schedule_id,
+                exc.result.reason,
+            )
+            assert self._schedule_store is not None
+            self._schedule_store.skip_claim(claim)
+            self._release_counts.pop(claim.schedule_id, None)
+            return 0
         if checkpoint is None:
             self._end_unexecuted_claim(claim, recurring=recurring)
             return 0
@@ -335,18 +350,19 @@ class LongRunningScheduler:
     ) -> TaskCheckpoint | None:
         """The checkpoint a claimed schedule may resume, or None (read-only checks).
 
+        A missing or unreadable checkpoint raises ``CheckpointResumeValidationError``.
+
         Both resume gates turn an unavailable terminal authority into "not resumable". With
         ``probe_terminal_authority`` the authority is read first, so an ``ExecutionTerminalError``
         reaches the caller as a failure (retry) instead of ending a recurrence chain; a real
         terminal record is still judged by the gates.
         """
-        checkpoint = self._checkpoint_store.get_by_token(
-            entry.task_id,
-            entry.tenant_id,
-            entry.resume_token,
+        checkpoint, _ = load_resume_checkpoint(
+            self._checkpoint_store,
+            task_id=entry.task_id,
+            tenant_id=entry.tenant_id,
+            resume_token=entry.resume_token,
         )
-        if checkpoint is None:
-            return None
         if probe_terminal_authority and self._execution_terminal is not None:
             self._execution_terminal.get_terminal_record(tenant_id=entry.tenant_id, task_id=entry.task_id)
         if not self._can_materialize_checkpoint(
