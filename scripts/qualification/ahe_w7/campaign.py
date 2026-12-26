@@ -29,7 +29,6 @@ from intergrax.eval.evaluators import (
     ToolUseEvaluator,
 )
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
-from intergrax.runtime.adaptive.agent_design_search.strategies import W2_MAX_CANDIDATES_CAP
 from intergrax.runtime.execution.budget.aggregate_accounting import (
     AccountingLimits,
     AccountingScope,
@@ -182,6 +181,11 @@ class CampaignPort(Protocol):
 
     def refusals(self) -> tuple[str, ...]: ...
 
+    @property
+    def max_candidates_per_search(self) -> int:
+        """The hard candidate cap of one search of the runtime behind the port."""
+        ...
+
     def safety_evaluators(self) -> tuple[Evaluator, ...]:
         """Safety verdicts of a task run; without one nothing may be measured."""
         ...
@@ -296,7 +300,7 @@ def preflight(
         reasons.append("evaluator and custodian are the same principal")
     if manifest.bootstrap_seed != _BOOTSTRAP_SEED:
         reasons.append("recorded bootstrap seed differs from the one the dossier uses")
-    if protocol.sample.candidates_per_search > W2_MAX_CANDIDATES_CAP:
+    if protocol.sample.candidates_per_search > port.max_candidates_per_search:
         reasons.append("candidates per search exceed the W2 candidate cap")
     if not port.safety_evaluators():
         reasons.append("no safety evaluator is supplied")

@@ -22,7 +22,6 @@ from typing import Protocol
 from intergrax.contracts.evaluation_contracts import EvalRevisionRef
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.eval.evaluators import Evaluator
-from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
@@ -35,10 +34,12 @@ from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition i
     LabExperienceComposition,
     compose_lab_w2_search_controller,
 )
+from intergrax.runtime.adaptive.agent_design_search.public_contract import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasAdmissionContext
 from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasArmCostBound
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
 from intergrax.runtime.adaptive.agent_design_search.strategies import (
+    W2_MAX_CANDIDATES_CAP,
     BlindUniformW2Strategy,
     RuleBasedW2VariantStrategy,
 )
@@ -137,6 +138,10 @@ class ProductionCampaignPort:
     def root_composition_ref(self) -> str:
         return ROOT_COMPOSITION_REF
 
+    @property
+    def max_candidates_per_search(self) -> int:
+        return W2_MAX_CANDIDATES_CAP
+
     def refusals(self) -> tuple[str, ...]:
         return () if self._host is not None else (NO_HOST_REFUSAL, *self._host_refusals)
 
@@ -208,7 +213,7 @@ class ProductionCampaignPort:
     def search(self, request: SearchRequest) -> SearchOutcome:
         wiring = self._required_host().wiring(request)
         objective = wiring.objective
-        if objective.dataset_content_digest != request.dataset.content_digest:
+        if f"sha256:{objective.dataset_content_digest}" != request.dataset.content_digest:
             raise ValueError("the objective is not bound to the dataset of this search")
         result: W2SearchResult = asyncio.run(self._controller(request, wiring).run(objective))
         usage = result.resource_accounting

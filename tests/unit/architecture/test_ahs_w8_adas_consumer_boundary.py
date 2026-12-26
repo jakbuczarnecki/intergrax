@@ -15,8 +15,17 @@ _ROOT = Path(__file__).resolve().parents[3]
 _PACKAGE = "intergrax.runtime.adaptive.agent_design_search"
 _PUBLIC = f"{_PACKAGE}.public_contract"
 _SCANNED = ("intergrax", "agents", "applications", "scripts")
-# Repository path -> reason. A composition root that needs internals is listed here; none does today.
-_ALLOWED: dict[str, str] = {}
+# Repository path -> reason. A composition root that needs internals is listed here, file by file.
+_ALLOWED: dict[str, str] = {
+    "scripts/qualification/ahe_w7/campaign_production.py": (
+        "W7 LAB host composition: builds the W2 controller, its arm strategies and the experience "
+        "composition over the Execution-owned root port; the public contract offers none of them"
+    ),
+    "scripts/qualification/ahe_w7/lab_host.py": (
+        "W7 LAB host composition: constructs the durable W2 stores, journals, static gate, cost "
+        "bound and accounting adapter of a search; the public contract offers no constructors"
+    ),
+}
 
 
 def _internal(module: str) -> bool:

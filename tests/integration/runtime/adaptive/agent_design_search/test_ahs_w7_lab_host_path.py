@@ -23,6 +23,12 @@ from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.memory.contracts.experience_consent import (
+    LAB_ENVIRONMENT_MARKER,
+    LAB_ENVIRONMENT_VALUE,
+    LAB_ISOLATION_MARKER,
+    LAB_ISOLATION_VALUE,
+)
 from intergrax.runtime.execution.budget.owner_accounting_factory import (
     PRODUCT_PRICE_TABLE_DIGEST,
     PRODUCT_PRICE_TABLE_PATH,
@@ -62,6 +68,13 @@ pytestmark = pytest.mark.integration
 _MODEL = ModelSettings(model_id="gpt-4.1-mini", revision="r1", temperature=0.0, max_output_tokens=64)
 _TENANT = "ahe-w7-lab"
 _CEILING = 60_000
+
+
+@pytest.fixture(autouse=True)
+def _lab_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The campaign is a LAB run: the blind control arm is refused anywhere else."""
+    monkeypatch.setenv(LAB_ENVIRONMENT_MARKER, LAB_ENVIRONMENT_VALUE)
+    monkeypatch.setenv(LAB_ISOLATION_MARKER, LAB_ISOLATION_VALUE)
 
 
 class _FakeAdapter(BaseLLMAdapter):
@@ -173,11 +186,11 @@ def test_max_parallel_nodes_changes_the_observed_overlap(width: int, peak: int) 
     assert adapter.peak == peak
 
 
-def _dataset(partition: Partition, *, safety: bool) -> EvalDataset:
+def _dataset(partition: Partition, *, safety: bool, tasks: int = 2) -> EvalDataset:
     return EvalDataset(
         dataset_id=f"ahe-w7-lab-path-{partition}",
         version="1",
-        scenarios=tuple(_scenario(f"{partition}-{index}", safety=safety and index == 0) for index in range(2)),
+        scenarios=tuple(_scenario(f"{partition}-{index}", safety=safety and index == 0) for index in range(tasks)),
     )
 
 
@@ -213,8 +226,10 @@ def _search_request(tmp_path: Path, datasets: dict[Partition, EvalDataset], *, e
     )
 
 
-def _datasets() -> dict[Partition, EvalDataset]:
-    return {partition: _dataset(partition, safety=partition is Partition.HOLDOUT) for partition in Partition}
+def _datasets(*, tasks: int = 2) -> dict[Partition, EvalDataset]:
+    return {
+        partition: _dataset(partition, safety=partition is Partition.HOLDOUT, tasks=tasks) for partition in Partition
+    }
 
 
 def test_a_search_counts_one_execution_per_scenario_and_configuration(tmp_path: Path) -> None:
@@ -229,12 +244,16 @@ def test_a_search_counts_one_execution_per_scenario_and_configuration(tmp_path: 
     assert outcome.monetary is not None and outcome.monetary > 0
 
 
-def test_a_search_whose_scenarios_do_not_fit_dispatches_nothing(tmp_path: Path) -> None:
+@pytest.mark.parametrize(("tasks", "dispatched"), [(4, 0), (2, 2)])
+def test_an_arm_whose_scenarios_do_not_fit_is_not_dispatched(tmp_path: Path, tasks: int, dispatched: int) -> None:
+    """One arm is one execution per scenario: of 3, four scenarios fit no arm and two fit the baseline only."""
     adapter = _FakeAdapter()
+    request = _search_request(tmp_path, _datasets(tasks=tasks), executions=3)
 
-    outcome = ProductionCampaignPort(_host(adapter)).search(_search_request(tmp_path, _datasets(), executions=3))
+    outcome = ProductionCampaignPort(_host(adapter)).search(request)
 
-    assert adapter.calls == 0
+    assert adapter.calls == dispatched * MODEL_CALLS_PER_EXECUTION
+    assert outcome.executions == dispatched
     assert outcome.selected is None
 
 

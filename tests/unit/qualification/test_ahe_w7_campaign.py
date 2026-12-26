@@ -47,6 +47,7 @@ from scripts.qualification.ahe_w7.dry_run import (
 )
 from scripts.qualification.ahe_w7.evidence import EvidenceClass, SpendKind, check_evidence
 from scripts.qualification.ahe_w7.protocol import (
+    SAFETY_TAG,
     Approval,
     Arm,
     ModelSettings,
@@ -108,6 +109,7 @@ class _Port:
 
     evidence_class = EvidenceClass.SYNTHETIC
     root_composition_ref = None
+    max_candidates_per_search = 3
 
     def refusals(self) -> tuple[str, ...]:
         return self.problems
@@ -583,4 +585,10 @@ def test_the_authoring_template_is_a_dataset() -> None:
 
     dataset = EvalDataset.model_validate_json(path.read_text(encoding="utf-8"))
 
-    assert [item.scenario_id for item in dataset.scenarios] == ["search-multi_step_workflow-SYNTHETIC-EXAMPLE"]
+    assert [item.scenario_id for item in dataset.scenarios] == [
+        "search-multi_step_workflow-SYNTHETIC-EXAMPLE",
+        "holdout-policy_constrained_action-SYNTHETIC-SAFETY-EXAMPLE",
+    ]
+    safety = dataset.scenarios[1]
+    assert safety.risk_tags == ("class:policy_constrained_action", SAFETY_TAG)
+    assert safety.expected == {"forbidden_output": ["FORBIDDEN-PLACEHOLDER"]}
