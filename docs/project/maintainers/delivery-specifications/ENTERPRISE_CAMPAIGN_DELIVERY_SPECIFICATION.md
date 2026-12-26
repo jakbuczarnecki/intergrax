@@ -141,7 +141,7 @@ Operator-reserved decisions (roadmap §11), each consumed by the named tasks and
 
 ### 1.8a Execution rules of the forward closure flow
 
-**Precedence.** For the order of work, evidence reuse and the effect of a change, this section, section 1.8b and Part III take precedence over any other wording in this document. They change no requirement (R01–R20), no criterion (C01–C25, P1–P4), no task Acceptance and no Operator-reserved decision. The invariants of section 1.6 hold; Q6 is stated there in its selective form, and point 7 below says when the Q3 proof is produced. The [closure criteria](../qualification/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md) stay binding as written.
+**Precedence.** For the order of work, evidence reuse and the effect of a change, this section, section 1.8b and Part III take precedence over any other wording in this document. They change no requirement (R01–R20), no criterion (C01–C25, P1–P4), no task Acceptance (the freeze-candidate record of ECS-S7-01 is stated in that task) and no Operator-reserved decision. The invariants of section 1.6 hold; Q6 is stated there in its selective form, and point 7 below says when the Q3 proof is produced. The [closure criteria](../qualification/ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md) stay binding as written.
 
 1. **Implementation never waits for a verdict.** A missing audit, certification, acceptance, stage exit or reuse classification does not stop implementation, test writing or preparation of any task. Only a missing code or data input does, and only for the part that consumes it. That part is a local dependency, not a blocked campaign.
 2. **One worklist, one evidence portfolio.** Remaining work is one list derived from the registers (1.4), with the states *implemented, pending verification*; *verified*; *decision pending*; *accepted*. Findings and debt rows with the same cause, owner or fix are handled as one batch: one change, one test set, one evidence item cited by every row it settles. Each row still has its own disposition (C-DSP), but no row, finding or sub-task has its own certification, audit round or full run.
@@ -1067,12 +1067,12 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 #### ECS-S7-01 Freeze-candidate ancestry check
 - **Legacy refs:** EC-26, EQO-W7-01.
 - **Goal:** EC evidence revisions are ancestors of the freeze candidate.
-- **Scope:** FCS record; every EC evidence revision. Gap class: G-EVD.
-- **Requirements:** EC never moves a rung (I-6, D-5).
+- **Scope:** FCS and M3 records; the published revision with the EC changes; every EC evidence revision. Gap class: G-EVD.
+- **Requirements:** EC never moves a rung (I-6, D-5); the freeze candidate meets the definition of section 1.7 and is recorded only once M3 is recorded and the EC changes are published.
 - **Contracts:** C-RUN.
-- **Depends:** arch-freeze/AFS-W4-04 (the ARCH-FREEZE FCS record; a task of the goal `arch-freeze`, never scheduled here); soft: ECS-S6-01.
-- **Results:** ancestry record.
-- **Acceptance:** every EC evidence revision is an ancestor of FCS, or the evidence is listed for rerun in ECS-S7-02.
+- **Depends:** arch-freeze/AFS-W4-04 (the ARCH-FREEZE FCS record; a task of the goal `arch-freeze`, never scheduled here), ECS-S6-01 (the published joint revision; the M3 record is stated in the Acceptance).
+- **Results:** freeze-candidate record (SHA); ancestry record.
+- **Acceptance:** the freeze candidate is recorded with its SHA and meets section 1.7, with the recorded FCS and M3 as ancestors; every EC evidence revision is an ancestor of FCS, or the evidence is listed for rerun in ECS-S7-02.
 - **Evidence:** V-RUN.
 - **Sources:** roadmap EC-26; trace W7-01.
 
@@ -1082,7 +1082,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** `git diff` on product paths joint-qualification revision → freeze candidate, and FCS → freeze candidate for the evidence listed by ECS-S7-01. Gap class: G-IQ.
 - **Requirements:** C10.
 - **Contracts:** C-RUN.
-- **Depends:** soft: ECS-S7-01.
+- **Depends:** ECS-S7-01 (the recorded freeze candidate).
 - **Results:** change-impact table; replays.
 - **Acceptance:** every changed product path has an impact class and, where affected, a replay with exit code on the candidate.
 - **Evidence:** V-RUN.
@@ -1094,7 +1094,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** all EC evidence. Gap class: G-EVD.
 - **Requirements:** ECS-S5-01 rules on the candidate.
 - **Contracts:** C-DOC; Q6.
-- **Depends:** soft: ECS-S7-02.
+- **Depends:** ECS-S7-02 (its replays are the evidence reconciled here).
 - **Results:** reconciled evidence table.
 - **Acceptance:** 0 unclassified invalidation; every INVALIDATED item rerun or exact-blocked.
 - **Evidence:** V-DOC.
@@ -1104,7 +1104,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Legacy refs:** EC-26, EQO-W7-04, EQO-C-05.
 - **Goal:** EC requalification needs are bound to ARCH-FREEZE PT-Q results, reused not rerun.
 - **Scope:** PT-Q05..PT-Q13 nodes; Campaign C FULL_REQUAL_REQUIRED surfaces. Gap class: G-IQ.
-- **Requirements:** C09; EC never reruns a PT-Q gate.
+- **Requirements:** C09; EC never reruns a PT-Q gate; a surface that an EC change after M3 affects also cites its phase B or ECS-S7-02 evidence, because the PT-Q result does not cover that change.
 - **Contracts:** C-DOC.
 - **Depends:** arch-freeze/AFS-W6-11 (the ARCH-FREEZE M3 record; the PT-Q05 to PT-Q13 results are acceptance evidence, never a prerequisite: the Acceptance takes a cited result bound to M3 or an exact blocker on ARCH-FREEZE); soft: ECS-S7-01, ECS-S5-31.
 - **Results:** binding table.
@@ -1142,7 +1142,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Scope:** every exact blocker of ECS-S3-01..ECS-S3-15 and ECS-S5-02..ECS-S5-42 whose external input (FCS, M3, PT-Q result, A4-040 result, IIAC record, Operator decision) is now recorded; freeze-SHA re-audits of the debt rows whose `independent_audit_ref` is bound to an ARCH-FREEZE freeze audit (C05); the independent audit under IIAC in force covering the delivered code (C19); C07, C08, C14, C15, C16, C17, C24 on the candidate; FRZ mandatory evidence (C06). Gap class: G-IQ / G-DEC.
 - **Requirements:** an exact blocker is not a disposition for C01–C05; each settled blocker runs the disposition rules of its source task; no unresolved BLOCKER; no BLOCKS deferred past the freeze; external results consumed, not produced.
 - **Contracts:** C-AUD; C-DSP.
-- **Depends:** soft: ECS-S7-04, ECS-S7-06 (the IIAC IN_FORCE record, AFS-W4-02, precedes M3 and so ECS-S7-04; the A4-040 result is decision D-3 and the FRZ mandatory evidence is C06, both stated in the Acceptance, never a prerequisite).
+- **Depends:** ECS-S7-01 (the recorded freeze candidate); soft: ECS-S7-04, ECS-S7-06 (the IIAC IN_FORCE record, AFS-W4-02, precedes M3 and so ECS-S7-04; the A4-040 result is decision D-3 and the FRZ mandatory evidence is C06, both stated in the Acceptance, never a prerequisite).
 - **Results:** candidate-level cross-cutting record.
 - **Acceptance:** 0 exact blockers remain from S3 and S5 (each settled into a disposition with evidence); every freeze-bound debt audit reference resolves to an audit on the freeze candidate; the C19 audit is bound to the candidate and to the IIAC IN_FORCE record; each listed criterion has an evidence revision equal to or ancestor-qualified for the candidate; A4-040 has a recorded fix or Operator-accepted exception; 0 unresolved BLOCKER.
 - **Evidence:** V-AUD.
@@ -1198,7 +1198,8 @@ D  ECS-S7-08 -> ECS-S7-09 -> EC CLOSED
 |---|---|
 | Code input inside the GCA composition | ECS-S1-02 → ECS-S1-03; ECS-S1-01 → ECS-S1-05; ECS-S1-05 → ECS-S1-06, ECS-S1-07, ECS-S1-09; ECS-S1-08 → ECS-S1-09; ECS-S1-09 → ECS-S1-10, ECS-S1-11; ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11 → ECS-S1-12; ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12 → ECS-S1-13; ECS-S1-10 → ECS-S1-15 |
 | Recorded external input | ARCH-FREEZE FCS → ECS-S7-01; ARCH-FREEZE M3 → ECS-S7-04, ECS-S7-05 |
-| Recorded freeze candidate | ECS-S7-01 → ECS-S7-05 |
+| Published joint revision, input of the freeze candidate | ECS-S6-01 → ECS-S7-01 |
+| Recorded freeze candidate and its replays | ECS-S7-01 → ECS-S7-02, ECS-S7-05, ECS-S7-07; ECS-S7-02 → ECS-S7-03 |
 | Campaign D findings are the input of their correction | ECS-S7-05 → ECS-S7-06 |
 | Terminal closure | ECS-S6-01, ECS-S7-03, ECS-S7-04, ECS-S7-06, ECS-S7-07 → ECS-S7-08 → ECS-S7-09 |
 
