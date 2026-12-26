@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
+from dataclasses import replace
 
+import pytest
 from intergrax.applications._shared.memory_wiring import resolve_memory_platform_wiring
 from intergrax.applications._shared.session_tool_wiring import wire_session_storage_tool_binding
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.session.in_memory_session_storage import InMemorySessionStorage
@@ -56,6 +58,11 @@ def test_environment_memory_wiring_exposes_session_storage_binding() -> None:
     ctx = wire_session_storage_tool_binding(ToolWiringContext(), memory_wiring.session_storage)
     assert ctx.session_storage is not None
 
+    ctx = replace(
+        ctx,
+        run_tenant_id="default",
+        extras={"request_identity": RequestIdentity(tenant_id="default", user_id="missing-user")},
+    )
     listed = interaction_list_sessions(
         ctx,
         InteractionListSessionsInput(tenant_id="default", user_id="missing-user"),

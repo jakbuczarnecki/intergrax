@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import pytest
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.persisted_run_trace import (
     PersistedRun,
     PersistedRunErrorCode,
@@ -315,7 +316,11 @@ def test_harness_compare_and_export_run_bundle() -> None:
 
 
 def test_interaction_session_tools() -> None:
-    ctx = ToolWiringContext(session_storage=FakeSessionStorage())
+    ctx = ToolWiringContext(
+        session_storage=FakeSessionStorage(),
+        run_tenant_id="tenant-a",
+        extras={"request_identity": RequestIdentity(tenant_id="tenant-a", user_id="u-1")},
+    )
     listed = interaction_list_sessions(
         ctx,
         InteractionListSessionsInput(tenant_id="tenant-a", user_id="u-1"),

@@ -10,6 +10,7 @@ from uuid import uuid4
 from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput, EvalTrajectoryOutput
 from intergrax.tools.providers.eval.service import _append_eval_observation
 from intergrax.tools.registry.runtime_bindings import RunTraceReaderBinding
+from intergrax.tools.registry.tenant_binding import require_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 EVAL_TRAJECTORY_TOOL_ID = "eval.trajectory"
@@ -66,6 +67,15 @@ def _score_trajectory(
     if passed and not reasons:
         reasons.append("trajectory within expected process bounds")
     return score, passed, reasons
+
+
+def eval_trajectory_for_run(ctx: ToolWiringContext, params: EvalTrajectoryInput) -> EvalTrajectoryOutput:
+    """Catalog entry point: the model's ``tenant_id`` may only agree with the run tenant.
+
+    ``eval_trajectory`` stays the in-process port for hosts that pass a trusted tenant.
+    """
+    require_run_tenant(ctx, params.tenant_id)
+    return eval_trajectory(ctx, params)
 
 
 def eval_trajectory(ctx: ToolWiringContext, params: EvalTrajectoryInput) -> EvalTrajectoryOutput:

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.integrations.contracts.object_storage import StoredObject
 from intergrax.runtime.architecture.online_evaluation_models import OnlineEvaluationMode, OnlineEvaluationObservation
 from intergrax.runtime.workspace.shadow_workspace import ShadowWorkspace
@@ -216,7 +217,11 @@ def test_notify_schedule() -> None:
 
 
 def test_interaction_get_session_history() -> None:
-    ctx = ToolWiringContext(session_storage=FakeSessionStorage())
+    ctx = ToolWiringContext(
+        session_storage=FakeSessionStorage(),
+        run_tenant_id="tenant-a",
+        extras={"request_identity": RequestIdentity(tenant_id="tenant-a", user_id="u-1")},
+    )
     out = interaction_get_session_history(
         ctx,
         InteractionGetSessionHistoryInput(tenant_id="tenant-a", session_id="sess-1"),

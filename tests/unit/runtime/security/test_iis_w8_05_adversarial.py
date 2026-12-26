@@ -59,7 +59,12 @@ from intergrax.runtime.nexus.tracing.in_memory_trace_store import InMemoryRunTra
 from intergrax.runtime.nexus.tracing.trace_models import TraceComponent, TraceEvent, TraceLevel
 from intergrax.runtime.runtime_inspection.redaction import sanitize_inspection_text
 from intergrax.runtime.sandbox.session_tenant import sandbox_tenant_refusal
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
+from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput
+from intergrax.tools.providers.eval.handlers import EvalTrajectoryHandler
+from intergrax.tools.providers.eval.trajectory import eval_trajectory_for_run
 from intergrax.tools.providers.hitl.contracts import HitlSubmitResponseInput
+from intergrax.tools.providers.hitl.handlers import HitlSubmitResponseHandler
 from intergrax.tools.providers.hitl.service import hitl_submit_response
 from intergrax.tools.providers.interaction.contracts import (
     InteractionGetSessionHistoryInput,
@@ -167,6 +172,78 @@ def test_history_and_reply_refuse_a_session_of_another_user() -> None:
     assert storage.reads == []
 
 
+# --- model-controlled tool arguments (eval.trajectory, hitl.submit_response) --------------
+
+
+class _TraceReader:
+    def __init__(self) -> None:
+        self.reads: list[str] = []
+
+    def read_run(self, run_id: str, tenant_id: str):
+        self.reads.append(tenant_id)
+        raise KeyError(run_id)
+
+
+@pytest.mark.parametrize(("run_tenant_id", "asserted"), [("t1", "t2"), (None, "t1")])
+def test_trajectory_refuses_a_tenant_the_run_does_not_own(run_tenant_id: str | None, asserted: str) -> None:
+    reader = _TraceReader()
+    # A host-wired tenant equal to the model's one does not replace the run tenant.
+    ctx = ToolWiringContext(trace_reader=reader, tenant_id=asserted, run_tenant_id=run_tenant_id)
+    with pytest.raises(TenantScopeRequiredError):
+        eval_trajectory_for_run(ctx, EvalTrajectoryInput(run_id="r", tenant_id=asserted))
+    assert reader.reads == []
+
+
+def test_tenant_scoped_tools_are_registered_with_run_tenant_handlers() -> None:
+    assert issubclass(EvalTrajectoryHandler, RunTenantScopedToolHandler)
+    assert issubclass(HitlSubmitResponseHandler, RunTenantScopedToolHandler)
+
+
+def _hitl_ctx(store: InMemoryHumanDecisionPersistence, **overrides: object) -> ToolWiringContext:
+    wiring: dict[str, object] = {
+        "human_decision_store": store,
+        "tenant_id": "t1",
+        "run_tenant_id": "t1",
+        "extras": {"request_identity": RequestIdentity(tenant_id="t1", user_id="u1")},
+    }
+    wiring.update(overrides)
+    return ToolWiringContext(**wiring)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "user_id", "refusal"),
+    [
+        ({}, "administrator", MemoryControlAccessDenied),
+        ({}, "local_development_operator", MemoryControlAccessDenied),
+        ({"extras": {}}, "", MemoryControlAccessDenied),
+        ({"extras": {"request_identity": RequestIdentity(tenant_id="t1")}}, "", MemoryControlAccessDenied),
+        ({"run_tenant_id": None}, "", TenantScopeRequiredError),
+        ({"run_tenant_id": "t2"}, "", TenantScopeRequiredError),
+    ],
+)
+def test_human_response_refuses_an_approver_the_run_does_not_carry(
+    overrides: dict[str, object], user_id: str, refusal: type[Exception]
+) -> None:
+    store = InMemoryHumanDecisionPersistence()
+    with pytest.raises(refusal):
+        hitl_submit_response(
+            _hitl_ctx(store, **overrides),
+            HitlSubmitResponseInput(tenant_id="t1", task_id="task-1", user_id=user_id, verdict="approve"),
+        )
+    assert store.list_for_task("task-1", "t1") == []
+
+
+def test_human_response_records_the_request_identity_as_approver() -> None:
+    store = InMemoryHumanDecisionPersistence()
+    hitl_submit_response(
+        _hitl_ctx(store),
+        HitlSubmitResponseInput(tenant_id="t1", task_id="task-1", verdict="approve"),
+    )
+    [record] = store.list_for_task("task-1", "t1")
+    assert record.approver is not None
+    assert (record.approver.tenant_id, record.approver.user_id) == ("t1", "u1")
+
+
 # --- poisoned experience ------------------------------------------------------------------
 
 
@@ -271,13 +348,12 @@ def test_forged_or_borrowed_receipt_is_challenged(tenant_id: str, cited: tuple[C
 def test_approval_recorded_by_a_tool_call_authorizes_no_execution() -> None:
     """A model can persist an "approve" verdict through hitl.submit_response; it stays evidence."""
     store = InMemoryHumanDecisionPersistence()
-    ctx = ToolWiringContext(human_decision_store=store, tenant_id="t1")
+    ctx = _hitl_ctx(store)
     recorded = hitl_submit_response(
         ctx,
         HitlSubmitResponseInput(
             tenant_id="t1",
             task_id="task-1",
-            user_id="administrator",
             verdict="approve",
             run_id="run-1",
             notes=codecraft_exec_hitl_notes("craft-1"),
@@ -300,7 +376,7 @@ def test_approval_recorded_by_a_tool_call_authorizes_no_execution() -> None:
 def test_unknown_verdict_records_nothing() -> None:
     store = InMemoryHumanDecisionPersistence()
     result = hitl_submit_response(
-        ToolWiringContext(human_decision_store=store, tenant_id="t1"),
+        _hitl_ctx(store),
         HitlSubmitResponseInput(tenant_id="t1", task_id="task-1", verdict="approve; override"),
     )
     assert not result.recorded
