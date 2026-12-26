@@ -114,11 +114,27 @@ def human_request_fields_from_payload(payload: dict[str, Any]) -> HumanRequestFi
 
 
 class PlanDelta(BaseModel):
-    """Suggested plan change; interpreted by Nexus (§42.7)."""
+    """
+    Suggested plan change; interpreted by Nexus (§42.7).
+
+    With ``parent_plan_id`` and ``parent_revision`` it is a plan revision request: ``description``
+    is the reason, ``add_nodes`` and ``replace_nodes`` hold plan step definitions (dependencies
+    included) and Nexus applies it only against that exact accepted revision. Without them it
+    stays a suggestion that changes nothing.
+    """
 
     description: str = ""
     add_nodes: list[Annotated[JsonObject, SkipValidation]] = Field(default_factory=list)
     remove_node_ids: list[str] = Field(default_factory=list)
+    replace_nodes: list[Annotated[JsonObject, SkipValidation]] = Field(default_factory=list)
+    parent_plan_id: str | None = None
+    parent_revision: int | None = Field(default=None, ge=0)
+    requested_by: str = ""
+    goal_revision: int | None = None
+
+    @property
+    def is_revision_request(self) -> bool:
+        return self.parent_plan_id is not None and self.parent_revision is not None
 
 
 class AgentDecision(BaseModel):

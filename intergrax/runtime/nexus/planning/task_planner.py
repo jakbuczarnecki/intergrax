@@ -56,6 +56,8 @@ class NexusPlan(BaseModel):
     validation_criteria: list[str] = Field(default_factory=list)
     graph_retry_on_error: int | None = None
     plan_metadata: dict[str, str] = Field(default_factory=dict)
+    # Revision of ``plan_id`` accepted for the run (IIS-W3-04).
+    revision: int = Field(default=0, ge=0)
 
 
 class TaskPlanner:

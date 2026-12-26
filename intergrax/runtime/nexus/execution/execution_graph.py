@@ -53,12 +53,23 @@ class ExecutionNode(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class SupersededNodeResult(BaseModel):
+    """A result a plan revision made no longer current, kept as history with its evidence."""
+
+    node_id: str
+    plan_revision: int
+    execution_result: AgentExecutionResult
+
+
 class ExecutionGraph(BaseModel):
     """Task execution graph with dependency edges (§24)."""
 
     graph_id: str
     task_id: str
     nodes: list[ExecutionNode] = Field(default_factory=list)
+    # Revision of the accepted plan these nodes come from; ``graph_id`` is the plan id.
+    plan_revision: int = 0
+    superseded_results: list[SupersededNodeResult] = Field(default_factory=list)
 
     def node_by_id(self, node_id: str) -> ExecutionNode:
         for node in self.nodes:

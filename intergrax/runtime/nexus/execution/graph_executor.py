@@ -70,6 +70,7 @@ from intergrax.runtime.architecture.multi_agent_coordination import Coordination
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
+from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
 from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
 )
@@ -86,6 +87,7 @@ from intergrax.runtime.governance.active_governed_execution_task import (
 )
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.interrupts.handler import admitted_plan_revision
 from intergrax.runtime.long_running.checkpoint_builder import (
     apply_runtime_checkpoint_to_graph,
     record_graph_node_completion,
@@ -123,6 +125,12 @@ from intergrax.runtime.nexus.handoff.coordinator import HandoffCoordinator
 from intergrax.runtime.nexus.orchestration.swarm_policy import (
     SwarmCoordinationError,
     validate_swarm_parallel_batch,
+)
+from intergrax.runtime.nexus.planning.plan_revision import (
+    PLAN_REVISION_CONTEXT_METADATA_KEY,
+    PlanRevisionContext,
+    PlanRevisionRecord,
+    apply_plan_revision,
 )
 from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy, RetryRecord
 from intergrax.runtime.nexus.validation.validation_engine import NexusValidationEngine
@@ -601,7 +609,12 @@ class GraphExecutor:
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
-        for batch in graph.batches():
+        batches = graph.batches()
+        position = 0
+        while position < len(batches):
+            batch = batches[position]
+            position += 1
+            settled_count = len(all_executions)
             if CancellationCoordinator.is_requested(task.metadata):
                 CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
                 return all_executions, all_retries, graph, True
@@ -674,7 +687,103 @@ class GraphExecutor:
                         all_executions.append(node.execution_result)
                         prior_outputs[node.node_id] = node.execution_result
 
+            # The batch has settled, so no node of this run is active while a revision applies.
+            if await self._apply_plan_revisions(
+                graph,
+                task,
+                requests=all_executions[settled_count:],
+                all_executions=all_executions,
+                prior_outputs=prior_outputs,
+            ):
+                batches = [
+                    pending
+                    for revised_batch in graph.batches()
+                    if (pending := [n for n in revised_batch if n.status is ExecutionNodeStatus.PENDING])
+                ]
+                position = 0
+
         return all_executions, all_retries, graph, False
+
+    async def _apply_plan_revisions(
+        self,
+        graph: ExecutionGraph,
+        task: Task,
+        *,
+        requests: list[AgentExecutionResult],
+        all_executions: list[AgentExecutionResult],
+        prior_outputs: dict[str, AgentExecutionResult],
+    ) -> bool:
+        """
+        Apply the plan revisions the settled executions requested; return whether the graph changed.
+
+        The replan budget was charged once when the decision was admitted (UAEP executor); nothing
+        is charged here. Requests apply in order, so a second one against the same parent is stale.
+        """
+        changed = False
+        # Only nodes that completed in this pass: a restored result must not replay its request.
+        completed = {
+            id(node.execution_result): node
+            for node in graph.nodes
+            if node.status is ExecutionNodeStatus.COMPLETED and node.execution_result is not None
+        }
+        for execution in list(requests):
+            node = completed.get(id(execution))
+            delta = None if node is None else admitted_plan_revision(execution)
+            if node is None or delta is None or CancellationCoordinator.is_requested(task.metadata):
+                continue
+            budget = peek_active_execution_budget()
+            application, accepted = apply_plan_revision(
+                graph,
+                PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY)),
+                delta,
+                registry=self._registry,
+                requested_by=execution.agent_id,
+                remaining_budget=None if budget is None else budget.ledger.snapshot_root_available(),
+            )
+            record = application.record
+            if accepted is not None:
+                changed = True
+                task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY] = accepted.to_metadata()
+                task.sync_metadata()
+                superseded = {id(result) for result in application.superseded}
+                all_executions[:] = [result for result in all_executions if id(result) not in superseded]
+                for node_id in (*record.invalidated, *record.removed):
+                    prior_outputs.pop(node_id, None)
+                for revised_node in graph.nodes:
+                    if revised_node.node_id in record.invalidated:
+                        # Same path as a Decision revision: run again and link to the earlier execution.
+                        revised_node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
+            await self._emit_plan_revision_event(task, node.node_id, execution, record, len(graph.nodes))
+        return changed
+
+    async def _emit_plan_revision_event(
+        self,
+        task: Task,
+        node_id: str,
+        execution: AgentExecutionResult,
+        record: PlanRevisionRecord,
+        step_count: int,
+    ) -> None:
+        if self._event_bus is None:
+            return
+        payload: dict[str, object] = {
+            **record.model_dump(mode="json"),
+            "step_count": step_count,
+            "message": "plan revision applied" if record.applied else "plan revision refused",
+            "decision_type": execution.agent_decision.type.value if execution.agent_decision else "",
+            "replans_charged": 1,
+            "charged_at": "decision_admission",
+        }
+        await self._event_bus.publish(
+            self._runtime_event_for_task(
+                task,
+                node_id=node_id,
+                agent_id=execution.agent_id,
+                event_type=RuntimeEventType.PLAN_UPDATED,
+                phase=ExecutionPhase.PLANNING,
+                payload=payload,
+            )
+        )
 
     async def _execute_parallel_batch(
         self,
@@ -1262,6 +1371,9 @@ class GraphExecutor:
 
         if on_node_complete is not None:
             on_node_complete(node)
+
+        if graph.plan_revision:
+            node.metadata.pop(DECISION_REVISION_RERUN_NODE_KEY, None)
 
         if self._execution_tree_recorder is not None:
             record_graph_node_completion(

@@ -68,6 +68,10 @@ from intergrax.runtime.nexus.planning.plan_loop_models import (
     PLAN_REPAIR_SUPPORTED_METADATA_KEY,
     PlanLoopPolicy,
 )
+from intergrax.runtime.nexus.planning.plan_revision import (
+    PLAN_REVISION_CONTEXT_METADATA_KEY,
+    PlanRevisionContext,
+)
 from intergrax.runtime.nexus.planning.plan_validator import validate_nexus_plan
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
 from intergrax.runtime.nexus.task_classifier import TaskClassification
@@ -332,6 +336,15 @@ class NexusPlanningRunner:
         task.runtime.orchestration.plan_id = plan.plan_id
         for key, value in plan.plan_metadata.items():
             task.metadata[key] = value
+        # Reserved for this runner: only an admitted plan can be the parent of a revision.
+        task.metadata.pop(PLAN_REVISION_CONTEXT_METADATA_KEY, None)
+        if isinstance(task.metadata.get("replan_policy.v1"), dict):
+            task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY] = PlanRevisionContext(
+                plan=plan,
+                goal=accepted_goal,
+                requested_capability=task.context.capability,
+                production_mode=self.production_mode,
+            ).to_metadata()
         task.sync_metadata()
         lifecycle.transition(task, TaskState.PLANNED)
         planner_source = str(plan.plan_metadata.get("planner_source", "default"))
