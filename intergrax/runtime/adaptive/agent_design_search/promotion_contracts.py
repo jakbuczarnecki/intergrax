@@ -135,6 +135,23 @@ class PromotionOperation(_Frozen):
     approval_artifact_id: str = ""
 
 
+class AdasShadowRunRecord(_Frozen):
+    """What one shadow execution of a committed SHADOW operation observed."""
+
+    tenant_id: str = Field(min_length=1)
+    workspace_id: str = Field(min_length=1)
+    candidate_id: str = Field(min_length=1)
+    evidence_bundle_digest: str = Field(min_length=1)
+    stage_operation_id: str = Field(min_length=1)
+    passed: bool
+    external_effects_observed: int | None = Field(default=None, ge=0)
+    refused_tool_ids: tuple[str, ...] = ()
+    baseline_execution_id: str
+    candidate_execution_id: str
+    evaluation_ref: str = Field(min_length=1)
+    recorded_at: datetime
+
+
 class PromotionEvidencePort(Protocol):
     """Evaluation and Execution owned attestations for a promotion request."""
 

@@ -37,6 +37,7 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_approvals import (
     recorded_approval_scope,
 )
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
+    AdasShadowRunRecord,
     AgentCandidatePromotionRequest,
     NoPromotionEvidence,
     PromotionApprovalError,
@@ -480,6 +481,50 @@ class AgentCandidatePromotionBridge:
         )
         return request.target_version_id if routed else request.baseline_version_id
 
+    def require_live_shadow(
+        self, principal: RequestIdentity, operation: PromotionOperation
+    ) -> tuple[AgentCandidateEvidenceBundle, ProfileVersionRecord, ProfileVersionRecord]:
+        """Bundle, candidate version and served baseline of an allocation that may execute in shadow."""
+        request = operation.request
+        self._require_principal(principal, request, "shadow_run")
+        if (
+            operation.request.stage is not PromotionStage.SHADOW
+            or operation.state is not PromotionOperationState.COMMITTED
+            or operation.rollback_of is not None
+        ):
+            raise PromotionConflictError("no committed shadow allocation in this scope")
+        pointer = self._pointer(request)
+        record = self.profile_store.get(request.target_version_id)
+        baseline = self.profile_store.get(request.baseline_version_id)
+        if (
+            pointer is None
+            or pointer.active_version_id != request.baseline_version_id
+            or record is None
+            or record.status is not ProfileVersionStatus.SHADOW
+            or not _has_lineage(record, request)
+            or baseline is None
+            or not self._approval_is_live(operation)
+        ):
+            raise PromotionConflictError("the shadow allocation is not live over the served baseline")
+        bundle = load_promotable_bundle(
+            self.archive,
+            candidate_id=request.candidate_id,
+            tenant_id=request.tenant_id,
+            workspace_id=request.workspace_id,
+        )
+        if bundle.bundle_digest != request.evidence_bundle_digest:
+            raise PromotionConflictError("the sealed evidence differs from the allocated one")
+        return bundle, record, baseline
+
+    def record_shadow_evaluated(self, operation: PromotionOperation, record: AdasShadowRunRecord) -> None:
+        """A shadow execution is one more evaluation of the candidate (section 17 event set)."""
+        self._emit_event(
+            operation,
+            AgentDesignEventType.CANDIDATE_EVALUATION_COMPLETED,
+            references=(operation.operation_id, record.candidate_execution_id, record.evaluation_ref),
+            reason_code="shadow_passed" if record.passed else "shadow_failed",
+        )
+
     def _approval_is_live(self, operation: PromotionOperation) -> bool:
         """Ask Governance again: expiry or revocation ends the canary allocation."""
         approval_scope = recorded_approval_scope(operation)
@@ -673,6 +718,23 @@ class AgentCandidatePromotionBridge:
     def _emit(self, operation: PromotionOperation) -> None:
         """One event per transition, before the commit: a failed emit is repeated on replay."""
         request = operation.request
+        rolled_back = operation.rollback_of is not None
+        self._emit_event(
+            operation,
+            AgentDesignEventType.ROLLBACK_COMPLETED if rolled_back else _STAGE_EVENTS[request.stage],
+            references=(operation.operation_id, request.target_version_id, request.baseline_version_id),
+            reason_code=None if operation.rollback_trigger is None else operation.rollback_trigger.value,
+        )
+
+    def _emit_event(
+        self,
+        operation: PromotionOperation,
+        event_type: AgentDesignEventType,
+        *,
+        references: tuple[str, ...],
+        reason_code: str | None,
+    ) -> None:
+        request = operation.request
         bundle = self.archive.get_sealed_evidence_bundle(
             request.evidence_bundle_id, tenant_id=request.tenant_id, workspace_id=request.workspace_id
         )
@@ -681,10 +743,9 @@ class AgentCandidatePromotionBridge:
         search_run_id = None if bundle is None else bundle.search_run_id
         correlation_id = None if bundle is None else bundle.correlation_id
         trace_id = None if bundle is None else bundle.trace_id
-        rolled_back = operation.rollback_of is not None
         self.events.emit(
             AgentDesignEvent(
-                event_type=AgentDesignEventType.ROLLBACK_COMPLETED if rolled_back else _STAGE_EVENTS[request.stage],
+                event_type=event_type,
                 event_id=mint_event_id(),
                 timestamp=self.clock(),
                 tenant_id=request.tenant_id,
@@ -696,8 +757,8 @@ class AgentCandidatePromotionBridge:
                 correlation_id=correlation_id or operation.operation_id,
                 trace_id=trace_id or operation.operation_id,
                 actor=operation.approver_id,
-                references=(operation.operation_id, request.target_version_id, request.baseline_version_id),
-                reason_code=None if operation.rollback_trigger is None else operation.rollback_trigger.value,
+                references=references,
+                reason_code=reason_code,
             )
         )
 
