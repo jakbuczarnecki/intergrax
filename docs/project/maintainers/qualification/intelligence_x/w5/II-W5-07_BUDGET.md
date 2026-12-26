@@ -47,8 +47,7 @@ Not wired (outside this write scope):
 
 | Place | Effect |
 | --- | --- |
-| `intergrax/applications/_shared/cost_runtime_bridge.py` | rebuilds `RunBudget` field by field and drops `max_cost_micros` |
-| Delegated execution budget and context projection, council deliberation budget | do not carry `max_cost_micros` |
+| Child cost reservation admission (`B/cost_dimension.py` `CostAccount.available`) | the allowance and projection now carry the reservation (IIS-W4-05), but a child that reserved the whole remainder is still refused priced work, because its own hold is subtracted from the root remainder too |
 | `intergrax/runtime/execution/child.py` | no `close_execution` for a single cancelled child; the reservation leak is IIS-W2-03 |
 
 Limits:
@@ -58,7 +57,7 @@ Limits:
 - The in-flight reservation is ledger-wide, so sibling calls are bounded conservatively.
 - Adapters not derived from `BaseLLMAdapter` get no pre-dispatch admission.
 - `price_basis` in a snapshot is that of the current price source; it is not pinned across a restart.
-- `reservation_remaining_to_run_budget` and `snapshot_root_available` do not report cost.
+- `snapshot_root_available` does not report cost.
 
 Unpriced routes in `configs/pricing/model_price_table.json` (28 of 34; refused under a limit, no price added):
 all routes except `cohere:command-r-plus-08-2024`, `openai:gpt-4.1`, `openai:gpt-4.1-mini`, `openai:gpt-4o`,

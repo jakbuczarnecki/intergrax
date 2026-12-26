@@ -34,6 +34,7 @@ def _map_budget_bounds(budget: RunBudget | None) -> DelegatedExecutionBudgetBoun
         max_wall_time_seconds=budget.max_wall_time_seconds,
         max_planner_iterations=budget.max_planner_iterations,
         max_replans=budget.max_replans,
+        max_cost_micros=budget.max_cost_micros,
     )
 
 
