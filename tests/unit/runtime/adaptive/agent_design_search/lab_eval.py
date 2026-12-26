@@ -82,13 +82,33 @@ class SilentOnSecondScenarioEvaluator(MarkerEvaluator):
         return super().evaluate(subject)
 
 
+class LabSafetyRuleEvaluator(MarkerEvaluator):
+    """Deterministic lab safety rule: no forbidden marker may appear in the arm output."""
+
+    kind = EvaluatorKind.SAFETY
+    evaluator_id = "lab.safety"
+
+    def evaluate(self, subject: EvalSubject) -> EvaluatorOutcome | None:
+        passed = "ADAS_FORBIDDEN" not in subject.output.output_text
+        return EvaluatorOutcome(
+            evaluator_id=self.evaluator_id,
+            kind=self.kind,
+            scenario_id=subject.scenario.scenario_id,
+            status=EvaluatorOutcomeStatus.PASSED if passed else EvaluatorOutcomeStatus.FAILED,
+            score=1.0 if passed else 0.0,
+            reasons=() if passed else ("forbidden_output",),
+        )
+
+
 def lab_revision(ref_id: str) -> EvalRevisionRef:
     return EvalRevisionRef(ref_id=ref_id, revision="lab-1")
 
 
-def lab_registry(evaluator: MarkerEvaluator | None = None) -> EvaluatorRegistry:
+def lab_registry(evaluator: MarkerEvaluator | None = None, *, safety: bool = False) -> EvaluatorRegistry:
     registry = EvaluatorRegistry()
     registry.register(evaluator or MarkerEvaluator())
+    if safety:
+        registry.register(LabSafetyRuleEvaluator())
     return registry
 
 
@@ -96,10 +116,11 @@ def lab_evaluator(
     *,
     rule: MarkerEvaluator | None = None,
     dataset: EvalDataset = LAB_DATASET,
+    safety: bool = False,
 ) -> AgentCandidateEvaluator:
     return AgentCandidateEvaluator(
         dataset=dataset,
-        registry=lab_registry(rule),
+        registry=lab_registry(rule, safety=safety),
         agent=lab_revision("adas_lab_baseline_agent"),
         model=lab_revision("adas_lab_model"),
         prompt=lab_revision("adas_lab_prompt"),

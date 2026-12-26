@@ -86,7 +86,7 @@ def test_snapshot_with_a_secret_is_refused_and_the_error_names_the_location_only
     with pytest.raises(AgentDesignArchiveError, match="rejection_reason") as refused:
         archive.append_candidate_snapshot(sample_record(rejection_reason=f"saw {_fake_key()}"), **_OWN)
     assert _fake_key() not in str(refused.value)
-    assert archive.get_candidate_history("cand-1", **_OWN) == ()
+    assert archive.get_candidate_history("cand-1", **_OWN) == []
 
 
 def test_deployment_state_with_a_secret_is_refused(archive) -> None:
@@ -100,7 +100,7 @@ def test_deployment_state_with_a_secret_is_refused(archive) -> None:
     with pytest.raises(AgentDesignArchiveError, match="operation_id") as refused:
         archive.append_deployment_state(state)
     assert _fake_key() not in str(refused.value)
-    assert archive.get_deployment_history("cand-1", **_OWN) == ()
+    assert archive.get_deployment_history("cand-1", **_OWN) == []
 
 
 def test_sealed_bundle_with_a_secret_is_refused(archive) -> None:
@@ -159,9 +159,9 @@ def test_purge_removes_bundles_completely_and_refuses_a_rewrite(archive) -> None
 
     assert archive.purge_scope(**_OWN).removed_ids == ("cand-1",)
 
-    assert archive.get_candidate_history("cand-1", **_OWN) == ()
+    assert archive.get_candidate_history("cand-1", **_OWN) == []
     assert archive.get_sealed_evidence_bundle(_BUNDLE_ID, **_OWN) is None
-    assert archive.get_deployment_history("cand-1", **_OWN) == ()
+    assert archive.get_deployment_history("cand-1", **_OWN) == []
     assert _ids(archive, _OTHER) == {"cand-other"}
     with pytest.raises(AgentDesignArchiveError, match="removed by retention or purge"):
         archive.append_candidate_snapshot(sample_record(), **_OWN)

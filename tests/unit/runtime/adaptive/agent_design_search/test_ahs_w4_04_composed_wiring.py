@@ -27,6 +27,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter impo
     ArchiveExperienceProvenanceVerifier,
     PortExperienceMemory,
 )
+from intergrax.runtime.adaptive.agent_design_search.experience_strategy import ExperienceGuidedVariantStrategy
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasRootExecutionRequest
 from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
     LabExperienceProvenanceRequired,
@@ -37,6 +38,7 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import Age
 from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_usage_journal import (
     SQLiteExperienceUsageJournal,
 )
+from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSearchController
 
 from . import w2_experience_chain as chain
 from .test_experience_port_integration import _composed_controller, _lab
@@ -223,9 +225,31 @@ async def test_composition_without_consent_is_recall_only(tmp_path: Path) -> Non
 
 
 @pytest.mark.asyncio
-async def test_used_experience_is_in_the_journal_and_not_in_the_rationale(tmp_path: Path) -> None:
+async def test_used_experience_is_in_the_journal_and_not_in_the_rationale(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     world = chain.compose(tmp_path, publish=True)
     await chain.run_w2_async(tmp_path, world, port=_PricedPort("merge_strategy"), name="publisher")
+    # A rationale is never archived, so it is read where it exists: on the proposed drafts.
+    rationales: dict[str, list[str]] = {}
+    propose_w1 = ExperienceGuidedVariantStrategy.propose_explained
+    propose_w2 = W2DesignSearchController._propose
+
+    def spy_w1(strategy: Any, **request: Any) -> Any:
+        explained = propose_w1(strategy, **request)
+        if explained.draft is not None:
+            draft = explained.draft
+            rationales.setdefault(draft.search_run_id, []).append(draft.design_rationale)
+        return explained
+
+    def spy_w2(controller: Any, search: Any) -> Any:
+        drafts = propose_w2(controller, search)
+        for draft in drafts:
+            rationales.setdefault(draft.search_run_id, []).append(draft.design_rationale)
+        return drafts
+
+    monkeypatch.setattr(ExperienceGuidedVariantStrategy, "propose_explained", spy_w1)
+    monkeypatch.setattr(W2DesignSearchController, "_propose", spy_w2)
     published = set(_recalled(world))
     assert published
     reader = chain.compose(tmp_path, world=world)
@@ -240,8 +264,10 @@ async def test_used_experience_is_in_the_journal_and_not_in_the_rationale(tmp_pa
         used = {found for item in usage for found in item.used_experience_ids}
         assert used and used <= published
         records = world.archive.list_candidates_for_objective(objective_id, **_SCOPE)
-        rationales = [item.design_rationale for item in records if item.search_run_id == search_run_id]
-        assert rationales and not any("experience=" in text for text in rationales)
+        archived = [item.model_dump_json() for item in records if item.search_run_id == search_run_id]
+        assert archived and not any("experience=" in text for text in archived)
+        proposed = rationales[search_run_id]
+        assert proposed and not any("experience=" in text for text in proposed)
     assert set(w2.result.used_experience_ids) <= published and w2.result.used_experience_ids
 
 
@@ -287,7 +313,7 @@ async def test_equal_quality_is_decided_by_cost_and_economics_are_reported(tmp_p
     surfaces = {item.candidate_id: item.configuration_delta for item in records}
     assert w2.result.selected_candidate_id is not None
     assert surfaces[w2.result.selected_candidate_id].admitted_field == cheap
-    report = w2.settings.report_store.get("tenant-a", "ws-a", w2.result.search_run_id)
+    report = w2.settings.report_store.get_run("tenant-a", "ws-a", w2.result.search_run_id)
     assert report is not None and report.economics is not None
     assert report.economics.conclusion and report.economics.quality_conclusion
     assert report.economics.cost_conclusion and report.economics.paired_tasks >= 0

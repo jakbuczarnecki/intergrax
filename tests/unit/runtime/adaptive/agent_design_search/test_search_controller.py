@@ -876,5 +876,5 @@ async def test_a_secret_bearing_candidate_is_rejected_without_being_archived() -
     assert result.candidate_execution_ref is None
     assert len(port.execution_ids) == 1
     archived = archive.list_candidates_for_objective(objective.objective_id, tenant_id="tenant-a", workspace_id="ws-a")
-    assert archived == ()
+    assert archived == []
     assert "sk-" + "FAKE" * 8 not in repr(result)

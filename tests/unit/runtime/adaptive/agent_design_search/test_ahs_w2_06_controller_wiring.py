@@ -188,7 +188,8 @@ def test_production_refuses_a_missing_or_volatile_setting(
         W2DesignSearchController(**parts)
 
 
-def test_retrieval_on_needs_a_strategy_that_recalls(tmp_path: Path) -> None:
+def test_retrieval_on_needs_a_strategy_that_recalls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
     parts = _production_parts(tmp_path)
     parts.pop("production_execution")
     parts["settings"] = lab_w2_settings(tmp_path, retrieval=True)
@@ -203,7 +204,7 @@ def test_retrieval_off_is_recorded_as_disabled(tmp_path: Path) -> None:
 
     records = lab.controller._settings.stage_records.records(search_run_id=result.search_run_id, **_SCOPE)
     retrieval = [item for item in records if item.stage == AdasStage.EXPERIENCE_RETRIEVAL.value]
-    assert [item.status for item in retrieval] == [AdasStageStatus.DISABLED]
+    assert [item.status for item in retrieval] == [AdasStageStatus.STARTED, AdasStageStatus.DISABLED]
 
 
 class _SecretStrategy(RuleBasedW2VariantStrategy):
@@ -311,10 +312,12 @@ def _validated_lab(tmp_path: Path, port: _Port) -> Any:
     lab.controller._settings = lab_w2_settings(
         tmp_path,
         selection=_robust_selection(),
-        validation_evaluator=lab_evaluator(dataset=_HELD_OUT),
+        validation_evaluator=lab_evaluator(dataset=_HELD_OUT, safety=True),
         validation_task_input=_HELD_OUT_INPUT,
         repeat_runs=1,
     )
+    # The W3 ranking requires measured safety on every arm.
+    lab.controller._evaluator = lab_evaluator(safety=True)
     return lab
 
 

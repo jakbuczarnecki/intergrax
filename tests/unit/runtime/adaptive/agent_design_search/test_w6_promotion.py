@@ -346,7 +346,7 @@ async def test_default_ports_grant_nothing() -> None:
         ({"version_id": "other"}, False),
         ({"workspace_id": "ws-b"}, False),
         ({"tenant_id": "tenant-b"}, False),
-        ({"stage": "canary"}, False),
+        ({"stage": PromotionStage.CANARY}, False),
         ({}, True),
     ],
 )
