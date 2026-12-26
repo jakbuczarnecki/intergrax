@@ -28,6 +28,18 @@ _OWN = {"tenant_id": "tenant-a", "workspace_id": "ws-a"}
 _CALLER = RequestIdentity(tenant_id="tenant-a", user_id="user-a")
 
 
+def permitted_export(operation_id: str = "op-export") -> dict[str, Any]:
+    """The authorisation arguments of an export whose control plane allows it."""
+    from intergrax.runtime.adaptive.agent_design_search.data_lifecycle import AdasDataOperationAuthorizer
+
+    return {
+        "authorizer": AdasDataOperationAuthorizer(
+            control_plane=ControlPlaneMutationAuthorizationBoundary(evaluator=_Policy()), events=_Sink()
+        ),
+        "operation_id": operation_id,
+    }
+
+
 def _request() -> dict[str, Any]:
     archive = InMemoryAgentDesignArchive()
     archive.append_candidate_snapshot(sample_record(), **_OWN)

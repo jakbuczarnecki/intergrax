@@ -79,6 +79,7 @@ from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w3_04_selection_ro
 from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w3_04_selection_robustness import (
     _report as _selection_report,
 )
+from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w6_06_export_authorisation import permitted_export
 from tests.unit.runtime.adaptive.agent_design_search.test_contracts import sample_record
 from tests.unit.runtime.adaptive.agent_design_search.test_experience import _IDENTITY, _RETENTION
 from tests.unit.runtime.adaptive.agent_design_search.test_experience_port_integration import _SCOPE, _q, _setup
@@ -356,7 +357,7 @@ async def test_experience_retrieval_needs_a_grant(tmp_path: Path) -> None:
 
 def test_evidence_export_is_scoped_and_digest_bound(archive: AgentDesignArchive) -> None:
     _seed(archive)
-    request = {"objective_id": "obj-1", "search_run_id": "run-1", "archive": archive}
+    request = {"objective_id": "obj-1", "search_run_id": "run-1", "archive": archive, **permitted_export()}
     export = export_search_evidence(_IDENTITY, **_OWN, **request)
     assert export.verify()
     assert [item["candidate_id"] for item in export.candidates] == ["cand-1"]

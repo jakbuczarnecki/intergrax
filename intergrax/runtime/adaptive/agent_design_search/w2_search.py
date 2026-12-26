@@ -59,6 +59,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2ConfigurationDelta,
     W2MultiSurfaceConfigurationDelta,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_lifecycle import AdasDataOperationAuthorizer
 from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import (
     AdasEconomicEvaluation,
     evaluate_search_economics,
@@ -281,8 +282,11 @@ class W2DesignSearchController:
         # W5-03 objective stop between the arms of one search. Off by default: it makes the evidence
         # depend on the trial width (W2-03) and shortens the blind control arm (W7).
         stop_probing_on_objective: bool = False,
+        # Decides and audits evidence exports; without it this controller exports nothing.
+        export_authorizer: AdasDataOperationAuthorizer | None = None,
     ) -> None:
         self._stop_probing_on_objective = stop_probing_on_objective
+        self._export_authorizer = export_authorizer
         settings.require_composition(
             archive=archive,
             store=store,
@@ -327,11 +331,18 @@ class W2DesignSearchController:
         return self._budget_reports.get(search_run_id)
 
     def export_evidence(
-        self, identity: RequestIdentity, objective: W2AgentDesignObjective, search_run_id: str
+        self,
+        identity: RequestIdentity,
+        objective: W2AgentDesignObjective,
+        search_run_id: str,
+        *,
+        operation_id: str,
     ) -> AdasEvidenceExport:
         """The redacted, digest-bound evidence of one search of this controller's tenant and workspace."""
         return export_search_evidence(
             identity,
+            authorizer=self._export_authorizer,
+            operation_id=operation_id,
             tenant_id=self._context.tenant_id,
             workspace_id=self._context.workspace_id,
             objective_id=objective.objective_id,

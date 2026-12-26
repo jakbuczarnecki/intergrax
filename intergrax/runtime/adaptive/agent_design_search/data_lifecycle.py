@@ -83,6 +83,7 @@ class AdasDataAction(StrEnum):
     RELEASE_LEGAL_HOLD = "release_legal_hold"
     COMPACT = "compact"
     PURGE = "purge"
+    EXPORT_EVIDENCE = "export_evidence"
 
 
 class AdasDataPhase(StrEnum):
@@ -214,6 +215,97 @@ class _RunPurge(Protocol):
     ) -> int: ...
 
 
+#: Actions that remove data or a protection of it.
+_DESTRUCTIVE = frozenset({AdasDataAction.RELEASE_LEGAL_HOLD, AdasDataAction.COMPACT, AdasDataAction.PURGE})
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AdasDataOperationAuthorizer:
+    """The one control-plane decision and audit trail for operations on ADAS data."""
+
+    control_plane: ControlPlaneMutationAuthorizationBoundary
+    events: AdasDataLifecycleEventSink
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+
+    def authorize(
+        self,
+        action: AdasDataAction,
+        principal: RequestIdentity,
+        tenant_id: str,
+        workspace_id: str,
+        operation_id: str,
+        candidate_id: str | None = None,
+    ) -> str:
+        """The authorised actor; a refusal and a decision that cannot be audited raise."""
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        if not operation_id.strip():
+            raise ValueError("operation_id is required")
+        try:
+            actor = canonical_principal_id_from_request_identity(principal)
+        except ValueError as error:
+            raise AdasDataLifecycleRefused("principal has no identity") from error
+        permitted = principal.tenant_id == tenant_id and self._decision(
+            action, principal, tenant_id, workspace_id, operation_id, candidate_id
+        )
+        phase = AdasDataPhase.AUTHORIZED if permitted else AdasDataPhase.REFUSED
+        # Emitted before the effect: an operation that cannot be audited does not run.
+        self.emit(action, phase, actor, tenant_id, workspace_id, operation_id, candidate_id=candidate_id)
+        if not permitted:
+            raise AdasDataLifecycleRefused(f"{action.value} refused")
+        return actor
+
+    def _decision(
+        self,
+        action: AdasDataAction,
+        principal: RequestIdentity,
+        tenant_id: str,
+        workspace_id: str,
+        operation_id: str,
+        candidate_id: str | None,
+    ) -> bool:
+        request = ControlPlaneMutationRequest(
+            mutation_id=operation_id,
+            mutation_type=f"adas.data.{action.value}",
+            principal=principal,
+            resource_scope=f"adas.tenant:{tenant_id}.workspace:{workspace_id}",
+            resource_type=DATA_LIFECYCLE_RESOURCE_TYPE,
+            resource_id=candidate_id or "scope",
+            current_revision="retained",
+            target_revision=action.value,
+            risk_classification=ControlPlaneMutationRisk.HIGH
+            if action in _DESTRUCTIVE
+            else ControlPlaneMutationRisk.MEDIUM,
+        )
+        return self.control_plane.authorize(request).permitted
+
+    def emit(
+        self,
+        action: AdasDataAction,
+        phase: AdasDataPhase,
+        actor: str,
+        tenant_id: str,
+        workspace_id: str,
+        operation_id: str,
+        *,
+        candidate_id: str | None = None,
+        outcomes: tuple[AdasStoreOutcome, ...] = (),
+    ) -> None:
+        self.events.emit(
+            AdasDataLifecycleEvent(
+                event_id=mint_event_id(),
+                timestamp=self.clock(),
+                action=action,
+                phase=phase,
+                operation_id=operation_id,
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+                actor=actor,
+                candidate_id=candidate_id,
+                outcomes=outcomes,
+            )
+        )
+
+
 @dataclass(frozen=True, kw_only=True)
 class AdasDataLifecycleService:
     """The one path for hold, release, compaction and purge of ADAS data."""
@@ -276,6 +368,9 @@ class AdasDataLifecycleService:
 
     # -- authorization and audit
 
+    def _authorizer(self) -> AdasDataOperationAuthorizer:
+        return AdasDataOperationAuthorizer(control_plane=self.control_plane, events=self.events, clock=self.clock)
+
     def _authorize(
         self,
         action: AdasDataAction,
@@ -285,45 +380,7 @@ class AdasDataLifecycleService:
         operation_id: str,
         candidate_id: str | None = None,
     ) -> str:
-        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
-        if not operation_id.strip():
-            raise ValueError("operation_id is required")
-        try:
-            actor = canonical_principal_id_from_request_identity(principal)
-        except ValueError as error:
-            raise AdasDataLifecycleRefused("principal has no identity") from error
-        permitted = principal.tenant_id == tenant_id and self._decision(
-            action, principal, tenant_id, workspace_id, operation_id, candidate_id
-        )
-        phase = AdasDataPhase.AUTHORIZED if permitted else AdasDataPhase.REFUSED
-        # Emitted before the effect: an operation that cannot be audited does not run.
-        self._emit(action, phase, actor, tenant_id, workspace_id, operation_id, candidate_id=candidate_id)
-        if not permitted:
-            raise AdasDataLifecycleRefused(f"{action.value} refused")
-        return actor
-
-    def _decision(
-        self,
-        action: AdasDataAction,
-        principal: RequestIdentity,
-        tenant_id: str,
-        workspace_id: str,
-        operation_id: str,
-        candidate_id: str | None,
-    ) -> bool:
-        destructive = action is not AdasDataAction.PLACE_LEGAL_HOLD
-        request = ControlPlaneMutationRequest(
-            mutation_id=operation_id,
-            mutation_type=f"adas.data.{action.value}",
-            principal=principal,
-            resource_scope=f"adas.tenant:{tenant_id}.workspace:{workspace_id}",
-            resource_type=DATA_LIFECYCLE_RESOURCE_TYPE,
-            resource_id=candidate_id or "scope",
-            current_revision="retained",
-            target_revision=action.value,
-            risk_classification=ControlPlaneMutationRisk.HIGH if destructive else ControlPlaneMutationRisk.MEDIUM,
-        )
-        return self.control_plane.authorize(request).permitted
+        return self._authorizer().authorize(action, principal, tenant_id, workspace_id, operation_id, candidate_id)
 
     def _emit(
         self,
@@ -337,19 +394,15 @@ class AdasDataLifecycleService:
         candidate_id: str | None = None,
         outcomes: tuple[AdasStoreOutcome, ...] = (),
     ) -> None:
-        self.events.emit(
-            AdasDataLifecycleEvent(
-                event_id=mint_event_id(),
-                timestamp=self.clock(),
-                action=action,
-                phase=phase,
-                operation_id=operation_id,
-                tenant_id=tenant_id,
-                workspace_id=workspace_id,
-                actor=actor,
-                candidate_id=candidate_id,
-                outcomes=outcomes,
-            )
+        self._authorizer().emit(
+            action,
+            phase,
+            actor,
+            tenant_id,
+            workspace_id,
+            operation_id,
+            candidate_id=candidate_id,
+            outcomes=outcomes,
         )
 
     def _completed(

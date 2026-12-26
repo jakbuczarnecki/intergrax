@@ -33,6 +33,7 @@ from intergrax.runtime.adaptive.agent_design_search.selection_report import (
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
 from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w3_04_selection_robustness import TENANT, _report
+from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w6_06_export_authorisation import permitted_export
 from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w6_06_isolation import _BUNDLE_ID, _seed
 from tests.unit.runtime.adaptive.agent_design_search.test_contracts import sample_record
 
@@ -245,8 +246,8 @@ def test_report_rows_without_a_workspace_are_migrated_and_never_served(tmp_path:
 def test_export_states_the_budget_section(tmp_path: Path) -> None:
     archive = InMemoryAgentDesignArchive()
     _seed(archive)
-    request = {"objective_id": "obj-1", "search_run_id": "run-1", "archive": archive, **_OWN}
-    identity = RequestIdentity(tenant_id="tenant-a")
+    request = {"objective_id": "obj-1", "search_run_id": "run-1", "archive": archive, **_OWN, **permitted_export()}
+    identity = RequestIdentity(tenant_id="tenant-a", user_id="user-a")
 
     absent = export_search_evidence(identity, **request)
     assert absent.budget == {"exported": False, "reason": "budget_read_not_supplied"}
