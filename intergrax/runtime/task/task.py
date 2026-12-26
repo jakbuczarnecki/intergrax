@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -34,6 +35,18 @@ from intergrax.runtime.task.task_state import (
     TaskState,
     task_state_requires_authoritative_exposure,
 )
+
+# Reserved envelope metadata key carrying ``Task.accepted_goal_ref``. Execution admission
+# verifies the reference against the accepted goal source; the envelope grants nothing.
+ENVELOPE_GOAL_REF_KEY = "accepted_goal_ref.v1"
+
+
+def _goal_ref_from_envelope(raw: object) -> GoalRevisionRef | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or set(raw) != {"goal_id", "revision", "digest"}:
+        raise ValueError("envelope accepted goal reference is malformed")
+    return GoalRevisionRef(**raw)
 
 
 class TaskContext(BaseModel):
@@ -108,8 +121,12 @@ class Task(BaseModel):
         risk_raw = self.metadata.get("risk_tier", TaskRiskTier.LOW.value)
         constraints = self.metadata.get("constraints", {})
         meta = {
-            k: v for k, v in self.metadata.items() if k not in {"workspace_id", "sla_class", "risk_tier", "constraints"}
+            k: v
+            for k, v in self.metadata.items()
+            if k not in {"workspace_id", "sla_class", "risk_tier", "constraints", ENVELOPE_GOAL_REF_KEY}
         }
+        if self.accepted_goal_ref is not None:
+            meta[ENVELOPE_GOAL_REF_KEY] = asdict(self.accepted_goal_ref)
         return TaskEnvelope(
             tenant_id=self.tenant_id,
             user_id=self.user_id,
@@ -127,6 +144,7 @@ class Task(BaseModel):
     @classmethod
     def from_envelope(cls, envelope: TaskEnvelope) -> Task:
         metadata = dict(envelope.metadata)
+        goal_ref = _goal_ref_from_envelope(metadata.pop(ENVELOPE_GOAL_REF_KEY, None))
         metadata["sla_class"] = envelope.sla_class.value
         metadata["risk_tier"] = envelope.risk_tier.value
         if envelope.constraints:
@@ -141,6 +159,7 @@ class Task(BaseModel):
             agent_id=envelope.agent_id,
             metadata=metadata,
             canonical_identity=envelope.canonical_identity,
+            accepted_goal_ref=goal_ref,
         )
 
     def with_trusted_execution_authority(self, authority: ParentExecutionAuthority) -> Task:
