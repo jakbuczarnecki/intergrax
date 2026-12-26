@@ -22,6 +22,7 @@ from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
     AdasStopReason,
     AdasTrialObservation,
 )
+from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvaluationResult,
     SearchSelectionOutcome,
@@ -75,6 +76,7 @@ CREATE TABLE IF NOT EXISTS adas_economic_evaluations (
 """
 
 _SCOPE_FILTER = "tenant_id = ? AND workspace_id = ? AND accepted_scope_ref = ?"
+_RUN_TABLES = ("adas_economic_reports", "adas_allocations", "adas_economic_evaluations")
 
 SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"
 
@@ -287,3 +289,45 @@ class SQLiteAdasTrialJournal:
             .fetchone()
         )
         return None if row is None else _evaluation_record(row[0])
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+        held_candidate_ids: frozenset[str] | None = None,
+        only_candidate_ids: frozenset[str] | None = None,
+    ) -> int:
+        """Remove trials, allocations, economic reports and evaluations of one tenant and workspace.
+
+        Trials name a candidate and no run. A purge limited to some runs removes only the trials of
+        ``only_candidate_ids``. With held runs and no ``held_candidate_ids`` every trial is kept.
+        """
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        scope = (tenant_id, workspace_id)
+        where = " WHERE tenant_id = ? AND workspace_id = ?"
+        limited = only_search_run_ids is not None or only_candidate_ids is not None
+        conn = self._connect()
+        conn.execute("PRAGMA secure_delete = ON")
+        removed = 0
+        with self._write() as conn:
+            for table in _RUN_TABLES:
+                runs = conn.execute(f"SELECT DISTINCT search_run_id FROM {table}{where}", scope).fetchall()
+                for (run_id,) in runs:
+                    if purge_selects(run_id, held_search_run_ids, only_search_run_ids):
+                        removed += conn.execute(
+                            f"DELETE FROM {table}{where} AND search_run_id = ?", (*scope, run_id)
+                        ).rowcount
+            if held_candidate_ids is None and held_search_run_ids:
+                return removed
+            kept = held_candidate_ids or frozenset()
+            candidates = conn.execute(f"SELECT DISTINCT candidate_id FROM adas_trials{where}", scope).fetchall()
+            for (candidate_id,) in candidates:
+                if candidate_id in kept or (limited and candidate_id not in (only_candidate_ids or ())):
+                    continue
+                removed += conn.execute(
+                    f"DELETE FROM adas_trials{where} AND candidate_id = ?", (*scope, candidate_id)
+                ).rowcount
+        return removed

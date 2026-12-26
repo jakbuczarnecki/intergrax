@@ -13,6 +13,8 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, Protocol
 
+from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
+
 SCHEMA_ADAS_EXPERIENCE_USAGE_V1 = "adas_experience_usage.v1"
 
 
@@ -79,3 +81,23 @@ class InMemoryExperienceUsageJournal:
                 for r in self._records
                 if (r.tenant_id, r.workspace_id, r.search_run_id) == (tenant_id, workspace_id, search_run_id)
             )
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        with self._lock:
+            kept = [
+                r
+                for r in self._records
+                if (r.tenant_id, r.workspace_id) != (tenant_id, workspace_id)
+                or not purge_selects(r.search_run_id, held_search_run_ids, only_search_run_ids)
+            ]
+            removed = len(self._records) - len(kept)
+            self._records = kept
+        return removed

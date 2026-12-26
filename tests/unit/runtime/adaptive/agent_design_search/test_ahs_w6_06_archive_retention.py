@@ -174,20 +174,28 @@ def test_purge_and_hold_survive_a_restart(tmp_path: Path) -> None:
         first.append_candidate_snapshot(_record("gone"), **_OWN)
         first.place_legal_hold("held", **_OWN)
     with SQLiteAgentDesignArchive(db) as second:
-        assert second.purge_scope(**_OWN).removed_ids == ("gone",)
+        assert second.purge_scope(tenant_id="tenant-a", workspace_id="ws-a").removed_ids == ("gone",)
         assert _ids(second) == {"held"}
         with pytest.raises(AgentDesignArchiveError):
             second.append_candidate_snapshot(_record("gone"), **_OWN)
 
 
 @pytest.mark.parametrize(
-    ("status", "kept"), [("shadow", True), ("canary", True), ("promoted", True), ("revoked", False)]
+    ("status", "kept"), [("shadow", True), ("canary", True), ("promoted", True), ("retired", False)]
 )
 def test_an_active_deployment_is_not_expired(status: str, kept: bool) -> None:
     report = plan_archive_removal(
         records=[_record("cand-1").model_dump(mode="json")],
         bundles=[],
-        deployments=[{"candidate_id": "cand-1", "status": status, "recorded_at": _WRITTEN.isoformat()}],
+        deployments=[
+            {
+                **_OWN,
+                "candidate_id": "cand-1",
+                "status": status,
+                "operation_id": "op-1",
+                "recorded_at": _WRITTEN.isoformat(),
+            }
+        ],
         held=(),
         policy=_POLICY,
         now=_LATER,
