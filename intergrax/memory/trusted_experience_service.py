@@ -247,7 +247,11 @@ class InMemoryTrustedExperienceService:
         return self._remove(scope, lambda rec: now >= rec.expires_at)
 
     def purge_scope(self, scope: ExperienceScope) -> ExperienceCompactionReport:
-        """Tenant/workspace deletion workflow: everything not on legal hold is deleted."""
+        """Tenant/workspace deletion workflow: everything not on legal hold is deleted, quality data included.
+
+        Publication authorizations and tombstones are kept on purpose as the audit trail: they hold
+        identifiers (scope, publisher, experience id, time) and no experience content.
+        """
         return self._remove(scope, lambda rec: True)
 
     def _remove(
@@ -295,6 +299,7 @@ class InMemoryTrustedExperienceService:
             if rec is None or rec.status is not ExperienceRecordStatus.TRUSTED:
                 return False
             del self._records[key]
+            self._events.pop(key, None)
             self._deleted.add(key)
             return True
 

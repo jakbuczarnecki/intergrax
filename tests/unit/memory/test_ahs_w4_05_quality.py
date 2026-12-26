@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -17,6 +18,7 @@ from intergrax.memory.contracts.experience_quality import (
     ExperienceDemotion,
     ExperienceEvaluation,
     ExperienceProvenanceUnverifiable,
+    ExperienceQualityState,
     ExperienceRetentionPolicy,
     ExperienceWriteFailed,
 )
@@ -172,3 +174,52 @@ def test_failed_write_is_reported_to_the_caller(tmp_path: Path) -> None:
     service.close()
     with pytest.raises(ExperienceWriteFailed):
         service.publish(_req())
+
+
+def _quality_rows(database: Path) -> list[str]:
+    with closing(sqlite3.connect(database)) as conn:
+        rows = conn.execute("SELECT experience_id FROM trusted_experience_quality ORDER BY experience_id").fetchall()
+    return [row[0] for row in rows]
+
+
+class _Noting:
+    def evaluate(self, request: ExperiencePublicationRequest) -> ExperienceEvaluation:
+        return ExperienceEvaluation(safe=True, annotations=("evaluator free text",))
+
+
+@pytest.mark.parametrize("operation", ["delete", "compact", "purge_scope"])
+def test_removal_leaves_no_quality_data_and_a_held_record_keeps_it(
+    make: Factory, tmp_path: Path, operation: str
+) -> None:
+    now = [_T0 + timedelta(days=1)]
+    service = make(evaluator=_Noting(), clock=lambda: now[0])
+    service.publish(_req())
+    service.publish(_changed(experience_id="held", change_summary="other"))
+    assert service.place_legal_hold(_A, "held")
+
+    if operation == "delete":
+        assert service.delete(_A, "e1", at=now[0])
+        assert not service.delete(_A, "held", at=now[0])
+    else:
+        now[0] = _T0 + timedelta(days=90)  # past the 60 day retention of ``_req``
+        report = getattr(service, operation)(_A)
+        assert report.removed_ids == ("e1",) and report.held_ids == ("held",)
+
+    database = tmp_path / "q.db"
+    services = [service]
+    if database.exists():
+        assert _quality_rows(database) == ["held"]
+        services.append(make(clock=lambda: now[0]))  # reopened database
+    for current in services:
+        assert current.quality_of(_A, "e1") == ExperienceQualityState()
+        assert current.quality_of(_A, "held").annotations == ("evaluator free text",)
+
+
+def test_purge_covers_a_record_published_by_another_connection(tmp_path: Path) -> None:
+    database = str(tmp_path / "two.db")
+    first = SQLiteTrustedExperienceService(database, clock=_clock, environment=_lab)
+    second = SQLiteTrustedExperienceService(database, clock=_clock, environment=_lab, evaluator=_Noting())
+    first.grant_publisher(_A, "pub")
+    second.publish(_req())
+    assert first.purge_scope(_A).removed_ids == ("e1",)
+    assert _quality_rows(tmp_path / "two.db") == []

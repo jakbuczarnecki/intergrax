@@ -160,9 +160,14 @@ class SQLiteTrustedExperienceService:
 
     @contextmanager
     def _write(self) -> Iterator[None]:
-        """One locked transaction; a failed write is reported as ``ExperienceWriteFailed``."""
+        """One locked write transaction; a failed write is reported as ``ExperienceWriteFailed``.
+
+        The write lock is taken up front, so what a block reads cannot be changed by another
+        connection before the block writes.
+        """
         try:
             with self._lock, self._conn:
+                self._conn.execute("BEGIN IMMEDIATE")
                 yield
         except sqlite3.IntegrityError:
             raise
@@ -286,23 +291,28 @@ class SQLiteTrustedExperienceService:
     def compact(self, scope: ExperienceScope) -> ExperienceCompactionReport:
         """Remove records past retention (Memory's clock); a held record is kept and reported."""
         now = self._clock()
-        return self._remove(scope, lambda rec: now >= rec.expires_at)
+        return self._remove(scope, lambda expires_at: now >= expires_at)
 
     def purge_scope(self, scope: ExperienceScope) -> ExperienceCompactionReport:
-        """Tenant/workspace deletion workflow: everything not on legal hold is deleted."""
-        return self._remove(scope, lambda rec: True)
+        """Tenant/workspace deletion workflow: everything not on legal hold is deleted, quality data included.
 
-    def _remove(
-        self, scope: ExperienceScope, selected: Callable[[TrustedExperienceRecord], bool]
-    ) -> ExperienceCompactionReport:
+        Publication authorizations and tombstones are kept on purpose as the audit trail: they hold
+        identifiers (scope, publisher, experience id, time) and no experience content.
+        """
+        return self._remove(scope, lambda expires_at: True)
+
+    def _remove(self, scope: ExperienceScope, selected: Callable[[datetime], bool]) -> ExperienceCompactionReport:
+        """Select by expiry and delete in one write transaction."""
         removed: list[str] = []
         held: list[str] = []
-        records = self._snapshot(scope)[0]
         with self._write():
-            for rec in records:
-                if not selected(rec):
+            rows = self._conn.execute(
+                "SELECT experience_id, expires_at FROM trusted_experience WHERE tenant_id=? AND workspace_id=?",
+                (scope.tenant_id, scope.workspace_id),
+            ).fetchall()
+            for eid, expires in rows:
+                if not selected(datetime.fromisoformat(expires)):
                     continue
-                eid = rec.request.experience_id
                 if self._delete_locked(scope, eid):
                     removed.append(eid)
                 else:
@@ -317,6 +327,10 @@ class SQLiteTrustedExperienceService:
         if cur.rowcount > 0:
             self._conn.execute(
                 "INSERT OR IGNORE INTO trusted_experience_tombstones VALUES (?, ?, ?)",
+                (scope.tenant_id, scope.workspace_id, experience_id),
+            )
+            self._conn.execute(
+                "DELETE FROM trusted_experience_quality WHERE tenant_id=? AND workspace_id=? AND experience_id=?",
                 (scope.tenant_id, scope.workspace_id, experience_id),
             )
         return cur.rowcount > 0
