@@ -92,3 +92,68 @@ docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g6/test_ma
 ### Outside docs
 
 Command: `git diff --name-only ac333eac83 f91e0e77f1 | grep -vc '^docs/'` output: 0
+
+## RB-2 g8 round (final G2) (AFS-W7-05-P254)
+
+- G2 = `75879377930b61c29c420ae3ab7aad2db47abc4e` (tree `895bfb5020d92a8e2c7980a1fb78819ed95e0a55`); pinned by the delegate under OD-AF-51 (record OD-AF-74), ratified by the Operator (record OD-AF-75)
+- R = `e1e44ad2f24916e84a1274033b0e51b6302b3744` (RB-2 phase-2 activation commit: `IIAC_POLICY_ACTIVATION_RECORD.json` only; tree `11cf8b9f4cf99c1419e8f1a1b45aaef0e45a3027`)
+- P1 = `70e2f27fbcbf79b807cb9bf04ec0fcdb15e8d745`
+- R reaches `development` only if the pull request merges as a merge commit (`History: preserve`).
+
+**The literal acceptance of AFS-W4-03, "`git diff G2 R` docs only" (I-3), is NOT met.** 6 of the 30 paths are outside `docs/`, all under `tests/`. This record claims no PASS for AFS-W4-03. The deviation is listed for the Operator, to whom the acceptance criteria are reserved (finding DF-233). [2026-12-26: for this G2 the Operator accepts the deviation as a documented limitation, [OD-AF-76](operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md) point 1, and confirms the OD-AF-12 activation after the g8 PASS, point 2. The literal acceptance stays not met; no PASS is claimed.]
+
+### git diff --name-only G2 R
+
+Command: `git diff --name-only 7587937793 e1e44ad2f2`; count: 30.
+
+```text
+docs/project/maintainers/qualification/AFS_G2_01_CANDIDATE_GATES_RECORD.md
+docs/project/maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md
+docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md
+docs/project/maintainers/qualification/IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G8_2026-12-25.md
+docs/project/maintainers/qualification/IIAC_POLICY_ACTIVATION_RECORD.json
+docs/project/maintainers/qualification/arch_freeze_program/ARCH_FREEZE_AUDIT_REGISTER.md
+docs/project/maintainers/qualification/arch_freeze_program/audits/PT_Q02_W4_01_AUDIT_a73d15ab3_758793779.md
+docs/project/maintainers/qualification/arch_freeze_program/held_path_freeze.v1.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/FINAL_INDEX.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/FINAL_SUMMARY.md
+docs/project/maintainers/qualification/arch_freeze_program/manifests/README.md
+docs/project/maintainers/qualification/arch_freeze_program/manifests/composition_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/contract_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/layer_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/manifests/ownership_manifest.json
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-74-G2-PIN-FINAL-CANDIDATE-2026-12-25.md
+docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-75-OPERATOR-OPTION-A-PR-2317-2026-12-25.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_ARCH_FREEZE_RB2_G8_SESSION_B_DOSSIER.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_ARCH_FREEZE_RB2_G8_SESSION_B_FINDINGS.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_CERTIFIER_RECORD_ARCH_FREEZE_RB2_G8.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G8.md
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/audit_scope.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/iiac_audit_session_manifest.ARCH-FREEZE-RB-2.G8.json
+docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g8/test_matrix.txt
+tests/qualification/roadmap_replay_x/_afs_w7_05_p233_prod_delta.py
+tests/qualification/roadmap_replay_x/_prod_delta_disposition.py
+tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py
+tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py
+tests/unit/governance/test_igx_goal_spec.py
+tests/unit/runtime/capacity/test_capacity_events_gate.py
+```
+
+### Outside docs
+
+Command: `git diff --name-only 7587937793 e1e44ad2f2 | grep -vc '^docs/'` output: 6
+
+| Path | Commits after G2 that changed it | Brought to `development` by |
+|---|---|---|
+| `tests/qualification/roadmap_replay_x/_afs_w7_05_p233_prod_delta.py` | `6d0d71701f`, `e821a90814`, `96e72d1696`, `71e62c8590` | PR 2317 |
+| `tests/qualification/roadmap_replay_x/_prod_delta_disposition.py` | `96e72d1696` | PR 2317 |
+| `tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py` | `96e72d1696` | PR 2317 |
+| `tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py` | `2faaf6edf6`, `96e72d1696` | PR 2317 |
+| `tests/unit/runtime/capacity/test_capacity_events_gate.py` | `71e62c8590` | PR 2317 |
+| `tests/unit/governance/test_igx_goal_spec.py` | `f80f04b6e2` | PR 2333 |
+
+PR 2317 reached `development` as merge commit `aec0d221e5`, PR 2333 as squash commit `f80f04b6e2`.
+
+### Held paths
+
+`uv run --frozen python -m scripts.governance.verify_held_path_freeze --repo-root . --head e1e44ad2f2` output: `FREEZE_HOLD: 0 held path(s) changed since 75879377930b61c29c420ae3ab7aad2db47abc4e, 0 without a valid exception`. No held path differs between G2 and R; the delta outside `docs/` is tests only. That does not meet the acceptance as written.

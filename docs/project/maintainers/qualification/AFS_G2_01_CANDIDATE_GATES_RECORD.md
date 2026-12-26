@@ -682,3 +682,126 @@ Checked against the decision register on this branch and on `origin/development`
 13. CLOSED.
 
 Open pull request 2319 (proposed delegation paragraph): whether it is still wanted after the revision of section 1.8a: not determined.
+
+## Readiness record 2026-12-25: final G2 `75879377` (AFS-G2-01, specification sections 1.8a and 1.8b phase C)
+
+This section supersedes, for what is still owed, the lists of the earlier sections; their history stays. It is evidence only: it declares no G2 PASS, no checkpoint PASS and no decision. **AFS-G2-01 is IMPLEMENTED - PENDING VERIFICATION**; its acceptance is not met by what is listed here.
+
+### SHAs and trees
+
+| Name | SHA | Tree |
+|---|---|---|
+| Final G2 (last held-path commit; OD-AF-74, ratified in OD-AF-75) | `75879377930b61c29c420ae3ab7aad2db47abc4e` | `895bfb5020d92a8e2c7980a1fb78819ed95e0a55` |
+| Candidate: `development` after PR 2317, merged by the Operator 2026-12-25T20:51:14Z with a merge commit | `aec0d221e53590f0dc3778eea399fe109ab5aae9` | `21ec9ae011f6a4ba0e340288bb0fd3f6ee1ae5ba` |
+| PR 2317 head | `9305bd03e9258732dc825781e3486a89df48c427` | `21ec9ae011f6a4ba0e340288bb0fd3f6ee1ae5ba` (equal to the candidate) |
+| Head of `ci full`, PT-B02, PT-V03 | `2faaf6edf6e52eabdb9a2ca8eaf69eb72cec75b4` | `3b63157c71cf22d8b8f408a7350258ced19ad23c` |
+| Head of PT-B01 and of the local checks of OD-AF-74 | `96e72d1696ddc176a0d6db5f3a6becaa86d103af` | `05c2519b1c4171b309975d25f3da7fb7e0d963cf` |
+
+G2 is an ancestor of the candidate. `git diff --name-only <G2> <SHA> -- intergrax agents applications scripts .github pyproject.toml uv.lock` is empty for every SHA in the table.
+
+### What differs from the candidate (section 1.8a rule 2)
+
+No held path differs, so product code, scripts, workflows, `pyproject.toml` and `uv.lock` are identical. Trees differ as follows.
+
+- G2 against the candidate: 12 files under `docs/`, 5 under `tests/`.
+- `2faaf6edf6` against the candidate: 12 under `docs/`, 5 under `tests/`: `roadmap_replay_x/_afs_w7_05_p233_prod_delta.py`, `_prod_delta_disposition.py`, `test_ec03_prod_delta_disposition.py`, `test_roadmap_replay_x_row_head_freshness.py`, `tests/unit/runtime/capacity/test_capacity_events_gate.py`.
+- `96e72d1696` against the candidate: 12 under `docs/`, 2 under `tests/`: `_afs_w7_05_p233_prod_delta.py`, `test_capacity_events_gate.py`.
+
+The independent PT-Q02 auditor has recorded an equivalence confirmation ([PT-Q02 report](arch_freeze_program/audits/PT_Q02_W4_01_AUDIT_a73d15ab3_758793779.md) section 5) for four runs: `ci full` 51830315458, PT-B02 51830330728 and PT-V03 51832108288 at `2faaf6edf6`, and PT-B01 51835542491 at `96e72d1696`. It accepts them for product and held-path inputs at G2, **not for the replay-gate files** under `tests/qualification/roadmap_replay_x/` that differ from G2. No confirmation exists for any other result carried from another SHA; a row resting on one stays pending under rule 2. No CI run has G2 itself as its candidate.
+
+Since PR 2335 (merged as `4e074fd845151799299c94334b71129343fc4fd5`) the `development` head differs from G2 outside the held paths also in `testing_support/npsc5f_final_evidence_plane_drift.py`, `testing_support/npsc5f_r3_h1_upstream_event_drift.py`, `tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py`, `tests/unit/runtime/architecture/test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation.py` and `tests/unit/testing_support/test_npsc5f_final_protected_drift.py`. `git diff --name-only <G2> 4e074fd845` outside `docs/` lists 11 files: these five and the six `tests/` files of the R diff record. No held path differs. R (`e1e44ad2f24916e84a1274033b0e51b6302b3744`) is unchanged.
+
+### Conditions of the task block
+
+| # | Condition | Evidence | Run on | State |
+|---|---|---|---|---|
+| 1 | SCOPE predecessors: AFS-W2-04, -06, -08, -10, -12 | `git merge-base --is-ancestor` of `32e2c6d11`, `43a2fe956`, `45e2b73cb`, `69d1b2495`, `73835a889` against G2: all exit 0 | G2 | Landings evidenced |
+| 1a | PT-V04 (via AFS-W2-08) | Only the historical result of `AFS_W2_08_DIAGNOSTIC_RUNS_RECORD.md` (`69278d769`) | `69278d769` | Not run for this G2, no equivalence shown: accepted as limitation under [OD-AF-76](arch_freeze_program/operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md) point 5 |
+| 1b | PT-B01 (via AFS-W2-08) | CI profile `pt_b01` (`tenant_x`, `dup_x`, `trace_x`, R15 node), run 51835542491: success. It failed at `2faaf6edf6` (51830323264) on the replay closure counter, repaired under `tests/`. Rows outside the profile, run once each: R00, R01a, R01b, R02, R03, R05, R06, R07, R09, R10, R11, R12, R13, R14 exit 0; R17 exit 1 (`STALE`); R04 not run ([P256 results](AFS_G2_01_PT_B_ROWS_RESULTS_2026-12-26.md)) | `96e72d1696`; other rows `f80f04b6e2` | Equivalence confirmed for the CI run (PT-Q02 section 5). Rows run at `f80f04b6e2`: inputs EQUIVALENT (rule 2 audit B). R04 not run (point 5) and the R15 node of run 51835542491 not transferring to G2 (audit D; point 4): accepted as limitation under [OD-AF-76](arch_freeze_program/operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md). **Open:** R17 `STALE`, expected until the M3 rebind, not one of the OD-AF-76 points |
+| 1c | PT-B02 (via AFS-W2-08) | CI profile `pt_b02` (`harness_01`), run 51830330728: success, 134 passed. Rows outside the profile, run once each: R20, R21, R22, R23, S01, S02 exit 0; R24 and R25 not run ([P256 results](AFS_G2_01_PT_B_ROWS_RESULTS_2026-12-26.md)) | `2faaf6edf6`; other rows `f80f04b6e2` | Equivalence confirmed for the CI run (PT-Q02 section 5). Rows run at `f80f04b6e2`: inputs EQUIVALENT (rule 2 audit B). R24 and R25 not run: accepted as limitation under [OD-AF-76](arch_freeze_program/operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md) point 5 |
+| 2 | Pre-G2 phase check 12/12 (AFS-W3-24) | `verify_rw_plan_phase_check3 --pre-g2`, exit 0, `CODE_FIX_OWNERSHIP=39/39`, `NAMED_NEGATIVE_TESTS=39/39`, `RED_FIRST_EVIDENCE=COMPLETE` (OD-AF-74) | `96e72d1696` | Inputs EQUIVALENT to G2 (rule 2 audit C); the output itself is not verified by that audit |
+| 3 | Every W3 task landed; every W3G deliverable merged | Ancestry of the landing commits of the earlier record's row 6a against G2: 28 of 28 exit 0 (33 commits with row 1) | G2 | Landings evidenced; later reverts were not searched for |
+| 4 | Closed-world `strict-certify` exit 0 | `arch_freeze_b1_closed_world_inventory.py --strict-certify`: exit 0, `strict_pass=true`, `execution_sha=96e72d1696` (OD-AF-74; summary under `.tmp/proof/p243/b1/`, not committed) | `96e72d1696` | Inputs EQUIVALENT to G2 (rule 2 audit C); the output itself is not verified by that audit |
+| 5 | PT-G01 gates green | `boundary-gates` run 51844243833 (`pull_request`), JUnit of the PT-G01 gate set: 154 tests, 0 failures, 0 errors, 0 skipped | PR head `9305bd03e9`, tree equal to the candidate | Evidenced at the candidate tree; not at the G2 tree (5 test files and documents differ) |
+| 6 | CI head run green except the exact expected-red set, defined by the probe | `ci full` 51865523492: success. See the next section | `4e074fd845` (`development` head; held paths equal G2) | CI head run evidenced at that head, not at G2 itself. Conditions met with the deviations accepted under [OD-AF-76](arch_freeze_program/operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md): the four NPSC-5F sentinel nodes do not transfer to G2 (rule 2 audit A; point 3), the expected-red probe is waived (point 6), the two EBH-7 nodes have no disposition until the M3 rebind (point 7). None of these is claimed green for G2 |
+| 7 | S1.6 dispositions recorded | `ARCH_FREEZE_NODE_LEDGER.md` section "S1.6c node dispositions" is present (line 218). It does not make its RESIDUAL rows green | candidate | Recorded |
+| 8 | Absorbed scope landed or dispositioned (AFS-W3-23) | `AFS_W3_23_ABSORBED_SCOPE_DISPOSITION.md`, closure check: 0 rows without disposition; its commit `0b80b7744` is an ancestor of G2 | record read at candidate | Recorded; the rows were not re-assessed against this G2 |
+
+### Condition 6: CI head run and expected-red set
+
+Runs that exist:
+
+| Run | What | Head | Result |
+|---|---|---|---|
+| 51830315458 | `ci full` (`workflow_dispatch`) | `2faaf6edf6` | success; no pytest summary reports a failed test; no JUnit artifacts |
+| 51832108288 | PT-V03 (`harness_01`, `ebh_5`) | `2faaf6edf6` | success; 134 and 248 passed |
+| 51844243779 | Regression gate (`pull_request`, PR 2317) | `9305bd03e9` | success; `ci-smoke`, `adas-tests`, `governance-changes`, `governance-policy-pin`; **`governance-fast` and the full shards skipped** |
+| 51844243833, 51844243839, 51844243859, 51844243897, 51844243803, 51844243836, 51844243843 | `boundary-gates`, `held-path-freeze`, `arch-freeze-manifest-drift`, `enterprise-debt-register`, ENT-AUDIT-X, LLM adapters guard, RAG guard | `9305bd03e9` | success |
+| 51846270206, 51846270209, 51846270218 | `push`: `held-path-freeze`, `arch-freeze-manifest-drift`, `enterprise-debt-register` | `aec0d221e5` | success |
+| 51846270185, 51846270293 | `push`: Regression gate (with `governance-fast`), `boundary-gates` | `aec0d221e5` | Regression gate 51846270185: **`governance-fast` red** (1 failed, 4997 passed, 2 skipped), as reported in PT-Q02 observation N-1; `boundary-gates` 51846270293: success (read later) |
+| 51849443973 | `push`: Regression gate, `development` after PR 2333 | `f80f04b6e2` | success, attempt 1; `governance-fast` job 160298571318 success (21:18:35Z to 21:24:20Z, 2026-12-25); `ci-smoke`, `adas-tests`, `governance-policy-pin`, `evol-x-b4-preflight` success; the other jobs, the full shards among them, skipped |
+| 51849443929, 51849443954, 51849443963, 51849443894 | `push`: `boundary-gates`, `enterprise-debt-register`, `held-path-freeze`, `arch-freeze-manifest-drift` | `f80f04b6e2` | success |
+
+`ci full` after the candidate (both `workflow_dispatch`, ref `development`, held paths equal to G2):
+
+| Run | Head | Result |
+|---|---|---|
+| 51861745311 | `f80f04b6e2` | **failure**: job `gate-tests-shard (runtime)` 160338102675, `4 failed, 8112 passed, 3 skipped`; `gate-tests` failed with it |
+| 51865523492 | `4e074fd845` | success: all 16 jobs that were not skipped, among them `gate-tests-shard (runtime)` 160350245409 (`8116 passed, 3 skipped`), `gate-tests` and `gate-closeout` |
+
+The four red nodes of 51861745311 were NPSC-5F protected-drift sentinels (`test_npsc5f_final_mandatory_regression_matrix_passes`, `test_npsc5f_final_predecessor_drift_sentinels_empty`, `test_npsc5f_final_qualification_gate`, `test_npsc5f_r3_h1_integrated_head_pin_recorded`). Cause: the FRZ-DEBT-03 commits `088c969ddf` and `9d0e184a1d`, both inside G2, changed five protected paths and the drift pin was not rebound; the sentinels compare with `origin/development`, which received the commits with the merge of PR 2317. It was not a product drift. PR 2335 (head `84bfcec0fd`; `tests/`, `testing_support/` and one record; independent review PASS) rebound the pin ([V8 record](HARDENING_9_NPSC5F_PROTECTED_DRIFT_REQUALIFICATION_V8.md)). The rule 2 audit of run 51865523492 is recorded below (verdict A).
+
+Expected-red set at the candidate:
+
+- `known_red_register.v1.json` holds **0 rows of class EXPECTED-RED-UNTIL** (57 rows: FIXED 38, PROVEN-ENV 8, OUT 6, PENDING-ENV 5). The union of their node sets, and so the expected-red set, is **empty**. The task block's wording "ACT-N11 red until RB-2" has no register row of that class behind it.
+- Known red outside that set: `test_b6_f10_normative_certification_computed` and `test_b6_f10_matrix_markdown_matches_generated` (`tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py`). Last run red at `38cf29a50c`; not re-run since. Cause recorded: the executed tree differs from `TEST_EXECUTION_SHA` (DF-029, DF-044); they are expected to stay red until the M3 rebind. They are not register rows of class EXPECTED-RED-UNTIL, and by the task block any other red node fails the condition.
+- `tests/unit/governance/test_igx_goal_spec.py::test_real_specification_is_read_deterministically` is red in the `governance-fast` push run at the candidate (PT-Q02 observation N-1, not a product or IIAC defect). It is outside the empty expected-red set. PR 2333 (tests only) is merged as `f80f04b6e2f3fa568d88cab9bd67560113ca8f0d`, and `governance-fast` of the push run at that SHA (51849443973) concluded success. The held paths at that SHA equal G2.
+- `ci full` selects no file under `tests/qualification/`, so its green result says nothing about those two nodes.
+- The five provider runtime cutover tests were not selected by `ci full` (the file is not `gate`-marked). They passed only locally (6 passed with the locked `integrations-postgresql` and `dev-ci` extras, tree committed as `71e62c8590`).
+- The closure worklist's "five red tests outside the ledger" are not identified by any record read for this text.
+- 5 PENDING-ENV rows (KR-52 to KR-56) are environment causes without proof; the register does not allow them to stay red at M3.
+- **No expected-red probe was run for this G2.** The probe of the earlier record belongs to another SHA.
+
+### Other facts that bound this record
+
+- The whole-diff review verdict of PR 2317 is **FAIL**. The pull request was published under OD-AF-75, which does not override the verdict and does not tolerate red tests.
+- PT-Q02 (AFS-W4-01) verdict for G2: **PASS**, 0 blocking findings, with the limits of its section 10. It does not ratify G2 and declares nothing about RB-2, FCS, M3 or CLOSED. OD-AF-74 was written before it and names no independent auditor of the pin.
+- Checkpoint verification (section 1.8): `ci full` is green at `2faaf6edf6` (equivalence confirmed as above) and at `4e074fd845` (51865523492, after the red run 51861745311 and its repair); the `governance-fast` push run at `aec0d221e5` is red (N-1); the push run at `f80f04b6e2` (51849443973) is green, JUnit artifact `governance-fast-f80f04b6e2f3fa568d88cab9bd67560113ca8f0d-51849443973-1` (id 17873995560), digest `sha256:0c75a384a8b6e4e52f4de85755a1637f8cac589e8f44e9ba6124c7c4ab812801`. No checkpoint PASS is claimed here.
+- RB-2 (AFS-W4-02): the g8 Session B audit of G2 is PASS and certified with limitations ([certifier record](iiac_evidence/ARCH-FREEZE/RB-2/g8/IIAC_CERTIFIER_RECORD_ARCH_FREEZE_RB2_G8.md)). RB-2 is activated at this G2 by the commits of PR 2334, which takes effect on `development` only through a merge commit: phase 1 (P1) `70e2f27fbcbf79b807cb9bf04ec0fcdb15e8d745`, phase 2 (R) `e1e44ad2f24916e84a1274033b0e51b6302b3744`, policy `IIAC-2026-11-05.1`, basis [OD-AF-75](arch_freeze_program/operator_decisions/OD-AF-75-OPERATOR-OPTION-A-PR-2317-2026-12-25.md) point 2 ([activation decision](IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G8_2026-12-25.md); that answer was given before the g8 audit). At `4d0bbe0f54`, `verify_iiac_policy_activation.py --require-in-force` exits 0 with `IN_FORCE` and product qualification `IN_FORCE_PRODUCT_CERTIFIED`, and `verify_held_path_freeze` reports 0 held paths changed. R is re-bound to the phase-2 commit, but `git diff G2 R` is not documentation only (6 paths under `tests/`), so invariant I-3 is not met and no AFS-W4-03 PASS is claimed ([R diff record](arch_freeze_program/AFS_W4_03_R_DIFF_RECORD.md), DF-233). The activation sets no FCS, M3, ENTRY or closure.
+- Held-path freeze check and manifest drift check at `aec0d221e5`: both exit 0.
+
+### Rule 2 equivalence audit (AFS-W7-05-P261)
+
+Independent report: [AFS_G2_01_RULE2_EQUIVALENCE_AUDIT_758793779_2026-12-26.md](audits/AFS_G2_01_RULE2_EQUIVALENCE_AUDIT_758793779_2026-12-26.md) (sha256 `27c9970021aedc890ef1ee53a5d21b707089a21d66e3567190f8f5fe559f689a`). It records equivalence only and declares no G2 PASS, no checkpoint PASS, no waiver and no decision. Its verdicts, literally:
+
+| Item | Evidence | Verdict |
+|---|---|---|
+| A | `ci full` 51865523492 at `4e074fd845` | **NOT EQUIVALENT**, limited to the NPSC-5F protected-drift sentinel nodes; the rest of the run carries |
+| B | 21 executed PT-B01/PT-B02 rows at `f80f04b6e2` | **EQUIVALENT** (inputs). R17 is red (`STALE`), so no pass carries for it |
+| C | Rows 2 and 4 of the readiness record at `96e72d1696` | **EQUIVALENT** |
+| D | Replay-gate files under `tests/qualification/roadmap_replay_x/` | **NOT EQUIVALENT** |
+
+Two results do not transfer to G2 and are **not claimed as green for G2**; each is accepted as limitation under [OD-AF-76](arch_freeze_program/operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md) (points 3 and 4):
+
+1. The four sentinel nodes (`test_npsc5f_final_mandatory_regression_matrix_passes`, `test_npsc5f_final_predecessor_drift_sentinels_empty`, `test_npsc5f_final_qualification_gate`, `test_npsc5f_r3_h1_integrated_head_pin_recorded`). The rebound sentinels are weaker than at G2; the G2 versions were red in run 51861745311.
+2. The R15 replay-gate node of PT-B01 (`test_replay_x_closure_counters_computed`). The auditor infers that it is red on G2 test inputs (no disposition row at G2 for the `issues` and `jira` contracts paths).
+
+The report states that a new run on G2 test inputs would be red for both, so a run at the candidate is not by itself a remedy.
+
+Against [OD-AF-75](arch_freeze_program/operator_decisions/OD-AF-75-OPERATOR-OPTION-A-PR-2317-2026-12-25.md) point 1, which ratifies "The path- and head-exact exception of the replay ledger gate for the two settled EC03 paths, at head `088c969ddfb6c90573f016828abbe3eade8b9bb1`": the one added exception of item D (`_prod_delta_disposition.py`: `environment_profile.py` and `lab_reference_agent_runtime.py` at that head) is inside the ratification. The rest of item D is beyond it: the added disposition rows, among them the rows at head `75879377930b61c29c420ae3ab7aad2db47abc4e` on which the R15 result depends, and the changed literals of the freshness test. The record ratifies no equivalence and states "Red tests are not tolerated by this decision." What goes beyond it for the R15 node is accepted as limitation under [OD-AF-76](arch_freeze_program/operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md) point 4.
+
+### Operator decision OD-AF-76 and what remains
+
+[OD-AF-76](arch_freeze_program/operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md) (2026-12-26, "Opcja A") decides, for this G2 only:
+
+| Point | Subject | Effect here |
+|---|---|---|
+| 1 | I-3 / AFS-W4-03: test paths in `git diff G2 R` and on the `development` head | accepted as limitation under OD-AF-76 |
+| 2 | OD-AF-12 activation after the g8 PASS | confirmed under OD-AF-76 |
+| 3 | Four NPSC-5F sentinel nodes | accepted as limitation under OD-AF-76 |
+| 4 | PT-B01 R15 replay-gate node | accepted as limitation under OD-AF-76 |
+| 5 | PT-V04, R04, R24, R25 not run | accepted as limitation under OD-AF-76 |
+| 6 | Expected-red probe (empty register set) | waived under OD-AF-76 |
+| 7 | Two EBH-7 nodes until the M3 rebind | accepted as limitation under OD-AF-76 |
+
+Condition 6 is met with the deviations accepted under OD-AF-76 (`ci full` 51865523492 green at `4e074fd845`, not at G2 itself). OD-AF-76 does not cover: the red row R17 (`STALE`), ENTRY, FCS or M3 ratification, other RESIDUAL, CLOSED, the specification text or any other red node. **No PASS of AFS-G2-01 is claimed**; its status stays IMPLEMENTED - PENDING VERIFICATION.

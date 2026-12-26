@@ -1,0 +1,128 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W7-05",
+  "audit_type": "arch_freeze_rb2_g8_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "aed9407bdd783b333",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "PASS",
+  "candidate": {
+    "audited_implementation_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e",
+    "audited_tree": "895bfb5020d92a8e2c7980a1fb78819ed95e0a55",
+    "prior_audited_sha": "f8085e40f474460bf00fa8cc0357d539f4cecd53"
+  },
+  "proofs": [
+    {
+      "id": "P1",
+      "title": "Held paths changed since G7 assessed for IIAC authority impact",
+      "result": "PASS",
+      "evidence": "331 files, +3457/-4172 (intergrax 275, applications 46, scripts 10, agents 0; 4 added, 34 deleted, 1 renamed). No scripts/governance file, held_paths.py, iiac_* module or IIAC protocol document is in the write set; static import resolution over intergrax, applications, agents, scripts, tests and testing_support and ruff F821/F822/F823 over 291 changed Python files find no dangling reference in product code. No IIAC authority impact."
+    },
+    {
+      "id": "P2",
+      "title": "IIAC governance material paths unchanged since G7",
+      "result": "PASS",
+      "evidence": "git diff f8085e40..75879377: .github, pyproject.toml, uv.lock, the protocol document and scripts/governance are unchanged."
+    },
+    {
+      "id": "P3",
+      "title": "Replay (a)",
+      "result": "PASS",
+      "evidence": "at 75879377, exit 0: 117 passed, 1 skipped in 394.36s (0:06:34), wall 400s"
+    },
+    {
+      "id": "P4",
+      "title": "Replay (b)",
+      "result": "PASS",
+      "evidence": "at 75879377, exit 0: 82 passed in 153.71s (0:02:33), wall 155s"
+    },
+    {
+      "id": "P5",
+      "title": "verify_iiac_policy_activation at G2",
+      "result": "PASS",
+      "evidence": "exit 0: IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from ecae3ff92e969a63870ce9e362105e6d0fa900a4; IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_NOT_CERTIFIED (375 product paths since ac333eac83a428f0db1f986fe63234cfb826320f). The activation record still binds G6; this round does not move it."
+    }
+  ],
+  "commands": [
+    {
+      "command": "uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py -q --basetemp .tmp/pt/rb2g8/a",
+      "exit_code": 0,
+      "passed": 117,
+      "failed": 0,
+      "skipped": 1
+    },
+    {
+      "command": "uv run pytest tests/unit/governance/test_iiac_new_verifiers.py -q --basetemp .tmp/pt/rb2g8/b",
+      "exit_code": 0,
+      "passed": 82,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "uv run pytest tests/unit/governance/test_igx_goal_spec.py -q --basetemp .tmp/pt/rb2g8/c",
+      "exit_code": 1,
+      "passed": 95,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "command": "uv run python -m scripts.governance.verify_iiac_policy_activation",
+      "exit_code": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-G8-01",
+      "severity": "MINOR",
+      "title": "Goal specification reader test is red at G2 (post-merge governance-fast), outside the held delta",
+      "mandatory_condition": "Repository test gate on development; not an IIAC-GOV-1 activation condition and not a product or IIAC code defect. It needs classification or a tests-only repair; this audit does not accept it as a known red.",
+      "evidence": "uv run pytest tests/unit/governance/test_igx_goal_spec.py at 75879377: exit 1, 1 failed, 95 passed in 14.06s. The same red is recorded as N-1 in the PT-Q02 report for this G2."
+    },
+    {
+      "id": "F-G8-02",
+      "severity": "INFO",
+      "title": "Retrieval-poisoning filter quarantines nothing on the default ingest path (accepted limitation OD-AF-49, carried from g6/g7)",
+      "mandatory_condition": "Security control behaviour (retrieval poisoning defence): documented limitation accepted by the Operator, not a new defect.",
+      "evidence": "git diff -w f8085e40..75879377 over the files that mention poisoning changes only intergrax/runtime/architecture/__init__.py (export ordering/formatting); intergrax/rag/retrieval/retrieval_result.py and retrieval_security*.py are unchanged."
+    },
+    {
+      "id": "F-G8-03",
+      "severity": "INFO",
+      "title": "Merge guard debt-ruling novelty is decided on the citation text; the independent review remains the substantive check (carried from g6/g7)",
+      "mandatory_condition": "Merge guard debt register rule.",
+      "evidence": "The ten changed files under scripts/ contain no scripts/governance file. Carried from the g6 reading; not re-read."
+    },
+    {
+      "id": "F-G8-04",
+      "severity": "INFO",
+      "title": "Public plugin helpers load_entry_point_plugins, load_plugin_types and register_plugins take no provenance parameter (carried from g7)",
+      "mandatory_condition": "FRZ-SEC-06 entry-point provenance: no in-repository caller, so no production path is affected.",
+      "evidence": "git diff f8085e40..75879377 -- intergrax/core/plugins is empty; no added line in the held delta introduces an entry-point load."
+    },
+    {
+      "id": "F-G8-05",
+      "severity": "INFO",
+      "title": "Scaling identifiers and KV durability attestation values were renamed without a compatibility path (fail closed)",
+      "mandatory_condition": "Persisted-value compatibility: not an IIAC condition; old values are refused, never admitted.",
+      "evidence": "intergrax/runtime/capacity/control_plane_governance.py:194-209 raises ValueError for any scope other than .deployment: or .worker_pool:; intergrax/distributed/contracts/kv_store.py replaces the redis_aof_* values. Pending scale authorizations or attestations written with the old values would need re-issue."
+    },
+    {
+      "id": "F-G8-06",
+      "severity": "INFO",
+      "title": "Two test functions import names that the named modules do not define (pre-existing at f8085e40, outside the held delta)",
+      "mandatory_condition": "Test hygiene; neither path is executed in an environment without the real vendor or that stub method call.",
+      "evidence": "tests/unit/runtime/diagnostics/test_harden_2b_problem_lifecycle_occ_retry.py:274 (ProblemListPage from problem_list_query) and tests/unit/platform_proofs/scenarios/verified_product_identification/test_qdrant_vector_storage_adapter.py:863 (open_qdrant_vector_data_plane_client from qdrant.opens, inside a skip-guarded integration test); hasattr is False for both."
+    }
+  ],
+  "counts": {
+    "BLOCKER": 0,
+    "CRITICAL": 0,
+    "MAJOR": 0,
+    "MINOR": 1,
+    "INFO": 5
+  }
+}

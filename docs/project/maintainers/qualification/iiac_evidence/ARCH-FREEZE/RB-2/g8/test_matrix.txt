@@ -1,0 +1,26 @@
+IIAC ARCH-FREEZE RB-2 G8 Session B replay matrix (round 2026-12-25)
+Stage ID: IIAC-GOV-1 | Policy: IIAC-2026-11-05.1
+Audited commit: 75879377930b61c29c420ae3ab7aad2db47abc4e | tree: 895bfb5020d92a8e2c7980a1fb78819ed95e0a55
+G2 pinned by the delegate under OD-AF-51 (record OD-AF-74), ratified by the Operator (record OD-AF-75)
+auditor_session_id: aed9407bdd783b333
+Base temp: .tmp/pt/rb2g8/{a,b,c} ; logs: .tmp/pt/rb2g8_{a,b,c}.log (auditor worktree)
+(a), (b), (c) ran sequentially, no xdist. No test result is carried forward from g7.
+The skip in (a) is tests/unit/governance/test_iiac_activation_gate.py:448 (symlink creation is unavailable).
+
+(a) uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py -q --basetemp .tmp/pt/rb2g8/a
+    HEAD 75879377930b61c29c420ae3ab7aad2db47abc4e | exit 0 | 117 passed, 1 skipped in 394.36s (0:06:34) | wall 400s
+
+(b) uv run pytest tests/unit/governance/test_iiac_new_verifiers.py -q --basetemp .tmp/pt/rb2g8/b
+    HEAD 75879377930b61c29c420ae3ab7aad2db47abc4e | exit 0 | 82 passed in 153.71s (0:02:33) | wall 155s
+
+(c) uv run pytest tests/unit/governance/test_igx_goal_spec.py -q --basetemp .tmp/pt/rb2g8/c
+    HEAD 75879377930b61c29c420ae3ab7aad2db47abc4e | exit 1 | 1 failed, 95 passed in 14.06s | wall 16s   (verification of the red reported by PT-Q02; not part of the IIAC replay)
+
+(d) git diff --stat f8085e40f474460bf00fa8cc0357d539f4cecd53 75879377930b61c29c420ae3ab7aad2db47abc4e -- intergrax agents applications scripts .github pyproject.toml uv.lock : 331 files, 3457 insertions(+), 4172 deletions(-)
+(e) git diff --name-status f8085e40f474460bf00fa8cc0357d539f4cecd53 75879377930b61c29c420ae3ab7aad2db47abc4e -- scripts .github pyproject.toml uv.lock and the IIAC protocol document : 10 files, all under scripts/ outside scripts/governance
+(f) git diff 75879377930b61c29c420ae3ab7aad2db47abc4e origin/development (f80f04b6e2f3fa568d88cab9bd67560113ca8f0d) -- held paths : empty
+(g) git diff 75879377930b61c29c420ae3ab7aad2db47abc4e 2faaf6edf6 -- held paths : empty ; git diff 75879377930b61c29c420ae3ab7aad2db47abc4e 96e72d1696 -- held paths : empty
+(h) uv run ruff check --no-cache --select F821,F822,F823 <291 changed Python files> : All checks passed
+(i) uv run python -m scripts.governance.verify_iiac_policy_activation : exit 0
+IIAC policy activation: IN_FORCE @ IIAC-2026-11-05.1 from ecae3ff92e969a63870ce9e362105e6d0fa900a4
+IIAC product qualification @ HEAD: IN_FORCE_PRODUCT_NOT_CERTIFIED (375 product paths since ac333eac83a428f0db1f986fe63234cfb826320f)
