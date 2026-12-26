@@ -25,6 +25,8 @@ class AcpStructuredDataKey(StrEnum):
     """Keys inside ``AgentExecutionResult.structured_data`` for ACP payloads."""
 
     TRACE_SUMMARY = "acp.trace.v1"
+    # Typed messages the agent proposes (IIS-W4-04); taken off the result by the graph run.
+    AGENT_MESSAGES = "agent_messages"
 
 
 class AcpRunContextKey(StrEnum):

@@ -640,10 +640,15 @@ async def _run_acp_session_bound(
             value = last_outcome.output.get(key)
             if isinstance(value, dict) and value:
                 structured_data[key] = dict(value)
+    output = last_outcome.output if last_outcome.output is not None else ""
+    if isinstance(output, dict) and AcpStructuredDataKey.AGENT_MESSAGES in output:
+        # Moved, not copied: an output without a summary becomes the answer text others can read.
+        output = dict(output)
+        structured_data[AcpStructuredDataKey.AGENT_MESSAGES] = output.pop(AcpStructuredDataKey.AGENT_MESSAGES)
 
     result = AgentRunResult(
         status=status,
-        output=last_outcome.output if last_outcome.output is not None else "",
+        output=output,
         state=dict(kernel_ctx.state_root),
         artifacts=list(last_outcome.artifacts),
         artifact_refs=artifact_refs,

@@ -35,7 +35,7 @@ Content is data: nothing executes it or derives a permission from it. The key ch
 
 | Step | How |
 |---|---|
-| Producer | `AgentExecutionResult.structured_data["agent_messages"]`: list of `kind`, `recipient_agent_id`, `correlation_id`, `content`, optional `causation_id` (default: the node) and `handoff_id`. Any other field is refused. `GraphExecutor` takes the list off the result before any sharing |
+| Producer | Key `agent_messages` (`AcpStructuredDataKey.AGENT_MESSAGES`): a list of `kind`, `recipient_agent_id`, `correlation_id`, `content`, optional `causation_id` (default: the node) and `handoff_id`; any other field is refused. Typed-session (ACP) author: put it in the output dict of the final step (`StepOutcome.complete(output=...)`, pattern agents: the dict `act` returns); it is moved from `output` to `structured_data`. Step-protocol (UAEP) author: put it in `StepOutput.data` of the last step. Copied unchanged, the router alone validates. `GraphExecutor` takes it off the result before any sharing |
 | Call site | `GraphExecutor._route_agent_messages`, after the node ends `COMPLETED` (handoff included), through `handoff/agent_message_routing.py` |
 | Runtime facts | Sender is the agent that was run, execution is the execution-tree root (kept across a resume), revision is `GoalRunBinding.current_goal_ref()`, position is next in the log |
 | Delivery | `ContextManager` adds the node agent's messages of the accepted revision as JSON lines under a heading that calls them data, inside the context budget, on both assembly paths |
@@ -50,6 +50,8 @@ Content is data: nothing executes it or derives a permission from it. The key ch
 | Timing | A recipient sees a message only in a node that starts after the sender completed; nothing schedules a node because of a message. A handoff target runs before its sender's messages are routed |
 | Substitution | A substitute agent is on no graph node, so what it sends is refused `foreign_sender`; it is told the messages of the node's role |
 | Node revision | A rerun of an accepted node cannot replace what it already sent |
+| Own text | What an agent repeats in its summary, answer or artifacts is its ordinary output and reaches dependent nodes; only the key is withheld |
+| Private copies | The agent's own checkpoint, session state and the UAEP runtime checkpoint of a paused run can keep the step output with the key |
 | Refusal visibility | No event type or trace payload is typed for it; the record is on the node only |
 | Visibility | `Task.metadata` still holds the whole log; recipient scope is enforced on `messages_for` and the agent task copy, not against code that reads the original task |
 | Resume | Delivery after a resume depends on the checkpoint restoring the shared task context; not verified |

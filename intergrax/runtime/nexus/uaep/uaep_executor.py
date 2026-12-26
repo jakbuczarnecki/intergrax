@@ -804,6 +804,13 @@ class UAEPExecutor:
                         if answer.route is None:
                             answer.route = RouteInfo(extra={})
                         answer.route.extra[key] = dict(value)
+                if AcpStructuredDataKey.AGENT_MESSAGES in last_output.data:
+                    # Unchanged, also when malformed: the router is the one validator.
+                    if answer.route is None:
+                        answer.route = RouteInfo(extra={})
+                    answer.route.extra[AcpStructuredDataKey.AGENT_MESSAGES] = last_output.data[
+                        AcpStructuredDataKey.AGENT_MESSAGES
+                    ]
             bridged_kernel = exec_ctx.metadata.get(UaepBridgeMetadataKey.KERNEL_SESSION)
             if bridged_kernel is not None:
                 if answer.route is None:

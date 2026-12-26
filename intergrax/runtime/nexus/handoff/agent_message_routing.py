@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from intergrax.contracts.accepted_goal import GoalRevisionRef
+from intergrax.contracts.acp_metadata_keys import AcpStructuredDataKey
 from intergrax.contracts.agent_message import AgentMessage
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph, ExecutionNode
 from intergrax.runtime.nexus.handoff.coordinator import (
@@ -29,7 +30,7 @@ from intergrax.runtime.task.task import Task
 if TYPE_CHECKING:
     from intergrax.runtime.nexus.context.context_manager import ContextManager
 
-AGENT_MESSAGES_STRUCTURED_KEY = "agent_messages"
+AGENT_MESSAGES_STRUCTURED_KEY = AcpStructuredDataKey.AGENT_MESSAGES.value
 AGENT_MESSAGE_REFUSALS_NODE_KEY = "agent_message_refusals"
 
 _PROPOSAL_KEYS = frozenset({"causation_id", "content", "correlation_id", "handoff_id", "kind", "recipient_agent_id"})
