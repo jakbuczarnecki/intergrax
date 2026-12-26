@@ -10,7 +10,10 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 
+from pydantic import ValidationError
+
 from intergrax.contracts.accepted_goal import AcceptedGoal
+from intergrax.contracts.agent_decision import PlanDelta
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.governed_execution_governance_evidence import (
@@ -41,7 +44,10 @@ from intergrax.runtime.governance.governance_policy_decision_evidence_recording 
     record_governance_policy_decision_evidence,
 )
 from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.long_running.execution_tree_checkpoint import ExecutionCheckpointStatus
+from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
+from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph
 from intergrax.runtime.nexus.observability.planning_metrics import (
     record_planner_fallback,
     record_planner_latency,
@@ -77,8 +83,21 @@ from intergrax.runtime.nexus.planning.plan_loop_models import (
     PlanLoopPolicy,
 )
 from intergrax.runtime.nexus.planning.plan_revision import (
+    ASSUMPTION_REVISION_METADATA_KEY,
+    DESIGN_ASSUMPTIONS_PLAN_METADATA_KEY,
+    FAILED_ASSUMPTION_METADATA_KEY,
     PLAN_REVISION_CONTEXT_METADATA_KEY,
+    REFUSAL_EQUIVALENT_STRATEGY,
+    REFUSAL_NO_ACCEPTED_PLAN,
+    REFUSAL_NOT_AUTHORIZED,
+    REFUSAL_REPLAN_BUDGET,
+    REFUSAL_STALE_GOAL,
+    REFUSAL_STALE_REVISION,
+    REFUSAL_UNPROVEN_ASSUMPTION,
+    FailedAssumption,
     PlanRevisionContext,
+    PlanRevisionRecord,
+    apply_plan_revision,
 )
 from intergrax.runtime.nexus.planning.plan_validator import validate_nexus_plan
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
@@ -98,6 +117,119 @@ from intergrax.runtime.task.task_trace import TaskTraceEmitter
 
 PublishFn = Callable[[RuntimeEvent], Awaitable[None]]
 CheckpointFn = Callable[..., Awaitable[None]]
+_ASSUMPTION_REQUESTER = "nexus_planning"
+
+
+def _declared_assumptions(plan: NexusPlan) -> dict[str, object]:
+    raw = plan.plan_metadata.get(DESIGN_ASSUMPTIONS_PLAN_METADATA_KEY)
+    if not raw:
+        return {}
+    try:
+        declared = json.loads(raw)
+    except ValueError:
+        return {}
+    return declared if isinstance(declared, dict) else {}
+
+
+def _proven_assumption(
+    context: PlanRevisionContext,
+    checkpoint: RuntimeCheckpoint | None,
+    claim_input: object,
+) -> tuple[FailedAssumption | None, tuple[str, str]]:
+    """
+    The claim completed from the accepted plan, or why it is not proven.
+
+    Proof is a runtime record: the newest execution of the step the plan declared as the test of the
+    assumption failed, and the claim names that execution. A statement about it proves nothing.
+    """
+    try:
+        claim = FailedAssumption.model_validate(claim_input)
+    except ValidationError:
+        return None, (REFUSAL_UNPROVEN_ASSUMPTION, "the claim is not a failed_assumption.v1 record")
+    plan = context.plan
+    if claim.parent_plan_id != plan.plan_id or claim.parent_revision != plan.revision:
+        return None, (REFUSAL_STALE_REVISION, f"accepted plan is {plan.plan_id!r} revision {plan.revision}")
+    if claim.goal_revision != (None if context.goal is None else context.goal.revision):
+        return None, (REFUSAL_STALE_GOAL, "the claim names a goal revision that is not the accepted one")
+    declared = _declared_assumptions(plan).get(claim.assumption_id)
+    if not isinstance(declared, dict):
+        return None, (REFUSAL_UNPROVEN_ASSUMPTION, "the accepted plan does not declare this assumption")
+    check_step_id = declared.get("check_step_id")
+    step_ids = declared.get("step_ids")
+    if not isinstance(check_step_id, str) or not isinstance(step_ids, list):
+        return None, (REFUSAL_UNPROVEN_ASSUMPTION, "the assumption declares no testing step")
+    entry = None if checkpoint is None else checkpoint.execution_tree.entry_by_graph_node_id(check_step_id)
+    if (
+        entry is None
+        or entry.status is not ExecutionCheckpointStatus.FAILED
+        or str(entry.execution_id) != claim.evidence_execution_id
+    ):
+        return None, (REFUSAL_UNPROVEN_ASSUMPTION, f"no recorded failure of step {check_step_id!r} by that execution")
+    completed = claim.model_copy(
+        update={
+            "statement": str(declared.get("statement", "")),
+            "check_step_id": check_step_id,
+            "step_ids": [str(step_id) for step_id in step_ids],
+        }
+    )
+    return completed, ("", "")
+
+
+def _delta_to(context: PlanRevisionContext, proposed: NexusPlan, claim: FailedAssumption) -> PlanDelta:
+    """The planner's new strategy as a change of the accepted plan, for the one admission path."""
+    before = {step.step_id: step for step in context.plan.steps}
+    after = {step.step_id for step in proposed.steps}
+    return PlanDelta(
+        description=f"design assumption {claim.assumption_id!r} failed",
+        add_nodes=[step.model_dump(mode="json") for step in proposed.steps if step.step_id not in before],
+        replace_nodes=[
+            step.model_dump(mode="json")
+            for step in proposed.steps
+            if step.step_id in before and step != before[step.step_id]
+        ],
+        remove_node_ids=[step_id for step_id in before if step_id not in after],
+        parent_plan_id=claim.parent_plan_id,
+        parent_revision=claim.parent_revision,
+        requested_by=_ASSUMPTION_REQUESTER,
+        goal_revision=claim.goal_revision,
+    )
+
+
+def _revised_assumptions(parent: NexusPlan, proposed: NexusPlan, claim: FailedAssumption) -> str:
+    kept = {key: value for key, value in _declared_assumptions(parent).items() if key != claim.assumption_id}
+    return json.dumps({**kept, **_declared_assumptions(proposed)})
+
+
+def _revised_checkpoint(
+    checkpoint: RuntimeCheckpoint,
+    plan: NexusPlan,
+    graph: ExecutionGraph,
+    affected: frozenset[str],
+) -> RuntimeCheckpoint:
+    """
+    The checkpoint the graph executor restores from, without the invalidated results.
+
+    ``invalidated_nodes`` is what keeps a completed execution in the tree from being restored.
+    """
+    states = {node.node_id: node.status.value for node in graph.nodes}
+    invalidated = {key: value for key, value in checkpoint.invalidated_nodes.items() if key in states}
+    for node_id in sorted(affected & states.keys()):
+        entry = checkpoint.execution_tree.entry_by_graph_node_id(node_id)
+        invalidated[node_id] = "" if entry is None else str(entry.execution_id)
+    return checkpoint.model_copy(
+        update={
+            "plan_revision": plan.revision,
+            "plan_snapshot": plan.model_dump(mode="json"),
+            "graph_snapshot": graph.model_dump(mode="json"),
+            "node_states": states,
+            "prior_node_outputs": {
+                key: value
+                for key, value in checkpoint.prior_node_outputs.items()
+                if key in states and key not in affected
+            },
+            "invalidated_nodes": invalidated,
+        }
+    )
 
 
 @dataclass(slots=True)
@@ -315,6 +447,9 @@ class NexusPlanningRunner:
                     classification=classification,
                 )
 
+        # Task input for this resume only; the record key is written by this runner alone.
+        assumption_claim = task.metadata.pop(FAILED_ASSUMPTION_METADATA_KEY, None)
+        task.metadata.pop(ASSUMPTION_REVISION_METADATA_KEY, None)
         restored = self._restored_context(task)
         history = () if restored is None else history_from_plan(restored.plan)
         if restored is not None and self._same_goal(restored, accepted_goal):
@@ -334,7 +469,13 @@ class NexusPlanningRunner:
             admission = self._plan_and_admit(task, governance_scope, goal=accepted_goal)
             if not admission.errors:
                 history = (*history, self._admission_observation(admission.plan, accepted_goal, history))
-        if not admission.errors:
+        revised = False
+        if not admission.errors and restored is not None and assumption_claim is not None:
+            admission, revised = self._revise_for_failed_assumption(task, governance_scope, admission, assumption_claim)
+            if revised:
+                history = (*history, self._admission_observation(admission.plan, accepted_goal, history))
+        # A plan just revised is not judged by the history of the strategy it replaced.
+        if not admission.errors and not revised:
             admission, history = self._react_to_non_progress(
                 task,
                 governance_scope,
@@ -632,6 +773,94 @@ class NexusPlanningRunner:
             alternative_for=verdict.repeated_element,
         )
         return replace(admission, plan=plan, errors=[]), (*history, observation)
+
+    def _revise_for_failed_assumption(
+        self,
+        task: Task,
+        governance_scope: ActiveExecutionGovernanceIdentity | None,
+        admission: _PlanAdmission,
+        claim_input: object,
+    ) -> tuple[_PlanAdmission, bool]:
+        """
+        Revise the restored accepted plan because one of its design assumptions is disproved.
+
+        An unproven claim changes nothing and the accepted plan continues. A proven one that cannot
+        be revised stops the run: the accepted revision stays, but work must not go on resting on it.
+        The second value says that a new revision was accepted.
+        """
+        context = PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY))
+        checkpoint = task.runtime.orchestration.runtime_checkpoint
+        assert context is not None  # the plan was restored from it
+
+        def _record(refusals: list[str], errors: list[str], claim: FailedAssumption | None) -> None:
+            task.metadata[ASSUMPTION_REVISION_METADATA_KEY] = PlanRevisionRecord(
+                plan_id=context.plan.plan_id,
+                parent_revision=context.plan.revision,
+                requested_by=_ASSUMPTION_REQUESTER,
+                reason="design assumption failed",
+                goal_revision=None if context.goal is None else context.goal.revision,
+                failed_assumption=claim,
+                refusals=refusals,
+                errors=errors,
+            ).model_dump_json()
+
+        claim, problem = _proven_assumption(context, checkpoint, claim_input)
+        if claim is None or checkpoint is None:
+            _record([problem[0]], [problem[1]], None)
+            return admission, False
+
+        def _stop(refusals: list[str], errors: list[str]) -> tuple[_PlanAdmission, bool]:
+            _record(refusals, errors, claim)
+            reason = f"failed_assumption_not_revised:{','.join(refusals)}"
+            return replace(admission, errors=[reason], stop_kind=None), False
+
+        if not isinstance(task.metadata.get("replan_policy.v1"), dict):
+            return _stop([REFUSAL_NOT_AUTHORIZED], ["the task carries no replan policy"])
+        if governance_scope is not None:
+            decision = self._evaluate_planning_policy(task, governance_scope, repair_attempt=1)
+            if decision.action is PolicyAction.DENY:
+                return _stop([REFUSAL_NOT_AUTHORIZED], [decision.reason or "planning_blocked_by_policy"])
+        if checkpoint.graph_snapshot is None:
+            return _stop([REFUSAL_NO_ACCEPTED_PLAN], ["the checkpoint records no execution graph"])
+        graph = ExecutionGraph.model_validate(checkpoint.graph_snapshot)
+        try:
+            consume_replan()
+            proposed = self._request_repair(
+                task,
+                [f"design assumption {claim.assumption_id!r} is false: {claim.statement}"],
+                use_fallback=False,
+                goal=context.goal,
+            )
+        except (ExecutionBudgetError, BudgetExceededError) as exc:
+            return _stop([REFUSAL_REPLAN_BUDGET], [str(exc)])
+        if plan_signature(proposed) == plan_signature(context.plan):
+            return _stop([REFUSAL_EQUIVALENT_STRATEGY], ["the planner returned the same strategy"])
+
+        budget = peek_active_execution_budget()
+        application, accepted = apply_plan_revision(
+            graph,
+            context,
+            _delta_to(context, proposed, claim),
+            registry=self.registry,
+            requested_by=_ASSUMPTION_REQUESTER,
+            remaining_budget=None if budget is None else budget.ledger.snapshot_root_available(),
+            failed_assumption=claim,
+        )
+        if accepted is None:
+            return _stop(application.record.refusals, application.record.errors)
+
+        record = application.record.model_dump_json()
+        metadata = {
+            **accepted.plan.plan_metadata,
+            DESIGN_ASSUMPTIONS_PLAN_METADATA_KEY: _revised_assumptions(context.plan, proposed, claim),
+            ASSUMPTION_REVISION_METADATA_KEY: record,
+        }
+        plan = accepted.plan.model_copy(update={"plan_metadata": metadata})
+        task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY] = replace(accepted, plan=plan).to_metadata()
+        task.runtime.orchestration.runtime_checkpoint = _revised_checkpoint(
+            checkpoint, plan, graph, application.affected
+        )
+        return replace(admission, plan=plan, errors=[]), True
 
     def _evaluate_planning_policy(
         self,

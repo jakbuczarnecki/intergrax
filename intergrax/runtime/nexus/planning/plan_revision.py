@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from intergrax.contracts.accepted_goal import AcceptedGoal, accepted_goal_from_wire
 from intergrax.contracts.agent_decision import PlanDelta
@@ -38,6 +38,18 @@ REFUSAL_PERMISSION_WIDENING = "permission_widening"
 REFUSAL_PLAN_INVALID = "plan_invalid"
 REFUSAL_ACTIVE_NODE = "active_node"
 REFUSAL_UNSETTLED_EFFECT = "unsettled_effect"
+REFUSAL_UNPROVEN_ASSUMPTION = "unproven_assumption"
+REFUSAL_NOT_AUTHORIZED = "not_authorized"
+REFUSAL_REPLAN_BUDGET = "replan_budget_exhausted"
+REFUSAL_EQUIVALENT_STRATEGY = "equivalent_strategy"
+
+# Accepted plan metadata: JSON object, assumption id ->
+# {"statement": str, "step_ids": [steps that rest on it], "check_step_id": step that tests it}.
+DESIGN_ASSUMPTIONS_PLAN_METADATA_KEY = "design_assumptions.v1"
+# Task input on resume: a ``FailedAssumption`` claim. Proven only by the recorded execution it names.
+FAILED_ASSUMPTION_METADATA_KEY = "failed_assumption.v1"
+# What was done with the claim: a ``PlanRevisionRecord``.
+ASSUMPTION_REVISION_METADATA_KEY = "assumption_revision.v1"
 
 # Step fields whose change makes a finished result of the step no longer current.
 _EXECUTION_FIELDS = {
@@ -86,6 +98,22 @@ class PlanRevisionContext:
         )
 
 
+class FailedAssumption(BaseModel):
+    """A design assumption of one accepted plan revision, with the execution that disproved it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    assumption_id: str = Field(min_length=1)
+    parent_plan_id: str
+    parent_revision: int = Field(ge=0)
+    goal_revision: int | None = None
+    evidence_execution_id: str = Field(min_length=1)
+    # Taken from the accepted plan, never from the claimant.
+    statement: str = ""
+    check_step_id: str = ""
+    step_ids: list[str] = Field(default_factory=list)
+
+
 class PlanRevisionRecord(BaseModel):
     """What one revision request asked for and what was done with it."""
 
@@ -95,6 +123,7 @@ class PlanRevisionRecord(BaseModel):
     requested_by: str
     reason: str
     goal_revision: int | None = None
+    failed_assumption: FailedAssumption | None = None
     applied: bool = False
     refusals: list[str] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
@@ -113,6 +142,8 @@ class PlanRevisionApplication:
     record: PlanRevisionRecord
     # Results that stopped being current; the caller drops them from its working outputs.
     superseded: tuple[AgentExecutionResult, ...] = ()
+    # Every node that has to run again, with or without an earlier result.
+    affected: frozenset[str] = frozenset()
 
 
 class _Refusal(Exception):
@@ -259,6 +290,7 @@ def apply_plan_revision(
     registry: AgentRegistryRead,
     requested_by: str,
     remaining_budget: RunBudget | None = None,
+    failed_assumption: FailedAssumption | None = None,
 ) -> tuple[PlanRevisionApplication, PlanRevisionContext | None]:
     """
     Admit ``delta`` against the accepted plan and apply it to ``graph``.
@@ -273,6 +305,7 @@ def apply_plan_revision(
         requested_by=requested_by or delta.requested_by,
         reason=delta.description,
         goal_revision=delta.goal_revision,
+        failed_assumption=failed_assumption,
         topology_before=_topology(graph),
     )
     record.topology_after = list(record.topology_before)
@@ -313,7 +346,11 @@ def apply_plan_revision(
             for step_id in record.changed
             if before[step_id].depends_on != after[step_id].depends_on
         ]
-        affected = _affected_ids(graph, steps, {*record.changed, *record.removed})
+        # Work resting on a failed assumption runs again even when its definition is unchanged.
+        disproved: set[str] = set()
+        if failed_assumption is not None:
+            disproved = {*failed_assumption.step_ids, failed_assumption.check_step_id} & set(before)
+        affected = _affected_ids(graph, steps, {*record.changed, *record.removed, *disproved})
         completed = {node.node_id for node in graph.nodes if node.status is ExecutionNodeStatus.COMPLETED}
 
         candidate = plan.model_copy(
@@ -384,4 +421,4 @@ def apply_plan_revision(
         requested_capability=context.requested_capability,
         production_mode=context.production_mode,
     )
-    return PlanRevisionApplication(record=record, superseded=tuple(superseded)), accepted
+    return PlanRevisionApplication(record=record, superseded=tuple(superseded), affected=frozenset(affected)), accepted
