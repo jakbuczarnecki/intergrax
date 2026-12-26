@@ -3,12 +3,12 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.rag.contracts import RagRetrieveInput, RagRetrieveOutput
-from intergrax.tools.providers.rag.service import perform_rag_retrieve
+from intergrax.tools.providers.rag.service import perform_rag_retrieve_for_run
 
 
-class RagRetrieveHandler(ServiceToolHandler[RagRetrieveInput, RagRetrieveOutput]):
+class RagRetrieveHandler(RunTenantScopedToolHandler[RagRetrieveInput, RagRetrieveOutput]):
     """Tool handler for ``rag.retrieve``."""
 
-    _service = perform_rag_retrieve
+    _service = perform_rag_retrieve_for_run

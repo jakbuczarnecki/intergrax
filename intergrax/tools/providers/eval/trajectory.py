@@ -8,7 +8,7 @@ from collections import Counter
 from uuid import uuid4
 
 from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput, EvalTrajectoryOutput
-from intergrax.tools.providers.eval.service import _append_eval_observation
+from intergrax.tools.providers.eval.service import _append_eval_observation, scope_eval_registry_to_run
 from intergrax.tools.registry.runtime_bindings import RunTraceReaderBinding
 from intergrax.tools.registry.tenant_binding import require_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -75,6 +75,8 @@ def eval_trajectory_for_run(ctx: ToolWiringContext, params: EvalTrajectoryInput)
     ``eval_trajectory`` stays the in-process port for hosts that pass a trusted tenant.
     """
     require_run_tenant(ctx, params.tenant_id)
+    if params.record_observation:
+        ctx = scope_eval_registry_to_run(ctx)
     return eval_trajectory(ctx, params)
 
 

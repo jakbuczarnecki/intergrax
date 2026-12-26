@@ -4,7 +4,11 @@
 from __future__ import annotations
 
 from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.platform.contracts import (
+    PlatformCancelWorkflowRunInput,
+    PlatformDeleteSecretInput,
+    PlatformDeleteSecretOutput,
     PlatformEvaluateFeatureFlagInput,
     PlatformFeatureFlagOutput,
     PlatformGetSecretInput,
@@ -12,9 +16,6 @@ from intergrax.tools.providers.platform.contracts import (
     PlatformGetWorkflowRunInput,
     PlatformListCheckSuitesInput,
     PlatformListCheckSuitesOutput,
-    PlatformCancelWorkflowRunInput,
-    PlatformDeleteSecretInput,
-    PlatformDeleteSecretOutput,
     PlatformListWorkflowRunsInput,
     PlatformListWorkflowRunsOutput,
     PlatformPutSecretInput,
@@ -24,7 +25,7 @@ from intergrax.tools.providers.platform.contracts import (
 from intergrax.tools.providers.platform.service import (
     platform_cancel_workflow_run,
     platform_delete_secret,
-    platform_evaluate_feature_flag,
+    platform_evaluate_feature_flag_for_run,
     platform_get_secret,
     platform_get_workflow_run,
     platform_list_check_suites,
@@ -46,20 +47,16 @@ class PlatformDeleteSecretHandler(ServiceToolHandler[PlatformDeleteSecretInput, 
 
 
 class PlatformEvaluateFeatureFlagHandler(
-    ServiceToolHandler[PlatformEvaluateFeatureFlagInput, PlatformFeatureFlagOutput]
+    RunTenantScopedToolHandler[PlatformEvaluateFeatureFlagInput, PlatformFeatureFlagOutput]
 ):
-    _service = platform_evaluate_feature_flag
+    _service = platform_evaluate_feature_flag_for_run
 
 
-class PlatformGetWorkflowRunHandler(
-    ServiceToolHandler[PlatformGetWorkflowRunInput, PlatformWorkflowRunOutput]
-):
+class PlatformGetWorkflowRunHandler(ServiceToolHandler[PlatformGetWorkflowRunInput, PlatformWorkflowRunOutput]):
     _service = platform_get_workflow_run
 
 
-class PlatformListCheckSuitesHandler(
-    ServiceToolHandler[PlatformListCheckSuitesInput, PlatformListCheckSuitesOutput]
-):
+class PlatformListCheckSuitesHandler(ServiceToolHandler[PlatformListCheckSuitesInput, PlatformListCheckSuitesOutput]):
     _service = platform_list_check_suites
 
 
@@ -69,7 +66,5 @@ class PlatformListWorkflowRunsHandler(
     _service = platform_list_workflow_runs
 
 
-class PlatformCancelWorkflowRunHandler(
-    ServiceToolHandler[PlatformCancelWorkflowRunInput, PlatformWorkflowRunOutput]
-):
+class PlatformCancelWorkflowRunHandler(ServiceToolHandler[PlatformCancelWorkflowRunInput, PlatformWorkflowRunOutput]):
     _service = platform_cancel_workflow_run

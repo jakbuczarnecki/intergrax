@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from pydantic import BaseModel
+
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.memory.contracts.memory_control import MemoryControlAccessDenied
 from intergrax.tools.providers.storage.service import TenantScopeRequiredError
@@ -51,3 +53,32 @@ def require_run_principal(
     if asserted_user and asserted_user != identity.user_id.strip():
         raise MemoryControlAccessDenied("tool input user_id does not match the canonical principal")
     return tenant_id, identity
+
+
+def bind_run_tenant[ParamsT: BaseModel](ctx: ToolWiringContext, params: ParamsT) -> ParamsT:
+    """Copy of ``params`` whose ``tenant_id`` is the run tenant; a different asserted tenant is refused."""
+    tenant_id = require_run_tenant(ctx, getattr(params, "tenant_id") or "")
+    return params.model_copy(update={"tenant_id": tenant_id})
+
+
+def bind_run_owner[ParamsT: BaseModel](ctx: ToolWiringContext, params: ParamsT) -> ParamsT:
+    """``bind_run_tenant`` for writes that also record an owner in ``user_id`` or ``metadata``."""
+    bound = bind_run_tenant(ctx, params)
+    metadata = getattr(params, "metadata")
+    require_run_tenant(ctx, str(metadata.get("tenant_id") or ""))
+    tenant_id = getattr(bound, "tenant_id")
+    metadata_user = str(metadata.get("user_id") or "")
+    if metadata_user.strip():
+        require_run_principal(ctx, asserted_tenant_id=tenant_id, asserted_user_id=metadata_user)
+    user_id = str(getattr(params, "user_id") or "")
+    if not user_id.strip():
+        return bound
+    _, identity = require_run_principal(ctx, asserted_tenant_id=tenant_id, asserted_user_id=user_id)
+    return bound.model_copy(update={"user_id": identity.user_id.strip()})
+
+
+def run_scoped_idempotency_key(tenant_id: str, key: str | None) -> str | None:
+    """Namespace a model-chosen idempotency key so it cannot select another tenant's run."""
+    if key is None or not key.strip():
+        return None
+    return f"{len(tenant_id)}:{tenant_id}:{key.strip()}"

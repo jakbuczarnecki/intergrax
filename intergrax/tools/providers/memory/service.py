@@ -39,7 +39,7 @@ from intergrax.tools.providers.memory.tool_ids import (
     MEMORY_WRITE_TOOL_ID,  # noqa: F401
 )
 from intergrax.tools.registry.runtime_bindings import TaskMemoryViewBinding
-from intergrax.tools.registry.tenant_binding import bound_tenant_id
+from intergrax.tools.registry.tenant_binding import bound_tenant_id, require_run_principal
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 
@@ -232,3 +232,17 @@ def memory_semantic_search(
         hits=trimmed,
         reason="hits" if trimmed else "no_hits",
     )
+
+
+def memory_semantic_search_for_run(
+    ctx: ToolWiringContext,
+    params: MemorySemanticSearchInput,
+) -> MemorySemanticSearchOutput:
+    """Catalog entry point: ``user_id`` and ``tenant_id`` may only agree with the run principal."""
+    tenant_id, identity = require_run_principal(
+        ctx,
+        asserted_tenant_id=params.tenant_id,
+        asserted_user_id=params.user_id,
+    )
+    bound = params.model_copy(update={"tenant_id": tenant_id, "user_id": identity.user_id.strip()})
+    return memory_semantic_search(ctx, bound)

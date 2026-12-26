@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
 from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.eval.contracts import (
     EvalCompareReleasesInput,
@@ -21,39 +20,41 @@ from intergrax.tools.providers.eval.contracts import (
     EvalTrajectoryInput,
     EvalTrajectoryOutput,
 )
-from intergrax.tools.providers.eval.judge import eval_judge
+from intergrax.tools.providers.eval.judge import eval_judge_for_run
 from intergrax.tools.providers.eval.service import (
-    eval_compare_releases,
-    eval_export_observations,
-    eval_list_observations,
-    eval_record_observation,
-    eval_summarize_release,
+    eval_compare_releases_for_run,
+    eval_export_observations_for_run,
+    eval_list_observations_for_run,
+    eval_record_observation_for_run,
+    eval_summarize_release_for_run,
 )
 from intergrax.tools.providers.eval.trajectory import eval_trajectory_for_run
 
 
-class EvalRecordObservationHandler(ServiceToolHandler[EvalRecordObservationInput, EvalRecordObservationOutput]):
-    _service = eval_record_observation
+class EvalRecordObservationHandler(RunTenantScopedToolHandler[EvalRecordObservationInput, EvalRecordObservationOutput]):
+    _service = eval_record_observation_for_run
 
 
-class EvalListObservationsHandler(ServiceToolHandler[EvalListObservationsInput, EvalListObservationsOutput]):
-    _service = eval_list_observations
+class EvalListObservationsHandler(RunTenantScopedToolHandler[EvalListObservationsInput, EvalListObservationsOutput]):
+    _service = eval_list_observations_for_run
 
 
-class EvalSummarizeReleaseHandler(ServiceToolHandler[EvalSummarizeReleaseInput, EvalSummarizeReleaseOutput]):
-    _service = eval_summarize_release
+class EvalSummarizeReleaseHandler(RunTenantScopedToolHandler[EvalSummarizeReleaseInput, EvalSummarizeReleaseOutput]):
+    _service = eval_summarize_release_for_run
 
 
-class EvalCompareReleasesHandler(ServiceToolHandler[EvalCompareReleasesInput, EvalCompareReleasesOutput]):
-    _service = eval_compare_releases
+class EvalCompareReleasesHandler(RunTenantScopedToolHandler[EvalCompareReleasesInput, EvalCompareReleasesOutput]):
+    _service = eval_compare_releases_for_run
 
 
-class EvalExportObservationsHandler(ServiceToolHandler[EvalExportObservationsInput, EvalExportObservationsOutput]):
-    _service = eval_export_observations
+class EvalExportObservationsHandler(
+    RunTenantScopedToolHandler[EvalExportObservationsInput, EvalExportObservationsOutput]
+):
+    _service = eval_export_observations_for_run
 
 
-class EvalJudgeHandler(ServiceToolHandler[EvalJudgeInput, EvalJudgeOutput]):
-    _service = eval_judge
+class EvalJudgeHandler(RunTenantScopedToolHandler[EvalJudgeInput, EvalJudgeOutput]):
+    _service = eval_judge_for_run
 
 
 class EvalTrajectoryHandler(RunTenantScopedToolHandler[EvalTrajectoryInput, EvalTrajectoryOutput]):

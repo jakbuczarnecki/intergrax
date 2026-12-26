@@ -34,6 +34,7 @@ from intergrax.tools.providers.rag.source_scope_transport import (
     RagRetrievalSourceScopeState,
     current_rag_retrieval_source_scope,
 )
+from intergrax.tools.registry.tenant_binding import bind_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.utils import attribute_access
 
@@ -349,3 +350,8 @@ def format_rag_context_text(
         total += len(block) + 2
 
     return "\n\n".join(lines).strip()
+
+
+def perform_rag_retrieve_for_run(ctx: ToolWiringContext, params: RagRetrieveInput) -> RagRetrieveOutput:
+    """Catalog entry point: ``tenant_id`` is bound to the run; ``perform_rag_retrieve`` stays the in-process port."""
+    return perform_rag_retrieve(ctx, bind_run_tenant(ctx, params))

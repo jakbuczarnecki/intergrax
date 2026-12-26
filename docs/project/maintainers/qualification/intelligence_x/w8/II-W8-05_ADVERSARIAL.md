@@ -58,8 +58,10 @@ tenant must still match as well.
 - No host code was found that calls the tool or its service for a human answer;
   task control and the debug HITL service record answers on their own paths.
 - A host that wires no `request_identity` can no longer record through this tool.
-  Whether the bridge's `tool_wiring_context` replacement reaches handlers already
-  registered with an earlier context was not verified.
+  A wired identity does reach the handlers: `runtime_config_bridge.py:344-355`
+  replaces the context and `runtime/execution/agent_runtime_context.py:383-399`
+  builds the registry from it. The exception is a preset `config.tool_registry`:
+  it carries no identity, so the tool refuses.
 - `RequestIdentity` carries no authentication mode, so the evidence stays
   `local_development`; its `principal_type` is the identity's, which may be a
   service rather than a person.
@@ -78,16 +80,6 @@ tenant must still match as well.
 | Redaction | secret shapes removed, diagnostics kept | `tests/unit/runtime/observability/test_export_attributes.py`, `test_iis_w3_05_cognition_feedback.py` (private reasoning), `test_iis_w8_04_cooperation_isolation.py` (foreign-tenant data) |
 | Trace read and retention bypass | foreign trace and audit read refused, `eval.trajectory` included | `test_tool_tenant_binding.py` (harness reads), `tests/unit/runtime/nexus/test_rw_supply_retention_and_legal_hold.py`, `test_trusted_experience_port.py` (legal hold) |
 
-## Other providers taking tenant or user from arguments (survey, not fixed)
+## Other providers taking tenant or user from arguments
 
-Argument use was read; downstream enforcement was **not** verified.
-
-- `message_bus/service.py:70-145` (tenant; only enqueue checks the caller)
-- `notify/service.py:53-182` (tenant)
-- `codecraft/service.py:73-231` (tenant; a run-tenant check exists in `runtime/codecraft/ownership.py`)
-- `collaboration/service.py:47-138` (user)
-- `memory/service.py:176` (user in semantic search; tenant is bound)
-- `cost/service.py:42`, `vector_store/service.py:81` (tenant)
-- `rag/index_lifecycle_service.py:164,210,229`, `rag/graph_maintenance_service.py:29,89`,
-  `rag/ingest_job_service.py:58` (tenant or user)
-- `platform/service.py:105-106`
+Followed up in [`II-HW-F_TOOL_TENANCY.md`](II-HW-F_TOOL_TENANCY.md).

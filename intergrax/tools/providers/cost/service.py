@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.architecture.cost_budget import BudgetScope, evaluate_budget_envelopes
 from intergrax.runtime.architecture.cost_forecast import CostUsageSnapshot, build_cost_forecast_report
 from intergrax.runtime.architecture.cost_quota import (
@@ -10,7 +11,6 @@ from intergrax.runtime.architecture.cost_quota import (
     QuotaUsageRequest,
     evaluate_quota_enforcement,
 )
-from intergrax.contracts.run_budget import RunBudget
 from intergrax.tools.providers.cost.contracts import (
     CostAnomalyOutput,
     CostCheckQuotaInput,
@@ -22,10 +22,15 @@ from intergrax.tools.providers.cost.contracts import (
     CostGetRunBudgetOutput,
 )
 from intergrax.tools.providers.cost.tool_ids import (
-    COST_CHECK_QUOTA_TOOL_ID,
-    COST_FORECAST_SPEND_TOOL_ID,
-    COST_GET_RUN_BUDGET_TOOL_ID,
+    COST_CHECK_QUOTA_TOOL_ID as COST_CHECK_QUOTA_TOOL_ID,
 )
+from intergrax.tools.providers.cost.tool_ids import (
+    COST_FORECAST_SPEND_TOOL_ID as COST_FORECAST_SPEND_TOOL_ID,
+)
+from intergrax.tools.providers.cost.tool_ids import (
+    COST_GET_RUN_BUDGET_TOOL_ID as COST_GET_RUN_BUDGET_TOOL_ID,
+)
+from intergrax.tools.registry.tenant_binding import bind_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 
@@ -137,3 +142,8 @@ def cost_forecast_spend(ctx: ToolWiringContext, params: CostForecastSpendInput) 
             for item in report.anomalies
         ],
     )
+
+
+def cost_get_run_budget_for_run(ctx: ToolWiringContext, params: CostGetRunBudgetInput) -> CostGetRunBudgetOutput:
+    """Catalog entry point: ``tenant_id`` is bound to the run; ``cost_get_run_budget`` stays the in-process port."""
+    return cost_get_run_budget(ctx, bind_run_tenant(ctx, params))
