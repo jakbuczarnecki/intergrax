@@ -1,6 +1,6 @@
 # Enterprise Campaign product roadmap
 
-Canonical entry for the Enterprise Campaign (EC). It defines what the product must do and how that is proven. It defines no execution procedure; how work is performed, authorized and published is outside this document. What is binding and what is only history is classified in section 4. Citing a historical document never reactivates any instruction in it.
+Canonical entry for the Enterprise Campaign (EC). It defines what the product must do and how that is proven. It defines no execution procedure; how work is performed, authorized and published is outside this document. The campaign-specific order of work (implementation, one consolidated qualification, publication, closure) is in the [delivery specification](../delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md), sections 1.8a, 1.8b and Part III; the global execution policy still governs permissions and publication. What is binding and what is only history is classified in section 4. Citing a historical document never reactivates any instruction in it.
 
 Where sources disagree: this roadmap and its two registers ([requirement trace](ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md), [closure criteria](ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md)) state EC scope and acceptance; domain architecture and accepted contracts keep semantic authority; the [parent program roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md) keeps program status authority.
 
