@@ -296,6 +296,8 @@ class ContextFragment:
     normalized_relevance_score: float | None = None
     conflict_key: str = ""
     semantic_fingerprint: str = ""
+    # Accepted goal criterion ids this fragment is evidence for (IIS-W5-04).
+    criterion_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         canonical_content = canonicalize_fragment_content(self.content)
@@ -521,6 +523,7 @@ def replace_context_fragment(fragment: ContextFragment, **updates: object) -> Co
         "normalized_relevance_score": fragment.normalized_relevance_score,
         "conflict_key": fragment.conflict_key,
         "semantic_fingerprint": fragment.semantic_fingerprint,
+        "criterion_refs": fragment.criterion_refs,
     }
     current.update(updates)
     return ContextFragment(**current)  # type: ignore[arg-type]

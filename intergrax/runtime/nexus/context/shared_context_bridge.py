@@ -27,6 +27,9 @@ def hydrate_shared_context_memory(
     namespace = shared.memory_namespace
     resolved_limits = limits or TaskMemoryLimits()
     provenance = {"source": "shared_task_context", "version": shared.version}
+    for node_id in shared.withdrawn_node_ids():
+        # An earlier hydration may have mirrored the superseded output.
+        store.delete(tenant_id=tenant_id, task_id=task_id, namespace=namespace, key=node_id)
     for node_id, payload in shared.structured_outputs.items():
         TaskMemoryCoordinator.write(
             store,

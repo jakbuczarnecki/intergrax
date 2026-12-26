@@ -105,7 +105,18 @@ class SharedTaskContext(BaseModel):
     updated_by: dict[str, str] = Field(default_factory=dict)
     memory_namespace: str = DEFAULT_SHARED_MEMORY_NAMESPACE
     messages: list[AgentMessage] = Field(default_factory=list)
+    # History of superseded node outputs; never distributed to agents.
+    withdrawn_outputs: list[dict[str, Any]] = Field(default_factory=list)
     version: int = 1
+
+    def withdrawal_tombstones(self) -> list[dict[str, Any]]:
+        """The withdrawal history without reasons or superseded content, safe for agent copies."""
+        return [{k: item[k] for k in ("node_id", "superseded", "active")} for item in self.withdrawn_outputs]
+
+    def withdrawn_node_ids(self) -> frozenset[str]:
+        """Nodes whose recorded output is withdrawn and not recorded again since."""
+        return frozenset(str(item["node_id"]) for item in self.withdrawn_outputs if item["active"])
+
     schema_version: str = "shared_task_context.v1"
 
 
@@ -138,6 +149,16 @@ def load_shared_task_context_from_metadata(
 
 def save_shared_task_context(task_or_metadata: Any, shared: SharedTaskContext) -> None:
     """Persist shared context on ``Task.metadata`` or a metadata dict."""
+    prior = load_shared_task_context(task_or_metadata)
+    if prior is not None and prior.task_id == shared.task_id and not shared.withdrawn_outputs:
+        # A writer rebuilt from a narrower view must neither drop the history nor restore an entry.
+        withdrawn = prior.withdrawn_node_ids()
+        shared = shared.model_copy(
+            update={
+                "withdrawn_outputs": prior.withdrawn_outputs,
+                "structured_outputs": {k: v for k, v in shared.structured_outputs.items() if k not in withdrawn},
+            }
+        )
     payload = shared.model_dump(mode="json")
     if hasattr(task_or_metadata, "metadata"):
         task_or_metadata.metadata[TaskMetadataKey.SHARED_TASK_CONTEXT] = payload
