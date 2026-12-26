@@ -93,11 +93,20 @@ criterion may be complementary parts of it, which would then be deliberated as r
 | Cancel | checked before and after the Council; a cancelled run ends `CANCELLED` |
 | Resume | the outcome is recorded in the member nodes' metadata, keyed by plan revision and members; it is not repeated |
 
+Position rule: `structured_data` keys the runtime writes about a run are left out of the position key, so identical
+answers agree despite different telemetry. Excluded: `acp.trace.v1`, `shadow_workspace_id`, `shadow_artifact_count`,
+`sandbox_session_id`, `sandbox_operation_count`, `cancellation_requested`, `governance`, `agent_validation_errors`.
+Kept: `search_summary`, `ingest_summary`, `domain_summary`, `pending_handoff` (the agent's own decision) and every
+unknown key, so a difference there is a conflict (fail closed). A result with an empty summary, no artifacts and only
+excluded keys has no position.
+The ACP cases run real ACP agents. A real UAEP agent run covers the same answer
+(`test_same_position_starts_no_council`), but not the exclusion: two nodes of one task get equal UAEP runtime values.
+
 | Limit | Effect |
 | --- | --- |
 | No step may depend on a group member | `graph_executor.py` starts dependents before the graph-final phase |
 | One group per plan | a second group is refused with a typed error |
-| Human reply to the conflict | it does not select a position; the run ends `FAILED` with `alternative_group_unresolved` |
+| Human reply to the conflict | a human verdict carries only approve, reject or escalate, so it cannot name a position; the run ends `FAILED` with `alternative_group_unresolved` |
 | Result restored from a checkpoint without a record | it keeps no payload, so it counts as a conflict (fail closed) |
 | Evidence admission | the host composes `admit_evidence` over its run evidence records; no default checker exists, so without one every reference stays excluded |
 | Record durability | it reaches a checkpoint only when one is written (plan revision or human pause) |

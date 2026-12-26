@@ -8,9 +8,16 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from intergrax.agents.authoring.base import IntergraxAgent
+from intergrax.agents.authoring.step_outcome import StepOutcome
 from intergrax.applications._shared.decision_wiring import compose_application_council
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey, AcpStructuredDataKey
+from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.agent_run_enums import TerminalReason
+from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.attempt_lifecycle import (
     AttemptLifecycleService,
     InMemoryAttemptLifecycleStore,
@@ -21,6 +28,8 @@ from intergrax.runtime.execution.execution_terminal import (
     InMemoryExecutionTerminalStore,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.nexus.config import RuntimeConfig
+from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
     ExecutionNode,
@@ -32,6 +41,7 @@ from intergrax.runtime.nexus.orchestration.graph_runner import (
     ALTERNATIVE_RESOLUTION_NODE_KEY,
     ALTERNATIVE_UNRESOLVED_ERROR,
     NexusGraphRunner,
+    agent_result_position_key,
 )
 from intergrax.runtime.nexus.planning.plan_validator import (
     PLAN_ERROR_ALTERNATIVE_GROUP_CONSUMED,
@@ -48,7 +58,11 @@ from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import TaskState
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
-from testing_support.builder import build_task_for_tests
+from testing_support.builder import (
+    FakeLLMAdapter,
+    build_in_memory_session_manager,
+    build_task_for_tests,
+)
 from testing_support.graph_execution_context import bound_graph_execution_context
 from testing_support.runtime_event_metric_scope_for_tests import (
     open_runtime_event_metric_scope_for_tests,
@@ -80,6 +94,46 @@ class _AnsweringAgent(UaepPipelineStubAgent):
         return out.model_copy(update={"summary": self._answer, "data": {"answer": self._answer}})
 
 
+class _AcpAgent(IntergraxAgent):
+    """Answers through the ACP session loop after ``steps`` steps."""
+
+    agent_name = "Alternative ACP"
+    agent_description = "Answers one question"
+    risk_level = AgentRiskLevel.LOW
+    max_steps = 5
+    answer = ""
+    finding = ""
+    steps = 1
+
+    def build_context(self, request: RuntimeRequest) -> RuntimeContext:
+        config = RuntimeConfig(
+            llm_adapter=FakeLLMAdapter(),
+            production_mode=False,
+            enable_rag=False,
+            enable_websearch=False,
+        )
+        return RuntimeContext.build(config=config, session_manager=build_in_memory_session_manager())
+
+    async def on_next_step(self, step_ctx: AgentStepContext) -> StepOutcome:
+        if step_ctx.step_index + 1 < self.steps:
+            return StepOutcome.continue_with(state_delta={"step": step_ctx.step_index})
+        output: dict[str, object] = {"summary": self.answer}
+        if self.finding:
+            output["domain_summary"] = {"finding": self.finding}
+        return StepOutcome.complete(output=output, terminal_reason=TerminalReason.GOAL_MET)
+
+
+def _acp_agent(suffix: str, *, answer: str, finding: str, steps: int) -> _AcpAgent:
+    declared = {
+        "contract_id": f"agent_{suffix}",
+        "capabilities": (f"cap.{suffix}",),
+        "answer": answer,
+        "finding": finding,
+        "steps": steps,
+    }
+    return type(f"_AcpAgent_{suffix}", (_AcpAgent,), declared)()
+
+
 def _council(*, answers: tuple[str, str], evidenced: str | None, choice: str):
     bound = compose_application_council(
         strategy=_two_participant_strategy(),
@@ -101,14 +155,25 @@ def _plan(task_id: str, group: str | None) -> NexusPlan:
 
 
 async def _run(
-    *, answers: tuple[str, str], council=None, council_for=None, group: str | None = "diagnosis"
+    *,
+    answers: tuple[str, str] = ("", ""),
+    council=None,
+    council_for=None,
+    group: str | None = "diagnosis",
+    acp_agents: tuple[_AcpAgent, _AcpAgent] | None = None,
 ) -> SimpleNamespace:
     registry = AgentRegistry()
-    for suffix, answer in zip(("a", "b"), answers, strict=True):
-        registry.register(_AnsweringAgent(agent_id=f"agent_{suffix}", capability=f"cap.{suffix}", answer=answer))
+    if acp_agents is None:
+        for suffix, answer in zip(("a", "b"), answers, strict=True):
+            registry.register(_AnsweringAgent(agent_id=f"agent_{suffix}", capability=f"cap.{suffix}", answer=answer))
+    else:
+        for agent in acp_agents:
+            registry.register(agent)
     task = build_task_for_tests(seed="iis-hw-l", tenant_id="tenant", user_id="user", message="why?").model_copy(
         update={"state": TaskState.RUNNING},
     )
+    if acp_agents is not None:
+        task.metadata[AcpMetadataKey.SESSION_ENABLED] = True
     graph = ExecutionGraph(
         graph_id="graph_alt",
         task_id=task.task_id,
@@ -272,6 +337,47 @@ async def test_cancel_during_the_council_ends_cancelled_without_a_question() -> 
 
     assert run.task.state is TaskState.CANCELLED
     assert run.hitl.run_before_human_pause.await_count == 0
+
+
+def _acp_pair(*, answer: str, findings: tuple[str, str]) -> tuple[_AcpAgent, _AcpAgent]:
+    return (
+        _acp_agent("a", answer=answer, finding=findings[0], steps=1),
+        _acp_agent("b", answer=answer, finding=findings[1], steps=3),
+    )
+
+
+def _traces(run: SimpleNamespace) -> list[dict]:
+    return [node.execution_result.structured_data[AcpStructuredDataKey.TRACE_SUMMARY] for node in run.graph.nodes]
+
+
+@pytest.mark.asyncio
+async def test_acp_answers_that_differ_only_in_run_telemetry_agree() -> None:
+    council = AsyncMock()
+
+    run = await _run(council=council, acp_agents=_acp_pair(answer="restart", findings=("disk", "disk")))
+
+    first, second = _traces(run)
+    assert first["total_steps"] != second["total_steps"]
+    assert council.await_count == 0
+    assert run.task.state is TaskState.COMPLETED
+    assert _record(run)["outcome"] == "agreed"
+
+
+@pytest.mark.asyncio
+async def test_acp_domain_summary_difference_is_a_conflict() -> None:
+    run = await _run(acp_agents=_acp_pair(answer="restart", findings=("disk", "network")))
+
+    assert run.outcome.early_result is _PAUSED
+    assert _record(run)["outcome"] == "unresolved"
+
+
+@pytest.mark.asyncio
+async def test_acp_result_with_only_runtime_data_has_no_position() -> None:
+    run = await _run(acp_agents=_acp_pair(answer="", findings=("", "")))
+
+    assert all(_traces(run))
+    assert [agent_result_position_key(node.execution_result) for node in run.graph.nodes] == [None, None]
+    assert run.outcome.early_result is _PAUSED
 
 
 def _finished_graph() -> ExecutionGraph:

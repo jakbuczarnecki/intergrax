@@ -13,6 +13,7 @@ from json import dumps
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.contracts.accepted_goal import AcceptedGoal, GoalCriterionId, GoalRevisionRef
+from intergrax.contracts.acp_metadata_keys import AcpStructuredDataKey
 from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
@@ -67,10 +68,12 @@ from intergrax.contracts.progress_verdict import ProgressAction
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.contracts.validation import ValidationResult
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.cancellation.coordinator import (
     CANCELLATION_REASON_KEY,
+    CANCELLATION_REQUESTED_KEY,
     CancellationCoordinator,
 )
 from intergrax.runtime.decision_flow import DecisionFlowHostAction, DecisionFlowScope
@@ -269,19 +272,36 @@ ALTERNATIVE_RESOLUTION_NODE_KEY = "alternative_resolution.v1"
 ALTERNATIVE_UNRESOLVED_ERROR = "alternative_group_unresolved"
 
 
+# ``structured_data`` keys the runtime writes about a run; they are not part of the agent's answer.
+_RUNTIME_OWNED_STRUCTURED_KEYS: frozenset[str] = frozenset(
+    {
+        AcpStructuredDataKey.TRACE_SUMMARY,
+        TaskResultMetadataKey.SHADOW_WORKSPACE_ID,
+        TaskResultMetadataKey.SHADOW_ARTIFACT_COUNT,
+        TaskResultMetadataKey.SANDBOX_SESSION_ID,
+        TaskResultMetadataKey.SANDBOX_OPERATION_COUNT,
+        CANCELLATION_REQUESTED_KEY,
+        "governance",
+        "agent_validation_errors",
+    }
+)
+
+
 def agent_result_position_key(result: AgentExecutionResult) -> object:
     """Position of an agent answer: status, summary, structured data and artifacts.
 
-    Identity, cost, duration, confidence, tool lists and remarks are not the answer. A failed or
-    empty result, or content without a canonical JSON form, has no key and agrees with nothing.
+    Identity, cost, duration, confidence, tool lists, remarks and runtime-owned structured data are
+    not the answer; any other structured key is. A failed or empty result, or content without a
+    canonical JSON form, has no key and agrees with nothing.
     """
     summary = result.summary.strip()
     if result.status is AgentExecutionStatus.FAILED:
         return None
-    if not (summary or result.structured_data or result.artifacts):
+    data = {key: value for key, value in result.structured_data.items() if key not in _RUNTIME_OWNED_STRUCTURED_KEYS}
+    if not (summary or data or result.artifacts):
         return None
     try:
-        content = dumps([result.structured_data, result.artifacts], sort_keys=True, allow_nan=False)
+        content = dumps([data, result.artifacts], sort_keys=True, allow_nan=False)
     except (TypeError, ValueError):
         return None
     return (result.status.value, summary, content)
