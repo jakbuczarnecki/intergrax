@@ -14,11 +14,14 @@ for _bootstrap_entry in (str(_APPLICATIONS_BOOTSTRAP_ROOT), str(_REPO_BOOTSTRAP_
     if _bootstrap_entry not in sys.path:
         sys.path.insert(0, _bootstrap_entry)
 
+import base64
 import http.client
 import json
+import re
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Callable, Mapping, Sequence
@@ -32,6 +35,7 @@ from intergrax.applications._shared.diagnostic_read_wiring import (
     resolve_host_diagnostic_read_dependencies,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.core.security.secret_safety import SecretSafeValidationPolicy, is_secret_like_key
 from intergrax.hosting import BOOTSTRAP_UNHANDLED_EXCEPTION_REASON_CODE
 from intergrax.runtime.diagnostics.diagnostic_read_models import (
     DiagnosticProblemDetail,
@@ -42,6 +46,7 @@ from intergrax.runtime.diagnostics.diagnostic_subject import DiagnosticSubjectKi
 from intergrax.runtime.diagnostics.problem_grouping import DeterministicSignalFindingSignature
 from intergrax.runtime.diagnostics.problem_lifecycle import ProblemOccurrence
 from intergrax.runtime.diagnostics.problem_occurrence_id import problem_occurrence_id_for
+from intergrax.runtime.nexus.artifacts.spill import SCRUBBED_PLACEHOLDER, scrub_credential_literals
 from scripts.proof.dg001b_r5_qualification_contracts import qualification_secret_sentinel
 from scripts.proof.intergrax_proof_reachability import (
     http_reachable,
@@ -73,6 +78,12 @@ _MONGO_REPLICA_SET_PROJECT = "dg001b-r5-mongo-replica"
 _MONGO_REPLICA_SET_URI = "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true"
 _SECRET_SENTINEL = qualification_secret_sentinel()
 _WORKER_CHILD_SCRIPT = _REPO_ROOT / "scripts" / "proof" / "dg001b_r5_worker_child.py"
+_SECRET_ENVIRONMENT_KEYS = SecretSafeValidationPolicy(
+    forbidden_key_fragments=frozenset(
+        {"secret", "password", "passwd", "api_key", "apikey", "_key", "token", "credential", "connection_string"}
+    ),
+)
+_URL_IN_TEXT = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s\"'<>]+")
 
 
 class QualificationGate(StrEnum):
@@ -407,6 +418,42 @@ def os_pathsep_join(entries: Sequence[str]) -> str:
     return ";".join(entries) if sys.platform.startswith("win") else ":".join(entries)
 
 
+def _url_without_credentials(match: re.Match[str]) -> str:
+    try:
+        return without_credentials(match.group(0))
+    except ValueError:  # malformed: drop the whole text rather than guess where the password ends
+        return SCRUBBED_PLACEHOLDER
+
+
+def redact_child_output(text: str, environment: Mapping[str, str]) -> str:
+    """Return child process output that is safe to store: no environment secrets and no URL userinfo."""
+    secrets: set[str] = set()
+    for key, value in environment.items():
+        if is_secret_like_key(key, policy=_SECRET_ENVIRONMENT_KEYS):
+            secrets.add(value)
+        try:
+            password = urllib.parse.urlsplit(value).password
+        except ValueError:
+            continue
+        if password:
+            secrets.update((password, urllib.parse.unquote(password)))
+    redacted = _URL_IN_TEXT.sub(_url_without_credentials, text)
+    # Longest first, so a secret that contains another one is replaced whole. Very short values are
+    # flags or counters, not secrets, and replacing them would destroy the evidence text.
+    for secret in sorted(secrets, key=len, reverse=True):
+        if len(secret) >= 4:
+            redacted = redacted.replace(secret, SCRUBBED_PLACEHOLDER)
+    return scrub_credential_literals(redacted.encode("utf-8")).decode("utf-8")
+
+
+def _basic_authorization(url: str) -> str | None:
+    parts = urllib.parse.urlsplit(url)
+    if parts.username is None and parts.password is None:
+        return None
+    userinfo = f"{urllib.parse.unquote(parts.username or '')}:{urllib.parse.unquote(parts.password or '')}"
+    return "Basic " + base64.b64encode(userinfo.encode("utf-8")).decode("ascii")
+
+
 def spawn_worker_child(
     environment: Mapping[str, str],
     *,
@@ -660,6 +707,10 @@ def _query_observability(
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        authorization = _basic_authorization(elasticsearch_url)
+        if authorization is not None:
+            # Unredirected: a redirect target never receives the credentials of this server.
+            request.add_unredirected_header("Authorization", authorization)
         with urllib.request.urlopen(request, timeout=10.0) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except (OSError, http.client.HTTPException, ValueError):

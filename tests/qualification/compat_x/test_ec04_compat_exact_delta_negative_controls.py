@@ -5,8 +5,10 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
+import pytest
 from tests.qualification.compat_x._compat_x_deprecation_r5_shim_reconciliation import (
     current_compat_shim_paths,
     load_frozen_historical_shim_baseline,
@@ -33,6 +35,44 @@ def _ecs_s2_01_record() -> dict:
     return json.loads(_ECS_S2_01_RECORD.read_text(encoding="utf-8"))
 
 
+# Reviewed later members (ECS-S2-01 Acceptance), by name, so that a joint edit of fixture and record fails.
+# With the three added and one removed R10 members they make 28 added and two removed.
+_REVIEWED_LATER_ADDED = frozenset(
+    {
+        "intergrax/runtime/events/tool_event_summary.py",
+        "intergrax/runtime/events/transport_read.py",
+        "intergrax/applications/_shared/hosted_asgi_serving.py",
+        "intergrax/applications/_shared/queue_active_work.py",
+        "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
+        "intergrax/runtime/adaptive/agent_design_search/promotion_owner_adapters.py",
+        "intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py",
+        "intergrax/applications/harness/app.py",
+        "intergrax/applications/harness/yaml_loader.py",
+        "intergrax/runtime/adaptive/agent_design_search/canonical_execution_adapter.py",
+        "intergrax/runtime/adaptive/agent_design_search/experience_port_adapter.py",
+        "intergrax/runtime/adaptive/agent_design_search/experience_strategy.py",
+        "intergrax/runtime/adaptive/agent_design_search/lab_experience_composition.py",
+        "intergrax/runtime/adaptive/agent_design_search/owner_accounting_adapter.py",
+        "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
+        "intergrax/runtime/adaptive/agent_design_search/stage_lifecycle.py",
+        "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
+        "intergrax/runtime/execution/budget/execution_usage_records.py",
+        "intergrax/runtime/observability/reconstruction/bundleless_policy_decisions.py",
+        "intergrax/runtime/task/root_execution_port.py",
+        "intergrax/runtime/adaptive/agent_design_search/search_evaluator.py",
+        "intergrax/runtime/execution/budget/call_bound.py",
+        "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
+        "intergrax/tools/core/run_tenant_handler.py",
+        "intergrax/integrations/contracts/document_parser.py",
+    }
+)
+_REVIEWED_LATER_REMOVED = frozenset(
+    {
+        "intergrax/runtime/events/trace_bridge.py",
+    }
+)
+
+
 def _later_paths(side: str) -> frozenset[str]:
     return frozenset(entry["path"] for repin in _ecs_s2_01_record()["later_membership"] for entry in repin[side])
 
@@ -46,11 +86,32 @@ def test_ecs_s2_01_record_r10_membership_is_exactly_three_added_one_removed() ->
     assert r10["removed"] == basis["unexpected_removed"]
 
 
+def _assert_reviewed_membership(added: frozenset[str], removed: frozenset[str]) -> None:
+    """``added`` and ``removed`` are the fixture sides; the record is read through ``_later_paths``."""
+    expected_add, expected_remove = _ec03_accepted_sets()
+    assert _later_paths("added") == _REVIEWED_LATER_ADDED
+    assert _later_paths("removed") == _REVIEWED_LATER_REMOVED
+    assert added == expected_add | _REVIEWED_LATER_ADDED
+    assert removed == expected_remove | _REVIEWED_LATER_REMOVED
+
+
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
-    expected_add, expected_remove = _ec03_accepted_sets()
-    assert frozenset(accepted.added_paths) == expected_add | _later_paths("added")
-    assert frozenset(accepted.removed_paths) == expected_remove | _later_paths("removed")
+    r10 = _ecs_s2_01_record()["r10_membership"]
+    assert len(r10["added"]) + len(_REVIEWED_LATER_ADDED) == 28
+    assert len(r10["removed"]) + len(_REVIEWED_LATER_REMOVED) == 2
+    _assert_reviewed_membership(frozenset(accepted.added_paths), frozenset(accepted.removed_paths))
+
+
+def test_ec04_joint_edit_of_fixture_and_record_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    accepted = load_replay_x_accepted_shim_delta()
+    seeded = "intergrax/ec04_jointly_added_compat_shim.py"
+    record = _ecs_s2_01_record()
+    record["later_membership"][0]["added"].append({"path": seeded})
+    monkeypatch.setattr(sys.modules[__name__], "_ecs_s2_01_record", lambda: record)
+
+    with pytest.raises(AssertionError):
+        _assert_reviewed_membership(frozenset(accepted.added_paths) | {seeded}, frozenset(accepted.removed_paths))
 
 
 def test_ec04_shim_delta_gate_accepts_exact_recorded_delta() -> None:

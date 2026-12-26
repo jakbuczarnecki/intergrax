@@ -89,6 +89,8 @@ class FrzRow:
     path_b: str
     replay_obligation: str
     disposition: str
+    # OPD-123: the checklist "Status qualifier" column; empty when a status has none.
+    status_qualifier: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,6 +136,7 @@ def parse_frz_checklist(text: str) -> list[FrzRow]:
                 path_b=path_b,
                 replay_obligation=obligation,
                 disposition=disposition,
+                status_qualifier=cells[6] if len(cells) > 6 else "",
             )
         )
     return rows
@@ -213,13 +216,16 @@ def _write_frz_md(rows: list[FrzRow]) -> None:
         f"| PASS | **{pass_n}** |",
         f"| OPEN | **{open_n}** |",
         "",
-        "| FRZ_ID | CURRENT_STATUS | PRIMARY_STAGE | PATH_B | REPLAY_OBLIGATION | CURRENT_HEAD_DISPOSITION |",
-        "| --- | --- | --- | --- | --- | --- |",
+        (
+            "| FRZ_ID | CURRENT_STATUS | PRIMARY_STAGE | PATH_B | REPLAY_OBLIGATION "
+            "| CURRENT_HEAD_DISPOSITION | STATUS_QUALIFIER |"
+        ),
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in rows:
         lines.append(
             f"| {r.frz_id} | {r.current_status} | {r.primary_stage[:60]} | {r.path_b} | "
-            f"{r.replay_obligation} | {r.disposition} |"
+            f"{r.replay_obligation} | {r.disposition} | {r.status_qualifier} |"
         )
     _OUT_FRZ.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

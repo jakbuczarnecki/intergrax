@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import scripts.qualification.generate_roadmap_replay_x_matrices as generator
 from tests.qualification.roadmap_replay_x._frz_rows import FRZ_REPLAY_ROWS
 from tests.qualification.roadmap_replay_x._historical_rows import HISTORICAL_LEDGER_ROWS
 from tests.qualification.roadmap_replay_x._replay_constants import (
@@ -165,3 +166,22 @@ def test_replay_x_vbn_seven_artifacts_present() -> None:
 
     for rel in REPLAY_VBN_ARTIFACT_REL_PATHS:
         assert (_REPO_ROOT / rel).is_file(), rel
+
+
+def test_generator_keeps_the_status_qualifier_in_its_row_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    checklist = (
+        "| FRZ-FRZ-11 | Freeze mechanics | criterion | ENT-AUDIT-X | PASS | evidence | SCOPED |\n"
+        "| FRZ-AUD-10 | Continuous enterprise audit | criterion | ENT-AUDIT-X | PASS | evidence | LIVE |\n"
+        "| FRZ-AUD-01 | Continuous enterprise audit | criterion | ENT-AUDIT-X | PASS | evidence |\n"
+    )
+    out = tmp_path / "frz.md"
+    monkeypatch.setattr(generator, "_OUT_FRZ", out)
+
+    rows = generator.parse_frz_checklist(checklist)
+    generator._write_frz_md(rows)
+
+    assert [row.status_qualifier for row in rows] == ["SCOPED", "LIVE", ""]
+    written = out.read_text(encoding="utf-8").splitlines()
+    assert [line.split("|")[-2].strip() for line in written if line.startswith("| FRZ-")] == ["SCOPED", "LIVE", ""]

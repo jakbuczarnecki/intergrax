@@ -12,11 +12,14 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.debug.app import create_debug_app
+from intergrax.debug.hitl_service import DebugHitlResumeService
+from intergrax.runtime.cancellation.resume_admission import CheckpointNotResumableError
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.stores.memory_runtime_event_store import InMemoryRuntimeEventStore
 from intergrax.runtime.execution.harness_task_execution_port import (
     build_harness_root_task_execution_port,
 )
+from intergrax.runtime.long_running.checkpoint_revision import StaleCheckpointWriteError
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import LoggingNotificationAdapter
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
@@ -201,3 +204,39 @@ async def test_debug_api_human_response_resume(tmp_path):
                 json={"response": "approve"},
             )
             assert denied.status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("refusal", "detail"),
+    [
+        (CheckpointNotResumableError("stored-value-sentinel"), "checkpoint_not_resumable"),
+        (
+            StaleCheckpointWriteError(
+                task_id="stored-value-sentinel",
+                tenant_id="t1",
+                expected_revision=1,
+                actual_revision=2,
+            ),
+            "checkpoint_write_conflict",
+        ),
+    ],
+)
+def test_debug_api_human_response_refused_resume_is_a_conflict(tmp_path, refusal: RuntimeError, detail: str) -> None:
+    registry = AgentRegistry()
+    registry.register(_HitlAgent())
+    checkpoint_store = SQLiteTaskCheckpointStore(db_path=tmp_path / "ckpt.db")
+    app = create_debug_app(
+        registry=registry,
+        nexus_loop=NexusLoop(registry, checkpoint_store=checkpoint_store, production_mode=False),
+        checkpoint_store=checkpoint_store,
+        workspace_id="lab-workspace:t1",
+    )
+    with TestClient(app, raise_server_exceptions=False) as client:
+        with patch.object(DebugHitlResumeService, "resume_with_human_response", side_effect=refusal):
+            response = client.post(
+                f"/debug/tasks/{mint_task_id()}/human-response",
+                params={"tenant": "t1"},
+                json={"response": "approve"},
+            )
+    assert response.status_code == 409
+    assert response.json() == {"detail": detail}

@@ -34,6 +34,11 @@ amendment of the Acceptance member list. The acceptance is not claimed as met (f
 The AFS-W3G-09 membership list moved from an inline constant of the negative-control file into the record, so the
 record is the single source the test compares with the accepted fixture.
 
+**Note 2026-12-26:** the difference above and the "Not met" row under Acceptance describe the earlier state. The
+specification now names 28 added / 2 removed (OPD-125, PR 2347); the current verdict per clause is in
+`FINAL_INDEPENDENT_VERDICT.md`. Since its finding F3 the negative-control test also holds the reviewed later members
+by name, so the record is no longer the only source of that comparison.
+
 ## Re-pin
 
 The shim membership did not change since the previous re-pin (AFS-W3G-09, measured at `06db0425a`). The remaining

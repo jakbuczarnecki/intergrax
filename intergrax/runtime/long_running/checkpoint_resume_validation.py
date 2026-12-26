@@ -5,7 +5,10 @@
 
 from __future__ import annotations
 
+from dataclasses import is_dataclass
 from enum import StrEnum
+from functools import cache
+from typing import get_args, get_type_hints
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -32,7 +35,6 @@ from intergrax.runtime.cancellation.resume_admission import CheckpointNotResumab
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.long_running.execution_tree_checkpoint import ExecutionTreeSnapshot
 from intergrax.runtime.long_running.models import TaskCheckpoint
-from intergrax.runtime.long_running.partial_results import snapshot_validation_summary
 from intergrax.runtime.long_running.runtime_checkpoint import (
     CANONICAL_RUNTIME_CHECKPOINT_SCHEMA_VERSION,
     RuntimeCheckpoint,
@@ -49,6 +51,47 @@ _RESUMABLE_CHECKPOINT_STATES = frozenset(
         TaskState.NEEDS_MORE_INFORMATION,
     }
 )
+
+_MAX_SNAPSHOT_ERROR_DETAILS = 10
+_UNDECLARED_KEY = "<key>"
+
+
+@cache
+def _declared_field_names() -> frozenset[str]:
+    """Field names and aliases declared by ``Task`` and every model or dataclass it contains."""
+    names: set[str] = set()
+    seen: set[type] = set()
+    pending: list[object] = [Task]
+    while pending:
+        annotation = pending.pop()
+        pending.extend(get_args(annotation))
+        if not isinstance(annotation, type) or annotation in seen:
+            continue
+        seen.add(annotation)
+        if issubclass(annotation, BaseModel):
+            for name, field in annotation.model_fields.items():
+                names.update(alias for alias in (name, field.alias, field.validation_alias) if isinstance(alias, str))
+                pending.append(field.annotation)
+        elif is_dataclass(annotation):
+            for name, hint in get_type_hints(annotation).items():
+                names.add(name)
+                pending.append(hint)
+    return frozenset(names)
+
+
+def snapshot_validation_summary(error: ValidationError) -> str:
+    """Name the failing fields and error types only; snapshot values and supplied keys never leave the store."""
+    declared = _declared_field_names()
+    items = error.errors(include_url=False, include_context=False, include_input=False)
+    details = []
+    for item in items[:_MAX_SNAPSHOT_ERROR_DETAILS]:
+        path = ".".join(
+            str(part) if isinstance(part, int) or part in declared else _UNDECLARED_KEY for part in item["loc"]
+        )
+        details.append(f"{path or '<root>'}: {item['type']}")
+    if len(items) > _MAX_SNAPSHOT_ERROR_DETAILS:
+        details.append(f"+{len(items) - _MAX_SNAPSHOT_ERROR_DETAILS} more")
+    return f"task_snapshot_invalid ({error.error_count()}): {', '.join(details)}"
 
 
 class CheckpointResumeEligibility(StrEnum):
