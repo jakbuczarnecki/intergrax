@@ -7,7 +7,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import (
+    DEMONSTRATED_BENEFIT,
+    DEMONSTRATED_LOSS,
     NO_DEMONSTRATED_BENEFIT,
+    AdasEconomicEvaluation,
     evaluate_search_economics,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
@@ -79,3 +82,46 @@ def test_zero_successes_give_undefined_cost() -> None:
     assert result.baseline.cost_per_verified_success is None
     assert result.selected.unavailable_reason == "no_verified_success"
     assert result.search_monetary is None
+
+
+def _evaluate(base: list[tuple[float, bool]], sel: list[tuple[float, bool]]) -> AdasEconomicEvaluation:
+    def side(name: str, rows: list[tuple[float, bool]]) -> list[AdasTaskTrial]:
+        return [_trial(f"t{index}", name, cost, passed=passed) for index, (cost, passed) in enumerate(rows)]
+
+    return evaluate_search_economics(
+        baseline_trials=side("base", base), selected_trials=side("sel", sel), search_records=None
+    )
+
+
+def test_saving_with_an_unresolved_quality_loss_is_not_an_overall_benefit() -> None:
+    result = _evaluate([(2.0, True)] * 3, [(1.0, True), (1.0, True), (1.0, False)])
+    assert result.cost_conclusion == DEMONSTRATED_BENEFIT
+    assert result.quality_gain is not None and result.quality_gain.estimate < 0
+    assert result.quality_conclusion == NO_DEMONSTRATED_BENEFIT
+    assert result.conclusion == NO_DEMONSTRATED_BENEFIT
+
+
+def test_saving_with_quality_not_estimated_as_worse_is_an_overall_benefit() -> None:
+    result = _evaluate([(2.0, True)] * 3, [(1.0, True)] * 3)
+    assert result.quality_conclusion == NO_DEMONSTRATED_BENEFIT
+    assert result.conclusion == DEMONSTRATED_BENEFIT
+
+
+def test_saving_without_a_quality_interval_is_not_an_overall_benefit() -> None:
+    result = evaluate_search_economics(
+        baseline_trials=[], selected_trials=[_trial("t0", "sel", 1.0)], search_records=None
+    )
+    assert result.quality_gain is None
+    assert result.conclusion == NO_DEMONSTRATED_BENEFIT
+
+
+def test_quality_gain_shows_the_cost_increase_and_is_not_an_overall_benefit() -> None:
+    result = _evaluate([(1.0, False)] * 10, [(2.0, True)] * 10)
+    assert result.quality_conclusion == DEMONSTRATED_BENEFIT
+    assert result.cost_conclusion == DEMONSTRATED_LOSS
+    assert result.conclusion == NO_DEMONSTRATED_BENEFIT
+
+
+def test_report_shows_how_many_tasks_were_paired() -> None:
+    result = _evaluate([(2.0, True)] * 3, [(1.0, True)] * 2)
+    assert (result.paired_tasks, result.baseline.tasks_attempted) == (2, 3)

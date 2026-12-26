@@ -4,7 +4,8 @@
 
 Both intervals are 95 percent: a Newcombe (Wilson score) interval for the gain in verified
 success rate, and a Student t interval over tasks run by both sides for the saving per task.
-An interval that includes zero demonstrates nothing.
+An interval that includes zero demonstrates nothing. Each metric is concluded on its own; an
+overall benefit also needs the other metric to be measured and not estimated as worse.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ from intergrax.runtime.adaptive.agent_design_search.search_envelope import reder
 
 NO_DEMONSTRATED_BENEFIT = "no demonstrated benefit"
 DEMONSTRATED_BENEFIT = "demonstrated benefit"
+DEMONSTRATED_LOSS = "demonstrated loss"
 
 _Z = 1.959963984540054
 # Two-sided 95 percent Student t critical values for 1..30 degrees of freedom; beyond, the last
@@ -85,11 +87,36 @@ class AdasEconomicEvaluation:
     quality_gain: AdasBenefitInterval | None
     #: Baseline minus selected cost per task; ``None`` with fewer than two comparable tasks.
     saving_per_task: AdasBenefitInterval | None
+    #: Overall: see ``evaluate_search_economics``. The per-metric conclusions show what it rests on.
     conclusion: str
+    #: Tasks run by both sides, over which the saving is paired; compare with ``tasks_attempted``.
+    paired_tasks: int | None = None
+
+    @property
+    def quality_conclusion(self) -> str:
+        return _metric_conclusion(self.quality_gain)
+
+    @property
+    def cost_conclusion(self) -> str:
+        """``DEMONSTRATED_LOSS`` is a demonstrated cost increase per task."""
+        return _metric_conclusion(self.saving_per_task)
 
     @property
     def demonstrated_benefit(self) -> bool:
         return self.conclusion == DEMONSTRATED_BENEFIT
+
+
+def _metric_conclusion(interval: AdasBenefitInterval | None) -> str:
+    if interval is None or interval.includes_zero:
+        return NO_DEMONSTRATED_BENEFIT
+    return DEMONSTRATED_BENEFIT if interval.lower > 0 else DEMONSTRATED_LOSS
+
+
+def _overall_conclusion(gain: AdasBenefitInterval | None, saving: AdasBenefitInterval | None) -> str:
+    # A missing interval or a worse estimate is an unresolved loss; no margin is assumed for it.
+    if gain is None or saving is None or gain.estimate < 0 or saving.estimate < 0:
+        return NO_DEMONSTRATED_BENEFIT
+    return DEMONSTRATED_BENEFIT if gain.lower > 0 or saving.lower > 0 else NO_DEMONSTRATED_BENEFIT
 
 
 def _wilson(successes: int, total: int) -> tuple[float, float, float]:
@@ -142,7 +169,7 @@ def evaluate_search_economics(
     selected_trials: Sequence[AdasTaskTrial],
     search_records: Sequence[AdasReservationRecord] | None,
 ) -> AdasEconomicEvaluation:
-    """Benefit is claimed only when one interval lies above zero and none lies below it.
+    """Overall benefit: one interval lies above zero, and both exist with no negative estimate.
 
     ``search_records`` are the accounting records of the search; an unsettled or unmeasured
     record makes the search cost unknown.
@@ -156,9 +183,6 @@ def evaluate_search_economics(
             search_tokens, search_monetary = totals.consumed_tokens, totals.consumed_monetary
     gain = _quality_gain(baseline, selected)
     saving = _saving(baseline_trials, selected_trials)
-    intervals = [item for item in (gain, saving) if item is not None]
-    better = any(item.lower > 0 for item in intervals)
-    worse = any(item.upper < 0 for item in intervals)
     return AdasEconomicEvaluation(
         baseline=baseline,
         selected=selected,
@@ -166,5 +190,6 @@ def evaluate_search_economics(
         search_monetary=search_monetary,
         quality_gain=gain,
         saving_per_task=saving,
-        conclusion=DEMONSTRATED_BENEFIT if better and not worse else NO_DEMONSTRATED_BENEFIT,
+        conclusion=_overall_conclusion(gain, saving),
+        paired_tasks=len({item.task_id for item in baseline_trials} & {item.task_id for item in selected_trials}),
     )
