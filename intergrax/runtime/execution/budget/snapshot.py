@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, validate_attempt_id
+from intergrax.runtime.execution.budget.cost_dimension import CostState
 from intergrax.runtime.execution.budget.models import (
     BudgetReservationScope,
     BudgetUsageTotals,
@@ -41,6 +42,8 @@ class RunBudgetLedgerSnapshot:
     root_shared_consumed: BudgetUsageTotals
     root_permanent_consumed: BudgetUsageTotals
     records: tuple[PersistedBudgetRecord, ...]
+    cost: CostState = CostState()
+    closed: tuple[ExecutionId, ...] = ()
 
     @staticmethod
     def empty(
