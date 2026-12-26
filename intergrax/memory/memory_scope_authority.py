@@ -28,11 +28,7 @@ __all__ = [
 def governance_service_or_default(
     service: MemorySecurityGovernanceService | None,
 ) -> MemorySecurityGovernanceService:
-    return (
-        service
-        if service is not None
-        else build_default_memory_security_governance_service()
-    )
+    return service if service is not None else build_default_memory_security_governance_service()
 
 
 def assert_memory_scope_authorized(
@@ -40,16 +36,14 @@ def assert_memory_scope_authorized(
     scope: MemoryControlScopeRef,
 ) -> None:
     if scope.tenant_id != identity.tenant_id:
-        raise MemoryControlAccessDenied(
-            "scope tenant_id conflicts with canonical identity"
-        )
+        raise MemoryControlAccessDenied("scope tenant_id conflicts with canonical identity")
+    canonical_user = (identity.user_id or "").strip()
+    if (scope.user_id or "").strip() not in ("", canonical_user):
+        raise MemoryControlAccessDenied("memory scope user_id conflicts with canonical identity")
     if scope.kind is MemoryControlPlaneScope.USER:
-        canonical_user = (identity.user_id or "").strip()
         scope_user = (scope.user_id or "").strip()
         if not scope_user or scope_user != canonical_user:
-            raise MemoryControlAccessDenied(
-                "user memory scope conflicts with canonical user_id"
-            )
+            raise MemoryControlAccessDenied("user memory scope conflicts with canonical user_id")
     if scope.kind is MemoryControlPlaneScope.SESSION:
         if not (scope.session_id or "").strip():
             raise MemoryControlAccessDenied("session scope requires session_id")

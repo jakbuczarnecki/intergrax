@@ -291,6 +291,43 @@ _OBSTACLES: tuple[ObstacleDisposition, ...] = (
             ObstacleSignalRef("intergrax.contracts.runtime_inspection.errors", "RuntimeInspectionTenantBoundaryError"),
             ObstacleSignalRef("intergrax.contracts.governance_audit_read", "GovernanceAuditReadTenantBoundaryError"),
             ObstacleSignalRef("intergrax.runtime.events.persistence_contract", "EvidenceTenantRoutingMismatchError"),
+            ObstacleSignalRef(
+                "intergrax.runtime.nexus.context.context_distribution",
+                "ContextDistributionRefusal",
+                "FOREIGN_TENANT",
+            ),
+            ObstacleSignalRef(
+                "intergrax.runtime.nexus.context.shared_task_context",
+                "SharedArtifactRefusal",
+                "FOREIGN_TENANT",
+            ),
+            ObstacleSignalRef("intergrax.contracts.agent_message", "AgentMessageRefusal", "FOREIGN_TENANT"),
+            ObstacleSignalRef(
+                "intergrax.runtime.nexus.orchestration.goal_completion",
+                "EvidenceRefusal",
+                "FOREIGN_TENANT",
+            ),
+            ObstacleSignalRef(
+                "intergrax.runtime.long_running.goal_checkpoint",
+                "GoalCheckpointRefusal",
+                "FOREIGN_TENANT",
+            ),
+            ObstacleSignalRef(
+                "intergrax.contracts.governance.history_continuity",
+                "ContinuityDenialCode",
+                "TENANT_MISMATCH",
+            ),
+            ObstacleSignalRef("intergrax.contracts.partial_recovery", "PartialRecoveryErrorCode", "TENANT_MISMATCH"),
+            ObstacleSignalRef(
+                "intergrax.contracts.root_execution_transport_detachment_supervision",
+                "RootExecutionTransportDetachmentHandoffRefusalReason",
+                "TENANT_MISMATCH",
+            ),
+            ObstacleSignalRef(
+                "intergrax.contracts.root_execution_transport_detachment_supervision",
+                "RootExecutionTransportDetachmentHandoffRefusalReason",
+                "PRINCIPAL_TENANT_MISMATCH",
+            ),
         ),
         owner=ObstacleOwner.TENANT_AUTHORITY,
         recoverability=ObstacleRecoverability.NOT_RECOVERABLE,

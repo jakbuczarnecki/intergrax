@@ -13,6 +13,7 @@ from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.agent_handoff import AgentHandoff
 from intergrax.contracts.agent_message import AgentMessage, AgentMessageKind, AgentMessageRefusal
 from intergrax.contracts.routable_tier2_agent import AgentRoutingContractError
+from intergrax.runtime.nexus.context.shared_task_context import SharedArtifactRefusal, load_shared_task_context
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph, ExecutionNode
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.registry.capability_routing import select_best_routable_agent
@@ -85,6 +86,8 @@ class HandoffValidationResult(BaseModel):
     valid: bool
     errors: list[str] = Field(default_factory=list)
     resolved_agent_id: str | None = None
+    # Set when a referenced shared artifact is not this task's; never retried.
+    artifact_refusal: SharedArtifactRefusal | None = None
 
 
 class HandoffCoordinator:
@@ -124,18 +127,35 @@ class HandoffCoordinator:
         except HandoffValidationError as exc:
             errors.append(str(exc))
 
+        refusal: SharedArtifactRefusal | None = None
         if task is not None and handoff.artifacts:
-            shared = task.metadata.get("shared_task_context") or {}
-            artifacts = shared.get("artifacts") if isinstance(shared, dict) else {}
-            for label in handoff.artifacts:
-                if not isinstance(artifacts, dict) or label not in artifacts:
-                    errors.append(f"missing shared artifact: {label}")
+            refusal = self._check_artifacts(handoff.artifacts, task, errors)
 
         return HandoffValidationResult(
             valid=not errors,
             errors=errors,
             resolved_agent_id=resolved_agent_id,
+            artifact_refusal=refusal,
         )
+
+    @staticmethod
+    def _check_artifacts(labels: list[str], task: Task, errors: list[str]) -> SharedArtifactRefusal | None:
+        """Append one error per unusable label; return the first ownership refusal."""
+        shared = load_shared_task_context(task)
+        if shared is not None and shared.task_id != task.task_id:
+            errors.append("shared artifacts refused (foreign_task): the shared context is bound to another task")
+            return SharedArtifactRefusal.FOREIGN_TASK
+        first: SharedArtifactRefusal | None = None
+        for label in labels:
+            entry = None if shared is None else shared.artifacts.get(label)
+            if entry is None:
+                errors.append(f"missing shared artifact: {label}")
+                continue
+            reason = entry.refusal(tenant_id=task.tenant_id, task_id=task.task_id, accepted_revision=None)
+            if reason is not None:
+                errors.append(f"shared artifact refused ({reason.value}): {label}")
+                first = first or reason
+        return first
 
     def resolve_target_agent_id(self, handoff: AgentHandoff) -> str:
         if handoff.to_agent_id:

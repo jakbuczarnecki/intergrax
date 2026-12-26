@@ -148,9 +148,28 @@ class ContextManager:
         return self._llm_adapter
 
     def get_shared_context(self, task: Task) -> SharedTaskContext | None:
-        return load_shared_task_context(task)
+        shared = load_shared_task_context(task)
+        self._require_isolated(task, shared)
+        return shared
+
+    @staticmethod
+    def _require_isolated(task: Task, shared: SharedTaskContext | None) -> None:
+        """Refuse a task without its run tenant, or a shared context the task does not own.
+
+        The detail names no tenant, task or content of the other side.
+        """
+        identity = task.canonical_identity
+        if not (task.tenant_id or "").strip() or (identity is not None and identity.tenant_id != task.tenant_id):
+            raise distribution.ContextDistributionRefused(
+                distribution.ContextDistributionRefusal.FOREIGN_TENANT, "task tenant is not the run identity tenant"
+            )
+        if shared is not None and shared.task_id != task.task_id:
+            raise distribution.ContextDistributionRefused(
+                distribution.ContextDistributionRefusal.FOREIGN_TENANT, "shared context is bound to another task"
+            )
 
     def ensure_shared_context(self, task: Task) -> SharedTaskContext:
+        self.get_shared_context(task)
         shared = get_or_create_shared_task_context(task, task_id=task.task_id)
         save_shared_task_context(task, shared)
         return shared
@@ -483,6 +502,7 @@ class ContextManager:
 
     def apply_to_task(self, task: Task, bundle: AgentContextBundle) -> Task:
         """Return task copy with bounded message, provenance, and shared context for agent execution."""
+        self._require_isolated(task, bundle.shared_context)
         shared = bundle.shared_context or self.ensure_shared_context(task)
         # A caller-built bundle may still carry the log; the agent copy never does.
         shared = shared.model_copy(update={"messages": [], "withdrawn_outputs": shared.withdrawal_tombstones()})
@@ -601,6 +621,8 @@ class ContextManager:
             )
         key = label.strip()
         previous = shared.artifacts.get(key)
+        if previous is not None and previous.tenant_id not in (None, task.tenant_id):
+            raise SharedArtifactRefused(SharedArtifactRefusal.FOREIGN_TENANT, key)
         durable = artifact if isinstance(artifact, DurableArtifactRef) else None
         if durable is not None:
             if durable.scope.tenant_id != task.tenant_id:
@@ -654,8 +676,9 @@ class ContextManager:
         shared = self.get_shared_context(task)
         if shared is None:
             return ()
-        return tuple(
-            message
-            for message in shared.messages
-            if message.recipient_agent_id == recipient_agent_id and message.tenant_id == task.tenant_id
-        )
+        addressed = tuple(message for message in shared.messages if message.recipient_agent_id == recipient_agent_id)
+        if any(message.tenant_id != task.tenant_id for message in addressed):
+            raise distribution.ContextDistributionRefused(
+                distribution.ContextDistributionRefusal.FOREIGN_TENANT, "message log holds another tenant's entry"
+            )
+        return addressed
