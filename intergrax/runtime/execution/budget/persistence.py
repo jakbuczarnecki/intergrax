@@ -24,6 +24,8 @@ from intergrax.integrations.contracts.document_store import (
     DocumentRecord,
     DocumentStore,
 )
+from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
+from intergrax.runtime.execution.budget.cost_dimension import CostHoldState, CostState
 from intergrax.runtime.execution.budget.ledger import (
     ExecutionBudgetLedger,
     InMemoryExecutionBudgetLedger,
@@ -257,6 +259,65 @@ def _record_from_json(raw: object) -> PersistedBudgetRecord:
     )
 
 
+def _cost_to_json(cost: CostState) -> dict[str, object]:
+    return {
+        "limit_micros": cost.limit_micros,
+        "consumed_micros": cost.consumed_micros,
+        "unknown_charges": cost.unknown_charges,
+        "holds": [
+            {
+                "execution_id": str(hold.execution_id),
+                "backing": None if hold.backing is None else str(hold.backing),
+                "allowance_micros": hold.allowance_micros,
+                "consumed_micros": hold.consumed_micros,
+            }
+            for hold in cost.holds
+        ],
+    }
+
+
+def _cost_from_json(raw: object) -> CostState:
+    """A snapshot written before the cost dimension has no ``cost`` entry: no limit, nothing spent."""
+    if raw is None:
+        return CostState()
+    if not isinstance(raw, dict) or not isinstance(raw.get("holds"), list):
+        raise RunBudgetLedgerSnapshotError("run budget cost state must be an object with holds")
+    holds: list[CostHoldState] = []
+    for item in raw["holds"]:
+        if not isinstance(item, dict):
+            raise RunBudgetLedgerSnapshotError("run budget cost hold must be an object")
+        backing = item.get("backing")
+        holds.append(
+            CostHoldState(
+                execution_id=_execution_id_from_json(item.get("execution_id")),
+                backing=None if backing is None else _execution_id_from_json(backing),
+                allowance_micros=_require_int(item.get("allowance_micros"), field="allowance_micros"),
+                consumed_micros=_require_int(item.get("consumed_micros"), field="consumed_micros"),
+            )
+        )
+    limit = raw.get("limit_micros")
+    return CostState(
+        limit_micros=None if limit is None else _require_int(limit, field="limit_micros"),
+        consumed_micros=_require_int(raw.get("consumed_micros"), field="consumed_micros"),
+        unknown_charges=_require_int(raw.get("unknown_charges"), field="unknown_charges"),
+        holds=tuple(holds),
+    )
+
+
+def _execution_id_from_json(raw: object) -> ExecutionId:
+    if not isinstance(raw, str):
+        raise RunBudgetLedgerSnapshotError("run budget execution id must be a string")
+    return validate_execution_id(raw)
+
+
+def _closed_from_json(raw: object) -> tuple[ExecutionId, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        raise RunBudgetLedgerSnapshotError("run budget closed executions must be a list")
+    return tuple(_execution_id_from_json(item) for item in raw)
+
+
 def encode_run_budget_snapshot(snapshot: RunBudgetLedgerSnapshot) -> bytes:
     payload = {
         "schema_version": snapshot.schema_version,
@@ -265,6 +326,8 @@ def encode_run_budget_snapshot(snapshot: RunBudgetLedgerSnapshot) -> bytes:
         "root_shared_consumed": _usage_totals_to_json(snapshot.root_shared_consumed),
         "root_permanent_consumed": _usage_totals_to_json(snapshot.root_permanent_consumed),
         "records": [_record_to_json(record) for record in snapshot.records],
+        "cost": _cost_to_json(snapshot.cost),
+        "closed": [str(item) for item in snapshot.closed],
     }
     return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
@@ -292,6 +355,8 @@ def decode_run_budget_snapshot(raw: bytes) -> RunBudgetLedgerSnapshot:
         root_shared_consumed=_usage_totals_from_json(payload.get("root_shared_consumed")),
         root_permanent_consumed=_usage_totals_from_json(payload.get("root_permanent_consumed")),
         records=records,
+        cost=_cost_from_json(payload.get("cost")),
+        closed=_closed_from_json(payload.get("closed")),
     )
 
 
@@ -505,6 +570,36 @@ class DurableExecutionBudgetLedger:
     def snapshot_root_available(self) -> RunBudget:
         return self._inner.snapshot_root_available()
 
+    def close_execution(self, execution_id: ExecutionId) -> None:
+        with self._lock:
+            self._require_not_fenced()
+            self._inner.close_execution(execution_id)
+            self._persist_current_state()
+
+    def cost_tracked(self) -> bool:
+        return self._inner.cost_tracked()
+
+    def cost_admission_error(self, execution_id: ExecutionId) -> str | None:
+        return self._inner.cost_admission_error(execution_id)
+
+    def cost_available_micros(self, execution_id: ExecutionId) -> int | None:
+        return self._inner.cost_available_micros(execution_id)
+
+    def cost_consumed_micros(self) -> int | None:
+        return self._inner.cost_consumed_micros()
+
+    def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
+        return self._inner.price_call(
+            provider=provider, model_id=model_id, input_tokens=input_tokens, output_tokens=output_tokens
+        )
+
+    def charge_cost(self, execution_id: ExecutionId, micros: int | None) -> str | None:
+        with self._lock:
+            self._require_not_fenced()
+            refusal = self._inner.charge_cost(execution_id, micros)
+            self._persist_current_state()
+            return refusal
+
     def snapshot_reservation_remaining(self, execution_id: ExecutionId) -> RunBudget:
         return self._inner.snapshot_reservation_remaining(execution_id)
 
@@ -549,6 +644,9 @@ class DurableRunBudgetLedgerFactory:
 
     persistence: RunBudgetPersistence
     default_run_budget: RunBudget | None = None
+    # Applied when the Run's ledger is created; a restored snapshot keeps the limit it was created with.
+    cost_limit_micros: int | None = None
+    prices: PriceSource | None = None
 
     def create_ledger(
         self,
@@ -568,7 +666,7 @@ class DurableRunBudgetLedgerFactory:
         scoped_attempt_id = validate_attempt_id(attempt_id)
         raw = self.persistence.load_snapshot(tenant_id=tenant_id, run_id=scoped_run_id)
         if raw is None:
-            inner = create_execution_budget_ledger(limits)
+            inner = create_execution_budget_ledger(limits, cost_limit_micros=self.cost_limit_micros, prices=self.prices)
             snapshot = inner.export_snapshot(scoped_attempt_id)
             if self.persistence.compare_and_swap_snapshot(
                 tenant_id=tenant_id,
@@ -608,7 +706,7 @@ class DurableRunBudgetLedgerFactory:
         attempt_id: AttemptId,
     ) -> ExecutionBudgetLedger:
         snapshot = _decode_or_fail(raw)
-        inner = create_execution_budget_ledger(snapshot.root_limits)
+        inner = create_execution_budget_ledger(snapshot.root_limits, prices=self.prices)
         inner.restore_snapshot(snapshot)
         if snapshot.attempt_id != attempt_id:
             inner.prepare_for_attempt_redelivery()
@@ -631,6 +729,7 @@ class DurableRunBudgetLedgerFactory:
                 if current_snapshot.attempt_id == attempt_id:
                     winner_inner = create_execution_budget_ledger(
                         current_snapshot.root_limits,
+                        prices=self.prices,
                     )
                     winner_inner.restore_snapshot(current_snapshot)
                     return DurableExecutionBudgetLedger(
@@ -658,10 +757,15 @@ class DurableRunBudgetLedgerFactory:
 def create_durable_run_budget_ledger_factory(
     persistence: RunBudgetPersistence,
     run_budget: RunBudget | None = None,
+    *,
+    cost_limit_micros: int | None = None,
+    prices: PriceSource | None = None,
 ) -> DurableRunBudgetLedgerFactory:
     return DurableRunBudgetLedgerFactory(
         persistence=persistence,
         default_run_budget=run_budget,
+        cost_limit_micros=cost_limit_micros,
+        prices=prices,
     )
 
 

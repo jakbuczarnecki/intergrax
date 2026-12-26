@@ -14,6 +14,8 @@ from intergrax.contracts.execution_identity import (
     RunId,
     validate_execution_id,
 )
+from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
+from intergrax.runtime.execution.budget.cost_dimension import CostAccount, price_call_micros
 from intergrax.runtime.execution.budget.models import (
     BudgetReservationScope,
     BudgetUsageTotals,
@@ -33,6 +35,18 @@ from intergrax.runtime.execution.budget.snapshot import (
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 
 ROOT_BUDGET_POOL_PARENT: ExecutionId = validate_execution_id("exec_00000000000000000000000000000001")
+
+
+# Counters that are charged when new work starts. Tokens, wall time and cost are settlement of work
+# already dispatched and are recorded even on a closed execution, so that actuals are never lost.
+_WORK_START_DIMENSIONS = (
+    "llm_calls",
+    "tool_calls",
+    "rag_invocations",
+    "websearch_invocations",
+    "planner_iterations",
+    "replans",
+)
 
 
 @dataclass
@@ -80,11 +94,34 @@ class ExecutionBudgetLedger(Protocol):
     def snapshot_root_available(self) -> RunBudget:
         """Return remaining capacity at the Run root pool."""
 
+    def close_execution(self, execution_id: ExecutionId) -> None:
+        """Refuse new grants and new work of an execution and its descendants (cancel, deadline)."""
 
-def create_execution_budget_ledger(run_budget: RunBudget | None) -> InMemoryExecutionBudgetLedger:
-    """Create one canonical in-memory ledger for a Run from ``RunBudget`` root limits."""
+    def cost_tracked(self) -> bool:
+        """True when a cost limit, a cost reservation or a price source exists."""
+
+    def cost_admission_error(self, execution_id: ExecutionId) -> str | None:
+        """Why no new priced work may start for this execution; None when it may."""
+
+    def cost_available_micros(self, execution_id: ExecutionId) -> int | None:
+        """Cost still free for this execution; None when nothing limits it."""
+
+    def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
+        """Price of a call in millionths; None when unknown."""
+
+    def charge_cost(self, execution_id: ExecutionId, micros: int | None) -> str | None:
+        """Record money already spent (None: unknown price); returns why the limit no longer holds."""
+
+
+def create_execution_budget_ledger(
+    run_budget: RunBudget | None,
+    *,
+    cost_limit_micros: int | None = None,
+    prices: PriceSource | None = None,
+) -> InMemoryExecutionBudgetLedger:
+    """Create one canonical in-memory ledger for a Run from its root limits."""
     limits = run_budget if run_budget is not None else RunBudget()
-    return InMemoryExecutionBudgetLedger(root_limits=limits)
+    return InMemoryExecutionBudgetLedger(root_limits=limits, cost_limit_micros=cost_limit_micros, prices=prices)
 
 
 class ExecutionBudgetLedgerFactory(Protocol):
@@ -106,6 +143,8 @@ class RunBudgetExecutionBudgetLedgerFactory:
     """Default factory that instantiates in-memory ledgers from ``RunBudget``."""
 
     default_run_budget: RunBudget | None = None
+    cost_limit_micros: int | None = None
+    prices: PriceSource | None = None
 
     def create_ledger(
         self,
@@ -117,14 +156,19 @@ class RunBudgetExecutionBudgetLedgerFactory:
     ) -> ExecutionBudgetLedger:
         del tenant_id, run_id, attempt_id
         resolved = run_budget if run_budget is not None else self.default_run_budget
-        return create_execution_budget_ledger(resolved)
+        return create_execution_budget_ledger(resolved, cost_limit_micros=self.cost_limit_micros, prices=self.prices)
 
 
 def create_execution_budget_ledger_factory(
     run_budget: RunBudget | None = None,
+    *,
+    cost_limit_micros: int | None = None,
+    prices: PriceSource | None = None,
 ) -> RunBudgetExecutionBudgetLedgerFactory:
     """Build the default per-Run ledger factory for composition."""
-    return RunBudgetExecutionBudgetLedgerFactory(default_run_budget=run_budget)
+    return RunBudgetExecutionBudgetLedgerFactory(
+        default_run_budget=run_budget, cost_limit_micros=cost_limit_micros, prices=prices
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,16 +202,36 @@ class InMemoryExecutionBudgetLedger:
     Limits hold within one process and survive a restart only through the durable wrapper
     (``persistence``); they are not safe across several processes sharing one run budget.
     A reservation can be released only after all of its child reservations were released.
+    Cost is one more dimension of this ledger (``cost_dimension``), in millionths of the price table
+    currency; an unknown price is never charged as zero.
     """
 
-    __slots__ = ("_lock", "_root_limits", "_records", "_root_shared_consumed", "_root_permanent_consumed")
+    __slots__ = (
+        "_closed",
+        "_cost",
+        "_lock",
+        "_prices",
+        "_records",
+        "_root_limits",
+        "_root_permanent_consumed",
+        "_root_shared_consumed",
+    )
 
-    def __init__(self, *, root_limits: RunBudget) -> None:
+    def __init__(
+        self,
+        *,
+        root_limits: RunBudget,
+        cost_limit_micros: int | None = None,
+        prices: PriceSource | None = None,
+    ) -> None:
         self._lock = threading.Lock()
         self._root_limits = root_limits
         self._records: dict[ExecutionId, _ReservationRecord] = {}
         self._root_shared_consumed = BudgetUsageTotals()
         self._root_permanent_consumed = BudgetUsageTotals()
+        self._cost = CostAccount(cost_limit_micros)
+        self._prices = prices
+        self._closed: set[ExecutionId] = set()
 
     def grant_child_budget(
         self,
@@ -179,7 +243,15 @@ class InMemoryExecutionBudgetLedger:
         with self._lock:
             if execution_id in self._records:
                 raise ExecutionBudgetReservationError(f"budget already granted for execution {execution_id!r}")
+            parent_lineage = self._lineage_unlocked(parent_execution_id)
+            if self._is_closed_unlocked(parent_lineage):
+                raise ExecutionBudgetReservationError(
+                    f"budget grant refused: execution {parent_execution_id!r} is closed (cancelled or expired)"
+                )
+            cost = decision.cost_reservation_micros
             if decision.mode is ExecutionBudgetAllocationMode.SHARED:
+                if cost is not None:
+                    raise ExecutionBudgetReservationError("a shared allocation reserves no cost")
                 record = _ReservationRecord(
                     execution_id=execution_id,
                     parent_execution_id=parent_execution_id,
@@ -197,10 +269,10 @@ class InMemoryExecutionBudgetLedger:
                     reservation_allowance=None,
                 )
 
-            if decision.reservation_request is None:
+            if decision.reservation_request is None and cost is None:
                 raise ExecutionBudgetReservationError("reserved allocation requires reservation_request")
-            parsed = parse_reservation_request(decision.reservation_request)
-            if parsed.scope.is_empty:
+            parsed = parse_reservation_request(decision.reservation_request or RunBudget())
+            if parsed.scope.is_empty and cost is None:
                 raise ExecutionBudgetReservationError("reserved allocation requires at least one explicit dimension")
             requested = parsed.allowance
             reserved_scope = parsed.scope
@@ -210,6 +282,8 @@ class InMemoryExecutionBudgetLedger:
                 reserved_scope,
                 parent_execution_id,
             )
+            if cost is not None:
+                self._cost.reserve(execution_id, parent_lineage, cost)
             self._apply_child_reservation_to_parent(
                 parent_execution_id,
                 requested,
@@ -271,6 +345,8 @@ class InMemoryExecutionBudgetLedger:
                 raise ExecutionBudgetReservationError(
                     f"execution {execution_id!r} still has unreleased child budget reservations"
                 )
+            self._cost.assert_releasable(execution_id)
+            self._cost.release(execution_id)
             if record.mode is ExecutionBudgetAllocationMode.RESERVED:
                 self._release_child_reservation_from_parent(
                     record.parent_execution_id,
@@ -288,6 +364,10 @@ class InMemoryExecutionBudgetLedger:
         with self._lock:
             record = self._require_active_record_unlocked(execution_id)
             self._validate_positive_request(amounts)
+            if any(getattr(amounts, name) for name in _WORK_START_DIMENSIONS) and self._is_closed_unlocked(
+                self._lineage_unlocked(execution_id)
+            ):
+                raise ExecutionBudgetError(f"execution {execution_id!r} is closed: no new work is admitted")
             own_reserved, ancestor_debits, root_shared = self._partition_consumption_unlocked(
                 record,
                 amounts,
@@ -312,6 +392,61 @@ class InMemoryExecutionBudgetLedger:
     def snapshot_root_available(self) -> RunBudget:
         with self._lock:
             return self._available_at_root_pool_unlocked()
+
+    def close_execution(self, execution_id: ExecutionId) -> None:
+        """Refuse new grants and new work here and below; settlement and release stay possible.
+
+        ``ROOT_BUDGET_POOL_PARENT`` closes the whole Run.
+        """
+        with self._lock:
+            self._closed.add(execution_id)
+
+    def cost_tracked(self) -> bool:
+        with self._lock:
+            state = self._cost.export_state()
+            return self._prices is not None or state.limit_micros is not None or bool(state.holds)
+
+    def cost_admission_error(self, execution_id: ExecutionId) -> str | None:
+        with self._lock:
+            return self._cost.admission_error(self._lineage_unlocked(execution_id))
+
+    def cost_available_micros(self, execution_id: ExecutionId) -> int | None:
+        with self._lock:
+            return self._cost.available(self._lineage_unlocked(execution_id))
+
+    def cost_consumed_micros(self) -> int | None:
+        """Total spend of the Run; None when any charge of it had an unknown price."""
+        with self._lock:
+            return self._cost.known_consumed_micros()
+
+    def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
+        return price_call_micros(
+            self._prices,
+            provider=provider,
+            model_id=model_id,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+        )
+
+    def charge_cost(self, execution_id: ExecutionId, micros: int | None) -> str | None:
+        with self._lock:
+            self._require_active_record_unlocked(execution_id)
+            return self._cost.record(self._lineage_unlocked(execution_id), micros)
+
+    def _lineage_unlocked(self, execution_id: ExecutionId) -> tuple[ExecutionId, ...]:
+        """``execution_id`` and its recorded ancestors, nearest first."""
+        lineage: list[ExecutionId] = []
+        current = execution_id
+        while current not in lineage:
+            lineage.append(current)
+            record = self._records.get(current)
+            if record is None:
+                break
+            current = record.parent_execution_id
+        return tuple(lineage)
+
+    def _is_closed_unlocked(self, lineage: tuple[ExecutionId, ...]) -> bool:
+        return ROOT_BUDGET_POOL_PARENT in self._closed or any(item in self._closed for item in lineage)
 
     def read_execution_consumed(self, execution_id: ExecutionId) -> BudgetUsageTotals | None:
         """Read-only: totals charged under ``execution_id`` (None when not attributable).
@@ -358,6 +493,8 @@ class InMemoryExecutionBudgetLedger:
                 root_shared_consumed=self._root_shared_consumed,
                 root_permanent_consumed=self._root_permanent_consumed,
                 records=records,
+                cost=self._cost.export_state(),
+                closed=tuple(sorted(self._closed)),
             )
 
     def restore_snapshot(self, snapshot: RunBudgetLedgerSnapshot) -> None:
@@ -379,6 +516,8 @@ class InMemoryExecutionBudgetLedger:
                 for record in snapshot.records
             }
             self._rebuild_child_holds_unlocked()
+            self._cost.restore_state(snapshot.cost)
+            self._closed = set(snapshot.closed)
 
     def settle_unreleased_reservations(self) -> None:
         """Commit consumed amounts and release unreleased reservation holds."""
@@ -389,8 +528,10 @@ class InMemoryExecutionBudgetLedger:
         """Finalize prior-attempt reservation state before a new Attempt starts."""
         with self._lock:
             self._settle_unreleased_reservations_unlocked()
+            self._closed.clear()
 
     def _settle_unreleased_reservations_unlocked(self) -> None:
+        self._cost.settle_all()
         # Children are created after their parents: settle them first so that their hold and
         # consumption are returned to ancestors that are still active.
         for execution_id in reversed(list(self._records.keys())):
