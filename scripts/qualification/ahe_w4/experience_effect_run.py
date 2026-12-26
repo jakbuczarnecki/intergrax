@@ -19,7 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
@@ -32,6 +32,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvaluatorOutcome,
     EvaluatorOutcomeStatus,
 )
+from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id, mint_task_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
@@ -333,7 +334,11 @@ class _World:
             store=InMemoryW2Store(),
             static_gate=AgentStaticGate(profiles),
             evaluator=_evaluator(task_id),
-            ledger=InMemoryExecutionBudgetLedger(root_limits=RunBudget(max_total_tokens=1_000_000)),
+            # The canonical ledger declares its own twin of the port's decision types; only typing differs.
+            ledger=cast(
+                ExecutionBudgetLedgerPort,
+                InMemoryExecutionBudgetLedger(root_limits=RunBudget(max_total_tokens=1_000_000)),
+            ),
             accounting=SQLiteAdasAggregateAccounting(directory / "accounting.db"),
             cost_bound=AdasPriceCostBound(
                 StaticPriceSource({_MODEL: ModelPrice("lab-nominal", 0.0001, 0.0001)}), (("", _MODEL),)
