@@ -22,7 +22,7 @@
 
 | ID | Gap | Class | Test / evidence | Depends on |
 | --- | --- | --- | --- | --- |
-| PDC-D6-R017 | MCP exposure security | BLOCKED_EXACT_REASON | MCP-SERVER-X qualification package; BLOCKED_EXACT_REASON (historical); MCP-SERVER-X P8 PASS_SCOPED / CERTIFIED_PASS_SCOPED, see [`MCP_SERVER_X_FINAL_CLOSURE_REPORT.md`](../mcp_server_x/MCP_SERVER_X_FINAL_CLOSURE_REPORT.md) | MCP-SERVER-X |
+| PDC-D6-R017 | MCP exposure security | BLOCKED_EXACT_REASON | MCP-SERVER-X qualification package; BLOCKED_EXACT_REASON (historical); MCP-SERVER-X P8 PASS_SCOPED / CERTIFIED_PASS_SCOPED, see [`MCP_SERVER_X_FINAL_CLOSURE_REPORT.md`](../mcp_server_x/MCP_SERVER_X_FINAL_CLOSURE_REPORT.md); security evidence (MCP-ACC): `tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py`, `test_mcp_server_x_p7_l3_invoke_security.py`, `test_mcp_server_x_p7_l2_composition_exposure.py` | MCP-SERVER-X |
 
 ## PDC-P3-01
 

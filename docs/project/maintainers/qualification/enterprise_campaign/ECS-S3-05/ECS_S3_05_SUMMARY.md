@@ -35,3 +35,16 @@ EQOA-A2-015, A2-029, A3-001, A3-002, A4-005, A5-005, A5-008, A7-020, A7-033, A7-
 ## Not touched
 
 Spec, rules, governance policy, `agent-env/`, `governance/`, the W4 accounting and the master matrix (ECS-S3-09 consolidates).
+
+## Operator decisions of 2026-12-26 (OPD-119, -120, -122, -123, -124)
+
+All are applied, awaiting independent check. Nothing is marked closed, and no qualification status, FRZ status, register disposition or impact class is changed. A2-015, A2-029 and A3-001 also stay `BLOCKED` in the JSONL with the remaining point.
+
+| Finding | Applied | Where | Still open |
+| --- | --- | --- | --- |
+| EQOA-A2-015 (OPD-119) | The retrospective audit is named as a later audit accepted by the Operator | roadmap ledger row `ENTERPRISE-FREEZE-CONTROL-01` | Independent check. `ROADMAP_REPLAY_X_HISTORICAL_STAGE_MATRIX.md` and `_historical_rows.py` still say "Independently audited establishment" without pointing to that audit (generated and test-pinned, not edited). Wave-1 G6 report publication not covered. |
+| EQOA-A2-029 (OPD-120) | Dated qualifier "accepted by the Operator, not independent"; earlier wording kept | `EBH_6_E01_PRE_01_...`, `EBH_6_E02_AUD_01_...`, `EBH_6_PROTOCOL_03_INDEPENDENT_AUDIT_PASS_RECORD.md` (B6) | Independent check. Citing documents not edited: roadmap section 3 `EBH-6` row (`CLOSED - INDEPENDENTLY ACCEPTED (SCOPED)`) and its ledger row; `EBH_6_APP_TYP_DEBT_DISPOSITION_REGISTER.md`, `EBH_6_OD_EBH6_08_CLOSURE_SIGNATURE_RECORD.md`, `EBH_6_OPERATOR_DECISION_REGISTER.md`; further EBH-6 working documents mention the audit. |
+| EQOA-A2-017 (OPD-122) | Stale banner refreshed; PDC gate re-run and recorded | `PDC_ROADMAP_CLOSURE_TEXT.md`, ECS-S5-40, `EC25_BLOCKS_EVIDENCE_RECEIPT.md` | Gate not green (3 impact-map tests); `BLOCKS` change is an Operator decision. |
+| EQOA-A3-001 (OPD-123) | "Status qualifier" column; FRZ-FRZ-11 and FRZ-AUD-10 moved | freeze checklist | FRZ-EVOL-01/06/07/08/09/10: needs a change of `evol_x_closure_publication_preflight.py` (B-06, B-11) first. Independent check. |
+| EQOA-A7-013 (OPD-124) | Impact assessment; security-evidence pointer added to the gap register row | [OPD_124_IMPACT_ASSESSMENT.md](./OPD_124_IMPACT_ASSESSMENT.md), `pdc_x_requirements.py`, `PDC_GAP_REGISTER.md` | Non-author confirmation; `EX-D6-04` decision; proposals in section 5 of the assessment. |
+

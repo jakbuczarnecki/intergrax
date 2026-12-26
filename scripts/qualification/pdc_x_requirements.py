@@ -190,7 +190,9 @@ BATCH_EVIDENCE: Final[dict[str, str]] = {
 }
 # Evidence annotations appended to the gap register 'Test / evidence' cell (rendered after TEST_CASE; not in the matrix).
 REGISTER_EVIDENCE: Final[dict[str, str]] = {
-    "PDC-D6-R017": "; BLOCKED_EXACT_REASON (historical); MCP-SERVER-X P8 PASS_SCOPED / CERTIFIED_PASS_SCOPED, see [`MCP_SERVER_X_FINAL_CLOSURE_REPORT.md`](../mcp_server_x/MCP_SERVER_X_FINAL_CLOSURE_REPORT.md)",
+    "PDC-D6-R017": "; BLOCKED_EXACT_REASON (historical); MCP-SERVER-X P8 PASS_SCOPED / CERTIFIED_PASS_SCOPED, see [`MCP_SERVER_X_FINAL_CLOSURE_REPORT.md`](../mcp_server_x/MCP_SERVER_X_FINAL_CLOSURE_REPORT.md)"
+    "; security evidence (MCP-ACC): `tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py`,"
+    " `test_mcp_server_x_p7_l3_invoke_security.py`, `test_mcp_server_x_p7_l2_composition_exposure.py`",
     "PDC-D7-R022": "; **reconciled:** recorded in `PDC_OWNERSHIP_MATRIX.md` L27 (D7 row)",
     "PDC-D1-R018": "; **result:** `tests/qualification/pdc_x/d1/test_d1_skill_lifecycle.py` 17 passed @ `3427b4280` (run 2026-12-15, no product change)",
     "PDC-D2-R014": "; **result:** `tests/qualification/pdc_x/d2/test_d2_context_fidelity.py` 14 passed @ `3427b4280` (run 2026-12-15, no product change)",

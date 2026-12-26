@@ -26,6 +26,23 @@ Counts: 5 findings, 5 keep BLOCKS with an exact blocker, 0 verified dispositions
 
 The ECS-S5-40 acceptance ("each of the five carries a verified disposition, or keeps BLOCKS with an exact blocker; no BLOCKS removed without verification or decision") is met on its second branch for all five. C24 stays open until the blockers above are settled (not later than ECS-S7-07).
 
+## Update 2026-12-26 (OPD-122): PDC gate re-run for EQOA-A2-017
+
+Current state read from the PDC records: `PDC-X` is `CLOSED` on the roadmap (IIAC SCOPED, declared exceptions); P8 verdict `PASS_SCOPED` at `969cbd964c679d563b02e55f065b452d46fdf90b` (it was `PARTIAL` at `d39a520dd`); P9 merged, `FINAL_CLOSURE_PUBLICATION_SHA` `feaa2a87d41c3c8ae95724590291f360d0232016` (PR #603); `G-01` `VERIFIED_FIXED`. The stale banner of `PDC_ROADMAP_CLOSURE_TEXT.md` was refreshed. Impact class `BLOCKS` is unchanged.
+
+Gate (identified from `PDC_INDEPENDENT_AUDIT.md`: `tests/qualification/pdc_x` and the generator checks), revision `8c9cbd383e` (branch `ecs-s3-05-opd`), Windows, `uv run --no-sync`:
+
+| Command | Exit | Result |
+|---|---|---|
+| `python scripts/qualification/pdc_x_requirements.py --check` | 0 | 172 rows, schema valid, FRZ 225/26 |
+| `python scripts/qualification/pdc_x_wbs.py --check` | 0 | 107 rows assigned, 39 batches, no write conflicts |
+| `python scripts/qualification/pdc_x_inventory.py --check` | 0 | 366 items, 0 unmapped, anchors resolved |
+| `pytest tests/qualification/pdc_x -q -p no:randomly` (venv without the `llm-*` extras) | 1 | 1514 tests: 1473 passed, 33 failed, 8 skipped |
+| `pytest` on `pdc_x/d3` `test_d3_f01_stream_guard.py`, `test_d3_f02_refusal_paths.py`, `test_d3_f08_langchain_ollama_stream.py`, with `llm-mistral` and `llm-langchain-ollama` | 1 | 74 passed, 13 failed (all in `f02`), 7 skipped |
+| `pytest tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py`, also with `llm-cohere-native` and `llm-gemini` | 0 | 52 passed |
+
+The gate is **not green**. 30 of the 33 failures were missing optional extras and pass once the extras are installed. 3 failures remain, one assertion in three tests: `p6_impact/test_p6_impact_map_coverage.py`, `p6_impact/test_p6_impact_tier3_root_rule.py` and `xd/test_xd_12_evol_ent_audit.py` report "46 PDC-touched product modules map to no check" (for example `intergrax/capability_catalog/*`). This order changes no product module, so the failures are treated as pre-existing (no separate baseline run). Owner: PDC-X impact map. The refreshed snapshot therefore supports the closure record, not a green gate at this revision; whether the finding's `BLOCKS` changes stays an Operator decision (D-2). Not an independent V-AUD.
+
 ## Reproduce
 
 ```text
