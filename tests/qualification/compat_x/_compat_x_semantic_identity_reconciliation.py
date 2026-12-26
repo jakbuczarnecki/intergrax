@@ -87,6 +87,9 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "fca028eaa196ae85e531a765109afaaebdbe738c"
 # AFS-W7-05-P126 re-pin at fca028eaa for the final repair package (from 1b75241d5): +1 compat.shim heuristic
 # hit (document_parser.py, MediaTranscriber.translate_audio), raw 7643, surfaces 2133, legacy-projected 2036,
 # exclusions 5510 unchanged, 4 exclusion ids moved by line (tool_loop.py, policy_wiring.py).
+# Adaptive Harness repair join at 40d60032c6: 74 pinned exclusion ids of the p7 fixture re-keyed (same source line,
+# new line number). 14 stay open for the publication re-pin: 6 whose statement changed and 8 in nexus files this
+# campaign does not touch. Counts, candidates and the fingerprint are not re-pinned here.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7642
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "d8c5c8a55664eb3ea72283440c60acf8680223b3da19dff4bb4805ed2bf4d8d4"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7643

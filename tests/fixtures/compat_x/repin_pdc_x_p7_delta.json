@@ -2699,7 +2699,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.applications._shared.adaptive_wiring.py::module_level.model_dump_json:111:1",
+      "id": "exclusion.wire.intergrax.applications._shared.adaptive_wiring.py::module_level.model_dump_json:123:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -2971,115 +2971,115 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:217:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:480:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:219:5",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:482:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:374:10",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:637:11",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:374:11",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:637:12",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:423:6",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:686:7",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:423:7",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:686:8",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:541:13",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:922:15",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:541:14",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:922:16",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:662:9",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1044:10",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:670:15",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1052:17",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:670:16",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump:1052:18",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:191:3",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:454:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:462:8",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_dump_json:725:9",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:192:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:455:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:463:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:726:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:664:12",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.archive.py::module_level.model_validate:1046:13",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.candidate_selection.py::module_level.model_dump:103:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.candidate_selection.py::module_level.model_dump:105:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1387:8",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1458:8",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1611:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:1682:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2057:9",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2128:9",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2222:6",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2293:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2222:7",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2293:7",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2303:3",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2374:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2308:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_dump:2379:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1640:5",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1711:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1877:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.contracts.py::module_level.model_validate:1948:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_memory.py::module_level.model_dump:132:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_memory.py::module_level.model_dump:149:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_port_adapter.py::module_level.model_dump:94:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.experience_port_adapter.py::module_level.model_dump:115:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3111,15 +3111,15 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_dump_json:25:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_dump_json:29:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_validate_json:39:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_journal.py::module_level.model_validate_json:43:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters.py::module_level.model_dump:67:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters.py::module_level.model_dump:68:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3135,27 +3135,27 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.scenario_design.py::module_level.model_dump:74:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.scenario_design.py::module_level.model_dump:77:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1112:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1110:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1138:3",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1136:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1183:5",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1181:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1267:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:1263:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:364:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.search_controller.py::module_level.model_dump:345:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3163,91 +3163,91 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:115:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:124:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:311:5",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:474:7",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:341:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_dump:504:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_validate:337:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.selection_report.py::module_level.model_validate:500:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:282:7",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:468:8",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:282:8",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:468:9",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:344:13",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:530:14",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:344:14",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:530:15",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:523:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:712:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:553:10",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:742:11",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:553:11",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump:742:12",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:100:5",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:129:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:318:9",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:504:10",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:576:12",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_dump_json:765:13",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate:525:6",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate:714:7",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:113:3",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:142:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:86:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:115:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:93:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_archive.py::module_level.model_validate_json:122:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_dump:89:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_dump:119:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_validate:98:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.sqlite_trial_journal.py::module_level.model_validate:128:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.stage_lifecycle.py::module_level.model_dump:130:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.stage_lifecycle.py::module_level.model_dump:143:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.static_gate.py::module_level.model_dump:51:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.static_gate.py::module_level.model_dump:55:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3259,19 +3259,19 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:119:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:160:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:42:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_dump:44:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:159:3",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:200:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:169:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.agent_design_search.w2_store.py::module_level.model_validate:210:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3283,31 +3283,31 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:549:5",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:660:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:736:7",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:848:7",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:757:4",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_dump_json:869:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:540:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:651:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:585:6",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:696:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:704:2",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:816:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:717:3",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.profile_mutation_store.py::module_level.model_validate_json:829:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3331,7 +3331,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:96:1",
+      "id": "exclusion.wire.intergrax.runtime.adaptive.promotion_authority.py::module_level.model_dump_json:129:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3703,11 +3703,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1372:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1383:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2568:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2579:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
