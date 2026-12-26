@@ -9,6 +9,7 @@ from contextvars import Token
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
@@ -69,6 +70,10 @@ from intergrax.runtime.execution.active_execution_work_port import (
     ActiveExecutionWorkPortBinding,
     bind_active_execution_work_port,
     reset_active_execution_work_port,
+)
+from intergrax.runtime.execution.authority.goal_binding import (
+    bind_root_goal_binding,
+    reset_goal_binding,
 )
 from intergrax.runtime.execution.boundary import (
     ExecutionAdmissionHook,
@@ -280,6 +285,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
         "_run_budget_persistence",
         "_protected_work_admission_contributors",
         "_root_cancellation_view",
+        "_goal_ref",
     )
 
     def __init__(
@@ -306,8 +312,10 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
             ...,
         ] = (),
         root_cancellation_view: ExecutionCancellationView | None = None,
+        goal_ref: GoalRevisionRef | None = None,
     ) -> None:
         self._delegate = delegate
+        self._goal_ref = goal_ref
         self._ledger_factory = (
             ledger_factory
             if ledger_factory is not None
@@ -368,11 +376,15 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
             acquired_capacity = True
         execution_id = root_context.execution_id
         try:
-            return await self._execute_with_capacity(
-                request,
-                root_context,
-                execution_id=execution_id,
-            )
+            goal_token = bind_root_goal_binding(self._goal_ref, execution_id=execution_id)
+            try:
+                return await self._execute_with_capacity(
+                    request,
+                    root_context,
+                    execution_id=execution_id,
+                )
+            finally:
+                reset_goal_binding(goal_token)
         finally:
             if capacity_permit is not None and (acquired_capacity or held_root_capacity_permit is not None):
                 await capacity_permit.release()
