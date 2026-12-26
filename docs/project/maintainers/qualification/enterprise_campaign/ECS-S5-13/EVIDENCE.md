@@ -84,7 +84,7 @@ A-05, A-06, C-03, EX-D1-01, F-D5-12 and EX-D1-04 are met within the limits state
 Made by the implementer. Not an independent review and not an acceptance. It supersedes the statement above that the
 E5 row (D6-11) is open, within the limits below. Decisions: OPD-101, OPD-103.
 
-- Revision: product and test change `ff56e98fb30dbc7209654c7a1704db28ca4c6138` on branch `ecs-s5-13-d6-11`
+- Revision: product and test changes `ff56e98fb30dbc7209654c7a1704db28ca4c6138` and `1eee6571bd` on branch `ecs-s5-13-d6-11`
   (base `ec-integration` `ac8ff93c4b`).
 - Rule: a request with a tenant on a resource without a tenant is denied unless the subject declares
   `resource_is_global` (typed, default false); a declaration on a tenant resource is denied.
@@ -98,11 +98,15 @@ E5 row (D6-11) is open, within the limits below. Decisions: OPD-101, OPD-103.
 - OPD-103: `test_controller_without_owner_accounting_reserves_and_settles_through_the_default` passes (exit 0). With
   the default in `search_controller` replaced by `None` in a temporary local edit it fails (exit 1,
   `'failed' == 'completed'`); the edit was reverted and `search_controller.py` is unchanged.
-- Green at the change commit: security, hooks, application security wiring, CTRL-X middleware, XD06 boundary,
-  Nexus loop security wiring, UAEP executor and context engine files: exit 0, 321 passed. Search controller,
-  COMPAT-X inventory and pin, TRACE-X P4 line pins: exit 0, 122 passed.
+- Graph context block (second change commit `1eee6571bd`): the graph path ignored the `BEFORE_CONTEXT_BUILD` and
+  `AFTER_CONTEXT_BUILD` results, against `CONTEXT_ENGINEERING_extended_depth.md` ("BLOCK stops assembly"). It now
+  applies the UAEP hook guard; the node ends failed with the reason, in the first build and in a revision rebuild.
+  `_build_agent_context_core` does write the shared context (`ensure_shared_context`), so the BEFORE hook now runs
+  ahead of it. `MODIFY` stays ignored on this path, as before. Red first on the unchanged product
+  (`test_context_manager_hook_block.py`, `test_graph_executor_context_block.py`): exit 1, 5 failed, 4 passed. After the
+  change: exit 0, 9 passed.
+RESULT_LINES
 - Ledger rows and their runs: `ECS-S2-01/REPIN_11.md`.
 
-Residual limits: a hook with neither tenant keeps each caller's old behaviour; `context_manager` ignores a
-`BEFORE_CONTEXT_BUILD` block (predates this change); the inventory is a static search. Not run: the full suites,
-`tests/unit/runtime` outside the files named, PostgreSQL contract tests, CI.
+Residual limits: a hook with neither tenant keeps each caller's old behaviour; the inventory is a static search. Not
+run: the full suites, `tests/unit/runtime` outside the files named, PostgreSQL contract tests, CI.

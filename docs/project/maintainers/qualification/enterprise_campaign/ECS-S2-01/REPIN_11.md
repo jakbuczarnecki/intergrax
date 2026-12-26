@@ -7,13 +7,15 @@ No gate assertion, tolerance, known-pending set, window base, comparison logic, 
 ## Rows
 
 Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp11_prod_delta.py`.
-Row head: `ff56e98fb30dbc7209654c7a1704db28ca4c6138`, the change commit of D6-11 (all six product paths).
+Row head: `1eee6571bd051952372b316a5bd84d3f93f7a0c1`, the second change commit of D6-11; it contains the first,
+`ff56e98fb3` (seven product paths).
 
 | Path |
 |---|
 | `intergrax/applications/_shared/application_security_wiring.py` |
 | `intergrax/contracts/middleware_hook_semantics.py` |
 | `intergrax/runtime/nexus/context/context_manager.py` |
+| `intergrax/runtime/nexus/execution/graph_executor.py` |
 | `intergrax/runtime/nexus/uaep/uaep_executor.py` |
 | `intergrax/runtime/security/defense_plugin.py` |
 | `intergrax/runtime/security/tenant_scope.py` |
