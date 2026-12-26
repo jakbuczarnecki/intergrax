@@ -2,15 +2,15 @@
   "task": "ECS-S2-01",
   "requirement": "R10",
   "specification": "docs/project/maintainers/delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md",
-  "measured_at_sha": "889c64e6e",
+  "measured_at_sha": "76083e9643",
   "historical_pin": "0612c2a7a263b22a6b72ed5476e0bf0a52cdfea0",
   "basis_record": "docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/ec_acceleration_03_4dc76c0e/COMPAT_EXACT_DELTA.json",
   "counts": {
     "historical_candidates": 474,
-    "current_candidates": 512,
-    "added_vs_historical_pin": 41,
+    "current_candidates": 528,
+    "added_vs_historical_pin": 57,
     "removed_vs_historical_pin": 3,
-    "added_vs_basis_accepted": 12,
+    "added_vs_basis_accepted": 28,
     "removed_vs_basis_accepted": 2
   },
   "r10_membership": {
@@ -264,7 +264,7 @@
     {
       "repin": "AFS-W7-05-P126",
       "repin_commit": "PR 2314 (merge commit is set by the merge)",
-      "decision": "PENDING OPERATOR DECISION (not accepted by the Operator); see EVIDENCE.md",
+      "decision": "ACCEPTED by name as a heuristic hit: OD-AF-64 point 10 (decided by the delegate under OD-AF-61), ratified by the Operator on 2026-12-25 (OD-AF-67); see EVIDENCE.md",
       "measured_at_sha": "fca028eaa196ae85e531a765109afaaebdbe738c",
       "added": [
         {
