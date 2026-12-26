@@ -52,6 +52,7 @@ class ReportOutcome(StrEnum):
     MANDATORY_FAILURE = "mandatory_failure"
     ROBUSTNESS_REJECTED = "robustness_rejected"
     INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    NOT_EVALUATED = "not_evaluated"
 
 
 class ScenarioClassResult(BaseModel):
@@ -104,8 +105,8 @@ class SelectionReport(BaseModel):
         return self
 
 
-def _digest(report: SelectionReport | dict[str, Any]) -> str:
-    payload = report.model_dump(mode="json") if isinstance(report, SelectionReport) else dict(report)
+def _digest(report: BaseModel | dict[str, Any]) -> str:
+    payload = report.model_dump(mode="json") if isinstance(report, BaseModel) else dict(report)
     payload.pop("report_digest", None)
     return stable_payload_hash(payload)
 
@@ -298,6 +299,96 @@ def build_w1_selection_report(
     return SelectionReport(report_digest=_digest(unsealed), **fields)
 
 
+SCHEMA_SEARCH_RUN_REPORT_V1 = "adas_search_run_report.v1"
+
+
+class RunReportEntry(ReportEntry):
+    """One arm of a search run. A candidate that was never evaluated has no scenario results."""
+
+    composite: bool = False
+    comparison_outcome: SearchSelectionOutcome | None = None
+    utility_delta: float | None = None
+
+
+class SearchRunReport(BaseModel):
+    """Report of one search run over N candidates, scoped to tenant and workspace and sealed by digest.
+
+    The single-candidate ``SelectionReport`` stays as it is and stays readable; this is a new record.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
+
+    authorizes_promotion: bool = False
+    basis: Literal["canonical_comparison", "w3_selection"]
+    tenant_id: str
+    workspace_id: str
+    search_run_id: str
+    objective_id: str
+    run_status: str = "completed"
+    search_note: str = ""
+    dataset_digest: str
+    # Thresholds and partition identity the robustness checks ran under; None means they did not run.
+    robustness: dict[str, Any] | None = None
+    search_outcome: SearchSelectionOutcome
+    decision_kind: SelectionDecisionKind
+    decision_reason: str
+    decision_digest: str
+    selected_arm_id: str | None
+    entries: tuple[RunReportEntry, ...]
+    report_digest: str
+
+    @model_validator(mode="after")
+    def _sealed(self) -> SearchRunReport:
+        if self.authorizes_promotion:
+            raise ValueError("a selection report grants nothing")
+        if self.report_digest != _digest(self):
+            raise EvalContractError("search run report does not match its digest")
+        return self
+
+
+def seal_search_run_report(**fields: Any) -> SearchRunReport:
+    """Build a report from every field but the digest."""
+    unsealed = SearchRunReport.model_construct(report_digest="", **fields)
+    return SearchRunReport(report_digest=_digest(unsealed), **fields)
+
+
+def with_search_run_status(report: SearchRunReport, run_status: str) -> SearchRunReport:
+    """The same report, re-sealed with the status the search ended in."""
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["run_status"] = run_status
+    return seal_search_run_report(**fields)
+
+
+def scenario_class_results(dataset: EvalDataset, run: EvalRun) -> tuple[ScenarioClassResult, ...]:
+    """Negative and adversarial rule verdicts of one arm (PS 30.5)."""
+    return _class_results(dataset, run)
+
+
+def failed_rule_verdicts(run: EvalRun) -> tuple[str, ...]:
+    """Failed rule or human verdicts of one arm; a model-assisted verdict is advisory."""
+    return _failures(run)
+
+
+def _encode_run_report(report: SearchRunReport) -> str:
+    return json.dumps(
+        {"schema_version": SCHEMA_SEARCH_RUN_REPORT_V1, **report.model_dump(mode="json")},
+        sort_keys=True,
+        allow_nan=False,
+    )
+
+
+def _decode_run_report(payload: str) -> SearchRunReport:
+    data = json.loads(payload)
+    if not isinstance(data, dict) or data.pop("schema_version", None) != SCHEMA_SEARCH_RUN_REPORT_V1:
+        raise SelectionReportSchemaError(
+            f"unsupported search run report schema; expected {SCHEMA_SEARCH_RUN_REPORT_V1!r}"
+        )
+    return SearchRunReport.model_validate(data)
+
+
+_DIFFERENT_RUN_REPORT = "a different search run report is already stored for this search run"
+
+
 SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"
 
 
@@ -353,6 +444,10 @@ class SelectionReportStore(Protocol):
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None: ...
 
+    def put_run(self, report: SearchRunReport) -> None: ...
+
+    def get_run(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SearchRunReport | None: ...
+
 
 class InMemorySelectionReportStore:
     """Volatile, bounded store for tests and LAB: write-once and tenant-scoped, lost with the process.
@@ -367,6 +462,20 @@ class InMemorySelectionReportStore:
             raise ValueError("max_reports must be positive")
         self._max = max_reports
         self._reports: OrderedDict[tuple[str, str], str] = OrderedDict()
+        self._run_reports: OrderedDict[tuple[str, str, str], str] = OrderedDict()
+
+    def put_run(self, report: SearchRunReport) -> None:
+        key = (report.tenant_id, report.workspace_id, report.search_run_id)
+        if key not in self._run_reports:
+            self._run_reports[key] = _encode_run_report(report)
+            while len(self._run_reports) > self._max:
+                self._run_reports.popitem(last=False)
+        elif _decode_run_report(self._run_reports[key]) != report:
+            raise ValueError(_DIFFERENT_RUN_REPORT)
+
+    def get_run(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SearchRunReport | None:
+        payload = self._run_reports.get((tenant_id, workspace_id, search_run_id))
+        return None if payload is None else _decode_run_report(payload)
 
     def put(self, report: SelectionReport) -> None:
         key = (report.tenant_id, report.search_run_id)
@@ -393,6 +502,13 @@ CREATE TABLE IF NOT EXISTS adas_selection_reports (
     search_run_id TEXT NOT NULL,
     payload TEXT NOT NULL,
     PRIMARY KEY (tenant_id, search_run_id)
+);
+CREATE TABLE IF NOT EXISTS adas_search_run_reports (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    search_run_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, search_run_id)
 );
 """
 
@@ -443,6 +559,40 @@ class SQLiteSelectionReportStore:
         finally:
             conn.close()
         return None if row is None else _decode_report(row[0])
+
+    def put_run(self, report: SearchRunReport) -> None:
+        key = (report.tenant_id, report.workspace_id, report.search_run_id)
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute(
+                "SELECT payload FROM adas_search_run_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                key,
+            ).fetchone()
+            if row is None:
+                conn.execute(
+                    "INSERT INTO adas_search_run_reports VALUES (?, ?, ?, ?)", (*key, _encode_run_report(report))
+                )
+            elif _decode_run_report(row[0]) != report:
+                raise ValueError(_DIFFERENT_RUN_REPORT)
+            conn.execute("COMMIT")
+        finally:
+            # Closing with an open transaction rolls it back.
+            conn.close()
+
+    def get_run(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SearchRunReport | None:
+        """The stored report of this tenant and workspace; a tampered row is refused."""
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT payload FROM adas_search_run_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                (tenant_id, workspace_id, search_run_id),
+            ).fetchone()
+        finally:
+            conn.close()
+        return None if row is None else _decode_run_report(row[0])
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None:
         """``AdasSelectionSettings.report_sink`` shape."""

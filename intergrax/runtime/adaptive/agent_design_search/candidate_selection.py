@@ -88,6 +88,8 @@ class SelectionDecision(BaseModel):
     baseline: ArmAssessment
     candidates: tuple[ArmAssessment, ...]
     rubric_report: RubricReport | None = None
+    # Composites that beat the baseline at the winner's gain and yielded to a single change.
+    composite_yielded: tuple[str, ...] = ()
 
     @property
     def search_outcome(self) -> SearchSelectionOutcome:
@@ -105,6 +107,8 @@ class SelectionDecision(BaseModel):
         for arm in (payload["baseline"], *payload["candidates"]):
             if not arm["findings"]:
                 del arm["findings"]
+        if not payload["composite_yielded"]:
+            del payload["composite_yielded"]
         return stable_payload_hash(payload)
 
 
@@ -165,8 +169,15 @@ def select_among_candidates(
     prior_reports: tuple[RubricReport, ...] = (),
     errors_observed: bool = False,
     robustness: RobustnessPolicy | None = None,
+    eligible_arm_ids: frozenset[str] | None = None,
+    composite_arm_ids: frozenset[str] = frozenset(),
 ) -> SelectionDecision:
-    """Gate every arm, rank the acceptable ones and decide, with explicit abstention."""
+    """Gate every arm, rank the acceptable ones and decide, with explicit abstention.
+
+    ``eligible_arm_ids`` names the candidates an independent comparison also selected; it can only
+    withdraw a candidate from winning, never add one. ``composite_arm_ids`` marks composites: between
+    candidates that beat the baseline at equal gain a single change wins over a composite.
+    """
     if (assessor is None) != (rubric is None):
         raise EvalContractError("rubric assessment needs both an assessor and a rubric")
     # Earlier assessments join this selection only under the very same rubric version.
@@ -233,6 +244,7 @@ def select_among_candidates(
         *,
         selected: str | None = None,
         tie_broken: bool = False,
+        composite_yielded: tuple[str, ...] = (),
     ) -> SelectionDecision:
         return SelectionDecision(
             tenant_id=tenant_id,
@@ -241,6 +253,7 @@ def select_among_candidates(
             reason=reason,
             selected_arm_id=selected,
             tie_broken=tie_broken,
+            composite_yielded=composite_yielded,
             baseline=base,
             candidates=ranked,
             rubric_report=report,
@@ -277,6 +290,9 @@ def select_among_candidates(
         mine, theirs = report.score(arm.label), report.score(base.label)
         return mine is not None and theirs is not None and mine - theirs > policy.advisory_tolerance
 
+    def compared(item: ArmAssessment) -> bool:
+        return eligible_arm_ids is None or item.arm_id in eligible_arm_ids
+
     if base.status is ArmStatus.ACCEPTABLE:
         improved = []
         for item in acceptable:
@@ -289,6 +305,7 @@ def select_among_candidates(
             checked = {item.arm_id: _improvement_review(item) for item in improved}
             ranked = tuple(checked.get(item.arm_id, item) for item in ranked)
             improved = [item for item in improved if checked[item.arm_id].status is ArmStatus.ACCEPTABLE]
+        improved = [item for item in improved if compared(item)]
         if not improved:
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE and item.findings for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "robustness_evidence_insufficient")
@@ -312,7 +329,11 @@ def select_among_candidates(
             }
             ranked = tuple(unchecked.get(item.arm_id, item) for item in ranked)
             improved = [item for item in improved if item.arm_id not in unchecked]
+        withheld = any(not compared(item) for item in improved)
+        improved = [item for item in improved if compared(item)]
         if not improved:
+            if withheld:
+                return decide(SelectionDecisionKind.NO_ACCEPTABLE_CANDIDATE, "no_candidate_passed_comparison")
             if any(item.status is ArmStatus.INSUFFICIENT_EVIDENCE for item in ranked):
                 return decide(SelectionDecisionKind.INSUFFICIENT_EVIDENCE, "candidate_evidence_insufficient")
             if any(item.status is ArmStatus.ROBUSTNESS_REJECTED for item in ranked):
@@ -324,6 +345,11 @@ def select_among_candidates(
         scores = {item.label: report.score(item.label) for item in winners}
         if all(score is not None for score in scores.values()):
             winners = _keep_best(winners, lambda item: scores[item.label] or 0.0, policy.advisory_tolerance)
+    yielded: tuple[str, ...] = ()
+    singles = [item for item in winners if item.arm_id not in composite_arm_ids]
+    if singles and len(singles) < len(winners):
+        yielded = tuple(sorted(item.arm_id for item in winners if item.arm_id in composite_arm_ids))
+        winners = singles
     # Remaining ties are equivalent under the policy; the keyed label picks without order or origin.
     winner = min(winners, key=lambda item: item.label)
     return decide(
@@ -331,4 +357,5 @@ def select_among_candidates(
         "candidate_improves_on_baseline",
         selected=winner.arm_id,
         tie_broken=len(winners) > 1,
+        composite_yielded=yielded,
     )
