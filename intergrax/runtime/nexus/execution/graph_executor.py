@@ -8,6 +8,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeVar
 
+from pydantic import ValidationError
+
 from intergrax.agents.agent_contract import Agent
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.checkpoint_wiring import inject_acp_checkpoint_metadata
@@ -24,6 +26,7 @@ from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
 )
 from intergrax.contracts.agent_handoff import AgentHandoff, resolve_handoff_from_execution
+from intergrax.contracts.artifact_ref import DurableArtifactRef
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
@@ -75,6 +78,7 @@ from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
 )
 from intergrax.runtime.execution.agentic import AgentExecutor
+from intergrax.runtime.execution.budget.models import ExecutionBudgetReservationError
 from intergrax.runtime.execution.child import ChildExecutionRunner
 from intergrax.runtime.execution.request import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
@@ -107,6 +111,7 @@ from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.context.metadata_keys import HANDOFF_STRUCTURED_OUTPUT_PREFIX
+from intergrax.runtime.nexus.context.shared_task_context import SharedArtifactRefused
 from intergrax.runtime.nexus.execution.evaluator_loop_metadata import (
     current_evaluator_loop_iteration,
     evaluator_loop_spec_from_node,
@@ -611,6 +616,9 @@ class GraphExecutor:
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
         batches = graph.batches()
         position = 0
+        # Nodes that paused in this pass stay paused; everything independent of them continues.
+        paused: set[str] = set()
+        pending_only = False
         while position < len(batches):
             batch = batches[position]
             position += 1
@@ -619,48 +627,55 @@ class GraphExecutor:
                 CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
                 return all_executions, all_retries, graph, True
 
-            if len(batch) == 1:
-                node = batch[0]
-                execution, retries, failed, cancelled, handoff_extras = await self._execute_node(
-                    graph,
-                    task,
-                    node,
-                    prior_outputs,
-                    runtime_ckpt=runtime_ckpt,
-                    plan_criteria=plan_criteria,
-                    on_retry=on_retry,
-                    on_node_start=on_node_start,
-                    on_node_complete=on_node_complete,
-                    root_execution_authority=root_execution_authority,
-                )
-                all_retries.extend(retries)
-                if cancelled:
-                    CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
-                    return all_executions, all_retries, graph, True
-                if failed:
-                    all_executions.append(execution)
-                    return all_executions, all_retries, graph, False
-                all_executions.append(execution)
-                prior_outputs[node.node_id] = execution
-                for node_id, extra_execution in handoff_extras:
-                    all_executions.append(extra_execution)
-                    prior_outputs[node_id] = extra_execution
-            else:
-                coordination_pattern = task.metadata.get("coordination_pattern")
-                if coordination_pattern == CoordinationPattern.SWARM.value:
-                    try:
-                        validate_swarm_parallel_batch(len(batch))
-                    except SwarmCoordinationError as exc:
-                        failed = AgentExecutionResult(
-                            agent_id="",
-                            run_id=self._require_run_id(),
-                            status=AgentExecutionStatus.FAILED,
-                            summary="",
-                            errors=[str(exc)],
-                        )
-                        return [failed], [], graph, False
+            # A node starts only when every dependency has a current result.
+            ready = [
+                node
+                for node in batch
+                if node.node_id not in paused
+                and (not pending_only or node.status is ExecutionNodeStatus.PENDING)
+                and not graph.mark_blocked(node)
+            ]
+            results: list[tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]] = []
+            if (
+                ready
+                and len(batch) > 1
+                and task.metadata.get("coordination_pattern") == CoordinationPattern.SWARM.value
+            ):
+                try:
+                    # The planned level is validated: blocked branches do not shrink the swarm plan.
+                    validate_swarm_parallel_batch(len(batch))
+                except SwarmCoordinationError as exc:
+                    refused = AgentExecutionResult(
+                        agent_id="",
+                        run_id=self._require_run_id(),
+                        status=AgentExecutionStatus.FAILED,
+                        summary="",
+                        errors=[str(exc)],
+                    )
+                    for node in ready:
+                        node.status = ExecutionNodeStatus.FAILED
+                        node.execution_result = refused
+                    all_executions.append(refused)
+                    continue
+
+            if len(ready) == 1:
+                results = [
+                    await self._execute_admitted_node(
+                        graph,
+                        task,
+                        ready[0],
+                        prior_outputs,
+                        runtime_ckpt=runtime_ckpt,
+                        plan_criteria=plan_criteria,
+                        on_retry=on_retry,
+                        on_node_start=on_node_start,
+                        on_node_complete=on_node_complete,
+                        root_execution_authority=root_execution_authority,
+                    )
+                ]
+            elif ready:
                 results = await self._execute_parallel_batch(
-                    batch,
+                    ready,
                     graph=graph,
                     task=task,
                     prior_outputs=prior_outputs,
@@ -671,21 +686,24 @@ class GraphExecutor:
                     on_node_complete=on_node_complete,
                     root_execution_authority=root_execution_authority,
                 )
-                for execution, retries, failed, cancelled, handoff_extras in results:
-                    all_retries.extend(retries)
-                    if cancelled:
-                        CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
-                        return all_executions, all_retries, graph, True
-                    if failed:
-                        all_executions.append(execution)
-                        return all_executions, all_retries, graph, False
-                    for node_id, extra_execution in handoff_extras:
-                        all_executions.append(extra_execution)
-                        prior_outputs[node_id] = extra_execution
-                for node in batch:
-                    if node.execution_result is not None:
-                        all_executions.append(node.execution_result)
-                        prior_outputs[node.node_id] = node.execution_result
+
+            cancelled_batch = False
+            for _execution, retries, _failed, cancelled, handoff_extras in results:
+                all_retries.extend(retries)
+                cancelled_batch = cancelled_batch or cancelled
+                for node_id, extra_execution in handoff_extras:
+                    all_executions.append(extra_execution)
+                    prior_outputs[node_id] = extra_execution
+            if cancelled_batch:
+                CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
+                return all_executions, all_retries, graph, True
+            # One result per node; only a current result feeds dependents.
+            for node, (execution, *_rest) in zip(ready, results, strict=True):
+                all_executions.append(execution)
+                if node.has_current_result:
+                    prior_outputs[node.node_id] = execution
+                elif execution.status is AgentExecutionStatus.NEEDS_INPUT:
+                    paused.add(node.node_id)
 
             # The batch has settled, so no node of this run is active while a revision applies.
             if await self._apply_plan_revisions(
@@ -695,13 +713,12 @@ class GraphExecutor:
                 all_executions=all_executions,
                 prior_outputs=prior_outputs,
             ):
-                batches = [
-                    pending
-                    for revised_batch in graph.batches()
-                    if (pending := [n for n in revised_batch if n.status is ExecutionNodeStatus.PENDING])
-                ]
+                batches = graph.batches()
                 position = 0
+                pending_only = True
 
+        # The caller reads the last execution to detect a pause: independent work must not hide it.
+        all_executions.sort(key=lambda result: result.status is AgentExecutionStatus.NEEDS_INPUT)
         return all_executions, all_retries, graph, False
 
     async def _apply_plan_revisions(
@@ -807,32 +824,9 @@ class GraphExecutor:
             list[HandoffExtra],
         ]
     ]:
-        if self._inflight_semaphore is None and self._max_inflight_nodes is not None:
-            self._inflight_semaphore = asyncio.Semaphore(self._max_inflight_nodes)
-
         limit = self._max_parallel_nodes
-        if limit is None or limit >= len(batch):
-            return list(
-                await asyncio.gather(
-                    *[
-                        self._execute_node(
-                            graph,
-                            task,
-                            node,
-                            prior_outputs,
-                            runtime_ckpt=runtime_ckpt,
-                            plan_criteria=plan_criteria,
-                            on_retry=on_retry,
-                            on_node_start=on_node_start,
-                            on_node_complete=on_node_complete,
-                            root_execution_authority=root_execution_authority,
-                        )
-                        for node in batch
-                    ]
-                )
-            )
-
-        semaphore = asyncio.Semaphore(limit)
+        # Nodes beyond the limit wait on the semaphore and start in batch order.
+        semaphore = asyncio.Semaphore(len(batch) if limit is None else limit)
 
         async def _run_node(
             node: ExecutionNode,
@@ -843,25 +837,8 @@ class GraphExecutor:
             bool,
             list[HandoffExtra],
         ]:
-            inflight = self._inflight_semaphore
-            if inflight is not None and inflight.locked():
-                await self._emit_backpressure(task, node.node_id)
             async with semaphore:
-                if inflight is not None:
-                    async with inflight:
-                        return await self._execute_node(
-                            graph,
-                            task,
-                            node,
-                            prior_outputs,
-                            runtime_ckpt=runtime_ckpt,
-                            plan_criteria=plan_criteria,
-                            on_retry=on_retry,
-                            on_node_start=on_node_start,
-                            on_node_complete=on_node_complete,
-                            root_execution_authority=root_execution_authority,
-                        )
-                return await self._execute_node(
+                return await self._execute_admitted_node(
                     graph,
                     task,
                     node,
@@ -874,7 +851,59 @@ class GraphExecutor:
                     root_execution_authority=root_execution_authority,
                 )
 
-        return list(await asyncio.gather(*[_run_node(node) for node in batch]))
+        # Every sibling settles (and releases its reservation) before an error leaves the batch.
+        settled = await asyncio.gather(*[_run_node(node) for node in batch], return_exceptions=True)
+        for outcome in settled:
+            if isinstance(outcome, BaseException):
+                raise outcome
+        return list(settled)
+
+    async def _execute_admitted_node(
+        self,
+        graph: ExecutionGraph,
+        task: Task,
+        node: ExecutionNode,
+        prior_outputs: dict[str, AgentExecutionResult],
+        *,
+        runtime_ckpt: RuntimeCheckpoint | None,
+        plan_criteria: list[str] | None,
+        on_retry: Callable[[RetryRecord], None] | None,
+        on_node_start: Callable[[ExecutionNode], None] | None,
+        on_node_complete: Callable[[ExecutionNode], None] | None,
+        root_execution_authority: ParentExecutionAuthority,
+    ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
+        """Run one scheduled node under the engine-wide in-flight limit, when one is set."""
+        if self._inflight_semaphore is None and self._max_inflight_nodes is not None:
+            self._inflight_semaphore = asyncio.Semaphore(self._max_inflight_nodes)
+        inflight = self._inflight_semaphore
+        if inflight is None:
+            return await self._execute_node(
+                graph,
+                task,
+                node,
+                prior_outputs,
+                runtime_ckpt=runtime_ckpt,
+                plan_criteria=plan_criteria,
+                on_retry=on_retry,
+                on_node_start=on_node_start,
+                on_node_complete=on_node_complete,
+                root_execution_authority=root_execution_authority,
+            )
+        if inflight.locked():
+            await self._emit_backpressure(task, node.node_id)
+        async with inflight:
+            return await self._execute_node(
+                graph,
+                task,
+                node,
+                prior_outputs,
+                runtime_ckpt=runtime_ckpt,
+                plan_criteria=plan_criteria,
+                on_retry=on_retry,
+                on_node_start=on_node_start,
+                on_node_complete=on_node_complete,
+                root_execution_authority=root_execution_authority,
+            )
 
     async def _execute_node(
         self,
@@ -953,7 +982,12 @@ class GraphExecutor:
                 on_node_complete(node)
             return failed, [], True, False, []
 
-        bundle = await self._context_manager.build_agent_context_async(task, node, prior_outputs)
+        bundle = await self._context_manager.build_agent_context_async(
+            task,
+            node,
+            prior_outputs,
+            accepted_revision=task.accepted_goal_ref,
+        )
         node_task = self._context_manager.apply_to_task(task, bundle)
         if node.agent_id:
             node_task = node_task.model_copy(update={"agent_id": node.agent_id})
@@ -1034,7 +1068,8 @@ class GraphExecutor:
                 requested_permission_scopes=requested_permission_scopes,
                 requested_budget=requested_budget,
             )
-        except DelegationAuthorityError as exc:
+        except (DelegationAuthorityError, ExecutionBudgetReservationError) as exc:
+            # Refused before the child was admitted: nothing ran and nothing stays reserved.
             failed = AgentExecutionResult(
                 agent_id=node.agent_id or "",
                 run_id=self._require_run_id(),
@@ -1319,6 +1354,7 @@ class GraphExecutor:
             if validation.valid:
                 node.status = ExecutionNodeStatus.COMPLETED
                 self._context_manager.record_node_output(task, node, execution)
+                self._share_node_artifacts(task, node, execution)
                 handoff_extras = await self._maybe_execute_handoff(
                     graph,
                     task,
@@ -1355,6 +1391,7 @@ class GraphExecutor:
                 task,
                 node,
                 prior_outputs,
+                accepted_revision=task.accepted_goal_ref,
             )
             active_node_task = self._context_manager.apply_to_task(task, context_bundle)
             if node.agent_id:
@@ -1391,6 +1428,38 @@ class GraphExecutor:
             cancelled=False,
             handoff_extras=handoff_extras,
         )
+
+    def _share_node_artifacts(
+        self,
+        task: Task,
+        node: ExecutionNode,
+        execution: AgentExecutionResult,
+    ) -> None:
+        """
+        Publish the durable artifact references of a completed node, as their producer.
+
+        Other artifact payloads carry no digest and are left on the result. A rerun rewrites the
+        same label; a refused reference is recorded on the node and does not fail it.
+        """
+        refusals: list[str] = []
+        for payload in execution.artifacts:
+            if payload.get("schema_version") != DurableArtifactRef.model_fields["schema_version"].default:
+                continue
+            try:
+                artifact = DurableArtifactRef.model_validate(payload)
+                self._context_manager.put_artifact(
+                    task,
+                    label=f"{node.node_id}:{artifact.artifact_id}",
+                    artifact=artifact,
+                    producer_agent_id=execution.agent_id or None,
+                    goal_revision=task.accepted_goal_ref,
+                )
+            except (ValidationError, SharedArtifactRefused) as exc:
+                refusals.append(str(exc))
+        if refusals:
+            node.metadata["shared_artifact_refusals"] = refusals
+        else:
+            node.metadata.pop("shared_artifact_refusals", None)
 
     async def _maybe_execute_handoff(
         self,
