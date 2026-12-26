@@ -169,6 +169,14 @@ def test_deletion_and_manual_quarantine_remove_from_retrieval(make: Factory) -> 
     assert service.delete(_A, "e1", at=_clock(), caller_id=_OPS)
 
 
+def test_deletion_alone_removes_from_retrieval(make: Factory) -> None:
+    service = make()
+    service.publish(_req())
+    assert _ids(service) == ["e1"]
+    assert service.delete(_A, "e1", at=_clock(), caller_id=_OPS)
+    assert _ids(service) == []
+
+
 def test_failed_write_is_reported_to_the_caller(tmp_path: Path) -> None:
     service = SQLiteTrustedExperienceService(str(tmp_path / "f.db"), clock=_clock, environment=_lab)
     service.grant_publisher(_A, "pub")
