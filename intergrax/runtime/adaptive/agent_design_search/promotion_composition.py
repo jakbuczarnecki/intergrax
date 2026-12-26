@@ -106,7 +106,8 @@ class AdasPromotionComposition:
         """Verify every activation of the scope that has no recorded result.
 
         Each continues under the authority reference recorded with it; nothing new is approved or
-        promoted. An activation that can no longer be verified is reported and blocks no other.
+        promoted. An activation that can no longer be verified is reported and blocks no other. A
+        ``pending`` result is not recorded, so a later call returns that activation again.
         """
         if principal.tenant_id != tenant_id:
             raise PromotionApprovalError("the principal belongs to another tenant")

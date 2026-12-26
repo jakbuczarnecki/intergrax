@@ -40,6 +40,7 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.static_gate import w2_configuration_digest
+from intergrax.runtime.adaptive.contracts import HarnessOutcomeSignal, OutcomeEvalMode
 from intergrax.runtime.adaptive.control_plane_governance import DirectAhiTenantScopeResolver
 from intergrax.runtime.adaptive.profile_mutation_store import SQLiteAdaptiveProfileMutationStore
 from intergrax.runtime.adaptive.profile_pointer_store import SQLiteProfileActivePointerStore
@@ -101,6 +102,23 @@ def _compose(world: _World, stores: AdasPromotionStores, **changes: Any) -> Adas
     return compose_lab_adas_promotion(**{**arguments, **changes})
 
 
+def _record(store: SQLiteSignalStore, at: datetime, *, utility: float, count: int = 3) -> None:
+    for _ in range(count):
+        store.append(
+            HarnessOutcomeSignal(
+                run_id="run",
+                tenant_id="tenant-a",
+                workspace_id="ws-a",
+                application_id="adas",
+                agent_id="agent",
+                task_class="merge-lab",
+                eval_mode=OutcomeEvalMode.ONLINE,
+                utility=utility,
+                timestamp=at,
+            )
+        )
+
+
 def _approvals_path(world: _World) -> Path:
     return Path(world.approvals.directory.name) / "approvals.db"
 
@@ -149,15 +167,24 @@ async def test_a_restart_verifies_recorded_activations_under_the_same_authority(
             RequestIdentity(tenant_id="tenant-b", user_id="operator-b"), context=VerificationContext(), **_NAMED
         )
 
-    (resumed,) = restarted.resume_verifications(
-        _PRINCIPAL, context=VerificationContext(), now=datetime.now(UTC), **_NAMED
-    )
+    signals = SQLiteSignalStore(tmp_path / "signals.db")
+    _record(signals, activation.recorded_at - timedelta(minutes=5), utility=0.5)
 
-    assert resumed.refusal is None and resumed.result is not None
+    (waiting,) = restarted.resume_verifications(_PRINCIPAL, context=VerificationContext(), **_NAMED)
+
+    assert waiting.refusal is None and waiting.result is not None and waiting.result.pending
+    assert not waiting.result.rolled_back
+    assert waiting.activation.approval_id == activation.approval_id
+    assert activation.request.stage is PromotionStage.PRODUCTION
+
+    _record(signals, activation.recorded_at + timedelta(seconds=1), utility=0.8)
+    again = _compose(world, _stores(tmp_path, _approvals_path(world)))
+    (resumed,) = again.resume_verifications(_PRINCIPAL, context=VerificationContext(), **_NAMED)
+
+    assert resumed.result is not None and resumed.result.passed
     assert resumed.activation.operation_id == activation.operation_id
     assert resumed.activation.approval_id == activation.approval_id
-    assert activation.request.stage is PromotionStage.PRODUCTION
-    assert restarted.resume_verifications(_PRINCIPAL, context=VerificationContext(), **_NAMED) == ()
+    assert again.resume_verifications(_PRINCIPAL, context=VerificationContext(), **_NAMED) == ()
 
 
 def _delta(field: str, prior: str | int | None, replacement: str | int) -> W2ConfigurationDelta:

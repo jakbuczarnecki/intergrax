@@ -82,6 +82,10 @@ class VerificationResult(BaseModel):
     rolled_back: bool = False
     window_expired: bool = False
     """The check failed after the declared rollback window; no automatic rollback was run."""
+    pending: bool = False
+    """Too few signals to decide while the window is open: neither a pass nor a failure."""
+    insufficient_evidence: bool = False
+    """The window ended with too few signals to decide; never a pass."""
     blocked_loop_kind: AdaptiveLoopKind | None = None
     failure_reasons: list[str] = Field(default_factory=list)
 

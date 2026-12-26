@@ -162,8 +162,8 @@ class AdasActivationVerifier:
 
     ``rollback_window`` is declared by the operator and counts from the recorded activation. The
     journal is the only state: after a restart ``verify`` is run again, and a rollback that was
-    already decided is finished with its recorded trigger and evidence. Every result is recorded in
-    the journal, so ``unverified_activations`` names what a restart still has to verify.
+    already decided is finished with its recorded trigger and evidence. Every decided result is
+    recorded in the journal; a pending one is not, so ``unverified_activations`` still names it.
     """
 
     bridge: AgentCandidatePromotionBridge
@@ -181,7 +181,8 @@ class AdasActivationVerifier:
     ) -> tuple[PromotionOperation, VerificationResult]:
         """Activate a candidate through the bridge and verify it at once.
 
-        After a restart run ``verify`` again with the returned operation id.
+        Right after activation the result is normally ``pending``: run ``verify`` with the returned
+        operation id, or ``resume_verifications``, once the activated configuration has signals.
         """
         if request.stage is not PromotionStage.PRODUCTION:
             raise PromotionConflictError("only a production activation is verified")
@@ -246,10 +247,12 @@ class AdasActivationVerifier:
         result = self.loop.verify_activation(
             target,
             context=context,
+            workspace_id=workspace_id,
             activated_at=activation.recorded_at,
             rollback_window=self.rollback_window,
             rollback=lambda result: restore(_trigger_of(result), f"verification:{activation_operation_id}"),
             now=now,
         )
-        self.bridge.journal.record_verification(activation_operation_id, **scope, passed=result.passed)
+        if not result.pending:
+            self.bridge.journal.record_verification(activation_operation_id, **scope, passed=result.passed)
         return result
