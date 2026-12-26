@@ -8,7 +8,7 @@ explicitly selected Decision platform plugins into one immutable Decision flow g
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
@@ -66,7 +66,18 @@ from intergrax.runtime.decision_plugin_composition import (
 )
 from intergrax.runtime.decision_verification import VerificationPipeline
 from intergrax.runtime.decision_verification_composition import (
+    DecisionVerificationPipelineBuildSpec,
+    SemanticProductionStageSpec,
     ToolWiringEvalVerificationBridge,
+    build_decision_verification_pipeline,
+)
+from intergrax.runtime.decision_verification_stages.blind_content import (
+    BlindAgentExecutionContentProvider,
+)
+from intergrax.runtime.decision_verification_stages.independence import (
+    ProducerIdentityProvider,
+    SemanticEvaluationRecorder,
+    SemanticEvaluator,
 )
 from intergrax.runtime.decision_verification_stages.semantic import (
     SEMANTIC_VERIFICATION_STAGE_KIND,
@@ -580,3 +591,84 @@ def verification_stage_kinds_present(
     """Return whether all given stage kinds are registered on the composed pipeline."""
     present = set(composition.activated_verification_stage_kinds)
     return all(kind in present for kind in kinds)
+
+
+@dataclass(frozen=True, slots=True)
+class GoalCriterionSemanticRecipe:
+    """Rubric and evaluators of one criterion; independence is always required."""
+
+    rubric: ResolvedSemanticRubric
+    evaluators: tuple[SemanticEvaluator, ...]
+    producer_identity: ProducerIdentityProvider[AgentExecutionResult]
+    recorder: SemanticEvaluationRecorder | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GoalCriterionVerificationRecipe:
+    """How one ``verification_ref`` is checked."""
+
+    verification_ref: str
+    contract: AgentContract
+    capability: str | None = None
+    deterministic_stages: tuple[VerificationStageRegistration[AgentExecutionResult], ...] = ()
+    semantic: GoalCriterionSemanticRecipe | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ComposedGoalCriterionVerifiers:
+    """``GoalCriterionVerifierResolver`` over composed pipelines; unknown reference is ``None``."""
+
+    pipelines: Mapping[str, VerificationPipeline[AgentExecutionResult]]
+
+    def resolve(self, verification_ref: str) -> VerificationPipeline[AgentExecutionResult] | None:
+        return self.pipelines.get(verification_ref)
+
+
+def compose_goal_criterion_verifiers(
+    recipes: Sequence[GoalCriterionVerificationRecipe],
+) -> ComposedGoalCriterionVerifiers:
+    """Compose one pipeline per ``verification_ref`` through the existing composition."""
+    pipelines: dict[str, VerificationPipeline[AgentExecutionResult]] = {}
+    for recipe in recipes:
+        if recipe.verification_ref in pipelines:
+            raise ApplicationDecisionCompositionError(
+                f"duplicate goal verification_ref: {recipe.verification_ref!r}",
+            )
+        structural = _structural_pipeline(
+            contract=recipe.contract,
+            capability=recipe.capability,
+            plan_criteria=(),
+        )
+        pipelines[recipe.verification_ref] = build_decision_verification_pipeline(
+            DecisionVerificationPipelineBuildSpec(
+                extra_registrations=(*structural.registry.registrations, *recipe.deterministic_stages),
+                semantic=_goal_semantic_spec(recipe.semantic),
+            ),
+        )
+    return ComposedGoalCriterionVerifiers(pipelines)
+
+
+def _goal_semantic_spec(
+    recipe: GoalCriterionSemanticRecipe | None,
+) -> SemanticProductionStageSpec[AgentExecutionResult] | None:
+    if recipe is None:
+        return None
+    if not recipe.evaluators:
+        raise ApplicationDecisionCompositionError("goal semantic recipe requires an evaluator")
+    first, *others = recipe.evaluators
+    return SemanticProductionStageSpec(
+        rubric_ref=recipe.rubric.ref,
+        rubric_resolver=_PlatformDefaultSemanticRubricResolver(rubric=recipe.rubric),
+        content_provider=BlindAgentExecutionContentProvider(),
+        # The profile ids are placeholders; the identities below are what is compared.
+        independence=semantic_verification_independence_config(
+            mode=VerifierIndependenceMode.INDEPENDENT,
+            producer_profile_id=InferenceProfileId("goal.producer"),
+            verifier_profile_id=InferenceProfileId("goal.evaluator"),
+        ),
+        judge=first.judge,
+        producer_identity=recipe.producer_identity,
+        evaluator_identity=first.identity,
+        additional_evaluators=tuple(others),
+        recorder=recipe.recorder,
+    )
