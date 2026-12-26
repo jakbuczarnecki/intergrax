@@ -127,7 +127,7 @@ def _lab(
         archive=archive,
         store=store,
         static_gate=gate,
-        strategy=RuleBasedW2VariantStrategy(),
+        strategy=controller_options.pop("strategy", None) or RuleBasedW2VariantStrategy(),
         experiment_bridge=AdasExperimentBridge(port),
         evaluator=controller_options.pop("evaluator", None) or lab_evaluator(),
         ledger=ledger or AdasLabBudgetLedger(),
