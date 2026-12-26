@@ -4,7 +4,7 @@
 
 **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
-This document states WHAT SFX must deliver. A mandate states what is authorized; the shared Execution Environment states how work is carried out ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)). Preparing, reviewing, merging or accepting this document starts no work. `IMPLEMENTATION_AUTHORIZED = NO`.
+This document states WHAT SFX must deliver. A mandate states what is authorized; the shared Execution Environment states how work is carried out ([`POLICY-HIERARCHY.md`](../../../../governance/POLICY-HIERARCHY.md)). Preparing, reviewing, merging or accepting this document starts no work; the Operator's order does. [OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md) records the start order of 2026-12-26 for implementation on an isolated branch, which begins once PF-4 (custody of the GEN set) is settled. Use of real gated mechanisms, activation, publication on `development` and final acceptance stay not authorized until the gates of section 3.2 are recorded as met.
 
 Companion documents of the set: [requirement trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) · [progress register](SCENARIO_FACTORY_PROGRESS_REGISTER.md) · [Operator decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md) · [source register and cut-over contract](SCENARIO_FACTORY_SOURCE_REGISTER.md). Acceptance: [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md). Evidence dossier: [`SFX_INDEX.md`](scenario_factory_x/SFX_INDEX.md).
 
@@ -39,7 +39,7 @@ Stage authorization, owner and gate per stage: [R2 lifecycle stage specification
 
 | Mode | Who drives | Preconditions |
 |---|---|---|
-| `MANUAL` | The user performs every stage; SFX records and validates | GATE-SFX-ENTRY for the implementation |
+| `MANUAL` | The user performs every stage; SFX records and validates | GATE-SFX-ENTRY for activation |
 | `ASSISTED` | SFX proposes; a human approves; a human submits every engineering intent (HO-2) | as above; GATE-SEF-CONSUME for agentic engineering |
 | `BOUNDED_AUTONOMOUS` | SFX drives improvement iterations inside a human-issued grant | OD-SFX-R2-01, OD-SEF-R2 and SEF acceptance; until then not activatable |
 
@@ -118,13 +118,15 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 
 | Class | Meaning |
 |---|---|
-| Product input | One unit consumes another unit's result; the only entry dependency between units (section 4) |
-| External gate | A condition owned outside the unit that must hold before the work starts (section 3.2) |
+| Product input | One unit consumes another unit's result; the only dependency between units (section 4). An implemented, not yet verified result is sufficient to build on; acceptance needs the accepted result |
+| External gate | A condition owned outside the unit that must hold before the unit uses the gated mechanism, is activated, published on `development` or finally accepted (section 3.2) |
 | Operator decision | Needs a decision in the [decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), for the purpose stated at the unit |
 | Qualification | Must be green before the evidence of a unit counts; never an entry condition for the work that produces that evidence |
 | Final certification | Consumes the evidence at certification and closure; never an entry condition for the work that produces it |
 
 ### 3.2 Gates
+
+The external gates do not hold back independent implementation on an isolated branch against the owner's published contracts ([OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md); [delivery specification](../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md) section 1.8b). One condition also holds back the start of factory code: PF-4, custody of the GEN set. The conditions of the gates are unchanged; a verdict stays "not met" until every condition holds, and no substitute for a gated mechanism is final evidence.
 
 | Gate | Class | Conditions |
 |---|---|---|
@@ -140,7 +142,7 @@ The table is a summary. Annex MP §7.7 holds the detail, including how each rule
 | Program | Relation |
 |---|---|
 | SEF-X | SFX consumes it; one-way edge (OD-SFX-10 open); SEF-X does not depend on SFX. Open conflicts C-SEF-01..03 (the `GATE-SEF-CONSUME` dispositions, chosen by OD-II-W0-06-G6-CLOSURE-01): C-SEF-01 (consumer registration), C-SEF-02 (egress enforcement is optional on the SEF side), C-SEF-03 (`VerificationRecord` has no SEF task); and C-SEF-04 (READINESS kit coupling) |
-| Enterprise Campaign / ECAP | Every post-freeze wave ends with a re-bind: ECAP A1-A8 delta audit, D1-D6 classification, IIAC ACT-N11 audited re-bind, independent review. C-ECAP-01 (ECAP section 16 applicability) is OPEN and blocks the certification re-bind in SFX-U36 until OD-ECAP-16 |
+| Enterprise Campaign / ECAP | Every post-freeze wave is re-bound: ECAP A1-A8 delta audit, D1-D6 classification, IIAC ACT-N11 audited re-bind, independent review. One consolidated binding record at the qualification SHA names every wave it covers ([OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md)). C-ECAP-01 (ECAP section 16 applicability) is OPEN and blocks the certification re-bind in SFX-U36 until OD-ECAP-16 |
 | Integrax Intelligence | Consumer relation; additive rule for historical SFX-P5+ work accepted by the SFX owner and adopted (IX-R02) under [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) (section 3.4, SC-10). II-W8-07 delivers a consumer contract with a reference adopter, not an SFX product build. INTELLIGENCE-X does not depend on completing SFX |
 | Adaptive Harness Evolution | No SFX entry dependency: the [AHE roadmap](../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md) states that AHE completion is not a mandatory prerequisite for starting Scenario Factory. Optional consumption through accepted public contracts, no private adaptive harness; AHE-W8-03 (Scenario Factory integration) is AHE-owned work and adds no SFX unit or gate |
 | SCENARIO-READINESS-X | Runs in parallel; SFX does not block it, defines no Delivery Kit template and does not duplicate its settlement reference (C-RDY-01). Consuming its kit templates later is optional and adds no SFX dependency |
@@ -153,7 +155,7 @@ Only the gates of section 3.2 are binding cross-programme dependencies of the gr
 
 Since the adoption below it is a gate of this roadmap: an external gate of every unit that carries GATE-SFX-ENTRY (section 3.2 and the `External gate` row of each unit; SFX-U38 is not gated). It is not part of GATE-SFX-ENTRY itself. Adoption record: **adopted** on 2026-12-13 by the Operator, also acting as SFX owner (D-4, D-4a, D-4b), under [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) (package `II-W0-06_ADOPTION_PACKAGE.md` @ `a28cf1d2`). The independent G6 audit of II-W0-06 was accepted as CONDITIONAL PASS under `OD-II-W0-06-G6-CLOSURE-01` (2026-12-13); the gate is not reached.
 
-- Accepted record: [`T-IGX-079-F`](../../../../governance/tickets/T-IGX-079-F.md) R8 (2026-12-04): the work then numbered SFX-P5+ needs the GATE-SFX-ENTRY predicates and this gate; R1/R2 unchanged.
+- Accepted record: [`T-IGX-079-F`](../../../../governance/tickets/T-IGX-079-F.md) R8 (2026-12-04): the work then numbered SFX-P5+ needs the GATE-SFX-ENTRY predicates and this gate; R1/R2 unchanged. Amended by [OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md) (2026-12-26) for implementation on an isolated branch only; consumption, activation, publication and final acceptance still need both.
 - Adoption (II-W0-06, product result IX-R02) executed under OD-II-W0-06-ADOPTION-01: the SFX dependency overlay (AM-05, AM-07, AM-08) and the II-FIND-12 wording (AM-09) are applied; the II-FIND-11 edit (`T-IGX-070-C`, AM-12) was executed in its own batch, PR #1887 (merge `55eff1a9b4053c8dabbeaa4dfbe451c90406a2ef`). II-FIND-12 corrects "sole predecessor" wording to "required, not only", so the predecessors listed here must not be read as the only possible future ones.
 - The [INTELLIGENCE-X roadmap](intelligence_x/INTELLIGENCE_X_ROADMAP.md) states that SFX-P5+ consumption takes effect only through that adopted dependency and that the gate record belongs to the Operator / authorized certifier ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)). The gate is not reached. SC-10 is `CLOSED_ON_ADOPTION`.
 
@@ -164,11 +166,11 @@ This is the only target graph of the set. A node is an outcome unit with a stabl
 How to read a unit:
 
 - **Product input:** units whose result this unit consumes. Together with unit references in the Qualification row, these are the only unit-to-unit edges.
-- **External gate:** must hold before the work starts (section 3.2). **Operator decision:** needed from the [decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md); a qualifier in brackets says for what. A decision without a signed record is open.
+- **External gate:** must hold before real consumption, activation, publication and final acceptance (section 3.2). **Operator decision:** needed from the [decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md); a qualifier in brackets says for what. A decision without a signed record is open.
 - **Qualification:** must be green before the evidence of this unit counts; never an entry condition for producing that evidence. **Final certification:** where the evidence is consumed; it blocks nothing for the unit.
 - **Acceptance** and **Evidence:** each line starts with its origin (a historical unit, a requirement, a threat or a recorded decision).
 
-Obligations common to every unit: qualification is independent of implementation; evidence is pinned to an exact SHA; after every post-freeze wave that delivered units, the re-bind of section 3.3 is performed (ECAP A1-A8 delta audit, D1-D6 classification with default C, IIAC ACT-N11 audited re-bind, independent review).
+Obligations common to every unit: qualification is independent of implementation; evidence is pinned to an exact SHA; every post-freeze wave that delivered units is covered by the re-bind of section 3.3 (ECAP A1-A8 delta audit, D1-D6 classification with default C, IIAC ACT-N11 audited re-bind, independent review).
 
 ### 4.0 Pre-implementation item
 
@@ -176,8 +178,8 @@ Obligations common to every unit: qualification is independent of implementation
 
 | Field | Content |
 |---|---|
-| Outcome | Journeys and information architecture are checked with users, and a time-to-scenario proxy baseline exists, before any Studio code |
-| Scope | Round 0 of the [usability protocol](scenario_factory_x/SFX_USABILITY_PROTOCOL.md): static prototype, REF-1 text walk-through, five participants, before reporting wave W3; the baseline is an input to the OD-SFX-07 targets and the findings feed the Studio build |
+| Outcome | Journeys and information architecture are checked with users, and a time-to-scenario proxy baseline exists, before any Studio web code |
+| Scope | Round 0 of the [usability protocol](scenario_factory_x/SFX_USABILITY_PROTOCOL.md): static prototype, REF-1 text walk-through, five participants, before any Studio web code (SFX-U17 and the cockpit of SFX-U24); the baseline is an input to the OD-SFX-07 targets and the findings feed the Studio build |
 | Product input | none |
 | External gate | none |
 | Operator decision | none (its baseline is an input to OD-SFX-07) |
@@ -767,7 +769,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Field | Content |
 |---|---|
 | Outcome | The factory solves unseen problems without having been tuned on them |
-| Scope | GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of section 8.2 |
+| Scope | GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of section 8.2. Run order, not a dependency edge: the reveal comes after all other real runs and the repairs they cause, because it cannot be undone |
 | Product input | SFX-U29 |
 | External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-07 |
@@ -890,25 +892,26 @@ M1-M5 are milestones of SFX only. They are not gates of another programme and no
 
 ### 5.2 Critical paths
 
-No source states durations, so the critical path is the longest chain of product-input and qualification edges. Every unit in the required set must still be done. External gates and decisions are listed for the whole required set.
+No source states durations, so the critical path is the longest chain of product-input and qualification edges; the run order before the GEN reveal (SFX-U32) is not counted. Every unit in the required set must still be done. External gates and decisions are listed for the whole required set.
 
 | Milestone | Critical path | Required units | External gates | Operator decisions in the required set |
 |---|---|---|---|---|
-| M1 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06 | GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-17, OD-SFX-18, OD-SFX-19 |
-| M2 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U18, SFX-U19 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-04 |
-| M3 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U25 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U25 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SEF-R2, OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
-| M4 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U29 -> SFX-U32 -> SFX-U36 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36, SFX-U38 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
-| M5 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U29 -> SFX-U32 -> SFX-U36 -> SFX-U37 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36, SFX-U37, SFX-U38 | GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-11, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
+| M1 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06 | GATE-INTELLIGENCE-CONSUME, GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-17, OD-SFX-18, OD-SFX-19 |
+| M2 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U18, SFX-U19 | GATE-INTELLIGENCE-CONSUME, GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-04 |
+| M3 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U25 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U25 | GATE-INTELLIGENCE-CONSUME, GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-SEF-R2, OD-SFX-05, OD-SFX-07, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
+| M4 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U29 -> SFX-U32 -> SFX-U36 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36, SFX-U38 | GATE-INTELLIGENCE-CONSUME, GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
+| M5 | SFX-U01 -> SFX-U02 -> SFX-U03 -> SFX-U04 -> SFX-U05 -> SFX-U06 -> SFX-U08 -> SFX-U10 -> SFX-U11 -> SFX-U12 -> SFX-U14 -> SFX-U15 -> SFX-U19 -> SFX-U29 -> SFX-U32 -> SFX-U36 -> SFX-U37 | SFX-U01, SFX-U02, SFX-U03, SFX-U04, SFX-U05, SFX-U06, SFX-U07, SFX-U08, SFX-U09, SFX-U10, SFX-U11, SFX-U12, SFX-U13, SFX-U14, SFX-U15, SFX-U16, SFX-U17, SFX-U18, SFX-U19, SFX-U20, SFX-U21, SFX-U22, SFX-U23, SFX-U24, SFX-U25, SFX-U26, SFX-U27, SFX-U28, SFX-U29, SFX-U30, SFX-U31, SFX-U32, SFX-U33, SFX-U34, SFX-U35, SFX-U36, SFX-U37, SFX-U38 | GATE-INTELLIGENCE-CONSUME, GATE-SEF-CONSUME, GATE-SFX-ENTRY | OD-ECAP-16, OD-SEF-R2, OD-SFX-05, OD-SFX-06, OD-SFX-07, OD-SFX-08, OD-SFX-09, OD-SFX-10, OD-SFX-11, OD-SFX-14, OD-SFX-17, OD-SFX-18, OD-SFX-19, OD-SFX-R2-01, OD-SFX-R2-04 |
 
-- M1 needs GATE-SFX-ENTRY only. It does not wait for SEF-X, because no M1 unit consumes it.
-- M2 needs GATE-SFX-ENTRY and GATE-SEF-CONSUME. It does not need the mission driver (SFX-U23), delegated submit (SFX-U22), OD-SEF-R2, commercialization (SFX-U26), the web product (SFX-U17) or full certification (SFX-U36). GATE-SEF-CONSUME, which includes SEF GATE-SEF-FULL and SEF scoped B6, is the largest external dependency on this path.
+- The paths order acceptance, not implementation (section 3.2).
+- M1 needs GATE-SFX-ENTRY and GATE-INTELLIGENCE-CONSUME (section 3.4). It does not wait for SEF-X, because no M1 unit consumes it.
+- M2 needs GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME and GATE-SEF-CONSUME. It does not need the mission driver (SFX-U23), delegated submit (SFX-U22), OD-SEF-R2, commercialization (SFX-U26), the web product (SFX-U17) or full certification (SFX-U36). GATE-SEF-CONSUME, which includes SEF GATE-SEF-FULL and SEF scoped B6, is the largest external dependency on this path.
 - M3 additionally needs OD-SEF-R2 with SEF-X acceptance and the autonomy decisions. It does not need the mission cockpit (SFX-U24), the web product (SFX-U17) or the parity suite (SFX-U16); controlled stop and revocation are accepted in SFX-U21 and SFX-U23.
 - The round 0 baseline (SFX-U38) depends on no unit and no gate. It informs OD-SFX-07, which is a decision and not a graph edge, so the targets used by SFX-U05 do not wait for the Studio.
 - `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state, not a milestone: documents only, no runtime. A scaffold is not a POC; a code `PASS` is not a business `PASS`; a POC is not product certification; certification is not production admission.
 
 ### 5.3 Reporting waves
 
-Grouping for progress reports and for the re-bind rhythm. It is derived from the historical identifiers of each unit and has no dependency meaning; a unit appearing in two waves is reported in both.
+Grouping for progress reports and for the coverage of the re-bind record. It is derived from the historical identifiers of each unit and has no dependency meaning; a unit appearing in two waves is reported in both.
 
 | Wave | Historical phases | Canonical units |
 |---|---|---|
@@ -1022,7 +1025,7 @@ Hard invariants: zero unauthorized tool actions, cross-tenant reads, leaked secr
   - REF and GEN results are reported separately, as are the two engineering modes;
   - the [seal](scenario_factory_x/SFX_GEN_SET_SEAL.md) proves integrity, **not confidentiality**; restricted custody is required before the SFX-U32 reveal and, as the open condition PF-4 (F-04), before GATE-SFX-ENTRY can be reached.
 - Performance and efficiency M-1..M-9 and mission metrics AUTO-01..12, measured at a pinned SHA in a recorded environment with artifacts, baselines at the time-to-scenario baseline (SFX-U38) and at benchmarking (SFX-U34); an unobserved value is `INSUFFICIENT_EVIDENCE` ([metrics](scenario_factory_x/design/SFX_METRICS.md), definitions PROPOSED).
-- ACT-N11 / ECAP / IIAC re-bind after every post-freeze wave; independent product qualification by a party that did not implement.
+- ACT-N11 / ECAP / IIAC re-bind of every post-freeze wave in the consolidated binding record (section 3.3); independent product qualification by a party that did not implement.
 
 ### 8.3 Usability and future user experience
 
@@ -1072,7 +1075,7 @@ SFX is closed only when all hold:
 1. Every applicable requirement in the [trace](SCENARIO_FACTORY_REQUIREMENT_TRACE.md) has its acceptance met with evidence at a pinned SHA. REQ-SFX-053 is not an active functional product requirement (F-03) and adds no closure criterion for SFX.
 2. GATE-SFX-FULL is green (section 3.2), including full REF-1 with three-way matching (SFX-U29), REF-2, REF-3 and GEN.
 3. Bounded autonomy is demonstrated (SFX-U25) with grant evidence that shows no HO bypass (SFX-U22), and the R1 and R2 traceability replay is green with 0 unmapped critical (SFX-U36).
-4. ECAP is done per wave and IIAC is activated per stage (OD-SFX-09); the ECAP/IIAC re-bind (ACT-N11, OD-SFX-06 and OD-SFX-09) is recorded, which requires C-ECAP-01 to be resolved (OD-ECAP-16).
+4. ECAP covers every wave and IIAC is activated per stage (OD-SFX-09, rhythm as amended by OD-SFX-22); the ECAP/IIAC re-bind (ACT-N11, OD-SFX-06 and OD-SFX-09) is recorded, which requires C-ECAP-01 to be resolved (OD-ECAP-16).
 5. Evidence publication and a complete SHA ladder, including the closure rungs (test execution, audit, certification, evidence publication, formal closure, final remote head; [SHA ladder](scenario_factory_x/SFX_SHA_LADDER.md)); the ENT-AUDIT CHANGED-SINCE audit at closure with no new violation, manifest unchanged, no new authority.
 6. Independent product certification (SFX-U36) by a distinct verifier on exact-SHA audit manifests, covering the factory (doors, service, contracts, persistence, handoff, gates, parity, generalization), with the text `SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED`.
 7. Operator closure (OD-SFX-11), roadmap row update and a closure statement of factory certification (SFX-U37).
@@ -1157,3 +1160,4 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 | Version | Date | Amendments | Authority |
 |---|---|---|---|
 | A1 | 2026-12-13 | AM-07, AM-08 of `II-W0-06_PROPOSED_AMENDMENTS.md` (gate record, section 3.2 row, section 3.4, SC-10, the `External gate` row of SFX-U01..SFX-U37). Base blob `43de946b31f2`; mechanical result (AM-07 replace and AM-08) blob `4498dd4c0536`. SFX-U38 and GATE-SFX-FULL unchanged. Adoption consequences (not part of the AM texts): section 3.3 row and paragraph after it, the text of section 3.4 and the `Resolving decision` cell of SC-10 are made consistent with the adoption | [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |
+| A2 | 2026-12-26 | Forward delivery flow: status paragraph, sections 1.2, 3.1, 3.2 (introduction; PF-4 stays a condition of starting factory code), 3.3 (ECAP row), 3.4 (accepted record), 4 (reading rules and common obligations), 5.2, 5.3, 8.2 and 11 (criterion 4). Two unit rows changed: SFX-U38 in section 4.0 (Outcome and Scope: round 0 is held before any Studio web code, instead of before any Studio code and reporting wave W3; OD-SFX-22 point 6) and SFX-U32 (Scope: run order before the GEN reveal). All other unit rows, all unit acceptance texts, gate conditions, requirements and milestones unchanged | [OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md) |

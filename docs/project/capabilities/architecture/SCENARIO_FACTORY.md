@@ -2,7 +2,7 @@
 
 **SFX source of truth (accepted roadmap set):** [`SCENARIO_FACTORY_ROADMAP.md`](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) is the single entry point to SFX product scope and its companion registers. **Authority switch rule:** The Operator accepted this SFX roadmap set ([acceptance record](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md)). The acceptance takes effect once `development` contains the finalization change that adds the acceptance record (the follow-up to pull request #1057). Until `development` contains it, the set is a candidate for activation and the master plan is the normative plan, also on a feature branch that already carries this text. From then on the set is the single source of truth for SFX, on `development` and on every ref cut from it, and [`SFX-MASTER-PLAN.md`](../../../../governance/tickets/plans/SFX-MASTER-PLAN.md) is superseded as a plan, binding only in the annex ranges of the source register. At no time are two plans normative.
 
-**Status:** **Proposed** *(this page; stage status is decided by the roadmap row `SCENARIO-FACTORY-X`; the pre-freeze documentation closeout is recorded as `SFX_PRE_FREEZE_DOCS_CLOSED`, PR #507 merge `7d1d89415eb234531b6f6592160c1bcbd236b859`, per `SFX_INDEX.md`)* — documentation only; no product code. Implementation (SFX-P5+) is gated by `ARCH-FREEZE` = CLOSED and `GATE-SFX-ENTRY`.
+**Status:** **Proposed** *(this page; stage status is decided by the roadmap row `SCENARIO-FACTORY-X`; the pre-freeze documentation closeout is recorded as `SFX_PRE_FREEZE_DOCS_CLOSED`, PR #507 merge `7d1d89415eb234531b6f6592160c1bcbd236b859`, per `SFX_INDEX.md`)* — documentation only; no product code. Implementation (SFX-P5+) is allowed on an isolated branch once PF-4 (GEN custody) is settled ([OD-SFX-22](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)); its publication, activation and final acceptance are gated by `ARCH-FREEZE` = CLOSED and the external gates.
 **Pair:** [plan/SCENARIO_FACTORY.md](../plan/SCENARIO_FACTORY.md)
 **Stage:** `SCENARIO-FACTORY-X` (SFX) — Enterprise Scenario Factory · roadmap `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY` ([roadmap](../../maintainers/plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md) §3, §3.0.7b)
 **SSOT:** the [SFX roadmap set](../../maintainers/qualification/SCENARIO_FACTORY_ROADMAP.md) (active once `development` contains the finalization change that adds the acceptance record) — this page is a summary; the SSOT wins on any difference.
@@ -124,7 +124,7 @@ Published in [`T-IGX-037-C`](../../../../governance/tickets/T-IGX-037-C.md) (SFX
 
 ## Existing Repository Scenario Mechanisms vs SFX Boundary (EQO-W4, `EDER-F-0156`)
 
-SFX-P5+ implementation remains post-`ARCH-FREEZE` and introduces no replacement for existing runtime/proof scenario mechanisms. The four existing repository mechanisms remain owned by their current layers and map onto the proposed SFX closed-world resolver as follows:
+SFX-P5+ implementation is published only after `ARCH-FREEZE` and introduces no replacement for existing runtime/proof scenario mechanisms. The four existing repository mechanisms remain owned by their current layers and map onto the proposed SFX closed-world resolver as follows:
 
 | Existing Mechanism | Location | Current Role & Owner | Relationship to Proposed SFX Closed-World Resolver |
 | --- | --- | --- | --- |
@@ -142,8 +142,8 @@ One line per area (as of 2026-11-26 @ `646e63953`); "not applicable" lines state
 | Tenant & Security | Proposed SFX doors (Studio API, CLI, MCP) reuse a single authorization path (harness principal → tenant reconciliation → `PolicyEngine`, PC-3) and are capped at L0–L2 (never L3 credentials or production profile mutation); no SFX product code exists at baseline. |
 | Configuration | Proposed blueprint/profile composition reuses existing `CONFIG-X` and integration/environment profile contracts (`SFX-MASTER-PLAN.md` §5, §7); no new configuration engine is introduced. |
 | Observability | Proposed SFX reporter/ROI and qualification outputs reuse the existing evidence plane (`EvidencePersistencePort`), usage, and observability domains; no second telemetry pipeline is introduced. |
-| Failure & Recovery | Deferred to SFX-P5+ implementation (post-`ARCH-FREEZE`): when implemented, failure handling, retries, and recovery delegate to [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) and [`ENTERPRISE_RELIABILITY_LAYER.md`](../../architecture/ENTERPRISE_RELIABILITY_LAYER.md) with fail-closed L0–L2 boundaries. |
-| Tests | SFX-P0..P4 are documentation and research only; no SFX product code or runtime test suite exists at baseline. Implementation qualification and security gates are planned for SFX-P5+ after `ARCH-FREEZE` = CLOSED and `GATE-SFX-ENTRY`. |
+| Failure & Recovery | Deferred to SFX-P5+ implementation: when implemented, failure handling, retries, and recovery delegate to [`RELIABILITY_FAILURE_AND_HITL.md`](../../architecture/RELIABILITY_FAILURE_AND_HITL.md) and [`ENTERPRISE_RELIABILITY_LAYER.md`](../../architecture/ENTERPRISE_RELIABILITY_LAYER.md) with fail-closed L0–L2 boundaries. |
+| Tests | SFX-P0..P4 are documentation and research only; no SFX product code or runtime test suite exists at baseline. Tests for SFX-P5+ are written with the implementation; qualification and security gates follow the [delivery specification](../../maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md), and publication needs `ARCH-FREEZE` = CLOSED and the external gates of roadmap section 3.2. |
 
 ## Related domain architecture
 
