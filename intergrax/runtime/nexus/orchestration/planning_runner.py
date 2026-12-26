@@ -98,6 +98,7 @@ class _PlanAdmission:
 
     plan: NexusPlan
     errors: list[str]
+    proposed_step_count: int
     stop_kind: ReasoningFailureKind = ReasoningFailureKind.PLANNER_VALIDATION_FAILED
 
 
@@ -347,6 +348,8 @@ class NexusPlanningRunner:
                 "failure_kind": plan.plan_metadata.get("failure_kind", ""),
             },
         )
+        for key in ("proposed_step_count", "planning_latency_ms"):
+            decision.metadata[key] = plan.plan_metadata[key]
         repair_history = plan.plan_metadata.get(PLAN_REPAIR_HISTORY_METADATA_KEY)
         if repair_history:
             decision.metadata[PLAN_REPAIR_HISTORY_METADATA_KEY] = repair_history
@@ -520,6 +523,23 @@ class NexusPlanningRunner:
         task: Task,
         governance_scope: ActiveExecutionGovernanceIdentity | None,
     ) -> _PlanAdmission:
+        """Admit a plan and record what phase B needs to compare plan quality."""
+        started = time.perf_counter()
+        admission = self._validate_and_repair(task, governance_scope)
+        metadata = {
+            **admission.plan.plan_metadata,
+            "proposed_step_count": str(admission.proposed_step_count),
+            "accepted_step_count": "0" if admission.errors else str(len(admission.plan.steps)),
+            "planning_latency_ms": f"{(time.perf_counter() - started) * 1000.0:.1f}",
+        }
+        admission.plan = admission.plan.model_copy(update={"plan_metadata": metadata})
+        return admission
+
+    def _validate_and_repair(
+        self,
+        task: Task,
+        governance_scope: ActiveExecutionGovernanceIdentity | None,
+    ) -> _PlanAdmission:
         """
         Plan, validate and repair within ``PlanLoopPolicy.max_replans`` and the run replan budget.
 
@@ -529,9 +549,10 @@ class NexusPlanningRunner:
         # The key is reserved for this runner; task input must not steer the first call.
         task.metadata.pop(PLAN_REPAIR_REQUEST_METADATA_KEY, None)
         plan, repair_supported = self._call_planner(task)
+        proposed_step_count = len(plan.steps)
         errors = self._validate(plan)
         if not errors:
-            return _PlanAdmission(plan=plan, errors=[])
+            return _PlanAdmission(plan=plan, errors=[], proposed_step_count=proposed_step_count)
 
         history: list[dict[str, object]] = [{"attempt": 0, "outcome": "invalid", "errors": errors}]
 
@@ -549,6 +570,7 @@ class NexusPlanningRunner:
             return _PlanAdmission(
                 plan=final.model_copy(update={"plan_metadata": metadata}),
                 errors=final_errors,
+                proposed_step_count=proposed_step_count,
                 stop_kind=stop_kind,
             )
 

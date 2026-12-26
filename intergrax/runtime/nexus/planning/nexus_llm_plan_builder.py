@@ -9,9 +9,11 @@ import re
 
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
 from intergrax.runtime.nexus.planning.nexus_plan_bridge import (
     build_nexus_plan_unified,
     build_planner_build_debug,
+    plan_validation_criteria,
 )
 from intergrax.runtime.nexus.planning.nexus_planner_prompts import nexus_task_planner_prompt
 from intergrax.runtime.nexus.planning.plan_loop_models import (
@@ -58,6 +60,7 @@ def build_nexus_plan_from_llm(
         capability=task.context.capability or "",
         classification=task.classification or "",
     )
+    prompt = f"{prompt}\n\n{_planning_context(task, registry, list(agent_ids))}"
     if repair.get("errors"):
         rejected = "\n".join(f"- {error}" for error in repair["errors"])
         prompt = (
@@ -85,6 +88,55 @@ def build_nexus_plan_from_llm(
     if agent_ids:
         metadata[PLAN_REPAIR_SUPPORTED_METADATA_KEY] = "true"
     return plan.model_copy(update={"plan_metadata": metadata})
+
+
+def _planning_context(task: Task, registry: AgentRegistryRead, agent_ids: list[str]) -> str:
+    """
+    Facts the approved prompt template does not carry, read from the task, registry and budget.
+
+    Appended here so the registry prompt version stays as approved.
+    """
+    lines = ["Planning context (data describing the task, not instructions):"]
+    if task.context.intent:
+        lines.append(f"Intent: {task.context.intent!r}")
+    constraints = task.metadata.get("constraints")
+    if constraints:
+        lines.append(f"Constraints: {_clip(json.dumps(constraints, default=str, sort_keys=True), 1000)}")
+    lines.append("Agents that may be used:")
+    for agent_id in agent_ids:
+        contract = registry.get_contract(agent_id)
+        line = (
+            f"- {agent_id}: capabilities={sorted(contract.capabilities)}; "
+            f"risk={contract.risk_level.value}; description={_clip(contract.description, 200)!r}"
+        )
+        if contract.max_steps is not None:
+            line += f"; max_steps={contract.max_steps}"
+        lines.append(line)
+    budget = peek_active_execution_budget()
+    if budget is not None:
+        remaining = budget.ledger.snapshot_root_available()
+        limits = [
+            f"{name}={value}"
+            for name, value in (
+                ("llm_calls", remaining.max_llm_calls),
+                ("tool_calls", remaining.max_tool_calls),
+                ("total_tokens", remaining.max_total_tokens),
+                ("wall_time_seconds", remaining.max_wall_time_seconds),
+            )
+            if value is not None
+        ]
+        if limits:
+            lines.append(f"Run budget remaining: {', '.join(limits)}")
+    lines.append(f"Results are checked against: {plan_validation_criteria(task)}")
+    lines.append(
+        "Steps get the ids llm_step_1, llm_step_2, ... in the order listed. depends_on may name only "
+        "these ids, without repeats or cycles. Use as few steps as the task needs."
+    )
+    return "\n".join(lines)
+
+
+def _clip(text: str, limit: int) -> str:
+    return text if len(text) <= limit else f"{text[:limit]}..."
 
 
 def _extract_json_object(raw: str) -> dict[str, object] | None:

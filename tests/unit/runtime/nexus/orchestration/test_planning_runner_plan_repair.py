@@ -147,6 +147,20 @@ def test_valid_plan_is_admitted_unchanged() -> None:
     assert PLAN_REPAIR_HISTORY_METADATA_KEY not in task.metadata
 
 
+def test_admitted_plan_records_comparison_facts() -> None:
+    registry = _registry()
+    llm = _ScriptedLLM(_llm_json(registry, depends_on=["missing"]), _llm_json(registry, depends_on=[]))
+
+    admission = _runner(_LlmPlanner(llm), registry)._plan_and_admit(_task(), None)
+
+    metadata = admission.plan.plan_metadata
+    assert metadata["planner_source"] == "engine"
+    assert metadata["used_fallback"] == "false"
+    assert metadata["proposed_step_count"] == "1"
+    assert metadata["accepted_step_count"] == "1"
+    assert float(metadata["planning_latency_ms"]) >= 0.0
+
+
 def test_invalid_plan_is_repaired_with_validator_errors() -> None:
     registry = _registry()
     llm = _ScriptedLLM(_llm_json(registry, depends_on=["missing"]), _llm_json(registry, depends_on=[]))
