@@ -10,10 +10,16 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.runtime.nexus.planning.task_planner import NexusPlan, PlanStep, TaskPlanner
+from intergrax.runtime.nexus.planning.task_planner import (
+    NexusPlan,
+    PlanStep,
+    PlanStepEstimate,
+    TaskPlanner,
+)
 from intergrax.runtime.nexus.task_classifier import TaskClassification
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task
@@ -22,9 +28,15 @@ from intergrax.runtime.task.task import Task
 class _LlmPlanStepPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    agent_id: str
+    agent_id: str | None = None
+    capability: str | None = None
     description: str = ""
     depends_on: list[str] = Field(default_factory=list)
+    inputs: list[str] = Field(default_factory=list)
+    outputs: list[str] = Field(default_factory=list)
+    expected_evidence: list[str] = Field(default_factory=list)
+    covers_criteria: list[str] = Field(default_factory=list)
+    estimate: PlanStepEstimate | None = None
 
 
 class _LlmNexusPlanPayload(BaseModel):
@@ -74,7 +86,7 @@ def build_planner_build_debug(
     return payload
 
 
-def plan_validation_criteria(task: Task) -> list[str]:
+def plan_validation_criteria(task: Task, goal: AcceptedGoal | None = None) -> list[str]:
     """
     Criteria an LLM-proposed plan is validated against after execution.
 
@@ -83,6 +95,8 @@ def plan_validation_criteria(task: Task) -> list[str]:
     criteria = ["non_empty_summary"]
     if task.context.capability:
         criteria.append(f"capability:{task.context.capability}")
+    if goal is not None:
+        criteria.extend(f"goal:{criterion.criterion_id}" for criterion in goal.success_criteria)
     return criteria
 
 
@@ -107,6 +121,7 @@ def build_nexus_plan_unified(
     prompt_text: str,
     planner_source: str = "engine",
     planner_parse_retries: int = 0,
+    goal: AcceptedGoal | None = None,
 ) -> tuple[NexusPlan, PlannerBuildDebug]:
     """Parse LLM JSON via shared extractor; annotate metadata for trace."""
     agent_ids = registry.list_routable_agent_ids(production_mode=fallback.production_mode)
@@ -150,13 +165,17 @@ def build_nexus_plan_unified(
 
     proposal = {
         "proposed_steps": json.dumps(
-            [{"agent_id": item.agent_id, "depends_on": item.depends_on} for item in parsed.steps],
+            [
+                item.model_dump(include={"agent_id", "depends_on"})
+                | ({"capability": item.capability} if item.capability else {})
+                for item in parsed.steps
+            ],
         ),
     }
     known = set(agent_ids)
     steps: list[PlanStep] = []
     for index, item in enumerate(parsed.steps, start=1):
-        if item.agent_id not in known:
+        if item.agent_id is not None and item.agent_id not in known:
             plan = fallback.plan(task, registry)
             plan = plan.model_copy(update={"plan_metadata": {**plan.plan_metadata, **proposal}})
             return plan, PlannerBuildDebug(
@@ -168,13 +187,18 @@ def build_nexus_plan_unified(
             PlanStep(
                 step_id=f"llm_step_{index}",
                 agent_id=item.agent_id,
-                capability=task.context.capability,
+                capability=item.capability or task.context.capability,
                 description=item.description or f"llm planned step {index}",
                 depends_on=list(item.depends_on),
+                inputs=list(item.inputs),
+                outputs=list(item.outputs),
+                expected_evidence=list(item.expected_evidence),
+                covers_criteria=list(item.covers_criteria),
+                estimate=item.estimate,
             )
         )
 
-    criteria = plan_validation_criteria(task)
+    criteria = plan_validation_criteria(task, goal)
 
     metadata = {**build_planner_build_debug(planner_source=planner_source), **proposal}
     plan = NexusPlan(

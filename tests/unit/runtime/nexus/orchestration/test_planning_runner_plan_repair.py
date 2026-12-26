@@ -30,6 +30,7 @@ from intergrax.runtime.governance.active_execution_governance_identity import (
 from intergrax.runtime.nexus.orchestration.planning_runner import NexusPlanningRunner
 from intergrax.runtime.nexus.planning.nexus_llm_plan_builder import build_nexus_plan_from_llm
 from intergrax.runtime.nexus.planning.plan_loop_models import (
+    PLAN_ACCEPTED_GOAL_METADATA_KEY,
     PLAN_REPAIR_HISTORY_METADATA_KEY,
     PLAN_REPAIR_REQUEST_METADATA_KEY,
     PLAN_REPAIR_SUPPORTED_METADATA_KEY,
@@ -159,6 +160,24 @@ def test_admitted_plan_records_comparison_facts() -> None:
     assert metadata["proposed_step_count"] == "1"
     assert metadata["accepted_step_count"] == "1"
     assert float(metadata["planning_latency_ms"]) >= 0.0
+
+
+def test_goal_reaches_the_planner_and_is_not_kept_on_the_task() -> None:
+    registry = _registry()
+    seen: list[object] = []
+
+    class _GoalPlanner(_DeterministicInvalidPlanner):
+        def plan(self, task, registry):
+            seen.append(task.metadata.get(PLAN_ACCEPTED_GOAL_METADATA_KEY))
+            return super().plan(task, registry)
+
+    task = _task()
+    task.metadata[PLAN_ACCEPTED_GOAL_METADATA_KEY] = "from-task-input"
+
+    _runner(_GoalPlanner(), registry)._plan_and_admit(task, None)
+
+    assert seen == [None]
+    assert PLAN_ACCEPTED_GOAL_METADATA_KEY not in task.metadata
 
 
 def test_invalid_plan_is_repaired_with_validator_errors() -> None:
