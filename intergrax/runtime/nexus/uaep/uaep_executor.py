@@ -159,6 +159,19 @@ class UAEPBlockedError(RuntimeError):
     """Raised when middleware/hooks block UAEP execution."""
 
 
+def _require_context_assembly(*, production_mode: bool, context_engine: Any, llm_adapter: Any) -> None:
+    """Refuse the strict posture without canonical context assembly (OD-031, OPD-134)."""
+    if not production_mode:
+        return
+    missing = [
+        name for name, value in (("context_engine", context_engine), ("llm_adapter", llm_adapter)) if value is None
+    ]
+    if missing:
+        raise UAEPBlockedError(
+            "production_mode requires canonical context assembly; missing: " + ", ".join(missing),
+        )
+
+
 def _tenant_id_from_ctx(ctx: RuntimeExecutionContext) -> str:
     request = ctx.request
     if isinstance(request, RuntimeRequest):
@@ -200,6 +213,11 @@ class UAEPExecutor:
         llm_adapter: Any = None,
         production_mode: bool = False,
     ) -> None:
+        _require_context_assembly(
+            production_mode=production_mode,
+            context_engine=context_engine,
+            llm_adapter=llm_adapter,
+        )
         self._production_mode = production_mode
         resolved_policy = coerce_policy_engine(policy_engine)
         self._policy_engine = resolved_policy
@@ -389,18 +407,11 @@ class UAEPExecutor:
                 config=runtime_context.config,
                 session_manager=runtime_context.session_manager,
             )
-            if self._production_mode and (self._context_engine is None or self._llm_adapter is None):
-                _missing = [
-                    name
-                    for name, value in (
-                        ("context_engine", self._context_engine),
-                        ("llm_adapter", self._llm_adapter),
-                    )
-                    if value is None
-                ]
-                raise UAEPBlockedError(
-                    "production_mode requires canonical context assembly; missing: " + ", ".join(_missing),
-                )
+            _require_context_assembly(
+                production_mode=self._production_mode,
+                context_engine=self._context_engine,
+                llm_adapter=self._llm_adapter,
+            )
             if self._context_engine is not None and self._llm_adapter is not None:
                 from intergrax.llm.messages import (
                     STRUCTURED_MODEL_INPUT_REQUIRED_REASON,

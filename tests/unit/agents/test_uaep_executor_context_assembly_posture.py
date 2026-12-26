@@ -1,11 +1,11 @@
 # © Artur Czarnecki. All rights reserved.
-"""OD-031 (A4-031): unset context assembly is fail-closed in the strict posture."""
+"""OD-031 (A4-031), OPD-134: unset context assembly is refused at construction in the strict posture."""
 
 from typing import Any
 
 import pytest
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
-from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from testing_support.builder import (
     FakeLLMAdapter,
     build_runtime_request_for_tests,
@@ -35,7 +35,6 @@ async def _run(executor: UAEPExecutor, seed: str) -> Any:
         return await executor.execute(_UaepStubAgent(), request)
 
 
-@pytest.mark.asyncio
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("engine", "adapter", "missing"),
@@ -45,16 +44,25 @@ async def _run(executor: UAEPExecutor, seed: str) -> Any:
         (None, None, "context_engine, llm_adapter"),
     ],
 )
-async def test_strict_posture_blocks_unset_context_assembly(engine, adapter, missing, tmp_path):
+def test_strict_posture_refuses_to_build_without_context_assembly(engine, adapter, missing):
+    with pytest.raises(UAEPBlockedError, match=f"missing: {missing}$"):
+        UAEPExecutor(production_mode=True, context_engine=engine, llm_adapter=adapter)
+
+
+@pytest.mark.unit
+def test_strict_posture_builds_with_both_context_assembly_parts():
     executor = UAEPExecutor(
         production_mode=True,
-        context_engine=engine,
-        llm_adapter=adapter,
-        sandbox_manager=SandboxSessionManager(root=tmp_path / "sbx"),
+        context_engine=object(),
+        llm_adapter=FakeLLMAdapter(fixed_text="x"),
     )
-    with pytest.raises(UAEPBlockedError) as info:
-        await _run(executor, "od031-strict")
-    assert missing in str(info.value)
+    assert executor.production_mode is True
+
+
+@pytest.mark.unit
+def test_strict_agent_engine_without_an_executor_is_refused():
+    with pytest.raises(UAEPBlockedError, match="missing: context_engine, llm_adapter$"):
+        AgentEngine({}, production_mode=True)
 
 
 @pytest.mark.asyncio

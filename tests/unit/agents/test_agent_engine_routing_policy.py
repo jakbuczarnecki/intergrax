@@ -5,9 +5,10 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
 from intergrax.contracts.capability import CapabilityMatchResult
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
+from intergrax.runtime.nexus.uaep import UAEPExecutor
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.task import TaskContext
-from testing_support.builder import build_runtime_request_for_tests
+from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
 
 
 class _StubAgent:
@@ -34,7 +35,15 @@ def test_agent_engine_rejects_retired_agent_in_production_mode() -> None:
             )
         )
     )
-    engine = AgentEngine(registry, production_mode=True)
+    engine = AgentEngine(
+        registry,
+        production_mode=True,
+        uaep_executor=UAEPExecutor(
+            production_mode=True,
+            context_engine=object(),
+            llm_adapter=FakeLLMAdapter(fixed_text="x"),
+        ),
+    )
     request = build_runtime_request_for_tests(
         seed="retired-agent",
         agent_id="retired",
