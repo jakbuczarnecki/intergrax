@@ -17,7 +17,7 @@ All parts are composed by `build_harness_host_runtime`; no second store, planner
 | Outcome | `nexus_loop.py` `_commit_goal_outcome`, one record per tenant, run and goal; codec so it survives restart | terminal task state |
 | Council | `decision_wiring.deliberate_through_decision_gate`; `HarnessHostRuntime.decision_wiring` | host passes `council`; no run phase calls it |
 | Consumer contract | `contracts/goal_consumption.py`, `consume_goal(execution, request)`; unknown cost is `None` | any host |
-| LKW | `app.state.consume_goal` over the guarded host execution | refuses today, see gaps |
+| LKW | `app.state.submit_goal(request, payload)` through the shared goal consumer adapter (authenticated human only) | refuses today, see gaps |
 
 A host that supplies no goal behaves as before. A recipe without a source, or a backend that cannot use the source, raises at composition.
 

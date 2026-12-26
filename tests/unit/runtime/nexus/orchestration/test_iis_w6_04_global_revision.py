@@ -265,7 +265,11 @@ def test_every_checkpoint_restore_keeps_the_superseded_history(snapshot_revision
 
 @pytest.mark.parametrize(
     ("error", "settled"),
-    [(InvocationUncertaintyError("no outcome"), False), (TimeoutError(), False), (AgentRoutingError("none"), True)],
+    [
+        (InvocationUncertaintyError("no outcome"), False),
+        (TimeoutError(), False),
+        (AgentRoutingError("none", reason_code="no_agent"), True),
+    ],
 )
 def test_node_set_aside_by_an_error_is_not_rerun_over_an_open_effect(error: Exception, settled: bool) -> None:
     graph = plan_to_execution_graph(_plan("task-set-aside"))
