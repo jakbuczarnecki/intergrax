@@ -330,3 +330,10 @@ Same call by syntax tree (16). The pinned ids were re-keyed in the fixture; the 
 
 Commits: `088c969ddf`, `8d5b8a6c83`, `9d0e184a1d` (AFS-W7-05 FRZ-DEBT-03), `c7a7fffc04` (AFS-W7-05-P230),
 `ea7018d1f7` (integration branch only, not in development `ef79ae447d`).
+### Pin source after the merge of `development` `277d417a70`
+
+`development` re-pinned the same counters for the same removals (AFS-W7-07, PR 2350, measured at `524805e7c0`). All
+counter values and the remainder fingerprint equal the ones above; its exclusion id lists add seven line-only moves that
+the RP8 lists did not name (part of finding V-4). The integration branch takes the `development` fixture and constants
+unchanged, so the measurement SHA is now `524805e7c0`. The row `partial_results.py:105:1` to line 115 above stays an
+integration-branch move that no fixture list names; it does not change a counter.

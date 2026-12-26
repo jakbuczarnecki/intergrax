@@ -29,6 +29,8 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 
 **Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) OPEN. The recorded GEN digest shows integrity only, not restricted access. PF-4 also holds back the start of factory code (OD-SFX-22).
 
+**Evidence notes for SFS-W0-02, -03, -05, -06** (they change no status and open no gate): [inventory re-pin](scenario_factory_x/SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md), [blank GEN custody form](scenario_factory_x/SFX_GEN_CUSTODY_RECORD_FORM.md) (PF-4 stays OPEN), [ADR acceptance](scenario_factory_x/SFX_ADR_ACCEPTANCE_EVIDENCE.md), [entry decisions](scenario_factory_x/SFX_ENTRY_DECISIONS_EVIDENCE.md).
+
 **Adopted dependency (gate not reached):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work is an external gate of the 37 units that carry GATE-SFX-ENTRY since the adoption of 2026-12-13 (`OD-II-W0-06-ADOPTION-01`; T-IGX-079-F R8; II-W0-06 / IX-R02). II-FIND-11 was reconciled in its own batch (AM-12, PR #1887, merge `55eff1a9`); the independent G6 audit of II-W0-06 was accepted as CONDITIONAL PASS under OD-II-W0-06-G6-CLOSURE-01 ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10 `CLOSED_ON_ADOPTION`).
 
 ## 2. Reporting waves

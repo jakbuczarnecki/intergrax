@@ -1550,7 +1550,7 @@ LKW bridge: not implemented
 
 | Area | Decision |
 |---|---|
-| Integration resolution | Reuse `IntegrationProfile.resolve()` / `resolve_from_profile()` through an injected resolver port. |
+| Integration resolution | Reuse `resolve_from_profile()` through an injected resolver port. |
 | Integration catalog | Reuse unchanged. Do not create another vendor catalog. |
 | Adapter resolution | Add one minimal source-adapter registry keyed by provider, category and source kind. |
 | Multi-surface vendors | One provider/category integration may serve several source adapters, for example Microsoft Graph `drive`, `mail`, `calendar`, `teams_chat` and `teams_channel`. |

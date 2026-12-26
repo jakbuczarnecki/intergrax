@@ -78,7 +78,7 @@ Agent = LLMProfile + ModalityProfile + Skill Set + Policy Bundle + Context Profi
 | Profile | Module | Factory / resolution |
 |---------|--------|----------------------|
 | **Vision** | `intergrax.model_inference.registry.VisionProfile` | `create_adapter()` → `VisionInferenceAdapter`; `build_registry()` → `ModelInferenceRegistry` |
-| **Speech** | `IntegrationProfile.speech_provider` slot **or** `intergrax.speech_adapters.SpeechProfile` | `profile.resolve(SPEECH_PROVIDER)` → `SpeechProviderBackend`; env slug resolves against integration catalog ([ADR-MOD-001](../../technical/adr/entries/2026-06-19/ADR-MOD-001.md)) |
+| **Speech** | `IntegrationProfile.speech_provider` slot **or** `intergrax.speech_adapters.SpeechProfile` | `resolve_from_profile(profile, IntegrationCategory.SPEECH_PROVIDER)` → `SpeechProviderBackend`; env slug resolves against integration catalog ([ADR-MOD-001](../../technical/adr/entries/2026-06-19/ADR-MOD-001.md)) |
 | **Execution** | `intergrax.model_inference.execution.ModalityExecutionProfile` | `build_modality_inference_executor()` → `ModalityInferenceExecutor` (`in_process`, `thread_pool`, `celery`) |
 
 **Speech rule:** prefer `IntegrationProfile` for Tier-3 hosts. `SpeechProfile` is a thin env/lab helper over catalog slug resolution - not a parallel vendor registry.
@@ -99,12 +99,13 @@ from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.integrations.providers.speech_provider.deepgram.manifest import MANIFEST as DEEPGRAM
 from intergrax.model_inference.registry import VisionProfile, VisionProvider
+from intergrax.integrations.registry.factory import resolve_from_profile
 
 vision = VisionProfile(provider=VisionProvider.OPENCV)
 registry = vision.build_registry()
 
 integration = IntegrationProfile(speech_provider=DEEPGRAM)
-speech_backend = integration.resolve(IntegrationCategory.SPEECH_PROVIDER)
+speech_backend = resolve_from_profile(integration, IntegrationCategory.SPEECH_PROVIDER)
 ```
 
 Registries: `VisionAdapterRegistry` (vision slugs). Speech SaaS vendors use **Integration Library** catalog registration - not a closed enum.

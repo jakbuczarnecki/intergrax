@@ -304,11 +304,11 @@ resume restores plan/graph/UAEP cursor from SQLite
 | View | `DELEGATES_TO` meaning |
 |------|------------------------|
 | **Canon §42.14.3** | Subagent equivalent - child execution with `DelegationSpec` |
-| **Runtime (truth)** | `graph_spec_to_plan.py` expands edge → child `PlanStep`; `DelegationSpec` on **child**; `GraphExecutor` routes `child_agent_id` |
+| **Runtime (truth)** | `application_graph_spec_to_plan.py` expands edge → child `PlanStep`; `DelegationSpec` on **child**; `GraphExecutor` routes `child_agent_id` |
 
 ```mermaid
 flowchart LR
-    DT[DELEGATES_TO edge] --> EXP[graph_spec_to_plan expansion]
+    DT[DELEGATES_TO edge] --> EXP[application_graph_spec_to_nexus_plan expansion]
     EXP --> CS[Child PlanStep]
     CS --> CN[Child ExecutionNode]
     CN --> DS[DelegationSpec on child]
