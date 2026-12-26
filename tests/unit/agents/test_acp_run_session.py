@@ -9,9 +9,11 @@ from intergrax.agents.authoring.shared_context_access import neutral_shared_cont
 from intergrax.agents.authoring.step_outcome import StepOutcome
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
-from intergrax.contracts.agent_run_enums import AgentRunStatus, PrincipalType, TerminalReason
+from intergrax.contracts.agent_run_enums import AgentRunErrorCode, AgentRunStatus, PrincipalType, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
+from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.shared_context import SharedContextView
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.agents.acp_uaep_shim import (
     attach_acp_catalog_exec_ctx,
@@ -136,3 +138,41 @@ async def test_default_on_next_step_drives_authored_steps_with_exec_ctx() -> Non
         result = await agent.run(request)
     assert result.status == AgentRunStatus.SUCCEEDED
     assert "summary" in str(result.output)
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+@pytest.mark.parametrize("same_task", [True, False])
+async def test_stored_shared_context_is_used_only_by_its_own_task(same_task: bool) -> None:
+    task_id = mint_task_id()
+    access = neutral_shared_context_access_for_run
+    host_ctx = ACPSessionHostContext(
+        runtime_session_hooks=AcpRuntimeSessionHooks(resolve_shared_context_access=access),
+    )
+    request = AgentRunRequest(
+        input="go",
+        identity=RequestIdentity(tenant_id="t", user_id="u"),
+        metadata={
+            "task_id": task_id,
+            "run_id": canonical_run_id_for_tests("shared-context-owner"),
+            ACP_HOST_CONTEXT_KEY: host_ctx,
+        },
+    )
+    stored = SharedContextView(task_id=task_id if same_task else mint_task_id())
+    access(request).persist(stored)
+
+    with canonical_governed_execution_scope(
+        "shared-context-owner",
+        governance_tenant_id="t",
+        governance_principal_id="u",
+    ):
+        result = await _CounterAgent().run(request)
+
+    if same_task:
+        assert result.status == AgentRunStatus.SUCCEEDED
+        return
+    assert result.status == AgentRunStatus.FAILED
+    assert result.errors[0].code == AgentRunErrorCode.VALIDATION_FAILED
+    assert "foreign_task" in result.errors[0].message
+    assert stored.task_id not in result.errors[0].message
+    assert access(request).load() == stored

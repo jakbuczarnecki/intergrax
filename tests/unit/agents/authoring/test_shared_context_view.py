@@ -3,11 +3,15 @@
 import pytest
 from intergrax.contracts.accepted_goal import GoalRevisionRef, mint_accepted_goal_id
 from intergrax.contracts.agent_message import AgentMessage, AgentMessageKind
+from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.execution_identity import mint_execution_id
 from intergrax.contracts.shared_context import SharedArtifactRef, SharedContextConflictError
-from intergrax.runtime.nexus.agents.shared_context_bridge import persist_view, view_from_task_metadata
+from intergrax.runtime.nexus.agents.nexus_shared_context_access import NexusSharedContextAccess
+from intergrax.runtime.nexus.agents.shared_context_bridge import load_view, persist_view, view_from_task_metadata
 from intergrax.runtime.nexus.context.shared_task_context import (
     SharedArtifactEntry,
+    SharedArtifactRefusal,
+    SharedArtifactRefused,
     SharedTaskContext,
     load_shared_task_context,
     save_shared_task_context,
@@ -111,3 +115,35 @@ def test_persist_view_keeps_messages_and_artifact_provenance() -> None:
     assert stored.artifacts["draft"].producer_agent_id is None
     assert stored.artifacts["draft"].goal_revision is None
     assert stored.artifacts["draft"].label_version == entry.label_version + 1
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+@pytest.mark.parametrize("request_metadata", [{"task_id": "task-other"}, {}])
+def test_nexus_access_refuses_context_of_another_task(request_metadata: dict[str, str]) -> None:
+    metadata: dict[str, object] = dict(request_metadata)
+    save_shared_task_context(metadata, SharedTaskContext(task_id="task-owner"))
+    access = NexusSharedContextAccess(
+        AgentRunRequest(input="go", identity=RequestIdentity(tenant_id="tenant-1"), metadata=metadata),
+    )
+
+    with pytest.raises(SharedArtifactRefused) as refused:
+        access.load()
+
+    assert refused.value.reason is SharedArtifactRefusal.FOREIGN_TASK
+    assert "task-owner" not in str(refused.value)
+
+
+@pytest.mark.unit
+@pytest.mark.gate
+def test_load_view_returns_context_of_the_same_task() -> None:
+    metadata: dict[str, object] = {}
+    assert load_view(metadata, task_id="task-4") is None
+
+    view = view_from_task_metadata(metadata, task_id="task-4")
+    view.put_structured_output("node-a", {"summary": "from A"})
+    persist_view(metadata, view)
+
+    loaded = load_view(metadata, task_id="task-4")
+    assert loaded is not None
+    assert loaded.get_structured_output("node-a") == {"summary": "from A"}
