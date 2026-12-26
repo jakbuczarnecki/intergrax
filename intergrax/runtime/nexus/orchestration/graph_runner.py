@@ -554,6 +554,7 @@ class NexusGraphRunner:
                 on_node_complete=callbacks.on_node_complete,
                 on_plan_revised=on_plan_revised,
                 runtime_diagnostic_trace_port=runtime_diagnostic_port,
+                current_goal_ref=None if goal_binding is None else goal_binding.current_goal_ref,
             )
             retry_records.extend(attempt_retries)
             failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]

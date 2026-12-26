@@ -22,7 +22,7 @@ from intergrax.agents.persistence.idempotency_store_wiring import (
     inject_acp_idempotency_store_metadata,
 )
 from intergrax.agents.persistence.tool_invoker_wiring import inject_acp_tool_invoker_metadata
-from intergrax.contracts.accepted_goal import AcceptedGoal
+from intergrax.contracts.accepted_goal import AcceptedGoal, GoalRevisionRef
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
@@ -152,6 +152,11 @@ from intergrax.runtime.nexus.execution.execution_graph import (
 from intergrax.runtime.nexus.execution.graph_builder import plan_to_execution_graph
 from intergrax.runtime.nexus.execution.orchestration_node_execution import (
     OrchestrationNodeExecutionPort,
+)
+from intergrax.runtime.nexus.handoff.agent_message_routing import (
+    AGENT_MESSAGE_REFUSALS_NODE_KEY,
+    AGENT_MESSAGES_STRUCTURED_KEY,
+    route_proposed_messages,
 )
 from intergrax.runtime.nexus.handoff.coordinator import HandoffCoordinator
 from intergrax.runtime.nexus.orchestration.non_progress import (
@@ -490,6 +495,9 @@ class GraphExecutor:
             agent_executor=_CurrentEngineAgentExecutor(self),
         )
         self._runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None
+        # The goal revision of the last ``execute``, also used by a node revision rerun of that run.
+        # Without one no agent message is admitted.
+        self._current_goal_ref: Callable[[], GoalRevisionRef | None] | None = None
 
     @property
     def max_parallel_nodes(self) -> int | None:
@@ -616,6 +624,7 @@ class GraphExecutor:
         on_node_complete: Callable[[ExecutionNode], None] | None = None,
         on_plan_revised: Callable[[ExecutionGraph], Awaitable[None]] | None = None,
         runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None,
+        current_goal_ref: Callable[[], GoalRevisionRef | None] | None = None,
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
         """
         Run ``graph``. Calling again with the same instance runs only what holds no result or pause.
@@ -625,6 +634,7 @@ class GraphExecutor:
         """
         previous_port = self._runtime_diagnostic_trace_port
         self._runtime_diagnostic_trace_port = runtime_diagnostic_trace_port
+        self._current_goal_ref = current_goal_ref
         try:
             return await self._execute_graph(
                 graph,
@@ -1852,8 +1862,10 @@ class GraphExecutor:
             )
 
         async def execute_fn(current_agent: Agent) -> AgentExecutionResult:
+            nonlocal producer_agent_id
             active_run_id = self._require_run_id()
             selected_agent_id = current_agent.get_contract().id
+            producer_agent_id = selected_agent_id
             request = active_node_task.model_copy(
                 update={"agent_id": selected_agent_id},
             ).to_runtime_request(run_id=active_run_id)
@@ -1990,6 +2002,7 @@ class GraphExecutor:
             return execution_result.output
 
         handoff_extras: list[HandoffExtra] = []
+        producer_agent_id = ""
         failed = True
         execution: AgentExecutionResult
         validation = ValidationResult(valid=False, errors=["not executed"])
@@ -2011,6 +2024,8 @@ class GraphExecutor:
                     ),
                 )
             accumulated_retries.extend(retries)
+            # Taken off the result so no dependency output or shared read shows it to a non-recipient.
+            proposed_messages = execution.structured_data.pop(AGENT_MESSAGES_STRUCTURED_KEY, None)
 
             if CancellationCoordinator.is_requested(task.metadata):
                 node.execution_result = execution
@@ -2065,6 +2080,7 @@ class GraphExecutor:
                     on_node_complete=on_node_complete,
                     root_execution_authority=root_execution_authority,
                 )
+                self._route_agent_messages(graph, task, node, proposed_messages, producer_agent_id)
                 failed = False
                 break
 
@@ -2172,6 +2188,39 @@ class GraphExecutor:
         node.status = ExecutionNodeStatus.FAILED
         node.metadata["context_distribution_refusal"] = refusal.reason.value
         return failed
+
+    def _route_agent_messages(
+        self,
+        graph: ExecutionGraph,
+        task: Task,
+        node: ExecutionNode,
+        proposals: object,
+        producer_agent_id: str,
+    ) -> None:
+        """Send what an accepted result proposed; a refusal is recorded and fails no work."""
+        node.metadata.pop(AGENT_MESSAGE_REFUSALS_NODE_KEY, None)
+        if proposals is None or node.status != ExecutionNodeStatus.COMPLETED:
+            return
+        recorder = self._execution_tree_recorder
+        # The tree root is the run's execution and stays the same across a resume.
+        execution_id = (
+            require_active_execution_id()
+            if recorder is None
+            else next(e.execution_id for e in recorder.snapshot.entries if e.parent_execution_id is None)
+        )
+        refusals = route_proposed_messages(
+            proposals,
+            coordinator=self._handoff,
+            context=self._context_manager,
+            task=task,
+            graph=graph,
+            node=node,
+            sender_agent_id=producer_agent_id,
+            execution_id=execution_id,
+            accepted_revision=None if self._current_goal_ref is None else self._current_goal_ref(),
+        )
+        if refusals:
+            node.metadata[AGENT_MESSAGE_REFUSALS_NODE_KEY] = refusals
 
     def _share_node_artifacts(
         self,
