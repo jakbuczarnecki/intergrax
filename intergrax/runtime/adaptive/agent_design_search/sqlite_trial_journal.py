@@ -18,10 +18,21 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any
 
-from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
+from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
+    AdasStopReason,
+    AdasTrialObservation,
+)
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvaluationResult,
     SearchSelectionOutcome,
+)
+from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import (
+    AdasBenefitInterval,
+    AdasEconomicEvaluation,
+)
+from intergrax.runtime.adaptive.agent_design_search.experiment_allocation import (
+    AdasAllocation,
+    AdasValueJustification,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import AdasEconomicReport
@@ -37,6 +48,23 @@ CREATE TABLE IF NOT EXISTS adas_trials (
 );
 
 CREATE TABLE IF NOT EXISTS adas_economic_reports (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    accepted_scope_ref TEXT NOT NULL,
+    search_run_id TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, accepted_scope_ref, search_run_id)
+);
+
+CREATE TABLE IF NOT EXISTS adas_allocations (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    accepted_scope_ref TEXT NOT NULL,
+    search_run_id TEXT NOT NULL,
+    payload TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS adas_economic_evaluations (
     tenant_id TEXT NOT NULL,
     workspace_id TEXT NOT NULL,
     accepted_scope_ref TEXT NOT NULL,
@@ -99,6 +127,20 @@ def _trial(payload: str) -> AdasTrialObservation:
     if data["selection_outcome"] is not None:
         data["selection_outcome"] = SearchSelectionOutcome(data["selection_outcome"])
     return AdasTrialObservation(**data)
+
+
+def _economic_report(data: dict[str, Any]) -> AdasEconomicReport:
+    return AdasEconomicReport(**{**data, "execution_ids": tuple(data["execution_ids"])})
+
+
+def _evaluation_record(payload: str) -> AdasEconomicEvaluation:
+    data = _body(payload)
+    for name in ("quality_gain", "saving_per_task"):
+        if data[name] is not None:
+            data[name] = AdasBenefitInterval(**data[name])
+    data["baseline"] = _economic_report(data["baseline"])
+    data["selected"] = _economic_report(data["selected"])
+    return AdasEconomicEvaluation(**data)
 
 
 class SQLiteAdasTrialJournal:
@@ -186,3 +228,58 @@ class SQLiteAdasTrialJournal:
             self.record_economics(scope, search_run_id, report)
 
         return sink
+
+    def record_allocation(self, scope: AdasExperimentScope, search_run_id: str, allocation: AdasAllocation) -> None:
+        """Append one allocation decision with its inputs and stop reason; nothing is replaced."""
+        payload = asdict(allocation)
+        payload["stop_reason"] = None if allocation.stop_reason is None else allocation.stop_reason.value
+        with self._write() as conn:
+            conn.execute(
+                "INSERT INTO adas_allocations VALUES (?, ?, ?, ?, ?)",
+                (*_scope_key(scope), search_run_id, _dumps(payload)),
+            )
+
+    def allocations(self, scope: AdasExperimentScope, search_run_id: str) -> tuple[AdasAllocation, ...]:
+        rows = self._connect().execute(
+            f"SELECT payload FROM adas_allocations WHERE {_SCOPE_FILTER} AND search_run_id = ? ORDER BY rowid",
+            (*_scope_key(scope), search_run_id),
+        )
+        result: list[AdasAllocation] = []
+        for (payload,) in rows.fetchall():
+            data = _body(payload)
+            reason = data["stop_reason"]
+            result.append(
+                AdasAllocation(
+                    justifications=tuple(AdasValueJustification(**item) for item in data["justifications"]),
+                    stop_reason=None if reason is None else AdasStopReason(reason),
+                    detail=data["detail"],
+                )
+            )
+        return tuple(result)
+
+    def record_economic_evaluation(
+        self, scope: AdasExperimentScope, search_run_id: str, evaluation: AdasEconomicEvaluation
+    ) -> None:
+        """Store once per search run; a different evaluation is refused."""
+        key = (*_scope_key(scope), search_run_id)
+        payload = _dumps(asdict(evaluation))
+        with self._write() as conn:
+            row = conn.execute(
+                f"SELECT payload FROM adas_economic_evaluations WHERE {_SCOPE_FILTER} AND search_run_id = ?",
+                key,
+            ).fetchone()
+            if row is None:
+                conn.execute("INSERT INTO adas_economic_evaluations VALUES (?, ?, ?, ?, ?)", (*key, payload))
+            elif _evaluation_record(row[0]) != evaluation:
+                raise ValueError("a different economic evaluation is already stored for this search run")
+
+    def economic_evaluation(self, scope: AdasExperimentScope, search_run_id: str) -> AdasEconomicEvaluation | None:
+        row = (
+            self._connect()
+            .execute(
+                f"SELECT payload FROM adas_economic_evaluations WHERE {_SCOPE_FILTER} AND search_run_id = ?",
+                (*_scope_key(scope), search_run_id),
+            )
+            .fetchone()
+        )
+        return None if row is None else _evaluation_record(row[0])

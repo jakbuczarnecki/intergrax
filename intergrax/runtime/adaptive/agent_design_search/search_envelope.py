@@ -149,7 +149,7 @@ def rederive_totals(records: Sequence[AdasReservationRecord]) -> AdasBudgetTotal
     tokens = [item.actual_tokens for item in settled]
     money = [item.actual_monetary for item in settled]
     return AdasBudgetTotals(
-        executions=len(records),
+        executions=sum(1 for item in records if item.arm),
         in_flight=len(open_records),
         unknown_arms=sum(1 for item in settled if item.actual_tokens is None or item.actual_monetary is None),
         reserved_tokens=math.fsum(item.reserved_tokens for item in open_records),
@@ -181,8 +181,9 @@ class AdasSearchBudgetReport:
 
     envelope: AdasSearchEnvelope
     totals: AdasBudgetTotals | None
-    candidates_admitted: int
-    peak_parallelism: int
+    # None: unknown (a report rebuilt after a restart has no measured parallelism).
+    candidates_admitted: int | None
+    peak_parallelism: int | None
     charged_tokens: float | None
     charged_monetary: float | None
     exhausted: tuple[str, ...]
@@ -205,8 +206,8 @@ def build_search_budget_report(
     bound_limits: AdasExperimentLimits | None,
     usage: AdasAggregateUsage | None,
     now: datetime,
-    candidates_admitted: int,
-    peak_parallelism: int,
+    candidates_admitted: int | None,
+    peak_parallelism: int | None,
     dispatched: int,
     stops: Sequence[AdasStopRecord],
     search_run_id: str,
@@ -230,7 +231,9 @@ def build_search_budget_report(
                 exhausted.append(name)
             if charged is not None and charged > limit:
                 exceeded.append(name)
-        if envelope.candidates is not None:
+        if peak_parallelism is not None and peak_parallelism > envelope.parallelism:
+            exceeded.append("parallelism")
+        if envelope.candidates is not None and candidates_admitted is not None:
             if candidates_admitted >= envelope.candidates:
                 exhausted.append("candidates")
             if candidates_admitted > envelope.candidates:
@@ -238,7 +241,7 @@ def build_search_budget_report(
         # Other records of the scope (proposal or diagnosis calls, other searches) legitimately count
         # toward the aggregate; only the arms of this search are compared with what it dispatched.
         prefix = f"{search_run_id}:"
-        own = sum(1 for item in (records or ()) if item.execution_id.startswith(prefix))
+        own = sum(1 for item in (records or ()) if item.arm and item.execution_id.startswith(prefix))
         consistent = (
             charged_tokens is not None
             and charged_monetary is not None

@@ -88,6 +88,15 @@ def measure_cost_per_verified_success(
 
 
 @dataclass(frozen=True, slots=True)
+class AdasRejectedConfiguration:
+    """A model and tool configuration seen in the evidence that the policy does not admit."""
+
+    model_ref: str
+    tool_ids: frozenset[str]
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
 class AdasResourceRecommendation:
     """Advisory only; applying it needs the ordinary admission and promotion path."""
 
@@ -97,6 +106,7 @@ class AdasResourceRecommendation:
     success_rate: float | None
     evidence_execution_ids: tuple[str, ...]
     abstain_reason: str | None = None
+    rejected: tuple[AdasRejectedConfiguration, ...] = ()
 
 
 def recommend_model_and_tools(
@@ -113,14 +123,24 @@ def recommend_model_and_tools(
         raise ValueError("min_tasks must be positive and min_success_rate within (0, 1]")
     usable_tools = admitted_tools - forbidden_tools
     groups: dict[tuple[str, frozenset[str]], list[AdasTaskTrial]] = {}
+    refused: dict[tuple[str, frozenset[str]], str] = {}
     for trial in trials:
-        if trial.model_ref in admitted_models and trial.tool_ids <= usable_tools:
-            groups.setdefault((trial.model_ref, trial.tool_ids), []).append(trial)
+        key = (trial.model_ref, trial.tool_ids)
+        if trial.model_ref not in admitted_models:
+            refused[key] = "model_not_admitted"
+        elif not trial.tool_ids <= usable_tools:
+            refused[key] = "tool_not_allowed"
+        else:
+            groups.setdefault(key, []).append(trial)
+    rejected = tuple(
+        AdasRejectedConfiguration(model, tools, reason)
+        for (model, tools), reason in sorted(refused.items(), key=lambda item: (item[0][0], sorted(item[0][1])))
+    )
 
     eligible = {key: items for key, items in groups.items() if len({t.task_id for t in items}) >= min_tasks}
 
     def abstain(reason: str) -> AdasResourceRecommendation:
-        return AdasResourceRecommendation(None, None, None, None, (), reason)
+        return AdasResourceRecommendation(None, None, None, None, (), reason, rejected)
 
     if not eligible:
         return abstain("insufficient_admitted_evidence")
@@ -145,8 +165,45 @@ def recommend_model_and_tools(
             cost_per_verified_success=report.cost_per_verified_success,
             success_rate=rate,
             evidence_execution_ids=report.execution_ids,
+            rejected=rejected,
         )
         ranked.append((report.cost_per_verified_success, -rate, model_ref, tuple(sorted(tool_ids)), recommendation))
     if not ranked:
         return abstain("no_configuration_meets_success_floor")
     return min(ranked, key=lambda entry: entry[:4])[4]
+
+
+@dataclass(frozen=True, slots=True)
+class AdasConfigurationOption:
+    """One evaluated configuration change; ``None`` cost or latency was not measured."""
+
+    candidate_id: str
+    surface: str
+    quality: float
+    cost: float | None
+    latency_seconds: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdasConfigurationRanking:
+    """Advisory order, best first; it changes no configuration."""
+
+    ranked: tuple[str, ...]
+    rejected_surface: tuple[str, ...]
+
+
+def rank_configurations(
+    options: Sequence[AdasConfigurationOption], *, admitted_surfaces: frozenset[str]
+) -> AdasConfigurationRanking:
+    """Quality first; at equal quality the cheaper, then the faster one. Unknown ranks after known."""
+
+    def key(option: AdasConfigurationOption) -> tuple[float, bool, float, bool, float, str]:
+        cost = option.cost if is_known_amount(option.cost) else None
+        latency = option.latency_seconds if is_known_amount(option.latency_seconds) else None
+        return (-option.quality, cost is None, cost or 0.0, latency is None, latency or 0.0, option.candidate_id)
+
+    admitted = [item for item in options if item.surface in admitted_surfaces]
+    return AdasConfigurationRanking(
+        ranked=tuple(item.candidate_id for item in sorted(admitted, key=key)),
+        rejected_surface=tuple(item.candidate_id for item in options if item.surface not in admitted_surfaces),
+    )
