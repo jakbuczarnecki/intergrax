@@ -281,3 +281,32 @@ def test_node_set_aside_by_an_error_is_not_rerun_over_an_open_effect(error: Exce
     else:
         with pytest.raises(_Refusal):
             _require_settled(graph, {node.node_id})
+
+
+def test_recorded_failure_of_a_declared_test_is_claimed_by_the_runtime() -> None:
+    task, failed_execution = _paused_task()
+    context = PlanRevisionContext.from_metadata(task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY])
+
+    claim = runner_module._refuted_assumption(context, task.runtime.orchestration.runtime_checkpoint)
+
+    assert claim is not None
+    assert (claim["assumption_id"], claim["evidence_execution_id"]) == ("api-is-paged", failed_execution)
+    admission, revised = _revise(_runner("read the cursor contract"), task, claim)
+    assert revised and not admission.errors
+
+
+def test_no_claim_without_a_recorded_failure() -> None:
+    task, _ = _paused_task()
+    context = PlanRevisionContext(plan=_plan(task.task_id, plan_id="p1"))
+
+    assert runner_module._refuted_assumption(context, None) is None
+
+
+def test_replan_feedback_of_pending_nodes_reaches_the_repair_request_bounded() -> None:
+    task, _ = _paused_task()
+    snapshot = task.runtime.orchestration.runtime_checkpoint.graph_snapshot
+    snapshot["nodes"][-1]["metadata"]["replan_feedback"] = ["x" * 1000, 7]
+
+    feedback = runner_module._replan_feedback(task.runtime.orchestration.runtime_checkpoint)
+
+    assert feedback == ["x" * 300]

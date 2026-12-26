@@ -118,6 +118,24 @@ from intergrax.runtime.task.task_trace import TaskTraceEmitter
 PublishFn = Callable[[RuntimeEvent], Awaitable[None]]
 CheckpointFn = Callable[..., Awaitable[None]]
 _ASSUMPTION_REQUESTER = "nexus_planning"
+_MAX_REPLAN_FEEDBACK = 5
+_MAX_REPLAN_FEEDBACK_CHARS = 300
+
+
+def _replan_feedback(checkpoint: RuntimeCheckpoint | None) -> list[str]:
+    """
+    The execution verdicts the run recorded on its not yet started nodes, bounded.
+
+    Untrusted text for the planner to take into account; it authorizes nothing and proves nothing.
+    """
+    nodes = None if checkpoint is None else (checkpoint.graph_snapshot or {}).get("nodes")
+    found: dict[str, None] = {}
+    for node in nodes or ():
+        metadata = node.get("metadata") if isinstance(node, dict) else None
+        items = metadata.get("replan_feedback") if isinstance(metadata, dict) else None
+        if isinstance(items, list):
+            found.update((item[:_MAX_REPLAN_FEEDBACK_CHARS], None) for item in items if isinstance(item, str))
+    return list(found)[:_MAX_REPLAN_FEEDBACK]
 
 
 def _declared_assumptions(plan: NexusPlan) -> dict[str, object]:
@@ -173,6 +191,36 @@ def _proven_assumption(
         }
     )
     return completed, ("", "")
+
+
+def _refuted_assumption(
+    context: PlanRevisionContext,
+    checkpoint: RuntimeCheckpoint | None,
+) -> dict[str, object] | None:
+    """
+    The claim the runtime itself can make: a declared testing step is recorded as failed.
+
+    The planner only names the test. The failure comes from the execution tree of the checkpoint,
+    and the claim still has to pass :func:`_proven_assumption`.
+    """
+    if checkpoint is None:
+        return None
+    plan = context.plan
+    for assumption_id, declared in _declared_assumptions(plan).items():
+        check_step_id = declared.get("check_step_id") if isinstance(declared, dict) else None
+        if not isinstance(check_step_id, str):
+            continue
+        entry = checkpoint.execution_tree.entry_by_graph_node_id(check_step_id)
+        if entry is None or entry.status is not ExecutionCheckpointStatus.FAILED:
+            continue
+        return FailedAssumption(
+            assumption_id=assumption_id,
+            parent_plan_id=plan.plan_id,
+            parent_revision=plan.revision,
+            goal_revision=None if context.goal is None else context.goal.revision,
+            evidence_execution_id=str(entry.execution_id),
+        ).model_dump(mode="json")
+    return None
 
 
 def _delta_to(context: PlanRevisionContext, proposed: NexusPlan, claim: FailedAssumption) -> PlanDelta:
@@ -470,6 +518,14 @@ class NexusPlanningRunner:
             if not admission.errors:
                 history = (*history, self._admission_observation(admission.plan, accepted_goal, history))
         revised = False
+        # Without a claim on the input, a recorded failure of a declared test is one, where the task
+        # authorizes replanning.
+        if (
+            restored is not None
+            and assumption_claim is None
+            and isinstance(task.metadata.get("replan_policy.v1"), dict)
+        ):
+            assumption_claim = _refuted_assumption(restored, task.runtime.orchestration.runtime_checkpoint)
         if not admission.errors and restored is not None and assumption_claim is not None:
             admission, revised = self._revise_for_failed_assumption(task, governance_scope, admission, assumption_claim)
             if revised:
@@ -936,6 +992,7 @@ class NexusPlanningRunner:
         task.metadata[PLAN_REPAIR_REQUEST_METADATA_KEY] = {
             "errors": list(errors),
             "use_fallback": use_fallback,
+            "feedback": _replan_feedback(task.runtime.orchestration.runtime_checkpoint),
         }
         try:
             plan, _ = self._call_planner(task, goal)

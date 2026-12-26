@@ -258,3 +258,22 @@ async def test_weakened_criterion_is_rejected_before_verification() -> None:
             artifacts=[_artifact(execution)],
             verifiers=_Verifiers(_pipeline()),
         )
+
+
+@pytest.mark.asyncio
+async def test_result_of_a_superseded_plan_revision_does_not_satisfy_the_criterion() -> None:
+    goal, execution = _goal(), _execution()
+
+    evidence = await verify_goal_criteria(
+        goal=goal,
+        goal_ref=goal.revision_ref,
+        current_goal_ref=goal.revision_ref,
+        tenant_id=_TENANT,
+        execution=execution,
+        current_plan_id=_PLAN,
+        current_plan_revision=1,
+        artifacts=[_artifact(execution)],
+        verifiers=_Verifiers(_pipeline()),
+    )
+
+    assert [item.reason for item in evidence.records] == [EvidenceRefusal.STALE_PLAN]

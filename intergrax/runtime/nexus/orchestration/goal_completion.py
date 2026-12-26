@@ -292,6 +292,8 @@ class GoalCriterionArtifact:
     execution: DecisionExecutionLineage
     plan_id: str
     result: AgentExecutionResult
+    # Revision of ``plan_id`` under which ``result`` is current.
+    plan_revision: int = 0
 
 
 class GoalCriterionVerifierResolver(Protocol):
@@ -324,6 +326,7 @@ async def verify_goal_criteria(
     tenant_id: str,
     execution: DecisionExecutionLineage,
     current_plan_id: str,
+    current_plan_revision: int = 0,
     artifacts: Sequence[GoalCriterionArtifact],
     verifiers: GoalCriterionVerifierResolver,
 ) -> VerifiedGoalEvidence:
@@ -351,7 +354,7 @@ async def verify_goal_criteria(
             records.append(_refusal(key, EvidenceRefusal.INCOMPATIBLE_VERIFIER))
         else:
             for artifact in offered:
-                reason = _artifact_refusal(artifact, execution, current_plan_id, pipeline)
+                reason = _artifact_refusal(artifact, execution, current_plan_id, current_plan_revision, pipeline)
                 if reason is not None:
                     records.append(_refusal(key, reason))
                     continue
@@ -385,11 +388,12 @@ def _artifact_refusal(
     artifact: GoalCriterionArtifact,
     execution: DecisionExecutionLineage,
     current_plan_id: str,
+    current_plan_revision: int,
     pipeline: VerificationPipeline[AgentExecutionResult],
 ) -> EvidenceRefusal | None:
     if artifact.execution != execution or artifact.result.run_id != execution.run_id:
         return EvidenceRefusal.FOREIGN_EXECUTION
-    if artifact.plan_id != current_plan_id:
+    if artifact.plan_id != current_plan_id or artifact.plan_revision != current_plan_revision:
         return EvidenceRefusal.STALE_PLAN
     for registration in pipeline.registry.registrations:
         stage = registration.stage
