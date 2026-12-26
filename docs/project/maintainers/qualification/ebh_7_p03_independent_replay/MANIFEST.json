@@ -20,10 +20,19 @@
     "replay_record": "L3_REPLAY_RECORD.md",
     "last_replay": {
       "role": "AFS_W7_05_P302_T4_CANDIDATE_REPLAY",
-      "status": "PENDING",
-      "note": "Re-pinned to the FCS and M3 candidate 277d417a70050850833c078bab1818be92d36145, tree 9bff9a20d0eee83dd0bb2e7c04e0962cb6eed93b (AFS-W7-05-P302). Candidate moved (AFS-W7-05-P302): T4 is the squash of #2350 on development (test-pin, documentation and gate-record repairs; no held path). executable_identity_violations(ef79ae447d, 277d417a70) names paths outside the allowlist (documentation and test files changed by #2347, #2349, #2350 and #2351), so T4 and not T3 is the executable identity of this preparation. Held paths equal G2 75879377930b61c29c420ae3ab7aad2db47abc4e. The candidate is neither pinned nor ratified as FCS or M3. The replay at this pin is a workflow_dispatch of profile ebh7_p3_l3, ref afs-w7-t4-rebind, with explicit TEST and EVIDENCE inputs; it has not run and no result is claimed. The dispatch is valid only while the replay head differs from the candidate in allowlisted paths only. The independent B6 audit at this pin is PENDING and B6 acceptance is OPEN.",
+      "status": "PASS",
+      "note": "Re-pinned to the FCS and M3 candidate 277d417a70050850833c078bab1818be92d36145, tree 9bff9a20d0eee83dd0bb2e7c04e0962cb6eed93b (AFS-W7-05-P302). Candidate moved (AFS-W7-05-P302): T4 is the squash of #2350 on development (test-pin, documentation and gate-record repairs; no held path). executable_identity_violations(ef79ae447d, 277d417a70) names paths outside the allowlist (documentation and test files changed by #2347, #2349, #2350 and #2351), so T4 and not T3 is the executable identity of this preparation. Held paths equal G2 75879377930b61c29c420ae3ab7aad2db47abc4e. The candidate is neither pinned nor ratified as FCS or M3. Replay at the candidate (AFS-W7-05-P302): workflow_dispatch of profile ebh7_p3_l3, ref afs-w7-t4-rebind, replay head 2dc968f62ba2708636a8a9f410887c887e8ec07b, artifact sha256 4ece02d3f0ab51ee5c8f166ea787b3e07cf644aed2c0eb93f3ad5580f8b9941e. The replay head differs from the candidate in allowlisted paths only. The independent B6 audit at this pin is PENDING and B6 acceptance is OPEN.",
       "test_execution_sha": "277d417a70050850833c078bab1818be92d36145",
-      "evidence_publication_sha": "277d417a70050850833c078bab1818be92d36145"
+      "evidence_publication_sha": "277d417a70050850833c078bab1818be92d36145",
+      "github_run_id": "51984358924",
+      "replay_checkout_sha": "2dc968f62ba2708636a8a9f410887c887e8ec07b",
+      "junit_tests": "769",
+      "passed": "760",
+      "skipped": "9",
+      "failed": "0",
+      "errors": "0",
+      "junit_metadata": "junit_summary=PASS tests=769 passed=760 failed=0 errors=0 skipped=9 xfailed=0",
+      "log_result": "RESULT=PASS; executable_tree_identity=PASS; f10_attestation=PASS nodes=71 problems=0"
     },
     "historical_replays": [
       {
