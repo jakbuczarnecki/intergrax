@@ -13,6 +13,9 @@ from intergrax.applications._shared import harness_meaningful_side_effect_author
 from intergrax.applications._shared.agent_certification_wiring import (
     apply_roster_agent_governance,
 )
+from intergrax.applications._shared.application_decision_composition import (
+    GoalCriterionVerificationRecipe,
+)
 from intergrax.applications._shared.collaborative_operation_governance_provisioning import (
     CollaborativeWorkMaterializedRepositories,
 )
@@ -40,6 +43,7 @@ from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.integrations.contracts.document_store import DocumentStore
 from intergrax.memory.contracts.provider_admission_evidence import MemoryProviderAdmissionEvidenceContext
+from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.persistence.sqlite_composition import create_sqlite_human_decision_store
@@ -204,6 +208,8 @@ def build_local_workspace_harness_host_runtime(
         open_default_task_checkpoint_persistence
     ),
     own_indexing_governance: bool = False,
+    accepted_goal_source: AcceptedGoalSource | None = None,
+    goal_criterion_recipes: tuple[GoalCriterionVerificationRecipe, ...] = (),
 ) -> LocalWorkspaceHarnessHostRuntimeComposition:
     """Compose harness host runtime with one tenant authority and configured providers.
 
@@ -277,6 +283,8 @@ def build_local_workspace_harness_host_runtime(
         memory_admission_evidence=resolve_local_workspace_memory_admission_evidence(),
         collaborative_work_repositories=cw_repositories,
         runtime_policy_evaluator=build_lkw_runtime_policy_evaluator() if strict else None,
+        accepted_goal_source=accepted_goal_source,
+        goal_criterion_recipes=goal_criterion_recipes,
     )
     return LocalWorkspaceHarnessHostRuntimeComposition(
         tenant_binding=resolved_tenant,

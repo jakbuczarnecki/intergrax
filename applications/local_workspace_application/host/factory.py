@@ -5,11 +5,14 @@
 from __future__ import annotations
 
 import logging
-from functools import partial
 from pathlib import Path
 from typing import Any, cast
 
 from fastapi import Depends, FastAPI
+from intergrax.applications._shared.application_decision_composition import (
+    GoalCriterionVerificationRecipe,
+)
+from intergrax.applications._shared.goal_consumer_adapter import GoalConsumerAdapter
 from intergrax.applications._shared.harness_host_auxiliary_wiring import (
     wire_harness_host_long_running_scheduler,
 )
@@ -17,7 +20,6 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_application_plugins,
     bootstrap_harness_host_platform,
 )
-from intergrax.applications._shared.harness_host_runtime import consume_goal
 from intergrax.applications._shared.identity_wiring import resolve_mcp_composition_harness_auth
 from intergrax.applications._shared.interaction_wiring import (
     wire_interaction_intake_service,
@@ -48,12 +50,17 @@ from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig
+from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.interactions.router import create_interaction_intake_router
 from intergrax.runtime.observability.operator_wiring import (
     ObservabilityExportOperatorConfig,
 )
 from starlette.middleware.cors import CORSMiddleware
 
+from local_workspace_application.host.goal_submission import (
+    LKW_GOAL_CONSUMER,
+    LkwGoalSubmission,
+)
 from local_workspace_application.host.host_runtime_composition import (
     LocalWorkspaceHostRuntimeAuthorityError,
     LocalWorkspaceHostRuntimeComposition,
@@ -133,6 +140,8 @@ def create_local_workspace_backend_app(
     hybrid_ask_service: Any | None = None,
     host_runtime: LocalWorkspaceHostRuntimeComposition | None = None,
     agent_contract_authority: ContractAuthority | None = None,
+    accepted_goal_source: AcceptedGoalSource | None = None,
+    goal_criterion_recipes: tuple[GoalCriterionVerificationRecipe, ...] = (),
 ) -> FastAPI:
     resolved_settings = cast(
         LocalWorkspaceBackendSettings,
@@ -166,6 +175,8 @@ def create_local_workspace_backend_app(
         host_runtime=host_runtime,
         notification_adapter=host_notification_adapter,
         agent_contract_authority=agent_contract_authority,
+        accepted_goal_source=accepted_goal_source,
+        goal_criterion_recipes=goal_criterion_recipes,
     )
     lkw_document_store = harness_host_runtime.document_store
     host_tenant_id = harness_host_runtime.tenant_binding.tenant_id
@@ -540,7 +551,9 @@ def create_local_workspace_backend_app(
     app.state.lkw_host_readiness = resolved_readiness
     app.state.lkw_task_executor = lkw_task_executor
     attach_plugin_shutdown(app, platform.shutdown_callbacks)
-    # Shared goal consumer contract (IIS-W2-06). Without a composed accepted-goal source,
-    # root admission refuses a goal request with a typed reason.
-    app.state.consume_goal = partial(consume_goal, lkw_host_execution)
+    # Shared goal consumer boundary (IIS-W8-07), through the one LKW execution boundary. Without a
+    # composed accepted-goal source, root admission refuses a goal request with a typed reason.
+    app.state.submit_goal = LkwGoalSubmission(
+        GoalConsumerAdapter(consumer=LKW_GOAL_CONSUMER, execution=lkw_task_executor),
+    ).submit
     return app
