@@ -30,11 +30,11 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.execution_retry import (
-    ExecutionFailureKind,
     ExecutionRetryEligibilityRequest,
 )
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from intergrax.contracts.progress_verdict import ProgressAction
+from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.cancellation.coordinator import (
@@ -55,8 +55,7 @@ from intergrax.runtime.execution.attempt_lifecycle.service import (
 from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
 )
-from intergrax.runtime.execution.retry.classification import classify_execution_failure
-from intergrax.runtime.execution.retry.service import ExecutionAttemptRetryService
+from intergrax.runtime.execution.retry.service import ExecutionAttemptRetryService, classify_retry_failure
 from intergrax.runtime.human.request_contract import (
     HumanTimeoutCoordinator,
     human_request_event_payload,
@@ -375,10 +374,7 @@ class NexusGraphRunner:
         )
         now_monotonic = time.monotonic()
         request = ExecutionRetryEligibilityRequest(
-            classification=classify_execution_failure(
-                kind=ExecutionFailureKind.RETRYABLE_TRANSIENT,
-                reason="graph_retry",
-            ),
+            classification=classify_retry_failure(reason="graph_retry", failure_class=FailureClass.QUALITY_ERROR),
             attempt_number=attempt_number,
             max_attempts=max_attempts,
             cancelled=CancellationCoordinator.is_requested(task.metadata),
