@@ -15,8 +15,10 @@ from intergrax.contracts.execution_identity import (
     validate_run_id,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
+from intergrax.contracts.execution_retry import ExecutionRecoverySelection
 from intergrax.contracts.human_approver import human_approval_event_payload
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from intergrax.contracts.runtime_policy import PolicyDecision
 from intergrax.contracts.structured_json_value import JsonObject, normalize_structured_json_object
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.runtime_event import RuntimeEventType
@@ -26,12 +28,17 @@ from intergrax.runtime.hooks.nexus_lifecycle_hooks import (
     NexusLifecycleHookCoordinator,
     NexusLifecycleHookError,
 )
-from intergrax.runtime.human.escalation import EscalationRouter
+from intergrax.runtime.human.escalation import (
+    STOP_REASON_PAYLOAD_KEY,
+    EscalationRefused,
+    EscalationRouter,
+    require_escalation_admitted,
+)
 from intergrax.runtime.human.hitl_hooks import (
     HumanApprovalHookCoordinator,
     HumanApprovalHookError,
 )
-from intergrax.runtime.human.models import HumanResponseVerdict
+from intergrax.runtime.human.models import EscalationOutcome, HumanResponseVerdict
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
@@ -39,6 +46,7 @@ from intergrax.runtime.nexus.orchestration.internal_finish_task_fn import (
 )
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_state import ControlledStopReason
 from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
     TaskTraceEmitter,
@@ -164,6 +172,7 @@ class NexusHitlRunner:
                 "response": task.options.human.response_text,
             }
         )
+        payload[STOP_REASON_PAYLOAD_KEY] = ControlledStopReason.DENIED.value
         await self.publish(
             runtime_event_from_task_notification(
                 task,
@@ -196,13 +205,44 @@ class NexusHitlRunner:
             runtime_event_metric_scope=runtime_event_metric_scope,
         )
 
+    @staticmethod
+    def _escalation_payload(task: Task, outcome: EscalationOutcome, *, tried: list[str]) -> JsonObject:
+        """What was tried, the options, the consequence of no answer and the typed reason."""
+        request = task.runtime.governance.human_request
+        reason = ControlledStopReason.DENIED if outcome.fail_task else ControlledStopReason.WAITING_FOR_HUMAN
+        action = None if request is None else request.default_on_timeout
+        return normalize_structured_json_object(
+            {
+                "level": outcome.level,
+                "target": outcome.target.value,
+                "message": outcome.message,
+                STOP_REASON_PAYLOAD_KEY: reason.value,
+                "tried": tried,
+                "options": [] if request is None else list(request.options),
+                "on_no_answer": None if action is None else action.value,
+                "expires_at": task.runtime.governance.human_request_expires_at,
+            },
+            field_name="human_escalation_payload",
+        )
+
     async def handle_human_escalation(
         self,
         task: Task,
         trace_emitter: TaskTraceEmitter,
         lifecycle: TaskLifecycle,
         runtime_event_metric_scope: RuntimeEventMetricScope,
+        *,
+        reservation: PolicyDecision | None = None,
+        recovery: ExecutionRecoverySelection | None = None,
     ) -> TaskResult:
+        """Route one escalation; an agent-raised one passes its reservation and recovery choice."""
+        if reservation is not None or recovery is not None:
+            if reservation is None or recovery is None:
+                raise EscalationRefused("a reserved escalation needs its reservation and recovery choice")
+            require_escalation_admitted(reservation, recovery)
+        tried = [step.message for step in task.runtime.governance.escalation_chain]
+        if recovery is not None:
+            tried.extend(recovery.evidence)
         outcome = self.escalation_router.route(task)
         self.escalation_router.apply_to_task(task, outcome)
         self.persist_human_decision(task, HumanResponseVerdict.ESCALATE)
@@ -218,11 +258,7 @@ class NexusHitlRunner:
                 message="human escalation requested",
                 event_type=RuntimeEventType.INTERRUPT_ESCALATED,
                 phase=ExecutionPhase.INTERRUPT_HANDLING,
-                payload_raw={
-                    "level": outcome.level,
-                    "target": outcome.target.value,
-                    "message": outcome.message,
-                },
+                payload_raw=self._escalation_payload(task, outcome, tried=tried),
             ),
             task=task,
         )
