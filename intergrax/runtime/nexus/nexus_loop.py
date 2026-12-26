@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import time
 from contextvars import ContextVar
 from functools import partial
@@ -28,6 +29,15 @@ from intergrax.contracts.decision_authoritative_exposure import (
 from intergrax.contracts.decision_exposure_selection import (
     DecisionExposureSelectionHostBinding,
 )
+from intergrax.contracts.decision_finalization import decision_finalization_key
+from intergrax.contracts.decision_identity import (
+    DecisionIdentity,
+    DecisionScope,
+    initial_decision_version,
+    validate_decision_id,
+)
+from intergrax.contracts.decision_record import AuthoritativeAcceptedDecision, candidate_decision
+from intergrax.contracts.decision_resolution import AuthoritativeResolutionRecord, DecisionResolution
 from intergrax.contracts.diagnostics.terminal_execution_diagnostic_port import (
     TerminalExecutionDiagnosticPort,
     TerminalExecutionDiagnosticRequest,
@@ -56,7 +66,7 @@ from intergrax.contracts.execution_terminal import (
     ExecutionTerminalConflictError,
     ExecutionTerminalError,
 )
-from intergrax.contracts.goal_consumption import GOAL_REFUSAL_KEY
+from intergrax.contracts.goal_consumption import GOAL_OUTCOME_KEY, GOAL_REFUSAL_KEY
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
@@ -100,6 +110,8 @@ from intergrax.runtime.execution.continuation.lifecycle_driver import (
 from intergrax.runtime.execution.continuation.service import (
     ExecutionContinuationService,
 )
+from intergrax.runtime.execution.decision_finalization_composition import GOAL_OUTCOME_ARTIFACT_KIND
+from intergrax.runtime.execution.decision_finalization_persistence import DecisionFinalizationPersistence
 from intergrax.runtime.execution.execution_terminal import (
     ExecutionTerminalService,
     wire_execution_terminal_store,
@@ -387,6 +399,7 @@ class NexusLoop:
         self._post_run_governance = post_run_governance
         self._goal_source: AcceptedGoalReader | None = None
         self._goal_verifiers: GoalCriterionVerifierResolver = _NoGoalVerifiers()
+        self._goal_finalization: DecisionFinalizationPersistence | None = None
         self._governance_evidence_recorder = governance_evidence_recorder
         self._terminal_diagnostic_trigger = terminal_diagnostic_trigger
         self._interrupt_handler = interrupt_handler or ExecutionInterruptHandler(
@@ -780,9 +793,11 @@ class NexusLoop:
         *,
         source: AcceptedGoalReader,
         verifiers: GoalCriterionVerifierResolver | None = None,
+        finalization: DecisionFinalizationPersistence | None = None,
     ) -> None:
         """Compose the goal parts used by goal-bound tasks; without a source nothing changes."""
         self._goal_source = source
+        self._goal_finalization = finalization
         self._goal_verifiers = _NoGoalVerifiers() if verifiers is None else verifiers
 
     def _current_goal_ref(self, task: Task, goal: AcceptedGoal) -> GoalRevisionRef | None:
@@ -798,6 +813,54 @@ class NexusLoop:
             return None
         current = source.load_current_accepted_goal(tenant_id=task.tenant_id, goal_id=goal.goal_id)
         return None if current is None else current.revision_ref
+
+    def _commit_goal_outcome(
+        self,
+        task: Task,
+        projection: GoalCompletionProjection,
+    ) -> str | None:
+        """
+        Commit the one authoritative outcome of a goal-bound run and return its resolution.
+
+        Only a settled run is committed; a run that already has an outcome keeps it.
+        """
+        store = self._goal_finalization
+        if store is None or terminal_outcome_from_task_state(task.state) is None:
+            return None
+        run_id = projection.execution.run_id
+        goal_id = projection.goal_ref.goal_id
+        digest = hashlib.sha256(f"{task.tenant_id}/{run_id}/{goal_id}".encode()).hexdigest()
+        identity = DecisionIdentity(
+            decision_id=validate_decision_id(f"decision_{digest[:32]}"),
+            version=initial_decision_version(),
+            scope=DecisionScope(namespace="goal_outcome", subject=f"{goal_id}/{run_id}"),
+            tenant_id=task.tenant_id,
+            execution=projection.execution,
+        )
+        key = decision_finalization_key(identity)
+        guard = store.load_guard_state(key=key)
+        outcome = None if guard is None else guard.authoritative_outcome
+        if outcome is None:
+            if task.state is TaskState.COMPLETED and projection.verified:
+                candidate = candidate_decision(
+                    identity=identity,
+                    artifact_kind=GOAL_OUTCOME_ARTIFACT_KIND,
+                    payload=projection.to_metadata(),
+                )
+                requested = AuthoritativeAcceptedDecision(
+                    identity=identity,
+                    artifact=candidate.artifact,
+                    lineage=candidate.lineage,
+                )
+            else:
+                requested = AuthoritativeResolutionRecord(identity, DecisionResolution.UNRESOLVED)
+            outcome = store.commit_authoritative_outcome(
+                key=key,
+                requested_outcome=requested,
+            ).guard_state.authoritative_outcome
+        if isinstance(outcome, AuthoritativeResolutionRecord):
+            return outcome.resolution.value
+        return DecisionResolution.ACCEPTED.value
 
     def _record_goal_progress(
         self,
@@ -1172,7 +1235,7 @@ class NexusLoop:
         if phase.goal_completion is not None and goal is not None:
             self._record_goal_progress(task, phase.goal_completion, goal, phase.plan)
 
-        return await self._finish_task(
+        result = await self._finish_task(
             task,
             trace_emitter,
             answer=self._composer.compose_summary(phase.executions),
@@ -1184,6 +1247,11 @@ class NexusLoop:
             runtime_event_metric_scope=runtime_event_metric_scope,
             goal_completion=phase.goal_completion,
         )
+        if phase.goal_completion is not None and goal is not None:
+            resolution = self._commit_goal_outcome(task, phase.goal_completion)
+            if resolution is not None:
+                result.metadata[GOAL_OUTCOME_KEY] = resolution
+        return result
 
     async def _finish_task(
         self,

@@ -214,6 +214,7 @@ from intergrax.runtime.execution.application_declarative_tool_composition import
 from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
 from intergrax.runtime.execution.authority.goal_source_composition import with_accepted_goal_source
 from intergrax.runtime.execution.decision_finalization_composition import (
+    default_decision_finalization_persistence,
     require_strict_decision_finalization_persistence,
 )
 from intergrax.runtime.execution.decision_finalization_persistence import (
@@ -330,6 +331,7 @@ class _GoalRuntimeHost(Protocol):
         *,
         source: AcceptedGoalSource,
         verifiers: GoalCriterionVerifierResolver | None = None,
+        finalization: DecisionFinalizationPersistence | None = None,
     ) -> None: ...
 
 
@@ -749,6 +751,8 @@ def build_harness_host_runtime(
             orchestration_host.apply_goal_runtime(
                 source=accepted_goal_source,
                 verifiers=compose_goal_criterion_verifiers(goal_criterion_recipes),
+                finalization=resolved_decision_finalization_persistence
+                or default_decision_finalization_persistence(checkpoints_db_path),
             )
         elif goal_criterion_recipes:
             raise ValueError("goal criterion verifiers configured without an accepted goal source")
