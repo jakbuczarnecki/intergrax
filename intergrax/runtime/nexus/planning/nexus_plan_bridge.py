@@ -8,12 +8,13 @@ import json
 import re
 from dataclasses import dataclass
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
+from intergrax.runtime.nexus.planning.plan_revision import DESIGN_ASSUMPTIONS_PLAN_METADATA_KEY
 from intergrax.runtime.nexus.planning.task_planner import (
     NexusPlan,
     PlanStep,
@@ -23,6 +24,8 @@ from intergrax.runtime.nexus.planning.task_planner import (
 from intergrax.runtime.nexus.task_classifier import TaskClassification
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task
+
+_MAX_ASSUMPTIONS = 5
 
 
 class _LlmPlanStepPayload(BaseModel):
@@ -43,6 +46,33 @@ class _LlmNexusPlanPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     steps: list[_LlmPlanStepPayload] = Field(default_factory=list)
+    # Checked one by one: a malformed declaration is dropped and does not cost the plan.
+    assumptions: list[object] = Field(default_factory=list)
+
+
+class _LlmAssumptionPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=120)
+    statement: str = Field(min_length=1, max_length=300)
+    step_ids: list[str] = Field(min_length=1)
+    check_step_id: str
+
+
+def _declared_design_assumptions(items: list[object], steps: list[PlanStep]) -> dict[str, object]:
+    """The planner's declarations that name steps of this plan; a declaration proves nothing."""
+    known = {step.step_id for step in steps}
+    declared: dict[str, object] = {}
+    for item in items:
+        if len(declared) == _MAX_ASSUMPTIONS:
+            break
+        try:
+            assumption = _LlmAssumptionPayload.model_validate(item)
+        except ValidationError:
+            continue
+        if assumption.check_step_id in known and set(assumption.step_ids) <= known:
+            declared[assumption.id] = assumption.model_dump(exclude={"id"})
+    return declared
 
 
 def _extract_json_object(raw: str) -> dict[str, object] | None:
@@ -201,6 +231,9 @@ def build_nexus_plan_unified(
     criteria = plan_validation_criteria(task, goal)
 
     metadata = {**build_planner_build_debug(planner_source=planner_source), **proposal}
+    assumptions = _declared_design_assumptions(parsed.assumptions, steps)
+    if assumptions:
+        metadata[DESIGN_ASSUMPTIONS_PLAN_METADATA_KEY] = json.dumps(assumptions)
     plan = NexusPlan(
         task_id=task.task_id,
         classification=task.classification or TaskClassification.SINGLE_AGENT_DEFAULT.value,
