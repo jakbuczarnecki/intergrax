@@ -7,6 +7,15 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
+# Plan repair channel between the planning phase and a planner. It travels in metadata so that
+# ``NexusTaskPlannerProtocol.plan(task, registry)`` keeps its signature.
+# ``task.metadata``: ``{"errors": [...], "use_fallback": bool}``, present only during a repair call.
+PLAN_REPAIR_REQUEST_METADATA_KEY = "plan_repair_request"
+# ``plan_metadata``: set by a planner that called a model, reads the request above and owns a fallback.
+PLAN_REPAIR_SUPPORTED_METADATA_KEY = "plan_repair_supported"
+# ``plan_metadata`` and ``task.metadata``: JSON list of attempts (attempt, outcome, errors).
+PLAN_REPAIR_HISTORY_METADATA_KEY = "plan_repair_history"
+
 
 class OnMaxReplansPolicy(str, Enum):  # noqa: UP042
     RAISE = "raise"

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -16,7 +17,7 @@ from intergrax.contracts.governed_execution_governance_evidence import (
 )
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
-from intergrax.contracts.runtime_policy import PolicyAction
+from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.runtime_policy_context import (
     PreModelPhase,
     PreModelPolicyContext,
@@ -25,6 +26,11 @@ from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_state
+from intergrax.runtime.execution.budget.consumption import consume_replan
+from intergrax.runtime.execution.budget.models import ExecutionBudgetError
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+)
 from intergrax.runtime.governance.governance_evidence_recorder import (
     GovernanceEvidenceRecorder,
 )
@@ -32,6 +38,7 @@ from intergrax.runtime.governance.governance_policy_decision_evidence_recording 
     record_governance_policy_decision_evidence,
 )
 from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
 from intergrax.runtime.nexus.observability.planning_metrics import (
     record_planner_fallback,
     record_planner_latency,
@@ -51,6 +58,12 @@ from intergrax.runtime.nexus.orchestration.planning_coordination_advisory import
 )
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import (
     NexusTaskPlannerProtocol,
+)
+from intergrax.runtime.nexus.planning.plan_loop_models import (
+    PLAN_REPAIR_HISTORY_METADATA_KEY,
+    PLAN_REPAIR_REQUEST_METADATA_KEY,
+    PLAN_REPAIR_SUPPORTED_METADATA_KEY,
+    PlanLoopPolicy,
 )
 from intergrax.runtime.nexus.planning.plan_validator import validate_nexus_plan
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan
@@ -77,6 +90,16 @@ class PlanningPhaseOutcome:
     early_result: TaskResult | None = None
     plan: NexusPlan | None = None
     classification: str = ""
+
+
+@dataclass(slots=True)
+class _PlanAdmission:
+    """Result of validating and, if needed, repairing one plan."""
+
+    plan: NexusPlan
+    errors: list[str]
+    proposed_step_count: int
+    stop_kind: ReasoningFailureKind = ReasoningFailureKind.PLANNER_VALIDATION_FAILED
 
 
 @dataclass
@@ -216,6 +239,7 @@ class NexusPlanningRunner:
             return PlanningPhaseOutcome(early_result=hook_failure)
 
         planning_policy_action = PolicyAction.ALLOW.value
+        governance_scope: ActiveExecutionGovernanceIdentity | None = None
         if self.policy_engine is not None:
             try:
                 governance_scope = require_orchestration_pre_model_governance_scope(task)
@@ -242,36 +266,7 @@ class NexusPlanningRunner:
                     ),
                     classification=classification,
                 )
-            policy_decision = self.policy_engine.evaluate_pre_llm(
-                tenant_id=governance_scope.tenant_id,
-                principal_id=governance_scope.principal_id,
-                agent_id=task.agent_id,
-                message_count=1,
-                context=PreModelPolicyContext(
-                    phase=PreModelPhase.NEXUS_PLANNING,
-                    planner_model_id=self.planner_model_id or "",
-                    denied_planner_model_ids=self.denied_planner_model_ids,
-                ),
-            )
-            record_governance_policy_decision_evidence(
-                self.governance_evidence_recorder,
-                evaluation_point=GovernedExecutionEvaluationPoint.PRE_MODEL,
-                decision=policy_decision,
-                tenant_id=governance_scope.tenant_id,
-                workspace_id=governance_scope.workspace_id,
-                principal_id=governance_scope.principal_id,
-                action="nexus_planning.pre_llm",
-                resource_type="llm_model",
-                resource_scope=self.planner_model_id or "",
-                digest_payload={
-                    "task_id": str(task.task_id),
-                    "tenant_id": governance_scope.tenant_id,
-                    "agent_id": task.agent_id or "",
-                    "phase": PreModelPhase.NEXUS_PLANNING.value,
-                    "policy_rule_id": policy_decision.policy_rule_id or "",
-                },
-                idempotency_prefix="pre_model_orchestration",
-            )
+            policy_decision = self._evaluate_planning_policy(task, governance_scope)
             planning_policy_action = policy_decision.action.value
             if policy_decision.action is PolicyAction.DENY:
                 failure_kind = ReasoningFailureKind.PLANNER_POLICY_BLOCKED
@@ -297,15 +292,12 @@ class NexusPlanningRunner:
                     classification=classification,
                 )
 
-        plan_started = time.perf_counter()
-        plan = self.planner.plan(task, self.registry)
-        record_planner_latency(latency_ms=(time.perf_counter() - plan_started) * 1000.0)
-        plan_errors = validate_nexus_plan(
-            plan,
-            self.registry,
-            production_mode=self.production_mode,
-        )
-        if plan_errors:
+        admission = self._plan_and_admit(task, governance_scope)
+        plan = admission.plan
+        if admission.errors:
+            task.metadata["reasoning_failure_kind"] = admission.stop_kind.value
+            record_planning_failure(kind=admission.stop_kind.value)
+            task.sync_metadata()
             lifecycle.transition(task, TaskState.FAILED)
             return PlanningPhaseOutcome(
                 early_result=await self.finish_task(
@@ -313,7 +305,7 @@ class NexusPlanningRunner:
                     trace_emitter,
                     answer="",
                     executions=[],
-                    validation=ValidationResult(valid=False, errors=plan_errors),
+                    validation=ValidationResult(valid=False, errors=admission.errors),
                     plan=plan,
                     retry_records=[],
                     graph_id="",
@@ -356,6 +348,11 @@ class NexusPlanningRunner:
                 "failure_kind": plan.plan_metadata.get("failure_kind", ""),
             },
         )
+        for key in ("proposed_step_count", "planning_latency_ms"):
+            decision.metadata[key] = plan.plan_metadata[key]
+        repair_history = plan.plan_metadata.get(PLAN_REPAIR_HISTORY_METADATA_KEY)
+        if repair_history:
+            decision.metadata[PLAN_REPAIR_HISTORY_METADATA_KEY] = repair_history
         plan_payload: dict[str, object] = {
             "plan_id": plan.plan_id,
             "step_count": len(plan.steps),
@@ -450,3 +447,156 @@ class NexusPlanningRunner:
             lifecycle.transition(task, TaskState.RUNNING)
 
         return PlanningPhaseOutcome(plan=plan, classification=classification)
+
+    def _evaluate_planning_policy(
+        self,
+        task: Task,
+        governance_scope: ActiveExecutionGovernanceIdentity,
+        *,
+        repair_attempt: int = 0,
+    ) -> PolicyDecision:
+        """Pre-LLM policy check and evidence for one planner call (first call or repair)."""
+        if self.policy_engine is None:
+            raise RuntimeError("policy engine required for planning policy evaluation")
+        policy_decision = self.policy_engine.evaluate_pre_llm(
+            tenant_id=governance_scope.tenant_id,
+            principal_id=governance_scope.principal_id,
+            agent_id=task.agent_id,
+            message_count=1,
+            context=PreModelPolicyContext(
+                phase=PreModelPhase.NEXUS_PLANNING,
+                planner_model_id=self.planner_model_id or "",
+                denied_planner_model_ids=self.denied_planner_model_ids,
+            ),
+        )
+        digest_payload: dict[str, object] = {
+            "task_id": str(task.task_id),
+            "tenant_id": governance_scope.tenant_id,
+            "agent_id": task.agent_id or "",
+            "phase": PreModelPhase.NEXUS_PLANNING.value,
+            "policy_rule_id": policy_decision.policy_rule_id or "",
+        }
+        if repair_attempt:
+            digest_payload["repair_attempt"] = repair_attempt
+        record_governance_policy_decision_evidence(
+            self.governance_evidence_recorder,
+            evaluation_point=GovernedExecutionEvaluationPoint.PRE_MODEL,
+            decision=policy_decision,
+            tenant_id=governance_scope.tenant_id,
+            workspace_id=governance_scope.workspace_id,
+            principal_id=governance_scope.principal_id,
+            action="nexus_planning.pre_llm",
+            resource_type="llm_model",
+            resource_scope=self.planner_model_id or "",
+            digest_payload=digest_payload,
+            idempotency_prefix="pre_model_orchestration",
+        )
+        return policy_decision
+
+    def _call_planner(self, task: Task) -> tuple[NexusPlan, bool]:
+        """Return the plan and whether the planner supports repair (the marker is consumed)."""
+        started = time.perf_counter()
+        plan = self.planner.plan(task, self.registry)
+        record_planner_latency(latency_ms=(time.perf_counter() - started) * 1000.0)
+        if PLAN_REPAIR_SUPPORTED_METADATA_KEY not in plan.plan_metadata:
+            return plan, False
+        metadata = dict(plan.plan_metadata)
+        del metadata[PLAN_REPAIR_SUPPORTED_METADATA_KEY]
+        return plan.model_copy(update={"plan_metadata": metadata}), True
+
+    def _request_repair(self, task: Task, errors: list[str], *, use_fallback: bool) -> NexusPlan:
+        task.metadata[PLAN_REPAIR_REQUEST_METADATA_KEY] = {
+            "errors": list(errors),
+            "use_fallback": use_fallback,
+        }
+        try:
+            plan, _ = self._call_planner(task)
+        finally:
+            task.metadata.pop(PLAN_REPAIR_REQUEST_METADATA_KEY, None)
+        return plan
+
+    def _validate(self, plan: NexusPlan) -> list[str]:
+        return validate_nexus_plan(plan, self.registry, production_mode=self.production_mode)
+
+    def _plan_and_admit(
+        self,
+        task: Task,
+        governance_scope: ActiveExecutionGovernanceIdentity | None,
+    ) -> _PlanAdmission:
+        """Admit a plan and record what phase B needs to compare plan quality."""
+        started = time.perf_counter()
+        admission = self._validate_and_repair(task, governance_scope)
+        metadata = {
+            **admission.plan.plan_metadata,
+            "proposed_step_count": str(admission.proposed_step_count),
+            "accepted_step_count": "0" if admission.errors else str(len(admission.plan.steps)),
+            "planning_latency_ms": f"{(time.perf_counter() - started) * 1000.0:.1f}",
+        }
+        admission.plan = admission.plan.model_copy(update={"plan_metadata": metadata})
+        return admission
+
+    def _validate_and_repair(
+        self,
+        task: Task,
+        governance_scope: ActiveExecutionGovernanceIdentity | None,
+    ) -> _PlanAdmission:
+        """
+        Plan, validate and repair within ``PlanLoopPolicy.max_replans`` and the run replan budget.
+
+        A planner that does not support repair is deterministic for the same input and is not
+        called again. A returned plan with errors is never admitted.
+        """
+        # The key is reserved for this runner; task input must not steer the first call.
+        task.metadata.pop(PLAN_REPAIR_REQUEST_METADATA_KEY, None)
+        plan, repair_supported = self._call_planner(task)
+        proposed_step_count = len(plan.steps)
+        errors = self._validate(plan)
+        if not errors:
+            return _PlanAdmission(plan=plan, errors=[], proposed_step_count=proposed_step_count)
+
+        history: list[dict[str, object]] = [{"attempt": 0, "outcome": "invalid", "errors": errors}]
+
+        def _record(attempt: int, outcome: str, attempt_errors: list[str]) -> None:
+            history.append({"attempt": attempt, "outcome": outcome, "errors": attempt_errors})
+
+        def _finish(
+            final: NexusPlan,
+            final_errors: list[str],
+            stop_kind: ReasoningFailureKind = ReasoningFailureKind.PLANNER_VALIDATION_FAILED,
+        ) -> _PlanAdmission:
+            encoded = json.dumps(history)
+            task.metadata[PLAN_REPAIR_HISTORY_METADATA_KEY] = encoded
+            metadata = {**final.plan_metadata, PLAN_REPAIR_HISTORY_METADATA_KEY: encoded}
+            return _PlanAdmission(
+                plan=final.model_copy(update={"plan_metadata": metadata}),
+                errors=final_errors,
+                proposed_step_count=proposed_step_count,
+                stop_kind=stop_kind,
+            )
+
+        if not repair_supported:
+            return _finish(plan, errors)
+
+        attempt = 0
+        for attempt in range(1, PlanLoopPolicy().max_replans + 1):
+            if governance_scope is not None:
+                decision = self._evaluate_planning_policy(task, governance_scope, repair_attempt=attempt)
+                if decision.action is PolicyAction.DENY:
+                    reason = decision.reason or "planning_blocked_by_policy"
+                    _record(attempt, "policy_denied", [reason])
+                    return _finish(plan, [reason, *errors], ReasoningFailureKind.PLANNER_POLICY_BLOCKED)
+            try:
+                consume_replan()
+                plan = self._request_repair(task, errors, use_fallback=False)
+            except (ExecutionBudgetError, BudgetExceededError) as exc:
+                _record(attempt, "budget_exhausted", [str(exc)])
+                break
+            errors = self._validate(plan)
+            _record(attempt, "invalid" if errors else "repaired", errors)
+            if not errors:
+                return _finish(plan, [])
+
+        fallback = self._request_repair(task, errors, use_fallback=True)
+        fallback_errors = self._validate(fallback)
+        _record(attempt, "fallback_invalid" if fallback_errors else "fallback", fallback_errors)
+        return _finish(fallback, fallback_errors)
