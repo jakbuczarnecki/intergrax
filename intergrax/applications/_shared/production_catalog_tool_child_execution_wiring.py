@@ -6,10 +6,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pydantic import BaseModel
+
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
+from intergrax.runtime.execution.authority.policy import ExecutionAuthorityPolicy
 from intergrax.runtime.execution.budget import (
     ExecutionBudgetLedger,
     create_execution_budget_ledger,
@@ -21,8 +25,6 @@ from intergrax.runtime.execution.catalog_tool_child_work_port import (
     CatalogToolChildInvokeWork,
     catalog_tool_child_execution_work_port,
 )
-from intergrax.contracts.run_budget import RunBudget
-from pydantic import BaseModel
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,13 +54,13 @@ def build_production_catalog_tool_child_execution_port(
     run_budget: RunBudget | None = None,
     ledger: ExecutionBudgetLedger | None = None,
     child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+    authority_policy: ExecutionAuthorityPolicy | None = None,
 ) -> CatalogToolChildExecutionPort:
-    resolved_ledger = (
-        ledger if ledger is not None else create_execution_budget_ledger(run_budget)
-    )
+    resolved_ledger = ledger if ledger is not None else create_execution_budget_ledger(run_budget)
     work_port = catalog_tool_child_execution_work_port(
         ledger=resolved_ledger,
         child_context_inheritance=child_context_inheritance,
+        authority_policy=authority_policy,
     )
     return ProductionCatalogToolChildExecutionPort(_work_port=work_port)
 

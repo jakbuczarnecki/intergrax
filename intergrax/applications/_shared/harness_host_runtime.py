@@ -207,6 +207,8 @@ from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.execution.application_declarative_tool_composition import (
     CatalogDeclarativeToolInvoker,
 )
+from intergrax.runtime.execution.authority.goal_binding import AcceptedGoalSource
+from intergrax.runtime.execution.authority.goal_source_composition import with_accepted_goal_source
 from intergrax.runtime.execution.decision_finalization_composition import (
     require_strict_decision_finalization_persistence,
 )
@@ -373,6 +375,7 @@ def build_harness_host_runtime(
     post_run_governance: PostRunGovernanceBinding | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
+    accepted_goal_source: AcceptedGoalSource | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -387,6 +390,12 @@ def build_harness_host_runtime(
     profile_resolution = resolve_profile(environment, layers=profile_layers)
     effective_environment = profile_resolution.effective_profile
     production_mode = effective_environment.execution_mode.value == "strict"
+    if (
+        production_mode
+        and accepted_goal_source is not None
+        and strict_production_serving_execution_tenant_binding is None
+    ):
+        raise ValueError("strict host admits goal-bound tasks only under the strict serving tenant binding")
     assert_product_host_security_configuration(
         effective_environment,
         audit_evidence_persistence=None,
@@ -846,6 +855,7 @@ def build_harness_host_runtime(
             admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
             decision_finalization_persistence=resolved_decision_finalization_persistence,
         )
+        execution = with_accepted_goal_source(execution, accepted_goal_source)
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
         if require_strict_orchestration_topology_reliability:
             orchestration_topology_wiring = build_harness_host_orchestration_topology_wiring(

@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Generic, TypeVar
 
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
+from intergrax.contracts.delegation_authority import DelegationAuthorityError, ParentExecutionAuthority
 from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.contracts.execution_deadline.admission import (
     ExecutionProtectedWorkAdmissionResult,
@@ -34,10 +36,15 @@ from intergrax.runtime.execution.authority.goal_binding import (
     inherited_goal_ref,
     reset_goal_binding,
 )
+from intergrax.runtime.execution.authority.narrowing import require_narrowing_resolution
 from intergrax.runtime.execution.authority.policy import (
     ChildAuthorityContext,
+    ChildAuthorityResolution,
     DefaultStrictAuthorityPolicy,
     ExecutionAuthorityPolicy,
+)
+from intergrax.runtime.execution.authority.registry import (
+    ExecutionAuthorityPolicyConfigurationError,
 )
 from intergrax.runtime.execution.boundary import (
     ExecutionAdmissionHook,
@@ -101,6 +108,28 @@ def mint_child_execution_id() -> ExecutionId:
     return default_execution_identity_authority.mint_child_execution_identity()
 
 
+def _require_resolution_of_this_request(
+    parent: ParentExecutionAuthority,
+    requested: tuple[str, ...] | None,
+    resolution: ChildAuthorityResolution,
+) -> None:
+    """Refuse a stale or foreign resolution: its evidence must be of this request under this parent."""
+    effective = resolution.effective_delegation
+    if requested is None:
+        if effective is not None:
+            raise DelegationAuthorityError("delegation evidence for a delegation that was not requested")
+        return
+    if effective is None:
+        raise DelegationAuthorityError("requested delegation was resolved without delegation evidence")
+    if effective.requested_permission_scopes != tuple(requested):
+        raise DelegationAuthorityError("delegation evidence describes a different request")
+    if set(effective.parent_effective_scopes) != set(parent.permission_scopes):
+        raise DelegationAuthorityError("delegation evidence describes a different parent")
+    widened = tuple(scope for scope in effective.effective_permission_scopes if scope not in requested)
+    if widened:
+        raise DelegationAuthorityError(f"child authority exceeds the requested scopes: {widened!r}")
+
+
 class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
     """
     Mint a child ExecutionId under the active parent Execution and route work
@@ -128,6 +157,11 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
         utc_clock: UtcClockPort | None = None,
         monotonic_clock: MonotonicClockPort | None = None,
     ) -> None:
+        if authority_policy is not None and not isinstance(authority_policy, ExecutionAuthorityPolicy):
+            # A configured policy that cannot be used never falls back to the default.
+            raise ExecutionAuthorityPolicyConfigurationError(
+                f"configured execution authority policy is not usable: {type(authority_policy).__name__}"
+            )
         self._authority_policy = authority_policy if authority_policy is not None else DefaultStrictAuthorityPolicy()
         self._budget_policy = budget_policy if budget_policy is not None else DefaultSharedPoolBudgetPolicy()
         self._ledger = ledger
@@ -158,6 +192,8 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
                 requested_permission_scopes=requested_permission_scopes,
             )
         )
+        require_narrowing_resolution(parent_authority, resolution)
+        _require_resolution_of_this_request(parent_authority, requested_permission_scopes, resolution)
         child_authority = resolution.authority
         effective = resolution.effective_delegation
 
@@ -196,106 +232,119 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
             parent_execution_id=parent_execution_id,
             decision=budget_decision,
         )
-        parent_projection = peek_active_execution_deadline_projection()
-        child_projection: ExecutionDeadlineProjection | None = None
-        if parent_projection is not None:
-            utc_clock = self._utc_clock
-            monotonic_clock = self._monotonic_clock
-            effective_deadline_at_utc = narrow_child_deadline_for_budget(
-                parent_projection.deadline_at_utc,
-                requested_budget=requested_budget,
-                utc_clock=utc_clock,
-            )
-            if effective_deadline_at_utc is not None:
-                child_projection = project_deadline_at_utc(
-                    effective_deadline_at_utc,
+        # Everything after the grant runs under one guard: no reservation may outlive a failure.
+        budget_token = None
+        deadline_scope_tokens = None
+        goal_token = None
+        try:
+            parent_projection = peek_active_execution_deadline_projection()
+            child_projection: ExecutionDeadlineProjection | None = None
+            if parent_projection is not None:
+                utc_clock = self._utc_clock
+                monotonic_clock = self._monotonic_clock
+                effective_deadline_at_utc = narrow_child_deadline_for_budget(
+                    parent_projection.deadline_at_utc,
+                    requested_budget=requested_budget,
                     utc_clock=utc_clock,
+                )
+                if effective_deadline_at_utc is not None:
+                    child_projection = project_deadline_at_utc(
+                        effective_deadline_at_utc,
+                        utc_clock=utc_clock,
+                        monotonic_clock=monotonic_clock,
+                    )
+                else:
+                    child_projection = ExecutionDeadlineProjection(
+                        deadline_at_utc=None,
+                        remaining_seconds=float("inf"),
+                        is_expired=False,
+                        global_deadline_monotonic=parent_projection.global_deadline_monotonic,
+                    )
+                inherited_deadline = child_projection.global_deadline_monotonic
+            else:
+                inherited_deadline = (
+                    parent_budget_state.global_deadline_monotonic if parent_budget_state is not None else None
+                )
+            active_budget = ActiveExecutionBudgetState(
+                execution_id=child_execution_id,
+                mode=grant.mode,
+                ledger=ledger,
+                reservation_allowance=grant.reservation_allowance,
+                global_deadline_monotonic=inherited_deadline,
+            )
+
+            task_id: TaskId | None = peek_active_execution_task_id()
+            identity = ExecutionIdentityBinding(
+                run_id=parent_run_id,
+                attempt_id=parent_attempt_id,
+                execution_id=child_execution_id,
+                parent_execution_id=parent_execution_id,
+                task_id=task_id,
+            )
+            resolved_hooks = admission_hooks
+            if lineage_state is not None:
+                lineage_hook = build_child_lineage_admission_hook(
+                    persistence=lineage_state.persistence,
+                    scope=lineage_state.scope,
+                    segment_root_execution_id=lineage_state.segment_root_execution_id,
+                    execution_id=child_execution_id,
+                    parent_execution_id=parent_execution_id,
+                )
+                resolved_hooks = (lineage_hook, *admission_hooks)
+            if self._child_context_inheritance is not None:
+                context_hook = build_child_context_inheritance_admission_hook(
+                    self._child_context_inheritance,
+                    parent_execution_id=parent_execution_id,
+                    child_execution_id=child_execution_id,
+                )
+                resolved_hooks = (*resolved_hooks, context_hook)
+            boundary = ExecutionBoundary[RequestT, ResultT](
+                wrap_execution_delegate_for_failure_evidence(delegate),
+                admission_hooks=resolved_hooks,
+                identity=identity,
+                authority=child_authority,
+                effective_delegation=effective,
+                continuation_state_store=self._continuation_state_store,
+            )
+            budget_token = bind_active_execution_budget(active_budget)
+            if child_projection is not None:
+                child_admission = narrow_protected_work_admission_for_child(
+                    child_projection,
+                    admission,
                     monotonic_clock=monotonic_clock,
                 )
-            else:
-                child_projection = ExecutionDeadlineProjection(
-                    deadline_at_utc=None,
-                    remaining_seconds=float("inf"),
-                    is_expired=False,
-                    global_deadline_monotonic=parent_projection.global_deadline_monotonic,
+                deadline_scope_tokens = bind_active_execution_deadline_scope(
+                    projection=child_projection,
+                    admission=child_admission,
+                    monotonic_clock=monotonic_clock,
                 )
-            inherited_deadline = child_projection.global_deadline_monotonic
+            if goal_ref is not None:
+                goal_token = bind_child_goal_binding(
+                    goal_ref,
+                    execution_id=child_execution_id,
+                    parent_execution_id=parent_execution_id,
+                )
+            result = await boundary.execute(request)
+        except BaseException as error:
+            try:
+                if isinstance(error, asyncio.CancelledError):
+                    # Nothing left running under a cancelled child may reserve or start work.
+                    ledger.close_execution(child_execution_id)
+                ledger.release_child_budget(child_execution_id)
+            except Exception as release_error:
+                # The original failure stays the raised one.
+                error.add_note(f"child budget release also failed: {release_error!r}")
+            raise
         else:
-            inherited_deadline = (
-                parent_budget_state.global_deadline_monotonic if parent_budget_state is not None else None
-            )
-        active_budget = ActiveExecutionBudgetState(
-            execution_id=child_execution_id,
-            mode=grant.mode,
-            ledger=ledger,
-            reservation_allowance=grant.reservation_allowance,
-            global_deadline_monotonic=inherited_deadline,
-        )
-
-        task_id: TaskId | None = peek_active_execution_task_id()
-        identity = ExecutionIdentityBinding(
-            run_id=parent_run_id,
-            attempt_id=parent_attempt_id,
-            execution_id=child_execution_id,
-            parent_execution_id=parent_execution_id,
-            task_id=task_id,
-        )
-        resolved_hooks = admission_hooks
-        if lineage_state is not None:
-            lineage_hook = build_child_lineage_admission_hook(
-                persistence=lineage_state.persistence,
-                scope=lineage_state.scope,
-                segment_root_execution_id=lineage_state.segment_root_execution_id,
-                execution_id=child_execution_id,
-                parent_execution_id=parent_execution_id,
-            )
-            resolved_hooks = (lineage_hook, *admission_hooks)
-        if self._child_context_inheritance is not None:
-            context_hook = build_child_context_inheritance_admission_hook(
-                self._child_context_inheritance,
-                parent_execution_id=parent_execution_id,
-                child_execution_id=child_execution_id,
-            )
-            resolved_hooks = (*resolved_hooks, context_hook)
-        boundary = ExecutionBoundary[RequestT, ResultT](
-            wrap_execution_delegate_for_failure_evidence(delegate),
-            admission_hooks=resolved_hooks,
-            identity=identity,
-            authority=child_authority,
-            effective_delegation=effective,
-            continuation_state_store=self._continuation_state_store,
-        )
-        budget_token = bind_active_execution_budget(active_budget)
-        deadline_scope_tokens = None
-        if child_projection is not None:
-            child_admission = narrow_protected_work_admission_for_child(
-                child_projection,
-                admission,
-                monotonic_clock=monotonic_clock,
-            )
-            deadline_scope_tokens = bind_active_execution_deadline_scope(
-                projection=child_projection,
-                admission=child_admission,
-                monotonic_clock=monotonic_clock,
-            )
-        goal_token = (
-            None
-            if goal_ref is None
-            else bind_child_goal_binding(
-                goal_ref,
-                execution_id=child_execution_id,
-                parent_execution_id=parent_execution_id,
-            )
-        )
-        try:
-            return await boundary.execute(request)
+            ledger.release_child_budget(child_execution_id)
+            return result
         finally:
             if goal_token is not None:
                 reset_goal_binding(goal_token)
             if deadline_scope_tokens is not None:
                 reset_active_execution_deadline_scope(*deadline_scope_tokens)
-            reset_active_execution_budget(budget_token)
-            ledger.release_child_budget(child_execution_id)
+            if budget_token is not None:
+                reset_active_execution_budget(budget_token)
 
     def _resolve_ledger(
         self,

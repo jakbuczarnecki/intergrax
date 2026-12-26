@@ -298,8 +298,11 @@ def test_host_q3_host_task_resolves_root_execution_context() -> None:
 def test_host_q4_host_task_uses_execution_runtime() -> None:
     source = _HOST_TASK.read_text(encoding="utf-8")
     assert "ExecutionRuntime" in source
-    assert "class Execution" in source or "Execution(" in source
     assert "HostFacadeRootExecutionIntake" in source
+    # IIS-W2-03: fresh and restored roots both reach the facade only through the admitted intake.
+    assert " Execution(" not in source
+    intake = _HOST_TASK.with_name("host_root_execution_intake.py").read_text(encoding="utf-8")
+    assert "Execution(self._runtime)" in intake
 
 
 def test_host_q5_fastapi_maps_internal_errors_without_secret_leak() -> None:
