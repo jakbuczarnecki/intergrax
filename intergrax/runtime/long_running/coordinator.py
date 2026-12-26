@@ -96,6 +96,10 @@ def _is_rotated_resume_preparation(prepared: RuntimeCheckpoint | None, paused: R
     return prepared_root is not None and prepared_root != _root(paused)
 
 
+# Same value as the planning layer's ``PLAN_REVISION_CONTEXT_METADATA_KEY``.
+_PLAN_REVISION_CONTEXT_KEY = "plan_revision_context"
+
+
 class LongRunningCoordinator:
     """Persists checkpoints and restores tasks on resume."""
 
@@ -205,6 +209,10 @@ class LongRunningCoordinator:
         task.message = restored.message
         task.agent_id = restored.agent_id
         task.context = restored.context
+        # The accepted plan of the paused run; a value supplied with the resume request never counts.
+        task.metadata.pop(_PLAN_REVISION_CONTEXT_KEY, None)
+        if _PLAN_REVISION_CONTEXT_KEY in restored.metadata:
+            task.metadata[_PLAN_REVISION_CONTEXT_KEY] = restored.metadata[_PLAN_REVISION_CONTEXT_KEY]
         task.options.long_running.enabled = True
         task.options.long_running.resume_token = token
         if incoming_human.verdict is not None or incoming_human.response_text is not None:
@@ -249,6 +257,12 @@ class LongRunningCoordinator:
             graph=graph,
             last_execution=last_execution,
         )
+        if task.accepted_goal_ref is not None:
+            # The stored goal record is authoritative; a writer holding a fresh or older
+            # runtime checkpoint must not drop or replace it (IIS-W2-05).
+            latest = store.get_latest(task.task_id, task.tenant_id)
+            if latest is not None and latest.runtime is not None and latest.runtime.goal_state is not None:
+                runtime = runtime.model_copy(update={"goal_state": latest.runtime.goal_state})
         assert_checkpoint_persistable(task, runtime)
         existing_token = task.runtime.orchestration.resume_token
         checkpoint = build_task_checkpoint(

@@ -102,6 +102,53 @@ def build_task_checkpoint(
     )
 
 
+def _checkpoint_plan_revision(
+    graph_snapshot: dict[str, object],
+    previous: RuntimeCheckpoint | None,
+) -> int | None:
+    """Highest plan revision seen for this graph; a rebuilt graph without one does not lower it."""
+    # Read from the dump: graphs of writers without plan revisions have no such key.
+    current = graph_snapshot.get("plan_revision")
+    known = [current if isinstance(current, int) else None, previous.plan_revision if previous else None]
+    return max((revision for revision in known if revision is not None), default=None)
+
+
+def _invalidated_nodes(
+    graph: ExecutionGraph,
+    graph_snapshot: dict[str, object],
+    previous: RuntimeCheckpoint | None,
+    tree: ExecutionTreeSnapshot,
+) -> dict[str, str]:
+    """Nodes a plan revision invalidated that have not completed again."""
+    superseded = graph_snapshot.get("superseded_results")
+    revised: set[object] = (
+        {item.get("node_id") for item in superseded if isinstance(item, dict)}
+        if isinstance(superseded, list)
+        else set()
+    )
+    carried = previous.invalidated_nodes if previous else {}
+    invalidated: dict[str, str] = {}
+    for node in graph.nodes:
+        if node.status in (ExecutionNodeStatus.COMPLETED, ExecutionNodeStatus.SKIPPED):
+            continue
+        if node.node_id in revised:
+            entry = tree.entry_by_graph_node_id(node.node_id)
+            stale = entry is not None and entry.status is ExecutionCheckpointStatus.COMPLETED
+            invalidated[node.node_id] = str(entry.execution_id) if entry is not None and stale else ""
+        elif node.node_id in carried:
+            invalidated[node.node_id] = carried[node.node_id]
+    return invalidated
+
+
+def _is_invalidated(node_id: str, runtime: RuntimeCheckpoint) -> bool:
+    """True while the newest recorded execution of the node is still the invalidated one."""
+    stale = runtime.invalidated_nodes.get(node_id)
+    if stale is None:
+        return False
+    entry = runtime.execution_tree.entry_by_graph_node_id(node_id)
+    return entry is None or str(entry.execution_id) == stale
+
+
 def build_runtime_checkpoint(
     task: Task,
     *,
@@ -171,7 +218,10 @@ def build_runtime_checkpoint(
         "pending_decisions": pending_decisions,
         "agent_id": last_execution.agent_id if last_execution else task.agent_id,
     }
-    if graph is not None:
+    if graph is not None and graph_snapshot is not None:
+        previous = from_task if from_task is not None and from_task.graph_id == graph.graph_id else None
+        base_fields["plan_revision"] = _checkpoint_plan_revision(graph_snapshot, previous)
+        base_fields["invalidated_nodes"] = _invalidated_nodes(graph, graph_snapshot, previous, resolved_tree)
         base_fields["node_states"] = node_states
         base_fields["prior_node_outputs"] = prior_outputs
         base_fields["graph_snapshot"] = graph_snapshot
@@ -260,6 +310,8 @@ def resolve_graph_node_recovery_state(
     *,
     run_id: RunId,
 ) -> _GraphNodeRecoveryState:
+    if _is_invalidated(node.node_id, runtime):
+        return _GraphNodeRecoveryState(status=ExecutionNodeStatus.PENDING, prior_output=None, skip_legacy=True)
     tree_entry = runtime.execution_tree.entry_by_graph_node_id(node.node_id)
     if tree_entry is not None:
         if tree_entry.status is ExecutionCheckpointStatus.COMPLETED:
@@ -350,6 +402,9 @@ def apply_runtime_checkpoint_to_graph(
                 prior_outputs[node.node_id] = source.execution_result
 
     for node in graph.nodes:
+        if _is_invalidated(node.node_id, runtime):
+            node.execution_result = None
+            prior_outputs.pop(node.node_id, None)
         recovery = resolve_graph_node_recovery_state(node, runtime, run_id=run_id)
         node.status = recovery.status
         if recovery.prior_output is not None:
