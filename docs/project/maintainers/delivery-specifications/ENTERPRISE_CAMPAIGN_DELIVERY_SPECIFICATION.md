@@ -27,7 +27,7 @@ Two milestones, distinct and never merged:
 
 | Milestone | Definition | Depends on ARCH-FREEZE |
 |---|---|---|
-| **EC PRODUCT COMPLETE** | Stages S0–S6 accepted (roadmap rows EC-01..EC-25): every product requirement R01–R19 delivered and jointly requalified (R20) on one revision of `development`; every EC-owned finding, debt row and work item dispositioned or bound to an exact external blocker. | No. It is independent of the freeze ladder. |
+| **EC PRODUCT COMPLETE** | Stages S0–S6 accepted (roadmap rows EC-01..EC-25): every product requirement R01–R19 delivered and jointly requalified (R20) on one revision of `development`; every EC-owned finding, debt row and work item dispositioned or bound to an exact external blocker. | Content: no. No ladder result is an input to its implementation, qualification or acceptance. Date: yes. Its results must be on `development` (P4), and by Operator order that publication follows ARCH-FREEZE closure (1.8b C). |
 | **EC CLOSED** | EC PRODUCT COMPLETE plus stage S7 accepted (roadmap row EC-26) and C01–C25 met. | Yes: ARCH-FREEZE FCS and M3 (and the results named in section 1.5) are required inputs. |
 
 If only ARCH-FREEZE results are missing, the recorded state is "EC product complete, closure blocked" (roadmap section 12). EC CLOSED is not ARCH-FREEZE closure, not an FRZ promotion and not a live provider admission.
@@ -84,7 +84,7 @@ External inputs consumed by S7 (never scheduled by this document): ARCH-FREEZE F
 |---|---|
 | Q1 | History is preserved; evidence is append-only; historical FAIL, BLOCKED and counts are preserved, never rewritten. |
 | Q2 | Independence: every audit, acceptance or qualification marked independent is performed by a party independent of the producer of the audited change and bound to an exact revision. |
-| Q3 | Red-first: every product correction is preceded by a failing test or gate that proves the defect, then turned green by the fix. |
+| Q3 | Red-first: every product correction is preceded by a failing test or gate that proves the defect, then turned green by the fix. In the forward closure flow the failing state is proven as section 1.8a point 7 says. |
 | Q4 | Real composition: evidence runs the real product composition with negative cases; fakes only at external ports and disclosed in the evidence. |
 | Q5 | Evidence integrity: every result records command, real process exit code, revision and tree, provenance; it is bound to a revision on `development` that is an ancestor of the qualified candidate, or it is rerun; no required gate is bypassed. A hung process, a ticket label, an author's report or green CI alone is not acceptance. |
 | Q6 | Selective invalidation: a change marks INVALIDATED only the evidence whose inputs it affects, by the change-impact rule of section 1.8a; a new revision alone invalidates nothing and reopens no stage; every verdict stays bound to the revision it was given on; unavailable measurements are recorded as unavailable; an exact blocker is never converted into a pass. |
@@ -93,14 +93,14 @@ External inputs consumed by S7 (never scheduled by this document): ARCH-FREEZE F
 | I-3 | Contracts over implementations; one semantic owner per mechanism; no parallel mechanism is introduced where an owner mechanism exists (Single Semantic Ownership). |
 | I-4 | Explicit typed authority; fail closed; no LAB or default fallback in PRODUCT or STRICT posture (C15); no foreign execution authority (C16). |
 | I-5 | Tenant isolation: tenant-bound state and evidence never cross tenants (C17). |
-| I-6 | Held paths are frozen from ARCH-FREEZE G2: an EC change to a held path lands before G2 or through an ARCH-FREEZE invalidation; EC never moves a ladder rung. |
+| I-6 | Held paths are frozen from ARCH-FREEZE G2: an EC change to a held path lands before G2, through an ARCH-FREEZE invalidation decided by its authority, or, after ARCH-FREEZE is CLOSED, under its post-freeze policy (1.8b C). EC never moves a ladder rung. |
 | I-7 | No secrets in source, arguments or logs; no new vendor, Docker or production configuration. |
 | I-8 | Operator-reserved decisions (section 1.7) are recorded only by the deciding authority; no task infers, simulates or pre-empts them. |
 | I-9 | Existing Code First: a correct existing mechanism is reused; when only proof is missing, the task delivers proof, not a re-implementation. |
 
 ### 1.7 Milestone chain and reserved decisions
 
-`S0..S5 implementation -> consolidated qualification -> S6 (EC PRODUCT COMPLETE) -> [ARCH-FREEZE FCS, M3] -> S7 (EC CLOSED)`
+`S0..S5 implementation -> consolidated qualification -> [ARCH-FREEZE CLOSED, with FCS and M3] -> publication -> S6 (EC PRODUCT COMPLETE) -> S7 (EC CLOSED)`
 
 This is the order of acceptance of the milestones. The order of work is section 1.8b.
 
@@ -110,7 +110,7 @@ This is the order of acceptance of the milestones. The order of work is section 
 | Product-final revision | Revision after the last EC product change (ECS-S1-13 accepted and any later product correction of S3/S5) | recorded |
 | Joint qualification revision | Revision at which ECS-S6-01 qualifies R01–R19 together | recorded |
 | FCS, M3 | ARCH-FREEZE ladder records | ARCH-FREEZE deciding authority |
-| Freeze candidate | Revision on which Campaign D (ECS-S7-05) runs | recorded from ARCH-FREEZE |
+| Freeze candidate | Revision on which S7 and Campaign D (ECS-S7-05) run: the published revision of `development` that contains the EC changes and has FCS and M3 as ancestors, with every held-path difference from G2 covered by the post-freeze policy. Without an EC product change after M3 it is the M3 revision itself. It is not a ladder rung and changes none. | recorded by ECS-S7-01 from the ARCH-FREEZE records |
 | Closure revision | Revision publishing the closure record (ECS-S7-09) | recorded |
 
 Operator-reserved decisions (roadmap §11), each consumed by the named tasks and never taken by a task:
@@ -164,14 +164,20 @@ The phases are working modes of the same tasks. They are not new tasks, stages o
 |---|---|---|
 | A Implementation | all remaining product changes, tests, runners and record drafts | no available implementation work is left; what remains is exactly blocked |
 | B Consolidated qualification | one qualification candidate, all remaining runs and independent audits | every S0–S6 Acceptance has its evidence or an exact external blocker |
-| C Publication and freeze-bound work | publication to `development`, EC PRODUCT COMPLETE, then S7 on the freeze candidate | ECS-S7-01..ECS-S7-07 have their evidence |
+| C Publication and freeze-bound work | after ARCH-FREEZE closure: publication to `development`, EC PRODUCT COMPLETE, then S7 on the freeze candidate (1.7) | ECS-S7-01..ECS-S7-07 have their evidence |
 | D Closure | ECS-S7-08, ECS-S7-09 | EC CLOSED |
 
-**A Implementation.** Existing EC work on `development`, branches and pull requests is inventoried, and every unique change is integrated once on one EC integration branch. All remaining implementation of every stage proceeds in parallel, limited only by real code inputs. Required tests, including negative and tenant-isolation cases, are written with the code. Test runs, full CI, qualification, certification and independent audits belong to phase B; mandatory repository safeguards still apply to every commit and publication. Work owned by ARCH-FREEZE, Intergrax Intelligence, the Adaptive Harness or another program (1.5) is consumed, never rebuilt.
+**A Implementation.** Existing EC work on `development`, branches and pull requests is inventoried, and every unique change is integrated once on one EC integration branch. All remaining implementation of every stage proceeds in parallel, limited only by real code inputs. Required tests, including negative and tenant-isolation cases, are written with the code. Which tests a change needs is still chosen as section 1.1 says; running them, full CI, qualification, certification and independent audits belong to phase B; mandatory repository safeguards still apply to every commit and publication. Work owned by ARCH-FREEZE, Intergrax Intelligence, the Adaptive Harness or another program (1.5) is consumed, never rebuilt.
 
 **B Consolidated qualification.** The integration branch is brought level with `development`, and the result is fixed as the qualification candidate. The remaining runs of ECS-S1-13..ECS-S5-42, the final reuse classification (ECS-S5-43), the completeness matrix (ECS-S5-44) and the joint record (ECS-S6-01) are executed against it as one portfolio, in parallel where independent. All failures are collected before repair (1.8a point 6). A repair creates a new candidate, and only affected items run again on it.
 
-**C Publication and freeze-bound work.** By Operator order of 2026-12-26, EC product changes are published to `development` only after ARCH-FREEZE is closed and the admissible publication path is confirmed (I-6, D-5). This is a publication constraint, not a technical dependency: it holds up neither phase A nor phase B, and the definition of EC PRODUCT COMPLETE stays independent of the freeze ladder. EC never invalidates G2, FCS or M3 and never moves a rung. Publication keeps the candidate as an ancestor of `development`. If the published tree equals the qualified tree, the evidence stands (P4, Q5); otherwise the difference goes through the change-impact rule. **EC PRODUCT COMPLETE** is recorded when P1–P4 hold and waits for no FCS or M3 result. The freeze-bound work of S7 then consumes the recorded ARCH-FREEZE results; Campaign D runs once on the freeze candidate that carries the settled dispositions.
+**C Publication and freeze-bound work.** By Operator order of 2026-12-26, EC product changes are published to `development` only after ARCH-FREEZE is closed and the admissible publication path is confirmed (I-6, D-5). This is a publication constraint, not a technical dependency: it holds up neither phase A nor phase B, only the final acceptance of ECS-S6-01 and what follows it.
+
+- **Publication path.** The path is the ARCH-FREEZE post-freeze policy in [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](../qualification/INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md) in its `POST_FREEZE` phase: a held-path exception record with its recertification, an Architecture Reopen Record for a Class C change, and the scoped requalification that the policy requires. The consolidated qualification supplies that evidence; no second qualification is opened for it. If the policy does not admit a change, that change is an exact blocker for the Operator and is not published.
+- **G2, FCS and M3 stay as recorded.** They describe the product without the later EC changes. EC invalidates none of them and moves no rung. EC product work that is not on `development` at the final G2 is not part of that freeze; this is its EC-side disposition for the ARCH-FREEZE rule that EC work is landed or dispositioned before G2, and ARCH-FREEZE records its own side.
+- **Findings with impact BLOCKS are not deferred** (C24). Such a finding goes to the ARCH-FREEZE authority as soon as it is known, with its fix, and follows the invalidation path of I-6. It does not wait for this phase.
+- **Evidence.** Publication keeps the qualification candidate as an ancestor of `development`. If the published product tree equals the qualified tree, the evidence stands (P4, Q5); otherwise the difference goes through the change-impact rule. **EC PRODUCT COMPLETE** is recorded when P1–P4 hold on `development`.
+- **S7 and ancestry.** S7 then runs on the freeze candidate of 1.7. An EC evidence revision newer than FCS is not an ancestor of FCS, so ECS-S7-01 lists it for ECS-S7-02, which replays on the freeze candidate what the change-impact rule finds affected. Every evidence revision is an ancestor of the freeze candidate or explicitly invalidated. ARCH-FREEZE results bound to M3 are cited as M3 results and are not claimed for the EC changes; those are covered by the evidence of phase B and ECS-S7-02. Campaign D runs once, on the freeze candidate that carries the settled dispositions.
 
 **D Closure.** The C01–C25 matrix is verified independently and the closure record is published. **EC CLOSED** is recorded only when all of Part IV holds.
 
@@ -179,7 +185,7 @@ The phases are working modes of the same tasks. They are not new tasks, stages o
 
 | Class | Binding contract |
 |---|---|
-| C-PROD | Product change: red-first (Q3); tier boundaries (I-2); one owner (I-3); fail closed (I-4); no new vendor (I-7); unit and integration tests for the changed behaviour with negative cases; lands on held paths before G2 (I-6). |
+| C-PROD | Product change: red-first (Q3); tier boundaries (I-2); one owner (I-3); fail closed (I-4); no new vendor (I-7); unit and integration tests for the changed behaviour with negative cases; lands on held paths only as I-6 allows. |
 | C-GATE | Gate or guard: executable, deterministic, fail-closed; a negative test proves it blocks the violation it guards; machine-readable output. |
 | C-DOC | Documentation or register: no product-behaviour claim without evidence; counts recomputed, never edited; architecture/plan doc pairs consistent. |
 | C-AUD | Independent audit: Q2; verdict per item; bound to an exact revision; findings carry severity. |
@@ -237,7 +243,7 @@ Stage blocks group scope. Their **closure evidence** says what must be proven fo
 | S7 | Closure | recorded ARCH-FREEZE FCS and M3 | C01–C25 met; closure record published: **EC CLOSED** |
 
 Closure path:
-`remaining implementation (S1–S5, one integration branch) -> qualification candidate -> consolidated evidence of S1–S5 with ECS-S5-43, ECS-S5-44, ECS-S6-01 -> publication -> EC PRODUCT COMPLETE -> [FCS, M3] -> ECS-S7-01..ECS-S7-07 -> ECS-S7-08 -> ECS-S7-09`.
+`remaining implementation (S1–S5, one integration branch) -> qualification candidate -> consolidated evidence of S1–S5 with ECS-S5-43, ECS-S5-44, ECS-S6-01 -> [ARCH-FREEZE CLOSED, with FCS and M3] -> publication -> EC PRODUCT COMPLETE -> ECS-S7-01..ECS-S7-07 -> ECS-S7-08 -> ECS-S7-09`.
 
 Task accounting: 93 task IDs; 93 active tasks; 0 withdrawn. Per stage (active / IDs): S0 3/3, S1 16/16, S2 3/3, S3 15/15, S4 2/2, S5 44/44 (two parametric tasks: 13 W2 instances and 12 WB instances), S6 1/1, S7 9/9.
 
@@ -537,7 +543,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Legacy refs:** EC-10, EQOA-A3-018, EQO-W4-02 (split row).
 - **Goal:** the STATE-X support modules delivered by ARCH-FREEZE exist, the catalogue agrees with the accepted verdict and the restore claim has real test evidence.
 - **Scope:** STATE-X catalogue, verdict, restore tests, including the durable store module from ECS-S1-08. Gap class: G-EVD.
-- **Requirements:** residue found is corrected in the owner's catalogue or tests (I-3), on held paths before G2 (I-6).
+- **Requirements:** residue found is corrected in the owner's catalogue or tests (I-3), on held paths as I-6 allows.
 - **Contracts:** C-DOC; C-GATE.
 - **Depends:** soft: ECS-S1-08.
 - **Results:** catalogue/verdict comparison; restore test evidence; A3-018 disposition.
@@ -723,7 +729,7 @@ Stage-wide contracts: C-PROD and Q4 for every product change; I-6 for held paths
 - **Legacy refs:** EC-21, EC-P-19, SCHED-01 (platform roadmap SCOPED EVIDENCE at 433ff5fb9), SCHED-Q1..SCHED-Q15.
 - **Goal:** one-shot durable resume via `HostTaskExecutionPort` is recertified on the current revision.
 - **Scope:** SCHED-Q1..Q15 per `HARNESS_RESIDUAL_SCHED_01_CURRENT_HEAD_RECERTIFICATION.md`. Gap class: G-IQ.
-- **Requirements:** duplicate resume, lost fencing, restart and idempotency negatives; independent acceptance; changes to held paths before G2 (I-6).
+- **Requirements:** duplicate resume, lost fencing, restart and idempotency negatives; independent acceptance; changes to held paths as I-6 allows.
 - **Contracts:** C-RUN; C-AUD; C-PROD for corrections.
 - **Depends:** none.
 - **Results:** SCHED-Q1..Q15 results; independent acceptance.
@@ -1073,7 +1079,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 #### ECS-S7-02 Development delta change impact and targeted replay
 - **Legacy refs:** EC-26, EQO-W7-02, C-05 part.
 - **Goal:** every product change between the joint qualification revision and the freeze candidate has a change-impact record and targeted replay.
-- **Scope:** `git diff` joint-qualification revision → FCS on product paths. Gap class: G-IQ.
+- **Scope:** `git diff` on product paths joint-qualification revision → freeze candidate, and FCS → freeze candidate for the evidence listed by ECS-S7-01. Gap class: G-IQ.
 - **Requirements:** C10.
 - **Contracts:** C-RUN.
 - **Depends:** soft: ECS-S7-01.
@@ -1122,7 +1128,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 - **Legacy refs:** EC-26, EQO-W8-02, EQO-W8-CLS.
 - **Goal:** every Campaign D defect runs the defect closure chain to the end.
 - **Scope:** Campaign D findings. Gap class: G-DEF.
-- **Requirements:** defect closure chain, no iteration limit; a product fix after G2 returns through ARCH-FREEZE invalidation (I-6).
+- **Requirements:** defect closure chain, no iteration limit; a product fix after G2 follows I-6 (invalidation, or the post-freeze policy after ARCH-FREEZE closure).
 - **Contracts:** C-PROD; C-AUD; C-DSP.
 - **Depends:** ECS-S7-05.
 - **Results:** closed defects; Campaign D closure.
@@ -1175,11 +1181,13 @@ A task reference in a **Depends** field is a scheduling edge only when it stands
 ```text
 A  implementation of S1..S5 (one EC integration branch, parallel)
         |
-B  qualification candidate -> one evidence portfolio (S0..S5) -> ECS-S6-01
+B  qualification candidate -> one evidence portfolio (S0..S5) -> ECS-S6-01 run
+        |
+        |  [ARCH-FREEZE CLOSED, with FCS and M3 recorded]
         |
 C  publication to development -> EC PRODUCT COMPLETE
-        |        [ARCH-FREEZE FCS, M3]
-        +------> ECS-S7-01 .. ECS-S7-07 on the freeze candidate
+        |
+        +------> ECS-S7-01 .. ECS-S7-07 on the freeze candidate (1.7)
         |
 D  ECS-S7-08 -> ECS-S7-09 -> EC CLOSED
 ```
@@ -1204,7 +1212,7 @@ For a code input the delivered code is what the successor needs. Work on the suc
 | Product change after an evidence revision | change-impact rule (1.8a point 3): only the affected evidence is rerun, including the affected part of S2 |
 | Independent audit FAIL | the failed items return to their producing task; other verdicts stand |
 | Campaign D finding | correction in ECS-S7-06; ECS-S7-01..ECS-S7-04 are renewed only for what the correction affects |
-| Product change on a held path after G2 | the ARCH-FREEZE path of I-6, decided by its authority; EC invalidates no rung itself |
+| Product change on a held path after G2 | the path of I-6: an invalidation decided by the ARCH-FREEZE authority, or its post-freeze policy after closure (1.8b C); EC invalidates no rung itself |
 | External input recorded for an exact blocker | the blocker is settled in its source task, or in ECS-S7-07 when it is bound to the freeze candidate |
 
 **One-time adoption by a campaign in progress.** The existing execution record is synchronized once with this specification; no new record is opened. Accepted work and its evidence stay as recorded. The outcome is checked for removed, ambiguous, unreadable and reopened entries, and obsolete waits are released by supported operations, never by editing the record. Work that is unmerged, unrun or unaudited is never recorded as accepted because of the adoption. Execution then continues in the phase the campaign has actually reached.
