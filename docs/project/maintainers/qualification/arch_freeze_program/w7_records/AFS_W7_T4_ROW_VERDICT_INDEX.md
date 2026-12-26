@@ -48,7 +48,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | EXE | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | FRZ | 13 | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 5 |
 | GOV | 10 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| HRN | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| HRN | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | OBS | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | OWN | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | PLG | 8 | 6 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | TEN | 12 | 8 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 |
 | TRC | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | TYP | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | 225 | 187 | 15 | 3 | 4 | 1 | 2 | 5 | 3 | 5 |
+| **Total** | 225 | 188 | 15 | 3 | 4 | 1 | 2 | 5 | 2 | 5 |
 
 ## Notes on the sources (recorded, not resolved)
 
@@ -80,6 +80,8 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
   `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md`. Cause: the `rag.retrieve` tenant argument, confirmed by a probe on the
   retrieval service, not end to end. FRZ-TEN-12, FRZ-SEC-04 and FRZ-SEC-05 are unchanged; for TEN-12 the auditor knows of no
   adversarial test for this argument.
+- FRZ-HRN-02: `rows_m3_277d417a/WP_E_RERULING_T4_HRN02_CONFIRMATION.md`, the auditor's confirmation of section 7.7 by reading, is later than
+  the files named in the line on HRN-02 and HRN-08 above and gives the HRN-02 verdict.
 - Not indexed: the eight KR entries of the WP-K verdict file (not checklist rows).
 
 ## Rows
@@ -257,7 +259,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | FRZ-EVOL-09 | PASS | CARRIES | `rows_m3_ef79ae44/WP_F_ROW_VERDICTS.md` |
 | FRZ-EVOL-10 | PASS | CARRIES | `rows_m3_ef79ae44/WP_F_ROW_VERDICTS.md` |
 | FRZ-HRN-01 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
-| FRZ-HRN-02 | NOT DETERMINABLE (P) (auditor rules PASS once 7.7 is in place verbatim; confirmation by reading pending) | RE-RULE | `rows_m3_277d417a/WP_E_RERULING_T4_AFTER_TRIAGE.md` |
+| FRZ-HRN-02 | PASS (scope: the A-Z audit was repeated and reported truthfully, not that rows R and Z are free of defects) | RE-RULE | `rows_m3_277d417a/WP_E_RERULING_T4_HRN02_CONFIRMATION.md` |
 | FRZ-HRN-03 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
 | FRZ-HRN-04 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
 | FRZ-HRN-05 | PASS | CARRIES | `rows_m3_ef79ae44/WP_E_ROW_VERDICTS.md` |
