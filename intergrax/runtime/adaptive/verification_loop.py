@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
@@ -111,6 +112,33 @@ class VerificationLoop:
 
         return self._remediate_failure(result, context=context)
 
+    def verify_activation(
+        self,
+        target: VerificationTarget,
+        *,
+        context: VerificationContext,
+        activated_at: datetime,
+        rollback_window: timedelta,
+        rollback: Callable[[VerificationResult], None],
+        now: datetime | None = None,
+    ) -> VerificationResult:
+        """Verify one activation; a failure inside the declared window calls ``rollback``.
+
+        The rollback belongs to the activation owner (AHS-W6-05). No verification state is kept, so
+        a restarted verification is simply run again. A failing ``rollback`` propagates: it is
+        never reported as done.
+        """
+        result = self.verify_target(
+            target,
+            context=context.model_copy(update={"auto_rollback_enabled": False}),
+        )
+        if result.passed:
+            return result
+        if (now or datetime.now(UTC)) > activated_at + rollback_window:
+            return result.model_copy(update={"window_expired": True})
+        rollback(result)
+        return result.model_copy(update={"rolled_back": True})
+
     def verify_active_profiles(
         self,
         *,
@@ -121,13 +149,7 @@ class VerificationLoop:
         targets = self._collect_verification_targets(tenant_id=tenant_id)
         results = [self.verify_target(target, context=context) for target in targets]
         rollback_count = sum(1 for item in results if item.rolled_back)
-        blocked_kinds = sorted(
-            {
-                item.blocked_loop_kind.value
-                for item in results
-                if item.blocked_loop_kind is not None
-            }
-        )
+        blocked_kinds = sorted({item.blocked_loop_kind.value for item in results if item.blocked_loop_kind is not None})
         return VerificationReport(
             results=results,
             passed=all(item.passed for item in results) if results else True,

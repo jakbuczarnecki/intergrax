@@ -28,7 +28,12 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionEvidenceKind,
     PromotionStage,
 )
-from intergrax.runtime.adaptive.profile_promotion import ProfilePromotionStage, attested_evidence_for_stage
+from intergrax.runtime.adaptive.contracts import ProfileVersionStatus
+from intergrax.runtime.adaptive.profile_promotion import (
+    ProfilePromotionEvidenceBundle,
+    ProfilePromotionStage,
+    attested_evidence_for_stage,
+)
 
 
 def _mandatory_attestations(stage: PromotionStage) -> tuple[str, ...]:
@@ -95,10 +100,11 @@ def require_complete_attestations(
     attestations: Sequence[PromotionEvidenceAttestation],
     *,
     stage_operation_ids: dict[PromotionStage, str],
-) -> None:
+) -> dict[PromotionEvidenceKind, str]:
     """Fail closed unless every mandatory attestation for the stage passed and none failed.
 
-    ``stage_operation_ids`` holds the committed earlier stages of this candidate.
+    ``stage_operation_ids`` holds the committed earlier stages of this candidate. Returns the
+    evidence references of each mandatory attestation, in a stable order.
     """
     bound = [
         item
@@ -107,6 +113,7 @@ def require_complete_attestations(
         == (request.tenant_id, request.workspace_id, request.candidate_id, request.evidence_bundle_digest)
     ]
     gaps: list[str] = []
+    references: dict[PromotionEvidenceKind, str] = {}
     known = {kind.value: kind for kind in PromotionEvidenceKind}
     for name in _mandatory_attestations(request.stage):
         kind = known.get(name)
@@ -128,5 +135,38 @@ def require_complete_attestations(
             item.external_effects_observed != 0 for item in matching
         ):
             gaps.append(f"{kind.value}:external_effects")
+        references[kind] = ",".join(sorted({item.evidence_ref for item in matching}))
     if gaps:
         raise PromotionEvidenceError(gaps)
+    return references
+
+
+_VERSION_STATUSES = {
+    PromotionStage.SHADOW: (ProfileVersionStatus.DRAFT, ProfileVersionStatus.SHADOW),
+    PromotionStage.CANARY: (ProfileVersionStatus.SHADOW, ProfileVersionStatus.CANARY),
+    PromotionStage.PRODUCTION: (ProfileVersionStatus.CANARY, ProfileVersionStatus.ACTIVE),
+}
+
+
+def stage_evidence_bundle(
+    request: AgentCandidatePromotionRequest,
+    attestations: Sequence[PromotionEvidenceAttestation],
+    *,
+    stage_operation_ids: dict[PromotionStage, str],
+) -> ProfilePromotionEvidenceBundle:
+    """The complete AHI evidence bundle of one stage, or a refusal before anything is submitted."""
+    references = require_complete_attestations(request, attestations, stage_operation_ids=stage_operation_ids)
+    if not request.change_ticket_ref.strip():
+        raise PromotionEvidenceError(("change_ticket_ref",))
+    source, target = _VERSION_STATUSES[request.stage]
+    return ProfilePromotionEvidenceBundle(
+        version_id=request.target_version_id,
+        source_status=source,
+        target_status=target,
+        evaluation_report_refs=[f"evidence-bundle:{request.evidence_bundle_id}:{request.evidence_bundle_digest}"],
+        rollback_plan_ref=f"profile-version:{request.baseline_version_id}",
+        change_ticket_ref=request.change_ticket_ref,
+        security_adversarial_ref=references.get(PromotionEvidenceKind.SECURITY_ADVERSARIAL, ""),
+        shadow_evaluation_ref=references.get(PromotionEvidenceKind.SHADOW_EVALUATION, ""),
+        canary_evaluation_ref=references.get(PromotionEvidenceKind.CANARY_EVALUATION, ""),
+    )

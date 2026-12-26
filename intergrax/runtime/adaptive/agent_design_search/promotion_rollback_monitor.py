@@ -9,6 +9,7 @@ still passes the control-plane authorization boundary of the promotion bridge.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,8 +19,18 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_bridge import (
     AgentCandidatePromotionBridge,
 )
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
+    PromotionConflictError,
     PromotionOperation,
+    PromotionOperationState,
+    PromotionStage,
     RollbackTrigger,
+)
+from intergrax.runtime.adaptive.verification_loop import VerificationLoop
+from intergrax.runtime.adaptive.verification_models import (
+    VerificationCheckId,
+    VerificationContext,
+    VerificationResult,
+    VerificationTarget,
 )
 
 
@@ -93,7 +104,10 @@ class AdasRollbackMonitor:
         workspace_id: str,
         activation_operation_id: str,
     ) -> PromotionOperation | None:
-        """Roll back on a breach; ``None`` when there is no matching signal or no breach."""
+        """Abort a canary or roll back an activation on a breach.
+
+        ``None`` when there is no matching signal or no breach.
+        """
         signal = self.health.signal_for(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -107,6 +121,16 @@ class AdasRollbackMonitor:
         trigger = rollback_trigger_for(signal, self.thresholds)
         if trigger is None:
             return None
+        operation = self.bridge.journal.get(activation_operation_id, tenant_id=tenant_id, workspace_id=workspace_id)
+        if operation is not None and operation.request.stage is PromotionStage.CANARY:
+            return self.bridge.abort_canary(
+                principal,
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+                canary_operation_id=activation_operation_id,
+                trigger=trigger,
+                evidence_ref=signal.evidence_ref,
+            )
         return self.bridge.rollback(
             principal,
             tenant_id=tenant_id,
@@ -114,4 +138,83 @@ class AdasRollbackMonitor:
             activation_operation_id=activation_operation_id,
             trigger=trigger,
             evidence_ref=signal.evidence_ref,
+        )
+
+
+_CHECK_TRIGGERS = (
+    (VerificationCheckId.SECURITY_ADVERSARIAL, RollbackTrigger.ADVERSARIAL_FAILURE),
+    (VerificationCheckId.REGRESSION_RATE, RollbackTrigger.REGRESSION_ABOVE_THRESHOLD),
+    (VerificationCheckId.EVAL_REGISTRY, RollbackTrigger.REGRESSION_ABOVE_THRESHOLD),
+    (VerificationCheckId.COST_BUDGET, RollbackTrigger.COST_ABOVE_BUDGET),
+    (VerificationCheckId.UTILITY_TREND, RollbackTrigger.UTILITY_BELOW_THRESHOLD),
+)
+
+
+def _trigger_of(result: VerificationResult) -> RollbackTrigger:
+    failed = {item.check_id for item in result.checks if not item.passed}
+    return next(trigger for check_id, trigger in _CHECK_TRIGGERS if check_id in failed)
+
+
+@dataclass(frozen=True)
+class AdasActivationVerifier:
+    """Post-activation verification with the AHI verification loop (AHS-W6-05).
+
+    ``rollback_window`` is declared by the operator and counts from the recorded activation. The
+    journal is the only state: after a restart ``verify`` is run again, and a rollback that was
+    already decided is finished with its recorded trigger and evidence.
+    """
+
+    bridge: AgentCandidatePromotionBridge
+    loop: VerificationLoop
+    rollback_window: timedelta
+
+    def verify(
+        self,
+        principal: RequestIdentity,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        activation_operation_id: str,
+        context: VerificationContext,
+        now: datetime | None = None,
+    ) -> VerificationResult:
+        scope = {"tenant_id": tenant_id, "workspace_id": workspace_id}
+        activation = self.bridge.journal.get(activation_operation_id, **scope)
+        if (
+            activation is None
+            or activation.request.stage is not PromotionStage.PRODUCTION
+            or activation.rollback_of is not None
+        ):
+            raise PromotionConflictError("no activation operation in this scope")
+        request = activation.request
+        target = VerificationTarget(
+            tenant_id=tenant_id,
+            task_class=request.task_class,
+            artifact_type=request.artifact_type,
+            candidate_version_id=request.target_version_id,
+            loop_id=activation_operation_id,
+        )
+
+        def restore(trigger: RollbackTrigger, evidence_ref: str) -> None:
+            self.bridge.rollback(
+                principal,
+                **scope,
+                activation_operation_id=activation_operation_id,
+                trigger=trigger,
+                evidence_ref=evidence_ref,
+            )
+
+        decided = self.bridge.rollback_record(activation_operation_id, **scope)
+        if decided is not None:
+            if decided.state is not PromotionOperationState.COMMITTED:
+                assert decided.rollback_trigger is not None and decided.rollback_evidence_ref is not None
+                restore(decided.rollback_trigger, decided.rollback_evidence_ref)
+            return VerificationResult(target=target, passed=False, rolled_back=True)
+        return self.loop.verify_activation(
+            target,
+            context=context,
+            activated_at=activation.recorded_at,
+            rollback_window=self.rollback_window,
+            rollback=lambda result: restore(_trigger_of(result), f"verification:{activation_operation_id}"),
+            now=now,
         )

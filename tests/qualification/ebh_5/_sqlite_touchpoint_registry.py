@@ -251,12 +251,6 @@ _SQLITE_TOUCHPOINTS: Final[tuple[SqliteTouchpointRecord, ...]] = (
         "ADAS W6 LAB promotion operation journal - no production persistence authority",
     ),
     SqliteTouchpointRecord(
-        "intergrax/runtime/adaptive/agent_design_search/promotion_approvals.py",
-        SqliteTouchpointClassification.INTERNAL,
-        None,
-        "ADAS W6 LAB record of Governance promotion decisions - no production persistence authority",
-    ),
-    SqliteTouchpointRecord(
         "intergrax/runtime/adaptive/agent_design_search/promotion_registration.py",
         SqliteTouchpointClassification.INTERNAL,
         None,

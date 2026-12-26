@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -15,13 +16,12 @@ from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.runtime.adaptive.agent_design_search import promotion_evidence
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive, InMemoryAgentDesignArchive
+from intergrax.runtime.adaptive.agent_design_search.events import AgentDesignEvent
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
 from intergrax.runtime.adaptive.agent_design_search.promotion_bridge import AgentCandidatePromotionBridge
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     AgentCandidatePromotionRequest,
-    DenyingPromotionAuthority,
     NoPromotionEvidence,
-    PromotionApproval,
     PromotionApprovalError,
     PromotionConflictError,
     PromotionEvidenceAttestation,
@@ -72,9 +72,11 @@ from intergrax.runtime.adaptive.profile_version_store import (
     ProfileVersionStore,
     SQLiteProfileVersionStore,
 )
+from intergrax.runtime.governance.contracts.stage_approval import StageApprovalError, StageApprovalScope
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
+from intergrax.runtime.governance.sqlite_stage_approval_store import SQLiteStageApprovalStore
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
     AdasLabBudgetLedger,
@@ -98,22 +100,27 @@ class _Policy:
 
 
 @dataclass
-class _Authority:
-    changes: dict[str, object] = field(default_factory=dict)
-    revoked: bool = False
+class _Approvals:
+    """The real Governance durable stage approval store on a temporary database."""
 
-    def approval_for(self, request: AgentCandidatePromotionRequest) -> PromotionApproval | None:
-        if self.revoked:
-            return None
-        values: dict[str, object] = {
-            "approval_id": "approval-1",
-            "operation_id": request.operation_id,
-            "tenant_id": request.tenant_id,
-            "workspace_id": request.workspace_id,
-            "approver_id": "approver-a",
-            "expires_at": datetime.now(UTC) + timedelta(hours=1),
-        }
-        return PromotionApproval(**{**values, **self.changes})
+    directory: tempfile.TemporaryDirectory[str] = field(default_factory=tempfile.TemporaryDirectory)
+    granted: dict[str, tuple[str, StageApprovalScope]] = field(default_factory=dict)
+
+    @property
+    def store(self) -> SQLiteStageApprovalStore:
+        return SQLiteStageApprovalStore(str(Path(self.directory.name) / "approvals.db"))
+
+    def revoke(self, operation_id: str) -> None:
+        reference, scope = self.granted[operation_id]
+        self.store.revoke(reference, scope)
+
+
+@dataclass
+class _Events:
+    emitted: list[AgentDesignEvent] = field(default_factory=list)
+
+    def emit(self, event: AgentDesignEvent) -> None:
+        self.emitted.append(event)
 
 
 @dataclass
@@ -153,7 +160,8 @@ class _World:
     bridge: AgentCandidatePromotionBridge
     versions: ProfileVersionStore
     pointers: ProfileActivePointerStore
-    authority: _Authority
+    approvals: _Approvals
+    events: _Events
     evidence: _Evidence
     policy: _Policy
     candidate_id: str
@@ -164,11 +172,39 @@ class _World:
             candidate_id=self.candidate_id,
             requested_by="operator-a",
             canary_traffic_percent=50.0 if stage is PromotionStage.CANARY else 0.0,
+            canary_tenant_allowlist=("tenant-a",) if stage is PromotionStage.CANARY else (),
+            change_ticket_ref="CHG-1",
             **_SCOPE,
         )
 
+    def grant(
+        self,
+        request: AgentCandidatePromotionRequest,
+        *,
+        approver_id: str = "approver-a",
+        scope_changes: dict[str, object] | None = None,
+        now: datetime | None = None,
+    ) -> str:
+        scope = self.bridge.approval_scope(request, prior_operations=dict(self.evidence.stages))
+        scope = scope.model_copy(update=scope_changes or {})
+        grant = self.approvals.store.grant(
+            scope,
+            approver_id=approver_id,
+            requested_by=request.requested_by,
+            timeout=timedelta(hours=1),
+            now=now,
+        )
+        self.approvals.granted[request.operation_id] = (grant.reference, scope)
+        return grant.reference
+
     def promote(self, stage: PromotionStage) -> PromotionOperation:
-        operation = self.bridge.promote(_PRINCIPAL, self.request(stage), prior_operations=dict(self.evidence.stages))
+        request = self.request(stage)
+        operation = self.bridge.promote(
+            _PRINCIPAL,
+            request,
+            approval_reference=self.grant(request),
+            prior_operations=dict(self.evidence.stages),
+        )
         self.evidence.stages[stage] = operation.operation_id
         return operation
 
@@ -235,7 +271,7 @@ async def _world(tmp_path: Path | None = None) -> _World:
     )
     run = await controller.run(objective)
     (candidate_id,) = run.generated_candidate_ids
-    authority, evidence, policy = _Authority(), _Evidence(), _Policy()
+    approvals, events, evidence, policy = _Approvals(), _Events(), _Evidence(), _Policy()
     bridge = AgentCandidatePromotionBridge(
         archive=archive,
         profile_store=versions,
@@ -245,10 +281,11 @@ async def _world(tmp_path: Path | None = None) -> _World:
         control_plane=ControlPlaneMutationAuthorizationBoundary(evaluator=policy),
         tenant_resolver=DirectAhiTenantScopeResolver(),
         registrations=registrations,
-        authority=authority,
+        approvals=approvals.store,
+        events=events,
         evidence=evidence,
     )
-    return _World(bridge, versions, pointers, authority, evidence, policy, candidate_id)
+    return _World(bridge, versions, pointers, approvals, events, evidence, policy, candidate_id)
 
 
 def _baseline_merge(versions: ProfileVersionStore) -> MergeStrategy:
@@ -291,30 +328,37 @@ async def test_default_ports_grant_nothing() -> None:
     world = await _world()
     bridge = replace(world.bridge, evidence=NoPromotionEvidence())
     request = world.request(PromotionStage.SHADOW)
+    reference = world.grant(request)
     with pytest.raises(PromotionEvidenceError):
-        bridge.promote(_PRINCIPAL, request)
+        bridge.promote(_PRINCIPAL, request, approval_reference=reference)
     with pytest.raises(PromotionApprovalError):
-        replace(world.bridge, authority=DenyingPromotionAuthority()).promote(_PRINCIPAL, request)
+        replace(world.bridge, approvals=None).promote(_PRINCIPAL, request, approval_reference=reference)
+    for unknown in ("", "unknown-reference"):
+        with pytest.raises(PromotionApprovalError):
+            world.bridge.promote(_PRINCIPAL, request, approval_reference=unknown)
     assert _status(world, request) is None
 
 
 @pytest.mark.parametrize(
-    "changes",
+    ("scope_changes", "expired"),
     [
-        {"operation_id": "adas_promotion_other"},
-        {"workspace_id": "ws-b"},
-        {"tenant_id": "tenant-b"},
-        {"approver_id": "operator-a"},
-        {"approver_id": " OPERATOR-A "},
-        {"expires_at": datetime(2020, 1, 1, tzinfo=UTC)},
+        ({"artifact_id": "orchestration:other"}, False),
+        ({"version_id": "other"}, False),
+        ({"workspace_id": "ws-b"}, False),
+        ({"tenant_id": "tenant-b"}, False),
+        ({"stage": "canary"}, False),
+        ({}, True),
     ],
 )
-async def test_approval_must_bind_the_exact_request(changes: dict[str, object]) -> None:
+async def test_approval_must_bind_the_exact_request(scope_changes: dict[str, object], expired: bool) -> None:
     world = await _world()
-    world.authority.changes = changes
+    request = world.request(PromotionStage.SHADOW)
+    reference = world.grant(
+        request, scope_changes=scope_changes, now=datetime(2020, 1, 1, tzinfo=UTC) if expired else None
+    )
     with pytest.raises(PromotionApprovalError):
-        world.promote(PromotionStage.SHADOW)
-    assert _status(world, world.request(PromotionStage.SHADOW)) is None
+        world.bridge.promote(_PRINCIPAL, request, approval_reference=reference)
+    assert _status(world, request) is None
 
 
 @pytest.mark.parametrize(
@@ -365,11 +409,16 @@ async def test_foreign_scope_policy_denial_and_tampering_are_rejected() -> None:
         )
     with pytest.raises(AhiGovernanceBlockedError):
         world.bridge.promote(RequestIdentity(tenant_id="tenant-b", user_id="intruder"), request)
+    reference = world.grant(request)
     with pytest.raises(PromotionConflictError):
-        world.bridge.promote(_PRINCIPAL, request.model_copy(update={"target_version_id": "baseline-v1"}))
+        world.bridge.promote(
+            _PRINCIPAL,
+            request.model_copy(update={"target_version_id": "baseline-v1"}),
+            approval_reference=reference,
+        )
     world.policy.action = PolicyAction.REQUIRE_HUMAN
     with pytest.raises(AhiGovernanceBlockedError):
-        world.bridge.promote(_PRINCIPAL, request)
+        world.bridge.promote(_PRINCIPAL, request, approval_reference=reference)
     assert _status(world, request) is None
 
 
@@ -415,6 +464,8 @@ async def test_refused_second_operation_is_never_reported_committed(tmp_path: Pa
         candidate_id=world.candidate_id,
         requested_by="operator-a",
         canary_traffic_percent=10.0,
+        canary_tenant_allowlist=("tenant-a",),
+        change_ticket_ref="CHG-1",
         **_SCOPE,
     )
     for _ in range(2):
@@ -462,7 +513,7 @@ async def test_canary_routes_one_version_and_stops_on_revocation() -> None:
         }
 
     assert routed() == {"baseline-v1", canary.request.target_version_id}
-    world.authority.revoked = True
+    world.approvals.revoke(canary.operation_id)
     assert routed() == {"baseline-v1"}
 
 
@@ -479,7 +530,12 @@ async def test_restart_reconciles_without_repeating_the_effect(tmp_path: Path) -
     healthy = world.bridge.journal
     crashing = replace(world.bridge, journal=_CrashingJournal(tmp_path / "journal.db"))
     with pytest.raises(OSError):
-        crashing.promote(_PRINCIPAL, request, prior_operations=dict(world.evidence.stages))
+        crashing.promote(
+            _PRINCIPAL,
+            request,
+            approval_reference=world.grant(request),
+            prior_operations=dict(world.evidence.stages),
+        )
     pending = healthy.get(request.operation_id, **_SCOPE)
     assert pending is not None and pending.state is PromotionOperationState.PENDING
     assert world.active() == request.target_version_id
@@ -488,7 +544,7 @@ async def test_restart_reconciles_without_repeating_the_effect(tmp_path: Path) -
         world.bridge,
         journal=SQLitePromotionOperationJournal(tmp_path / "journal.db"),
         mutation_store=SQLiteAdaptiveProfileMutationStore(tmp_path / "profiles.db"),
-        authority=DenyingPromotionAuthority(),
+        approvals=None,  # reconciling an applied effect needs no new authority
     )
     reconciled = restarted.promote(_PRINCIPAL, request, prior_operations=dict(world.evidence.stages))
     assert reconciled.state is PromotionOperationState.COMMITTED
@@ -569,16 +625,18 @@ async def test_owner_requirement_adas_cannot_attest_fails_closed(monkeypatch: py
 @pytest.mark.parametrize("variant", [" OPERATOR-A ", "Operator-A", "operator-a\t", "ｏperator-a"])
 async def test_self_approval_by_a_case_whitespace_or_compatibility_variant_is_refused(variant: str) -> None:
     world = await _world()
-    world.authority.changes = {"approver_id": variant}
-    with pytest.raises(PromotionApprovalError, match="self-approval"):
-        world.promote(PromotionStage.SHADOW)
-    assert _status(world, world.request(PromotionStage.SHADOW)) is None
+    request = world.request(PromotionStage.SHADOW)
+    with pytest.raises(StageApprovalError, match="self-approval"):
+        world.grant(request, approver_id=variant)
+    assert _status(world, request) is None
 
 
 async def test_a_really_different_approver_still_passes_the_folded_self_approval_check() -> None:
     world = await _world()
-    world.authority.changes = {"approver_id": " Approver-B "}
-    operation = world.promote(PromotionStage.SHADOW)
+    request = world.request(PromotionStage.SHADOW)
+    operation = world.bridge.promote(
+        _PRINCIPAL, request, approval_reference=world.grant(request, approver_id=" Approver-B ")
+    )
     assert operation.approver_id == " Approver-B "
 
 
@@ -595,7 +653,7 @@ async def test_a_really_different_approver_still_passes_the_folded_self_approval
     ],
 )
 def test_the_local_same_person_helper_behaves_like_the_approval_store_helper(first: str, second: str) -> None:
-    from intergrax.runtime.adaptive.agent_design_search.promotion_bridge import _same_person as bridge_same_person
+    from intergrax.runtime.adaptive.promotion_authority import _same_person as bridge_same_person
     from intergrax.runtime.governance.sqlite_stage_approval_store import _same_person as store_same_person
 
     assert bridge_same_person(first, second) is store_same_person(first, second)

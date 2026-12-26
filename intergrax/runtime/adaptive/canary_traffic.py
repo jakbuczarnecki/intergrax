@@ -17,16 +17,17 @@ def should_route_canary_traffic(
     """
     Decide whether a request should use the candidate/canary profile version.
 
-    Allowlisted tenants always receive canary traffic. Otherwise a deterministic
-    hash bucket selects ``canary_traffic_percent`` of traffic.
+    Only tenants on ``canary_tenant_allowlist`` are eligible; an unlisted tenant never gets the
+    candidate (AHS-W6-03). Inside the list a deterministic hash bucket selects
+    ``canary_traffic_percent`` of traffic.
     """
-    if tenant_id in canary_tenant_allowlist:
-        return True
+    if tenant_id not in canary_tenant_allowlist:
+        return False
     if canary_traffic_percent <= 0.0:
         return False
     if canary_traffic_percent >= 100.0:
         return True
-    digest = hashlib.sha256(f"{tenant_id}:{routing_key}".encode("utf-8")).hexdigest()
+    digest = hashlib.sha256(f"{tenant_id}:{routing_key}".encode()).hexdigest()
     bucket = int(digest[:8], 16) % 10_000
     threshold = int(canary_traffic_percent * 100.0)
     return bucket < threshold
