@@ -123,7 +123,7 @@ async def test_memory_failure_on_recall_is_closed_and_foreign_tenant_gets_nothin
     memory.publish(_IDENTITY, objective=objective, candidate_id=cid, retention=_RETENTION)
 
     class _Broken:
-        def retrieve(self, query: object) -> object:
+        def retrieve(self, query: object, *, caller_id: str) -> object:
             raise ExperienceMemoryError("down")
 
     broken = PortExperienceMemory(port=_Broken(), archive=InMemoryAgentDesignArchive())  # type: ignore[arg-type]

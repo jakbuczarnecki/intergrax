@@ -9,7 +9,6 @@ store is durable. Only the adapter's production guard is widened for the seam po
 from __future__ import annotations
 
 import asyncio
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -116,6 +115,21 @@ _HELD_OUT = EvalDataset(
 )
 
 
+def _validated_selection() -> dict[str, Any]:
+    """Full production-mode robustness policy with held-out validation and repeat runs."""
+    return {
+        "selection": AdasSelectionSettings(
+            policy=SelectionPolicy(priority=(CriterionPreference(criterion=SelectionCriterion.QUALITY),)),
+            blinding_salt=b"0123456789abcdef",
+            robustness=RobustnessPolicy(validation_dataset=_HELD_OUT),
+        ),
+        # The W3 ranking requires measured safety on every arm.
+        "validation_evaluator": lab_evaluator(dataset=_HELD_OUT, safety=True),
+        "validation_task_input": _HELD_OUT_INPUT,
+        "repeat_runs": 1,
+    }
+
+
 class _Host:
     """Canonical host double: both admitted changes add the marker the baseline lacks."""
 
@@ -204,14 +218,7 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
         tmp_path,
         retrieval=True,
         production_mode=True,
-        selection=AdasSelectionSettings(
-            policy=SelectionPolicy(priority=(CriterionPreference(criterion=SelectionCriterion.QUALITY),)),
-            blinding_salt=b"0123456789abcdef",
-            robustness=RobustnessPolicy(validation_dataset=_HELD_OUT),
-        ),
-        validation_evaluator=lab_evaluator(dataset=_HELD_OUT),
-        validation_task_input=_HELD_OUT_INPUT,
-        repeat_runs=1,
+        **_validated_selection(),
     )
     experience_port = build_lab_experience_service(
         str(tmp_path / "experience.db"), archive=archive, environment=_lab_environment
@@ -237,7 +244,7 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
         archive=archive,
         store=store,
         static_gate=AgentStaticGate(profiles),
-        evaluator=lab_evaluator(),
+        evaluator=lab_evaluator(safety=True),
         ledger=AdasLabBudgetLedger(),
         accounting=OwnerAggregateAccountingAdapter(owner),
         cost_bound=fixture_cost_bound(per_1k=2.0),
@@ -307,7 +314,7 @@ class _OneChangeHost(_Host):
             configuration.get("merge_strategy") in (MergeStrategy.CONCAT, MergeStrategy.CONCAT.value)
             and configuration.get("max_parallel_nodes") is None
         )
-        return replace(result, answer=" ".join(LAB_MARKERS if helps else LAB_MARKERS[:1]))
+        return result.model_copy(update={"answer": " ".join(LAB_MARKERS if helps else LAB_MARKERS[:1])})
 
 
 def test_published_experience_reaches_a_second_search_whose_winner_is_promoted_and_rolled_back(
@@ -357,12 +364,12 @@ def test_published_experience_reaches_a_second_search_whose_winner_is_promoted_a
             execution_usage_logs=[host.log],
         )
         controller = compose_lab_w2_search_controller(
-            settings=lab_w2_settings(directory, retrieval=True, production_mode=True),
+            settings=lab_w2_settings(directory, retrieval=True, production_mode=True, **_validated_selection()),
             experience=experience,
             archive=archive,
             store=store,
             static_gate=AgentStaticGate(profiles),  # type: ignore[arg-type]
-            evaluator=lab_evaluator(),
+            evaluator=lab_evaluator(safety=True),
             ledger=AdasLabBudgetLedger(),
             accounting=OwnerAggregateAccountingAdapter(owner),
             cost_bound=fixture_cost_bound(per_1k=2.0),

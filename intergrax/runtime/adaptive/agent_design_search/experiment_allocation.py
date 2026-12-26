@@ -101,16 +101,20 @@ def allocate_experiments(
     history: Sequence[AdasTrialObservation],
     assumptions: AdasValueAssumptions,
     max_trials: int,
+    stop_on_objective: bool = True,
 ) -> AdasAllocation:
     """Give the remaining budget to the candidates with the highest expected improvement.
 
     ``max_trials`` is the cap still open (W2D caps); the allocation exceeds neither it nor the
     remaining executions, tokens or cost. Safety, budget, objective and invalid-candidate stops
     refuse everything. Without positive expected value a candidate is not dispatched.
+    ``stop_on_objective=False`` lifts the objective stop only (composite re-evaluation).
     """
     if len({item.candidate_id for item in proposals}) != len(proposals):
         raise ValueError("duplicate candidate_id in proposals")
-    overall = decide_continuation(budget=budget, history=history, assumptions=assumptions)
+    overall = decide_continuation(
+        budget=budget, history=history, assumptions=assumptions, stop_on_objective=stop_on_objective
+    )
     hard_stop = overall.stop_reason
     # The overall expected value does not bind a candidate with its own prior.
     if hard_stop is AdasStopReason.INSUFFICIENT_EXPECTED_IMPROVEMENT:

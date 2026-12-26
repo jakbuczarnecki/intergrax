@@ -655,7 +655,9 @@ class W2DesignSearchController:
             return tuning
         return tuning + max(1, len(search.validation_scenarios))
 
-    def _allocate(self, search: _Search, candidate_ids: tuple[str, ...]) -> tuple[str, ...]:
+    def _allocate(
+        self, search: _Search, candidate_ids: tuple[str, ...], *, stop_on_objective: bool = True
+    ) -> tuple[str, ...]:
         """The candidates the remaining budget and the expected improvement allow to dispatch."""
         limits = search.objective.aggregate_limits
         runner = search.runner
@@ -682,6 +684,7 @@ class W2DesignSearchController:
             history=self._settings.journal.history(runner.scope),
             assumptions=self._settings.value_assumptions,
             max_trials=max(0, min(free_slots, (limits.max_root_executions - runner.dispatched) // executions)),
+            stop_on_objective=stop_on_objective,
         )
         self._settings.journal.record_allocation(runner.scope, search.search_run_id, allocation)
         if allocation.stop_reason is not None:
@@ -1043,7 +1046,8 @@ class W2DesignSearchController:
 
         self._stage(search, AdasStage.CANDIDATE_VALIDATION, validate, candidate_id=composite_id)
 
-        if composite_id not in self._allocate(search, (composite_id,)):
+        # The parents reached the objective by definition; that stop ends exploration, not this re-evaluation.
+        if composite_id not in self._allocate(search, (composite_id,), stop_on_objective=False):
             note = "composite_skipped:allocation"
             search.stages.skip_stage(
                 AdasStage.COMPOSITE_REEVALUATION, search.context, reason_code=note.replace(":", ".")
@@ -1338,6 +1342,7 @@ class W2DesignSearchController:
                     surface=item.record.configuration_delta.admitted_field,
                     quality=item.selection.utility_delta or 0.0,
                     cost=costs[key],
+                    tie_key=item.record.candidate_configuration_digest,
                 )
                 for key, item in tied.items()
                 if isinstance(item.record.configuration_delta, W2ConfigurationDelta)
@@ -1347,8 +1352,12 @@ class W2DesignSearchController:
         if not ranking.ranked or ranking.ranked[0] == winner_id:
             return selection
         chosen = ranking.ranked[0]
+        cheaper = costs[chosen] != costs[winner_id]
         report = with_search_run_winner(
-            selection.report, chosen, reason="equal_quality_lower_cost", loser_reason="equal_quality_higher_cost"
+            selection.report,
+            chosen,
+            reason="equal_quality_lower_cost" if cheaper else "equal_quality_and_cost_stable_order",
+            loser_reason="equal_quality_higher_cost" if cheaper else "equal_quality_and_cost_not_first_in_order",
         )
         return replace(selection, selected_arm_id=chosen, report=report)
 

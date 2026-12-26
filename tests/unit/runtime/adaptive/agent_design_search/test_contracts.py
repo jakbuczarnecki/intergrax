@@ -1666,7 +1666,7 @@ def test_w2_unbounded_or_over_cap_limits_rejected() -> None:
         {"max_candidates": 0},
         {"max_candidates": True},
         {"max_search_iterations": 2},
-        {"max_root_executions": 13},
+        {"max_root_executions": adas_contracts.W2_MAX_ROOT_EXECUTIONS + 1},
         {"max_root_executions": 1},
         {"max_parallel_trials": 3},
         {"max_parallel_trials": 0},

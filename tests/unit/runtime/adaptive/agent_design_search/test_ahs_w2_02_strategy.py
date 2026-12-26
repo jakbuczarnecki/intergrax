@@ -11,7 +11,10 @@ from typing import Any
 
 import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
-from intergrax.runtime.adaptive.agent_design_search.contracts import W2AggregateResourceLimits
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    W2_MAX_ROOT_EXECUTIONS,
+    W2AggregateResourceLimits,
+)
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasAdmissionContext
 from intergrax.runtime.adaptive.agent_design_search.strategies import (
@@ -71,7 +74,12 @@ def test_caps_are_declared_by_the_limit_model() -> None:
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("max_candidates", 4), ("max_root_executions", 13), ("max_search_iterations", 2), ("max_parallel_trials", 3)],
+    [
+        ("max_candidates", 4),
+        ("max_root_executions", W2_MAX_ROOT_EXECUTIONS + 1),
+        ("max_search_iterations", 2),
+        ("max_parallel_trials", 3),
+    ],
 )
 def test_limits_above_the_cap_are_refused(field: str, value: int) -> None:
     kwargs: dict[str, Any] = {

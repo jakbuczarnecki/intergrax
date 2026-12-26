@@ -294,6 +294,7 @@ def test_decision_digest_is_unchanged_without_robustness() -> None:
     assert all(arm["findings"] == [] for arm in (payload["baseline"], *payload["candidates"]))
     for arm in (payload["baseline"], *payload["candidates"]):
         del arm["findings"]
+    assert payload.pop("composite_yielded") == []
     assert plain.decision_digest == stable_payload_hash(payload)
 
 
@@ -346,8 +347,9 @@ def test_report_round_trips_after_restart(tmp_path: Path) -> None:
     restarted = SQLiteSelectionReportStore(db)
     assert restarted.get(TENANT, "ws-a", "run-1") == report
     restarted.put(report)  # idempotent
-    assert restarted.get("tenant-b", "run-1") is None
-    assert restarted.get(TENANT, "run-2") is None
+    assert restarted.get("tenant-b", "ws-a", "run-1") is None
+    assert restarted.get(TENANT, "ws-b", "run-1") is None
+    assert restarted.get(TENANT, "ws-a", "run-2") is None
 
 
 def test_stored_report_is_write_once_and_tamper_evident(tmp_path: Path) -> None:

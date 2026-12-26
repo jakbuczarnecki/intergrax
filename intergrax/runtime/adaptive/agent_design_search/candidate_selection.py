@@ -315,20 +315,11 @@ def select_among_candidates(
     else:
         improved = acceptable
         if robustness is not None and improved:
-            # No baseline to compare against: only the leakage coverage can still be judged.
-            unchecked = {
-                item.arm_id: item.model_copy(update={"status": ArmStatus.INSUFFICIENT_EVIDENCE, "findings": found})
-                for item in improved
-                if (
-                    found := tuple(
-                        f
-                        for f in leakage_findings(robustness, by_id[item.arm_id])
-                        if f.verdict is FindingVerdict.INSUFFICIENT
-                    )
-                )
-            }
-            ranked = tuple(unchecked.get(item.arm_id, item) for item in ranked)
-            improved = [item for item in improved if item.arm_id not in unchecked]
+            # The baseline fails a mandatory gate, but its evidence is measured: a repair seen only on
+            # the tuning data is still overfitting, so the same checks bind as for any improvement.
+            checked = {item.arm_id: _improvement_review(item) for item in improved}
+            ranked = tuple(checked.get(item.arm_id, item) for item in ranked)
+            improved = [item for item in improved if checked[item.arm_id].status is ArmStatus.ACCEPTABLE]
         withheld = any(not compared(item) for item in improved)
         improved = [item for item in improved if compared(item)]
         if not improved:

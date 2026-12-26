@@ -20,7 +20,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
 from intergrax.contracts.evaluation_contracts import (
@@ -430,7 +430,10 @@ def _decode_run_report(payload: str) -> SearchRunReport:
         raise SelectionReportSchemaError(
             f"unsupported search run report schema; expected {SCHEMA_SEARCH_RUN_REPORT_V1!r}"
         )
-    return SearchRunReport.model_validate(data)
+    try:
+        return SearchRunReport.model_validate(data)
+    except ValidationError as invalid:
+        raise EvalContractError("stored search run report does not pass validation") from invalid
 
 
 _DIFFERENT_RUN_REPORT = "a different search run report is already stored for this search run"

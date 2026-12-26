@@ -182,6 +182,8 @@ class AdasConfigurationOption:
     quality: float
     cost: float | None
     latency_seconds: float | None = None
+    #: Content identity that orders equal options the same way in every run; ids are minted per run.
+    tie_key: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,10 +199,18 @@ def rank_configurations(
 ) -> AdasConfigurationRanking:
     """Quality first; at equal quality the cheaper, then the faster one. Unknown ranks after known."""
 
-    def key(option: AdasConfigurationOption) -> tuple[float, bool, float, bool, float, str]:
+    def key(option: AdasConfigurationOption) -> tuple[float, bool, float, bool, float, str, str]:
         cost = option.cost if is_known_amount(option.cost) else None
         latency = option.latency_seconds if is_known_amount(option.latency_seconds) else None
-        return (-option.quality, cost is None, cost or 0.0, latency is None, latency or 0.0, option.candidate_id)
+        return (
+            -option.quality,
+            cost is None,
+            cost or 0.0,
+            latency is None,
+            latency or 0.0,
+            option.tie_key,
+            option.candidate_id,
+        )
 
     admitted = [item for item in options if item.surface in admitted_surfaces]
     return AdasConfigurationRanking(
