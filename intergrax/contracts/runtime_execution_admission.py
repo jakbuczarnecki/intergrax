@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.autonomous_work.execution_authority import (
     validate_authority_scopes,
 )
@@ -59,6 +60,8 @@ class RootExecutionAuthorityAdmissionRequest:
     run_id: RunId | None = None
     attempt_id: AttemptId | None = None
     execution_id: ExecutionId | None = None
+    goal_ref: GoalRevisionRef | None = None
+    """Evidence only: admission never derives or widens authority from it."""
 
     def __post_init__(self) -> None:
         if not self.tenant_id.strip():
@@ -85,6 +88,8 @@ class RootExecutionAuthorityAdmissionRequest:
             validate_attempt_id(self.attempt_id)
         if self.execution_id is not None:
             validate_execution_id(self.execution_id)
+        if self.goal_ref is not None and type(self.goal_ref) is not GoalRevisionRef:
+            raise TypeError("goal_ref must be GoalRevisionRef")
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,9 +107,7 @@ class RootExecutionAuthorityAdmissionResult:
             if self.trusted_parent_execution_authority is None:
                 raise ValueError("ALLOWED admission requires trusted_parent_execution_authority")
             if type(self.trusted_parent_execution_authority) is not ParentExecutionAuthority:
-                raise TypeError(
-                    "trusted_parent_execution_authority must be ParentExecutionAuthority"
-                )
+                raise TypeError("trusted_parent_execution_authority must be ParentExecutionAuthority")
         elif self.trusted_parent_execution_authority is not None:
             raise ValueError("non-ALLOWED admission must not expose trusted authority")
 

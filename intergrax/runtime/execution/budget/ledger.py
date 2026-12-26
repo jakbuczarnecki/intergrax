@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Protocol
 
 from intergrax.contracts.execution_identity import (
@@ -15,7 +15,12 @@ from intergrax.contracts.execution_identity import (
     validate_execution_id,
 )
 from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
-from intergrax.runtime.execution.budget.cost_dimension import CostAccount, price_call_micros
+from intergrax.runtime.execution.budget.cost_dimension import (
+    CallCostBook,
+    CostAccount,
+    price_basis,
+    price_call_micros,
+)
 from intergrax.runtime.execution.budget.models import (
     BudgetReservationScope,
     BudgetUsageTotals,
@@ -106,6 +111,11 @@ class ExecutionBudgetLedger(Protocol):
     def cost_available_micros(self, execution_id: ExecutionId) -> int | None:
         """Cost still free for this execution; None when nothing limits it."""
 
+    @property
+    def call_cost_book(self) -> CallCostBook:
+        """In-flight cost reservations shared by every execution of this ledger."""
+        ...
+
     def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
         """Price of a call in millionths; None when unknown."""
 
@@ -156,7 +166,21 @@ class RunBudgetExecutionBudgetLedgerFactory:
     ) -> ExecutionBudgetLedger:
         del tenant_id, run_id, attempt_id
         resolved = run_budget if run_budget is not None else self.default_run_budget
-        return create_execution_budget_ledger(resolved, cost_limit_micros=self.cost_limit_micros, prices=self.prices)
+        prices = composition_price_source(
+            self.prices,
+            limited=self.cost_limit_micros is not None
+            or (resolved is not None and resolved.max_cost_micros is not None),
+        )
+        return create_execution_budget_ledger(resolved, cost_limit_micros=self.cost_limit_micros, prices=prices)
+
+
+def composition_price_source(prices: PriceSource | None, *, limited: bool) -> PriceSource | None:
+    """The given source, else the configured price table when a cost limit is set, else none."""
+    if prices is not None or not limited:
+        return prices
+    from intergrax.runtime.execution.budget.owner_accounting_factory import load_configured_price_source
+
+    return load_configured_price_source()
 
 
 def create_execution_budget_ledger_factory(
@@ -207,6 +231,7 @@ class InMemoryExecutionBudgetLedger:
     """
 
     __slots__ = (
+        "_call_cost_book",
         "_closed",
         "_cost",
         "_lock",
@@ -229,7 +254,8 @@ class InMemoryExecutionBudgetLedger:
         self._records: dict[ExecutionId, _ReservationRecord] = {}
         self._root_shared_consumed = BudgetUsageTotals()
         self._root_permanent_consumed = BudgetUsageTotals()
-        self._cost = CostAccount(cost_limit_micros)
+        self._cost = CostAccount(cost_limit_micros if cost_limit_micros is not None else root_limits.max_cost_micros)
+        self._call_cost_book = CallCostBook()
         self._prices = prices
         self._closed: set[ExecutionId] = set()
 
@@ -249,6 +275,12 @@ class InMemoryExecutionBudgetLedger:
                     f"budget grant refused: execution {parent_execution_id!r} is closed (cancelled or expired)"
                 )
             cost = decision.cost_reservation_micros
+            if (
+                cost is None
+                and decision.mode is ExecutionBudgetAllocationMode.RESERVED
+                and decision.reservation_request is not None
+            ):
+                cost = decision.reservation_request.max_cost_micros
             if decision.mode is ExecutionBudgetAllocationMode.SHARED:
                 if cost is not None:
                     raise ExecutionBudgetReservationError("a shared allocation reserves no cost")
@@ -419,6 +451,10 @@ class InMemoryExecutionBudgetLedger:
         with self._lock:
             return self._cost.known_consumed_micros()
 
+    @property
+    def call_cost_book(self) -> CallCostBook:
+        return self._call_cost_book
+
     def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
         return price_call_micros(
             self._prices,
@@ -493,7 +529,7 @@ class InMemoryExecutionBudgetLedger:
                 root_shared_consumed=self._root_shared_consumed,
                 root_permanent_consumed=self._root_permanent_consumed,
                 records=records,
-                cost=self._cost.export_state(),
+                cost=replace(self._cost.export_state(), price_basis=price_basis(self._prices)),
                 closed=tuple(sorted(self._closed)),
             )
 

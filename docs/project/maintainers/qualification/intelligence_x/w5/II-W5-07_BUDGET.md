@@ -32,19 +32,37 @@ close or deadline (conservation). After release, every charge is refused.
 
 "Attempts" are the existing `llm_calls`, `tool_calls`, `planner_iterations`, `replans` counters. No new dimension.
 
-## 3. Call sites to wire (not edited)
+## 3. Live wiring (branch `ii-w5-07-wiring`, on `3be7b5f181` plus the `ii-bundle-03` merge)
 
-| Owner | Place | Exact change | Until then |
-| --- | --- | --- | --- |
-| contracts | `intergrax/contracts/run_budget.py:20` `RunBudget` | optional `max_cost_micros`; map it in `B/policy.py`, `B/models.py` reservation parsing | cost limit and child cost reservation are set only through ledger or factory arguments |
-| IIS-W5-06 | `intergrax/llm_adapters/base/usage_log.py:104` | pass `provider=call.provider, model_id=call.model` to `consume_llm_token_usage` | route comes from the call bound; without a bound a cost-limited call is refused as unknown price after dispatch |
-| IIS-W5-06 | `intergrax/llm_adapters/base/base_llm_adapter.py:188` | a pre-dispatch cost admission also without a token bound | without a bound, concurrent calls can overshoot by the calls in flight |
-| composition (W2-02) | `intergrax/runtime/execution/runtime.py:387` and the ledger factory | build the factory with `cost_limit_micros` and `prices=load_price_table(..., expected_digest=...)` | no cost limit on any host: not wired |
-| IIS-W2-02 | cancel and deadline handlers in `runtime.py`, `child.py` | call `ledger.close_execution(execution_id)`; root: `ROOT_BUDGET_POOL_PARENT` | `closed` is set by tests only |
-| IIS-W2-02 | `intergrax/runtime/execution/runtime.py:468` | when `deadline_resolution` is None and `max_wall_time_seconds` is set, bind a deadline projection (`bind_active_execution_deadline_scope`) | the wall limit does not bound a blocking model call; new work is refused only at the next charge |
-| IIS-W2-02 | `intergrax/runtime/execution/child.py:187`-`280` | enter `try` right after the grant; keep the original error if release raises | a failure between grant and `try` leaks the reservation; an unreleased grandchild makes release raise in `finally` |
+| Obligation | Code | State |
+| --- | --- | --- |
+| Cost limit on the Run | `intergrax/contracts/run_budget.py` `RunBudget.max_cost_micros`; `B/ledger.py` ledger constructor and child `reservation_request` | wired; old payloads decode |
+| Price source in composition | `B/ledger.py` `composition_price_source`; `B/owner_accounting_factory.py` `load_configured_price_source`; both ledger factories, restore included | wired; loaded only when a limit exists |
+| Route on usage | `intergrax/llm_adapters/base/usage_log.py` `end_call` | wired |
+| Admission without a token bound | `B/call_bound.py` `admit_cost_only_call`; `intergrax/llm_adapters/base/base_llm_adapter.py` `_with_call_token_bound` | wired; unknown price is refused before dispatch |
+| Close on cancel and deadline | `intergrax/runtime/execution/runtime.py` `_execute_closing_ledger` | wired for the root; dispatched usage is still recorded |
+| Wall-only deadline projection | `runtime.py` `_wall_time_projection` | wired |
 
-The deadline needs no adapter change: the timeout slot exists (`_call_timeout_kwargs`, `base_llm_adapter.py:579`).
+Not wired (outside this write scope):
+
+| Place | Effect |
+| --- | --- |
+| `intergrax/applications/_shared/cost_runtime_bridge.py` | rebuilds `RunBudget` field by field and drops `max_cost_micros` |
+| Delegated execution budget and context projection, council deliberation budget | do not carry `max_cost_micros` |
+| `intergrax/runtime/execution/child.py` | no `close_execution` for a single cancelled child; the reservation leak is IIS-W2-03 |
+
+Limits:
+
+- A child cost limit without a root limit or a price table refuses the calls (fail closed).
+- Without `max_tokens`, a priced call under a cost limit is capped at `COST_ONLY_DEFAULT_OUTPUT_TOKENS` (4096).
+- The in-flight reservation is ledger-wide, so sibling calls are bounded conservatively.
+- Adapters not derived from `BaseLLMAdapter` get no pre-dispatch admission.
+- `price_basis` in a snapshot is that of the current price source; it is not pinned across a restart.
+- `reservation_remaining_to_run_budget` and `snapshot_root_available` do not report cost.
+
+Unpriced routes in `configs/pricing/model_price_table.json` (28 of 34; refused under a limit, no price added):
+all routes except `cohere:command-r-plus-08-2024`, `openai:gpt-4.1`, `openai:gpt-4.1-mini`, `openai:gpt-4o`,
+`openai:gpt-4o-mini`, `openrouter:openai/gpt-4o-mini`.
 
 ## 4. Open findings, other owners
 
@@ -59,8 +77,8 @@ The deadline needs no adapter change: the timeout slot exists (`_call_timeout_kw
 
 ## 5. Phase B must run or confirm
 
-- `tests/unit/runtime/execution/budget/test_iis_w5_07_cost_and_closure.py` and the rest of that directory.
-- Concurrent ledger traces, failure, cancel, deadline and restart cases on a composed host after section 3.
+- `tests/unit/runtime/execution/budget/` (includes `test_iis_w5_07_cost_and_closure.py`, `test_iis_w5_07_live_wiring.py`).
+- Existing runtime, adapter and deadline tests: the root now closes its scope and binds a wall-only projection.
+- Concurrent ledger traces, failure, cancel, deadline and restart cases on a composed host.
 - Snapshot written by the base code restored by this code; rollback to base code drops `cost` and `closed`.
 - Negative oracles: double release, race overcommit, counter reset on delegation, late work after cancel.
-- Price table digest pinned by the composition that sets a cost limit.

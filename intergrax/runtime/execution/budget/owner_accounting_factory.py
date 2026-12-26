@@ -81,6 +81,39 @@ def build_owner_accounting(
     return ExecutionAggregateAccounting(prices, store=store, execution_records=records)
 
 
+def _configured_price_table(env: Mapping[str, str]) -> tuple[Path | None, str | None]:
+    """The price table and pin in effect: the pinned product table unless a LAB override is set."""
+    table = env.get(ENV_PRICE_TABLE, "").strip()
+    pin = env.get(ENV_PRICE_TABLE_DIGEST, "").strip()
+    overriding = bool(table) or bool(pin and pin != PRODUCT_PRICE_TABLE_DIGEST)
+    if overriding:
+        if env.get(ENV_PRICE_TABLE_LAB_OVERRIDE, "").strip() != "1":
+            raise PriceTableError(
+                f"the pinned product price table cannot be replaced by {ENV_PRICE_TABLE} or "
+                f"{ENV_PRICE_TABLE_DIGEST} without {ENV_PRICE_TABLE_LAB_OVERRIDE}=1 (LAB mode)"
+            )
+        _LOGGER.warning("LAB price table override in effect: the product price table pin is not used")
+    if table:
+        table_path: Path | None = Path(table)
+        table_pin: str | None = pin or None
+    elif PRODUCT_PRICE_TABLE_PATH.is_file():
+        table_path, table_pin = PRODUCT_PRICE_TABLE_PATH, pin or PRODUCT_PRICE_TABLE_DIGEST
+    else:
+        table_path, table_pin = None, None
+    return table_path, table_pin
+
+
+def load_configured_price_source(environ: Mapping[str, str] | None = None) -> PriceSource:
+    """The one price source of this process, shared by accounting, ledger composition and routing.
+
+    Without a table every route is unpriced; nothing is filled in.
+    """
+    table_path, table_pin = _configured_price_table(os.environ if environ is None else environ)
+    if table_path is None:
+        return StaticPriceSource()
+    return load_price_table(table_path, expected_digest=table_pin)
+
+
 def build_owner_accounting_from_environment(
     *,
     execution_usage_logs: Sequence[RunModelUsageLog] = (),
@@ -102,23 +135,7 @@ def build_owner_accounting_from_environment(
             "INTERGRAX_AGGREGATE_ACCOUNTING_DB is unset: aggregate accounting is in-memory and "
             "its records are lost on restart (non-production only)"
         )
-    table = env.get(ENV_PRICE_TABLE, "").strip()
-    pin = env.get(ENV_PRICE_TABLE_DIGEST, "").strip()
-    overriding = bool(table) or bool(pin and pin != PRODUCT_PRICE_TABLE_DIGEST)
-    if overriding:
-        if env.get(ENV_PRICE_TABLE_LAB_OVERRIDE, "").strip() != "1":
-            raise PriceTableError(
-                f"the pinned product price table cannot be replaced by {ENV_PRICE_TABLE} or "
-                f"{ENV_PRICE_TABLE_DIGEST} without {ENV_PRICE_TABLE_LAB_OVERRIDE}=1 (LAB mode)"
-            )
-        _LOGGER.warning("LAB price table override in effect: the product price table pin is not used")
-    if table:
-        table_path: Path | None = Path(table)
-        table_pin: str | None = pin or None
-    elif PRODUCT_PRICE_TABLE_PATH.is_file():
-        table_path, table_pin = PRODUCT_PRICE_TABLE_PATH, pin or PRODUCT_PRICE_TABLE_DIGEST
-    else:
-        table_path, table_pin = None, None
+    table_path, table_pin = _configured_price_table(env)
     return build_owner_accounting(
         db_path=Path(db) if db else None,
         price_table_path=table_path,

@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass, replace
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Protocol, cast
 
 from intergrax.agents.persistence.skill_host_wiring import (
@@ -36,6 +36,7 @@ from intergrax.contracts.execution_bound_declarative_tool_invocation import (
 )
 from intergrax.contracts.execution_capacity_admission import (
     ExecutionCapacityAdmissionPort,
+    ExecutionCapacityPermit,
 )
 from intergrax.contracts.execution_continuation_state_store import (
     ExecutionContinuationStateStore,
@@ -71,14 +72,14 @@ from intergrax.runtime.execution.active_execution_resume import (
     reset_active_execution_resume_plan,
 )
 from intergrax.runtime.execution.agentic import AgentEnginePort
+from intergrax.runtime.execution.authority.goal_admission import (
+    attach_goal_admission_evidence,
+    goal_refused_task_result,
+    root_goal_admission_refusal,
+)
 from intergrax.runtime.execution.authority.goal_binding import (
-    GOAL_ADMISSION_EVIDENCE_KEY,
-    GOAL_ADMISSION_REFUSAL_KEY,
     AcceptedGoalSource,
     GoalAdmissionRefusal,
-    accepted_goal_refusal,
-    goal_admission_evidence,
-    root_goal_refusal,
 )
 from intergrax.runtime.execution.boundary import ExecutionDelegate
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedgerFactory
@@ -98,7 +99,6 @@ from intergrax.runtime.execution.effective_profile_revision_admission import (
 from intergrax.runtime.execution.execution_terminal.persistence import (
     terminal_outcome_from_task_state,
 )
-from intergrax.runtime.execution.facade import Execution
 from intergrax.runtime.execution.host_root_catalog_child_ingress_draining_delegate import (
     HostRootCatalogChildIngressDrainingDelegate,
 )
@@ -509,33 +509,20 @@ class _HostTaskTerminalPublishingDelegate:
         return result
 
 
-def _goal_refused_result(
-    task: Task,
-    run_id: RunId,
-    reason: GoalAdmissionRefusal,
-) -> TaskResult:
-    return TaskResult(
-        task_id=task.task_id,
-        run_id=run_id,
-        state=TaskState.FAILED,
-        answer=f"root execution admission DENIED: goal {reason.value}",
-        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
-        metadata={GOAL_ADMISSION_REFUSAL_KEY: reason.value},
-    )
+class _ReleaseOncePermit:
+    """Held root capacity shared by the runtime and the refusal paths of this entry."""
 
+    __slots__ = ("_permit", "_released")
 
-def _with_goal_evidence(
-    result: TaskResult,
-    goal_ref: GoalRevisionRef | None,
-    execution_id: ExecutionId,
-) -> TaskResult:
-    if goal_ref is not None:
-        result.metadata[GOAL_ADMISSION_EVIDENCE_KEY] = goal_admission_evidence(
-            goal_ref,
-            execution_id=execution_id,
-            parent_execution_id=None,
-        )
-    return result
+    def __init__(self, permit: ExecutionCapacityPermit) -> None:
+        self._permit = permit
+        self._released = False
+
+    async def release(self) -> None:
+        if self._released:
+            return
+        self._released = True
+        await self._permit.release()
 
 
 class HostTaskExecutionPort(Protocol):
@@ -617,6 +604,7 @@ class HostTaskExecution:
         return DefaultRootExecutionLauncher(
             root_authority_admission=self._root_authority_admission,
             execution_intake=intake,
+            goal_ref=goal_ref,
         )
 
     def _execution_runtime_for_task(
@@ -670,34 +658,6 @@ class HostTaskExecution:
             goal_ref=goal_ref,
         )
 
-    def _goal_admission_refusal(
-        self,
-        task: Task,
-        resume_checkpoint: TaskCheckpoint | None,
-    ) -> GoalAdmissionRefusal | None:
-        goal_ref = task.accepted_goal_ref
-        if resume_checkpoint is not None:
-            # A resumed execution keeps the recorded reference: no replacing, no dropping.
-            snapshot = resume_checkpoint.task_snapshot
-            if isinstance(snapshot, Mapping):
-                supplied = None if goal_ref is None else asdict(goal_ref)
-                if snapshot.get("accepted_goal_ref") != supplied:
-                    return GoalAdmissionRefusal.GOAL_REFERENCE_MISMATCH
-        refusal = root_goal_refusal(goal_ref)
-        if refusal is not None or goal_ref is None:
-            return refusal
-        source = self._accepted_goal_source
-        if source is None:
-            return GoalAdmissionRefusal.ACCEPTED_GOAL_UNAVAILABLE
-        return accepted_goal_refusal(
-            goal_ref,
-            tenant_id=task.tenant_id,
-            goal=source.load_current_accepted_goal(
-                tenant_id=task.tenant_id,
-                goal_id=goal_ref.goal_id,
-            ),
-        )
-
     async def execute(
         self,
         task: Task,
@@ -737,9 +697,13 @@ class HostTaskExecution:
         )
         identity = resolved_root
         goal_ref = task.accepted_goal_ref
-        goal_refusal = self._goal_admission_refusal(task, resume_checkpoint)
+        goal_refusal = root_goal_admission_refusal(
+            task,
+            source=self._accepted_goal_source,
+            resume_checkpoint=resume_checkpoint,
+        )
         if goal_refusal is not None:
-            return _goal_refused_result(task, identity.run_id, goal_refusal)
+            return goal_refused_task_result(task, identity.run_id, goal_refusal)
         segment_predecessor_root_execution_id = None
         resume_plan_token = None
         if resume_checkpoint is not None:
@@ -812,48 +776,12 @@ class HostTaskExecution:
         runtime_capacity = self._execution_capacity_admission
         if held_root_capacity is not None:
             runtime_capacity = None
+            # Refusal paths never reach the runtime, so this method releases too (exactly once).
+            held_root_capacity = _ReleaseOncePermit(held_root_capacity)
         await ActiveTaskRegistry.register(task, identity.run_id)
         if self._root_child_work_ingress is not None:
             self._root_child_work_ingress.bind_supervised_task(task.task_id)
         try:
-            if restore_existing_execution:
-                try:
-                    continuation_admitted = self._admit_root_governance_identity(task)
-                except ValueError as exc:
-                    return TaskResult(
-                        task_id=task.task_id,
-                        run_id=identity.run_id,
-                        state=TaskState.FAILED,
-                        answer=f"root governance identity admission failed: {exc}",
-                        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
-                    )
-                continuation_options = RootExecutionOptions(
-                    authority=resolve_root_parent_execution_authority(task.execution_authority),
-                    governance_identity=continuation_admitted,
-                    run_id=identity.run_id,
-                    attempt_id=identity.attempt_id,
-                    execution_id=identity.execution_id,
-                    task_id=task.task_id,
-                    segment_predecessor_root_execution_id=segment_predecessor_root_execution_id,
-                )
-                if goal_ref is not None and continuation_admitted.tenant_id != task.tenant_id:
-                    return _goal_refused_result(task, identity.run_id, GoalAdmissionRefusal.TENANT_MISMATCH)
-                execution = Execution(
-                    self._execution_runtime_for_task(
-                        task,
-                        execution_capacity_admission=runtime_capacity,
-                        goal_ref=goal_ref,
-                    ),
-                )
-                return _with_goal_evidence(
-                    await execution.execute(
-                        request,
-                        options=continuation_options,
-                        held_root_capacity_permit=held_root_capacity,
-                    ),
-                    goal_ref,
-                    identity.execution_id,
-                )
             try:
                 admitted_identity = self._admit_root_governance_identity(task)
             except ValueError as exc:
@@ -865,7 +793,7 @@ class HostTaskExecution:
                     authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
                 )
             if goal_ref is not None and admitted_identity.tenant_id != task.tenant_id:
-                return _goal_refused_result(task, identity.run_id, GoalAdmissionRefusal.TENANT_MISMATCH)
+                return goal_refused_task_result(task, identity.run_id, GoalAdmissionRefusal.TENANT_MISMATCH)
             launcher = self._launcher_for_task(
                 task,
                 execution_capacity_admission=runtime_capacity,
@@ -899,8 +827,10 @@ class HostTaskExecution:
                     authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
                 )
             assert launch_result.intake_result is not None
-            return _with_goal_evidence(launch_result.intake_result.result, goal_ref, identity.execution_id)
+            return attach_goal_admission_evidence(launch_result.intake_result.result, goal_ref, identity.execution_id)
         finally:
+            if held_root_capacity is not None:
+                await held_root_capacity.release()
             if self._root_child_work_ingress is not None:
                 self._root_child_work_ingress.unbind_supervised_task(task.task_id)
             if resume_plan_token is not None:

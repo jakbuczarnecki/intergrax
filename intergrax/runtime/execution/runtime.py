@@ -5,8 +5,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextvars import Token
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Generic, TypeVar
 
 from intergrax.contracts.accepted_goal import GoalRevisionRef
@@ -26,6 +28,7 @@ from intergrax.contracts.execution_deadline.admission import (
     ExecutionCancellationView,
     ExecutionProtectedWorkAdmissionPort,
 )
+from intergrax.contracts.execution_deadline.clock import MonotonicClockPort
 from intergrax.contracts.execution_deadline.persistence_port import (
     ExecutionDeadlinePersistenceError,
 )
@@ -82,6 +85,7 @@ from intergrax.runtime.execution.boundary import (
     ExecutionIdentityBinding,
 )
 from intergrax.runtime.execution.budget.ledger import (
+    ExecutionBudgetLedger,
     ExecutionBudgetLedgerFactory,
     RunBudgetExecutionBudgetLedgerFactory,
 )
@@ -89,10 +93,12 @@ from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
 from intergrax.runtime.execution.deadline_authority import (
     ExecutionDeadlineAuthorityResolver,
     SystemMonotonicClock,
+    SystemUtcClock,
 )
 from intergrax.runtime.execution.deadline_scope import (
     bind_active_execution_deadline_scope,
     bind_active_execution_protected_work_admission_only,
+    peek_active_execution_deadline_projection,
     peek_active_execution_protected_work_admission,
     reset_active_execution_deadline_scope,
     reset_active_execution_protected_work_admission_only,
@@ -152,6 +158,35 @@ _UNBOUNDED_DEADLINE_PROJECTION = ExecutionDeadlineProjection(
     is_expired=False,
     global_deadline_monotonic=None,
 )
+
+
+class _NeverCancelledView:
+    """Cancellation view of a root that has a wall-time limit and no cancellation source."""
+
+    def is_cancelled(self) -> bool:
+        return False
+
+    def cancellation_reason(self) -> str | None:
+        return None
+
+
+def _wall_time_projection(max_wall_time_seconds: float, clock: MonotonicClockPort) -> ExecutionDeadlineProjection:
+    """Process-local deadline of a wall-time limit that has no durable deadline authority."""
+    own = ExecutionDeadlineProjection(
+        deadline_at_utc=SystemUtcClock().now_utc() + timedelta(seconds=max_wall_time_seconds),
+        remaining_seconds=max_wall_time_seconds,
+        is_expired=max_wall_time_seconds <= 0,
+        global_deadline_monotonic=clock.monotonic() + max_wall_time_seconds,
+    )
+    outer = peek_active_execution_deadline_projection()
+    if (
+        outer is not None
+        and outer.global_deadline_monotonic is not None
+        and outer.global_deadline_monotonic < own.global_deadline_monotonic
+    ):
+        # A nested root never outlives the enclosing deadline.
+        return outer
+    return own
 
 
 @dataclass(frozen=True, slots=True)
@@ -389,6 +424,45 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
             if capacity_permit is not None and (acquired_capacity or held_root_capacity_permit is not None):
                 await capacity_permit.release()
 
+    async def _execute_closing_ledger(
+        self,
+        boundary: ExecutionBoundary[RequestT, ResultT],
+        request: RequestT,
+        *,
+        ledger: ExecutionBudgetLedger,
+        execution_id: ExecutionId,
+        deadline_projection: ExecutionDeadlineProjection | None,
+        monotonic_clock: MonotonicClockPort,
+    ) -> ResultT:
+        """Run the root and close its ledger scope on cancellation or deadline.
+
+        Closing refuses new grants and new work below this root; the usage of calls already dispatched
+        is still recorded.
+        """
+        deadline = None if deadline_projection is None else deadline_projection.global_deadline_monotonic
+        timer: asyncio.TimerHandle | None = None
+        if deadline is not None:
+            timer = asyncio.get_running_loop().call_later(
+                max(deadline - monotonic_clock.monotonic(), 0.0),
+                lambda: ledger.close_execution(execution_id),
+            )
+        cancelled = False
+        try:
+            return await boundary.execute(request)
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+        finally:
+            if timer is not None:
+                timer.cancel()
+            view = self._root_cancellation_view
+            if (
+                cancelled
+                or (view is not None and view.is_cancelled())
+                or (deadline is not None and monotonic_clock.monotonic() >= deadline)
+            ):
+                ledger.close_execution(execution_id)
+
     async def _execute_with_capacity(
         self,
         request: RequestT,
@@ -477,21 +551,32 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
             raise ExecutionDeadlinePersistenceError(
                 "durable execution could not resolve deadline authority for wall-time budget",
             )
+        deadline_projection: ExecutionDeadlineProjection | None = None
+        monotonic_clock: MonotonicClockPort = (
+            self._deadline_authority_resolver.monotonic_clock
+            if self._deadline_authority_resolver is not None
+            else SystemMonotonicClock()
+        )
+        if deadline_resolution is not None:
+            deadline_projection = deadline_resolution.projection
+        elif self._run_budget is not None and self._run_budget.max_wall_time_seconds is not None:
+            deadline_projection = _wall_time_projection(self._run_budget.max_wall_time_seconds, monotonic_clock)
         budget_token = bind_root_execution_budget(
             execution_id=execution_id,
             ledger=ledger,
             run_budget=self._run_budget,
-            deadline_projection=(deadline_resolution.projection if deadline_resolution is not None else None),
+            deadline_projection=deadline_projection,
         )
         deadline_scope_tokens: tuple[Token, Token, Token] | None = None
         cancellation_only_admission_token: Token | None = None
-        if deadline_resolution is not None:
+        if deadline_projection is not None:
             cancellation_view = self._root_cancellation_view
             if cancellation_view is None:
-                raise ValueError("deadline-bound root requires a root cancellation view")
-            monotonic_clock = self._deadline_authority_resolver.monotonic_clock
+                if deadline_resolution is not None:
+                    raise ValueError("deadline-bound root requires a root cancellation view")
+                cancellation_view = _NeverCancelledView()
             canonical_admission = CanonicalHardProtectedWorkAdmission(
-                projection=deadline_resolution.projection,
+                projection=deadline_projection,
                 cancellation_view=cancellation_view,
                 monotonic_clock=monotonic_clock,
             )
@@ -507,7 +592,7 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
                     contributors=(admission,),
                 )
             deadline_scope_tokens = bind_active_execution_deadline_scope(
-                projection=deadline_resolution.projection,
+                projection=deadline_projection,
                 admission=admission,
                 monotonic_clock=monotonic_clock,
             )
@@ -591,7 +676,14 @@ class ExecutionRuntime(Generic[RequestT, ResultT]):  # noqa: UP046
                 work_port_token = bind_active_execution_work_port(
                     self._execution_work_port_binding,
                 )
-            return await boundary.execute(request)
+            return await self._execute_closing_ledger(
+                boundary,
+                request,
+                ledger=ledger,
+                execution_id=execution_id,
+                deadline_projection=deadline_projection,
+                monotonic_clock=monotonic_clock,
+            )
         finally:
             if continuation_token is not None:
                 reset_active_execution_continuation_state_store(continuation_token)

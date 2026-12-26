@@ -6,8 +6,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, TypeVar
 
+from intergrax.contracts.decision_disagreement import UnresolvedQuestion
 from intergrax.contracts.decision_record import (
     CandidateDecision,
     candidate_decision_ref,
@@ -36,9 +36,17 @@ from intergrax.contracts.semantic_verification import (
     SemanticVerificationIndependenceConfig,
     VerifierIndependenceMode,
 )
+from intergrax.runtime.decision_verification_stages.independence import (
+    EvaluatorIdentity,
+    EvaluatorVerdict,
+    IndependenceAssessment,
+    ProducerIdentityProvider,
+    SemanticEvaluationRecord,
+    SemanticEvaluationRecorder,
+    SemanticEvaluator,
+    assess_independence,
+)
 from intergrax.tools.providers.eval.contracts import EvalJudgeInput
-
-T = TypeVar("T")
 
 SEMANTIC_VERIFICATION_STAGE_KIND = validate_verification_stage_kind("semantic")
 
@@ -74,7 +82,7 @@ _PROFILE_NOT_INDEPENDENT_FINDING = validate_verification_finding_code(
 )
 
 
-def _challenged_record(
+def _challenged_record[T](
     *,
     candidate: CandidateDecision[T],
     requirement_code: str,
@@ -110,7 +118,7 @@ def _bounded_summary(reasons: tuple[str, ...]) -> str:
 
 
 @dataclass(frozen=True, slots=True)
-class SemanticVerificationStage(Generic[T]):
+class SemanticVerificationStage[T]:
     """Probabilistic semantic verification over a resolved rubric artifact."""
 
     rubric_ref: SemanticRubricRef
@@ -118,14 +126,19 @@ class SemanticVerificationStage(Generic[T]):
     content_provider: SemanticContentProvider[T]
     judge: SemanticJudge
     independence: SemanticVerificationIndependenceConfig
+    # IIS-W6-07: with ``producer_identity`` set, independence must be shown for every
+    # evaluator. Without it only the profile ids of ``independence`` are compared.
+    producer_identity: ProducerIdentityProvider[T] | None = None
+    evaluator_identity: EvaluatorIdentity | None = None
+    additional_evaluators: tuple[SemanticEvaluator, ...] = ()
+    recorder: SemanticEvaluationRecorder | None = None
 
     def __post_init__(self) -> None:
         if type(self.rubric_ref) is not SemanticRubricRef:
             raise TypeError("SemanticVerificationStage.rubric_ref must be SemanticRubricRef")
         if type(self.independence) is not SemanticVerificationIndependenceConfig:
             raise TypeError(
-                "SemanticVerificationStage.independence must be "
-                "SemanticVerificationIndependenceConfig",
+                "SemanticVerificationStage.independence must be SemanticVerificationIndependenceConfig",
             )
 
     @property
@@ -140,7 +153,11 @@ class SemanticVerificationStage(Generic[T]):
         self,
         candidate: CandidateDecision[T],
     ) -> VerificationStageRecord:
-        if not self.judge.is_available():
+        evaluators = (
+            SemanticEvaluator(self.judge, self.evaluator_identity or EvaluatorIdentity()),
+            *self.additional_evaluators,
+        )
+        if not all(evaluator.judge.is_available() for evaluator in evaluators):
             raise VerificationStageUnavailableError(
                 "semantic judge infrastructure is unavailable",
             )
@@ -148,10 +165,27 @@ class SemanticVerificationStage(Generic[T]):
             raise VerificationStageUnavailableError(
                 "semantic rubric resolver infrastructure is unavailable",
             )
+        assessments: tuple[IndependenceAssessment, ...] = ()
+        if self.independence.mode is VerifierIndependenceMode.INDEPENDENT and self.producer_identity is not None:
+            producer = self.producer_identity.resolve(candidate)
+            assessments = tuple(assess_independence(producer, evaluator.identity) for evaluator in evaluators)
+            refused = tuple(item for item in assessments if not item.independent)
+            if refused:
+                self._record(candidate, assessments)
+                first = refused[0]
+                reasons = ", ".join(reason.value for reason in first.refusals)
+                return _challenged_record(
+                    candidate=candidate,
+                    requirement_code=_PROFILE_NOT_INDEPENDENT_REQUIREMENT,
+                    finding_code=f"verification.semantic.independence.{first.refusals[0].value}",
+                    message=(
+                        f"evaluator independence not shown ({reasons}); "
+                        f"producer {first.producer.describe()}; evaluator {first.evaluator.describe()}"
+                    ),
+                )
         if (
             self.independence.mode is VerifierIndependenceMode.INDEPENDENT
-            and self.independence.producer_profile_id
-            == self.independence.verifier_profile_id
+            and self.independence.producer_profile_id == self.independence.verifier_profile_id
         ):
             return _challenged_record(
                 candidate=candidate,
@@ -192,28 +226,51 @@ class SemanticVerificationStage(Generic[T]):
             run_id=str(candidate.identity.execution.run_id),
             record_observation=False,
         )
-        judge_output = self.judge.judge(judge_input)
+        verdicts: list[EvaluatorVerdict] = []
+        for evaluator in evaluators:
+            output = evaluator.judge.judge(judge_input)
+            verdicts.append(EvaluatorVerdict(evaluator.identity, output.passed, output.score, tuple(output.reasons)))
         proposal_ref = candidate_decision_ref(candidate)
-        if judge_output.passed:
+        passed = sum(1 for verdict in verdicts if verdict.passed)
+        disagreement = None
+        if 0 < passed < len(verdicts):
+            # Kept as an open question; no count of verdicts settles it.
+            summary = "; ".join(
+                f"{verdict.identity.describe()}: {'passed' if verdict.passed else 'rejected'}" for verdict in verdicts
+            )
+            disagreement = UnresolvedQuestion(
+                question=f"semantic evaluators disagree: {summary}",
+                related_proposal_refs=(proposal_ref,),
+            )
+        self._record(candidate, assessments, tuple(verdicts), disagreement)
+        if disagreement is not None:
+            return _challenged_record(
+                candidate=candidate,
+                requirement_code=_BELOW_REQUIREMENT,
+                finding_code="verification.semantic.evaluators_disagree",
+                message=disagreement.question,
+            )
+        if passed == len(verdicts):
             return verification_stage_record(
                 proposal_ref=proposal_ref,
                 stage=SEMANTIC_VERIFICATION_STAGE_KIND,
                 outcome=VerificationStageOutcome.PASSED,
             )
-        message = _bounded_summary(tuple(judge_output.reasons))
-        finding = verification_finding(
-            code=_BELOW_FINDING,
-            message=message,
-        )
-        challenge = verification_challenge(
-            proposal_ref=proposal_ref,
-            stage=SEMANTIC_VERIFICATION_STAGE_KIND,
+        return _challenged_record(
+            candidate=candidate,
             requirement_code=_BELOW_REQUIREMENT,
-            finding=finding,
+            finding_code=_BELOW_FINDING,
+            message=_bounded_summary(tuple(reason for verdict in verdicts for reason in verdict.reasons)),
         )
-        return verification_stage_record(
-            proposal_ref=proposal_ref,
-            stage=SEMANTIC_VERIFICATION_STAGE_KIND,
-            outcome=VerificationStageOutcome.CHALLENGED,
-            challenge=challenge,
-        )
+
+    def _record(
+        self,
+        candidate: CandidateDecision[T],
+        assessments: tuple[IndependenceAssessment, ...],
+        verdicts: tuple[EvaluatorVerdict, ...] = (),
+        disagreement: UnresolvedQuestion | None = None,
+    ) -> None:
+        if self.recorder is not None:
+            self.recorder.record(
+                SemanticEvaluationRecord(candidate_decision_ref(candidate), assessments, verdicts, disagreement)
+            )

@@ -10,7 +10,6 @@ via ``ToolWiringContext``. No Critic, Nexus, or provider-specific coupling.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Generic, TypeVar
 
 from intergrax.contracts.decision_verification_stage import (
     VerificationStageRegistration,
@@ -31,6 +30,12 @@ from intergrax.contracts.trajectory_verification import (
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.runtime.decision_verification import VerificationPipeline
 from intergrax.runtime.decision_verification_observability import VerificationObserver
+from intergrax.runtime.decision_verification_stages.independence import (
+    EvaluatorIdentity,
+    ProducerIdentityProvider,
+    SemanticEvaluationRecorder,
+    SemanticEvaluator,
+)
 from intergrax.runtime.decision_verification_stages.semantic import (
     SEMANTIC_VERIFICATION_STAGE_KIND,
     SemanticVerificationStage,
@@ -39,13 +44,15 @@ from intergrax.runtime.decision_verification_stages.trajectory import (
     TRAJECTORY_VERIFICATION_STAGE_KIND,
     TrajectoryVerificationStage,
 )
-from intergrax.tools.providers.eval.contracts import EvalJudgeInput, EvalJudgeOutput
-from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput, EvalTrajectoryOutput
+from intergrax.tools.providers.eval.contracts import (
+    EvalJudgeInput,
+    EvalJudgeOutput,
+    EvalTrajectoryInput,
+    EvalTrajectoryOutput,
+)
 from intergrax.tools.providers.eval.judge import eval_judge
 from intergrax.tools.providers.eval.trajectory import eval_trajectory
 from intergrax.tools.registry.wiring import ToolWiringContext
-
-T = TypeVar("T")
 
 
 def _semantic_judge_available(ctx: ToolWiringContext) -> bool:
@@ -106,7 +113,7 @@ def compose_tool_wiring_eval_verification(
 
 
 @dataclass(frozen=True, slots=True)
-class VerificationProductionCapabilities(Generic[T]):
+class VerificationProductionCapabilities[T]:
     """Immutable production capability bundle for semantic and trajectory stages."""
 
     semantic_judge: SemanticJudge
@@ -117,7 +124,7 @@ class VerificationProductionCapabilities(Generic[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class SemanticProductionStageSpec(Generic[T]):
+class SemanticProductionStageSpec[T]:
     """Explicit semantic stage production configuration."""
 
     rubric_ref: SemanticRubricRef
@@ -126,10 +133,14 @@ class SemanticProductionStageSpec(Generic[T]):
     independence: SemanticVerificationIndependenceConfig
     judge: SemanticJudge | None = None
     required: bool = True
+    producer_identity: ProducerIdentityProvider[T] | None = None
+    evaluator_identity: EvaluatorIdentity | None = None
+    additional_evaluators: tuple[SemanticEvaluator, ...] = ()
+    recorder: SemanticEvaluationRecorder | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class TrajectoryProductionStageSpec(Generic[T]):
+class TrajectoryProductionStageSpec[T]:
     """Explicit trajectory stage production configuration."""
 
     agent_id_provider: TrajectoryAgentIdProvider[T]
@@ -139,7 +150,7 @@ class TrajectoryProductionStageSpec(Generic[T]):
 
 
 @dataclass(frozen=True, slots=True)
-class DecisionVerificationPipelineBuildSpec(Generic[T]):
+class DecisionVerificationPipelineBuildSpec[T]:
     """Host-level immutable specification for one verification pipeline build."""
 
     eval_bridge: ToolWiringEvalVerificationBridge | None = None
@@ -149,7 +160,7 @@ class DecisionVerificationPipelineBuildSpec(Generic[T]):
     observer: VerificationObserver[T] | None = None
 
 
-def _resolve_semantic_judge(
+def _resolve_semantic_judge[T](
     *,
     spec: SemanticProductionStageSpec[T],
     bridge: ToolWiringEvalVerificationBridge | None,
@@ -163,7 +174,7 @@ def _resolve_semantic_judge(
     return bridge.semantic_judge
 
 
-def _resolve_trajectory_evaluator(
+def _resolve_trajectory_evaluator[T](
     *,
     spec: TrajectoryProductionStageSpec[T],
     bridge: ToolWiringEvalVerificationBridge | None,
@@ -172,13 +183,12 @@ def _resolve_trajectory_evaluator(
         return spec.evaluator
     if bridge is None:
         raise ValueError(
-            "trajectory stage requires TrajectoryEvaluator or "
-            "ToolWiringEvalVerificationBridge",
+            "trajectory stage requires TrajectoryEvaluator or ToolWiringEvalVerificationBridge",
         )
     return bridge.trajectory_evaluator
 
 
-def build_decision_verification_pipeline(
+def build_decision_verification_pipeline[T](
     spec: DecisionVerificationPipelineBuildSpec[T],
 ) -> VerificationPipeline[T]:
     """Build one immutable verification pipeline from explicit stage configuration."""
@@ -194,6 +204,10 @@ def build_decision_verification_pipeline(
             content_provider=semantic_spec.content_provider,
             judge=judge,
             independence=semantic_spec.independence,
+            producer_identity=semantic_spec.producer_identity,
+            evaluator_identity=semantic_spec.evaluator_identity,
+            additional_evaluators=semantic_spec.additional_evaluators,
+            recorder=semantic_spec.recorder,
         )
         registrations.append(
             VerificationStageRegistration(

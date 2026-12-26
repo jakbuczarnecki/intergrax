@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import os
-from typing import Mapping, Optional
+from collections.abc import Mapping
 
 from intergrax.integrations.contracts.secrets_store import SecretsStore
 from intergrax.llm_adapters._shared.call_config import parse_call_config
@@ -29,7 +29,7 @@ from intergrax.llm_adapters.registry.secrets import (
 def create_adapter(
     profile: LLMProfile,
     *,
-    secrets: Optional[Mapping[str, str]] = None,
+    secrets: Mapping[str, str] | None = None,
     **overrides: object,
 ) -> LLMAdapter:
     from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
@@ -47,32 +47,35 @@ def create_adapter(
 def create_adapter_with_failover(
     profile: LLMProfile,
     *,
-    secrets: Optional[Mapping[str, str]] = None,
+    secrets: Mapping[str, str] | None = None,
     policy_route_hint: str | None = None,
     routing_authorisation: FailoverRoutingAuthorisationContext | None = None,
     failover_policy: FailoverPolicy | None = None,
     failover_eligibility_policy: FailoverEligibilityPolicy | None = None,
+    qualified_chain: tuple[LLMProfile, ...] | None = None,
     **overrides: object,
 ) -> LLMAdapter:
+    """``qualified_chain`` (``ModelRouter.select_for_task``) is used as is: no other profile is added."""
     from intergrax.llm_adapters.registry.failover_adapter import FailoverLLMAdapter
     from intergrax.llm_adapters.registry.model_router import ModelRouter
 
-    hint = policy_route_hint or profile.routing_policy_hint
-    router = ModelRouter.from_profiles(
-        profile,
-        fallbacks=profile.fallback_profiles,
-        policy_route_hint=hint,
-    )
+    if qualified_chain is None:
+        router = ModelRouter.from_profiles(
+            profile,
+            fallbacks=profile.fallback_profiles,
+            policy_route_hint=policy_route_hint or profile.routing_policy_hint,
+        )
+    else:
+        if not qualified_chain:
+            raise ValueError("qualified_chain must not be empty")
+        router = ModelRouter.from_profiles(qualified_chain[0], fallbacks=qualified_chain[1:])
     ordered_profiles = router.ordered_profiles()
     assert_failover_chain_authorized(
         ordered_profiles,
         routing_authorisation=routing_authorisation,
         eligibility_policy=failover_eligibility_policy,
     )
-    adapters = [
-        create_adapter(candidate, secrets=secrets, **overrides)
-        for candidate in ordered_profiles
-    ]
+    adapters = [create_adapter(candidate, secrets=secrets, **overrides) for candidate in ordered_profiles]
     if len(adapters) == 1:
         return adapters[0]
     adapter_failover_retry_configs = [
@@ -97,7 +100,7 @@ def create_adapter_with_failover(
 def validate_runtime(
     profile: LLMProfile,
     *,
-    secrets: Optional[Mapping[str, str]] = None,
+    secrets: Mapping[str, str] | None = None,
 ) -> list[str]:
     from intergrax.llm_adapters.registry.context_window import resolve_context_window_tokens
 
@@ -112,9 +115,7 @@ def validate_runtime(
             profile_options=profile.options,
         )
         if tokens <= 0:
-            warnings.append(
-                f"context_window_tokens resolved to {tokens} for model={model_id!r}"
-            )
+            warnings.append(f"context_window_tokens resolved to {tokens} for model={model_id!r}")
 
     merged = merge_secrets_into_options(
         profile.provider,
@@ -124,9 +125,7 @@ def validate_runtime(
     if not merged.get("api_key"):
         slug = LLMProfile._provider_slug(profile.provider)
         if slug not in {"ollama", "vllm", "llama_cpp"}:
-            warnings.append(
-                f"no api_key in profile options or secrets for provider={slug}"
-            )
+            warnings.append(f"no api_key in profile options or secrets for provider={slug}")
     return warnings
 
 

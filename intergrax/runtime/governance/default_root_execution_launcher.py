@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Generic, TypeVar
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.execution_intake import (
     CanonicalExecutionIntakePort,
     CanonicalExecutionIntakeRequest,
@@ -32,9 +33,7 @@ _DISPOSITION_MAP: dict[
 ] = {
     RootExecutionAuthorityAdmissionDisposition.ALLOWED: RootExecutionLaunchDisposition.LAUNCHED,
     RootExecutionAuthorityAdmissionDisposition.DENIED: RootExecutionLaunchDisposition.DENIED,
-    RootExecutionAuthorityAdmissionDisposition.REQUIRE_HUMAN: (
-        RootExecutionLaunchDisposition.REQUIRE_HUMAN
-    ),
+    RootExecutionAuthorityAdmissionDisposition.REQUIRE_HUMAN: (RootExecutionLaunchDisposition.REQUIRE_HUMAN),
     RootExecutionAuthorityAdmissionDisposition.ESCALATE: RootExecutionLaunchDisposition.ESCALATE,
     RootExecutionAuthorityAdmissionDisposition.UNAVAILABLE: RootExecutionLaunchDisposition.UNAVAILABLE,
 }
@@ -42,20 +41,22 @@ _DISPOSITION_MAP: dict[
 
 class DefaultRootExecutionLauncher(
     RootExecutionLaunchPort[PayloadT, ResultT],
-    Generic[PayloadT, ResultT],
+    Generic[PayloadT, ResultT],  # noqa: UP046
 ):
     """Thin orchestration: governance admission → trusted authority → intake."""
 
-    __slots__ = ("_root_authority_admission", "_execution_intake")
+    __slots__ = ("_root_authority_admission", "_execution_intake", "_goal_ref")
 
     def __init__(
         self,
         *,
         root_authority_admission: RootExecutionAuthorityAdmissionPort,
         execution_intake: CanonicalExecutionIntakePort[PayloadT, ResultT],
+        goal_ref: GoalRevisionRef | None = None,
     ) -> None:
         self._root_authority_admission = root_authority_admission
         self._execution_intake = execution_intake
+        self._goal_ref = goal_ref
 
     async def launch(
         self,
@@ -73,6 +74,7 @@ class DefaultRootExecutionLauncher(
                 run_id=request.run_id,
                 attempt_id=request.attempt_id,
                 execution_id=request.execution_id,
+                goal_ref=self._goal_ref,
             )
         )
         launch_disposition = _DISPOSITION_MAP.get(

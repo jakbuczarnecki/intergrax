@@ -15,11 +15,12 @@ from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
 from intergrax.contracts.execution_bound_catalog_tool_invocation import (
-    ExecutionBoundCatalogToolInvokeRequest,
     ExecutionBoundCatalogToolInvoker,
+    ExecutionBoundCatalogToolInvokeRequest,
 )
 from intergrax.contracts.execution_request import ExecutionRequest
 from intergrax.contracts.tool_execution_outcome import ToolExecutionResult
+from intergrax.runtime.execution.authority.policy import ExecutionAuthorityPolicy
 from intergrax.runtime.execution.boundary import ExecutionAdmissionHook
 from intergrax.runtime.execution.budget import (
     ExecutionBudgetLedger,
@@ -95,12 +96,14 @@ class CatalogToolChildExecutionWorkPort:
         *,
         ledger: ExecutionBudgetLedger | None = None,
         child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+        authority_policy: ExecutionAuthorityPolicy | None = None,
     ) -> None:
         self._delegate = _CatalogToolChildDelegate()
         self._child_runner = ChildExecutionRunner[
             ExecutionRequest[CatalogToolChildInvokeWork, ToolExecutionResult[BaseModel]],
             ToolExecutionResult[BaseModel],
         ](
+            authority_policy=authority_policy,
             ledger=ledger,
             child_context_inheritance=child_context_inheritance,
         )
@@ -123,11 +126,13 @@ def catalog_tool_child_execution_work_port(
     *,
     ledger: ExecutionBudgetLedger | None = None,
     child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+    authority_policy: ExecutionAuthorityPolicy | None = None,
 ) -> CatalogToolChildExecutionWorkPort:
     resolved_ledger = ledger if ledger is not None else create_execution_budget_ledger(None)
     return CatalogToolChildExecutionWorkPort(
         ledger=resolved_ledger,
         child_context_inheritance=child_context_inheritance,
+        authority_policy=authority_policy,
     )
 
 

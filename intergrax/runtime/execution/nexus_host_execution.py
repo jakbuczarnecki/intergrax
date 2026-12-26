@@ -16,6 +16,7 @@ from intergrax.contracts.root_execution_child_work_ingress import (
     RootExecutionChildWorkIngressPort,
 )
 from intergrax.contracts.runtime_execution_admission import RootExecutionAuthorityAdmissionPort
+from intergrax.runtime.execution.authority.goal_admission import require_goal_workspace_admission
 from intergrax.runtime.execution.budget.persistence import RunBudgetPersistence
 from intergrax.runtime.execution.deadline_authority import ExecutionDeadlineAuthorityResolver
 from intergrax.runtime.execution.decision_finalization_persistence import (
@@ -73,7 +74,7 @@ def build_host_task_execution(
         _continuation_state_store=resolved_continuation_store,
         _declarative_tool_invoker=nexus_loop.declarative_tool_invoker,
         _skill_host_wiring=skill_host_wiring,
-        _admit_root_governance_identity=admit_root_governance_identity,
+        _admit_root_governance_identity=require_goal_workspace_admission(admit_root_governance_identity),
         _run_budget_persistence=run_budget_persistence,
         _deadline_authority_resolver=deadline_authority_resolver,
         _root_child_work_ingress=root_child_work_ingress,

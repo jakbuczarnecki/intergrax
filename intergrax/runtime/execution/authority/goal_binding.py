@@ -33,6 +33,7 @@ class GoalAdmissionRefusal(StrEnum):
     DIGEST_MISMATCH = "digest_mismatch"
     PARENT_IDENTITY_MISMATCH = "parent_identity_mismatch"
     GOAL_REFERENCE_MISMATCH = "goal_reference_mismatch"
+    WORKSPACE_UNAVAILABLE = "workspace_unavailable"
     COMPETING_EXECUTION_IDENTITY = "competing_execution_identity"
 
 
