@@ -1,6 +1,6 @@
 # Enterprise Campaign product roadmap
 
-Canonical entry for the Enterprise Campaign (EC). It defines what the product must do and how that is proven. It defines no execution procedure; how work is performed, authorized and published is outside this document. What is binding and what is only history is classified in section 4. Citing a historical document never reactivates any instruction in it.
+Canonical entry for the Enterprise Campaign (EC). It defines what the product must do and how that is proven. It defines no execution procedure; how work is performed, authorized and published is outside this document. The campaign-specific order of work (implementation, one consolidated qualification, publication, closure) is in the [delivery specification](../delivery-specifications/ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md), sections 1.8a, 1.8b and Part III; the global execution policy still governs permissions and publication. What is binding and what is only history is classified in section 4. Citing a historical document never reactivates any instruction in it.
 
 Where sources disagree: this roadmap and its two registers ([requirement trace](ENTERPRISE_CAMPAIGN_REQUIREMENT_TRACE.md), [closure criteria](ENTERPRISE_CAMPAIGN_CLOSURE_CRITERIA.md)) state EC scope and acceptance; domain architecture and accepted contracts keep semantic authority; the [parent program roadmap](../plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md) keeps program status authority.
 
@@ -10,8 +10,8 @@ All EC04 requirements R01-R20 are delivered in their product meaning, the enterp
 
 Two milestones:
 
-- **EC product complete:** EC-01 to EC-25 accepted. Reachable independently of the freeze ladder.
-- **EC closed:** EC-26 accepted. It needs the final candidate (FCS) and freeze candidate (M3) produced by ARCH-FREEZE.
+- **EC product complete:** EC-01 to EC-25 accepted. No freeze ladder result is an input to it; its record needs the results on `development`, whose publication date is governed by section 10.
+- **EC closed:** EC-26 accepted. It needs the final candidate (FCS) and freeze candidate (M3) produced by ARCH-FREEZE. For EC changes published after ARCH-FREEZE closure, EC-26 runs on the published revision that descends from both (delivery specification 1.7).
 
 EC closure does not imply ARCH-FREEZE closure, global FRZ promotion or admission of any live provider to production.
 
@@ -32,7 +32,7 @@ Invariants 1-30 of parent roadmap §1 are normative. The ones most exposed by EC
 - Authority is explicit and typed. Governance is not execution; proposal is not permission; evidence is not authority; a child scope never widens.
 - Fail closed. No synthetic authority, no LAB fallback in STRICT, no weakened roster resolution, no wildcard evidence exemption.
 - Tenant isolation; fresh authorization; causal evidence before governed effects; bounded retry, resources and admission; durable recovery; compatibility; operability.
-- From ARCH-FREEZE G2 the held paths are frozen product identity. An EC change to them lands before G2 or goes through ARCH-FREEZE's invalidation rules.
+- From ARCH-FREEZE G2 the held paths are frozen product identity. An EC change to them lands before G2, goes through ARCH-FREEZE's invalidation rules, or, after ARCH-FREEZE is closed, follows its post-freeze policy.
 
 ## 4. Canonical requirement sources
 
@@ -144,14 +144,14 @@ Qualification uses the project's current environment. Where a result cannot be p
 
 | Interface | Direction | Rule |
 |---|---|---|
-| Held paths and G2 | ARCH-FREEZE constrains EC | EC-05 to EC-08, EC-11 and EC-21 changes to held paths land before G2, otherwise through invalidation. |
+| Held paths and G2 | ARCH-FREEZE constrains EC | EC-05 to EC-08, EC-11 and EC-21 changes to held paths land before G2, otherwise through invalidation or, after ARCH-FREEZE closure, under its post-freeze policy. By Operator order of 2026-12-26 the remaining EC product changes take the last path; a finding with impact BLOCKS is not deferred to it (C24). |
 | PT-Q02 | EC informs ARCH-FREEZE | EC-09, EC-14, EC-16 and the A4-003/A4-004 results are inputs. ARCH-FREEZE's own prerequisite for PT-Q02 is G2 only, so it does not wait for EC closure. |
 | PT-Q05..Q13, FCS, M3 | ARCH-FREEZE to EC-26 | EC reuses these results; it does not rerun them. |
 | EC-10 to EC-13, two EC-20 cases | ARCH-FREEZE owns delivery | EC verifies the residue named in the state ledger and does not open a second implementation. |
 | A4-040 and the GCA strict production serving command | ARCH-FREEZE owns, currently held | EC needs one recorded result before EC-26: the fix delivered, or an exception accepted in the freeze documents. Direct `uvicorn.run` entry points still exist. It is one of the 51 Campaign B findings (C01-C03), so without that result EC cannot close. No EC-01 to EC-25 acceptance row needs the serving command; EC-17 records A4-040 as an exact external blocker. |
 | FRZ evidence and IIAC | ARCH-FREEZE and the Operator to EC-26 | C06 needs the mandatory FRZ evidence and C19 needs IIAC in force. EC does not produce either. |
 
-Neither roadmap waits for the other's final closure.
+ARCH-FREEZE does not wait for EC closure. EC implementation and qualification do not wait for ARCH-FREEZE closure; only the publication of the remaining EC product changes to `development`, and what follows it, does (Operator order of 2026-12-26).
 
 ## 11. Decisions reserved to the Operator
 
