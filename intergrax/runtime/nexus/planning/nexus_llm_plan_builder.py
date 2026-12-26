@@ -180,6 +180,11 @@ def _planning_context(
         "{llm_calls, tool_calls, total_tokens, wall_time_seconds}. All but estimate are lists of strings."
     )
     lines.append(
+        "Only when the same question must be answered independently more than once, give those steps the "
+        "same alternative_group string: at most one group, 2 to 5 steps, equal covers_criteria, no "
+        "dependency between them and no step depending on any of them."
+    )
+    lines.append(
         "If steps rest on a design assumption that one step of the plan tests, the object may also carry "
         "assumptions: a list of {id, statement, step_ids (steps resting on it), check_step_id (the step "
         "that fails when it is false)}."

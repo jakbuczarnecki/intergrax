@@ -15,7 +15,7 @@ All parts are composed by `build_harness_host_runtime`; no second store, planner
 | Revised plan | `graph_runner.py` `on_plan_revised` writes a checkpoint; verification reads the accepted revision | GraphExecutor revision |
 | Verification | `graph_runner.py` `_verify_goal`: node results go to the criteria their step covers, last outcome of a node | `goal_criterion_recipes`; without one a criterion stays unverified |
 | Outcome | `nexus_loop.py` `_commit_goal_outcome`, one record per tenant, run and goal; codec so it survives restart | terminal task state |
-| Council | `decision_wiring.deliberate_through_decision_gate`; `HarnessHostRuntime.decision_wiring` | host passes `council`; no run phase calls it |
+| Council | `decision_wiring.deliberate_through_decision_gate`; `HarnessHostRuntime.decision_wiring` | host passes `council`; the graph-final phase calls it for a conflicting `alternative_group` (II-W4-05 section 7) |
 | Consumer contract | `contracts/goal_consumption.py`, `consume_goal(execution, request)`; unknown cost is `None` | any host |
 | LKW | `app.state.submit_goal(request, payload)` through the shared goal consumer adapter (authenticated human only) | refuses today, see gaps |
 
@@ -36,7 +36,7 @@ The worker path (`nexus_worker_execution.py`, not changed) reports the resume re
 ## Gaps and open decisions
 
 - `runtime/nexus/execution/graph_executor.py`, `_observe_progress`: `goal_completion=None` is the line to feed verified criteria to non-progress. Verification runs after `execute`, so they are not available there today.
-- Council: no `DecisionProfile` flag asks for it and no run phase calls it.
+- Council: no `DecisionProfile` flag asks for it; a run calls it only for a conflicting `alternative_group` and only when the host passes `council`.
 - Failed and early results (graph failure, human pause) carry no goal completion, so no goal outcome is committed for them.
 - Verification results are not persisted; a resumed run verifies again.
 - LKW composes no `accepted_goal_source`: passing one needs `host/host_runtime_composition.py`, outside the write scope. A goal request is refused with `accepted_goal_unavailable`.

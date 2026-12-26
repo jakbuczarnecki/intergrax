@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
 from intergrax.contracts.delegation import DelegationSpec
 from intergrax.contracts.orchestration_enums import MultiAgentOrder
@@ -44,6 +44,16 @@ class PlanStep(BaseModel):
     # Accepted goal criterion ids this step is assigned. Assignment, not verification.
     covers_criteria: list[str] = Field(default_factory=list)
     estimate: PlanStepEstimate | None = None
+    # Steps with the same value answer the same question independently (IIS-W4-05).
+    alternative_group: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_absent_alternative_group(self, handler: SerializerFunctionWrapHandler):
+        """A plan without the field serializes as it did before the field existed."""
+        data = handler(self)
+        if self.alternative_group is None:
+            data.pop("alternative_group", None)
+        return data
 
 
 class NexusPlan(BaseModel):

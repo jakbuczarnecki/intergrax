@@ -7,7 +7,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from functools import partial
-from json import dumps
 
 from intergrax.applications._shared.application_decision_composition import (
     ApplicationDecisionComposition,
@@ -18,7 +17,7 @@ from intergrax.applications._shared.application_decision_composition import (
 )
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.environment_profile.sub_profiles import DecisionProfile
-from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
 from intergrax.contracts.council_strategy import (
     CouncilDeliberationResult,
@@ -47,6 +46,7 @@ from intergrax.runtime.execution.council_deliberation import (
     execute_council_deliberation,
 )
 from intergrax.runtime.execution.execution_work_port import ExecutionWorkPort
+from intergrax.runtime.nexus.orchestration.graph_runner import agent_result_position_key
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 
 
@@ -93,24 +93,6 @@ def application_decision_wiring_spec_from_environment(
 
 # Bound Council: call with ``deliberation_input`` and, when the host has one, ``budget_ledger``.
 ApplicationCouncil = Callable[..., Awaitable[CouncilDeliberationResult[AgentExecutionResult]]]
-
-
-def agent_result_position_key(result: AgentExecutionResult) -> object:
-    """Position of an agent answer: status, summary, structured data and artifacts.
-
-    Identity, cost, duration, confidence, tool lists and remarks are not the answer. A failed or
-    empty result, or content without a canonical JSON form, has no key and agrees with nothing.
-    """
-    summary = result.summary.strip()
-    if result.status is AgentExecutionStatus.FAILED:
-        return None
-    if not (summary or result.structured_data or result.artifacts):
-        return None
-    try:
-        content = dumps([result.structured_data, result.artifacts], sort_keys=True, allow_nan=False)
-    except (TypeError, ValueError):
-        return None
-    return (result.status.value, summary, content)
 
 
 def compose_application_council(

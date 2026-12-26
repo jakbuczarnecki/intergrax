@@ -8,9 +8,13 @@ from __future__ import annotations
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
+from hashlib import sha256
+from json import dumps
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.contracts.accepted_goal import AcceptedGoal, GoalCriterionId, GoalRevisionRef
+from intergrax.contracts.acp_metadata_keys import AcpStructuredDataKey
+from intergrax.contracts.agent_decision import HumanRequest
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -19,9 +23,35 @@ from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
 )
 from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
+from intergrax.contracts.council_strategy import (
+    CouncilDeliberationInput,
+    CouncilDeliberationResult,
+    CouncilResolutionDisposition,
+)
+from intergrax.contracts.decision_disagreement import (
+    DecisionDisagreementArtifact,
+    DisagreementConflict,
+    UnresolvedQuestion,
+    decision_disagreement_artifact,
+    disagreement_conflict,
+    disagreement_position,
+    unresolved_question,
+)
 from intergrax.contracts.decision_flow_gate import DecisionFlowResult
-from intergrax.contracts.decision_identity import DecisionExecutionLineage
+from intergrax.contracts.decision_identity import (
+    DecisionExecutionLineage,
+    DecisionIdentity,
+    initial_decision_version,
+    mint_decision_id,
+)
+from intergrax.contracts.decision_record import (
+    decision_lineage_ref,
+    decision_proposal_ref,
+    validate_decision_artifact_kind,
+    validate_decision_branch_id,
+)
 from intergrax.contracts.decision_revision import DecisionRevisionDisposition
+from intergrax.contracts.evidence_claims import EvidenceReferenceId, validate_evidence_reference_id
 from intergrax.contracts.execution_identity import (
     AttemptId,
     RunId,
@@ -38,14 +68,18 @@ from intergrax.contracts.progress_verdict import ProgressAction
 from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
+from intergrax.contracts.task_metadata_keys import TaskResultMetadataKey
 from intergrax.contracts.validation import ValidationResult
+from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.cancellation.coordinator import (
     CANCELLATION_REASON_KEY,
+    CANCELLATION_REQUESTED_KEY,
     CancellationCoordinator,
 )
 from intergrax.runtime.decision_flow import DecisionFlowHostAction, DecisionFlowScope
 from intergrax.runtime.events.runtime_event import RuntimeEventType
 from intergrax.runtime.execution.active_execution_budget import (
+    peek_active_execution_budget,
     peek_active_execution_global_deadline_monotonic,
 )
 from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
@@ -54,6 +88,7 @@ from intergrax.runtime.execution.attempt_lifecycle.durability_policy import (
 from intergrax.runtime.execution.attempt_lifecycle.service import (
     AttemptLifecycleService,
 )
+from intergrax.runtime.execution.council_deliberation import untrusted_proposal_message_content
 from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
 )
@@ -260,17 +295,194 @@ class GoalRunBinding:
     current_goal_ref: Callable[[], GoalRevisionRef | None]
 
 
+# Bound Council: called with ``deliberation_input`` and ``budget_ledger``.
+GraphCouncil = Callable[..., Awaitable[CouncilDeliberationResult[AgentExecutionResult]]]
+
+# Node metadata: the recorded outcome of the node's alternative group.
+ALTERNATIVE_RESOLUTION_NODE_KEY = "alternative_resolution.v1"
+ALTERNATIVE_UNRESOLVED_ERROR = "alternative_group_unresolved"
+
+
+# ``structured_data`` keys the runtime writes about a run; they are not part of the agent's answer.
+_RUNTIME_OWNED_STRUCTURED_KEYS: frozenset[str] = frozenset(
+    {
+        AcpStructuredDataKey.TRACE_SUMMARY,
+        TaskResultMetadataKey.SHADOW_WORKSPACE_ID,
+        TaskResultMetadataKey.SHADOW_ARTIFACT_COUNT,
+        TaskResultMetadataKey.SANDBOX_SESSION_ID,
+        TaskResultMetadataKey.SANDBOX_OPERATION_COUNT,
+        CANCELLATION_REQUESTED_KEY,
+        "governance",
+        "agent_validation_errors",
+    }
+)
+
+
+def agent_result_position_key(result: AgentExecutionResult) -> object:
+    """Position of an agent answer: status, summary, structured data and artifacts.
+
+    Identity, cost, duration, confidence, tool lists, remarks and runtime-owned structured data are
+    not the answer; any other structured key is. A failed or empty result, or content without a
+    canonical JSON form, has no key and agrees with nothing.
+    """
+    summary = result.summary.strip()
+    if result.status is AgentExecutionStatus.FAILED:
+        return None
+    data = {key: value for key, value in result.structured_data.items() if key not in _RUNTIME_OWNED_STRUCTURED_KEYS}
+    if not (summary or data or result.artifacts):
+        return None
+    try:
+        content = dumps([data, result.artifacts], sort_keys=True, allow_nan=False)
+    except (TypeError, ValueError):
+        return None
+    return (result.status.value, summary, content)
+
+
+def _position_digest(result: AgentExecutionResult) -> str | None:
+    key = agent_result_position_key(result)
+    return None if key is None else sha256(repr(key).encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class _AlternativeResolution:
+    """What a conflicting alternative group came to: one synthesized answer, or a human question."""
+
+    member_ids: tuple[str, ...]
+    answer: AgentExecutionResult | None = None
+    question: HumanRequest | None = None
+    # A human already replied to ``question``; the reply does not select a position.
+    answered: bool = False
+
+    def goal_replacements(self) -> dict[str, AgentExecutionResult | None]:
+        """The synthesized answer stands for the whole group; an unresolved group offers nothing."""
+        replacements: dict[str, AgentExecutionResult | None] = dict.fromkeys(self.member_ids)
+        replacements[self.member_ids[0]] = self.answer
+        return replacements
+
+
+def _recorded_alternative_outcome(
+    task: Task,
+    graph: ExecutionGraph,
+    member_ids: tuple[str, ...],
+) -> dict[str, Any] | None:
+    """The record on the graph, or on the checkpoint a resumed run was restored from."""
+    metadata = [node.metadata for node in graph.nodes if node.node_id in member_ids]
+    checkpoint = task.runtime.orchestration.runtime_checkpoint
+    snapshot = None if checkpoint is None else checkpoint.graph_snapshot
+    if snapshot and snapshot.get("graph_id") == graph.graph_id:
+        metadata.extend(
+            node.get("metadata") or {} for node in snapshot.get("nodes", []) if node.get("node_id") in member_ids
+        )
+    for item in metadata:
+        record = item.get(ALTERNATIVE_RESOLUTION_NODE_KEY)
+        if (
+            isinstance(record, dict)
+            and record.get("plan_revision") == graph.plan_revision
+            and record.get("members") == list(member_ids)
+        ):
+            return record
+    return None
+
+
+def _evidence_refs_of(result: AgentExecutionResult) -> tuple[EvidenceReferenceId, ...]:
+    refs = {
+        value
+        for item in result.evidence
+        for value in (item.get("evidence_ref"), item.get("evidence_id"))
+        if isinstance(value, str) and value and value == value.strip()
+    }
+    return tuple(validate_evidence_reference_id(value) for value in sorted(refs))
+
+
+def _disagreement_with_results(
+    identity: DecisionIdentity,
+    results: dict[str, AgentExecutionResult],
+    deliberated: DecisionDisagreementArtifact | None,
+    question: str,
+) -> DecisionDisagreementArtifact:
+    """Keep the run's own results as positions, apart from whatever the Council proposed."""
+    positions = tuple(
+        disagreement_position(
+            proposal_ref=decision_proposal_ref(
+                identity=identity,
+                lineage_ref=decision_lineage_ref(
+                    identity.version,
+                    validate_decision_branch_id(f"plan-step-result.{step_id}"),
+                ),
+            ),
+            summary=(
+                f"Result of plan step {step_id} (an existing run result, not a Council proposal): "
+                f"{result.summary.strip() or '<no summary>'}"
+            ),
+            evidence_refs=_evidence_refs_of(result),
+        )
+        for step_id, result in results.items()
+    )
+    refs = tuple(position.proposal_ref for position in positions)
+    conflicts: tuple[DisagreementConflict, ...] = ()
+    questions: tuple[UnresolvedQuestion, ...] = ()
+    if len(refs) >= 2:
+        conflicts = (
+            disagreement_conflict(
+                dimension="alternative_group",
+                proposal_refs=refs,
+                summary="The alternatives of one question gave different answers.",
+            ),
+        )
+        questions = (unresolved_question(question=question, related_proposal_refs=refs),)
+    if deliberated is not None:
+        refs += deliberated.proposal_refs
+        positions += deliberated.positions
+        conflicts += deliberated.conflicts
+        questions += tuple(item for item in deliberated.unresolved_questions if item.question != question)
+    artifact = decision_disagreement_artifact(
+        proposal_refs=refs,
+        positions=positions,
+        conflicts=conflicts,
+        unresolved_questions=questions,
+    )
+    if deliberated is None:
+        return artifact
+    return replace(
+        artifact,
+        excluded_evidence=deliberated.excluded_evidence,
+        absent_participants=deliberated.absent_participants,
+        justifying_evidence_refs=deliberated.justifying_evidence_refs,
+    )
+
+
+def _disagreement_record(artifact: DecisionDisagreementArtifact) -> dict[str, Any]:
+    return {
+        "positions": [
+            {
+                "branch": str(position.proposal_ref.lineage_ref.branch_id),
+                "summary": position.summary,
+                "evidence_refs": [str(ref) for ref in position.evidence_refs],
+            }
+            for position in artifact.positions
+        ],
+        "unresolved_questions": [item.question for item in artifact.unresolved_questions],
+        "excluded_evidence": [
+            [str(ref.lineage_ref.branch_id), str(evidence), reason]
+            for ref, evidence, reason in artifact.excluded_evidence
+        ],
+        "absent_participants": [list(item) for item in artifact.absent_participants],
+        "justifying_evidence_refs": [str(ref) for ref in artifact.justifying_evidence_refs],
+    }
+
+
 async def _verify_goal(
     task: Task,
     binding: GoalRunBinding,
     plan: NexusPlan,
     graph: ExecutionGraph,
+    replacements: dict[str, AgentExecutionResult | None] | None = None,
 ) -> GoalProjectionRequest:
     """Offer each node result to the criteria its plan step covers and verify them."""
     execution = _active_decision_lineage(task)
     # A single step without declared coverage is the admitted "whole objective" plan.
     whole = len(plan.steps) == 1 and not plan.steps[0].covers_criteria
-    results = {node.node_id: node.execution_result for node in graph.nodes}
+    results = {node.node_id: node.execution_result for node in graph.nodes} | (replacements or {})
     artifacts: list[GoalCriterionArtifact] = []
     for step in plan.steps:
         result = results.get(step.step_id)
@@ -358,6 +570,7 @@ class NexusGraphRunner:
     production_mode: bool = False
     hitl_continuation: InternalOrchestrationContinuation | None = None
     decision_flow_gate: DecisionFlowGate[AgentExecutionResult] | None = None
+    council: GraphCouncil | None = None
     decision_exposure_session: NexusDecisionExposureRunSession | None = None
 
     def _attempt_retry_service(self) -> ExecutionAttemptRetryService:
@@ -668,7 +881,51 @@ class NexusGraphRunner:
 
         lifecycle.transition(task, TaskState.VALIDATING)
         final_validation = ValidationResult(valid=True)
-        if executions:
+        resolution = await self._resolve_alternative_group(task, plan, graph)
+        if CancellationCoordinator.is_requested(task.metadata):
+            return await self._handle_cancellation(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=executions,
+                retry_records=retry_records,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        if resolution is not None and resolution.answer is not None:
+            grouped = [node.execution_result for node in graph.nodes if node.node_id in resolution.member_ids]
+            executions = [
+                *(item for item in executions if not any(item is result for result in grouped)),
+                resolution.answer,
+            ]
+        elif resolution is not None and resolution.question is not None and not resolution.answered:
+            members = [
+                node.execution_result
+                for node in graph.nodes
+                if node.node_id in resolution.member_ids and node.execution_result is not None
+            ]
+            paused = (members or executions)[-1].model_copy(
+                update={
+                    "status": AgentExecutionStatus.NEEDS_INPUT,
+                    "summary": resolution.question.prompt,
+                    "human_request": resolution.question,
+                },
+            )
+            return await self._handle_needs_input(
+                task,
+                plan=plan,
+                graph=graph,
+                executions=[*executions, paused],
+                retry_records=retry_records,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        if resolution is not None and resolution.answered:
+            # Both positions stay on the record; neither is accepted and nothing reports success.
+            final_validation = ValidationResult(valid=False, errors=[ALTERNATIVE_UNRESOLVED_ERROR])
+        elif executions:
             final_agent = self.registry.get(executions[-1].agent_id)
             final_contract = final_agent.get_contract()
             active_run_id, active_attempt_id = require_active_execution_identity()
@@ -811,7 +1068,13 @@ class NexusGraphRunner:
 
         goal_completion: GoalCompletionProjection | None = None
         if goal_binding is not None:
-            goal_request = await _verify_goal(task, goal_binding, plan, graph)
+            goal_request = await _verify_goal(
+                task,
+                goal_binding,
+                plan,
+                graph,
+                None if resolution is None else resolution.goal_replacements(),
+            )
         if goal_request is not None:
             goal_completion = _project_goal(task, goal_request, final_state)
             if final_state is TaskState.COMPLETED and not goal_completion.verified:
@@ -841,6 +1104,186 @@ class NexusGraphRunner:
             graph_final_decision_evaluated=graph_final_evaluated,
             goal_completion=goal_completion,
         )
+
+    async def _resolve_alternative_group(
+        self,
+        task: Task,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+    ) -> _AlternativeResolution | None:
+        """
+        Settle the plan's alternative group before the graph-final gate (IIS-W4-05).
+
+        ``None`` means there is nothing to settle. A conflict yields a Council candidate, which the
+        gate still has to accept, or the question for a human. The outcome is recorded on the member
+        nodes, so a resumed run does not deliberate again.
+        """
+        group = [step for step in plan.steps if step.alternative_group is not None]
+        if not group:
+            return None
+        member_ids = tuple(sorted(step.step_id for step in group))
+        nodes = {node.node_id: node for node in graph.nodes if node.node_id in member_ids}
+        results: dict[str, AgentExecutionResult] = {}
+        # A result restored from a checkpoint keeps no payload, so it cannot be shown to agree.
+        live: dict[str, str | None] = {}
+        for step_id in member_ids:
+            node = nodes.get(step_id)
+            if node is None or not node.has_current_result or node.execution_result is None:
+                continue
+            if node.execution_result.status is not AgentExecutionStatus.COMPLETED:
+                continue
+            results[step_id] = node.execution_result
+            if node.status is ExecutionNodeStatus.COMPLETED:
+                live[step_id] = _position_digest(node.execution_result)
+
+        record = _recorded_alternative_outcome(task, graph, member_ids)
+        if record is not None and any(record["positions"].get(step_id) != digest for step_id, digest in live.items()):
+            record = None
+        if record is None:
+            if len(results) < 2:
+                return None
+            digests = {live.get(step_id) for step_id in results}
+            if len(digests) == 1 and None not in digests:
+                record = {"outcome": "agreed"}
+            else:
+                record = await self._deliberate_alternatives(task, graph, group[0].alternative_group, results)
+                if record is None:
+                    return None
+            record |= {
+                "plan_revision": graph.plan_revision,
+                "members": list(member_ids),
+                "positions": {step_id: live.get(step_id) for step_id in results},
+            }
+        for node in nodes.values():
+            node.metadata[ALTERNATIVE_RESOLUTION_NODE_KEY] = record
+
+        if record["outcome"] == "synthesized":
+            return _AlternativeResolution(member_ids, answer=AgentExecutionResult.model_validate(record["answer"]))
+        if record["outcome"] != "unresolved":
+            return None
+        question = HumanRequest.model_validate(record["question"])
+        resolved = task.runtime.governance.hitl_resolution
+        return _AlternativeResolution(
+            member_ids,
+            question=question,
+            answered=resolved is not None and resolved.human_request_id == question.request_id,
+        )
+
+    async def _deliberate_alternatives(
+        self,
+        task: Task,
+        graph: ExecutionGraph,
+        group_name: str,
+        results: dict[str, AgentExecutionResult],
+    ) -> dict[str, Any] | None:
+        """Run the declared Council once; every other path ends unresolved. ``None``: cancelled."""
+        from intergrax.runtime.decision_flow_host import (
+            agent_execution_decision_context,
+            agent_execution_identity_seed,
+        )
+
+        if CancellationCoordinator.is_requested(task.metadata):
+            return None
+        run_id, attempt_id = require_active_execution_identity()
+        seed = agent_execution_identity_seed(
+            context=agent_execution_decision_context(
+                task_id=task.task_id,
+                run_id=run_id,
+                attempt_id=attempt_id,
+                tenant_id=task.tenant_id,
+                execution_id=require_active_execution_id(),
+            ),
+            namespace="graph.alternatives",
+            subject=f"{graph.graph_id}:{graph.plan_revision}:{group_name}",
+        )
+        identity = DecisionIdentity(
+            decision_id=mint_decision_id(),
+            version=initial_decision_version(),
+            scope=seed.scope,
+            tenant_id=seed.tenant_id,
+            execution=seed.execution,
+        )
+        question = (
+            f"Plan steps {', '.join(results)} of alternative group {group_name!r} gave different answers. "
+            "Which answer is correct?"
+        )
+        deliberation: CouncilDeliberationResult[AgentExecutionResult] | None = None
+        gate = self.decision_flow_gate
+        if self.council is None:
+            reason = "no_council_declared"
+        elif gate is None or not gate.supports_scope(DecisionFlowScope.GRAPH_FINAL):
+            reason = "no_graph_final_gate"
+        else:
+            budget = peek_active_execution_budget()
+            messages = [
+                ChatMessage(role="user", content=task.message or f"Answer the question of group {group_name!r}."),
+            ]
+            messages.extend(
+                ChatMessage(
+                    role="user",
+                    content=untrusted_proposal_message_content(
+                        f"Existing result of plan step {step_id}: {result.summary}\n"
+                        f"Evidence references: {', '.join(_evidence_refs_of(result)) or 'none'}",
+                    ),
+                )
+                for step_id, result in results.items()
+            )
+            try:
+                deliberation = await self.council(
+                    deliberation_input=CouncilDeliberationInput(
+                        identity=identity,
+                        task_messages=tuple(messages),
+                        context_surfaces=(),
+                        output_type=AgentExecutionResult,
+                        artifact_kind=validate_decision_artifact_kind("agent.execution.result"),
+                    ),
+                    budget_ledger=None if budget is None else budget.ledger,
+                )
+            except Exception as exc:  # a failed Council accepts nothing
+                reason = f"council_failed:{type(exc).__name__}"
+            else:
+                candidate = deliberation.candidate
+                if (
+                    deliberation.disposition is CouncilResolutionDisposition.SYNTHESIZED
+                    and candidate is not None
+                    and candidate.artifact.content.status is AgentExecutionStatus.COMPLETED
+                ):
+                    # The graph's own agent stands behind the answer; the gate judges its content.
+                    answer = candidate.artifact.content.model_copy(
+                        update={"agent_id": list(results.values())[-1].agent_id, "run_id": str(run_id)},
+                    )
+                    disagreement = _disagreement_with_results(
+                        identity,
+                        results,
+                        deliberation.disagreement,
+                        question,
+                    )
+                    return {
+                        "outcome": "synthesized",
+                        "answer": answer.model_dump(mode="json"),
+                        "disagreement": _disagreement_record(disagreement),
+                    }
+                code = deliberation.deadlock_reason
+                reason = "unusable_candidate" if code is None else code.value
+        disagreement = _disagreement_with_results(
+            identity,
+            results,
+            None if deliberation is None else deliberation.disagreement,
+            question,
+        )
+        recorded = _disagreement_record(disagreement)
+        human_request = HumanRequest(
+            request_id=f"alternative-conflict:{graph.graph_id}:{graph.plan_revision}:{group_name}",
+            prompt=f"{question} ({reason})",
+            options=list(results),
+            context_artifacts=[dumps(recorded, sort_keys=True)],
+        )
+        return {
+            "outcome": "unresolved",
+            "reason": reason,
+            "question": human_request.model_dump(mode="json"),
+            "disagreement": recorded,
+        }
 
     async def _handle_cancellation(
         self,

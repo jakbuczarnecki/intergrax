@@ -13,7 +13,7 @@ Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: code and tests written
 | Competing positions resolve only when admitted evidence supports exactly one and the synthesis has its position key; counts, confidence and order are never read | `_evidence_justification` |
 | A single position taken by all: the synthesis may not depart from it | `_evidence_justification` |
 | Position identity is an explicit key: `position_key(payload)`, default payload equality; `None` means "cannot tell" and agrees with nothing. Stances, escalation and the synthesized content are judged by it; lineage parents prove nothing | `_position_key`, `_same_position`, `_distinct_positions` |
-| Composed Council key for `AgentExecutionResult`: status, stripped summary, canonical JSON of `structured_data` and `artifacts`. Identity, cost, duration, confidence, tool lists and remarks are ignored. `FAILED`, empty or non-JSON answers have no key. A host may pass a stricter or domain key | `A/decision_wiring.py` `agent_result_position_key` |
+| Composed Council key for `AgentExecutionResult`: status, stripped summary, canonical JSON of `structured_data` and `artifacts`. Identity, cost, duration, confidence, tool lists and remarks are ignored. `FAILED`, empty or non-JSON answers have no key. A host may pass a stricter or domain key | `R/nexus/orchestration/graph_runner.py` `agent_result_position_key` |
 | Positions of all rounds count; later convergence does not erase earlier dissent | `_round_stances`, `_recorded_disagreement` |
 | No `admit_evidence` callable: every reference is excluded as `admissibility_not_checked` | `_round_stances` |
 | An analyzer that omits a participant position is refused | `_round_stances` |
@@ -25,7 +25,8 @@ Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: code and tests written
 | Fact | State |
 | --- | --- |
 | Code exists | yes |
-| Wired to a host | no: `A/decision_wiring.py` `compose_application_council` and `ApplicationDecisionWiring.council` exist, default `None`; no host passes one |
+| Wired into a run | yes, section 7: `build_harness_host_runtime(council=...)` reaches the graph-final phase; default `None` |
+| Composed by a shipped application | no: none passes `council` |
 | Behaviour proven | no |
 
 ## 3. Host call (IIS-W2-06)
@@ -71,3 +72,41 @@ hold twice, so a child that reserved the whole remainder can use it. Not run.
 - `tests/unit/runtime/execution/test_iis_w4_05_disagreement.py`, `test_council_deliberation.py`, `test_delegated_execution_provider.py`, `budget/test_iis_w5_07_live_wiring.py`.
 - `tests/unit/contracts/test_decision_disagreement.py`, `tests/unit/applications/test_harness_cost_wiring.py`.
 - A composed host requesting the Council, with a real evidence admission.
+- `tests/unit/runtime/nexus/orchestration/test_iis_hw_l_council_caller.py`.
+
+## 7. Caller inside a run (HW-L)
+
+Contract decision (orchestrator, option A): one optional field `PlanStep.alternative_group`; steps with the same value
+answer the same question independently. No new public type. An absent field is omitted on serialization.
+Rejected option B: host-declared single-answer criterion ids, grouping the steps that cover one. Steps covering a
+criterion may be complementary parts of it, which would then be deliberated as rivals.
+
+| Point | Behaviour |
+| --- | --- |
+| Validation (`plan_validator.py`, also on revision) | one group per plan, 2 to 5 steps, same `covers_criteria`, no dependency inside the group, no step depending on a member |
+| Trigger (`graph_runner.py`, before the graph-final gate) | a declared group with at least two completed results whose position keys differ or are missing |
+| Same position, or a single result | no Council; the normal path |
+| Council input | task message plus each existing result as untrusted context with its evidence references; the Council writes its own proposals |
+| Disagreement record | existing results kept as positions marked as run results, never as Council proposals |
+| `SYNTHESIZED` | the candidate replaces the group results and passes the existing graph-final gate |
+| Deadlock, Council failure, exhausted budget, no Council, no graph-final gate | existing human pause with both positions; never accepted |
+| Cancel | checked before and after the Council; a cancelled run ends `CANCELLED` |
+| Resume | the outcome is recorded in the member nodes' metadata, keyed by plan revision and members; it is not repeated |
+
+Position rule: `structured_data` keys the runtime writes about a run are left out of the position key, so identical
+answers agree despite different telemetry. Excluded: `acp.trace.v1`, `shadow_workspace_id`, `shadow_artifact_count`,
+`sandbox_session_id`, `sandbox_operation_count`, `cancellation_requested`, `governance`, `agent_validation_errors`.
+Kept: `search_summary`, `ingest_summary`, `domain_summary`, `pending_handoff` (the agent's own decision) and every
+unknown key, so a difference there is a conflict (fail closed). A result with an empty summary, no artifacts and only
+excluded keys has no position.
+The ACP cases run real ACP agents. A real UAEP agent run covers the same answer
+(`test_same_position_starts_no_council`), but not the exclusion: two nodes of one task get equal UAEP runtime values.
+
+| Limit | Effect |
+| --- | --- |
+| No step may depend on a group member | `graph_executor.py` starts dependents before the graph-final phase |
+| One group per plan | a second group is refused with a typed error |
+| Human reply to the conflict | a human verdict carries only approve, reject or escalate, so it cannot name a position; the run ends `FAILED` with `alternative_group_unresolved` |
+| Result restored from a checkpoint without a record | it keeps no payload, so it counts as a conflict (fail closed) |
+| Evidence admission | the host composes `admit_evidence` over its run evidence records; no default checker exists, so without one every reference stays excluded |
+| Record durability | it reaches a checkpoint only when one is written (plan revision or human pause) |

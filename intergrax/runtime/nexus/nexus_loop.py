@@ -200,7 +200,7 @@ from intergrax.runtime.nexus.orchestration.goal_completion import (
     GoalCompletionProjection,
     GoalCriterionVerifierResolver,
 )
-from intergrax.runtime.nexus.orchestration.graph_runner import GoalRunBinding, NexusGraphRunner
+from intergrax.runtime.nexus.orchestration.graph_runner import GoalRunBinding, GraphCouncil, NexusGraphRunner
 from intergrax.runtime.nexus.orchestration.hitl_runner import NexusHitlRunner
 from intergrax.runtime.nexus.orchestration.human_response import persist_human_decision
 from intergrax.runtime.nexus.orchestration.intake_runner import NexusIntakeRunner
@@ -795,6 +795,10 @@ class NexusLoop:
             gate,
             verify_uaep_step=verify_uaep_step,
         )
+
+    def apply_graph_council(self, council: GraphCouncil) -> None:
+        """Declare the Council that settles conflicting alternative plan steps (IIS-W4-05)."""
+        self._graph_runner.council = council
 
     def apply_goal_runtime(
         self,
