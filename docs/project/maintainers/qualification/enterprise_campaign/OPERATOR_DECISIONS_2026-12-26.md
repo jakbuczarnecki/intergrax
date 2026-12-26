@@ -1,0 +1,78 @@
+# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-133)
+
+This record states what the Operator accepted on 2026-12-26, so that campaign items can cite it by id. It continues `OPERATOR_DECISIONS_2026-12-14.md`. It sets no qualification status and closes no finding by itself: each item still has to meet its own criteria.
+
+## 1. The question, the answer and how it is read
+
+The orchestrator presented one list of 33 decisions with options and a recommendation per row, and asked (Polish, verbatim):
+
+> "Czy przyjmujesz rekomendacje z listy (poza 28–30, które wymagają osobnych odpowiedzi)?"
+
+The Operator's answer in chat, 2026-12-26, verbatim:
+
+> "Przyjmuję rekomendacje"
+
+English translation: "Do you accept the recommendations of the list (except 28-30, which need separate answers)?" / "I accept the recommendations."
+
+Reading: rows 1 to 27 and 31 to 33 are decided as recommended. Rows 28, 29 and 30 had no recommendation and are **not decided**. The id is 100 plus the row number of the list.
+
+## 2. Product behaviour
+
+| Id | Subject | Decision | Bounds |
+|---|---|---|---|
+| OPD-101 | D6-11 / E5: a request with a tenant can access a resource without a tenant | Deny, unless the resource is explicitly declared global | First an inventory of the flows without a tenant, then the change with tests. Flows without a tenant are refused until they are declared. |
+| OPD-102 | V4-R8: an LKW event rejected during shutdown is logged and lost | Accepted limitation: delivery at most once | Redelivery would be a new requirement. |
+| OPD-103 | RP5-5b-5: owner accounting in `search_controller` is on by default | Confirmed | A test must pin the default. |
+
+## 3. Accepted limitations
+
+Owner of each: the Operator. The limitation stays recorded as a limitation, never as a fix.
+
+| Id | Limitation | Reopen when |
+|---|---|---|
+| OPD-104 | V4-R2: a wrapping engine can declare production mode and delegate to a laboratory engine | such an engine appears outside tests |
+| OPD-105 | TLX-R2, TLXV3-R2: a hung tool thread delays process exit (49 s in the trial) | a host needs a guaranteed shutdown time |
+| OPD-106 | SKX-D8, SKX-D9 (EX-D1-06): `SkillHostLifecycleService` is composed in no host | the first host starts to use it |
+| OPD-107 | SKX-O1: catalogue and installed skills cannot be pinned in one bundle (the system refuses) | a customer needs a mixed bundle |
+| OPD-108 | SKX-PROMPT: the 153 delivered skill texts are generic | a skill is to be sold as specialised |
+| OPD-109 | DSX-N4-RES: gate N4 is static analysis, not data-flow tracking | the gate lets a real defect through |
+| OPD-110 | DSX-F12: the seed in the chaos matrix is only a label | random scenarios are required |
+| OPD-111 | DSX-F6: the DIST-SCALE-X evidence package stays local and unpublished | an external auditor asks for it |
+| OPD-112 | A1-011: no full matrix on live Redis for the idempotency ledger (OPD-03) | before the first production deployment with Redis |
+| OPD-113 | A2-044: unrecorded file lists of W4 and W5 (OPD-03) | the originals are found, or the examined scope changes |
+| OPD-114 | A2-046: unrecorded test ids of W7 run 4 (OPD-03) | as OPD-113 |
+| OPD-115 | A2-030, parts b and d (OPD-03) | as OPD-113 |
+
+## 4. Interpretation and statuses
+
+| Id | Subject | Decision |
+|---|---|---|
+| OPD-116 | CUR-B1, CUR-B2: does a review by a separate AI session count as independent? | Yes, for the internal acceptance of the final EC candidate only, with the explicit note "AI session, not an external audit". It is no precedent for another revision. |
+| OPD-117 | CUR-B4: DIST-SCALE-X has no Protocol 03 audit and the existing review is negative | Acceptance limited to the examined scope, and only after a positive independent review of the new runs |
+| OPD-118 | C-VERIF-READING (A3-004, A6-004): is an exact blocker a disposition? | No. The item stays open until the blocker is removed. |
+| OPD-119 | A2-015 | The audit is accepted as a later audit. It is not presented as an earlier one. |
+| OPD-120 | A2-029: the author of the earlier EBH-6 audit is unknown | Downgrade the three records to "accepted by the Operator, not independent" |
+| OPD-121 | A1-017: the roadmap states TOOL-LIFE-X as independently accepted | Settled under OPD-116 |
+| OPD-122 | A2-017: stale PDC state record | Refresh it and rerun the PDC gate; impact unchanged |
+| OPD-123 | A3-001: eight freeze-checklist statuses carry qualifiers outside the vocabulary | Move the qualifiers to a separate column; statuses unchanged |
+| OPD-124 | A7-013: closure of EDER-F-0192 and EDER-D-0111 | Order it on the elevated path, with an impact assessment for FRZ-SEC-04 and FRZ-TEN-11 |
+| OPD-125 | ECS-S2-01: the specification names 24 added and 2 removed members, the record holds 28 and 2 | Amend the Acceptance to 28 and 2, naming the four further members. The orchestrator prepares the pull request; the Operator merges it. |
+
+## 5. Confirmations
+
+| Id | Subject | Decision |
+|---|---|---|
+| OPD-126 | A2-033, A7-027, A7-028 (EBH-5, EBH-6, EBH-7) | OD-EBH5-03 (tests on live providers): deferred, owner Operator, reopen before the first production deployment. OD-EBH5-05 (historical DIST-SCALE evidence): accepted for the named SHA only. OD-EBH6-ADR-* and F02-14: tracked debt, owner Operator, reopen when the module concerned changes. |
+| OPD-127 | ECS-S1-16: 14 merges to `development` with a red check | Confirmed as deliberate merges and recorded as exceptions, **not** as clean. Required `ci-smoke` red: #2058, #2059, #2060, #2285, #2286, #2287. Only `held-path-freeze` red: #2225, #2227, #2228, #2231, #2233, #2293, #2301, #2330. The final CI run checks the state of the dependencies. |
+
+**Not decided** (the Operator answers each separately): row 28, A2-036 (H11 / DP-07, reconfirmation of the W5 signature session); row 29, A7-017 (confirmation of the seven HIST answers); row 30, A7-020 (publication of SIGN-6).
+
+## 6. Consent to runs and publication
+
+| Id | Subject | Decision |
+|---|---|---|
+| OPD-131 | Joint R20 run, one ENT-AUDIT run and one prod_q run (OPD-10) on the last candidate | Allowed through CI (`igx_gov ci-run`), once |
+| OPD-132 | Broad LKW test run and the DUP-X semantic matrix | Allowed in the same CI run |
+| OPD-133 | Publication of the EC changes on `development` | After ARCH-FREEZE closes, on the post-freeze path (`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`), by merge commit and not by squash, so that the evidence keeps its ancestry |
+
+OD-ARCH-FREEZE-01 (acceptance and closure text) belongs to ARCH-FREEZE and is not decided here; EC only waits for it (A7-029).
