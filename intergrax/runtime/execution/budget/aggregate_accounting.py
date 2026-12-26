@@ -25,7 +25,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
-from typing import Protocol, TypeVar
+from typing import Protocol, TypeVar, runtime_checkable
 
 
 def _known(value: float | None) -> bool:
@@ -254,8 +254,11 @@ class AccountingEventLog(Protocol):
         ...
 
 
-class _ConditionalAppend(Protocol):
-    def __call__(self, event: AccountingEvent, expected_scope_events: int) -> bool: ...
+@runtime_checkable
+class _ConditionalEventLog(Protocol):
+    """An event log that can append only while the scope is unchanged; admission requires it."""
+
+    def append_if_unchanged(self, event: AccountingEvent, expected_scope_events: int) -> bool: ...
 
 
 class InMemoryAccountingEventLog:
@@ -524,10 +527,9 @@ class ExecutionAggregateAccounting:
             event, result = decide()
             if event is None:
                 return result
-            append: _ConditionalAppend | None = getattr(self._store, "append_if_unchanged", None)
-            if append is None:
+            if not isinstance(self._store, _ConditionalEventLog):
                 break
-            if append(event, self._scope_events.get(scope, 0)):
+            if self._store.append_if_unchanged(event, self._scope_events.get(scope, 0)):
                 return result
         raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
 
