@@ -5,8 +5,12 @@
 
 The projection is a pure function of an accepted goal revision, the identity and state of
 one execution, and the Decision Verification results recorded for the goal criteria. It
-stores nothing, verifies nothing and holds no lifecycle. Step counts and agent output are
-not inputs, so neither can satisfy a criterion.
+stores nothing and holds no lifecycle. Step counts and agent claims can never satisfy a
+criterion.
+
+:func:`verify_goal_criteria` (IIS-W6-06) produces those results by running the existing
+:class:`VerificationPipeline` once per mandatory criterion artifact. The agent result is only
+the candidate under verification; the evidence is the verifier's record.
 
 A verification result belongs to a criterion only when its Decision was made under
 :func:`goal_criterion_decision_scope`. The binding is part of the decision identity, not a
@@ -26,7 +30,18 @@ from intergrax.contracts.accepted_goal import (
     GoalRevisionRef,
     GoalSuccessCriterion,
 )
-from intergrax.contracts.decision_identity import DecisionExecutionLineage, DecisionScope
+from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.decision_identity import (
+    DecisionExecutionLineage,
+    DecisionIdentity,
+    DecisionScope,
+    initial_decision_version,
+    mint_decision_id,
+)
+from intergrax.contracts.decision_record import (
+    candidate_decision,
+    validate_decision_artifact_kind,
+)
 from intergrax.contracts.decision_verification import (
     VerificationDisposition,
     VerificationResult,
@@ -34,10 +49,14 @@ from intergrax.contracts.decision_verification import (
     validate_verification_result,
 )
 from intergrax.contracts.structured_json_value import StructuredJsonObject
+from intergrax.runtime.decision_verification import VerificationPipeline
+from intergrax.runtime.decision_verification_stages.domain import IndependentDomainVerificationStage
+from intergrax.runtime.decision_verification_stages.structural import STRUCTURAL_VERIFICATION_STAGE_KIND
 from intergrax.runtime.task.task_state import TaskState
 
 GOAL_CRITERION_SCOPE_NAMESPACE = "accepted_goal.criterion"
 GOAL_COMPLETION_METADATA_KEY = "goal_completion.v1"
+GOAL_CRITERION_ARTIFACT_KIND = validate_decision_artifact_kind("accepted_goal.criterion_result")
 
 _BLOCKING_STATES = frozenset(
     {
@@ -77,6 +96,11 @@ class EvidenceRefusal(StrEnum):
     CONFLICTING = "conflicting"
     STAGE_NOT_COVERED = "stage_not_covered"
     UNRESOLVED = "unresolved"
+    MISSING_ARTIFACT = "missing_artifact"
+    STALE_PLAN = "stale_plan"
+    NO_VERIFIER = "no_verifier"
+    INCOMPATIBLE_VERIFIER = "incompatible_verifier"
+    SELF_VERIFICATION = "self_verification"
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +109,7 @@ class UnresolvedGoalEvidence:
 
     criterion_id: GoalCriterionId
     reference: str
+    reason: EvidenceRefusal = EvidenceRefusal.UNRESOLVED
 
 
 GoalEvidence = VerificationResult | UnresolvedGoalEvidence
@@ -211,7 +236,7 @@ def project_goal_completion(
 
     for item in evidence:
         if type(item) is UnresolvedGoalEvidence:
-            refusal = RefusedEvidence(item.reference, EvidenceRefusal.UNRESOLVED)
+            refusal = RefusedEvidence(item.reference, item.reason)
             if item.criterion_id in known:
                 refused[item.criterion_id].append(refusal)
             else:
@@ -226,8 +251,14 @@ def project_goal_completion(
         else:
             unattributed.append(RefusedEvidence(_reference(result), reason))
 
+    reported = {item.criterion_id for item in evidence if type(item) is UnresolvedGoalEvidence}
     criteria = tuple(
-        _project_criterion(item, records[item.criterion_id], refused[item.criterion_id])
+        _project_criterion(
+            item,
+            records[item.criterion_id],
+            refused[item.criterion_id],
+            refused_by_producer=item.criterion_id in reported,
+        )
         for item in goal.success_criteria
     )
     remaining = tuple(
@@ -251,6 +282,121 @@ def project_goal_completion(
         remaining_criteria=remaining,
         blocker=state_blocker or criterion_blocker,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class GoalCriterionArtifact:
+    """Output one producer offers for one criterion. It is a candidate, never evidence."""
+
+    criterion_id: GoalCriterionId
+    execution: DecisionExecutionLineage
+    plan_id: str
+    result: AgentExecutionResult
+
+
+class GoalCriterionVerifierResolver(Protocol):
+    """Host-composed lookup of the verification pipeline a criterion names."""
+
+    def resolve(self, verification_ref: str) -> VerificationPipeline[AgentExecutionResult] | None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedGoalEvidence:
+    """:class:`GoalEvidenceReader` over the results of one verification run; not a store."""
+
+    records: tuple[GoalEvidence, ...]
+
+    def read(
+        self,
+        *,
+        goal_ref: GoalRevisionRef,
+        execution: DecisionExecutionLineage,
+    ) -> Sequence[GoalEvidence]:
+        # Every record carries its own binding; the projection refuses foreign ones.
+        return self.records
+
+
+async def verify_goal_criteria(
+    *,
+    goal: AcceptedGoal,
+    goal_ref: GoalRevisionRef,
+    current_goal_ref: GoalRevisionRef,
+    tenant_id: str,
+    execution: DecisionExecutionLineage,
+    current_plan_id: str,
+    artifacts: Sequence[GoalCriterionArtifact],
+    verifiers: GoalCriterionVerifierResolver,
+) -> VerifiedGoalEvidence:
+    """Run one criterion-scoped decision through Decision Verification per mandatory artifact.
+
+    A criterion whose work cannot be verified gets a typed refusal instead of a record. A
+    changed or weakened criterion changes the goal digest, so ``goal_ref`` no longer matches.
+    """
+
+    _require_binding(goal, goal_ref, tenant_id)
+    records: list[GoalEvidence] = []
+    for criterion in goal.success_criteria:
+        if not criterion.mandatory:
+            continue
+        key = criterion.criterion_id
+        offered = [item for item in artifacts if item.criterion_id == key]
+        pipeline = verifiers.resolve(criterion.verification_ref)
+        if current_goal_ref != goal_ref:
+            records.append(_refusal(key, EvidenceRefusal.STALE_REVISION))
+        elif not offered:
+            records.append(_refusal(key, EvidenceRefusal.MISSING_ARTIFACT))
+        elif pipeline is None:
+            records.append(_refusal(key, EvidenceRefusal.NO_VERIFIER))
+        elif not _covers(pipeline, criterion):
+            records.append(_refusal(key, EvidenceRefusal.INCOMPATIBLE_VERIFIER))
+        else:
+            for artifact in offered:
+                reason = _artifact_refusal(artifact, execution, current_plan_id, pipeline)
+                if reason is not None:
+                    records.append(_refusal(key, reason))
+                    continue
+                candidate = candidate_decision(
+                    identity=DecisionIdentity(
+                        decision_id=mint_decision_id(),
+                        version=initial_decision_version(),
+                        scope=goal_criterion_decision_scope(goal_ref, key),
+                        tenant_id=tenant_id,
+                        execution=execution,
+                    ),
+                    artifact_kind=GOAL_CRITERION_ARTIFACT_KIND,
+                    payload=artifact.result,
+                )
+                records.append(await pipeline.verify(candidate))
+    return VerifiedGoalEvidence(tuple(records))
+
+
+def _refusal(criterion_id: GoalCriterionId, reason: EvidenceRefusal) -> UnresolvedGoalEvidence:
+    return UnresolvedGoalEvidence(criterion_id, f"criterion:{criterion_id}", reason)
+
+
+def _covers(pipeline: VerificationPipeline[AgentExecutionResult], criterion: GoalSuccessCriterion) -> bool:
+    """Artifact validity and the criterion's own stage must both be mandatory."""
+
+    required = {item.kind for item in pipeline.registry.registrations if item.required}
+    return {STRUCTURAL_VERIFICATION_STAGE_KIND, criterion.verification_stage_kind} <= required
+
+
+def _artifact_refusal(
+    artifact: GoalCriterionArtifact,
+    execution: DecisionExecutionLineage,
+    current_plan_id: str,
+    pipeline: VerificationPipeline[AgentExecutionResult],
+) -> EvidenceRefusal | None:
+    if artifact.execution != execution or artifact.result.run_id != execution.run_id:
+        return EvidenceRefusal.FOREIGN_EXECUTION
+    if artifact.plan_id != current_plan_id:
+        return EvidenceRefusal.STALE_PLAN
+    for registration in pipeline.registry.registrations:
+        stage = registration.stage
+        if isinstance(stage, IndependentDomainVerificationStage):
+            if stage.verifier.verifier_id == artifact.result.agent_id:
+                return EvidenceRefusal.SELF_VERIFICATION
+    return None
 
 
 def _require_binding(goal: AcceptedGoal, goal_ref: GoalRevisionRef, tenant_id: str) -> None:
@@ -293,6 +439,8 @@ def _project_criterion(
     criterion: GoalSuccessCriterion,
     records: list[VerificationResult],
     refused: list[RefusedEvidence],
+    *,
+    refused_by_producer: bool,
 ) -> CriterionProjection:
     latest: dict[str, int] = {}
     for result in records:
@@ -311,7 +459,7 @@ def _project_criterion(
 
     used: list[str] = []
     challenges: list[str] = []
-    doubtful = any(item.reason is EvidenceRefusal.UNRESOLVED for item in refused)
+    doubtful = refused_by_producer
     for decision_id in sorted(current):
         results = current[decision_id]
         reference = _reference(results[0])
@@ -337,7 +485,7 @@ def _project_criterion(
     if challenges:
         status, blocker = CriterionStatus.NOT_SATISFIED, "; ".join(sorted(set(challenges)))
     elif doubtful:
-        status, blocker = CriterionStatus.UNKNOWN, "cited evidence is unresolved or conflicting"
+        status, blocker = CriterionStatus.UNKNOWN, "cited evidence is refused or conflicting"
     elif used:
         status, blocker = CriterionStatus.SATISFIED, None
     else:
@@ -368,9 +516,14 @@ def _refused_to_metadata(items: tuple[RefusedEvidence, ...]) -> list[StructuredJ
 
 __all__ = [
     "GOAL_COMPLETION_METADATA_KEY",
+    "GOAL_CRITERION_ARTIFACT_KIND",
     "GOAL_CRITERION_SCOPE_NAMESPACE",
     "CriterionProjection",
     "CriterionStatus",
+    "GoalCriterionArtifact",
+    "GoalCriterionVerifierResolver",
+    "VerifiedGoalEvidence",
+    "verify_goal_criteria",
     "EvidenceRefusal",
     "GoalCompletionProjection",
     "GoalCompletionVerdict",
