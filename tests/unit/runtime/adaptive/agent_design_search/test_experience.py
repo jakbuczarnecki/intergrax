@@ -332,7 +332,9 @@ async def test_verified_experience_is_cited_by_a_later_proposal() -> None:
         baseline_merge_strategy=MergeStrategy.LAST_WINS,
     )
     assert draft is not None
-    assert reference.experience_id in draft.design_rationale
+    (usage,) = guided.usage.for_search(tenant_id="tenant-a", workspace_id="ws-a", search_run_id="run-2")
+    assert usage.used_experience_ids == (reference.experience_id,)
+    assert reference.experience_id not in draft.design_rationale  # the journal carries the trace
 
     _, run, _ = await _search(world.archive, strategy=guided)
     assert run.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
@@ -348,14 +350,16 @@ async def test_deletion_removes_influence() -> None:
     )
     assert removed == 1
     assert world.memory.recall(_IDENTITY, _query()) == ExperienceRecall()
-    draft = ExperienceGuidedVariantStrategy(memory=world.memory, identity=_IDENTITY).propose(
+    guided = ExperienceGuidedVariantStrategy(memory=world.memory, identity=_IDENTITY)
+    draft = guided.propose(
         objective=objective,
         search_run_id="run-3",
         baseline=objective.baseline,
         baseline_merge_strategy=MergeStrategy.CONCAT,
     )
     assert draft is not None
-    assert reference.experience_id not in draft.design_rationale
+    (usage,) = guided.usage.for_search(tenant_id="tenant-a", workspace_id="ws-a", search_run_id="run-3")
+    assert usage.used_experience_ids == ()
 
 
 @pytest.mark.asyncio

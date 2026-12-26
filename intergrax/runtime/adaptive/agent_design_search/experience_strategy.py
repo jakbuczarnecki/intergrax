@@ -75,9 +75,8 @@ def _recall_for(
     )
 
 
-def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](
-    draft: DraftT, recall: ExperienceRecall
-) -> tuple[DraftT, tuple[str, ...]]:
+def _supporting_ids(draft: AgentCandidateDraft | W2AgentCandidateDraft, recall: ExperienceRecall) -> tuple[str, ...]:
+    """Experience that supports the draft; recorded in the usage journal, never in the rationale."""
     delta = draft.configuration_delta
     supporting = recall.supporting(
         ExperienceDelta(
@@ -86,11 +85,7 @@ def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](
             replacement_value=_plain(delta.replacement_value),
         )
     )
-    if not supporting:
-        return draft, ()
-    used = tuple(item.reference.experience_id for item in supporting)
-    rationale = f"{draft.design_rationale}; experience={','.join(used)}"
-    return draft.model_copy(update={"design_rationale": rationale}), used
+    return tuple(item.reference.experience_id for item in supporting)
 
 
 def _record_usage(
@@ -127,7 +122,7 @@ def _plain(value: object) -> str | int | None:
 
 
 class ExperienceGuidedVariantStrategy:
-    """W1 strategy: do not retry a verified counterexample; cite verified support."""
+    """W1 strategy: do not retry a verified counterexample; record verified support."""
 
     def __init__(
         self,
@@ -189,18 +184,19 @@ class ExperienceGuidedVariantStrategy:
             for item in recall.experiences
             if item.reference.delta == delta and item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
         )
-        annotated, used = (None, ()) if blocked_by else _annotated(draft, recall)
+        proposed = None if blocked_by else draft
+        used = () if proposed is None else _supporting_ids(proposed, recall)
         _record_usage(
             self.usage,
             objective=objective,
             search_run_id=search_run_id,
             recall=recall,
             recorded_at=now,
-            candidate_id=None if annotated is None else annotated.candidate_id,
+            candidate_id=None if proposed is None else proposed.candidate_id,
             used=used,
             blocking=blocked_by,
         )
-        return ExplainedProposal(annotated, blocked_by)
+        return ExplainedProposal(proposed, blocked_by)
 
 
 def propose_w2_with_experience(
@@ -258,8 +254,7 @@ def propose_w2_with_experience(
             blocked
         ):
             continue
-        annotated, used = _annotated(draft, recall)
-        proposals.append(annotated)
+        proposals.append(draft)
         if usage is not None:
             _record_usage(
                 usage,
@@ -267,8 +262,8 @@ def propose_w2_with_experience(
                 search_run_id=search_run_id,
                 recall=recall,
                 recorded_at=reference_time,
-                candidate_id=annotated.candidate_id,
-                used=used,
+                candidate_id=draft.candidate_id,
+                used=_supporting_ids(draft, recall),
                 blocking=blocking,
             )
     if usage is not None and not proposals:

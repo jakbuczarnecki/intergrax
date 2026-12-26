@@ -14,7 +14,7 @@ import logging
 import re
 import uuid
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 
@@ -51,11 +51,21 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2AgentCandidateDraft,
     W2AgentDesignObjective,
     W2CompositeConfigurationDelta,
+    W2ConfigurationDelta,
 )
-from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import evaluate_search_economics
+from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import (
+    AdasEconomicEvaluation,
+    evaluate_search_economics,
+)
 from intergrax.runtime.adaptive.agent_design_search.evidence_export import (
     AdasEvidenceExport,
     export_search_evidence,
+)
+from intergrax.runtime.adaptive.agent_design_search.experience_completion import (
+    AdasExperienceFollowUp,
+    AdasSearchExperienceResult,
+    ExperiencePublicationResult,
+    publish_experience,
 )
 from intergrax.runtime.adaptive.agent_design_search.experiment_allocation import (
     AdasExperimentProposal,
@@ -74,9 +84,14 @@ from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext, AgentDesignHookVerdict
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.owner_accounting_adapter import OwnerAggregateAccountingAdapter
-from intergrax.runtime.adaptive.agent_design_search.resource_economics import AdasTaskTrial
+from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
+    AdasConfigurationOption,
+    AdasTaskTrial,
+    rank_configurations,
+)
 from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AdasAdmissionContext,
+    AdasPublicationSettings,
     _ArmMeter,
     _leaf_strings,
     _selection_record,
@@ -88,8 +103,12 @@ from intergrax.runtime.adaptive.agent_design_search.search_envelope import (
 )
 from intergrax.runtime.adaptive.agent_design_search.secret_rule import SECRET_RULE_ID
 from intergrax.runtime.adaptive.agent_design_search.selection_report import (
+    RunEconomicsSummary,
     SearchRunReport,
+    failed_rule_verdicts,
+    with_search_run_economics,
     with_search_run_status,
+    with_search_run_winner,
 )
 from intergrax.runtime.adaptive.agent_design_search.shared_selection import (
     SelectionCandidate,
@@ -140,7 +159,6 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
 _LOGGER = logging.getLogger(__name__)
 _MAX_SINGLES = W2_MAX_CANDIDATES_CAP
 _BASELINE = "baseline"
-_EXPERIENCE_SUFFIX = "; experience="
 _REF = re.compile(r"[A-Za-z0-9_.:\-/]{1,200}")
 
 
@@ -162,6 +180,12 @@ class W2RecallingStrategy(W2ProposalStrategy, Protocol):
 
     def without_experience(self) -> W2ProposalStrategy:
         """The same proposals with no recall, for a protocol that records retrieval as off."""
+        ...
+
+    def used_experience_ids(
+        self, *, tenant_id: str, workspace_id: str, search_run_id: str, candidate_ids: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        """The experience the usage journal records for these candidates of one search."""
         ...
 
 
@@ -203,6 +227,7 @@ class _Search:
     allocation_stop_reason: str | None = None
     report_digest: str | None = None
     report_attempted: bool = False
+    sealed_outcomes: dict[str, SearchSelectionOutcome] = field(default_factory=dict)
 
 
 class W2DesignSearchController:
@@ -223,6 +248,8 @@ class W2DesignSearchController:
         task_input: str,
         admission_context: AdasAdmissionContext,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        publication: AdasPublicationSettings | None = None,
+        experience: AdasExperienceFollowUp | None = None,
     ) -> None:
         settings.require_composition(
             archive=archive,
@@ -250,9 +277,18 @@ class W2DesignSearchController:
         self._clock = clock
         self._cancelled = False
         self._budget_reports: dict[str, AdasSearchBudgetReport] = {}
+        if publication is not None and type(publication) is not AdasPublicationSettings:
+            raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
+        self._publication = publication
+        self._experience = experience
+        self._experience_results: dict[str, AdasSearchExperienceResult] = {}
 
     def request_cancel(self) -> None:
         self._cancelled = True
+
+    def experience_result(self, search_run_id: str) -> AdasSearchExperienceResult | None:
+        """What happened to experience after a search of this controller."""
+        return self._experience_results.get(search_run_id)
 
     def budget_report(self, search_run_id: str) -> AdasSearchBudgetReport | None:
         """The envelope-versus-consumption report of a search finished by this controller."""
@@ -586,10 +622,19 @@ class W2DesignSearchController:
                 candidate_id=draft.candidate_id,
                 gate_may_fail=True,
             )
-        # A secret-bearing rationale is never read back into the result.
-        search.used_experience_ids = _experience_ids(
-            [item for item in drafts if SECRET_RULE_ID not in search.verdicts[item.candidate_id].gate_rule_ids]
-        )
+        strategy = self._strategy
+        if self._settings.protocol.experience_retrieval_enabled and isinstance(strategy, W2RecallingStrategy):
+            # A secret-bearing draft is never read back into the result.
+            search.used_experience_ids = strategy.used_experience_ids(
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+                search_run_id=search.search_run_id,
+                candidate_ids=tuple(
+                    item.candidate_id
+                    for item in drafts
+                    if SECRET_RULE_ID not in search.verdicts[item.candidate_id].gate_rule_ids
+                ),
+            )
         return passed
 
     # -- budget -------------------------------------------------------------------------------
@@ -1132,7 +1177,7 @@ class W2DesignSearchController:
         shared: list[SharedSelection] = []
 
         def work() -> StageWorkResult:
-            shared.append(self._shared_selection(search, note))
+            shared.append(self._cheapest_of_equals(search, self._shared_selection(search, note)))
             selected = shared[0].selected_arm_id
             return StageWorkResult(True, _refs(() if selected is None else (selected,)))
 
@@ -1153,21 +1198,31 @@ class W2DesignSearchController:
             outcome, selected = SearchSelectionOutcome.ABSTAIN, None
             stop_reason, detail = "stage_incomplete", str(incomplete)
 
+        # Before sealing: the bundles bind the digest of the report that is persisted.
+        economics = None if selected is None else self._economics(search, selected)
+        if economics is not None:
+            selection = replace(
+                selection, report=with_search_run_economics(selection.report, _economics_summary(economics))
+            )
+
         try:
             self._seal_evidence(search, selection, outcome, selected)
         except Exception as exc:
             outcome, selected = SearchSelectionOutcome.ABSTAIN, None
             status, stop_reason, detail = "failed", "evidence_sealing_failed", type(exc).__name__
+            economics = None
 
         report = selection.report
+        if selected is None and report.economics is not None:
+            report = with_search_run_economics(report, None)
         if status != "completed" or stop_reason == "stage_incomplete":
             report = with_search_run_status(report, f"{status}:{stop_reason}")
         issue = self._persist_report(search, report)
         if issue is not None:
             detail = f"{detail}; {issue}" if detail else issue
         result = self._result(search, status, stop_reason, detail=detail, outcome=outcome, selected=selected)
-        if selected is not None:
-            self._record_economics(search, selected)
+        if economics is not None and selected is not None:
+            self._record_economics(search, economics)
         return result
 
     def _seal_evidence(
@@ -1187,19 +1242,25 @@ class W2DesignSearchController:
         )
 
         def work() -> StageWorkResult:
-            sealed = [
-                seal_w2_bundle(
+            sealed: list[str] = []
+            for candidate_id, item in search.evaluated.items():
+                concluded = bundle_outcome(item, outcome, selected)
+                bundle_id = seal_w2_bundle(
                     archive=self._archive,
                     objective=search.objective,
                     item=item,
-                    outcome=bundle_outcome(item, outcome, selected),
+                    outcome=concluded,
                     accounting=accounting,
                     selection_policy=policy,
                     now=self._clock(),
                 )
-                for item in search.evaluated.values()
-            ]
-            return StageWorkResult(True, _refs(item for item in sealed if item is not None))
+                if bundle_id is None:
+                    continue
+                sealed.append(bundle_id)
+                # A composite has no single configuration delta, so it is not experience.
+                if not item.composite:
+                    search.sealed_outcomes[candidate_id] = concluded
+            return StageWorkResult(True, _refs(sealed))
 
         self._stage(search, AdasStage.EVIDENCE_ARCHIVAL, work)
 
@@ -1215,7 +1276,56 @@ class W2DesignSearchController:
         search.report_digest = report.report_digest
         return None
 
-    def _record_economics(self, search: _Search, selected: str) -> None:
+    def _cheapest_of_equals(self, search: _Search, selection: SharedSelection) -> SharedSelection:
+        """Equal measured quality is decided by cost (W5-04).
+
+        Only for the canonical comparison: with W3 settings the W3 ranking decides.
+        """
+        winner_id = selection.selected_arm_id
+        if selection.decision is not None or winner_id is None:
+            return selection
+        winner = search.evaluated[winner_id]
+        if winner.composite:
+            return selection
+        tied = {
+            candidate_id: item
+            for candidate_id, item in search.evaluated.items()
+            if not item.composite
+            and item.selection.outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+            and item.selection.utility_delta == winner.selection.utility_delta
+            and not failed_rule_verdicts(item.arm.run)
+        }
+        if len(tied) < 2:
+            return selection
+        monetary = {key: _total(t.monetary_consumed for t in item.trials) for key, item in tied.items()}
+        # Where money does not tell the arms apart, the tokens they used do.
+        costs = (
+            monetary
+            if len(set(monetary.values())) > 1
+            else {key: _total(t.tokens_consumed for t in item.trials) for key, item in tied.items()}
+        )
+        ranking = rank_configurations(
+            tuple(
+                AdasConfigurationOption(
+                    candidate_id=key,
+                    surface=item.record.configuration_delta.admitted_field,
+                    quality=item.selection.utility_delta or 0.0,
+                    cost=costs[key],
+                )
+                for key, item in tied.items()
+                if isinstance(item.record.configuration_delta, W2ConfigurationDelta)
+            ),
+            admitted_surfaces=frozenset(search.objective.admitted_configuration_surface),
+        )
+        if not ranking.ranked or ranking.ranked[0] == winner_id:
+            return selection
+        chosen = ranking.ranked[0]
+        report = with_search_run_winner(
+            selection.report, chosen, reason="equal_quality_lower_cost", loser_reason="equal_quality_higher_cost"
+        )
+        return replace(selection, selected_arm_id=chosen, report=report)
+
+    def _economics(self, search: _Search, selected: str) -> AdasEconomicEvaluation | None:
         """Cost per verified success of the selected arm against the baseline (W5)."""
         try:
             records = (
@@ -1223,17 +1333,41 @@ class W2DesignSearchController:
                 if isinstance(self._accounting, OwnerAggregateAccountingAdapter)
                 else None
             )
-            self._settings.journal.record_economic_evaluation(
-                search.runner.scope,
-                search.search_run_id,
-                evaluate_search_economics(
-                    baseline_trials=search.baseline_trials,
-                    selected_trials=search.evaluated[selected].trials,
-                    search_records=records,
-                ),
+            return evaluate_search_economics(
+                baseline_trials=search.baseline_trials,
+                selected_trials=search.evaluated[selected].trials,
+                search_records=records,
             )
         except Exception as exc:
+            _LOGGER.warning("ADAS W2 economic evaluation not computed: %s", type(exc).__name__)
+            return None
+
+    def _record_economics(self, search: _Search, evaluation: AdasEconomicEvaluation) -> None:
+        try:
+            self._settings.journal.record_economic_evaluation(search.runner.scope, search.search_run_id, evaluation)
+        except Exception as exc:
             _LOGGER.warning("ADAS W2 economic evaluation not recorded: %s", type(exc).__name__)
+
+    def _complete_experience(self, search: _Search, result: W2SearchResult) -> None:
+        """After the run is recorded: follow-up for every search, publication for a completed one."""
+        follow_up = (
+            None
+            if self._experience is None
+            else self._experience.after_search(
+                objective=search.objective,
+                search_run_id=search.search_run_id,
+                retrieval_enabled=self._settings.protocol.experience_retrieval_enabled,
+            )
+        )
+        published: list[ExperiencePublicationResult] = []
+        if result.status == "completed" and result.stop_reason != "stage_incomplete":
+            for candidate_id, outcome in search.sealed_outcomes.items():
+                item = publish_experience(self._publication, search.objective, candidate_id, outcome)
+                if item is not None:
+                    published.append(item)
+        self._experience_results[search.search_run_id] = AdasSearchExperienceResult(
+            search.search_run_id, follow_up, tuple(published)
+        )
 
     def _finish(self, search: _Search, result: W2SearchResult) -> W2SearchResult:
         """Persist the report of an early terminal path, the budget report and the result."""
@@ -1269,6 +1403,7 @@ class W2DesignSearchController:
             except Exception as exc:
                 _LOGGER.warning("ADAS W2 budget report not persisted: %s", type(exc).__name__)
         self._store.append_search_result(result)
+        self._complete_experience(search, result)
         return result
 
     def _result(
@@ -1328,14 +1463,20 @@ def _refs(values: Iterable[object]) -> tuple[str, ...]:
     return tuple(item for item in values if isinstance(item, str) and _REF.fullmatch(item))
 
 
-def _experience_ids(drafts: list[W2AgentCandidateDraft]) -> tuple[str, ...]:
-    """Ids the recalling strategy cited in the drafts' rationale."""
-    found: dict[str, None] = {}
-    for draft in drafts:
-        _, marker, ids = draft.design_rationale.rpartition(_EXPERIENCE_SUFFIX)
-        if marker:
-            found.update(dict.fromkeys(item for item in ids.split(",") if item))
-    return tuple(found)
+def _total(values: Iterable[float | None]) -> float | None:
+    """Sum of measured amounts; one unknown amount makes the total unknown."""
+    found = tuple(values)
+    known = tuple(value for value in found if value is not None)
+    return sum(known) if found and len(known) == len(found) else None
+
+
+def _economics_summary(evaluation: AdasEconomicEvaluation) -> RunEconomicsSummary:
+    return RunEconomicsSummary(
+        conclusion=evaluation.conclusion,
+        quality_conclusion=evaluation.quality_conclusion,
+        cost_conclusion=evaluation.cost_conclusion,
+        paired_tasks=evaluation.paired_tasks,
+    )
 
 
 def _arm_output(outcome: AdasRootExecutionOutcome, digest: str) -> AdasArmOutput:

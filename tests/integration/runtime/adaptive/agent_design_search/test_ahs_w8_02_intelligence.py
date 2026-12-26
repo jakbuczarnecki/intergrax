@@ -27,11 +27,11 @@ from intergrax.runtime.adaptive.agent_design_search.public_contract import (
     from_w2_result,
     map_intelligence_evidence,
     retrieve_experience,
-    to_experience_query,
     to_w2_objective,
 )
 from tests.unit.runtime.adaptive.agent_design_search import test_experience as experience_lab
 from tests.unit.runtime.adaptive.agent_design_search import test_w2_search as search_lab
+from tests.unit.runtime.adaptive.agent_design_search import w2_experience_chain as chain
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import LAB_DATASET_DIGEST
 
 pytestmark = pytest.mark.integration
@@ -107,13 +107,11 @@ async def test_search_request_in_search_result_out(tmp_path: Path) -> None:
 )
 @pytest.mark.asyncio
 async def test_experience_and_evidence_map_report_every_unmeasured_row_as_a_gap(
-    evidence_class: ConsumerEvidenceClass, protocol_approved: bool
+    evidence_class: ConsumerEvidenceClass, protocol_approved: bool, tmp_path: Path
 ) -> None:
-    # Owner side: one verified outcome is already retained. W2 seals no evidence bundle, so the
-    # retained outcome comes from the experience lab and not from the search above.
-    world = experience_lab._world()
-    await experience_lab._published(world)
-    identity = experience_lab._IDENTITY
+    # Owner side: one composed W2 chain seals the evidence and publishes the verified outcome.
+    world = chain.compose(tmp_path, publish=True)
+    await chain.run_w2_async(tmp_path, world)
     w7 = _test_w7_reference(evidence_class=evidence_class, protocol_approved=protocol_approved)
     assert w7.measured is False
 
@@ -124,7 +122,7 @@ async def test_experience_and_evidence_map_report_every_unmeasured_row_as_a_gap(
         domain="orchestration.profile",
         reference_time=datetime.now(UTC) + timedelta(seconds=1),
     )
-    experience = retrieve_experience(world.memory, identity, request)
+    experience = retrieve_experience(world.experience.recaller, chain.IDENTITY, request)
     assert experience.items
     assert experience.authorizes_execution is False
 
@@ -133,7 +131,7 @@ async def test_experience_and_evidence_map_report_every_unmeasured_row_as_a_gap(
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
         candidate_ids=tuple(item.candidate_id for item in experience.items),
-        recall=world.memory.recall(identity, to_experience_query(request)),
+        experience=experience,  # the retrieved result is cited; Memory is not recalled twice
         w7=w7,
     )
 

@@ -19,13 +19,13 @@ from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.llm_adapters.base.usage_log import LLMAdapterUsageLog
 from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
-from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     SearchSelectionOutcome,
     W2AgentDesignObjective,
 )
 from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
+    build_lab_experience_service,
     compose_lab_experience,
     compose_lab_w2_search_controller,
 )
@@ -40,6 +40,9 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import Ada
 from intergrax.runtime.adaptive.agent_design_search.selection_report import SQLiteSelectionReportStore
 from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
+from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_usage_journal import (
+    SQLiteExperienceUsageJournal,
+)
 from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import AdasStage
 from intergrax.runtime.adaptive.agent_design_search.stage_records import (
     AdasStageStatus,
@@ -186,7 +189,10 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
         repeat_runs=1,
     )
     experience = compose_lab_experience(
-        port=InMemoryTrustedExperienceService(authorized_publishers={}, environment=_lab_environment),
+        port=build_lab_experience_service(
+            str(tmp_path / "experience.db"), archive=archive, environment=_lab_environment
+        ),
+        journal=SQLiteExperienceUsageJournal(tmp_path / "usage.db"),
         archive=archive,
         identity=RequestIdentity(tenant_id="tenant-a", user_id="user-1"),
     )

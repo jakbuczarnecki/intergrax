@@ -20,8 +20,10 @@ from intergrax.memory.contracts.experience_quality import ExperienceDemotion, Ex
 from intergrax.memory.contracts.trusted_experience import ExperienceScope
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    AgentCandidateStatus,
     SearchSelectionOutcome,
     W1TerminalEvidenceOutcome,
+    W2AgentDesignObjective,
     evidence_bundle_id_for_candidate,
     verify_evidence_bundle_digest,
 )
@@ -88,7 +90,12 @@ class ArchiveSearchOutcomeReader:
         records = self._archive.list_candidates_for_objective(
             objective_id, tenant_id=tenant_id, workspace_id=workspace_id
         )
-        return tuple(r.candidate_id for r in records if r.search_run_id == search_run_id)
+        # A candidate the static gate refused was never dispatched, so it has no outcome to wait for.
+        return tuple(
+            r.candidate_id
+            for r in records
+            if r.search_run_id == search_run_id and r.status is not AgentCandidateStatus.STATIC_GATE_FAILED
+        )
 
     def evaluated(self, *, tenant_id: str, workspace_id: str, candidate_id: str) -> EvaluatedCandidate | None:
         bundle = self._archive.get_sealed_evidence_bundle(
@@ -103,7 +110,9 @@ class ArchiveSearchOutcomeReader:
         outcome = bundle.selection_outcome
         if bundle.terminal_evidence_outcome is not W1TerminalEvidenceOutcome.EVALUATION_COMPLETE:
             return None
-        if outcome not in _CONCLUSIVE or bundle.dataset_content_digest is None:
+        # A W2 search seals an outranked candidate as ABSTAIN although its evaluation is complete.
+        outranked = isinstance(bundle.objective, W2AgentDesignObjective) and outcome is SearchSelectionOutcome.ABSTAIN
+        if (outcome not in _CONCLUSIVE and not outranked) or bundle.dataset_content_digest is None:
             return None
         rates: list[ArmRates] = []
         for result in (bundle.baseline_evaluation_result, bundle.evaluation_result):

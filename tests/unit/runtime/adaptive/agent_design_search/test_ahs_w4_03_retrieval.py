@@ -15,11 +15,11 @@ from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienc
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import ExperienceUsageRecord
-from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import compose_lab_experience
 from tests.unit.memory.test_trusted_experience_port import _A, _T0, _req
 from tests.unit.runtime.adaptive.agent_design_search.test_experience import _IDENTITY, _RETENTION, _search
 from tests.unit.runtime.adaptive.agent_design_search.test_experience_port_integration import (
     _CONSENT,
+    _compose,
     _composed_controller,
     _lab,
     _registry,
@@ -69,16 +69,16 @@ def test_usage_record_round_trips_and_refuses_an_unknown_version() -> None:
 @pytest.mark.asyncio
 async def test_proposal_from_experience_is_traced_and_still_gated_and_evaluated(tmp_path: Path) -> None:
     archive = InMemoryAgentDesignArchive()
-    port = _spy()
+    port = _spy(archive)
     objective, run, _ = await _search(archive, baseline_merge=MergeStrategy.LAST_WINS)
     (candidate_id,) = run.generated_candidate_ids
-    publisher = compose_lab_experience(
+    publisher = _compose(
         port=port, archive=archive, identity=_IDENTITY, publication_consent=_CONSENT, consent_registry=_registry()
     )
     reference = publisher.recaller.publish(
         _IDENTITY, objective=objective, candidate_id=candidate_id, retention=_RETENTION
     )
-    composition = compose_lab_experience(port=port, archive=archive, identity=_IDENTITY)
+    composition = _compose(port=port, archive=archive, identity=_IDENTITY)
     controller, new_objective, lab_port = _composed_controller(archive, composition, MergeStrategy.LAST_WINS)
     result = await controller.run(new_objective)
 

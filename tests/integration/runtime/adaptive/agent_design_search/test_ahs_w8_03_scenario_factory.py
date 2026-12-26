@@ -153,6 +153,7 @@ def _compose_and_run_search(request: AdasSearchRequest, dataset: EvalDataset, tm
     from tests.unit.runtime.adaptive.agent_design_search.cost_bound import fixture_cost_bound
     from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
     from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import AdasLabBudgetLedger
+    from tests.unit.runtime.adaptive.agent_design_search.w2_settings_fixture import lab_w2_settings
 
     markers = [str(item.expected["marker"]) for item in dataset.scenarios if "marker" in item.expected]
 
@@ -200,6 +201,7 @@ def _compose_and_run_search(request: AdasSearchRequest, dataset: EvalDataset, tm
         artifact_type=ProfileArtifactType.ORCHESTRATION,
     )
     controller = W2DesignSearchController(
+        settings=lab_w2_settings(tmp_path),
         archive=InMemoryAgentDesignArchive(),
         store=InMemoryW2Store(),
         static_gate=AgentStaticGate(profiles),
@@ -233,16 +235,13 @@ def test_a_generated_scenario_becomes_a_search_request_and_runs(tmp_path: Path) 
 # Experience use
 
 
-def _experience_world() -> tuple[Any, RequestIdentity]:
-    """ADAS-owner composition root: one qualified experience published through Memory."""
-    from tests.unit.runtime.adaptive.agent_design_search import test_experience as lab
+def _experience_world(tmp_path: Path) -> tuple[Any, RequestIdentity]:
+    """ADAS-owner composition root: one W2 search publishes its verified outcome through Memory."""
+    from tests.unit.runtime.adaptive.agent_design_search import w2_experience_chain as chain
 
-    async def build() -> Any:
-        world = lab._world()
-        await lab._published(world)
-        return world.memory
-
-    return asyncio.run(build()), lab._IDENTITY
+    world = chain.compose(tmp_path, publish=True)
+    chain.run_w2(tmp_path, world)
+    return world.experience.recaller, chain.IDENTITY
 
 
 def _retrieval(fixture_ref: str, owner: RequestIdentity) -> tuple[RequestIdentity, AdasExperienceRequest]:
@@ -266,8 +265,8 @@ def _retrieval(fixture_ref: str, owner: RequestIdentity) -> tuple[RequestIdentit
     return identity, AdasExperienceRequest(**values)
 
 
-def test_the_generated_experience_scenario_retrieves_through_the_contract() -> None:
-    memory, owner = _experience_world()
+def test_the_generated_experience_scenario_retrieves_through_the_contract(tmp_path: Path) -> None:
+    memory, owner = _experience_world(tmp_path)
     cases = {case["test_id"]: case for case in _cases(_EXPERIENCE)}
     dataset = _dataset(
         _EXPERIENCE,

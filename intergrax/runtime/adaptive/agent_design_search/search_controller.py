@@ -10,7 +10,7 @@ import math
 import threading
 import time
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Protocol, runtime_checkable
@@ -20,8 +20,7 @@ from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.contracts.evaluation_contracts import EvalContractError, EvaluatorKind, EvaluatorOutcomeStatus
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
-from intergrax.memory.contracts.experience_consent import ExperienceConsentDenied, ExperiencePublicationGrant
-from intergrax.memory.contracts.trusted_experience import ExperienceScope
+from intergrax.memory.contracts.experience_consent import ExperiencePublicationGrant
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import (
     AdasContinuationGate,
     AdasTrialObservation,
@@ -63,7 +62,12 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     evidence_bundle_id_for_candidate,
     infer_w1_terminal_evidence_outcome,
 )
-from intergrax.runtime.adaptive.agent_design_search.experience_contracts import ExperiencePublicationDenied
+from intergrax.runtime.adaptive.agent_design_search.experience_completion import (
+    AdasExperienceFollowUp,
+    AdasSearchExperienceResult,
+    ExperiencePublicationResult,
+    publish_experience,
+)
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
@@ -269,7 +273,7 @@ class AdasBudgetAccountingPort(Protocol):
 class _ModelUsageDrain(Protocol):
     """A strategy or assessor that reports the model calls it made."""
 
-    def drain_model_usages(self) -> object: ...
+    def drain_model_usages(self) -> Iterable[ModelUsage]: ...
 
 
 @runtime_checkable
@@ -447,6 +451,7 @@ class AgentDesignSearchController:
         owner_accounting: ExecutionAggregateAccounting | None = None,
         production_mode: bool = True,
         report_store: SelectionReportStore | None = None,
+        experience: AdasExperienceFollowUp | None = None,
     ) -> None:
         if trial_history is not None and continuation_gate is None:
             raise ValueError("trial_history requires a continuation_gate that reads it")
@@ -489,6 +494,8 @@ class AgentDesignSearchController:
         if publication is not None and type(publication) is not AdasPublicationSettings:
             raise TypeError("publication must be AdasPublicationSettings built from a consent grant")
         self._publication = publication
+        self._experience = experience
+        self._experience_results: dict[str, AdasSearchExperienceResult] = {}
         self._arm_meter = _ArmMeter()
 
     @property
@@ -502,8 +509,10 @@ class AgentDesignSearchController:
             result = await self._search(objective, search_run_id, arms)
         except BaseException:
             self._report_economics(search_run_id, False, arms)
+            self._complete_experience(objective, search_run_id, None)
             raise
         self._report_economics(search_run_id, result.status == "completed", arms)
+        self._complete_experience(objective, search_run_id, result)
         return result
 
     async def _search(
@@ -1218,8 +1227,6 @@ class AgentDesignSearchController:
         if history_error is not None:
             # The evidence is sealed; a history that misses the success only errs on the safe side.
             _LOGGER.warning("ADAS trial outcome not recorded: %s", history_error)
-        self._publish_experience(objective, draft.candidate_id, outcome)
-
         return self._completed_run(
             objective,
             search_run_id,
@@ -1414,27 +1421,40 @@ class AgentDesignSearchController:
         objective: AgentDesignObjective,
         candidate_id: str,
         outcome: SearchSelectionOutcome,
-    ) -> None:
+    ) -> ExperiencePublicationResult | None:
         """Offer a sealed outcome to Memory; it never changes the search result."""
-        settings = self._publication
-        if settings is None or outcome is SearchSelectionOutcome.ABSTAIN:
+        return publish_experience(self._publication, objective, candidate_id, outcome)
+
+    def experience_result(self, search_run_id: str) -> AdasSearchExperienceResult | None:
+        """What happened to experience after a search of this controller."""
+        return self._experience_results.get(search_run_id)
+
+    def _complete_experience(
+        self,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        run: AgentDesignSearchRun | None,
+    ) -> None:
+        """After the run is recorded: follow-up for every search, publication for a completed one."""
+        scope = (self._admission_context.tenant_id, self._admission_context.workspace_id)
+        if (objective.tenant_id, objective.workspace_id) != scope:
             return
-        try:
-            # Re-checked at every publication: a revoked consent, a foreign workspace or a non-LAB
-            # environment refuses here, and nothing reaches Memory.
-            settings.grant.assert_active(ExperienceScope(objective.tenant_id, objective.workspace_id))
-            settings.publisher.publish(
-                settings.identity,
-                objective=objective,
-                candidate_id=candidate_id,
-                retention=settings.retention,
-            )
-        except ExperienceConsentDenied:
-            _LOGGER.info("ADAS experience publication refused: no active LAB consent")
-        except ExperiencePublicationDenied:
-            _LOGGER.info("ADAS experience publication denied by its authority")
-        except Exception as exc:
-            _LOGGER.warning("ADAS experience publication failed: %s", type(exc).__name__)
+        follow_up = (
+            None
+            if self._experience is None
+            else self._experience.after_search(objective=objective, search_run_id=search_run_id, retrieval_enabled=True)
+        )
+        published: ExperiencePublicationResult | None = None
+        if (
+            run is not None
+            and run.status == "completed"
+            and run.selection_outcome is not None
+            and len(run.generated_candidate_ids) == 1
+        ):
+            published = self._publish_experience(objective, run.generated_candidate_ids[0], run.selection_outcome)
+        self._experience_results[search_run_id] = AdasSearchExperienceResult(
+            search_run_id, follow_up, () if published is None else (published,)
+        )
 
     def _task_trial(
         self,

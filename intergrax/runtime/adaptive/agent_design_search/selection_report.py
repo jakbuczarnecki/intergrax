@@ -109,6 +109,9 @@ class SelectionReport(BaseModel):
 def _digest(report: BaseModel | dict[str, Any]) -> str:
     payload = report.model_dump(mode="json") if isinstance(report, BaseModel) else dict(report)
     payload.pop("report_digest", None)
+    # Added later: absent keeps the digest of records sealed without it.
+    if payload.get("economics") is None:
+        payload.pop("economics", None)
     return stable_payload_hash(payload)
 
 
@@ -315,6 +318,17 @@ class RunReportEntry(ReportEntry):
     utility_delta: float | None = None
 
 
+class RunEconomicsSummary(BaseModel):
+    """What the economic evaluation of the selected arm concluded (W5-05)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    conclusion: str
+    quality_conclusion: str
+    cost_conclusion: str
+    paired_tasks: int | None = None
+
+
 class SearchRunReport(BaseModel):
     """Report of one search run over N candidates, scoped to tenant and workspace and sealed by digest.
 
@@ -340,6 +354,7 @@ class SearchRunReport(BaseModel):
     decision_digest: str
     selected_arm_id: str | None
     entries: tuple[RunReportEntry, ...]
+    economics: RunEconomicsSummary | None = None
     report_digest: str
 
     @model_validator(mode="after")
@@ -361,6 +376,32 @@ def with_search_run_status(report: SearchRunReport, run_status: str) -> SearchRu
     """The same report, re-sealed with the status the search ended in."""
     fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
     fields["run_status"] = run_status
+    return seal_search_run_report(**fields)
+
+
+def with_search_run_economics(report: SearchRunReport, economics: RunEconomicsSummary | None) -> SearchRunReport:
+    """The same report, re-sealed with the economic conclusions of the selected arm."""
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["economics"] = economics
+    return seal_search_run_report(**fields)
+
+
+def with_search_run_winner(report: SearchRunReport, arm_id: str, *, reason: str, loser_reason: str) -> SearchRunReport:
+    """The same report with another of the equally good candidates selected, re-sealed."""
+    previous = report.selected_arm_id
+    entries: list[RunReportEntry] = []
+    for entry in report.entries:
+        if entry.arm_id == arm_id:
+            entry = entry.model_copy(update={"outcome": ReportOutcome.SELECTED, "reasons": (reason,)})
+        elif entry.arm_id == previous:
+            entry = entry.model_copy(update={"outcome": ReportOutcome.OUTRANKED, "reasons": (loser_reason,)})
+        entries.append(entry)
+    fields = {name: getattr(report, name) for name in SearchRunReport.model_fields if name != "report_digest"}
+    fields["selected_arm_id"] = arm_id
+    fields["entries"] = tuple(entries)
+    fields["decision_digest"] = stable_payload_hash(
+        {"basis": reason, "decision_digest": report.decision_digest, "selected": arm_id}
+    )
     return seal_search_run_report(**fields)
 
 
