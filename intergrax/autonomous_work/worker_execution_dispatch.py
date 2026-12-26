@@ -189,6 +189,13 @@ class WorkerExecutionDispatchService[InputT, OutputT]:
                     correlation=base_correlation,
                     reason=WorkerExecutionDispatchRejectionReason.BUDGET_CONFLICT,
                 )
+            # A reservation left unbound (crash, unexplained failure) has no execution id, so
+            # nothing durable says whether the effect ran: an operator has to release it.
+            if self._reject_replayed_dispatch and budget_result.replayed:
+                return self._rejected(
+                    correlation=base_correlation,
+                    reason=WorkerExecutionDispatchRejectionReason.RESERVATION_UNRESOLVED,
+                )
             budget_reserved = True
 
         try:

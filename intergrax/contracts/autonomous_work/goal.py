@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import StrEnum
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.autonomous_work._validation import (
     freeze_tuple,
     require_non_empty_text,
@@ -59,8 +60,12 @@ class WorkerGoal:
     progress_projection_ref: ProgressProjectionRef
     evaluation_cadence_ref: EvaluationCadenceRef
     revision: Revision
+    accepted_goal_ref: GoalRevisionRef | None = None
+    """Accepted goal revision this goal serves; recorded only, not admitted here."""
 
     def __post_init__(self) -> None:
+        if self.accepted_goal_ref is not None and type(self.accepted_goal_ref) is not GoalRevisionRef:
+            raise TypeError("accepted_goal_ref must be GoalRevisionRef")
         validate_worker_goal_id(self.goal_id)
         validate_responsibility_id(self.responsibility_id)
         object.__setattr__(

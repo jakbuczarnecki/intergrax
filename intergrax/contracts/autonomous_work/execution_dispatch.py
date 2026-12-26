@@ -13,7 +13,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Generic, TypeVar
 
 from intergrax.contracts.autonomous_work._validation import (
     require_aware_utc,
@@ -50,10 +49,6 @@ from intergrax.contracts.execution_identity import (
 )
 from intergrax.contracts.execution_request import ExecutionRequest
 
-InputT = TypeVar("InputT")
-OutputT = TypeVar("OutputT")
-ResultT = TypeVar("ResultT")
-
 
 class WorkerExecutionSourceKind(StrEnum):
     """Implemented dispatch source categories only."""
@@ -85,6 +80,7 @@ class WorkerExecutionDispatchRejectionReason(StrEnum):
     BUDGET_DENIED = "BUDGET_DENIED"
     BUDGET_UNAVAILABLE = "BUDGET_UNAVAILABLE"
     BUDGET_CONFLICT = "BUDGET_CONFLICT"
+    RESERVATION_UNRESOLVED = "RESERVATION_UNRESOLVED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,7 +142,7 @@ class WorkerExecutionCorrelation:
 
 
 @dataclass(frozen=True, slots=True)
-class WorkerExecutionDispatchRequest(Generic[InputT, OutputT]):
+class WorkerExecutionDispatchRequest[InputT, OutputT]:
     """Immutable worker execution dispatch request."""
 
     worker_instance_id: WorkerInstanceId
@@ -197,9 +193,7 @@ class WorkerExecutionDispatchRequest(Generic[InputT, OutputT]):
             validate_work_reference(self.collaborative_work_ref)
         if self.work_request_identity is not None:
             if type(self.work_request_identity) is not CollaborativeWorkRequestIdentity:
-                raise TypeError(
-                    "work_request_identity must be CollaborativeWorkRequestIdentity"
-                )
+                raise TypeError("work_request_identity must be CollaborativeWorkRequestIdentity")
         if self.run_id is not None:
             validate_run_id(self.run_id)
         if self.attempt_id is not None:
@@ -218,9 +212,7 @@ class WorkerExecutionDispatchRequest(Generic[InputT, OutputT]):
                 raise ValueError("GOAL_DECISION requires wake_up_id")
         if self.source.source_kind is WorkerExecutionSourceKind.COLLABORATIVE_WORK:
             if self.collaborative_work_ref is None and self.work_request_identity is None:
-                raise ValueError(
-                    "COLLABORATIVE_WORK requires collaborative_work_ref or work_request_identity"
-                )
+                raise ValueError("COLLABORATIVE_WORK requires collaborative_work_ref or work_request_identity")
         if self.goal_id is not None:
             if self.goal_revision is None:
                 raise ValueError("goal_revision is required when goal_id is provided")
@@ -229,7 +221,7 @@ class WorkerExecutionDispatchRequest(Generic[InputT, OutputT]):
 
 
 @dataclass(frozen=True, slots=True)
-class WorkerExecutionDispatchResult(Generic[ResultT]):
+class WorkerExecutionDispatchResult[ResultT]:
     """Typed dispatch result.
 
     ``DISPATCHED`` means canonical execution invocation completed successfully.
@@ -249,9 +241,7 @@ class WorkerExecutionDispatchResult(Generic[ResultT]):
             raise TypeError("correlation must be WorkerExecutionCorrelation")
         if self.rejection_reason is not None:
             if type(self.rejection_reason) is not WorkerExecutionDispatchRejectionReason:
-                raise TypeError(
-                    "rejection_reason must be WorkerExecutionDispatchRejectionReason"
-                )
+                raise TypeError("rejection_reason must be WorkerExecutionDispatchRejectionReason")
         if self.disposition is WorkerExecutionDispatchDisposition.DISPATCHED:
             if self.correlation.run_id is None:
                 raise ValueError("DISPATCHED requires run_id")
@@ -283,9 +273,7 @@ class WorkerExecutionDispatchResult(Generic[ResultT]):
                 or self.correlation.attempt_id is not None
                 or self.correlation.execution_id is not None
             ):
-                raise ValueError(
-                    "REJECTED/UNAVAILABLE must not expose runtime execution identities"
-                )
+                raise ValueError("REJECTED/UNAVAILABLE must not expose runtime execution identities")
             if self.failure_reason is not None:
                 raise ValueError("REJECTED/UNAVAILABLE must not expose failure_reason")
         else:

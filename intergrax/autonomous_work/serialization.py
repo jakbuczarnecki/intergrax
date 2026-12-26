@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import datetime
-from typing import Any, Callable, TypeVar
+from typing import Any
 
+from intergrax.contracts.accepted_goal import AcceptedGoalId, GoalRevisionRef
 from intergrax.contracts.autonomous_work.continuity import (
     ProgressCheckpoint,
     WorkContinuityState,
@@ -74,18 +76,17 @@ from intergrax.contracts.decision_identity import DecisionId
 
 CODEC_VERSION = 1
 
-_TProfileRef = TypeVar(
-    "_TProfileRef",
-    GovernanceProfileRef,
-    BudgetProfileRef,
-    MemoryProfileRef,
-    CapabilityProfileRef,
-    CodecraftProfileRef,
-    RiskProfileRef,
-    ScheduleProfileRef,
-    EscalationPolicyRef,
-    CollaborationProfileRef,
-    ObservabilityProfileRef,
+type _ProfileRef = (
+    GovernanceProfileRef
+    | BudgetProfileRef
+    | MemoryProfileRef
+    | CapabilityProfileRef
+    | CodecraftProfileRef
+    | RiskProfileRef
+    | ScheduleProfileRef
+    | EscalationPolicyRef
+    | CollaborationProfileRef
+    | ObservabilityProfileRef
 )
 
 
@@ -102,14 +103,14 @@ def _decode_datetime(value: str) -> datetime:
     return datetime.fromisoformat(value)
 
 
-def _encode_profile_ref(ref: _TProfileRef) -> dict[str, Any]:
+def _encode_profile_ref[RefT: _ProfileRef](ref: RefT) -> dict[str, Any]:
     return {"profile_id": ref.profile_id, "version": ref.version.value}
 
 
-def _decode_profile_ref(
+def _decode_profile_ref[RefT: _ProfileRef](
     payload: dict[str, Any],
-    ref_type: Callable[[str, ProfileVersion], _TProfileRef],
-) -> _TProfileRef:
+    ref_type: Callable[[str, ProfileVersion], RefT],
+) -> RefT:
     return ref_type(payload["profile_id"], ProfileVersion(payload["version"]))
 
 
@@ -124,9 +125,7 @@ def worker_definition_to_payload(definition: WorkerDefinition) -> dict[str, Any]
         "display_name": definition.display_name,
         "role": definition.role,
         "revision": definition.revision.value,
-        "responsibility_template_refs": _encode_string_tuple(
-            definition.responsibility_template_refs
-        ),
+        "responsibility_template_refs": _encode_string_tuple(definition.responsibility_template_refs),
         "default_goal_policy_ref": definition.default_goal_policy_ref,
         "principal_binding_policy_ref": definition.principal_binding_policy_ref,
         "workspace_scope_ref": definition.workspace_scope_ref,
@@ -138,12 +137,8 @@ def worker_definition_to_payload(definition: WorkerDefinition) -> dict[str, Any]
         "risk_profile_ref": _encode_profile_ref(definition.risk_profile_ref),
         "schedule_profile_ref": _encode_profile_ref(definition.schedule_profile_ref),
         "escalation_policy_ref": _encode_profile_ref(definition.escalation_policy_ref),
-        "collaboration_profile_ref": _encode_profile_ref(
-            definition.collaboration_profile_ref
-        ),
-        "observability_profile_ref": _encode_profile_ref(
-            definition.observability_profile_ref
-        ),
+        "collaboration_profile_ref": _encode_profile_ref(definition.collaboration_profile_ref),
+        "observability_profile_ref": _encode_profile_ref(definition.observability_profile_ref),
     }
 
 
@@ -156,42 +151,21 @@ def worker_definition_from_payload(payload: dict[str, Any]) -> WorkerDefinition:
         role=payload["role"],
         revision=DefinitionRevision(payload["revision"]),
         responsibility_template_refs=tuple(
-            ResponsibilityTemplateRef(value)
-            for value in payload["responsibility_template_refs"]
+            ResponsibilityTemplateRef(value) for value in payload["responsibility_template_refs"]
         ),
         default_goal_policy_ref=DefaultGoalPolicyRef(payload["default_goal_policy_ref"]),
-        principal_binding_policy_ref=PrincipalBindingPolicyRef(
-            payload["principal_binding_policy_ref"]
-        ),
+        principal_binding_policy_ref=PrincipalBindingPolicyRef(payload["principal_binding_policy_ref"]),
         workspace_scope_ref=WorkspaceScopeRef(payload["workspace_scope_ref"]),
-        governance_profile_ref=_decode_profile_ref(
-            payload["governance_profile_ref"], GovernanceProfileRef
-        ),
-        budget_profile_ref=_decode_profile_ref(
-            payload["budget_profile_ref"], BudgetProfileRef
-        ),
-        memory_profile_ref=_decode_profile_ref(
-            payload["memory_profile_ref"], MemoryProfileRef
-        ),
-        capability_profile_ref=_decode_profile_ref(
-            payload["capability_profile_ref"], CapabilityProfileRef
-        ),
-        codecraft_profile_ref=_decode_profile_ref(
-            payload["codecraft_profile_ref"], CodecraftProfileRef
-        ),
+        governance_profile_ref=_decode_profile_ref(payload["governance_profile_ref"], GovernanceProfileRef),
+        budget_profile_ref=_decode_profile_ref(payload["budget_profile_ref"], BudgetProfileRef),
+        memory_profile_ref=_decode_profile_ref(payload["memory_profile_ref"], MemoryProfileRef),
+        capability_profile_ref=_decode_profile_ref(payload["capability_profile_ref"], CapabilityProfileRef),
+        codecraft_profile_ref=_decode_profile_ref(payload["codecraft_profile_ref"], CodecraftProfileRef),
         risk_profile_ref=_decode_profile_ref(payload["risk_profile_ref"], RiskProfileRef),
-        schedule_profile_ref=_decode_profile_ref(
-            payload["schedule_profile_ref"], ScheduleProfileRef
-        ),
-        escalation_policy_ref=_decode_profile_ref(
-            payload["escalation_policy_ref"], EscalationPolicyRef
-        ),
-        collaboration_profile_ref=_decode_profile_ref(
-            payload["collaboration_profile_ref"], CollaborationProfileRef
-        ),
-        observability_profile_ref=_decode_profile_ref(
-            payload["observability_profile_ref"], ObservabilityProfileRef
-        ),
+        schedule_profile_ref=_decode_profile_ref(payload["schedule_profile_ref"], ScheduleProfileRef),
+        escalation_policy_ref=_decode_profile_ref(payload["escalation_policy_ref"], EscalationPolicyRef),
+        collaboration_profile_ref=_decode_profile_ref(payload["collaboration_profile_ref"], CollaborationProfileRef),
+        observability_profile_ref=_decode_profile_ref(payload["observability_profile_ref"], ObservabilityProfileRef),
     )
 
 
@@ -212,9 +186,7 @@ def worker_instance_to_payload(instance: WorkerInstance) -> dict[str, Any]:
         "lifecycle_state": instance.lifecycle_state.value,
         "principal_binding_ref": instance.principal_binding_ref,
         "workspace_context_ref": instance.workspace_context_ref,
-        "active_responsibility_refs": _encode_string_tuple(
-            instance.active_responsibility_refs
-        ),
+        "active_responsibility_refs": _encode_string_tuple(instance.active_responsibility_refs),
         "active_goal_refs": _encode_string_tuple(instance.active_goal_refs),
         "created_at": _encode_datetime(instance.created_at),
         "updated_at": _encode_datetime(instance.updated_at),
@@ -232,12 +204,8 @@ def worker_instance_from_payload(payload: dict[str, Any]) -> WorkerInstance:
         lifecycle_state=WorkerLifecycleState(payload["lifecycle_state"]),
         principal_binding_ref=PrincipalBindingRef(payload["principal_binding_ref"]),
         workspace_context_ref=WorkspaceContextRef(payload["workspace_context_ref"]),
-        active_responsibility_refs=tuple(
-            ResponsibilityId(value) for value in payload["active_responsibility_refs"]
-        ),
-        active_goal_refs=tuple(
-            WorkerGoalId(value) for value in payload["active_goal_refs"]
-        ),
+        active_responsibility_refs=tuple(ResponsibilityId(value) for value in payload["active_responsibility_refs"]),
+        active_goal_refs=tuple(WorkerGoalId(value) for value in payload["active_goal_refs"]),
         created_at=_decode_datetime(payload["created_at"]),
         updated_at=_decode_datetime(payload["updated_at"]),
         revision=Revision(payload["revision"]),
@@ -288,7 +256,7 @@ def responsibility_from_json(payload: str) -> Responsibility:
 
 
 def worker_goal_to_payload(goal: WorkerGoal) -> dict[str, Any]:
-    return {
+    payload: dict[str, Any] = {
         "codec_version": CODEC_VERSION,
         "goal_id": goal.goal_id,
         "responsibility_id": goal.responsibility_id,
@@ -303,6 +271,15 @@ def worker_goal_to_payload(goal: WorkerGoal) -> dict[str, Any]:
         "evaluation_cadence_ref": goal.evaluation_cadence_ref,
         "revision": goal.revision.value,
     }
+    # Written only when set, so rows without a reference keep their exact stored form.
+    ref = goal.accepted_goal_ref
+    if ref is not None:
+        payload["accepted_goal_ref"] = {
+            "goal_id": ref.goal_id,
+            "revision": ref.revision,
+            "digest": ref.digest,
+        }
+    return payload
 
 
 def worker_goal_from_payload(payload: dict[str, Any]) -> WorkerGoal:
@@ -321,6 +298,17 @@ def worker_goal_from_payload(payload: dict[str, Any]) -> WorkerGoal:
         progress_projection_ref=ProgressProjectionRef(payload["progress_projection_ref"]),
         evaluation_cadence_ref=EvaluationCadenceRef(payload["evaluation_cadence_ref"]),
         revision=Revision(payload["revision"]),
+        accepted_goal_ref=_decode_accepted_goal_ref(payload.get("accepted_goal_ref")),
+    )
+
+
+def _decode_accepted_goal_ref(value: dict[str, Any] | None) -> GoalRevisionRef | None:
+    if value is None:
+        return None
+    return GoalRevisionRef(
+        goal_id=AcceptedGoalId(value["goal_id"]),
+        revision=value["revision"],
+        digest=value["digest"],
     )
 
 
@@ -349,9 +337,7 @@ def _decode_progress_checkpoint(payload: dict[str, Any] | None) -> ProgressCheck
     summary_ref = payload.get("summary_ref")
     return ProgressCheckpoint(
         checkpointed_at=_decode_datetime(payload["checkpointed_at"]),
-        summary_ref=(
-            ProgressCheckpointRef(summary_ref) if summary_ref is not None else None
-        ),
+        summary_ref=(ProgressCheckpointRef(summary_ref) if summary_ref is not None else None),
     )
 
 
@@ -368,9 +354,7 @@ def work_continuity_state_to_payload(state: WorkContinuityState) -> dict[str, An
         "recent_decision_refs": _encode_string_tuple(state.recent_decision_refs),
         "relevant_artifact_refs": _encode_string_tuple(state.relevant_artifact_refs),
         "unresolved_problem_refs": _encode_string_tuple(state.unresolved_problem_refs),
-        "last_progress_checkpoint": _encode_progress_checkpoint(
-            state.last_progress_checkpoint
-        ),
+        "last_progress_checkpoint": _encode_progress_checkpoint(state.last_progress_checkpoint),
         "next_action_hint": state.next_action_hint,
         "context_anchor_refs": _encode_string_tuple(state.context_anchor_refs),
         "revision": state.revision.value,
@@ -382,39 +366,18 @@ def work_continuity_state_from_payload(payload: dict[str, Any]) -> WorkContinuit
         raise ValueError("unsupported WorkContinuityState codec version")
     return WorkContinuityState(
         worker_instance_ref=WorkerInstanceId(payload["worker_instance_ref"]),
-        responsibility_refs=tuple(
-            ResponsibilityId(value) for value in payload["responsibility_refs"]
-        ),
-        active_goal_refs=tuple(
-            WorkerGoalId(value) for value in payload["active_goal_refs"]
-        ),
+        responsibility_refs=tuple(ResponsibilityId(value) for value in payload["responsibility_refs"]),
+        active_goal_refs=tuple(WorkerGoalId(value) for value in payload["active_goal_refs"]),
         open_work_refs=tuple(WorkReference(value) for value in payload["open_work_refs"]),
-        blocked_work_refs=tuple(
-            WorkReference(value) for value in payload["blocked_work_refs"]
-        ),
-        pending_external_refs=tuple(
-            ExternalDependencyReference(value)
-            for value in payload["pending_external_refs"]
-        ),
-        pending_human_refs=tuple(
-            HumanPendingReference(value) for value in payload["pending_human_refs"]
-        ),
-        recent_decision_refs=tuple(
-            DecisionId(value) for value in payload["recent_decision_refs"]
-        ),
-        relevant_artifact_refs=tuple(
-            ArtifactReference(value) for value in payload["relevant_artifact_refs"]
-        ),
-        unresolved_problem_refs=tuple(
-            ProblemReference(value) for value in payload["unresolved_problem_refs"]
-        ),
-        last_progress_checkpoint=_decode_progress_checkpoint(
-            payload["last_progress_checkpoint"]
-        ),
+        blocked_work_refs=tuple(WorkReference(value) for value in payload["blocked_work_refs"]),
+        pending_external_refs=tuple(ExternalDependencyReference(value) for value in payload["pending_external_refs"]),
+        pending_human_refs=tuple(HumanPendingReference(value) for value in payload["pending_human_refs"]),
+        recent_decision_refs=tuple(DecisionId(value) for value in payload["recent_decision_refs"]),
+        relevant_artifact_refs=tuple(ArtifactReference(value) for value in payload["relevant_artifact_refs"]),
+        unresolved_problem_refs=tuple(ProblemReference(value) for value in payload["unresolved_problem_refs"]),
+        last_progress_checkpoint=_decode_progress_checkpoint(payload["last_progress_checkpoint"]),
         next_action_hint=payload["next_action_hint"],
-        context_anchor_refs=tuple(
-            ContextAnchorReference(value) for value in payload["context_anchor_refs"]
-        ),
+        context_anchor_refs=tuple(ContextAnchorReference(value) for value in payload["context_anchor_refs"]),
         revision=Revision(payload["revision"]),
     )
 
@@ -442,15 +405,10 @@ def worker_principal_binding_to_payload(binding: WorkerPrincipalBinding) -> dict
 def worker_principal_binding_from_payload(payload: dict[str, Any]) -> WorkerPrincipalBinding:
     if payload.get("codec_version") != CODEC_VERSION:
         raise ValueError("unsupported WorkerPrincipalBinding codec version")
-    missing = [
-        field
-        for field in ("tenant_id", "workspace_id", "principal_id")
-        if field not in payload
-    ]
+    missing = [field for field in ("tenant_id", "workspace_id", "principal_id") if field not in payload]
     if missing:
         raise ValueError(
-            "malformed WorkerPrincipalBinding payload: missing scoped identity fields "
-            f"{', '.join(missing)}"
+            f"malformed WorkerPrincipalBinding payload: missing scoped identity fields {', '.join(missing)}"
         )
     return WorkerPrincipalBinding(
         worker_instance_id=WorkerInstanceId(payload["worker_instance_id"]),
@@ -496,9 +454,7 @@ def worker_wake_up_receipt_from_payload(payload: dict[str, Any]) -> WorkerWakeUp
         accepted_at=_decode_datetime(payload["accepted_at"]),
         delivery_identity=WakeUpId(payload["delivery_identity"]),
         correlation_ref=(
-            WakeUpCorrelationRef(payload["correlation_ref"])
-            if payload.get("correlation_ref") is not None
-            else None
+            WakeUpCorrelationRef(payload["correlation_ref"]) if payload.get("correlation_ref") is not None else None
         ),
     )
 

@@ -274,6 +274,8 @@ class WorkerBudgetAdmissionResult:
     disposition: WorkerBudgetAdmissionDisposition
     evidence: WorkerBudgetAdmissionEvidence
     reservation: WorkerExecutionReservation | None = None
+    replayed: bool = False
+    """True when the reservation already existed before this admission."""
 
     def __post_init__(self) -> None:
         if type(self.disposition) is not WorkerBudgetAdmissionDisposition:
