@@ -906,6 +906,14 @@ def _materialize_artifact_messages(
         "artifact_content_hash": artifact_content_hash,
         "optimization_decision": decision.value,
     }
+    replaced = tuple(
+        fragment for fragment, why in prepared.fragments_excluded if why == "replaced_by_optimization_artifact"
+    )
+    # The summary keeps the scope, strictest sensitivity and criteria of what it replaces.
+    scopes = {fragment.scope_ref for fragment in replaced}
+    if replaced:
+        synthetic_metadata["replaced_fragment_ids"] = tuple(fragment.fragment_id for fragment in replaced)
+    strictness = tuple(DataClassification)
     synthetic_fragment = ContextFragment(
         fragment_id=f"ucl-artifact-{lookup_hash}",
         source=ContextFragmentSource.SESSION_HISTORY,
@@ -917,7 +925,12 @@ def _materialize_artifact_messages(
         confidence_score=0.0,
         mandatory=False,
         metadata=synthetic_metadata,
-        sensitivity=DataClassification.INTERNAL,
+        sensitivity=max(
+            (DataClassification.INTERNAL, *(fragment.sensitivity for fragment in replaced)),
+            key=strictness.index,
+        ),
+        scope_ref=scopes.pop() if len(scopes) == 1 else None,
+        criterion_refs=tuple(dict.fromkeys(ref for fragment in replaced for ref in fragment.criterion_refs)),
     )
     fragments_included = (*prepared.fragments_included, synthetic_fragment)
 
