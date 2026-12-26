@@ -21,6 +21,8 @@ from intergrax.applications._shared.control_plane_composition import (
     product_consequential_task_control_enabled,
     require_control_plane_mutation_boundary,
 )
+from intergrax.applications._shared.diagnostic_composition import resolve_diagnostic_composition
+from intergrax.applications._shared.diagnostic_read_wiring import HostDiagnosticReadDependencies
 from intergrax.applications._shared.harness_control_plane_governance_wiring import (
     build_harness_control_plane_governance,
     resolve_harness_task_control_mutation_boundary,
@@ -35,6 +37,7 @@ from intergrax.applications._shared.reliability_wiring import apply_reliability_
 from intergrax.applications._shared.wiring_posture import wiring_fails_closed
 from intergrax.applications.contracts.application_host import ApplicationProfile
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.contracts.execution_reconstruction import ExecutionReconstructionReader
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
@@ -59,6 +62,22 @@ def resolve_harness_task_control_execution_terminal(
     if runtime is None:
         return None
     return resolve_harness_host_execution_terminal(runtime)
+
+
+def resolve_harness_task_reconstruction_reader(
+    runtime: HarnessHostRuntime | None,
+) -> ExecutionReconstructionReader | None:
+    """Canonical reader over the host's own diagnostic persistence; ``None`` when the host keeps none."""
+    if runtime is None:
+        return None
+    dependencies = runtime.host_diagnostic_dependencies
+    if not isinstance(dependencies, HostDiagnosticReadDependencies):
+        return None
+    return resolve_diagnostic_composition(
+        dependencies.persistence,
+        overrides=runtime.env_wiring.composition.diagnostic_composition_overrides,
+        execution_lineage_reader=dependencies.execution_lineage_reader,
+    ).execution_reconstruction_reader
 
 
 def build_reliability_task_enricher(
@@ -147,5 +166,6 @@ def wire_harness_task_control(
             async_index=async_index,
             mutation_boundary=resolved_boundary,
             require_authenticated_principal=wiring_fails_closed(env),
+            reconstruction_reader=resolve_harness_task_reconstruction_reader(runtime),
         )
     return enricher

@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from intergrax.memory.contracts.provider_admission_evidence import (
         MemoryProviderAdmissionEvidenceContext,
     )
+    from intergrax.runtime.nexus.config import RuntimeConfig
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +67,7 @@ def assemble_durable_production_process_composition(
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     durable_store_bundle: SqliteAgentDistributionStoreBundle | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> ProductionProcessComposition:
     """Bind durable platform runtime and optional capability wiring (production opener only)."""
     capability_runtime = None
@@ -75,6 +77,7 @@ def assemble_durable_production_process_composition(
         )
 
         capability_runtime = build_production_agent_capability_runtime(
+            runtime_config=runtime_config,
             agent_platform_runtime=agent_platform_runtime,
             application_composition=application_composition,
             durable_store_bundle=durable_store_bundle,
@@ -95,6 +98,7 @@ def create_reference_production_process_composition(
     execution_continuation_state_store: ExecutionContinuationStateStore | None = None,
     memory_admission_evidence: MemoryProviderAdmissionEvidenceContext | None = None,
     platform_persistence: ProductionPlatformPersistence | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> ProductionProcessComposition:
     """Create one reference production process composition.
 
@@ -108,6 +112,7 @@ def create_reference_production_process_composition(
         )
 
         capability_runtime = build_production_agent_capability_runtime(
+            runtime_config=runtime_config,
             agent_platform_runtime=agent_platform_runtime,
             application_composition=application_composition,
         )

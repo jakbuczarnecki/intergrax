@@ -68,7 +68,12 @@ from intergrax.runtime.human.request_contract import (
     HumanTimeoutCoordinator,
     human_request_event_payload,
 )
-from intergrax.runtime.interrupts.handler import DEFAULT_HUMAN_WAIT_SECONDS, bounded_human_wait
+from intergrax.runtime.interrupts.handler import (
+    DEFAULT_HUMAN_WAIT_SECONDS,
+    bounded_human_wait,
+    is_safe_stop,
+    recorded_stop_reason,
+)
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
@@ -208,6 +213,32 @@ def _record_controlled_stop(task: Task, reason: ControlledStopReason) -> None:
     """Why the graph run stopped retrying, on the key the canonical wait projection uses."""
     task.metadata[CONTROLLED_STOP_REASON_KEY] = reason.value
     task.sync_metadata()
+
+
+# Strongest first: an unsettled external effect forbids any repeat; a denial says the run may not do it,
+# which more budget or progress would not change; a spent budget is a harder limit than a stall; and
+# "impossible" is the least specific.
+_FAILURE_REASON_PRECEDENCE = (
+    ControlledStopReason.AWAITING_RECONCILIATION,
+    ControlledStopReason.DENIED,
+    ControlledStopReason.BUDGET_EXHAUSTED,
+    ControlledStopReason.NON_PROGRESS,
+    ControlledStopReason.IMPOSSIBLE,
+)
+
+
+def _failed_run_stop_reason(
+    graph: ExecutionGraph,
+    *known: ControlledStopReason | None,
+) -> ControlledStopReason | None:
+    """Strongest of ``known`` and the governance reasons recorded on the nodes that are failed now."""
+    found = set(known)
+    found.update(
+        recorded_stop_reason(node.execution_result)
+        for node in graph.nodes
+        if node.status == ExecutionNodeStatus.FAILED and node.execution_result is not None
+    )
+    return next((reason for reason in _FAILURE_REASON_PRECEDENCE if reason in found), None)
 
 
 def _accepted_plan(task: Task, plan: NexusPlan) -> NexusPlan:
@@ -566,16 +597,23 @@ class NexusGraphRunner:
             if not failed_nodes:
                 break
             # No policy decision reserves a step here, so an ESCALATE choice stops like STOP.
+            node_reason = _failed_run_stop_reason(graph)
             selection = coordinator.select_run_recovery(
                 attempt=run_attempt,
                 error_code=RuntimeErrorCode.VALIDATION_ERROR,
+                policy_blocked=node_reason is ControlledStopReason.DENIED,
             )
-            if RuntimeErrorCode.VALIDATION_ERROR not in retry_codes or selection.chosen is not RecoveryStrategy.RETRY:
+            if (
+                RuntimeErrorCode.VALIDATION_ERROR not in retry_codes
+                or selection.chosen is not RecoveryStrategy.RETRY
+                or is_safe_stop(node_reason)
+            ):
+                obstacle_reason = None if selection.obstacle is None else stop_reason_for_obstacle(selection.obstacle)
                 _record_controlled_stop(
                     task,
-                    ControlledStopReason.IMPOSSIBLE
-                    if selection.obstacle is None
-                    else stop_reason_for_obstacle(selection.obstacle),
+                    _failed_run_stop_reason(graph, obstacle_reason)
+                    or obstacle_reason
+                    or ControlledStopReason.IMPOSSIBLE,
                 )
                 break
             run_id, attempt_id = self.graph_executor.execution_identity.require()
@@ -1125,6 +1163,15 @@ class NexusGraphRunner:
     ) -> GraphPhaseOutcome:
         lifecycle.transition(task, TaskState.VALIDATING)
         lifecycle.transition(task, TaskState.FAILED)
+        # A later graph pass reaches here without the retry loop that records the stop.
+        recorded = task.metadata.get(CONTROLLED_STOP_REASON_KEY)
+        stop_reason = _failed_run_stop_reason(
+            graph,
+            next((reason for reason in _FAILURE_REASON_PRECEDENCE if reason.value == recorded), None),
+            None if _non_progress_stop_reason(task) is None else ControlledStopReason.NON_PROGRESS,
+        )
+        if stop_reason is not None:
+            _record_controlled_stop(task, stop_reason)
         # FAILED is terminal: durable resume admission rejects it (NPSC_5E_RECOVERY_CHECKPOINT_RETRY_ARCHITECTURE),
         # so persisting a checkpoint here only raised CheckpointNotResumableError and masked the node failure.
         if isinstance(trace_emitter, PersistingTaskTraceEmitter):

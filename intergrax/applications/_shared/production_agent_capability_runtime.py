@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
 from intergrax.agent_distribution.admin_service import (
     AgentPlatformAdminService,
@@ -114,6 +114,9 @@ from intergrax.runtime.security.security_audit_trail import (
 from intergrax.runtime.task.active_task_registry import (
     ActiveTaskRegistryTaskScopeResolver,
 )
+
+if TYPE_CHECKING:
+    from intergrax.runtime.nexus.config import RuntimeConfig
 
 RequestT = TypeVar("RequestT")
 ResultT = TypeVar("ResultT")
@@ -413,6 +416,7 @@ def build_production_agent_capability_runtime(
     lifecycle_services: ReferenceProductionLifecycleServices | None = None,
     durable_store_bundle: SqliteAgentDistributionStoreBundle | None = None,
     delegated_subtask_child_execution: ProductionDelegatedSubtaskChildExecutionPort | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> ProductionAgentCapabilityRuntime:
     """Wire AC-4 Phases 6–8 from one canonical AP-3 runtime — no duplicate stores."""
     if lifecycle_services is None:
@@ -454,8 +458,15 @@ def build_production_agent_capability_runtime(
         config=plan_config,
     )
     selector = application_composition.selection_strategy or DeterministicIdentitySelectionStrategy()
-    resolved_child_execution = (
-        delegated_subtask_child_execution or build_production_delegated_subtask_child_execution_port()
+    from intergrax.runtime.execution.authority import (
+        resolve_execution_authority_policy_from_runtime_config,
+    )
+
+    authority_policy = (
+        None if runtime_config is None else resolve_execution_authority_policy_from_runtime_config(runtime_config)
+    )
+    resolved_child_execution = delegated_subtask_child_execution or (
+        build_production_delegated_subtask_child_execution_port(authority_policy=authority_policy)
     )
     return ProductionAgentCapabilityRuntime(
         admin_service=admin_service,

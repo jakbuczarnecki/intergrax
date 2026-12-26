@@ -5,15 +5,21 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from intergrax.applications._shared.async_task_index_protocol import AsyncTaskIndexProtocol
 
+from intergrax.contracts.execution_reconstruction import ExecutionReconstructionReader
+from intergrax.runtime.human.escalation import reconstruct_stop
 from intergrax.runtime.interactions.task_executor import TaskExecutor
 from intergrax.runtime.task.task import Task, TaskResult
+from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
+
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,8 +140,12 @@ async def get_async_status(
     *,
     index: AsyncTaskIndexProtocol | InMemoryAsyncTaskIndex | None = None,
     tenant_id: str | None = None,
+    reconstruction_reader: ExecutionReconstructionReader | None = None,
 ) -> dict[str, Any]:
-    """Status of an async handle; with ``tenant_id`` only that tenant's handles are visible."""
+    """Status of an async handle; with ``tenant_id`` only that tenant's handles are visible.
+
+    A run that stopped without completing also carries a read-only ``stop`` trace.
+    """
     store = index or _DEFAULT_INDEX
     handle = store.get(task_id)
     if handle is None or (tenant_id is not None and handle.tenant_id != tenant_id):
@@ -149,4 +159,40 @@ async def get_async_status(
     if handle.result is not None:
         payload["state"] = handle.result.state.value
         payload["answer"] = handle.result.answer
+    stopped = handle.status == "failed" if handle.result is None else handle.result.state is not TaskState.COMPLETED
+    if stopped:
+        payload["stop"] = _stop_report(reconstruction_reader, handle)
     return payload
+
+
+def _not_reconstructable(*limitations: str) -> dict[str, Any]:
+    return {"reconstructable": False, "reason": None, "chain": [], "limitations": list(limitations)}
+
+
+def _stop_report(reader: ExecutionReconstructionReader | None, handle: AsyncTaskHandle) -> dict[str, Any]:
+    """Why the run stopped, read from recorded history only; never resumes or repeats anything."""
+    if reader is None:
+        return _not_reconstructable("no execution reconstruction reader is configured")
+    run_id = None if handle.result is None else handle.result.run_id
+    if not handle.tenant_id or not run_id:
+        return _not_reconstructable("the tenant or run identity of this task is not known")
+    try:
+        reconstruction = reader.reconstruct_execution(handle.tenant_id, handle.task_id, run_id)
+        owners = {reconstruction.tenant_id, *(item.event.tenant_id for item in reconstruction.positioned_events)}
+        if owners != {handle.tenant_id}:
+            return _not_reconstructable("recorded history does not belong to the tenant of this task")
+        reason, chain, limitations = reconstruct_stop(reconstruction)
+    except Exception as exc:
+        _LOG.warning("stop reconstruction failed for task %s", handle.task_id, exc_info=True)
+        return _not_reconstructable(f"execution history could not be read: {exc.__class__.__name__}")
+    if reason is None:
+        return _not_reconstructable(*limitations)
+    return {
+        "reconstructable": True,
+        "reason": reason.value,
+        "chain": [
+            {"event_id": event.event_id, "event_type": event.event_type.value, "node_id": event.node_id}
+            for event in chain
+        ],
+        "limitations": list(limitations),
+    }

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from fastmcp import FastMCP
 
@@ -45,6 +46,9 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.tools.registry.runtime import ToolRegistry
 
+if TYPE_CHECKING:
+    from intergrax.runtime.nexus.config import RuntimeConfig
+
 
 def compose_application_mcp_server(
     *,
@@ -69,6 +73,7 @@ def compose_application_mcp_server(
     max_call_seconds: float | None = None,
     fails_closed: bool = False,
     harness_auth: HarnessAuthState | None = None,
+    runtime_config: RuntimeConfig | None = None,
 ) -> FastMCP:
     """Compose FastMCP from ``McpServerDefinition`` — preferred Tier-3 entry over ad-hoc decorators."""
     coerced_mode = coerce_mcp_identity_mode(identity_mode)
@@ -122,6 +127,7 @@ def compose_application_mcp_server(
         fails_closed=fails_closed,
         harness_auth=harness_auth,
         max_call_seconds=max_call_seconds,
+        runtime_config=runtime_config,
     )
     return compose_mcp_server_from_definition(definition, deps)
 

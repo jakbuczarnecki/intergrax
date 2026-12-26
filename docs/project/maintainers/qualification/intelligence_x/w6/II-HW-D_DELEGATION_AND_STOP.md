@@ -24,15 +24,12 @@ Tests are written and not run.
 
 ## Not done, with the reason
 
-- W4-02, configured delegation policy on the two child ports: their only callers
-  (`mcp_server_engine.py`, `production_agent_capability_runtime.py`) hold no `RuntimeConfig`, and both
-  callers are outside this package. Needed there: pass
-  `authority_policy=resolve_execution_authority_policy_from_runtime_config(config)`, which needs a config
-  field on `McpServerCompositionDeps` and a parameter on `build_production_agent_capability_runtime`.
+- W4-02, configured delegation policy on the two child ports: closed as wiring in
+  `II-HW-H_STOP_RECONSTRUCTION.md`; its limits are listed there.
 - W4-06, unsettled effects by node: the idempotency store is keyed by tenant and key, the side-effect
   ledger by run and step index; neither answers per node. Unknown stays blocked.
-- W6-08, `reconstruct_stop`: it needs an `ExecutionReconstructionReader`; the orchestration runtime
-  composes none, and its composer (`nexus_loop.py`) is outside this package. It still has no caller.
+- W6-08, `reconstruct_stop`: has a caller since HW-H (host task status), see
+  `II-HW-H_STOP_RECONSTRUCTION.md`.
 - W6-01, II-OPR-06.16 (poisoned experience): no existing check detects it. Missing.
 - W6-01: the obstacle table (`default_failure_classifier.py`) still lists no signal for 06.03.
 

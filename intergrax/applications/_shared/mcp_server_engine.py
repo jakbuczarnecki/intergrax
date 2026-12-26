@@ -10,7 +10,7 @@ import inspect
 import logging
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from fastmcp import FastMCP
 
@@ -60,6 +60,9 @@ from intergrax.runtime.governance.control_plane_mutation_authorization import (
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.tools.registry.runtime import ToolRegistry
 
+if TYPE_CHECKING:
+    from intergrax.runtime.nexus.config import RuntimeConfig
+
 _LOG = logging.getLogger(__name__)
 
 
@@ -89,6 +92,8 @@ class McpServerCompositionDeps:
     max_call_seconds: float | None = None
     public_custom_tool_names: frozenset[str] = frozenset()
     """Custom host tool names exempt from the principal gate (explicit opt-out; default: every custom tool is gated)."""
+    runtime_config: RuntimeConfig | None = None
+    """Source of the configured execution authority policy for catalog child execution; ``None`` keeps the default."""
     """Optional MCP call bound (OD-MCP-RC-02): a transport trigger of the governed cancel, not a deadline."""
     """Fail-closed ``HARNESS_BOUND`` by default; ``LOCAL_DEV_EXPLICIT`` only by explicit composition opt-in."""
 
@@ -330,8 +335,18 @@ def compose_mcp_server_from_definition(
             from intergrax.applications._shared.production_catalog_tool_child_execution_wiring import (
                 build_production_catalog_tool_child_execution_port,
             )
+            from intergrax.runtime.execution.authority import (
+                resolve_execution_authority_policy_from_runtime_config,
+            )
 
-            catalog_child_execution = build_production_catalog_tool_child_execution_port()
+            authority_policy = (
+                None
+                if deps.runtime_config is None
+                else resolve_execution_authority_policy_from_runtime_config(deps.runtime_config)
+            )
+            catalog_child_execution = build_production_catalog_tool_child_execution_port(
+                authority_policy=authority_policy,
+            )
             catalog_invocation = McpCatalogInvocationComposition(
                 catalog_invoker=deps.catalog_tool_invoker,
                 registry=registry_view,
