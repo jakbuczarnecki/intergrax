@@ -361,7 +361,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 **Task accounting:** 46 active tasks (W0 8, W1 6, W2 12, W3 5, W4 6, W5 8, W6 1); 0 withdrawn. Every active task has an Acceptance field. The Entry column lists exactly the hard cross-stage Depends of the stage's tasks, with the tasks that need each in brackets. An Entry holds only the tasks it names; no stage waits for the exit of another stage.
 
-**Critical path:** longest chain of hard dependencies (7 tasks): W0-02 → W0-07 → W2-12 → W5-01 → W5-04 → W5-08 → W6-01. Longest chain with soft entries, which is the implementation and acceptance order (19 tasks): W0-02 → W0-07 → W1-01 → W1-02 → W1-03 → W1-04 → W1-05 → W1-06 → W2-03 → W2-05 → W2-06 → W2-07 → W2-09 → W2-10 → W2-12 → W5-01 → W5-04 → W5-08 → W6-01. The second chain is the critical path of the roadmap (RM section 5.2) preceded by the entry gate tasks. Both chains count tasks of this document only; the external work behind SFS-W0-02, SFS-W0-07, SFS-W0-08 and SFS-W2-01 is not counted.
+**Critical path:** longest chain of hard dependencies (8 tasks): W0-02 → W0-07 → W2-12 → W3-05 → W5-06 → W5-04 → W5-08 → W6-01. Longest chain with soft entries, which is the implementation and acceptance order (20 tasks): W0-02 → W0-07 → W1-01 → W1-02 → W1-03 → W1-04 → W1-05 → W1-06 → W2-03 → W2-05 → W2-06 → W2-07 → W2-09 → W2-10 → W2-12 → W5-01 → W5-05 → W5-04 → W5-08 → W6-01. The second chain is the critical path of the roadmap (RM section 5.2) preceded by the entry gate tasks and with SFS-W5-05 added, because the GEN reveal waits for it. Both chains count tasks of this document only; the external work behind SFS-W0-02, SFS-W0-07, SFS-W0-08 and SFS-W2-01 is not counted.
 
 **Parallelism:** all tasks of W1..W4 except SFS-W4-02 may be implemented at once, as far as their code interfaces allow, independently of the state of the three gates and of SFS-W0-01. The settlement of the gates, round 0 and the Operator actions of section 3.5 run beside implementation. The assisted path to M2 never waits for W3; the bounded-autonomous path never waits for SFS-W4-01, SFS-W4-02 or SFS-W4-03.
 
@@ -906,8 +906,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of RM section 8.2. The reveal waits until SFS-W5-05..07 and the repairs they cause are finished (section 1.8b, phase B).
 - **Requirements:** REQ-SFX-046 (RT).
 - **Contracts:** C-RUN; C-AUD; H7, H12, H13, H14; Operator decisions: OD-SFX-07.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W5-01, SFS-W2-01 (GATE-SEF-CONSUME); soft: SFS-W5-02, SFS-W5-03.
-- **Evidence inputs:** qualification inputs SFS-W5-02, SFS-W5-03.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W5-01, SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-06, SFS-W5-07, SFS-W2-01 (GATE-SEF-CONSUME).
 - **Results:** GEN report with G-1..G-5 by the independent evaluator.
 - **Acceptance:** restricted custody was held until the reveal; the evaluator did not implement the factory; OD-SFX-07 targets for G-1..G-5; digest equals the seal [SFX-P12-04]; seal verified; no tuning before the reveal [R2-W7-04]; SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for G-1..G-5 before the reveal.
 - **Evidence:** V-RUN; V-AUD (GEN report [SFX-P12-04]; GEN suite; GEN report [R2-W7-04]).
@@ -1019,9 +1018,10 @@ The authoritative dependencies are the **Depends** fields of Part II; this drawi
 | ARCH-FREEZE records → SFS-W0-02, SFS-W0-07; IIS-W9-12 → SFS-W0-08; SFS-W0-02..06 → SFS-W0-07 | A gate record can only evaluate conditions that exist. |
 | SFS-W0-01 → SFS-W4-02 | The baseline of round 0 is true only if it is measured before Studio web code exists. The same rule holds for the cockpit part of SFS-W4-03; it is stated in the Scope of that task and is no hard edge, because the other parts of the task do not depend on it. |
 | Gates and accepted product tasks → SFS-W2-12, SFS-W3-05 and the tasks of W5 | These tasks are real runs. They use the real mechanisms of other owners, and a run on an unverified factory is no evidence. |
+| SFS-W5-02, SFS-W5-03, SFS-W5-05..07 → SFS-W5-04 | The GEN reveal cannot be undone. A repair after it forces the full rerun of section 1.8.7, so every other real run comes first. |
 | Every other task → SFS-W5-08 → SFS-W6-01 | Certification judges the whole factory; closure needs the certification. |
 
-All other prerequisites of revision 1.0 remain as soft entries: implementation order and evidence for acceptance. None was removed. SFS-W5-08 names eight tasks directly that it reached before only through other tasks (SFS-W1-01..03, SFS-W2-03..05, SFS-W3-01, SFS-W3-02).
+All other prerequisites of revision 1.0 remain as soft entries: implementation order and evidence for acceptance. None was removed. SFS-W5-08 names eight tasks directly that it reached before only through other tasks (SFS-W1-01..03, SFS-W2-03..05, SFS-W3-01, SFS-W3-02). SFS-W5-04 gains the hard edges from SFS-W5-05..07, and its soft edges from SFS-W5-02 and SFS-W5-03 become hard.
 
 ### 3.2 External dependencies by class
 

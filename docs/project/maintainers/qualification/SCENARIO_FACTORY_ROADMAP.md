@@ -773,7 +773,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Product input | SFX-U29 |
 | External gate | GATE-SFX-ENTRY, GATE-SEF-CONSUME, GATE-INTELLIGENCE-CONSUME |
 | Operator decision | OD-SFX-07 |
-| Qualification | SFX-U30, SFX-U31 |
+| Qualification | SFX-U30, SFX-U31; run order: the reveal also waits for SFX-U33, SFX-U34 and SFX-U35 and the repairs they cause |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
 | Acceptance | SFX-P12-04: OD-SFX-07 targets for G-1..G-5; digest equals the seal<br>R2-W7-04: Seal verified; no tuning before the reveal |
 | Evidence | SFX-P12-04: GEN report<br>R2-W7-04: GEN suite; GEN report |
@@ -892,7 +892,7 @@ M1-M5 are milestones of SFX only. They are not gates of another programme and no
 
 ### 5.2 Critical paths
 
-No source states durations, so the critical path is the longest chain of product-input and qualification edges. Every unit in the required set must still be done. External gates and decisions are listed for the whole required set.
+No source states durations, so the critical path is the longest chain of product-input and qualification edges; the run order before the GEN reveal (SFX-U32) is not counted. Every unit in the required set must still be done. External gates and decisions are listed for the whole required set.
 
 | Milestone | Critical path | Required units | External gates | Operator decisions in the required set |
 |---|---|---|---|---|
@@ -1160,4 +1160,4 @@ Comparison of the MP §15.3 checks with the Layer A text at the base of this set
 | Version | Date | Amendments | Authority |
 |---|---|---|---|
 | A1 | 2026-12-13 | AM-07, AM-08 of `II-W0-06_PROPOSED_AMENDMENTS.md` (gate record, section 3.2 row, section 3.4, SC-10, the `External gate` row of SFX-U01..SFX-U37). Base blob `43de946b31f2`; mechanical result (AM-07 replace and AM-08) blob `4498dd4c0536`. SFX-U38 and GATE-SFX-FULL unchanged. Adoption consequences (not part of the AM texts): section 3.3 row and paragraph after it, the text of section 3.4 and the `Resolving decision` cell of SC-10 are made consistent with the adoption | [`OD-II-W0-06-ADOPTION-01`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md) |
-| A2 | 2026-12-26 | Forward delivery flow: status paragraph, sections 1.2, 3.1, 3.2 (introduction), 3.3 (ECAP row), 4 (reading rules and common obligations), 5.2, 5.3, 8.2 and 11 (criterion 4). Gate conditions, units, requirements, milestones and unit rows unchanged | [OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md) |
+| A2 | 2026-12-26 | Forward delivery flow: status paragraph, sections 1.2, 3.1, 3.2 (introduction), 3.3 (ECAP row), 3.4 (accepted record), 4 (reading rules and common obligations), 5.2, 5.3, 8.2 and 11 (criterion 4). Two unit rows changed: SFX-U38 in section 4.0 (Outcome and Scope: round 0 is held before any Studio web code, instead of before any Studio code and reporting wave W3; OD-SFX-22 point 6) and SFX-U32 (Qualification: run order before the GEN reveal). All other unit rows, all unit acceptance texts, gate conditions, requirements and milestones unchanged | [OD-SFX-22](scenario_factory_x/operator_decisions/OD-SFX-22.md) |
