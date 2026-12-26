@@ -64,6 +64,10 @@ def runtime_answer_to_agent_result(
             status = AgentExecutionStatus.FAILED
             if governance.agent_decision.reason:
                 errors.append(governance.agent_decision.reason)
+        if not governance.should_pause and governance.should_block_execution:
+            # The blocked decision never ran, so a valid-looking answer is not a success.
+            status = AgentExecutionStatus.FAILED
+            errors.append(governance.policy_decision.reason or "policy_denied")
 
     if not valid and status == AgentExecutionStatus.COMPLETED:
         errors = list(validation_errors or ["validation failed"])

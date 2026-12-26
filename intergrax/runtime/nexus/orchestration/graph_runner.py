@@ -226,6 +226,10 @@ _FAILURE_REASON_PRECEDENCE = (
 )
 
 
+# A denial or a spent interrupt budget is a safe stop: running the graph again would repeat what was refused.
+_SAFE_STOP_REASONS = frozenset({ControlledStopReason.DENIED, ControlledStopReason.BUDGET_EXHAUSTED})
+
+
 def _failed_run_stop_reason(
     graph: ExecutionGraph,
     *known: ControlledStopReason | None,
@@ -596,11 +600,17 @@ class NexusGraphRunner:
             if not failed_nodes:
                 break
             # No policy decision reserves a step here, so an ESCALATE choice stops like STOP.
+            node_reason = _failed_run_stop_reason(graph)
             selection = coordinator.select_run_recovery(
                 attempt=run_attempt,
                 error_code=RuntimeErrorCode.VALIDATION_ERROR,
+                policy_blocked=node_reason is ControlledStopReason.DENIED,
             )
-            if RuntimeErrorCode.VALIDATION_ERROR not in retry_codes or selection.chosen is not RecoveryStrategy.RETRY:
+            if (
+                RuntimeErrorCode.VALIDATION_ERROR not in retry_codes
+                or selection.chosen is not RecoveryStrategy.RETRY
+                or node_reason in _SAFE_STOP_REASONS
+            ):
                 obstacle_reason = None if selection.obstacle is None else stop_reason_for_obstacle(selection.obstacle)
                 _record_controlled_stop(
                     task,

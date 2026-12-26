@@ -38,8 +38,12 @@ IIS-W4-02, IIS-W6-08. State: candidate prepared in phase A. Tests are written an
   is awaiting reconciliation (nothing may be repeated), denied (more budget would not help), budget
   exhausted, non-progress, impossible (least specific). The record is read only when the runtime answer
   mapping set `agent_decision`, so a `governance` key in agent output is ignored.
-- A denial or interrupt-budget block fails the node only when the step also fails validation; otherwise the
-  node completes and no stop exists. A blocking interrupt pauses instead and reports waiting for a human.
+- A resolution that blocks execution and does not pause fails the node even with a valid answer. A
+  dependent node does not start. A blocking interrupt pauses instead and reports waiting for a human.
+- After a denial or a spent interrupt budget the graph run is not retried. Still open: the node retry
+  engine, the role exchange and the evaluator revise loop can run a blocked node again (`retry_engine.py`,
+  `graph_executor.py`).
+- A mandatory escalation that neither pauses nor denies fails the node and is reported as impossible.
 - A later graph pass with no recorded outcome, and a goal refusal, report no reason.
 - Waiting for resources has no controlled stop reason and reports none.
 - A run that failed with an exception has no run id on its handle and is not reconstructable.
