@@ -44,13 +44,16 @@ Reason codes: `no_capability_match`, `no_qualified_candidate`, `no_admitted_cand
 
 "Admission" in the decision record is the routing-policy gate only. It is not an Execution admission.
 
-## 4. Needed outside the write scope
+## 4. Durable record and what is still missing
 
-| File | Change |
+| Item | State |
 |---|---|
-| `intergrax/runtime/events/payloads/canonical.py` (`AgentSelectionPayloadV1`), `spine_payload_codec.py` | Add an optional candidate-decision field, then fill it in `AgentRouter._emit_agent_selected`; without it II-OPR-05.04 has no durable record of rejections, and refusals emit no event |
-| `AgentContract` / Governance owner | Required permission scopes and profile per agent, before selection can filter on them |
-| `tests/unit/runtime/background_execution/test_ue_11e_redelivery_recovery.py:166`, `tests/unit/runtime/diagnostics/test_ue_11f_observability_diagnostic_correlation.py:175` | Stubs test `isinstance(task_context, TaskContext)`, so they decline every real envelope and relied on the removed fallback; match on `routing_capability_from_envelope` |
+| Selection | `AgentSelectionPayloadV1.candidate_decisions` (at most 16 entries, texts cut at 256, selected agent first) and `candidate_count` (total before the cut); filled by `AgentRouter._emit_agent_selected`; schema id stays `agent_selection.v1`, old payloads decode. A reader older than this change rejects the new fields (`extra="forbid"`) |
+| Refusal | `DECISION_EMITTED` with `DecisionPayloadV1` (`decision_type="agent_selection_refused"`, `reason`=reason code) and promoted `capability`, `candidate_decisions`, `candidate_count`; emitted by `AgentRouter.route` only |
+| Not recorded | `route_roles` emits nothing, as before; import-path refusals (`TaskRoutingViolationError`) emit nothing; no existing payload types the refusal's candidate list, so it is promoted and unvalidated |
+| `AgentContract` / Governance owner | Required permission scopes and profile per agent are still needed before selection can filter on them |
+| UE-11E/11F stubs | Fixed to match on `routing_capability_from_envelope` (not run) |
+| Contract census | Stale baseline pair `AgentSelectionPayloadV1` / `AgentRouteSelection` removed (field sets differ since W4-01); census function reports no new and no stale group |
 
 Open gap: an explicit `task.agent_id` is treated as an assignment. It is checked for registration and routability, not for declared capability or `can_handle`, because pipeline nodes inherit the task capability. Whether that satisfies "unqualified agent refused" for planner assignments needs a decision in phase B.
 
@@ -74,6 +77,6 @@ A read-only import script found 22 agent classes under `agents/` accepting every
 | `tests/unit/runtime/registry/test_capability_selection_iis_w4_01.py` (new, not run) and `test_capability_routing_acp_con6.py` |
 | `tests/unit/runtime/nexus/test_fc1_agent_router_posture_and_fallback.py`, `tests/unit/runtime/execution/test_fc1_host_task_routing_posture.py`, `tests/unit/runtime/nexus/handoff/` |
 | `tests/unit/architecture/test_ebh_2d_c_r4_*`, `r5_*`, `r6_*`, `test_fc1_router_and_loop_construction_gate.py`; `tests/unit/runtime/events/test_observability_emission_coverage.py` |
-| The two UE-11E/F files of section 4 (expected to fail until their stubs are fixed) |
+| The two UE-11E/F files of section 4; compat_x event inventory and event payload drift suites |
 | Integration and acceptance suites that route by capability: an unknown number may rely on `registry_best_match` or an unregistered `agent_id` |
 | Independent review of the selection fixture with correlation to goal and plan (no goal or plan id is in the decision record today) |
