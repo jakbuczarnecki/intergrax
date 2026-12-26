@@ -227,7 +227,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
                 "wall_seconds=measurement.wall_seconds,",
             ),
             EvidenceRef(
-                "intergrax/runtime/execution/budget/aggregate_accounting.py", 414, '"wall_seconds": record.wall_seconds'
+                "intergrax/runtime/execution/budget/aggregate_accounting.py", 426, '"wall_seconds": record.wall_seconds'
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
@@ -252,7 +252,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
                 "def finish(self, token: int, started: float | None) -> ArmMeasurement:",
             ),
             EvidenceRef(
-                "intergrax/runtime/execution/budget/aggregate_accounting.py", 414, '"wall_seconds": record.wall_seconds'
+                "intergrax/runtime/execution/budget/aggregate_accounting.py", 426, '"wall_seconds": record.wall_seconds'
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
@@ -280,7 +280,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/aggregate_accounting.py",
-                587,
+                599,
                 'self._emit(AccountingEvent(scope, "reserved", execution_id, payload))',
             ),
             EvidenceRef(
@@ -309,7 +309,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                155,
+                197,
                 (
                     "def record_economics(self, scope: AdasExperimentScope, search_run_id: "
                     "str, report: AdasEconomicReport) -> None:"
@@ -317,7 +317,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                51,
+                79,
                 'SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"',
             ),
         ),
@@ -376,7 +376,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                301,
+                392,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
             EvidenceRef(
@@ -411,7 +411,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 ("intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py"),
-                47,
+                49,
                 'SCHEMA_ADAS_EXPERIENCE_PROCEDURE_V1 = "adas_experience_procedure.v1"',
             ),
         ),
@@ -430,12 +430,12 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                146,
+                188,
                 ("def record(self, scope: AdasExperimentScope, observation: AdasTrialObservation) -> None:"),
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/sqlite_trial_journal.py",
-                51,
+                79,
                 'SCHEMA_ADAS_TRIAL_JOURNAL_V1 = "adas_trial_journal.v1"',
             ),
         ),
@@ -456,7 +456,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/aggregate_accounting.py",
-                587,
+                599,
                 'self._emit(AccountingEvent(scope, "reserved", execution_id, payload))',
             ),
             EvidenceRef(
@@ -482,7 +482,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 ("intergrax/runtime/adaptive/agent_design_search/sqlite_experience_store.py"),
-                47,
+                49,
                 'SCHEMA_ADAS_EXPERIENCE_PROCEDURE_V1 = "adas_experience_procedure.v1"',
             ),
         ),
@@ -512,7 +512,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                301,
+                392,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
         ),
@@ -536,7 +536,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
                 "intergrax/runtime/execution/budget/aggregate_accounting.py", 165, "usages: tuple[ModelUsage, ...]"
             ),
             EvidenceRef(
-                "intergrax/runtime/execution/budget/aggregate_accounting.py", 414, '"wall_seconds": record.wall_seconds'
+                "intergrax/runtime/execution/budget/aggregate_accounting.py", 426, '"wall_seconds": record.wall_seconds'
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
@@ -561,7 +561,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py", 275, "class _ModelCallTiming"
             ),
             EvidenceRef(
-                "intergrax/runtime/execution/budget/aggregate_accounting.py", 414, '"wall_seconds": record.wall_seconds'
+                "intergrax/runtime/execution/budget/aggregate_accounting.py", 426, '"wall_seconds": record.wall_seconds'
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/sqlite_accounting_store.py",
@@ -587,11 +587,11 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/aggregate_accounting.py",
-                795,
+                807,
                 ('self._emit(AccountingEvent(scope, "record", call_id, _record_payload(record)))'),
             ),
             EvidenceRef(
-                "intergrax/runtime/execution/budget/aggregate_accounting.py", 414, '"wall_seconds": record.wall_seconds'
+                "intergrax/runtime/execution/budget/aggregate_accounting.py", 426, '"wall_seconds": record.wall_seconds'
             ),
             EvidenceRef(
                 "intergrax/runtime/execution/budget/sqlite_accounting_store.py",

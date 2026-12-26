@@ -96,6 +96,7 @@ _SQLITE_SCHEMA_TABLE_FAMILY: dict[str, str] = {
     "trusted_experience_tombstones": "memory.trusted_experience",
     "trusted_experience_grants": "memory.trusted_experience",
     "trusted_experience_authorizations": "memory.trusted_experience",
+    "trusted_experience_quality": "memory.trusted_experience",
     "experience_consents": "memory.experience_consent",
 }
 
