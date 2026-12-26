@@ -1,5 +1,6 @@
-# ARCH-FREEZE evidence run (AFS-W7-05-P299): one PROD-Q test file, five separate pytest processes, at three
-# checkouts (final G2, M3, head of afs-w7-compat-pin-repair), to judge the d7 child-termination red.
+# ARCH-FREEZE evidence run (AFS-W7-05-P299): settling probe for the PROD-Q d7 child-termination red at M3.
+# Same scenario through the real `_p0_certification.py` helper, then the child's /proc state is sampled without
+# killing it, to separate a test timing race from a real failure to terminate.
 # Evidence only; never merged (a merge would move the M3 pin). Not a required check; reads the repository and
 # publishes artifacts, nothing else. Environment set-up as the `ci full` unit gate (unit-tests.yml, gate-tests-shard).
 name: arch-freeze-m3-evidence
@@ -13,52 +14,22 @@ permissions:
   contents: read
 
 jobs:
-  resolve:
+  d7-probe:
+    name: d7 probe (m3)
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      sha: ${{ steps.head.outputs.sha }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          ref: afs-w7-compat-pin-repair
-          persist-credentials: false
-
-      - name: Resolve and print the branch head
-        id: head
-        run: |
-          sha="$(git rev-parse HEAD)"
-          echo "Head of afs-w7-compat-pin-repair: ${sha}"
-          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
-
-  d7:
-    needs: resolve
-    name: d7 (${{ matrix.checkout }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - checkout: g2
-            sha: 75879377930b61c29c420ae3ab7aad2db47abc4e
-          - checkout: m3
-            sha: ef79ae447d20f71099aea0a045c25c93f777cbe8
-          - checkout: pin-repair
-            sha: ""
+    timeout-minutes: 30
+    env:
+      EXPECTED_SHA: ef79ae447d20f71099aea0a045c25c93f777cbe8
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ matrix.sha || needs.resolve.outputs.sha }}
+          ref: ${{ env.EXPECTED_SHA }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Assert and print the checked-out SHA
-        env:
-          EXPECTED_SHA: ${{ matrix.sha || needs.resolve.outputs.sha }}
         run: |
           echo "SHA under test: $(git rev-parse HEAD)"
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
@@ -75,23 +46,127 @@ jobs:
           --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
           --group platform-proofs-vpi-dataset --frozen
 
-      - name: Run the test file five times, one process each
+      - name: Probe child termination, ten repetitions
         run: |
           mkdir -p evidence
-          git rev-parse HEAD > evidence/environment.txt
-          uname -a >> evidence/environment.txt
-          failed=0
-          for rep in 1 2 3 4 5; do
-            set -o pipefail
-            uv run --frozen pytest tests/qualification/prod_q/test_prod_q_p0_integrity.py -v --tb=long \
-              --junitxml="evidence/rep${rep}.xml" 2>&1 | tee "evidence/rep${rep}.log" || failed=1
-          done
-          exit "$failed"
+          cat > "$RUNNER_TEMP/d7_probe.py" <<'PY'
+          import os
+          import signal
+          import sys
+          import tempfile
+          import time
+          from pathlib import Path
+
+          from tests.qualification.prod_q import _p0_certification as cert
+          from tests.qualification.prod_q import test_prod_q_p0_integrity as d7
+
+          INTERVAL_S = 0.05
+          WINDOW_S = 5.0
+
+
+          def stat(pid):
+              """(state, ppid, pgrp, session) from /proc/<pid>/stat, or None when the pid is gone."""
+              try:
+                  text = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+              except (FileNotFoundError, ProcessLookupError):
+                  return None
+              fields = text.rsplit(")", 1)[1].split()
+              return fields[0], int(fields[1]), int(fields[2]), int(fields[3])
+
+
+          seen = {}
+          real_terminate = cert._terminate_subprocess_tree
+          real_killpg = os.killpg
+
+
+          def spy_killpg(pgid, sig):
+              seen["killpg_arg"] = pgid
+              seen["killpg_sig"] = int(sig)
+              seen["killpg_at"] = time.monotonic()
+              try:
+                  real_killpg(pgid, sig)
+              except OSError as exc:
+                  seen["killpg_result"] = type(exc).__name__
+                  raise
+              seen["killpg_result"] = "ok"
+
+
+          def spy_terminate(proc, *, owned_process_group_id):
+              # Read-only observation before the real termination; nothing is added after the kill.
+              seen["parent_pid"] = proc.pid
+              seen["parent_before"] = stat(proc.pid)
+              seen["child_pid"] = int(Path(f"{seen['marker']}.child_pid").read_text(encoding="utf-8").strip())
+              seen["child_before"] = stat(seen["child_pid"])
+              real_terminate(proc, owned_process_group_id=owned_process_group_id)
+
+
+          cert._terminate_subprocess_tree = spy_terminate
+          os.killpg = spy_killpg
+
+          survivors = 0
+          rows = []
+          for rep in range(1, 11):
+              seen.clear()
+              seen["marker"] = str(Path(tempfile.mkdtemp()) / "parent_exit_probe")
+              exit_code, _tail, timed_out = cert.run_prod_q_bounded_subprocess(
+                  [sys.executable, "-c", d7._PARENT_EXITS_CHILD_INHERITS_PIPES_SCRIPT, seen["marker"]],
+                  timeout_sec=2,
+              )
+              returned = time.monotonic()
+              child = seen["child_pid"]
+              # The exact check the test makes at this point.
+              test_check_running = d7._process_still_running(child)
+              timeline = []
+              dead_ms = None
+              dead_how = None
+              while True:
+                  sample = stat(child)
+                  elapsed = time.monotonic() - returned
+                  state = "gone" if sample is None else sample[0]
+                  timeline.append(f"{elapsed * 1000:.1f}ms={state}")
+                  if state in ("Z", "X", "gone"):
+                      dead_ms = elapsed * 1000
+                      dead_how = state
+                      break
+                  if elapsed >= WINDOW_S:
+                      break
+                  time.sleep(INTERVAL_S)
+
+              before = seen["child_before"]
+              after_kill_ms = (returned - seen["killpg_at"]) * 1000 if "killpg_at" in seen else None
+              print(
+                  f"rep={rep} timed_out={timed_out} exit_code={exit_code} parent_pid={seen['parent_pid']} "
+                  f"parent_stat_before_kill={seen['parent_before']} child_pid={child} "
+                  f"child_state_before_kill={before and before[0]} child_ppid={before and before[1]} "
+                  f"child_pgid={before and before[2]} child_sid={before and before[3]} "
+                  f"killpg_arg={seen.get('killpg_arg')} killpg_sig={seen.get('killpg_sig')} "
+                  f"killpg_result={seen.get('killpg_result')}"
+              )
+              print(f"rep={rep} test_check_still_running={test_check_running} timeline: {' '.join(timeline)}")
+              if dead_ms is None:
+                  survivors += 1
+                  verdict = "still running after 5 s"
+                  os.kill(child, signal.SIGKILL)
+              else:
+                  verdict = f"{dead_how} at {dead_ms:.1f} ms"
+              killpg_ms = "n/a" if after_kill_ms is None else f"{after_kill_ms:.1f}"
+              rows.append(
+                  f"ROW rep={rep} parent_pid={seen['parent_pid']} child_pgid={before and before[2]} "
+                  f"child_sid={before and before[3]} test_check_running={test_check_running} "
+                  f"killpg_to_return_ms={killpg_ms} result={verdict}"
+              )
+
+          print("\n".join(rows))
+          print(f"survivors after 5 s: {survivors}/10")
+          PY
+          set -o pipefail
+          uname -a | tee evidence/environment.txt
+          PYTHONPATH="$GITHUB_WORKSPACE" uv run --frozen python "$RUNNER_TEMP/d7_probe.py" 2>&1 | tee evidence/probe.log
 
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: d7-${{ matrix.checkout }}
+          name: d7-probe
           path: evidence/
           if-no-files-found: error
