@@ -56,12 +56,27 @@ def load_view(task_or_metadata: Any) -> SharedContextView | None:
     return view_from_backing(backing)
 
 
+def _merged_entry(prior: SharedArtifactEntry | None, ref: SharedArtifactRef) -> SharedArtifactEntry:
+    """Keep provenance for an unchanged reference; a replaced one has unknown provenance."""
+    if prior is None:
+        return _ref_to_entry(ref)
+    if (prior.artifact_id, prior.kind, prior.size_bytes) == (ref.artifact_id, ref.kind, ref.size_bytes):
+        return prior
+    return _ref_to_entry(ref).model_copy(update={"label_version": prior.label_version + 1})
+
+
 def persist_view(task_or_metadata: Any, view: SharedContextView) -> None:
+    """Persist a view without dropping what the view does not expose (messages, provenance)."""
+    prior = load_shared_task_context(task_or_metadata)
+    if prior is not None and prior.task_id != view.task_id:
+        prior = None
+    prior_artifacts = prior.artifacts if prior is not None else {}
     backing = SharedTaskContext(
         task_id=view.task_id,
         version=view.version,
         memory_namespace=view.memory_namespace,
-        artifacts={key: _ref_to_entry(ref) for key, ref in view.artifacts.items()},
+        artifacts={key: _merged_entry(prior_artifacts.get(key), ref) for key, ref in view.artifacts.items()},
+        messages=list(prior.messages) if prior is not None else [],
         structured_outputs=dict(view.structured_outputs),
         entry_versions=dict(view.entry_versions),
         updated_by=dict(view.updated_by),
