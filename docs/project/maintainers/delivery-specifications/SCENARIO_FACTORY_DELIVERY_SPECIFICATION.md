@@ -907,7 +907,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Requirements:** REQ-SFX-046 (RT).
 - **Contracts:** C-RUN; C-AUD; H7, H12, H13, H14; Operator decisions: OD-SFX-07.
 - **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W5-01, SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-06, SFS-W5-07, SFS-W2-01 (GATE-SEF-CONSUME).
-- **Results:** GEN report with G-1..G-5 by the independent evaluator.
+- **Results:** GEN report with G-1..G-5 by the independent evaluator; AUTO-10 supplement to the metrics of SFS-W5-06, computed from the GEN report without a factory change.
 - **Acceptance:** restricted custody was held until the reveal; the evaluator did not implement the factory; OD-SFX-07 targets for G-1..G-5; digest equals the seal [SFX-P12-04]; seal verified; no tuning before the reveal [R2-W7-04]; SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for G-1..G-5 before the reveal.
 - **Evidence:** V-RUN; V-AUD (GEN report [SFX-P12-04]; GEN suite; GEN report [R2-W7-04]).
 - **Sources:** RM 4.7 (SFX-U32); RT.
@@ -928,7 +928,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 #### SFS-W5-06 Performance, autonomy and cost benchmarking
 - **Legacy refs:** SFX-U34; SFX-P12-06, R2-W7-07.
 - **Goal:** performance, autonomy and cost are measured, not claimed.
-- **Scope:** M-1..M-9 and AUTO-01..12 at a pinned SHA in a recorded environment.
+- **Scope:** M-1..M-9 and AUTO-01..12 at a pinned SHA in a recorded environment. AUTO-10 compares GEN and REF scores: this task records the REF score and `INSUFFICIENT_EVIDENCE` for the comparison, because GEN is still sealed; SFS-W5-04 completes it.
 - **Requirements:** REQ-SFX-034, REQ-SFX-039, REQ-R2-014 (RT).
 - **Contracts:** C-RUN; H13.
 - **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W3-05, SFS-W5-01, SFS-W5-02, SFS-W5-03.
