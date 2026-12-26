@@ -49,8 +49,10 @@ from intergrax.runtime.long_running.checkpoint_resume_validation import (
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.long_running.resume_planner import (
+    RESUME_CHECKPOINT_MISSING,
     build_checkpoint_resume_task,
     execution_identity_from_checkpoint,
+    load_resume_checkpoint,
 )
 from intergrax.runtime.task.active_task_registry import ActiveTaskBinding, ActiveTaskRegistry
 from intergrax.runtime.task.task import Task, TaskResult
@@ -494,6 +496,16 @@ def _checkpoints_identity_match(
     return original_run_id == reloaded_run_id
 
 
+def _refused_checkpoint_load(task_id: str, exc: CheckpointResumeValidationError) -> GovernedResumeResult:
+    reason = exc.result.reason
+    # A token that names no checkpoint keeps its published detail (the route answers 404 to it).
+    detail = "invalid_resume_token" if reason == RESUME_CHECKPOINT_MISSING else str(reason)
+    return GovernedResumeResult(
+        accepted=False,
+        blocked=TaskControlResult(task_id=task_id, action="resume", accepted=False, detail=detail),
+    )
+
+
 async def governed_resume_checkpoint_task(
     runner: UnifiedTaskRunner,
     *,
@@ -514,17 +526,15 @@ async def governed_resume_checkpoint_task(
     if not normalized_mutation_id:
         raise TaskControlValidationError("mutation_id_required")
 
-    checkpoint = checkpoint_store.get_by_token(task_id, tenant_id, resume_token)
-    if checkpoint is None:
-        return GovernedResumeResult(
-            accepted=False,
-            blocked=TaskControlResult(
-                task_id=task_id,
-                action="resume",
-                accepted=False,
-                detail="invalid_resume_token",
-            ),
+    try:
+        checkpoint, _ = load_resume_checkpoint(
+            checkpoint_store,
+            task_id=task_id,
+            tenant_id=tenant_id,
+            resume_token=resume_token,
         )
+    except CheckpointResumeValidationError as exc:
+        return _refused_checkpoint_load(task_id, exc)
 
     if checkpoint.task_id != task_id:
         return GovernedResumeResult(
@@ -757,17 +767,15 @@ async def governed_resume_checkpoint_task_with_host_execution(
     if not normalized_mutation_id:
         raise TaskControlValidationError("mutation_id_required")
 
-    checkpoint = checkpoint_store.get_by_token(task_id, tenant_id, resume_token)
-    if checkpoint is None:
-        return GovernedResumeResult(
-            accepted=False,
-            blocked=TaskControlResult(
-                task_id=task_id,
-                action="resume",
-                accepted=False,
-                detail="invalid_resume_token",
-            ),
+    try:
+        checkpoint, _ = load_resume_checkpoint(
+            checkpoint_store,
+            task_id=task_id,
+            tenant_id=tenant_id,
+            resume_token=resume_token,
         )
+    except CheckpointResumeValidationError as exc:
+        return _refused_checkpoint_load(task_id, exc)
 
     if checkpoint.task_id != task_id:
         return GovernedResumeResult(
