@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from intergrax.contracts.accepted_goal import (
@@ -18,6 +18,11 @@ from intergrax.contracts.delegation_authority import (
     DelegationAuthorityError,
     EffectiveDelegationAuthority,
     ParentExecutionAuthority,
+)
+from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id, mint_run_id
+from intergrax.contracts.runtime_execution_admission import (
+    RootExecutionAuthorityAdmissionDisposition,
+    RootExecutionAuthorityAdmissionResult,
 )
 from intergrax.runtime.execution import child as child_module
 from intergrax.runtime.execution.authority.goal_admission import (
@@ -36,6 +41,7 @@ from intergrax.runtime.execution.authority.policy import (
 )
 from intergrax.runtime.execution.child import ChildExecutionRunner
 from intergrax.runtime.execution.execution_work_port import child_execution_work_port
+from intergrax.runtime.execution.host_task import HostTaskExecution, _ReleaseOncePermit
 from intergrax.runtime.execution.orchestration import execute_root_task
 from intergrax.runtime.execution.request import ExecutionRequest
 from intergrax.runtime.execution.runtime import (
@@ -45,7 +51,7 @@ from intergrax.runtime.execution.runtime import (
     resolve_root_task_identity,
 )
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
-from intergrax.runtime.task.task import Task
+from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_state import TaskState
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
@@ -234,3 +240,59 @@ async def test_orchestration_root_refuses_goal_task_without_source() -> None:
     result = await execute_root_task(task, nexus_loop=MagicMock(), identity=resolve_root_task_identity())
     assert result.state is TaskState.FAILED
     assert result.metadata[GOAL_ADMISSION_REFUSAL_KEY] == GoalAdmissionRefusal.ACCEPTED_GOAL_UNAVAILABLE.value
+
+
+async def _restore_with_admission(admission: MagicMock) -> TaskResult:
+    identity = MagicMock()
+    identity.return_value = AdmittedRootGovernanceIdentity(
+        tenant_id="tenant-a",
+        workspace_id="workspace-a",
+        principal_id="user-1",
+    )
+    host = HostTaskExecution(
+        _agent_engine=MagicMock(),
+        _agent_router=MagicMock(),
+        _orchestration_executor=MagicMock(),
+        _orchestration_triggers=frozenset(),
+        _pipeline_capability_suffix=".pipeline",
+        _ledger_factory=None,
+        _run_budget=None,
+        _root_authority_admission=admission,
+        _admit_root_governance_identity=identity,
+    )
+    return await host.execute(
+        Task(tenant_id="tenant-a", user_id="user-1", message="restore"),
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+        restore_existing_execution=True,
+    )
+
+
+@pytest.mark.asyncio
+async def test_restored_root_is_refused_when_admission_no_longer_grants_authority() -> None:
+    admission = MagicMock()
+    admission.authorize.return_value = RootExecutionAuthorityAdmissionResult(
+        disposition=RootExecutionAuthorityAdmissionDisposition.DENIED,
+    )
+
+    result = await _restore_with_admission(admission)
+
+    request = admission.authorize.call_args.args[0]
+    assert request.tenant_id == "tenant-a"
+    assert request.execution_id is not None
+    assert request.goal_ref is None
+    assert result.state is TaskState.FAILED
+    assert result.answer == "root execution admission DENIED"
+
+
+@pytest.mark.asyncio
+async def test_held_capacity_is_released_once() -> None:
+    permit = MagicMock()
+    permit.release = AsyncMock()
+    held = _ReleaseOncePermit(permit)
+
+    await held.release()
+    await held.release()
+
+    permit.release.assert_awaited_once_with()

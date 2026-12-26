@@ -23,15 +23,31 @@ No ADR or contract found that permits widening; `ADR-AW-001.md:145` states autho
 - Adapted test: `test_child_runner_uses_injected_custom_policy` relied on widening (`plugin-scope` under `read, write, delete`); the custom policy now returns `read`.
 - No goal store exists (W2-05): without a source every goal-bound task stays refused.
 
-## Open - outside the write scope
+## Closed by the extended write scope
 
-| Item | Needed edit |
+| Item | Change |
 | --- | --- |
-| Restore bypasses root authority admission (`rx/host_task.py:819`) | run the restore branch through `RootExecutionAuthorityAdmissionPort` |
-| Duplicate goal check (`rx/host_task.py:512`, `:527`, `:673`) | delegate to `rx/authority/goal_admission.py` and delete the three copies |
-| Admission request has no goal field | add `goal_ref` to `RootExecutionAuthorityAdmissionRequest` (contracts) and `default_root_execution_launcher.py` |
-| Port callers pass no configured policy | `production_catalog_tool_child_execution_wiring.py:59`, `production_delegated_subtask_child_execution_wiring.py:57` and their callers (`mcp_server_engine.py`, `production_agent_capability_runtime.py`); until then they use the strict default, not a configured stricter policy |
-| LKW STRICT host composes no strict tenant binding | it has no `ServingRuntimeHandoff`; composing one needs a product decision on its caller principal for background work |
+| Restore bypassed root authority admission | the separate restore branch is deleted; fresh and restored roots share one path: identity admission, `RootExecutionAuthorityAdmissionPort`, canonical intake, with the recorded run/attempt/execution ids |
+| Held capacity leaked on refusal | a held root permit is wrapped release-once and released by `HostTaskExecution` on every exit (both paths) |
+| Duplicate goal check in the host | `rx/host_task.py` uses `rx/authority/goal_admission.py`; the three copies are deleted |
+| Admission request had no goal field | optional `goal_ref` on the request, set by the launcher from a constructor argument; evidence only, no admission rule reads it |
+| Work port wiring dropped a policy | optional `authority_policy` on both production builders |
+
+**Elevated path:** `intergrax/runtime/governance/default_root_execution_launcher.py` changed (`goal_ref` pass-through; plus the formatter and a `UP046` noqa that the commit hook requires). Publication needs its independent review record.
+
+## Behaviour notes on restore
+
+- A restored root now receives admission's authority (from `host_upstream_collaborative_scopes`), not `task.execution_authority` directly. It can be refused now although it ran before.
+- A port is always composed (`_root_authority_admission` is a required field), so no default was added.
+- Pre-existing, fresh and restore alike: a restricted task authority with no scopes is submitted to admission with the host default scopes (`rx/host_root_launch_evidence.py:20`); the recorded authority does not cap admission.
+- Adapted gate `test_host_q4_host_task_uses_execution_runtime`: the host no longer calls the facade itself; the gate now requires that and checks the facade call in the intake.
+
+## Left as is
+
+| Item | State |
+| --- | --- |
+| Port callers | `mcp_server_engine.py` and `production_agent_capability_runtime.py` hold no configured policy, so they are unchanged and use the strict default, not a configured stricter policy |
+| LKW STRICT host composes no strict tenant binding | unchanged, stays fail-closed; product decision (no `ServingRuntimeHandoff`, caller principal for background work) |
 
 ## Proposals only (side-effect rules for user principals; no LKW file changed)
 
@@ -40,5 +56,5 @@ No ADR or contract found that permits widening; `ADR-AW-001.md:145` states autho
 
 ## Phase B
 
-- Run `tests/unit/runtime/execution/authority/`, `tests/unit/runtime/execution/test_goal_execution_binding.py`, the EE-B3 child authority gates, the UE-8P2 composition tests and the host governance admission gates.
+- Run `tests/qualification/host_01/`, `tests/unit/runtime/execution/test_host_task_revision_reentry.py`, `tests/unit/runtime/execution/authority/`, `tests/unit/runtime/execution/test_goal_execution_binding.py`, the EE-B3 child authority gates, the UE-8P2 composition tests and the host governance admission gates.
 - Type check; architecture gates for the new modules.
