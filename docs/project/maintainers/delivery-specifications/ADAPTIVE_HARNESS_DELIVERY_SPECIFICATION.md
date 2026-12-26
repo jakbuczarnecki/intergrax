@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent documents:** [`ADAPTIVE_HARNESS_EVOLUTION.md`](../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md) (AHE roadmap revision 2.0 – goal, waves, packages, gates, closure) and the AHI domain plan [`ADAPTIVE_HARNESS_INTELLIGENCE.md`](../plans/ADAPTIVE_HARNESS_INTELLIGENCE.md) (phase AHI-ADAS and the AHI integrity obligations).
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for the Adaptive Harness Evolution (AHE) program inside the Adaptive Harness Intelligence (AHI) domain. Any other task list, batch plan, ticket split, WBS or DAG for AHE is historical or derived; where it disagrees with this document, this document wins. The roadmap, the architecture documents and the registers stay canonical for what they own (goal, design, state); this document adds no requirement that they do not already state, except the decomposition into tasks, the dependency graph and the acceptance wording.
-**Spec baseline:** `development` at `c44eadcab` (2026-12-10). **Revision:** 1.1 (2026-12-10; requalification of 1.0). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
+**Spec baseline:** `development` at `c44eadcab` (2026-12-10). **Revision:** 1.2 (2026-12-26; forward delivery flow, sections 1.8a and 1.8b; proposed until the Operator merges it). Previous: 1.1 (2026-12-10; requalification of 1.0). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4.
 
 ---
 
@@ -80,8 +80,8 @@ In scope (all of it is mandatory for `CLOSED` unless section 1.5 excludes it):
 | H5 | **Qualification levels.** LAB, STRICT and PRODUCT qualification are distinct (roadmap §7.7). LAB evidence qualifies LAB scope only; an offline witness with zero provider calls does not qualify non-zero-cost provider admission; configuration-only validation is not scaffold materialization. |
 | H6 | **Revision independence.** Acceptance recorded for roadmap/architecture revision 1.3 (OD-AHE-01, AHE-W0-IQ-01, AHE-G0 with historical waiver) is not acceptance of revision 2.0. |
 | H7 | **Independence.** Every certification, gate acceptance and audit is performed by a party independent of the producer; the implementer never accepts its own package, row or gate (roadmap §11, §14.2); the W7 evaluator is independent of the search (W7D-8). |
-| H8 | **Exact-SHA binding and reproducibility.** Every implementation and qualification claim names the commit, the changed-file inventory, commands and exit codes; every PASS is reproducible at that SHA from a clean checkout. |
-| H9 | **Red-first for product changes.** A product correction is preceded by a failing test or gate that proves the gap, then made green. |
+| H8 | **Exact-SHA binding and reproducibility.** Every implementation and qualification claim names the commit, the changed-file inventory, commands and exit codes; every PASS is reproducible at that SHA from a clean checkout. A result counts for a later SHA only as input-equivalent evidence (section 1.8a, rule 2). |
+| H9 | **Red-first for product changes.** A product correction is preceded by a failing test or gate that proves the gap, then made green. The test is written with the change and the pre-fix commit is preserved; the red and the green run may both be executed in the consolidated qualification (section 1.8b, phase B). |
 | H10 | **History preserved.** Evidence is append-only; historical FAIL records stay FAIL (X-9). |
 | H11 | **Budget before autonomy.** Every search has finite limits on candidates, executions, tokens, monetary cost, wall-clock time and parallel work; unknown consumption is never zero; no dispatch while consumption is unreconciled; proposal, diagnosis and assessment model calls count against the aggregate budget (roadmap §7.3). |
 | H12 | **Tenant isolation from the first executable step.** Scope comes from authoritative admission context; foreign retrieval is rejected without exposing contents (roadmap §7.1). |
@@ -91,22 +91,22 @@ In scope (all of it is mandatory for `CLOSED` unless section 1.5 excludes it):
 
 ### 1.7 Milestone chain
 
-`AHE-G0(2.0) -> W1-CERT -> W2-CERT -> AHE-G3 -> W7-PIN -> AHE-G6 -> FINAL-AUDIT (AHE-G7) -> CLOSED`
+`implementation complete -> consolidated qualification (W2-CERT, AHE-G3, AHE-G4, AHE-G5) -> publication -> W7-PIN -> AHE-G6 -> FINAL-AUDIT (AHE-G7) -> CLOSED`
 
-Side branches (each arrow is a dependency path of Part II): `W1-CERT -> AHE-G4 -> W7-PIN` and `W1-CERT -> AHE-G5 -> FINAL-AUDIT`. AHE-G3, AHE-G4 and AHE-G5 do not depend on one another.
+AHE-G0(2.0) and W1-CERT are earlier milestones and are not repeated. W2-CERT, AHE-G3, AHE-G4 and AHE-G5 are separate verdicts given as sections of one independent qualification report at one qualification SHA; their evidence is reviewed together and the verdicts are recorded in the order W2-CERT, AHE-G3, AHE-G4, because each needs the acceptances named in RM §10; AHE-G5 needs only its own packages and AHS-XP-04..07. None of them is a condition for implementing anything.
 
 | Milestone | Definition | Decided by | Task |
 |---|---|---|---|
 | AHE-G0(2.0) | Architecture and roadmap revision 2.0 accepted in stated scope; cross-program boundaries accepted; independent documentation qualification of revision 2.0 | Operator, Architect, program owners | AHS-W0-03 |
 | W1-CERT | Exact SHA at which W1 is independently certified; formal acceptance of AHE-W1-01..05; closes AHE-G1 evidence and accepts AHE-G2 | certification authority | AHS-W1-05 |
-| W2-CERT | Exact SHA at which the W2 exit is independently certified | certification authority | AHS-W2-09 |
-| AHE-G3, AHE-G4, AHE-G5 | Gate acceptances (roadmap §13) | gate authority | AHS-W3-05, AHS-W5-06, AHS-W6-07 |
+| W2-CERT | The qualification SHA, at which the W2 exit is independently certified | certification authority | AHS-W2-09 |
+| AHE-G3, AHE-G4, AHE-G5 | Gate acceptances (roadmap §13) at the qualification SHA | gate authority | AHS-W3-05, AHS-W5-06, AHS-W6-07 |
 | W7-PIN | Frozen protocol digest and the code SHA under measurement | Architect (protocol), recorded | AHS-W7-01, AHS-W7-02 |
 | AHE-G6 | Independent behavioral qualification | independent evaluator (W7D-8) | AHS-W7-07 |
 | FINAL-AUDIT | Final independent audit at the exact closure candidate SHA (AHE-W8-05) and AHE-G7 | independent auditor | AHS-W8-05 |
 | CLOSED | Program closure decision on the roadmap §15 criteria (N1–N5), accompanied by the §15 position statement (N6, information only) | Operator | AHS-W8-06 |
 
-Every milestone SHA is an ancestor of `development`.
+Every milestone SHA is an ancestor of `development` when the closure decision is recorded. The qualification SHA is chosen on the integration branch and becomes an ancestor through a history-preserving publication (section 1.8b, phase C).
 
 ### 1.8 Definitions
 
@@ -120,6 +120,47 @@ Every milestone SHA is an ancestor of `development`.
 - **Decision namespaces** – three historical decision series reuse the letter D; this document qualifies them: **W1D-1..W1D-9** (W1/W2-B01 decision package, `W1_W2B01_CURRENT_STATE.md` §5), **W2D-1..W2D-4, W2D-1′** (OD-AHE-W2 option A limits) and **W7D-1..W7D-8** (W7 decision package).
 - **WITHDRAWN** – a task ID kept for traceability whose work is not part of AHE (decision named in its block); never a dependency. This revision has no withdrawn task.
 - **Conditional outcome** – a task whose acceptance names two admissible outcomes chosen by a reserved decision (for example scaffold un-deferral). Both outcomes are complete; neither is a PASS of the other.
+- **IMPLEMENTED – PENDING VERIFICATION** – the change exists on a branch and its required tests are written, but its qualification, or the confirmation that existing evidence applies, is still owed. It is not PASS: it is neither complete nor accepted and satisfies no Acceptance criterion. It is sufficient for implementing work that builds on the change.
+- **Consolidated qualification** – the one qualification of the integrated candidate at one **qualification SHA**, reported in one independent report with a separate section and verdict per package and gate (section 1.8b, phase B).
+- **Input-equivalent evidence** – a result produced at another SHA whose relevant inputs (code, tests, configuration, data, environment) are identical at the target SHA, or whose equivalence an independent reviewer recorded (section 1.8a, rule 2).
+
+### 1.8a Execution contract
+
+**Authority and precedence.** Sections 1.8a, 1.8b, 2.0 and Part III define execution order, evidence reuse and return rules for every AHS task. Where a task text, historical plan, stage entry or decision about execution order prescribes earlier testing, an intermediate certification, a new pin or a stage restart, this contract controls. It changes no functional requirement, security requirement, Acceptance text, closure criterion, exclusion or reserved decision, and no recorded result. The pin, versioning and invalidation rules of the W7 measurement protocol are not execution-order texts in this sense: they stay in force and take precedence over the carry-forward rules below. This revision is a proposed Operator decision until the Operator merges it; that merge ratifies no candidate SHA, test result, measurement, promotion, activation or closure. The contract binds this campaign only; it changes no other specification and no goal tooling.
+
+1. **One inventory, one evidence portfolio.** Each task is in exactly one of these positions: not implemented, IMPLEMENTED – PENDING VERIFICATION, verified, decision pending, accepted. Accepted tasks and their evidence stay accepted. One evidence item may support several verdicts; each verdict stays separate and independent (H7).
+2. **Carry-forward and selective impact.** Evidence keeps its original SHA, artifact and conclusion. It counts at a later SHA only as input-equivalent evidence. A change is mapped to the obligations whose inputs it touches, and only those checks or runs are repeated. An uncertain mapping means verifying that obligation, not its stage. A changed document, pin record or commit number alone repeats nothing, unless a check reads that content.
+3. **Scoped repair.** A finding names the requirement it breaks. A real blocker is fixed; a security defect or a mandatory test is never downgraded for speed. A failed verdict affects only the criteria it names; other verdicts stand. Known failures are fixed in one batch and only the affected obligations are verified again. No task, stage or package is reset because another one changed. The failed record is preserved (H10).
+4. **Decisions.** Reserved decisions (H14) stay with their authority and are never inferred. They are prepared in advance and requested together where the evidence permits. A missing decision or an external refusal blocks only the tasks whose Acceptance needs it; all other work continues.
+5. **Repository safeguards stay.** Commit hooks, required checks, review, publication guards and protected paths apply as configured. This contract grants no exception and no publication right.
+6. **No repetition without cause.** Each run has a recorded reason (obligation, inputs, environment). An unchanged failure is not rerun. No additional administrative stage, certification or task is created for a commit, pin, review or report.
+
+**Four separate things.** These are never inferred from one another (H1, H2): (a) implementation of a mechanism; (b) qualification of a mechanism or of an experience record; (c) an authorized promotion through the AHI promotion authority; (d) activation of a production configuration. Implementing and qualifying promotion, activation and rollback mechanisms (W6) neither promotes nor activates anything. Production activation stays prohibited unless decided otherwise (X-7, AHS-W6-08).
+
+### 1.8b Forward delivery flow
+
+The phases are working modes of the one existing goal. They are not stages, tasks or gates and are not certified.
+
+| Phase | Work | Done when |
+|---|---|---|
+| A – Implementation | All remaining functionality of all stages on one AHE integration branch, with its tests; preparation of runners, data, reports and decision drafts for the later phases | every implementable obligation is IMPLEMENTED – PENDING VERIFICATION or better; the rest is evidence, a measurement, or a named external decision |
+| B – Consolidated qualification | Behavioural qualification of the integrated candidate at one qualification SHA; one independent report | W2-CERT, AHE-G3, AHE-G4 and AHE-G5 have their verdicts and no mandatory finding is open |
+| C – Publication | Publication of the qualified candidate on `development` | the qualification SHA is an ancestor of `development` |
+| D – Experiments and closure | W7 measurements at W7-PIN, AHE-G6, reference scenario, final audit, closure decision | AHS-W8-06 |
+
+**A.** Work starts with an inventory of `development`, surviving branches, worktrees and open pull requests; existing unique work is integrated, not redone. Tests are written with the change; pytest, broad CI, experiments, certifications and audits are not run in this phase, apart from what the repository safeguards run themselves. Implementation order follows real code interfaces; an interface that is not yet verified is sufficient to build on. A change to a shared component is made by, or agreed with, the owner of that component (H3, C-XP, X-4). A missing external deliverable holds only the part that needs it. No product change of this phase is merged to `development`.
+
+**B.** The qualification SHA is a commit of the integration branch with the complete implementation. Every owed red and green run, integration test, negative test and gate review is taken at this SHA or carried by rule 2. Independent reviewers may work in parallel. After a repair the SHA moves forward, and rule 2 decides what is repeated: evidence for unaffected obligations is carried to the new SHA. The report states for each verdict its original evidence and any equivalence record.
+
+**C.** Product changes are published only after ARCH-FREEZE is recorded as CLOSED and the admissible publication path is confirmed. Publication preserves history, so that the qualification SHA becomes an ancestor of `development`. If integration with a newer `development` changes relevant inputs, rule 2 applies.
+
+**D.** The experimental order is a real dependency and stays strict:
+
+1. Protocol, task population, partitions, thresholds, arms, seeds, caps, model and price table are fixed, every pin is filled and the digest is recorded **before** the first measured run (AHS-W7-01; protocol sections 6.2 and 9). A `done` protocol task does not replace the recorded freeze. The evaluator and the holdout custodian are named before the freeze.
+2. W7-PIN is a commit on `development` at which the capabilities under test are accepted (protocol section 6.1; roadmap §10 W7). This is why measured runs follow phases B and C. W7-PIN is the published qualification SHA, or a later commit that is input-equivalent to it. Another position of the pin needs a protocol change approved by the Architect before the freeze. After a product fix during W7 the new pin is the published commit that contains the fix and at which the verdicts whose inputs it touched have been verified again (item 5).
+3. The arms (AHS-W7-02, AHS-W7-03, AHS-W7-04) run at the same pin and, on the holdout, in the interleaved order of the protocol; they are not a sequence of accepted steps. A configuration is selected before it sees the holdout.
+4. Holdout and safety evaluation, dossier and AHE-G6 follow the runs, then the reference scenario, the final audit and the closure decision.
+5. After the freeze the protocol's own rules hold (AHS-W7-01 Acceptance; protocol sections 4, 6.1 and 9). A product fix during W7 or a changed protocol body means a new pin where the code changed, and a new protocol version. No measured run of an earlier version counts for AHE-G6, and no arm is carried over: all arms run again at one pin under one version. The earlier runs stay as history. The impact analysis of section 1.8a, rule 2, applies only to tests, gate verdicts and certifications outside the measured runs; those with unchanged inputs are not repeated.
 
 ### 1.9 Contract classes (referenced from task blocks)
 
@@ -137,15 +178,15 @@ Every milestone SHA is an ancestor of `development`.
 
 | Class | Required verification and evidence |
 |---|---|
-| V-PROD | Red test before fix, green after; targeted test files for the changed behaviour and its adjacent families pass; lint, typing and import-boundary checks pass; touched ADAS rows carry the evidence link and status of H15. |
+| V-PROD | Red test at the pre-fix commit, green after (H9); targeted test files for the changed behaviour and its adjacent families pass; lint, typing and import-boundary checks pass; touched ADAS rows carry the evidence link and status of H15. |
 | V-XP | Owner acceptance record naming the delivered port and SHA; an ADAS-side integration test that runs through the owner's public port on the production path; a negative test proving that the ADAS path fails closed when the owner refuses. |
 | V-GATE | Positive run (exit 0) and negative run (non-zero on seeded violation); CI job present; output artifact stored. |
 | V-DOC | Link check and doc-pair consistency check pass; register entries updated with evidence links. |
 | V-AUD | Audit or certification report with SHA, scope, per-item verdict, independence statement. |
 | V-DEC | Decision record present with the fields of C-DEC. |
-| V-RUN | Run record (SHA, protocol digest, commands, exit codes, provider calls, spend, digests) stored under `.tmp/proof/<id>/<run>/` and promoted to the qualification path named by the task; reproducible. |
+| V-RUN | Run record (SHA, protocol digest where a protocol applies, commands, exit codes, provider calls, spend, digests) stored under `.tmp/proof/<id>/<run>/` and promoted to the qualification path named by the task; reproducible. |
 
-Implementation tasks verify with targeted tests of the changed behaviour. Full experiments, benchmarks, broad regression runs and qualification suites run only at the checkpoints that name them: AHS-W1-05, AHS-W2-09, AHS-W3-05, AHS-W5-06, AHS-W6-07, AHS-W7-02..AHS-W7-07 and AHS-W8-05. Test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
+Targeted tests of the changed behaviour are written with the change and executed in the consolidated qualification (section 1.8b, phase B). Full experiments, benchmarks, broad regression runs and qualification suites run only for the tasks that name them: AHS-W1-05 (accepted, not repeated), AHS-W2-09, AHS-W3-05, AHS-W5-06 and AHS-W6-07 (sections of the one qualification), AHS-W7-02..AHS-W7-07, AHS-W8-04 and AHS-W8-05. Results are reused by section 1.8a, rule 2. Test selection and resource limits belong to the Execution Environment, not to this document.
 
 ### 1.11 Task template (SDD block)
 
@@ -159,7 +200,8 @@ Every task in Part II uses these fields (each field is one line):
 | **Scope** | what is included; anything not listed is out of the task |
 | **Requirements** | functional or qualification requirements to satisfy (with source) |
 | **Contracts** | contract classes (1.9), invariants (1.6) and task-specific constraints |
-| **Depends** | task IDs that must be complete first (`none` if none); only real product or qualification prerequisites |
+| **Depends** | machine scheduling edges only. A plain ID is hard: that task must be complete first; hard edges are used only where the result itself is required (owner and frame prerequisites of W0, XP and W1, the AHE-0004 decision, verdicts over evidence, measurements, terminal order). IDs after `soft:` are the preferred implementation order and never hold a task back. `none` means that no task must be complete first |
+| **Evidence inputs** | present where Depends has soft edges: tasks whose results this task consumes. IMPLEMENTED – PENDING VERIFICATION is sufficient to implement against them; this task is complete only when the inputs its Acceptance relies on are verified |
 | **Results** | artifacts and state changes the task leaves behind |
 | **Acceptance** | the checkable condition under which the task is complete |
 | **Evidence** | verification classes (1.10) and the concrete evidence items |
@@ -208,19 +250,19 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 | W0 | Canonical frame for revision 2.0 | AHS-W0-01..03 | spec baseline | AHE-G0 accepted for revision 2.0 | AHE-G0 |
 | XP | Cross-program foundations | AHS-XP-01..07 | AHS-W0-02 (AHS-XP-06 also needs AHS-XP-04) | each foundation accepted by its owner | (feeds G3–G6) |
 | W1 | Minimum Adaptive Loop qualification | AHS-W1-01..06 | AHS-W0-03 (AHS-W1-01, AHS-W1-02) | W1-CERT; formal acceptance of AHE-W1-01..05 | AHE-G1 evidence, AHE-G2 |
-| W2 | Propose–Probe–Compose and controller integration | AHS-W2-01..09 | AHS-W1-06 (AHS-W2-01); AHS-W1-05 (AHS-W2-02, AHS-W2-08); AHS-W0-02 (AHS-W2-07); AHS-W3-04, AHS-W4-03, AHS-W5-03, AHS-XP-01, AHS-XP-02 (AHS-W2-06) | W2-CERT (AHS-W2-09); controller integration (AHS-W2-06) | AHE-G3 (with W3) |
-| W3 | Evaluation and candidate selection | AHS-W3-01..05 | AHS-W2-03, AHS-XP-01 (AHS-W3-01); AHS-W2-09 (AHS-W3-05) | AHE-G3 accepted | AHE-G3 |
-| W4 | Experience and continual improvement | AHS-W4-01..05 | AHS-W1-05, AHS-W0-02 (AHS-W4-01); AHS-XP-03, AHS-W3-04 (AHS-W4-02) | W4 exit criterion holds | AHE-G4 (with W5) |
-| W5 | Adaptive resource optimization | AHS-W5-01..06 | AHS-XP-02, AHS-W2-03 (AHS-W5-01); AHS-W3-01 (AHS-W5-05); AHS-W4-04, AHS-W4-05 (AHS-W5-06) | AHE-G4 accepted | AHE-G4 |
-| W6 | Enterprise governed evolution | AHS-W6-01..08 | AHS-XP-04, AHS-XP-07, AHS-W3-04 (AHS-W6-01); AHS-XP-05 (AHS-W6-02); AHS-XP-06 (AHS-W6-04); AHS-W4-05, AHS-W5-01 (AHS-W6-06) | AHE-G5 accepted; activation position recorded | AHE-G5 |
-| W7 | Behavioral qualification | AHS-W7-01..07 | AHS-W0-02 (AHS-W7-01); AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06 (AHS-W7-02 onward) | AHE-G6 accepted | AHE-G6 |
-| W8 | Consumer adoption and closure | AHS-W8-01..06 | AHS-W7-07 (AHS-W8-01 onward); AHS-W6-07, AHS-W6-08 (AHS-W8-04 onward) | AHE-G7 accepted; closure decision | AHE-G7 |
+| W2 | Propose–Probe–Compose and controller integration | AHS-W2-01..09 | AHS-W1-06 (AHS-W2-01); otherwise none for implementation; AHS-W1-05, own tasks (AHS-W2-09) | W2-CERT (AHS-W2-09); controller integration (AHS-W2-06) | AHE-G3 (with W3) |
+| W3 | Evaluation and candidate selection | AHS-W3-01..05 | none for implementation; AHS-W2-09, AHS-XP-01, own tasks (AHS-W3-05) | AHE-G3 accepted | AHE-G3 |
+| W4 | Experience and continual improvement | AHS-W4-01..05 | none for implementation | W4 exit criterion holds | AHE-G4 (with W5) |
+| W5 | Adaptive resource optimization | AHS-W5-01..06 | none for implementation; AHS-W3-05, AHS-XP-02, AHS-XP-03, W4 and W5 tasks (AHS-W5-06) | AHE-G4 accepted | AHE-G4 |
+| W6 | Enterprise governed evolution | AHS-W6-01..08 | none for implementation; own tasks, AHS-XP-04..07 (AHS-W6-07) | AHE-G5 accepted; activation position recorded | AHE-G5 |
+| W7 | Behavioral qualification | AHS-W7-01..07 | AHS-W0-02 (AHS-W7-01); AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06 (AHS-W7-02..04); AHS-XP-03 (AHS-W7-04) | AHE-G6 accepted | AHE-G6 |
+| W8 | Consumer adoption and closure | AHS-W8-01..06 | none for implementation (AHS-W8-01..03); AHS-W7-07, AHS-W6-07, AHS-W6-08 (AHS-W8-04 onward) | AHE-G7 accepted; closure decision | AHE-G7 |
 
-**Task accounting:** 62 active tasks (W0 3, XP 7, W1 6, W2 9, W3 5, W4 5, W5 6, W6 8, W7 7, W8 6); 0 withdrawn. Every active task has an Acceptance field, and Depends lists only real prerequisites. The Entry column lists exactly the cross-stage Depends of the stage's tasks, with the task that needs each in brackets; a task of a stage may start as soon as its own Depends hold, before the rest of the stage.
+**Task accounting:** 62 active tasks (W0 3, XP 7, W1 6, W2 9, W3 5, W4 5, W5 6, W6 8, W7 7, W8 6); 0 withdrawn. Every active task has an Acceptance field. The Entry column lists the hard prerequisites, with the task that needs them in brackets; a task may start as soon as its own hard Depends hold, whatever the state of its stage.
 
-**Critical path:** longest dependency chain (27 tasks): AHS-W0-01 → AHS-W0-02 → AHS-W0-03 → AHS-W1-01 → AHS-W1-04 → AHS-W1-06 → AHS-W2-01 → AHS-W2-02 → AHS-W2-03 → AHS-W3-01 → AHS-W3-02 → AHS-W3-04 → AHS-W4-02 → AHS-W4-03 → AHS-W4-04 → AHS-W5-06 → AHS-W7-02 → AHS-W7-03 → AHS-W7-04 → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 → AHS-W8-01 → AHS-W8-02 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 (AHS-W8-03 is an equally long alternative to AHS-W8-02). AHS-W6-07 (G5) and AHS-W6-08 join it at AHS-W8-04. The external foundations AHS-XP-01 (Execution), AHS-XP-02 (Execution), AHS-XP-03 (Memory) and AHS-XP-04..06 (AHI) determine the schedule; nothing on the ADAS side substitutes for them (X-4).
+**Critical path:** the longest hard chain has 17 tasks: AHS-W0-01 → AHS-W0-02 → AHS-W0-03 → AHS-W1-01 → AHS-W1-04 → AHS-W1-06 → AHS-W2-01 → AHS-W2-09 → AHS-W3-05 → AHS-W5-06 → AHS-W7-02 → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 (AHS-W7-03 and AHS-W7-04 are equally long alternatives to AHS-W7-02). After the AHE-0004 decision implementation has no hard chain; its order follows code interfaces and the soft edges. AHS-XP-01..07 stay with their owners, and nothing on the ADAS side substitutes for them (X-4).
 
-**Parallelism (follows from Depends):** after AHS-W0-02, AHS-W0-03, the foundations AHS-XP-01..05 and AHS-XP-07, AHS-W2-07 and AHS-W7-01 are mutually independent; AHS-XP-06 follows AHS-XP-04. After AHS-W0-03, W1 runs as two independent chains that join at AHS-W1-05: AHS-W1-01 → AHS-W1-04 (AHE-0004 is judged on the R01–R04 witnesses) and AHS-W1-02 → AHS-W1-03 (the certification candidate needs CI collection). AHS-W2-01 starts once AHS-W1-06 holds (AHE-0004 recorded as ACCEPTED; a rejection or no decision keeps it from starting), before AHS-W1-05 (RM §10 W2 first stage). After AHS-W1-05, the W2 chain from AHS-W2-02 and AHS-W4-01 run in parallel; AHS-W3-01 starts once AHS-W2-03 and AHS-XP-01 hold, AHS-W5-01 once AHS-W2-03 and AHS-XP-02 hold. AHS-W2-06 waits for AHS-W3-04, AHS-W4-03 and AHS-W5-03. W6 starts at AHS-W6-01 once AHS-XP-04, AHS-XP-07 and AHS-W3-04 hold, then runs in parallel with W4, W5 and W7; it meets them only at AHS-W6-06 (AHS-W4-05, AHS-W5-01) and at AHS-W8-04. AHE-G3, AHE-G4 and AHE-G5 are independent of one another. W7 protocol work (AHS-W7-01) runs from AHS-W0-02; W7 measurement (AHS-W7-02) waits for AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06, AHS-XP-01 and AHS-XP-02. W8 starts after AHE-G6 (RM §10 W8).
+**Parallelism (follows from Depends):** in phase A all implementation tasks of W2, W3, W4, W5, W6 and AHS-W8-01..03 may run in parallel, limited only by shared files (one writer per file set) and by interfaces they build on. In phase B the sections AHS-W2-09, AHS-W3-05, AHS-W5-06 and AHS-W6-07 may be reviewed in parallel at the qualification SHA; the first three verdicts are recorded in that order. In phase D the order of section 1.8b applies.
 
 ### Stage W0 – Canonical frame for revision 2.0
 
@@ -428,7 +470,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W2 – Propose–Probe–Compose and controller integration
 
-**Entry:** AHS-W1-06 (AHE-0004 recorded as ACCEPTED) for AHS-W2-01; AHS-W1-05 (formal W1 acceptance) for AHS-W2-02 and AHS-W2-08 (RM §10); AHS-W0-02 for AHS-W2-07 (treatment record only); AHS-W3-04, AHS-W4-03, AHS-W5-03, AHS-XP-01 and AHS-XP-02 for AHS-W2-06. **Exit:** W2-CERT (RM §12 W2): independently verified Propose–Probe–Compose behaviour with a positive witness covering propose, probe, compose, select and restart, and independent certification of the W2 exit. The production controller integration (AHS-W2-06) wires the W3, W4 and W5 components into one controller path; it is not part of W2-CERT and is a prerequisite of W7 measurement. The W2 code (`w2_search.py`, `w2_store.py`, `composition.py`, `strategies.py`, `static_gate.py`) is on `development`; these tasks requalify and integrate it.
+**Entry:** AHS-W1-06 (AHE-0004 recorded as ACCEPTED) for AHS-W2-01, a recorded decision, not a certification; none for implementing the other tasks. AHS-W2-09 is given in the consolidated qualification. **Exit:** W2-CERT (RM §12 W2): independently verified Propose–Probe–Compose behaviour with a positive witness covering propose, probe, compose, select and restart, and independent certification of the W2 exit. The production controller integration (AHS-W2-06) wires the W3, W4 and W5 components into one controller path; it is not part of W2-CERT and is a prerequisite of W7 measurement. The W2 code (`w2_search.py`, `w2_store.py`, `composition.py`, `strategies.py`, `static_gate.py`) is on `development`; these tasks requalify and integrate it.
 
 #### AHS-W2-01 Invariant and domain refinement with static gate completion
 - **Legacy refs:** AHE-W2-01; W2-B01; OD-AHE-W2; OP-4; OP-5; LG-09; W2D-1′, W2D-4; AHI-ADAS-20.5, 20.7, 20.8 (configuration part), 20.9, 20.11, 20.12; AS static checks (scenario mapping, prompt asset, schema); AS no hidden network access; OQ-07.
@@ -448,7 +490,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** qualification of `AgentDesignStrategy` and `RuleBasedVariantStrategy`; the `AgentDesignContext` model (40.2) used by strategies; caps of at most 3 candidates, 4 roots, 1 iteration and width 2 (W2D-4); rule-based only (W2D-3).
 - **Requirements:** RM §9 W2; TR §7.2 (distinct candidates up to the cap); PS 40.2, 40.7, 40.8.
 - **Contracts:** C-PROD; H11.
-- **Depends:** AHS-W2-01; AHS-W1-05.
+- **Depends:** none; soft: AHS-W2-01; AHS-W1-05.
+- **Evidence inputs:** AHS-W2-01; AHS-W1-05.
 - **Results:** qualified strategy; context model; tests.
 - **Acceptance:** a search never proposes more candidates than the cap; duplicate and baseline-equivalent proposals are not admitted; the context is the only source of scope for proposal, and a foreign scope is refused.
 - **Evidence:** V-PROD.
@@ -460,7 +503,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** per-arm child grants; only trial execution runs in parallel; an unknown-accounting arm blocks new admission; comparability binding (task input, dataset, model settings, per-arm envelope); cancellation and deadline stop dispatch and keep dispatched references.
 - **Requirements:** RM §9 W2, §7.3; TR §7.2 (reservation, comparability, equivalence, cancellation, child grants); H11.
 - **Contracts:** C-PROD; no second budget authority (X-4); AHE-I10.
-- **Depends:** AHS-W2-02.
+- **Depends:** none; soft: AHS-W2-02.
+- **Evidence inputs:** AHS-W2-02.
 - **Results:** qualified probing; tests for each of 1, 2 and 4 parallel nodes.
 - **Acceptance:** a comparability mismatch fails closed before dispatch; every arm has a distinct root ID and no shared state; repeated gate failure stops the search; parallel reservations never exceed the search limit; sequential and parallel runs of the same search produce equivalent evidence apart from timing; one unknown-accounting arm blocks further admission; cancellation keeps dispatched references and dispatches nothing new.
 - **Evidence:** V-PROD.
@@ -472,7 +516,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** conflict rules (same-field conflict, unevaluated or unsupported parent, cross-tenant or cross-objective parent refused); `merge_strategy` semantics; additive persistence of composite parents with W1 models unchanged; tenant-isolation verdict on multi-parent lineage; equivalent in-memory and SQLite behaviour.
 - **Requirements:** RM §9 W2, §7.2; TR §7.2 (composition rows; separate W2 models; tenant verdict).
 - **Contracts:** C-PROD; AHE-I5; H12.
-- **Depends:** AHS-W2-03.
+- **Depends:** none; soft: AHS-W2-03.
+- **Evidence inputs:** AHS-W2-03.
 - **Results:** qualified composition; lineage queries; tenant-isolation verdict.
 - **Acceptance:** each conflict class is refused with a structured reason; the composite digest is independent of parent order and differs from every parent; lineage survives restart in SQLite; a cross-tenant parent is refused without exposing its contents.
 - **Evidence:** V-PROD; tenant-isolation verdict.
@@ -484,7 +529,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** composite static gate and evaluation; selection outcomes `SELECT_CANDIDATE`, `RETAIN_BASELINE` and `ABSTAIN` (not lifecycle states); the search result model; positive witness propose → probe → compose → select → restart.
 - **Requirements:** RM §9 W2, §12 W2; TR §7.2 (composite needs its own evaluation; ranking abstains; positive witness).
 - **Contracts:** C-PROD; AHE-I6, AHE-I8.
-- **Depends:** AHS-W2-04.
+- **Depends:** none; soft: AHS-W2-04.
+- **Evidence inputs:** AHS-W2-04.
 - **Results:** positive witness test; regressing-composite negative test; result model.
 - **Acceptance:** the positive witness passes end to end, including restart; a composite whose parents succeeded but which itself regresses is rejected; insufficient evidence yields `RETAIN_BASELINE` or `ABSTAIN`; an exhausted budget means no composite is selected; a selection outcome never changes a lifecycle state.
 - **Evidence:** V-PROD.
@@ -496,7 +542,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** unification of the `search_controller.py` and `w2_search.py` seams so that the W3, W4 and W5 components are mandatory stages of the production controller, not optional hooks; dispatch through AHS-XP-01; accounting through AHS-XP-02; experience retrieval through AHS-W4-03; hook dispatch and lifecycle events at each stage (AHS-W4-01); controller tests.
 - **Requirements:** RM §2.2, §9 W2–W5, §10 W7, §12 W3–W5; REG §4 (G-W345, R-11); PS 40.1, 40.10; H3, H4. Wiring of existing components (REUSE/WIRING); not part of the W2 exit certification.
 - **Contracts:** C-PROD; no competing controller (X-4); AHE-I2, AHE-I10.
-- **Depends:** AHS-W2-05; AHS-W3-04; AHS-W4-03; AHS-W5-03; AHS-XP-01; AHS-XP-02.
+- **Depends:** none; soft: AHS-W2-05; AHS-W3-04; AHS-W4-03; AHS-W5-03; AHS-XP-01; AHS-XP-02.
+- **Evidence inputs:** AHS-W2-05; AHS-W3-04; AHS-W4-03; AHS-W5-03; AHS-XP-01; AHS-XP-02.
 - **Results:** a single production controller path; integration tests; 40.1 and 40.10 statuses set by evidence.
 - **Acceptance:** one integration test runs baseline, retrieval, proposal, validation, parallel probing on the Execution-owned port, composition, re-evaluation and selection in one controller call, and fails if any stage is skipped or a test-owned port is used; W3 and W5 cannot be bypassed on the production path, and W4 retrieval can be switched off only by an explicit, recorded protocol setting (used by the W7 arm without experience), never silently; every stage emits its lifecycle event and archive record.
 - **Evidence:** V-PROD; V-XP (ports consumed).
@@ -508,7 +555,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** a treatment table per listed row citing D-2, D-3 or a later un-deferral record; this task requests no new decision; un-deferral stays reserved to the Operator and the ADAS owner and is taken only if they choose to.
 - **Requirements:** RM §14.2 (un-deferring scaffold is reserved to the Operator and the ADAS owner); RM §7.7; PS phase 20, 40.9.
 - **Contracts:** C-DOC; H14 (un-deferral reserved).
-- **Depends:** AHS-W0-02.
+- **Depends:** none; soft: AHS-W0-02.
+- **Evidence inputs:** AHS-W0-02.
 - **Results:** treatment table per row 20.1–20.4, 20.6, 20.8 (file/path part), 20.10 and 40.9 (outcome A: un-deferred by record; outcome B: deferral in force).
 - **Acceptance:** each listed row cites its treatment source (D-2, D-3 or an un-deferral record); no row is treated as un-deferred without that record.
 - **Evidence:** V-DOC.
@@ -520,7 +568,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** outcome A (un-deferred): an `AgentScaffoldBridge` facade over the existing scaffold path, sandbox materialization only, pattern validation, output manifest, contract validation, file and path checks, smoke-test presence check, bridge tests, and the 40.9 stub if the un-deferral covers it; outcome B (deferral in force): no work.
 - **Requirements:** PS phase 20, 40.9; RM §7.2 (no fabricated scaffold artifacts), §7.7; X-3 (no platform source change by candidates).
 - **Contracts:** C-PROD (outcome A); X-4 (no second scaffold mechanism); H5.
-- **Depends:** AHS-W2-07; AHS-W2-01; AHS-W1-05.
+- **Depends:** none; soft: AHS-W2-07; AHS-W2-01; AHS-W1-05.
+- **Evidence inputs:** AHS-W2-07; AHS-W2-01; AHS-W1-05.
 - **Results:** outcome A: bridge and tests; outcome B: none (the AHS-W2-07 table is the record).
 - **Acceptance:** outcome A: a scaffolded candidate materializes only in the sandbox, a forbidden import or path is rejected before evaluation, a missing smoke test is rejected, and no file outside the sandbox changes; outcome B: no scaffold code is added and the AHS-W2-07 table cites the deferral in force.
 - **Evidence:** V-PROD (outcome A); V-DOC of AHS-W2-07 (outcome B).
@@ -532,7 +581,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** certification of the evidence of AHS-W2-01..05 and AHS-W2-08, including the positive witness (AHS-W2-05), tenant-isolation negatives and W6-control negatives (foreign scope, poisoned draft, gate bypass) without claiming AHI-ADAS-90; a CI run collecting the ADAS tests (AHS-W1-02).
 - **Requirements:** RM §12 W2, §14.2; TR §7.2.
 - **Contracts:** C-AUD; C-RUN; H7.
-- **Depends:** AHS-W2-05; AHS-W2-08.
+- **Depends:** AHS-W1-05; AHS-W2-01; AHS-W2-02; AHS-W2-03; AHS-W2-04; AHS-W2-05; AHS-W2-08.
 - **Results:** W2-CERT SHA; certification report; formal acceptance of AHE-W2-01..05.
 - **Acceptance:** an independent certification report at W2-CERT gives a per-package verdict for AHE-W2-01..05; the authority records formal acceptance; no ADAS phase is recorded closed by W2 alone; the execution-budget regression set is not narrowed and is collected by CI (or replay evidence formally accepted, OQ-08).
 - **Evidence:** V-AUD; V-RUN; V-DEC.
@@ -540,7 +589,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W3 – Evaluation and candidate selection
 
-**Entry:** AHS-W2-03 (probing qualified) and AHS-XP-01 (real execution evidence) for AHS-W3-01; AHS-W2-09 (W2-CERT) for AHS-W3-05. **Exit:** AHE-G3 accepted: selection cannot override mandatory failures and supports explicit abstention; it uses multiple criteria, blinded pairwise comparison and rubric assessment with uncertainty, rejects improvements that come from evaluation leakage, overfitting or measurement noise, and keeps rejected candidates and their reasons.
+**Entry:** none for implementation; AHS-W3-05 is given in the consolidated qualification. **Exit:** AHE-G3 accepted: selection cannot override mandatory failures and supports explicit abstention; it uses multiple criteria, blinded pairwise comparison and rubric assessment with uncertainty, rejects improvements that come from evaluation leakage, overfitting or measurement noise, and keeps rejected candidates and their reasons.
 
 #### AHS-W3-01 Multi-criteria evaluation on canonical evidence
 - **Legacy refs:** AHE-W3-01; AHI-ADAS-30.1, 30.2, 30.3, 30.4, 30.6 (vector part), 30.7; AHE-R08, AHE-R09.
@@ -548,7 +597,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** `SearchEvaluator` and `DatasetSelector` over the existing evaluation engine; comparison of baseline and candidate on the same frozen dataset partition; per-criterion thresholds and hard safety constraints; insufficient sample size leads to abstention; evaluation never runs on a test-owned port on the production path.
 - **Requirements:** RM §9 W3, §7.3; PS 30.1–30.4, 30.6, 30.7; H4, H9.
 - **Contracts:** C-PROD; no second evaluation engine (X-4); AHE-I6, AHE-I7.
-- **Depends:** AHS-W2-03; AHS-XP-01.
+- **Depends:** none; soft: AHS-W2-03; AHS-XP-01.
+- **Evidence inputs:** AHS-W2-03; AHS-XP-01.
 - **Results:** evaluator integration; vector model; tests.
 - **Acceptance:** every criterion of the vector is reported per arm with its uncertainty; negative and adversarial scenario pass rates are captured from executed scenarios, not synthesized (30.5); a candidate better on quality but violating a hard safety constraint is rejected; a candidate and its baseline are evaluated on the same dataset partition identified by digest; fewer samples than the declared minimum yield abstention; every score references canonical execution and evaluation records.
 - **Evidence:** V-PROD.
@@ -560,7 +610,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** blinding of arm identity, configuration and order; position-swap repetition; agreement and uncertainty reporting; reuse of the existing evaluation judge path.
 - **Requirements:** RM §9 W3, §7.3.
 - **Contracts:** C-PROD; AHE-I6.
-- **Depends:** AHS-W3-01.
+- **Depends:** none; soft: AHS-W3-01.
+- **Evidence inputs:** AHS-W3-01.
 - **Results:** blinded comparison; tests.
 - **Acceptance:** the comparator input contains no arm identity or configuration field; a position swap is executed and disagreement is reported as uncertainty; a judge outage yields abstention, not a default win.
 - **Evidence:** V-PROD.
@@ -572,7 +623,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** versioned rubric bound to the objective; rubric score and confidence; assessment calls accounted through AHS-XP-02 when available, otherwise through the per-run budget; a deterministic LAB assessor unless live model assessment has its spend authorization (OQ-18).
 - **Requirements:** RM §9 W3, §7.3.
 - **Contracts:** C-PROD; C-DEC (OQ-18 spend authorization, if live assessment is used); H11.
-- **Depends:** AHS-W3-01.
+- **Depends:** none; soft: AHS-W3-01.
+- **Evidence inputs:** AHS-W3-01.
 - **Results:** rubric assessment; tests.
 - **Acceptance:** each assessment records rubric version, score and confidence; a candidate failing a mandatory criterion is rejected whatever its rubric score; a changed rubric version makes earlier assessments non-comparable and the selector refuses to mix them; assessment consumption appears in the accounting.
 - **Evidence:** V-PROD.
@@ -584,7 +636,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** leakage check (candidate configuration or proposal input referencing held-out data), overfitting check (improvement on tuning partition not reproduced on a validation partition), noise check (improvement within measured variance); per-run report (30.10) and report persistence (30.11).
 - **Requirements:** RM §9 W3, §12 W3; PS 30.8, 30.10, 30.11; H9.
 - **Contracts:** C-PROD; AHE-I8.
-- **Depends:** AHS-W3-02; AHS-W3-03.
+- **Depends:** none; soft: AHS-W3-02; AHS-W3-03.
+- **Evidence inputs:** AHS-W3-02; AHS-W3-03.
 - **Results:** robustness checks; per-run report; tests.
 - **Acceptance:** a tie keeps the baseline; negative and adversarial scenario results (30.5) feed the per-run report; a candidate with any mandatory failure is never selected; permuting candidate order does not change the selection; insufficient evidence yields explicit abstention or baseline fallback; seeded leakage, overfitting and noise-only candidates are each rejected with their reason recorded; the per-run report lists every candidate with outcome and reason and is retrievable after restart.
 - **Evidence:** V-PROD.
@@ -596,7 +649,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** independent review of W2-CERT and AHS-W3-01..04 evidence at one SHA; G3 decision.
 - **Requirements:** RM §12 W3, §13 AHE-G3.
 - **Contracts:** C-AUD; C-DEC; C-RUN; H7.
-- **Depends:** AHS-W2-09; AHS-W3-04.
+- **Depends:** AHS-W2-09; AHS-XP-01; AHS-W3-01; AHS-W3-02; AHS-W3-03; AHS-W3-04.
 - **Results:** G3 review report; G3 decision; formal acceptance of AHE-W3-01..04.
 - **Acceptance:** an independent review at one SHA gives per-criterion verdicts for the W2 and W3 exit criteria of RM §12 bound to AHE-G3; the authority records AHE-G3 and formal acceptance of AHE-W3-01..04.
 - **Evidence:** V-AUD; V-DEC; V-RUN.
@@ -604,7 +657,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W4 – Experience and continual improvement
 
-**Entry:** AHS-W1-05 and AHS-W0-02 for experience identity and events (AHS-W4-01); AHS-XP-03 (Memory) and AHS-W3-04 (selection outcomes) for persistence (AHS-W4-02). **Exit:** qualified experience is stored through Memory, retrieved by scope before proposal, ranked by applicability, aged and demoted, never auto-promoted, and every use is traceable (RM §12 W4).
+**Entry:** none for implementation; the wave is accepted with W5 in AHS-W5-06. **Exit:** qualified experience is stored through Memory, retrieved by scope before proposal, ranked by applicability, aged and demoted, never auto-promoted, and every use is traceable (RM §12 W4).
 
 #### AHS-W4-01 Experience identity, lifecycle events and hook dispatch
 - **Legacy refs:** AHE-W4-01; AHI-ADAS-10.12 (experience part), 30.8 (event part), 50.1, 50.2, 50.5, 50.6, 50.7, 50.8; AHE-R19; AS operator override / human review hook; AS event fields including baseline agent and task class (TR §4); OQ-21.
@@ -612,7 +665,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** experience record identity and RM §7.4 fields; lifecycle events for each stage of section 1.2; hook dispatch with fail-closed behaviour for mandatory hooks (50.x); an operator-override or human-review hook that cannot bypass gates; event fields per AS including baseline agent and task class; events carry references, not payloads.
 - **Requirements:** RM §7.4, §9 W4; PS phase 50; H12.
 - **Contracts:** C-PROD; reuse of the existing event bus and hooks (no new event system).
-- **Depends:** AHS-W1-05; AHS-W0-02.
+- **Depends:** none; soft: AHS-W1-05; AHS-W0-02.
+- **Evidence inputs:** AHS-W1-05; AHS-W0-02.
 - **Results:** identity model; event catalogue; hook dispatch; tests.
 - **Acceptance:** every stage of a LAB search emits its event with references only; a failing mandatory hook stops the stage fail-closed; the experience identity is deterministic for the same source and differs across tenants.
 - **Evidence:** V-PROD.
@@ -624,7 +678,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** publication of qualified experience; refusal of unqualified or partial records; ADAS-side references; removal of ADAS-owned trusted writes from the production path.
 - **Requirements:** RM §2.3, §7.4, §9 W4; H1, H2.
 - **Contracts:** C-PROD; C-XP consumed; AHE-I5.
-- **Depends:** AHS-W4-01; AHS-XP-03; AHS-W3-04.
+- **Depends:** none; soft: AHS-W4-01; AHS-XP-03; AHS-W3-04.
+- **Evidence inputs:** AHS-W4-01; AHS-XP-03; AHS-W3-04.
 - **Results:** publication path; tests.
 - **Acceptance:** experience from an incomplete or unevaluated search is not published; published experience is found through the Memory port with its evidence references; no production path writes to an ADAS-owned trusted store.
 - **Evidence:** V-PROD; V-XP.
@@ -636,7 +691,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** scope filters; applicability and ranking; freshness ageing; retrieved experience never bypasses validation or evaluation; trace of which experience influenced which proposal.
 - **Requirements:** RM §2.2, §9 W4; H2, H3.
 - **Contracts:** C-PROD; AHE-I5.
-- **Depends:** AHS-W4-02.
+- **Depends:** none; soft: AHS-W4-02.
+- **Evidence inputs:** AHS-W4-02.
 - **Results:** retrieval and ranking; trace; tests.
 - **Acceptance:** experience from another tenant or task class is never retrieved; stale experience ranks below fresh experience of equal strength; a proposal derived from experience still passes the static gate and evaluation; the trace links proposal to experience identities.
 - **Evidence:** V-PROD.
@@ -648,7 +704,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** feedback of outcomes onto used experience; demotion and expiry; ProcessPatternMiner as an objective source per AS; no automatic promotion of configuration from experience (H2).
 - **Requirements:** RM §9 W4, §12 W4; H1.
 - **Contracts:** C-PROD.
-- **Depends:** AHS-W4-03.
+- **Depends:** none; soft: AHS-W4-03.
+- **Evidence inputs:** AHS-W4-03.
 - **Results:** feedback and demotion; tests.
 - **Acceptance:** across a set of distinct tasks of the same task class, searches with experience retrieval show a measured effect versus searches without it (with interval) and no safety or mandatory-criterion regression; each later search records which experience it used; experience linked to a later regression is demoted and not retrieved above its threshold; no configuration becomes active as a result of experience alone.
 - **Evidence:** V-PROD.
@@ -660,7 +717,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** custom evaluator and ranker hooks (50.3, 50.4); provenance verification on publication; contradiction detection between records; redaction of sensitive content before publication; quarantine of suspect records; retention per objective and compaction; rejected and rolled-back records kept within retention; retention and deletion through Memory.
 - **Requirements:** RM §9 W4, §7.4; PS 50.3, 50.4; TR §4.
 - **Contracts:** C-PROD; H12.
-- **Depends:** AHS-W4-02.
+- **Depends:** none; soft: AHS-W4-02.
+- **Evidence inputs:** AHS-W4-02.
 - **Results:** quality controls; tests.
 - **Acceptance:** a custom evaluator hook adds output but cannot mark an unsafe candidate safe (50.3); a custom ranker hook adjusts ranking only within policy constraints (50.4); stale knowledge and counterexamples are not retrieved as trusted; a record under legal hold is not deleted; a failed write is reported explicitly; a record without verifiable provenance is refused; a seeded poisoned record is quarantined and never retrieved; a sensitive field is redacted before publication; deletion in Memory removes the record from retrieval.
 - **Evidence:** V-PROD.
@@ -668,7 +726,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W5 – Adaptive resource optimization
 
-**Entry:** AHS-XP-02 (aggregate accounting) and AHS-W2-03 (probing) for AHS-W5-01; AHS-W3-01 for AHS-W5-05; AHS-W4-04 and AHS-W4-05 for AHS-W5-06 (AHE-G4 spans W4 and W5). **Exit:** AHE-G4 accepted: search-wide budgets are enforced through existing authorities, experimentation is bounded and stops early on evidence, model and tool choices are optimized within policy, and economic value is reported with uncertainty.
+**Entry:** none for implementation; AHS-W5-06 is given in the consolidated qualification (AHE-G4 spans W4 and W5). **Exit:** AHE-G4 accepted: search-wide budgets are enforced through existing authorities, experimentation is bounded and stops early on evidence, model and tool choices are optimized within policy, and economic value is reported with uncertainty.
 
 #### AHS-W5-01 Search-wide budget enforcement
 - **Legacy refs:** AHE-W5-01; G-EV; AHI-ADAS-40.3 (budget part), 90.6 (budget part); AHE-R12; AS maximum runtime cost regression and stop conditions (TR §4).
@@ -676,7 +734,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** envelope declaration; reservation before dispatch; enforcement on exhaustion; reporting of consumption against envelope; no ADAS-side authority.
 - **Requirements:** RM §7.3, §9 W5; H11.
 - **Contracts:** C-PROD; C-XP consumed; no second budget authority (X-4).
-- **Depends:** AHS-XP-02; AHS-W2-03.
+- **Depends:** none; soft: AHS-XP-02; AHS-W2-03.
+- **Evidence inputs:** AHS-XP-02; AHS-W2-03.
 - **Results:** enforcement path; tests.
 - **Acceptance:** a search whose next arm would exceed the envelope does not dispatch it; aggregate reservations plus consumption never exceed the envelope (hard aggregate limit), including with arms in flight; the execution and candidate counts are enforced like the other limits; the report shows envelope, reserved and consumed values re-derivable from canonical records.
 - **Evidence:** V-PROD; V-XP.
@@ -688,7 +747,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** adaptive allocation of trials among candidates; caps from W2D-4 never exceeded; allocation decisions recorded.
 - **Requirements:** RM §9 W5; H11.
 - **Contracts:** C-PROD.
-- **Depends:** AHS-W5-01.
+- **Depends:** none; soft: AHS-W5-01.
+- **Evidence inputs:** AHS-W5-01.
 - **Results:** adaptive allocation; tests.
 - **Acceptance:** allocation never exceeds caps or envelope; each additional experiment records the expected-value justification and its inputs; an experiment with no positive expected value is not dispatched.
 - **Evidence:** V-PROD.
@@ -700,7 +760,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** stopping rules on evidence and remaining budget; dominated-candidate pruning; stop reason in the per-run report.
 - **Requirements:** RM §9 W5, §2.2.
 - **Contracts:** C-PROD.
-- **Depends:** AHS-W5-01.
+- **Depends:** none; soft: AHS-W5-01.
+- **Evidence inputs:** AHS-W5-01.
 - **Results:** stopping rules; tests.
 - **Acceptance:** stops occur and are recorded for an invalid candidate, a safety failure and a reached objective; a seeded hopeless search stops before exhausting its envelope with a recorded reason; a dominated candidate receives no further trials; a stop never discards completed evidence.
 - **Evidence:** V-PROD.
@@ -712,7 +773,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** recommendations over admitted surfaces only (W2: `merge_strategy`, `max_parallel_nodes`); any further surface needs its recorded admission decision; allowed-set enforcement; cost and latency criteria in the vector; refusal of non-allowed models or tools.
 - **Requirements:** RM §9 W5, §7.2; X-3.
 - **Contracts:** C-PROD; X-8 (no new vendors).
-- **Depends:** AHS-W5-02.
+- **Depends:** none; soft: AHS-W5-02.
+- **Evidence inputs:** AHS-W5-02.
 - **Results:** constrained optimization; tests.
 - **Acceptance:** a candidate varying a non-admitted surface is rejected by the static gate; a candidate referencing a model or tool outside the allowed set is rejected; a recommendation changes no active configuration; a cheaper candidate with equal quality ranks above a more expensive one.
 - **Evidence:** V-PROD.
@@ -724,7 +786,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** cost of search; estimated per-task saving or quality gain with interval; no superiority claim beyond the evidence (X-6).
 - **Requirements:** RM §9 W5, §11; X-6.
 - **Contracts:** C-PROD.
-- **Depends:** AHS-W5-02; AHS-W3-01.
+- **Depends:** none; soft: AHS-W5-02; AHS-W3-01.
+- **Evidence inputs:** AHS-W5-02; AHS-W3-01.
 - **Results:** economic report; tests.
 - **Acceptance:** the report shows cost per verified successful task for baseline and selected configuration and search cost re-derivable from canonical records and an interval estimate of benefit; when the interval includes zero the report states no demonstrated benefit; zero verified successes are reported as undefined cost, never as zero or infinity.
 - **Evidence:** V-PROD.
@@ -736,7 +799,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** independent review of AHS-W4-01..05 and AHS-W5-01..05 at one SHA; G4 decision.
 - **Requirements:** RM §12 W4–W5, §13 AHE-G4.
 - **Contracts:** C-AUD; C-DEC; C-RUN.
-- **Depends:** AHS-W4-04; AHS-W4-05; AHS-W5-03; AHS-W5-04; AHS-W5-05.
+- **Depends:** AHS-W3-05; AHS-XP-02; AHS-XP-03; AHS-W4-01; AHS-W4-02; AHS-W4-03; AHS-W4-04; AHS-W4-05; AHS-W5-01; AHS-W5-02; AHS-W5-03; AHS-W5-04; AHS-W5-05.
 - **Results:** G4 review report; G4 decision; formal acceptance of AHE-W4-01..05 and AHE-W5-01..05.
 - **Acceptance:** an independent review at one SHA gives per-criterion verdicts for the W4 and W5 exit criteria of RM §12 bound to AHE-G4; the authority records AHE-G4 and formal acceptance of the ten packages.
 - **Evidence:** V-AUD; V-DEC; V-RUN.
@@ -744,7 +807,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W6 – Enterprise governed evolution
 
-**Entry:** AHS-XP-04, AHS-XP-07 and AHS-W3-04 for AHS-W6-01; AHS-XP-05 for AHS-W6-02; AHS-XP-06 for AHS-W6-04; AHS-W4-05 and AHS-W5-01 for AHS-W6-06. **Exit:** AHE-G5 accepted: a selected candidate reaches production only through the AHI promotion authority with complete evidence, separate approvals, shadow and canary, consistent activation, verification and rollback; enterprise isolation holds; the production activation position is recorded.
+**Entry:** none for implementation; AHS-W6-07 is given in the consolidated qualification, AHS-W6-08 follows it. **Exit:** AHE-G5 accepted: a selected candidate reaches production only through the AHI promotion authority with complete evidence, separate approvals, shadow and canary, consistent activation, verification and rollback; enterprise isolation holds; the production activation position is recorded.
 
 #### AHS-W6-01 Promotion authority wiring
 - **Legacy refs:** AHE-W6-01; AHI-ADAS-70.1, 70.2, 70.5, 70.8, 10.6; LG-12; AS promotion thresholds, approval timeout and objective approval trace (TR §4).
@@ -752,7 +815,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** ADAS adapter that submits a selected candidate with evidence references to the AHI authority (AHS-XP-04); approval lookup through AHS-XP-07; removal or demotion of ADAS-local promotion modules to adapters; candidate state stays separate from authorized promotion (H1).
 - **Requirements:** RM §2.3, §7.6, §9 W6; PS 70.1, 70.2, 70.5, 70.8; H1, H13.
 - **Contracts:** C-PROD; C-XP consumed; no second promotion mechanism (X-4).
-- **Depends:** AHS-XP-04; AHS-XP-07; AHS-W3-04.
+- **Depends:** none; soft: AHS-XP-04; AHS-XP-07; AHS-W3-04.
+- **Evidence inputs:** AHS-XP-04; AHS-XP-07; AHS-W3-04.
 - **Results:** adapter; tests; 70.x statuses by evidence.
 - **Acceptance:** a selected candidate without a durable approval is refused by the authority; an ADAS code path that would activate configuration without the authority does not exist (negative test); the candidate's lifecycle state changes only by authority decision.
 - **Evidence:** V-PROD; V-XP.
@@ -764,7 +828,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** evidence bundle assembly from canonical references; per-stage completeness; sealed bundle digest.
 - **Requirements:** RM §7.6, §9 W6; AHE-I8.
 - **Contracts:** C-PROD; C-XP consumed.
-- **Depends:** AHS-XP-05; AHS-W6-01.
+- **Depends:** none; soft: AHS-XP-05; AHS-W6-01.
+- **Evidence inputs:** AHS-XP-05; AHS-W6-01.
 - **Results:** evidence assembly; tests.
 - **Acceptance:** for each stage a request missing one mandatory item is refused before submission and by the authority; a complete request passes with a stable bundle digest.
 - **Evidence:** V-PROD.
@@ -776,7 +841,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** shadow execution on replayed or controlled-harness traffic without effects; canary tenant allow-list with no default broad rollout (TR §7.3); canary percentage and duration bounded by approval; guardrail metrics; automatic abort; events for every transition.
 - **Requirements:** RM §9 W6; PS 70.3, 70.4; TR §4.
 - **Contracts:** C-PROD; reuse of existing rollout mechanisms (no new rollout system).
-- **Depends:** AHS-W6-01.
+- **Depends:** none; soft: AHS-W6-01.
+- **Evidence inputs:** AHS-W6-01.
 - **Results:** shadow and canary integration; tests.
 - **Acceptance:** all runs are LAB or controlled-harness runs with no production traffic or tenant exposure; shadow produces no external effect; a tenant outside the canary allow-list is never included; canary cannot start without its own approval; a seeded guardrail breach aborts the canary and restores the previous version; every transition emits an event.
 - **Evidence:** V-PROD.
@@ -788,7 +854,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** ADAS-side use of operation identity, expected version and idempotency; bundle-to-version binding (70.6); post-activation identity check (70.7).
 - **Requirements:** RM §7.6, §9 W6; PS 70.6, 70.7.
 - **Contracts:** C-PROD; C-XP consumed.
-- **Depends:** AHS-XP-06; AHS-W6-01.
+- **Depends:** none; soft: AHS-XP-06; AHS-W6-01.
+- **Evidence inputs:** AHS-XP-06; AHS-W6-01.
 - **Results:** activation integration; tests.
 - **Acceptance:** the activated version digest equals the approved bundle digest; a stale-version activation is refused; a repeated activation is idempotent.
 - **Evidence:** V-PROD.
@@ -800,7 +867,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** verification through the existing verification loop; automatic rollback on failure; manual rollback; rollback lineage and events.
 - **Requirements:** RM §9 W6, §12 W6; PS 70.9–70.11.
 - **Contracts:** C-PROD; C-XP consumed.
-- **Depends:** AHS-W6-04.
+- **Depends:** none; soft: AHS-W6-04.
+- **Evidence inputs:** AHS-W6-04.
 - **Results:** verification and rollback; tests.
 - **Acceptance:** a seeded failing verification triggers rollback to the previous version within the declared window; manual rollback restores the previous version; lineage records both activation and rollback; after a restart during verification or rollback the ADAS side resumes with the same authority reference and lineage, and recovery grants no new authority.
 - **Evidence:** V-PROD.
@@ -812,7 +880,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** isolation across search, evidence, experience and promotion; access control on every port; audit trail completeness; secrets never in configuration, logs or evidence; retention; 90.1–90.9 statuses by evidence.
 - **Requirements:** RM §9 W6, §15 (AHI-ADAS-90); PS 70.12, phase 90; H12.
 - **Contracts:** C-PROD; X-8.
-- **Depends:** AHS-W6-05; AHS-W4-05; AHS-W5-01.
+- **Depends:** none; soft: AHS-W6-05; AHS-W4-05; AHS-W5-01.
+- **Evidence inputs:** AHS-W6-05; AHS-W4-05; AHS-W5-01.
 - **Results:** hardening; tenant-isolation tests; audit completeness check.
 - **Acceptance:** cross-tenant and over-permission access attempts at each port are refused; seeded poisoning and adversarial candidates are rejected; every promotion and activation has a complete audit record; a seeded secret in candidate configuration is rejected; each of 90.1–90.9 has evidence or a recorded deferral.
 - **Evidence:** V-PROD; V-AUD (isolation verdict).
@@ -824,7 +893,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** independent review of AHS-W6-01..06 and the consumed XP foundations at one SHA; G5 decision.
 - **Requirements:** RM §12 W6, §13 AHE-G5.
 - **Contracts:** C-AUD; C-DEC; C-RUN.
-- **Depends:** AHS-W6-02; AHS-W6-03; AHS-W6-05; AHS-W6-06.
+- **Depends:** AHS-XP-04; AHS-XP-05; AHS-XP-06; AHS-XP-07; AHS-W6-01; AHS-W6-02; AHS-W6-03; AHS-W6-04; AHS-W6-05; AHS-W6-06.
 - **Results:** G5 review report; G5 decision; formal acceptance of AHE-W6-01..06.
 - **Acceptance:** an independent review at one SHA gives per-criterion verdicts for the W6 exit criteria of RM §12 bound to AHE-G5; the authority records AHE-G5 and formal acceptance of AHE-W6-01..06.
 - **Evidence:** V-AUD; V-DEC; V-RUN.
@@ -844,7 +913,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W7 – Behavioral qualification
 
-**Entry:** AHS-W0-02 for the protocol (AHS-W7-01); AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05 and AHS-W5-06 for measurement runs (AHS-W7-02 onward). **Exit:** AHE-G6 accepted: a frozen protocol measured control, adaptive and adaptive-plus-experience arms on real root execution with holdout and safety checks, and the business value dossier states only what the evidence supports.
+**Entry:** AHS-W0-02 for the protocol (AHS-W7-01); runners and data are prepared in phase A. Measured runs (AHS-W7-02 onward) need the recorded protocol freeze and W7-PIN (section 1.8b, phase D), AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05 and AHS-W5-06; AHS-W7-04 also needs AHS-XP-03. **Exit:** AHE-G6 accepted: a frozen protocol measured control, adaptive and adaptive-plus-experience arms on real root execution with holdout and safety checks, and the business value dossier states only what the evidence supports.
 
 #### AHS-W7-01 Frozen measurement protocol
 - **Legacy refs:** AHE-W7-01; W7D-1..W7D-5, W7D-8; OQ-24; OQ-25; LG-13.
@@ -876,7 +945,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** same task set, pin and budget rules as AHS-W7-02; selected configurations evaluated on the holdout only after selection.
 - **Requirements:** RM §9 W7; protocol.
 - **Contracts:** C-RUN.
-- **Depends:** AHS-W7-02; AHS-W3-05.
+- **Depends:** AHS-W7-01; AHS-XP-01; AHS-XP-02; AHS-W2-06; AHS-W2-09; AHS-W3-05; AHS-W5-06; soft: AHS-W7-02.
+- **Evidence inputs:** none beyond Depends (interleaved arms of one protocol).
 - **Results:** adaptive measurement.
 - **Acceptance:** the run references the protocol digest and W7-PIN; no holdout task is visible to search or selection; raw records are retained.
 - **Evidence:** V-RUN.
@@ -888,7 +958,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** experience through AHS-XP-03 under the W7D-7 consent; no experience derived from holdout tasks.
 - **Requirements:** RM §9 W7; protocol; H2.
 - **Contracts:** C-RUN; C-XP consumed.
-- **Depends:** AHS-W7-03; AHS-W5-06.
+- **Depends:** AHS-W7-01; AHS-XP-01; AHS-XP-02; AHS-XP-03; AHS-W2-06; AHS-W2-09; AHS-W3-05; AHS-W5-06; soft: AHS-W7-02; AHS-W7-03.
+- **Evidence inputs:** none beyond Depends (interleaved arms of one protocol).
 - **Results:** adaptive-plus-experience measurement.
 - **Acceptance:** the run references the protocol digest and W7-PIN; every used experience record is traceable and none derives from holdout tasks; raw records are retained.
 - **Evidence:** V-RUN.
@@ -900,7 +971,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** holdout evaluation of selected configurations; safety and regression metrics per protocol.
 - **Requirements:** RM §9 W7, §11; protocol.
 - **Contracts:** C-RUN.
-- **Depends:** AHS-W7-01; AHS-W7-03; AHS-W7-04.
+- **Depends:** AHS-W7-01; AHS-W7-02; AHS-W7-03; AHS-W7-04.
 - **Results:** holdout and safety report.
 - **Acceptance:** the evaluator is independent of the search and of the implementers (W7D-8); holdout results of every adaptive arm, including the experience arm, and safety metrics are reported against the protocol thresholds with intervals; any threshold breach is reported as such.
 - **Evidence:** V-RUN.
@@ -932,7 +1003,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W8 – Consumer adoption and closure
 
-**Entry:** AHS-W7-07 (W7 evidence, RM §10 W8) for AHS-W8-01 onward; AHS-W6-07 and AHS-W6-08 for AHS-W8-04 onward. **Exit:** AHE-G7 accepted on a final audit, the reference business scenario uses the adaptive harness through its public contracts, and the closure decision is recorded.
+**Entry:** none for implementing AHS-W8-01..03, whose Acceptance is judged on W7 evidence (RM §10 W8); AHS-W7-07, AHS-W6-07 and AHS-W6-08 for AHS-W8-04 onward. **Exit:** AHE-G7 accepted on a final audit, the reference business scenario uses the adaptive harness through its public contracts, and the closure decision is recorded.
 
 #### AHS-W8-01 Consumer contracts
 - **Legacy refs:** AHE-W8-01; LG-14; OQ-26.
@@ -940,7 +1011,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** public contract definitions and version policy; contract tests; no consumer import of internal modules (layer boundaries).
 - **Requirements:** RM §9 W8, §7.1; AGENTS.md boundaries.
 - **Contracts:** C-PROD; C-DOC.
-- **Depends:** AHS-W7-07.
+- **Depends:** none; soft: AHS-W7-07.
+- **Evidence inputs:** AHS-W7-07.
 - **Results:** contracts; contract tests.
 - **Acceptance:** contract tests pass; records written before the contract version remain readable; an import-boundary check fails if a consumer imports an internal ADAS module.
 - **Evidence:** V-PROD; V-GATE.
@@ -952,7 +1024,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** consumer integration owned by the Intelligence owner; integration test.
 - **Requirements:** RM §9 W8, §10.
 - **Contracts:** C-XP (Intelligence owner).
-- **Depends:** AHS-W8-01; AHS-W7-07.
+- **Depends:** none; soft: AHS-W8-01; AHS-W7-07; AHS-W7-06.
+- **Evidence inputs:** AHS-W8-01; AHS-W7-07; AHS-W7-06.
 - **Results:** integration; owner acceptance.
 - **Acceptance:** an integration test runs an Intelligence scenario through the public contract; each II-W7-01..06 mapping row cites its W7 evidence (AHE-A §5.13); the owner records acceptance at an exact SHA.
 - **Evidence:** V-XP.
@@ -964,7 +1037,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** scenario templates for search and experience use; integration test.
 - **Requirements:** RM §9 W8, §10.
 - **Contracts:** C-XP (Scenario Factory owner).
-- **Depends:** AHS-W8-01; AHS-W7-07.
+- **Depends:** none; soft: AHS-W8-01; AHS-W7-07.
+- **Evidence inputs:** AHS-W8-01; AHS-W7-07.
 - **Results:** scenario integration; owner acceptance.
 - **Acceptance:** no duplicate scenario harness is introduced; a generated scenario runs through the public contract; the owner records acceptance at an exact SHA.
 - **Evidence:** V-XP.
@@ -976,7 +1050,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** scenario execution; evidence of each of the five states kept separate (H1).
 - **Requirements:** RM §2.2, §2.3, §9 W8.
 - **Contracts:** C-RUN; C-PROD.
-- **Depends:** AHS-W8-02; AHS-W8-03; AHS-W6-07; AHS-W6-08.
+- **Depends:** AHS-W8-01; AHS-W8-02; AHS-W8-03; AHS-W7-07; AHS-W6-07; AHS-W6-08.
 - **Results:** scenario run and report.
 - **Acceptance:** the scenario report states the end-to-end adaptive benefit measured against the baseline with an interval (or no demonstrated benefit) under the W7 protocol rules; it shows each lifecycle stage and each of the five states with separate records; no state is inferred from another.
 - **Evidence:** V-RUN.
@@ -988,7 +1062,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** audit of all gates, wave exits, closure criteria N1–N5 and audit checks N7–N14, AHI integrity, five-state separation, history preservation and claims; the N6 position statement (position of the ADAS obligations not yet `ACCEPTED` (Appendix A.1), open historical findings from AHS-W1-04, AHI integrity obligations); 90.10 final readiness statement.
 - **Requirements:** RM §13 AHE-G7, §15; Part IV.
 - **Contracts:** C-AUD; C-DEC.
-- **Depends:** AHS-W8-04; AHS-W7-07; AHS-W6-07; AHS-W6-08; AHS-W1-05; AHS-W0-03.
+- **Depends:** AHS-W8-04; AHS-W7-07; AHS-W6-07; AHS-W6-08; AHS-W5-06; AHS-W3-05; AHS-W2-09; AHS-W2-07; AHS-W2-06; AHS-W1-06; AHS-W1-05; AHS-W0-03.
 - **Results:** final audit report; G7 decision.
 - **Acceptance:** the final audit gives a verdict for each closure criterion N1–N5 and each audit check N7–N14 at one SHA; the N6 position statement is prepared as information, not as a verdict item; the authority records AHE-G7.
 - **Evidence:** V-AUD; V-DEC.
@@ -1008,50 +1082,49 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ## Part III – Dependency graph and return rules
 
-### 3.1 Stage graph
+### 3.1 Graph
+
+Hard edges only; soft edges are in the task blocks.
 
 ```text
-W0-01 ─► W0-02 ─┬─► XP-01 (Execution, R-11), XP-02 (Execution, accounting), XP-03 (Memory)
-                ├─► XP-04 ─► XP-06 (AHI);  XP-05 (AHI);  XP-07 (Governance)
-                ├─► W2-07 (scaffold treatment)
-                ├─► W7-01 (protocol)
-                └─► W0-03 (G0) ─┬─► W1-01 ─► W1-04 (AHE-0004) ─┬─► W1-05 (W1-CERT, G2)
-                                └─► W1-02 ─► W1-03 ────────────┘
-W1-04 ─► W1-06 (AHE-0004 ACCEPTED) ─► W2-01 ─► W2-02 (+W1-05) ─► W2-03 ─► W2-04 ─► W2-05 ─► W2-09 (W2-CERT) ◄─ W2-08 ◄─ W2-07 + W2-01 + W1-05
-W2-03 + XP-01 ─► W3-01 ─► W3-02/W3-03 ─► W3-04 ;  W2-09 + W3-04 ─► W3-05 (G3)
-W1-05 ─► W4-01 ;  W4-01 + XP-03 + W3-04 ─► W4-02 ─► W4-03 ─► W4-04 ;  W4-02 ─► W4-05
-W2-03 + XP-02 ─► W5-01 ─► W5-02/W5-03 ;  W5-02 ─► W5-04 ;  W5-02 + W3-01 ─► W5-05
-W4-04 + W4-05 + W5-03 + W5-04 + W5-05 ─► W5-06 (G4)
-W2-05 + W3-04 + W4-03 + W5-03 + XP-01 + XP-02 ─► W2-06 (controller integration)
-XP-04 + XP-07 + W3-04 ─► W6-01 ─► W6-02 (+XP-05), W6-03 ;  W6-01 + XP-06 ─► W6-04 ─► W6-05 ;  W6-05 + W4-05 + W5-01 ─► W6-06
-W6-02 + W6-03 + W6-05 + W6-06 ─► W6-07 (G5) ─► W6-08 (activation position)
-W7-01 + XP-01 + XP-02 + W2-06 + W2-09 + W3-05 + W5-06 ─► W7-02 ─► W7-03 ─► W7-04 ─► W7-05 ─► W7-06 ─► W7-07 (G6)
-W7-07 ─► W8-01 ─► W8-02/W8-03 ─► W8-04 (+W6-07, W6-08) ─► W8-05 (G7) ─► W8-06
+W0-01 -> W0-02 -> XP-01..05, XP-07, W7-01 ;  XP-04 -> XP-06
+W0-02 -> W0-03 -> W1-01 -> W1-04 -> W1-05, W1-06 ;  W0-03 -> W1-02 -> W1-03 -> W1-05
+W1-06 -> W2-01   (AHE-0004 recorded as ACCEPTED)
+phase A   W2-01..08, W3-01..04, W4-01..05, W5-01..05, W6-01..06, W8-01..03   (no other hard edge)
+phase B   W1-05 + W2-01..05 + W2-08       -> W2-09 (W2-CERT)
+          W2-09 + XP-01 + W3-01..04       -> W3-05 (G3)
+          W3-05 + XP-02 + XP-03 + W4-01..05 + W5-01..05 -> W5-06 (G4)
+          W6-01..06 + XP-04..07           -> W6-07 (G5) -> W6-08 (activation position)
+phase C   publication of the qualified candidate
+phase D   W7-01 + XP-01 + XP-02 + W2-06 + W2-09 + W3-05 + W5-06 -> W7-02, W7-03, W7-04 (+XP-03)
+          W7-02 + W7-03 + W7-04 -> W7-05 -> W7-06 -> W7-07 (G6)
+          W7-07 + W8-01..03 + W6-07 + W6-08 -> W8-04 -> W8-05 (G7, all gates) -> W8-06
 ```
 
-The authoritative dependencies are the **Depends** fields of Part II; this drawing summarizes them. The graph is acyclic (verified by topological sort of the parsed Depends fields at publication). No task depends on a withdrawn or unknown task.
+The authoritative dependencies are the **Depends** fields of Part II; this drawing summarizes them. The graph is acyclic, including the soft edges, and every task is a direct or indirect hard prerequisite of AHS-W8-06, so nothing can be closed around (both verified with the `igx_goal` parser at publication).
 
-### 3.2 Stage-level dependencies
+### 3.2 Why the remaining hard edges are hard
 
-| Stage | Hard prerequisites (stage or task) | Reason |
-|---|---|---|
-| W0 | none | baseline frame |
-| XP | AHS-W0-02 | owners named and accepted |
-| W1 | AHS-W0-03 | G0 for revision 2.0 and W1 contract binding (RM §10 W1) |
-| W2 | AHS-W1-06 (first stage, AHE-0004 ACCEPTED), AHS-W1-05 (later stages); AHS-W0-02 for AHS-W2-07; W3, W4, W5 and AHS-XP-01/02 for AHS-W2-06 | RM §10 staged entry; controller integration wires existing W3–W5 components |
-| W3 | AHS-W2-03, AHS-XP-01; AHS-W2-09 for G3 | comparable trials and evidence from W1 and W2 (RM §10 W3); G3 spans W2 and W3 |
-| W4 | AHS-W1-05, AHS-W0-02, AHS-XP-03, AHS-W3-04 | qualified evidence from W1–W3; Memory-owned persistence (RM §10 W4) |
-| W5 | AHS-XP-02, AHS-W2-03, AHS-W3-01; AHS-W4-04, AHS-W4-05 for G4 | aggregate accounting and W2 trials (RM §10 W5); G4 spans W4 and W5 |
-| W6 | AHS-XP-04..07, AHS-W3-04; AHS-W4-05, AHS-W5-01 for AHS-W6-06 | AHI integrity and durable approval (RM §10 W6); a selected candidate; isolation tests cover experience and budgets |
-| W7 | AHS-W7-01 (protocol); AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06 | real root execution, capabilities under test accepted, approved frozen protocol (RM §10 W7) |
-| W8 | AHS-W7-07; AHS-W6-07, AHS-W6-08 (AHS-W8-04 onward) | W7 evidence (RM §10 W8); the reference scenario needs the activation position |
+| Edge | Reason |
+|---|---|
+| W0, XP, W1 | owners named, frame and foundations accepted before they are relied on |
+| AHS-W1-06 → AHS-W2-01 | the AHE-0004 acceptance is a substantive recorded decision (RM §10), not a certification |
+| packages → AHS-W2-09, AHS-W3-05, AHS-W5-06, AHS-W6-07 | a verdict needs the evidence it judges |
+| AHS-W1-05 → AHS-W2-09; AHS-W2-09, AHS-XP-01 → AHS-W3-05; AHS-W3-05, AHS-XP-02, AHS-XP-03 → AHS-W5-06 | RM §10 names these acceptances as needs of the dependent wave; they order verdicts of one report, not implementation |
+| AHS-W7-01, foundations, AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06 → measured runs | protocol fixed before measurement; capabilities under test accepted at the pin (RM §10 W7; protocol section 6.1) |
+| arms → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 | evaluation, dossier and review need complete runs |
+| AHS-W7-07, AHS-W8-01..03, AHS-W6-07, AHS-W6-08 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 | W7 evidence (RM §10 W8), the position in force, one final audit, then the decision |
 
-### 3.3 Return rules
+### 3.3 Change and refusal rules
 
-- A failed acceptance returns work to the task that owns the failing condition; downstream tasks that consumed its result are re-verified, not re-implemented, unless the failing condition changed their input.
-- A change to a frozen artifact (W1-CERT, W2-CERT, W7 protocol digest, W7-PIN) invalidates the evidence bound to it; the affected certification or measurement task is repeated at the new SHA (H8). A product fix during W7 restarts the affected arms (TR §7.3).
-- A refusal recorded by an external owner (AHS-W0-02, AHS-XP-01..07, AHS-W8-02/03) blocks every dependent task; the blocking task stops with an escalation stating options and consequences (H14). No ADAS-side substitute is built (X-4).
+- A failed acceptance returns only the failing condition to the task that owns it. Other tasks stay as they are unless their relevant inputs changed (section 1.8a, rules 2 and 3).
+- A change after a certification or pin starts an impact analysis. Only checks and runs with changed relevant inputs are repeated; the other evidence is carried forward with its original SHA. The earlier record stays as history (H10). Measured W7 runs are never carried forward to a new pin or protocol version (section 1.8b, phase D, item 5).
+- A refusal by an external owner (AHS-W0-02, AHS-XP-01..07, AHS-W8-02/03) blocks only the tasks whose Acceptance needs that deliverable; an escalation states options and consequences (H14). No ADAS-side substitute is built (X-4).
 - A reserved decision recorded against continuation (for example AHS-W2-07 outcome B, AHS-W6-08 not enabled) is a complete outcome; dependent acceptance uses the corresponding admissible outcome and the final audit records it.
+
+### 3.4 Adoption by the running goal
+
+After the Operator merges this revision, the existing `adaptive-harness` goal adopts it once with `igx_goal spec-sync`; no new goal is opened. Accepted tasks, delivered work and evidence are kept. The returned `removed`, `ambiguous`, `reopened` and `unreadable` lists are inspected. A remaining wait or edge that demands an intermediate certification, pin or pull request is updated through the supported goal operations only after its origin is identified. No unrun test and no unmerged change is recorded as successful.
 
 ## Part IV – Final acceptance
 
@@ -1090,7 +1163,7 @@ Claiming production enterprise readiness additionally requires AHI-ADAS-90 (ADAS
 
 ## Part V – Template use
 
-This document follows the structure of the ARCH-FREEZE delivery specification: Part I frame, Part II stage and task blocks parsed by the goal tooling (`#### <ID> <Name>` headings; single-line `- **Depends:**` and `- **Acceptance:**` fields), Part III graph, Part IV final acceptance, appendices with requirement and historical-package matrices. A later revision changes tasks only by editing their blocks; a removed task keeps its heading with `WITHDRAWN` and the deciding reference, and nothing depends on it.
+This document follows the structure of the ARCH-FREEZE delivery specification: Part I frame, Part II stage and task blocks parsed by the goal tooling (`#### <ID> <Name>` headings; single-line `- **Depends:**` and `- **Acceptance:**` fields), Part III graph and change rules, Part IV final acceptance, appendices with requirement and historical-package matrices. A later revision changes tasks only by editing their blocks; a removed task keeps its heading with `WITHDRAWN` and the deciding reference, and nothing depends on it.
 
 ## Appendix A – Requirement → task matrices
 
@@ -1311,7 +1384,7 @@ Every task records its decision in the order REUSE → WIRING → EXTEND → NEW
 | LG-05 | historical | AHS-W1-04 |
 | LG-06 | authorization constraint | AHS-W7-07 |
 | LG-07, LG-08 | authorization constraint | AHS-W1-04 |
-| LG-09 | historical | AHS-W2-01 (surviving: staged entry conditions) |
+| LG-09 | historical | AHS-W2-01 (surviving: AHE-0004 acceptance as its entry condition) |
 | LG-10 | historical | AHS-W0-01 (surviving: execution of each wave beyond what is already decided is reserved to the Operator, RM §14.2; this specification requires no separate record of it) |
 | LG-11 | authorization constraint | AHS-W0-02, AHS-XP-03, AHS-W4-02 |
 | LG-12 | authorization constraint | AHS-W0-02, AHS-XP-04, AHS-W6-01 |
