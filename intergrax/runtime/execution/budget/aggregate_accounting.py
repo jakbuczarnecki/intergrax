@@ -10,17 +10,22 @@ mismatch is a failure. A consumer reads and reserves
 through this port; it holds no budget of its own (no second budget authority) and widens no
 existing budget authority: limits come from the caller's authorized objective and this port only
 enforces them.
+
+Several owner instances (processes) may share one store. Every read first applies what the others
+appended, and every write is appended only if the scope did not change since it was decided
+(``append_if_unchanged`` of the store); a conflict is decided again, a bounded number of times. A
+store without that conditional append admits nothing.
 """
 
 from __future__ import annotations
 
 import math
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import Enum
-from typing import Protocol
+from typing import Protocol, TypeVar, runtime_checkable
 
 
 def _known(value: float | None) -> bool:
@@ -41,6 +46,10 @@ def _token_count(value: object) -> int | None:
 
 
 REPORTED_PRICE_REF = "execution-reported"
+
+# Decisions per write before it is refused; a conflict means another writer changed the scope.
+_MAX_APPEND_ATTEMPTS = 32
+_T = TypeVar("_T")
 
 
 class AccountingRefusal(str, Enum):  # noqa: UP042
@@ -240,7 +249,16 @@ class AccountingEventLog(Protocol):
 
     def append(self, event: AccountingEvent) -> None: ...
 
-    def load(self) -> tuple[AccountingEvent, ...]: ...
+    def load(self) -> tuple[AccountingEvent, ...]:
+        """All events in append order; a later load only extends an earlier one."""
+        ...
+
+
+@runtime_checkable
+class _ConditionalEventLog(Protocol):
+    """An event log that can append only while the scope is unchanged; admission requires it."""
+
+    def append_if_unchanged(self, event: AccountingEvent, expected_scope_events: int) -> bool: ...
 
 
 class InMemoryAccountingEventLog:
@@ -248,12 +266,23 @@ class InMemoryAccountingEventLog:
 
     def __init__(self) -> None:
         self._events: list[AccountingEvent] = []
+        self._lock = threading.Lock()
 
     def append(self, event: AccountingEvent) -> None:
-        self._events.append(event)
+        with self._lock:
+            self._events.append(event)
+
+    def append_if_unchanged(self, event: AccountingEvent, expected_scope_events: int) -> bool:
+        """Append only while the scope of ``event`` holds exactly ``expected_scope_events`` events."""
+        with self._lock:
+            if sum(1 for e in self._events if e.scope == event.scope) != expected_scope_events:
+                return False
+            self._events.append(event)
+            return True
 
     def load(self) -> tuple[AccountingEvent, ...]:
-        return tuple(self._events)
+        with self._lock:
+            return tuple(self._events)
 
 
 @dataclass(frozen=True, slots=True)
@@ -445,8 +474,9 @@ def _record_from_payload(scope: AccountingScope, record_id: str, payload: Mappin
 class ExecutionAggregateAccounting:
     """Owner implementation: reservations plus an append-only record log per scope.
 
-    Every mutation is first appended to the event store and then applied; construction replays the
-    store, so a durable store makes the accounting survive a restart.
+    Every mutation is appended to the event store and applied from it; construction replays the
+    store, so a durable store makes the accounting survive a restart. Owners sharing a store see
+    each other's events and share the limits.
     """
 
     def __init__(
@@ -461,8 +491,9 @@ class ExecutionAggregateAccounting:
         self._execution_records: ExecutionUsageRecords = execution_records or NoExecutionUsageRecords()
         self._books: dict[AccountingScope, _ScopeBook] = {}
         self._lock = threading.Lock()
-        for event in self._store.load():
-            self._apply(event)
+        self._applied = 0
+        self._scope_events: dict[AccountingScope, int] = {}
+        self._refresh()
 
     @property
     def is_durable(self) -> bool:
@@ -471,14 +502,47 @@ class ExecutionAggregateAccounting:
 
     # -- event application (shared by live writes and replay) -------------------------------------
 
-    def _emit(self, event: AccountingEvent) -> None:
-        self._store.append(event)
-        self._apply(event)
+    def _refresh(self) -> None:
+        """Apply the events appended since the last refresh, by this owner or another one."""
+        events = self._store.load()
+        if len(events) < self._applied:
+            raise AggregateAccountingError("accounting event store lost events")
+        for event in events[self._applied :]:
+            self._apply(event)
+            self._applied += 1
+            self._scope_events[event.scope] = self._scope_events.get(event.scope, 0) + 1
+
+    def _current_book(self, scope: AccountingScope) -> _ScopeBook | None:
+        self._refresh()
+        return self._books.get(scope)
+
+    def _commit(self, scope: AccountingScope, decide: Callable[[], tuple[AccountingEvent | None, _T]]) -> _T:
+        """Decide against the current state and append only if the scope is still in that state.
+
+        ``decide`` returns the event to append (``None``: nothing to write) and the result; its
+        refusals propagate. The caller holds ``self._lock``.
+        """
+        for _ in range(_MAX_APPEND_ATTEMPTS):
+            self._refresh()
+            event, result = decide()
+            if event is None:
+                return result
+            if not isinstance(self._store, _ConditionalEventLog):
+                break
+            if self._store.append_if_unchanged(event, self._scope_events.get(scope, 0)):
+                return result
+        raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
 
     def _apply(self, event: AccountingEvent) -> None:
         scope, payload = event.scope, event.payload
         if event.kind == "scope_opened":
-            self._books[scope] = _ScopeBook(_limits_from_payload(payload))
+            limits = _limits_from_payload(payload)
+            opened = self._books.get(scope)
+            # A repeated opening never resets the book: what was reserved stays charged.
+            if opened is None:
+                self._books[scope] = _ScopeBook(limits)
+            elif opened.limits != limits:
+                raise AggregateAccountingError("scope was opened with different limits")
             return
         book = self._books[scope]
         if event.kind == "reserved":
@@ -504,30 +568,40 @@ class ExecutionAggregateAccounting:
     # -- port -------------------------------------------------------------------------------------
 
     def open_scope(self, scope: AccountingScope, limits: AccountingLimits) -> None:
-        with self._lock:
+        def decide() -> tuple[AccountingEvent | None, None]:
             book = self._books.get(scope)
             if book is None:
-                self._emit(AccountingEvent(scope, "scope_opened", "", _limits_payload(limits)))
-            elif book.limits != limits:
+                return AccountingEvent(scope, "scope_opened", "", _limits_payload(limits)), None
+            if book.limits != limits:
                 raise AggregateAccountingError("scope is already bound to different limits")
+            return None, None
+
+        with self._lock:
+            self._commit(scope, decide)
 
     def bind_candidate_limit(self, scope: AccountingScope, max_candidates: int) -> None:
         """Bind the candidate limit of an opened scope once, durably; another value is refused."""
         if type(max_candidates) is not int or max_candidates < 0:
             raise AggregateAccountingError("max_candidates must be a non-negative integer")
-        with self._lock:
+
+        def decide() -> tuple[AccountingEvent | None, None]:
             book = self._books.get(scope)
             if book is None:
                 raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
             if book.max_candidates is None:
-                self._emit(AccountingEvent(scope, "candidate_limit_bound", "", {"max_candidates": max_candidates}))
-            elif book.max_candidates != max_candidates:
+                payload = {"max_candidates": max_candidates}
+                return AccountingEvent(scope, "candidate_limit_bound", "", payload), None
+            if book.max_candidates != max_candidates:
                 raise AggregateAccountingError("scope is already bound to a different candidate limit")
+            return None, None
+
+        with self._lock:
+            self._commit(scope, decide)
 
     def read_candidates(self, scope: AccountingScope) -> int | None:
         """Candidate slots taken in the scope; None when the scope is unknown or has no bound limit."""
         with self._lock:
-            book = self._books.get(scope)
+            book = self._current_book(scope)
             if book is None or book.max_candidates is None:
                 return None
             return len(book.candidate_reservations)
@@ -557,7 +631,8 @@ class ExecutionAggregateAccounting:
             raise AggregateAccountingError("execution_id is required")
         if not _known(tokens) or not _known(monetary):
             raise AggregateAccountingRefused(AccountingRefusal.UNKNOWN)
-        with self._lock:
+
+        def decide() -> tuple[AccountingEvent, None]:
             book = self._books.get(scope)
             if book is None:
                 raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
@@ -584,7 +659,10 @@ class ExecutionAggregateAccounting:
             payload: dict[str, object] = {"tokens": float(tokens), "monetary": float(monetary)}
             if candidate:
                 payload["candidate"] = True
-            self._emit(AccountingEvent(scope, "reserved", execution_id, payload))
+            return AccountingEvent(scope, "reserved", execution_id, payload), None
+
+        with self._lock:
+            self._commit(scope, decide)
 
     def _open_reservation(self, scope: AccountingScope, reservation_id: str) -> _Reservation:
         book = self._books.get(scope)
@@ -595,11 +673,12 @@ class ExecutionAggregateAccounting:
             raise AggregateAccountingError("execution is already reconciled")
         return reservation
 
-    def _leave_unknown(self, scope: AccountingScope, reservation_id: str) -> None:
-        self._emit(AccountingEvent(scope, "arm_unknown", reservation_id, {}))
+    @staticmethod
+    def _leave_unknown(scope: AccountingScope, reservation_id: str) -> tuple[AccountingEvent, None]:
+        return AccountingEvent(scope, "arm_unknown", reservation_id, {}), None
 
+    @staticmethod
     def _arm_record(
-        self,
         scope: AccountingScope,
         reservation_id: str,
         usages: tuple[ModelUsage, ...],
@@ -610,7 +689,7 @@ class ExecutionAggregateAccounting:
         wall_seconds: float,
         parallel_work: int,
         execution_id: str,
-    ) -> ConsumptionRecord:
+    ) -> tuple[AccountingEvent, ConsumptionRecord]:
         record = ConsumptionRecord(
             scope=scope,
             record_id=reservation_id,
@@ -623,8 +702,7 @@ class ExecutionAggregateAccounting:
             price_refs=refs,
             execution_id=execution_id,
         )
-        self._emit(AccountingEvent(scope, "record", reservation_id, _record_payload(record)))
-        return record
+        return AccountingEvent(scope, "record", reservation_id, _record_payload(record)), record
 
     def reconcile(
         self,
@@ -645,15 +723,14 @@ class ExecutionAggregateAccounting:
         """
         measured = _check_measurement(wall_seconds, parallel_work)
         _validate_usages(usages)
-        with self._lock:
+
+        def decide() -> tuple[AccountingEvent, ConsumptionRecord | None]:
             self._open_reservation(scope, execution_id)
             if usages is None or not measured:
-                self._leave_unknown(scope, execution_id)
-                return None
+                return self._leave_unknown(scope, execution_id)
             monetary, refs = price_usages(usages, self._prices)
             if monetary is None:
-                self._leave_unknown(scope, execution_id)
-                return None
+                return self._leave_unknown(scope, execution_id)
             return self._arm_record(
                 scope,
                 execution_id,
@@ -665,6 +742,9 @@ class ExecutionAggregateAccounting:
                 parallel_work=parallel_work,
                 execution_id="",
             )
+
+        with self._lock:
+            return self._commit(scope, decide)
 
     def reconcile_from_execution(
         self,
@@ -693,7 +773,8 @@ class ExecutionAggregateAccounting:
             _validate_usages(usages)
         except AggregateAccountingError:
             usages = None  # invalid canonical usage cannot be priced: the arm stays unknown, never zero
-        with self._lock:
+
+        def decide() -> tuple[AccountingEvent, ConsumptionRecord | None]:
             self._open_reservation(scope, reservation_id)
             if (
                 not measured
@@ -701,12 +782,10 @@ class ExecutionAggregateAccounting:
                 or not _known(reported_tokens)
                 or sum(u.tokens for u in usages) != reported_tokens
             ):
-                self._leave_unknown(scope, reservation_id)
-                return None
+                return self._leave_unknown(scope, reservation_id)
             monetary, refs = price_usages(usages, self._prices)
             if monetary is None:
-                self._leave_unknown(scope, reservation_id)
-                return None
+                return self._leave_unknown(scope, reservation_id)
             return self._arm_record(
                 scope,
                 reservation_id,
@@ -718,6 +797,9 @@ class ExecutionAggregateAccounting:
                 parallel_work=parallel_work,
                 execution_id=execution_id,
             )
+
+        with self._lock:
+            return self._commit(scope, decide)
 
     def reconcile_reported(
         self,
@@ -735,11 +817,11 @@ class ExecutionAggregateAccounting:
         marked as reported: ``verify`` fails for it because the totals are not a canonical record.
         """
         measured = _check_measurement(wall_seconds, parallel_work)
-        with self._lock:
+
+        def decide() -> tuple[AccountingEvent, ConsumptionRecord | None]:
             self._open_reservation(scope, execution_id)
             if not measured or not _known(tokens) or not _known(monetary):
-                self._leave_unknown(scope, execution_id)
-                return None
+                return self._leave_unknown(scope, execution_id)
             assert tokens is not None and monetary is not None
             return self._arm_record(
                 scope,
@@ -752,6 +834,9 @@ class ExecutionAggregateAccounting:
                 parallel_work=parallel_work,
                 execution_id="",
             )
+
+        with self._lock:
+            return self._commit(scope, decide)
 
     def record_model_call(
         self,
@@ -774,7 +859,8 @@ class ExecutionAggregateAccounting:
         ):
             raise AggregateAccountingError("a model call needs an id and a non-arm kind")
         _validate_usages(usages)
-        with self._lock:
+
+        def decide() -> tuple[AccountingEvent, ConsumptionRecord]:
             book = self._books.get(scope)
             if book is None:
                 raise AggregateAccountingRefused(AccountingRefusal.UNAVAILABLE)
@@ -792,23 +878,25 @@ class ExecutionAggregateAccounting:
                 monetary=monetary,
                 price_refs=refs,
             )
-            self._emit(AccountingEvent(scope, "record", call_id, _record_payload(record)))
-            return record
+            return AccountingEvent(scope, "record", call_id, _record_payload(record)), record
+
+        with self._lock:
+            return self._commit(scope, decide)
 
     def read_usage(self, scope: AccountingScope) -> AggregateUsage:
         """A scope that was never opened is unknown, not empty."""
         with self._lock:
-            book = self._books.get(scope)
+            book = self._current_book(scope)
             return AggregateUsage(None, None, None) if book is None else self._usage(book)
 
     def records(self, scope: AccountingScope) -> tuple[ConsumptionRecord, ...]:
         with self._lock:
-            book = self._books.get(scope)
+            book = self._current_book(scope)
             return () if book is None else tuple(book.records)
 
     def aggregate(self, scope: AccountingScope) -> AggregateConsumption:
         with self._lock:
-            book = self._books.get(scope)
+            book = self._current_book(scope)
             if book is None:
                 return AggregateConsumption(AggregateUsage(None, None, None), None, None, {})
             kinds: dict[ConsumptionKind, int] = {}
@@ -835,8 +923,11 @@ class ExecutionAggregateAccounting:
         stored with the aggregate; a model call is its own canonical record. Anything that cannot
         be re-derived (reported-only or unattributable arm, unpriced model) makes the total unknown.
         """
+        return self._rederive(self.records(scope))
+
+    def _rederive(self, snapshot: tuple[ConsumptionRecord, ...]) -> AggregateUsage:
         records: list[ConsumptionRecord] = []
-        for record in self.records(scope):
+        for record in snapshot:
             if record.kind is ConsumptionKind.ARM_EXECUTION and record.execution_id:
                 canonical = self._execution_records.usages_for_execution(record.execution_id)
                 if canonical is None:
@@ -849,9 +940,11 @@ class ExecutionAggregateAccounting:
     def verify(self, scope: AccountingScope) -> AggregateVerification:
         """Compare the aggregate with the re-derivation; unknown or different totals fail."""
         with self._lock:
-            book = self._books.get(scope)
+            book = self._current_book(scope)
             aggregate = AggregateUsage(None, None, None) if book is None else self._usage(book)
-        derived = self.rederive(scope)
+            # One snapshot: another owner's append must not read as a mismatch.
+            snapshot = () if book is None else tuple(book.records)
+        derived = self._rederive(snapshot)
         if None in (aggregate.executions, aggregate.tokens, aggregate.monetary):
             return AggregateVerification(False, aggregate, derived, "aggregate_unknown")
         if None in (derived.executions, derived.tokens, derived.monetary):

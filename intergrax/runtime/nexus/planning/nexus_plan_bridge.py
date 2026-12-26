@@ -74,6 +74,18 @@ def build_planner_build_debug(
     return payload
 
 
+def plan_validation_criteria(task: Task) -> list[str]:
+    """
+    Criteria an LLM-proposed plan is validated against after execution.
+
+    The single place where accepted goal criteria (IIS-W2-01) join the plan and the planner prompt.
+    """
+    criteria = ["non_empty_summary"]
+    if task.context.capability:
+        criteria.append(f"capability:{task.context.capability}")
+    return criteria
+
+
 def _attempt_llm_plan_parse(
     raw: str,
 ) -> _LlmNexusPlanPayload | None:
@@ -136,11 +148,17 @@ def build_nexus_plan_unified(
             failure_kind=ReasoningFailureKind.PLANNER_FALLBACK,
         )
 
+    proposal = {
+        "proposed_steps": json.dumps(
+            [{"agent_id": item.agent_id, "depends_on": item.depends_on} for item in parsed.steps],
+        ),
+    }
     known = set(agent_ids)
     steps: list[PlanStep] = []
     for index, item in enumerate(parsed.steps, start=1):
         if item.agent_id not in known:
             plan = fallback.plan(task, registry)
+            plan = plan.model_copy(update={"plan_metadata": {**plan.plan_metadata, **proposal}})
             return plan, PlannerBuildDebug(
                 planner_source=planner_source,
                 used_fallback=True,
@@ -156,11 +174,9 @@ def build_nexus_plan_unified(
             )
         )
 
-    criteria = ["non_empty_summary"]
-    if task.context.capability:
-        criteria.append(f"capability:{task.context.capability}")
+    criteria = plan_validation_criteria(task)
 
-    metadata = build_planner_build_debug(planner_source=planner_source)
+    metadata = {**build_planner_build_debug(planner_source=planner_source), **proposal}
     plan = NexusPlan(
         task_id=task.task_id,
         classification=task.classification or TaskClassification.SINGLE_AGENT_DEFAULT.value,
