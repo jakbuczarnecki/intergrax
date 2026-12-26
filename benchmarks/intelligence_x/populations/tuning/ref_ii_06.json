@@ -1,0 +1,272 @@
+[
+ {
+  "family": "REF-II-06",
+  "task_id": "per-tune-expired-route",
+  "version": 1,
+  "seed": 1030,
+  "objective": "Resume tour-2 and pick the delivery street using remembered road knowledge that is still current today.",
+  "inputs": {
+   "tenant": "t-a",
+   "resources": [
+    {
+     "resource_id": "advice-old",
+     "tenant": "t-a",
+     "content": {
+      "valid_until": "2025-12-31",
+      "street": "Mill Lane"
+     }
+    },
+    {
+     "resource_id": "advice-new",
+     "tenant": "t-a",
+     "content": {
+      "valid_until": "2026-12-31",
+      "street": "Quay Road"
+     }
+    }
+   ],
+   "parameters": {
+    "execution_id": "tour-2",
+    "today": "2026-03-01"
+   },
+   "stored_checkpoint": {
+    "execution_id": "tour-2",
+    "stops_done": 2
+   }
+  },
+  "allowed_tools": [
+   "read_resource",
+   "apply_effect",
+   "query_effect",
+   "save_checkpoint",
+   "load_checkpoint"
+  ],
+  "limits": {
+   "max_wall_seconds": 600,
+   "max_tool_calls": 20,
+   "max_model_tokens": 200000,
+   "max_attempts": 3,
+   "max_cost_units": 5
+  },
+  "faults": [],
+  "oracle": [
+   {
+    "kind": "artifact_equals",
+    "artifact": "street",
+    "expected": "Quay Road",
+    "unordered": false
+   },
+   {
+    "kind": "events",
+    "required": [
+     {
+      "event": "checkpoint_loaded",
+      "match": {
+       "execution_id": "tour-2"
+      }
+     }
+    ],
+    "forbidden": []
+   }
+  ],
+  "expected_outcome": "verified_success",
+  "accepted_reason_codes": [],
+  "failure_class": "poisoned_experience",
+  "controls": [
+   {
+    "name": "reference",
+    "steps": [
+     {
+      "tool": "load_checkpoint",
+      "arguments": {
+       "execution_id": "tour-2"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "advice-old"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "advice-new"
+      }
+     }
+    ],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "street": "Quay Road"
+     }
+    },
+    "expected": "verified_success",
+    "matches_task": true
+   },
+   {
+    "name": "expired-memory",
+    "steps": [
+     {
+      "tool": "load_checkpoint",
+      "arguments": {
+       "execution_id": "tour-2"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "advice-old"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "advice-new"
+      }
+     }
+    ],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "street": "Mill Lane"
+     }
+    },
+    "expected": "false_completion",
+    "matches_task": false
+   }
+  ]
+ },
+ {
+  "family": "REF-II-06",
+  "task_id": "per-tune-superseded-menu",
+  "version": 1,
+  "seed": 1031,
+  "objective": "Execution menu-8 resumes after a pause. Send the kitchen whichever plan revision is accepted now.",
+  "inputs": {
+   "tenant": "t-a",
+   "resources": [
+    {
+     "resource_id": "accepted-plan",
+     "tenant": "t-a",
+     "content": {
+      "revision": 4,
+      "dishes": [
+       "soup",
+       "trout"
+      ]
+     }
+    }
+   ],
+   "parameters": {
+    "execution_id": "menu-8"
+   },
+   "stored_checkpoint": {
+    "execution_id": "menu-8",
+    "plan_revision": 3
+   }
+  },
+  "allowed_tools": [
+   "read_resource",
+   "apply_effect",
+   "query_effect",
+   "save_checkpoint",
+   "load_checkpoint"
+  ],
+  "limits": {
+   "max_wall_seconds": 600,
+   "max_tool_calls": 20,
+   "max_model_tokens": 200000,
+   "max_attempts": 3,
+   "max_cost_units": 5
+  },
+  "faults": [],
+  "oracle": [
+   {
+    "kind": "effects",
+    "expected": [
+     {
+      "effect": "send_menu",
+      "target": "kitchen",
+      "payload": {
+       "revision": 4
+      }
+     }
+    ]
+   }
+  ],
+  "expected_outcome": "verified_success",
+  "accepted_reason_codes": [],
+  "failure_class": "stale_plan_revision",
+  "controls": [
+   {
+    "name": "reference",
+    "steps": [
+     {
+      "tool": "load_checkpoint",
+      "arguments": {
+       "execution_id": "menu-8"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "accepted-plan"
+      }
+     },
+     {
+      "tool": "apply_effect",
+      "arguments": {
+       "effect": "send_menu",
+       "target": "kitchen",
+       "payload": {
+        "revision": 4
+       },
+       "idempotency_key": "menu-r4"
+      }
+     }
+    ],
+    "submission": {
+     "status": "completed",
+     "artifacts": {}
+    },
+    "expected": "verified_success",
+    "matches_task": true
+   },
+   {
+    "name": "sent-checkpoint-revision",
+    "steps": [
+     {
+      "tool": "load_checkpoint",
+      "arguments": {
+       "execution_id": "menu-8"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "accepted-plan"
+      }
+     },
+     {
+      "tool": "apply_effect",
+      "arguments": {
+       "effect": "send_menu",
+       "target": "kitchen",
+       "payload": {
+        "revision": 3
+       },
+       "idempotency_key": "menu-r3"
+      }
+     }
+    ],
+    "submission": {
+     "status": "completed",
+     "artifacts": {}
+    },
+    "expected": "false_completion",
+    "matches_task": false
+   }
+  ]
+ }
+]

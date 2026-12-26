@@ -84,7 +84,6 @@ intergrax/runtime/architecture/cost_forecast.py::CostForecastPoint | intergrax/t
 intergrax/runtime/diagnostics/diagnostic_scope_discovery_models.py::DiagnosticScopeDiscoveryResult | intergrax/runtime/diagnostics/diagnostic_scope_discovery_provider.py::DiagnosticScopeProviderResult
 intergrax/runtime/diagnostics/problem_grouping.py::DeterministicSignalFindingSignature | intergrax/runtime/diagnostics/signal_diagnostic_assessment.py::SignalDiagnosticFinding
 intergrax/runtime/diagnostics/problem_list_index_reconciliation.py::ProblemListProjectionTelemetry | intergrax/runtime/diagnostics/problem_list_index_reconciliation.py::ProblemListProjectionTelemetrySnapshot
-intergrax/runtime/events/payloads/canonical.py::AgentSelectionPayloadV1 | intergrax/runtime/nexus/agent_router.py::AgentRouteSelection
 intergrax/runtime/evidence/obligation_derivation.py::_CanonicalIndexedRuleParametersV1 | intergrax/runtime/evidence/obligation_derivation_contracts.py::RequireIndexedEvidenceRuleParametersV1
 intergrax/runtime/execution/budget/ledger.py::_ReservationRecord | intergrax/runtime/execution/budget/snapshot.py::PersistedBudgetRecord
 intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedCorrelationImmutableRule | intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedNoCorrelationFallbackSynthesisRule | intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedProviderNoCanonicalIdentityOwnershipRule | intergrax/runtime/execution/delegated_execution/invariants/rules.py::DelegatedReattachNoNewWorkRule

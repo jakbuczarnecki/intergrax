@@ -21,6 +21,7 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_identity,
 )
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.task_envelope import TaskEnvelope, routing_capability_from_envelope
 from intergrax.runtime.diagnostics.central_terminal_execution_diagnostic_port import (
     CentralTerminalExecutionDiagnosticPort,
 )
@@ -173,9 +174,9 @@ class _DeterministicTerminalFailureAgent(HarnessReferenceAgent):
         )
 
     def can_handle(self, task_context: object) -> CapabilityMatchResult:
-        if not isinstance(task_context, TaskContext):
+        if not isinstance(task_context, TaskEnvelope):
             return CapabilityMatchResult(matched=False)
-        if task_context.capability == _UE11F_FAIL_CAPABILITY:
+        if routing_capability_from_envelope(task_context) == _UE11F_FAIL_CAPABILITY:
             return CapabilityMatchResult(
                 matched=True,
                 agent_id=_UE11F_FAIL_AGENT_ID,

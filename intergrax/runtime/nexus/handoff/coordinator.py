@@ -5,15 +5,76 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import TYPE_CHECKING
 
+from pydantic import BaseModel, Field, JsonValue
+
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.agent_handoff import AgentHandoff
+from intergrax.contracts.agent_message import AgentMessage, AgentMessageKind, AgentMessageRefusal
 from intergrax.contracts.routable_tier2_agent import AgentRoutingContractError
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionGraph, ExecutionNode
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.registry.capability_routing import select_best_routable_agent
 from intergrax.runtime.task.agent_capability_intake import task_envelope_from_task_context
 from intergrax.runtime.task.task import Task, TaskContext
+
+if TYPE_CHECKING:
+    from intergrax.runtime.nexus.context.context_manager import ContextManager
+    from intergrax.runtime.nexus.context.shared_task_context import SharedTaskContext
+
+# Structured keys a message may not carry at any depth. Free text is never interpreted.
+_PERMISSION_KEYS = frozenset(
+    {
+        "approval",
+        "approvals",
+        "effective_permission_scopes",
+        "granted_permissions",
+        "granted_scopes",
+        "grants",
+        "permission",
+        "permission_scopes",
+        "permissions",
+        "requested_permission_scopes",
+        "scopes",
+    }
+)
+_TOOL_REQUEST_KEYS = frozenset(
+    {
+        "function_call",
+        "tool",
+        "tool_call",
+        "tool_calls",
+        "tool_name",
+        "tool_request",
+        "tool_requests",
+        "tools",
+    }
+)
+
+
+class AgentMessageRefusedError(ValueError):
+    """Raised when a message is not admitted; nothing is persisted."""
+
+    def __init__(self, reason: AgentMessageRefusal, detail: str) -> None:
+        super().__init__(f"{reason.value}: {detail}")
+        self.reason = reason
+
+
+def _content_keys(value: JsonValue) -> set[str]:
+    keys: set[str] = set()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            keys.add(key.strip().lower().replace("-", "_"))
+            keys |= _content_keys(item)
+    elif isinstance(value, list):
+        for item in value:
+            keys |= _content_keys(item)
+    return keys
+
+
+def _replay_body(message: AgentMessage) -> dict[str, object]:
+    return message.model_dump(mode="json", exclude={"message_id", "position"})
 
 
 class HandoffValidationError(ValueError):
@@ -138,3 +199,126 @@ class HandoffCoordinator:
         )
         graph.nodes.append(node)
         return node
+
+    def route_message(
+        self,
+        message: AgentMessage,
+        *,
+        task: Task,
+        graph: ExecutionGraph,
+        context: ContextManager,
+        from_agent_id: str,
+        execution_id: str,
+        accepted_revision: GoalRevisionRef,
+    ) -> SharedTaskContext:
+        """Admit one typed message and persist it through the context owner, or refuse it.
+
+        ``task``, ``graph``, ``from_agent_id``, ``execution_id`` and ``accepted_revision`` come
+        from the runtime, never from the message. Admission of a message admits no work.
+        """
+        shared = context.ensure_shared_context(task)
+        self._admit_message_binding(
+            message,
+            task=task,
+            graph=graph,
+            from_agent_id=from_agent_id,
+            execution_id=execution_id,
+            accepted_revision=accepted_revision,
+        )
+        self._admit_message_content(message)
+        self._admit_message_history(message, shared.messages, graph)
+        return context.append_message(task, message, expected_version=shared.version)
+
+    def _admit_message_binding(
+        self,
+        message: AgentMessage,
+        *,
+        task: Task,
+        graph: ExecutionGraph,
+        from_agent_id: str,
+        execution_id: str,
+        accepted_revision: GoalRevisionRef,
+    ) -> None:
+        if message.tenant_id != task.tenant_id:
+            raise AgentMessageRefusedError(AgentMessageRefusal.FOREIGN_TENANT, "tenant differs from the task")
+        if message.execution_id != execution_id or graph.task_id != task.task_id:
+            raise AgentMessageRefusedError(AgentMessageRefusal.FOREIGN_EXECUTION, "not the active execution")
+        participants = {
+            node.agent_id
+            for node in graph.nodes
+            if node.agent_id
+            and self._registry.has(node.agent_id)
+            and self._registry.is_routable(node.agent_id, production_mode=self._production_mode)
+        }
+        if message.sender_agent_id != from_agent_id or from_agent_id not in participants:
+            raise AgentMessageRefusedError(AgentMessageRefusal.FOREIGN_SENDER, message.sender_agent_id)
+        if message.recipient_agent_id not in participants:
+            raise AgentMessageRefusedError(AgentMessageRefusal.FOREIGN_RECIPIENT, message.recipient_agent_id)
+        if message.revision != accepted_revision:
+            stale = (
+                message.revision.goal_id == accepted_revision.goal_id
+                and message.revision.revision < accepted_revision.revision
+            )
+            raise AgentMessageRefusedError(
+                AgentMessageRefusal.STALE_REVISION if stale else AgentMessageRefusal.FOREIGN_REVISION,
+                f"revision {message.revision.revision} of {message.revision.goal_id}",
+            )
+
+    def _admit_message_content(self, message: AgentMessage) -> None:
+        keys = _content_keys(message.content)
+        if keys & _PERMISSION_KEYS:
+            raise AgentMessageRefusedError(
+                AgentMessageRefusal.PERMISSION_BEARING_CONTENT,
+                ", ".join(sorted(keys & _PERMISSION_KEYS)),
+            )
+        if keys & _TOOL_REQUEST_KEYS:
+            raise AgentMessageRefusedError(
+                AgentMessageRefusal.TOOL_REQUEST_CONTENT,
+                ", ".join(sorted(keys & _TOOL_REQUEST_KEYS)),
+            )
+
+    def _admit_message_history(
+        self,
+        message: AgentMessage,
+        history: list[AgentMessage],
+        graph: ExecutionGraph,
+    ) -> None:
+        by_id = {recorded.message_id: recorded for recorded in history}
+        recorded = by_id.get(message.message_id)
+        if recorded is not None:
+            raise AgentMessageRefusedError(
+                AgentMessageRefusal.DUPLICATE if recorded == message else AgentMessageRefusal.REPLAYED,
+                message.message_id,
+            )
+        body = _replay_body(message)
+        if any(_replay_body(item) == body for item in history):
+            raise AgentMessageRefusedError(AgentMessageRefusal.REPLAYED, "same body under a new message id")
+        expected = history[-1].position + 1 if history else 1
+        if message.position != expected:
+            raise AgentMessageRefusedError(
+                AgentMessageRefusal.OUT_OF_ORDER,
+                f"position {message.position}, expected {expected}",
+            )
+
+        cause = by_id.get(message.causation_id)
+        if message.kind is AgentMessageKind.ANSWER:
+            if (
+                cause is None
+                or cause.kind is not AgentMessageKind.QUESTION
+                or cause.execution_id != message.execution_id
+                or cause.revision != message.revision
+                or cause.correlation_id != message.correlation_id
+                or cause.sender_agent_id != message.recipient_agent_id
+                or cause.recipient_agent_id != message.sender_agent_id
+            ):
+                raise AgentMessageRefusedError(AgentMessageRefusal.ANSWER_WITHOUT_QUESTION, message.causation_id)
+        elif cause is None and all(node.node_id != message.causation_id for node in graph.nodes):
+            raise AgentMessageRefusedError(AgentMessageRefusal.UNKNOWN_CAUSE, message.causation_id)
+
+        if message.kind is AgentMessageKind.HANDOFF_REFERENCE and not any(
+            node.node_id == f"handoff_{message.handoff_id}"
+            and node.agent_id == message.recipient_agent_id
+            and node.metadata.get("handoff_from_agent") == message.sender_agent_id
+            for node in graph.nodes
+        ):
+            raise AgentMessageRefusedError(AgentMessageRefusal.UNKNOWN_HANDOFF, message.handoff_id)
