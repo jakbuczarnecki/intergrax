@@ -56,6 +56,10 @@ def _owner_scope(scope: AdasExperimentScope) -> AccountingScope:
 class OwnerAggregateAccountingAdapter:
     """``AdasReservingAccountingPort`` backed by the owner's aggregate accounting."""
 
+    @property
+    def is_durable(self) -> bool:
+        return isinstance(self._owner, ExecutionAggregateAccounting) and self._owner.is_durable
+
     def __init__(self, owner: AggregateAccountingPort) -> None:
         self._owner = owner
         # Used only for an owner without a record view: what this adapter bound itself.

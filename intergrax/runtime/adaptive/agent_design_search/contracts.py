@@ -599,13 +599,17 @@ class W2ConfigurationDelta(BaseModel):
 
 
 class W2AggregateResourceLimits(BaseModel):
-    """Finite W2 caps: at most 3 candidates, 4 root executions, 1 iteration, width 2."""
+    """Finite W2 caps: at most 3 candidates, 12 root executions, 1 iteration, width 2.
+
+    12 covers the baseline, two single changes and one composite, each with its tuning run, one
+    validation run and one repeat run.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     max_candidates: int = Field(default=3, strict=True, ge=1, le=3)
     max_search_iterations: int = Field(default=1, strict=True, ge=1, le=1)
-    max_root_executions: int = Field(default=4, strict=True, ge=2, le=4)
+    max_root_executions: int = Field(default=4, strict=True, ge=2, le=12)
     max_parallel_trials: int = Field(default=2, strict=True, ge=1, le=2)
     aggregate_token_allowance: float
     aggregate_monetary_allowance: float
@@ -705,7 +709,7 @@ class AdasW1SelectionAccountingEvidence(BaseModel):
     workspace_id: str
     baseline_execution_ref: AdasExecutionReference
     candidate_execution_ref: AdasExecutionReference
-    aggregate_limits: AggregateResourceLimits
+    aggregate_limits: AggregateResourceLimits | W2AggregateResourceLimits
     accepted_scope_ref: str
 
     @field_validator(
@@ -730,20 +734,26 @@ class AdasW1SelectionAccountingEvidence(BaseModel):
     @field_validator("root_executions_consumed", mode="before")
     @classmethod
     def _accounting_roots(cls, value: object) -> int:
-        return _validate_measured_root_executions(value)
+        if type(value) is not int or value < 0:
+            raise ValueError("root_executions_consumed must be a non-negative strict integer")
+        return value
 
     @model_validator(mode="after")
     def _w1_accounting_shape(self) -> Self:
         if self.completeness != "complete":
             raise ValueError("SELECT_CANDIDATE requires complete accounting status")
-        if self.root_executions_consumed != 2:
+        w2 = isinstance(self.aggregate_limits, W2AggregateResourceLimits)
+        if not w2 and self.root_executions_consumed != 2:
             raise ValueError("SELECT_CANDIDATE requires exactly two root executions")
+        if w2 and self.root_executions_consumed < 2:
+            raise ValueError("SELECT_CANDIDATE requires a baseline and a candidate root execution")
         if self.baseline_execution_ref.execution_id.strip() == self.candidate_execution_ref.execution_id.strip():
             raise ValueError("baseline and candidate execution identities must be distinct")
         measured = ResourceAccountingEvidence(
             tokens_consumed=self.tokens_consumed,
             monetary_consumed=self.monetary_consumed,
-            root_executions_consumed=self.root_executions_consumed,
+            # The shared evidence shape carries the W1 two-root bound; W2 is bounded by its limits.
+            root_executions_consumed=None if w2 else self.root_executions_consumed,
         )
         _ = measured
         return self
@@ -1216,6 +1226,22 @@ class W2AgentCandidateDraft(BaseModel):
         return _aware_datetime(value)
 
 
+class W2CompositeConfigurationDelta(BaseModel):
+    """Two supported single-surface changes applied together: the archived form of a W2 composite."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: Literal["w2_composite"] = "w2_composite"
+    parent_candidate_ids: tuple[str, str]
+    components: tuple[W2ConfigurationDelta, W2ConfigurationDelta]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> Self:
+        if len(set(self.parent_candidate_ids)) != 2 or len({c.admitted_field for c in self.components}) != 2:
+            raise ValueError("a composite combines two distinct parents and two distinct surfaces")
+        return self
+
+
 class AgentCandidateRecord(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -1232,7 +1258,7 @@ class AgentCandidateRecord(BaseModel):
     envelope: AdasOperationalEnvelope
     baseline: BaselineConfigurationRef
     candidate_configuration_digest: str
-    configuration_delta: ConfigurationDelta | W2ConfigurationDelta
+    configuration_delta: ConfigurationDelta | W2ConfigurationDelta | W2CompositeConfigurationDelta
     agent_contract_snapshot: Mapping[str, AdasJsonValue] = Field(default_factory=_empty_adas_json_object)
     scaffold_pattern: None = None
     source_artifact_ref: str | None = None
@@ -1982,7 +2008,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
     eval_dataset: EvalDataset | None = None
     baseline_eval_run: EvalRun | None = None
     candidate_eval_run: EvalRun | None = None
-    objective: AgentDesignObjective | None = None
+    objective: AgentDesignObjective | W2AgentDesignObjective | None = None
     baseline_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
     candidate_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
 

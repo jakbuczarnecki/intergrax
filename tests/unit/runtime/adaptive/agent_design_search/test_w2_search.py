@@ -49,6 +49,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import (
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
 from tests.unit.runtime.adaptive.agent_design_search.test_strategies import w2_context
+from tests.unit.runtime.adaptive.agent_design_search.w2_settings_fixture import lab_w2_settings
 
 from .cost_bound import fixture_cost_bound
 from .lab_eval import LAB_DATASET_DIGEST, LAB_MARKERS, LAB_TASK_INPUT, lab_admission, lab_evaluator
@@ -122,6 +123,7 @@ def _lab(
     store = store or InMemoryW2Store()
     gate = AgentStaticGate(profiles)
     controller = W2DesignSearchController(
+        settings=lab_w2_settings(tmp_path),
         archive=archive,
         store=store,
         static_gate=gate,
@@ -429,6 +431,7 @@ class _NeverCalledFactory:
 def _w2_controller(tmp_path: Path, **execution: Any) -> W2DesignSearchController:
     profiles = InMemoryProfileVersionStore()
     return W2DesignSearchController(
+        settings=lab_w2_settings(tmp_path),
         archive=InMemoryAgentDesignArchive(),
         store=InMemoryW2Store(),
         static_gate=AgentStaticGate(profiles),

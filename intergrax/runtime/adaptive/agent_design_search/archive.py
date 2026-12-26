@@ -481,6 +481,8 @@ def _ensure_global_candidate_scope(
 class InMemoryAgentDesignArchive:
     """Process-local append-only archive."""
 
+    is_durable = False
+
     def __init__(self) -> None:
         self._history: dict[str, list[AgentCandidateRecord]] = {}
         self._snapshots: dict[str, AgentCandidateRecord] = {}

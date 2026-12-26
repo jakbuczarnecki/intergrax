@@ -128,6 +128,10 @@ def _assert_record_write_scope(record: AgentCandidateRecord, *, tenant_id: str, 
 class SQLiteAgentDesignArchive:
     """Durable append-only archive using stdlib sqlite3."""
 
+    @property
+    def is_durable(self) -> bool:
+        return str(self._db_path) != ":memory:"
+
     def __init__(self, db_path: Path) -> None:
         self._db_path = Path(db_path)
         self._connection: sqlite3.Connection | None = None
