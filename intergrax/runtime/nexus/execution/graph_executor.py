@@ -21,6 +21,7 @@ from intergrax.agents.persistence.idempotency_store_wiring import (
     inject_acp_idempotency_store_metadata,
 )
 from intergrax.agents.persistence.tool_invoker_wiring import inject_acp_tool_invoker_metadata
+from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.agent_execution_validation_engine import (
     AgentExecutionValidationEnginePort,
@@ -109,6 +110,7 @@ from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.agent_router import AgentRouter
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.runtime.nexus.context.context_distribution import ContextDistributionRefused
 from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.context.metadata_keys import HANDOFF_STRUCTURED_OUTPUT_PREFIX
 from intergrax.runtime.nexus.context.shared_task_context import SharedArtifactRefused
@@ -118,11 +120,14 @@ from intergrax.runtime.nexus.execution.evaluator_loop_metadata import (
     set_evaluator_loop_iteration,
 )
 from intergrax.runtime.nexus.execution.execution_graph import (
+    GOVERNANCE_PAUSE_NODE_KEY,
+    NODE_BLOCKED_METADATA_KEY,
     ExecutionGraph,
     ExecutionGraphCycleError,
     ExecutionNode,
     ExecutionNodeStatus,
 )
+from intergrax.runtime.nexus.execution.graph_builder import plan_to_execution_graph
 from intergrax.runtime.nexus.execution.orchestration_node_execution import (
     OrchestrationNodeExecutionPort,
 )
@@ -137,6 +142,7 @@ from intergrax.runtime.nexus.planning.plan_revision import (
     PlanRevisionRecord,
     apply_plan_revision,
 )
+from intergrax.runtime.nexus.planning.task_planner import PlanStep
 from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy, RetryRecord
 from intergrax.runtime.nexus.validation.validation_engine import NexusValidationEngine
 from intergrax.runtime.observability.qualification_runtime_trace import (
@@ -445,8 +451,15 @@ class GraphExecutor:
         on_retry: RetryCallback | None = None,
         on_node_start: Callable[[ExecutionNode], None] | None = None,
         on_node_complete: Callable[[ExecutionNode], None] | None = None,
+        on_plan_revised: Callable[[ExecutionGraph], Awaitable[None]] | None = None,
         runtime_diagnostic_trace_port: RuntimeDiagnosticTracePort | None = None,
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
+        """
+        Run ``graph``. Calling again with the same instance runs only what holds no result or pause.
+
+        ``on_plan_revised`` is awaited right after a plan revision changed the graph, before any
+        further node starts, so the caller can make the revision durable.
+        """
         previous_port = self._runtime_diagnostic_trace_port
         self._runtime_diagnostic_trace_port = runtime_diagnostic_trace_port
         try:
@@ -457,6 +470,7 @@ class GraphExecutor:
                 on_retry=on_retry,
                 on_node_start=on_node_start,
                 on_node_complete=on_node_complete,
+                on_plan_revised=on_plan_revised,
             )
         finally:
             self._runtime_diagnostic_trace_port = previous_port
@@ -525,6 +539,7 @@ class GraphExecutor:
         on_retry: RetryCallback | None = None,
         on_node_start: Callable[[ExecutionNode], None] | None = None,
         on_node_complete: Callable[[ExecutionNode], None] | None = None,
+        on_plan_revised: Callable[[ExecutionGraph], Awaitable[None]] | None = None,
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
         prior_outputs: dict[str, AgentExecutionResult] = {}
         all_executions: list[AgentExecutionResult] = []
@@ -532,8 +547,20 @@ class GraphExecutor:
 
         active_run_id, active_attempt_id = require_active_execution_identity()
         runtime_ckpt = resolve_task_runtime_checkpoint(task)
+        # Taken before the checkpoint is applied: it rebuilds results from summaries and drops pauses.
+        held = [(node, node.status, node.execution_result) for node in graph.nodes if graph.holds(node)]
         if runtime_ckpt is not None:
             runtime_ckpt.validate_canonical()
+            restore_error = self._restore_checkpoint_topology(graph, task, runtime_ckpt)
+            if restore_error is not None:
+                refused = AgentExecutionResult(
+                    agent_id="",
+                    run_id=self._require_run_id(),
+                    status=AgentExecutionStatus.FAILED,
+                    summary="",
+                    errors=[restore_error],
+                )
+                return [refused], [], graph, False
             apply_runtime_checkpoint_to_graph(
                 graph,
                 runtime_ckpt,
@@ -547,6 +574,10 @@ class GraphExecutor:
                         graph_node.status = ExecutionNodeStatus.PENDING
                         graph_node.execution_result = None
                         prior_outputs.pop(graph_node.node_id, None)
+            for graph_node in graph.nodes:
+                # An invalidated node runs again and links to its earlier execution.
+                if graph_node.node_id in runtime_ckpt.invalidated_nodes and graph_node.execution_result is None:
+                    graph_node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
             self._execution_tree_recorder = ExecutionTreeRecorder.from_snapshot(runtime_ckpt.execution_tree)
         else:
             self._execution_tree_recorder = ExecutionTreeRecorder.start_root(
@@ -555,6 +586,14 @@ class GraphExecutor:
                 attempt_id=active_attempt_id,
                 root_execution_id=require_active_execution_id(),
             )
+
+        for node, status, result in held:
+            node.status = status
+            node.execution_result = result
+            if node.has_current_result:
+                prior_outputs[node.node_id] = result
+            else:
+                prior_outputs.pop(node.node_id, None)
 
         try:
             graph.batches()
@@ -596,8 +635,51 @@ class GraphExecutor:
             on_retry=on_retry,
             on_node_start=on_node_start,
             on_node_complete=on_node_complete,
+            on_plan_revised=on_plan_revised,
             root_execution_authority=root_execution_authority,
         )
+
+    def _restore_checkpoint_topology(
+        self,
+        graph: ExecutionGraph,
+        task: Task,
+        runtime_ckpt: RuntimeCheckpoint,
+    ) -> str | None:
+        """
+        Bring ``graph`` to the topology the checkpoint was written for; return why it cannot be.
+
+        A later plan revision rebuilds the nodes from the accepted plan and restores the revision
+        history. Handoff nodes added at run time come back from the snapshot, so they can run.
+        A graph of another plan is left unchanged.
+        """
+        snapshot = runtime_ckpt.graph_snapshot
+        if not snapshot or snapshot.get("graph_id") != graph.graph_id:
+            return None
+        stored = ExecutionGraph.model_validate(snapshot)
+        revision = max(stored.plan_revision, runtime_ckpt.plan_revision or 0)
+        if revision > graph.plan_revision:
+            context = PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY))
+            if context is None or context.plan.plan_id != graph.graph_id or context.plan.revision != revision:
+                return f"accepted plan revision {revision} of the checkpoint cannot be rebuilt"
+            graph.nodes = plan_to_execution_graph(context.plan).nodes
+            graph.plan_revision = revision
+            graph.superseded_results = stored.superseded_results
+        if stored.plan_revision != graph.plan_revision:
+            # Written before a later revision: a node it dropped must not come back.
+            return None
+        present = {node.node_id for node in graph.nodes}
+        for node in stored.nodes:
+            if (
+                node.node_id not in present
+                and "handoff_id" in node.metadata
+                and all(dependency in present for dependency in node.depends_on)
+            ):
+                node.metadata.pop(GOVERNANCE_PAUSE_NODE_KEY, None)
+                node.status = ExecutionNodeStatus.PENDING
+                node.execution_result = None
+                graph.nodes.append(node)
+                present.add(node.node_id)
+        return None
 
     async def _execute_graph_batches(
         self,
@@ -612,6 +694,7 @@ class GraphExecutor:
         on_retry: RetryCallback | None,
         on_node_start: Callable[[ExecutionNode], None] | None,
         on_node_complete: Callable[[ExecutionNode], None] | None,
+        on_plan_revised: Callable[[ExecutionGraph], Awaitable[None]] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[list[AgentExecutionResult], list[RetryRecord], ExecutionGraph, bool]:
         batches = graph.batches()
@@ -622,16 +705,30 @@ class GraphExecutor:
         while position < len(batches):
             batch = batches[position]
             position += 1
-            settled_count = len(all_executions)
             if CancellationCoordinator.is_requested(task.metadata):
                 CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
                 return all_executions, all_retries, graph, True
+
+            # A node that already ran here is not run again; its result is reported once.
+            for node in batch:
+                if not graph.holds(node):
+                    continue
+                result = node.execution_result
+                if node.has_current_result:
+                    prior_outputs[node.node_id] = result
+                else:
+                    paused.add(node.node_id)
+                if all(known is not result for known in all_executions):
+                    all_executions.append(result)
+            # Requests of these results were handled when they were produced; only new runs count.
+            requests: list[AgentExecutionResult] = []
 
             # A node starts only when every dependency has a current result.
             ready = [
                 node
                 for node in batch
                 if node.node_id not in paused
+                and not graph.holds(node)
                 and (not pending_only or node.status is ExecutionNodeStatus.PENDING)
                 and not graph.mark_blocked(node)
             ]
@@ -693,26 +790,36 @@ class GraphExecutor:
                 cancelled_batch = cancelled_batch or cancelled
                 for node_id, extra_execution in handoff_extras:
                     all_executions.append(extra_execution)
-                    prior_outputs[node_id] = extra_execution
+                    requests.append(extra_execution)
+                    graph.hold(node_id)
+                    if extra_execution.status is AgentExecutionStatus.NEEDS_INPUT:
+                        paused.add(node_id)
+                    else:
+                        prior_outputs[node_id] = extra_execution
             if cancelled_batch:
                 CancellationCoordinator.mark_pending_graph_nodes_cancelled(graph)
                 return all_executions, all_retries, graph, True
             # One result per node; only a current result feeds dependents.
             for node, (execution, *_rest) in zip(ready, results, strict=True):
                 all_executions.append(execution)
+                requests.append(execution)
                 if node.has_current_result:
                     prior_outputs[node.node_id] = execution
+                    graph.hold(node.node_id)
                 elif execution.status is AgentExecutionStatus.NEEDS_INPUT:
                     paused.add(node.node_id)
+                    graph.hold(node.node_id)
 
             # The batch has settled, so no node of this run is active while a revision applies.
             if await self._apply_plan_revisions(
                 graph,
                 task,
-                requests=all_executions[settled_count:],
+                requests=requests,
                 all_executions=all_executions,
                 prior_outputs=prior_outputs,
             ):
+                if on_plan_revised is not None:
+                    await on_plan_revised(graph)
                 batches = graph.batches()
                 position = 0
                 pending_only = True
@@ -766,6 +873,11 @@ class GraphExecutor:
                 all_executions[:] = [result for result in all_executions if id(result) not in superseded]
                 for node_id in (*record.invalidated, *record.removed):
                     prior_outputs.pop(node_id, None)
+                self._context_manager.withdraw_node_outputs(
+                    task,
+                    node_ids=(*record.invalidated, *record.removed),
+                    reason="plan_revision",
+                )
                 for revised_node in graph.nodes:
                     if revised_node.node_id in record.invalidated:
                         # Same path as a Decision revision: run again and link to the earlier execution.
@@ -982,12 +1094,21 @@ class GraphExecutor:
                 on_node_complete(node)
             return failed, [], True, False, []
 
-        bundle = await self._context_manager.build_agent_context_async(
-            task,
-            node,
-            prior_outputs,
-            accepted_revision=task.accepted_goal_ref,
-        )
+        accepted_goal, plan_step = self._context_plan_inputs(task, node)
+        try:
+            bundle = await self._context_manager.build_agent_context_async(
+                task,
+                node,
+                prior_outputs,
+                accepted_revision=task.accepted_goal_ref,
+                accepted_goal=accepted_goal,
+                plan_step=plan_step,
+            )
+        except ContextDistributionRefused as exc:
+            failed = self._context_refused(node, exc)
+            if on_node_complete is not None:
+                on_node_complete(node)
+            return failed, [], True, False, []
         node_task = self._context_manager.apply_to_task(task, bundle)
         if node.agent_id:
             node_task = node_task.model_copy(update={"agent_id": node.agent_id})
@@ -1387,12 +1508,21 @@ class GraphExecutor:
             set_evaluator_loop_iteration(node, attempt + 1)
             node.metadata["critic_feedback"] = list(validation.errors)
             prior_outputs[node.node_id] = execution
-            context_bundle = await self._context_manager.build_agent_context_async(
-                task,
-                node,
-                prior_outputs,
-                accepted_revision=task.accepted_goal_ref,
-            )
+            accepted_goal, plan_step = self._context_plan_inputs(task, node)
+            try:
+                context_bundle = await self._context_manager.build_agent_context_async(
+                    task,
+                    node,
+                    prior_outputs,
+                    accepted_revision=task.accepted_goal_ref,
+                    accepted_goal=accepted_goal,
+                    plan_step=plan_step,
+                )
+            except ContextDistributionRefused as exc:
+                execution = self._context_refused(node, exc)
+                handoff_extras = []
+                failed = True
+                break
             active_node_task = self._context_manager.apply_to_task(task, context_bundle)
             if node.agent_id:
                 active_node_task = active_node_task.model_copy(update={"agent_id": node.agent_id})
@@ -1428,6 +1558,44 @@ class GraphExecutor:
             cancelled=False,
             handoff_extras=handoff_extras,
         )
+
+    def _context_plan_inputs(
+        self,
+        task: Task,
+        node: ExecutionNode,
+    ) -> tuple[AcceptedGoal | None, PlanStep | None]:
+        """
+        Accepted goal and plan step of ``node`` from the accepted plan of the run.
+
+        The planning runner records that plan only for runs that may revise it; without it the
+        context is assembled with neither.
+        """
+        context = PlanRevisionContext.from_metadata(task.metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY))
+        if context is None:
+            return None, None
+        goal = context.goal
+        if goal is not None and goal.revision_ref != task.accepted_goal_ref:
+            goal = None
+        step = next((step for step in context.plan.steps if step.step_id == node.node_id), None)
+        return goal, step
+
+    def _context_refused(
+        self,
+        node: ExecutionNode,
+        refusal: ContextDistributionRefused,
+    ) -> AgentExecutionResult:
+        """Fail ``node`` with the refusal reason; its dependents are blocked, the rest runs on."""
+        failed = AgentExecutionResult(
+            agent_id=node.agent_id or "",
+            run_id=self._require_run_id(),
+            status=AgentExecutionStatus.FAILED,
+            summary="",
+            errors=[str(refusal)],
+        )
+        node.execution_result = failed
+        node.status = ExecutionNodeStatus.FAILED
+        node.metadata["context_distribution_refusal"] = refusal.reason.value
+        return failed
 
     def _share_node_artifacts(
         self,
@@ -1545,6 +1713,9 @@ class GraphExecutor:
             on_node_complete=on_node_complete,
             root_execution_authority=root_execution_authority,
         )
+        if handoff_execution.status is AgentExecutionStatus.NEEDS_INPUT:
+            # Returned so the run sees the pause; the handoff completes after the human input.
+            return [(handoff_node.node_id, handoff_execution), *nested_extras]
         if handoff_failed or handoff_execution.status != AgentExecutionStatus.COMPLETED:
             node.metadata["handoff_failed"] = True
             return []
@@ -1769,8 +1940,29 @@ class GraphExecutor:
                     )
                 continue
 
-            if len(batch) == 1:
-                node = batch[0]
+            # A slot starts only when every dependency has a current result.
+            ready: list[ExecutionNode] = []
+            for node in batch:
+                if not graph.mark_blocked(node):
+                    ready.append(node)
+                    continue
+                slot_id = node.orchestration_slot_id
+                if slot_id is None:
+                    continue
+                block = node.metadata[NODE_BLOCKED_METADATA_KEY]
+                outcomes[slot_id] = OrchestrationSlotOutcome(
+                    slot_id=slot_id,
+                    status=OrchestrationSlotStatus.SKIPPED,
+                    failure=OrchestrationSlotFailure(
+                        code=block["reason"],
+                        message=f"orchestration slot blocked by {block['blocking_node_id']}",
+                    ),
+                )
+            if not ready:
+                continue
+
+            if len(ready) == 1:
+                node = ready[0]
                 outcome = await self._execute_orchestration_work_node(
                     graph,
                     task,
@@ -1784,7 +1976,7 @@ class GraphExecutor:
                 continue
 
             batch_outcomes = await self._execute_orchestration_work_parallel_batch(
-                batch,
+                ready,
                 graph=graph,
                 task=task,
                 node_execution=node_execution,

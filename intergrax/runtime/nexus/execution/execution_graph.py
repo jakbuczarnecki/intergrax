@@ -6,9 +6,9 @@ from __future__ import annotations
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
-from intergrax.contracts.agent_execution_result import AgentExecutionResult
+from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
 from intergrax.contracts.delegation import DelegationSpec
 from intergrax.contracts.orchestration_topology import OrchestrationSlotId
 
@@ -89,6 +89,23 @@ class ExecutionGraph(BaseModel):
     # Revision of the accepted plan these nodes come from; ``graph_id`` is the plan id.
     plan_revision: int = 0
     superseded_results: list[SupersededNodeResult] = Field(default_factory=list)
+    # Nodes this instance ran to a result or a pause. Never serialized: a resumed run starts empty.
+    _held_node_ids: set[str] = PrivateAttr(default_factory=set)
+
+    def hold(self, node_id: str) -> None:
+        """Remember that ``node_id`` ran in this instance."""
+        self._held_node_ids.add(node_id)
+
+    def holds(self, node: ExecutionNode) -> bool:
+        """True while the node's run here stands (current result or pause) and must not repeat."""
+        if node.node_id not in self._held_node_ids or node.execution_result is None:
+            return False
+        if node.has_current_result:
+            return True
+        return (
+            node.status is ExecutionNodeStatus.PENDING
+            and node.execution_result.status is AgentExecutionStatus.NEEDS_INPUT
+        )
 
     def node_by_id(self, node_id: str) -> ExecutionNode:
         for node in self.nodes:

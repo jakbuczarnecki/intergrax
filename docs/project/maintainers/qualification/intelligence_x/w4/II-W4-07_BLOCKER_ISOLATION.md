@@ -18,6 +18,15 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 | Result list | loop | One entry per node run; only a current result enters `prior_outputs`; a paused result is moved last |
 | Shared artifacts | `_share_node_artifacts` | A completed node's `durable_artifact_ref.v1` payloads are written with `put_artifact`, label `<node_id>:<artifact_id>`; a refusal is recorded on the node |
 | Accepted revision | both context assembly sites | `accepted_revision=task.accepted_goal_ref` (`None` when the task has none) |
+| Accepted goal and plan step | `_context_plan_inputs`, both sites | From the accepted plan in `task.metadata` (`PlanRevisionContext`); the goal only when its `revision_ref` is `task.accepted_goal_ref` |
+| Context refusal | `_context_refused`, both sites | `ContextDistributionRefused` fails the node; reason in `errors` and `metadata["context_distribution_refusal"]`; only dependents stop |
+| Revision withdraws context | `_apply_plan_revisions` | `withdraw_node_outputs(node_ids=invalidated + removed, reason="plan_revision")` |
+| Repeated `execute` on one graph | `ExecutionGraph.hold`, `holds`; batch loop | A node that ran here to a result is not run again; its result feeds `prior_outputs` and is returned once; no second write of artifacts, shared context or handoff; its revision request is not replayed |
+| Paused node: retry or resume | same | The distinguishing fact is `ExecutionGraph._held_node_ids`: instance-local, never serialized. A run retry reuses the instance, so the paused node is not run and its pause is returned again; a resume builds a new graph, which holds nothing, so it runs |
+| Paused handoff node | `_maybe_execute_handoff` | Its execution is returned, so the needs-input path is taken; no `handoff_failed`, no `HANDOFF_COMPLETED` |
+| Topology path | `_execute_orchestration_work_graph` | A slot starts only when every dependency succeeded; otherwise `skipped` with failure code `dependency_failed` (inherited down the chain). No documented contract required the earlier behaviour |
+| Resume topology | `_restore_checkpoint_topology` | For the same plan id: a later `plan_revision` rebuilds the nodes from the accepted plan with `superseded_results`, else fails closed; handoff nodes of a current snapshot come back; invalidated nodes are marked to run again |
+| Revision durability seam | `execute(on_plan_revised=...)` | Awaited right after an applied revision, before further nodes start; no production caller yet (section 4) |
 
 ## 2. End state of a run with a blocked branch
 
@@ -38,7 +47,8 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 
 | Owner | Item |
 |---|---|
-| `nexus/orchestration/graph_runner.py` | A run-level retry resets `failed` nodes and runs the whole graph again, completed and paused nodes included (existing). More independent nodes now complete before such a retry, so more effects can repeat |
+| `nexus/orchestration/graph_runner.py` (W2-06) | Pass the seam in the `self.graph_executor.execute(` call of the run loop (line 422 at this commit): `on_plan_revised=` an async function of the revised graph that awaits `self.maybe_checkpoint(task, progress_message="plan revised", plan=plan, graph=revised)`. Without it a crash before the next checkpoint loses the invalidation. The checkpoint store is not reachable from the executor |
+| `nexus/orchestration/planning_runner.py` (W3-06) | Resume must reuse the accepted plan: `_restore_checkpoint_topology` leaves a graph of another plan id unchanged |
 | `runtime/long_running/**` | `blocked` is not checkpointed; it is derived again on the next pass |
 | `nexus/agents/shared_context_bridge.py` | Still as recorded in II-W4-03 |
 
@@ -46,8 +56,9 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 
 | Item | State |
 |---|---|
-| Orchestration topology path (`_execute_orchestration_work_graph`) | Unchanged: it still runs a slot whose dependency failed |
-| Handoff node that pauses | Existing: its execution is not returned, so the run does not see the pause |
+| Accepted goal and plan step | Available only when the planning runner stored the accepted plan (`replan_policy.v1`); otherwise neither is passed. Handoff nodes have no plan step |
+| Context refusal at host level | Handled in the executor only; other callers of the context manager are unchanged |
+| Topology continuation | `continue_orchestration_topology_slot` runs one slot; dependents skipped as blocked are not started by it |
 | Refused reservation | No later-round retry when siblings held the allowance |
 | Node that raises | The error still ends the run; sibling results stay on the graph and shared context, not in a returned list |
 | Superseded or re-run artifacts | A label of a node removed by a revision is not retracted |
@@ -57,5 +68,5 @@ Specification: `docs/project/maintainers/delivery-specifications/INTERGRAX_INTEL
 | Check | State |
 |---|---|
 | `ruff check`, `ruff format`, `py_compile` on changed files | run |
-| Scenarios of `test_iis_w4_07_blocker_isolation.py` and the W3-04 live-run scenario, called from a throwaway script | ran without error |
+| Scenarios of `test_iis_w4_07_blocker_isolation.py` and `test_iis_w3_04_plan_revision.py` (without the parametrized one), called from a throwaway script | ran without error |
 | pytest | not run |
