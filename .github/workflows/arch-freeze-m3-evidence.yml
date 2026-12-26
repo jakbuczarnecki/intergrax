@@ -115,12 +115,14 @@ jobs:
           --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
           --group platform-proofs-vpi-dataset --frozen
 
+      # No `-p no:cacheprovider`: testing_support.pytest_temp_plugin sets `cache_dir`, which --strict-config then
+      # rejects as unknown (exit 4, nothing runs). That plugin already gives each invocation its own cache.
       - name: COMPAT-X and core contracts in one pytest process
         env:
           UV_FROZEN: "1"
         run: |
           set -o pipefail
-          uv run pytest tests/qualification/compat_x tests/contract/core -p no:cacheprovider --junitxml=g24.xml 2>&1 | tee g24.log
+          uv run pytest tests/qualification/compat_x tests/contract/core --junitxml=g24.xml 2>&1 | tee g24.log
 
       - name: Upload evidence
         if: always()
