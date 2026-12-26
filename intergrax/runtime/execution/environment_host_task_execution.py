@@ -12,6 +12,7 @@ from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
 from intergrax.contracts.application_graph_topology import ApplicationGraphTopology
+from intergrax.contracts.execution_capacity_admission import ExecutionCapacityAdmissionPort
 from intergrax.contracts.orchestration_capability_tokens import (
     orchestration_capabilities_from_triggers,
 )
@@ -50,6 +51,7 @@ def build_environment_host_task_execution(
     skill_host_wiring: HostSkillCatalogWiring | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     recovery_admission: RecoveryAdmissionPort | None = None,
+    execution_capacity_admission: ExecutionCapacityAdmissionPort | None = None,
 ) -> HostTaskExecution:
     """Build canonical host task execution from EE-owned orchestration materialization."""
     return build_host_task_execution(
@@ -72,4 +74,5 @@ def build_environment_host_task_execution(
         skill_host_wiring=skill_host_wiring,
         decision_finalization_persistence=decision_finalization_persistence,
         recovery_admission=recovery_admission,
+        execution_capacity_admission=execution_capacity_admission,
     )

@@ -100,6 +100,9 @@ from intergrax.applications._shared.harness_registry_authority import (
     resolve_harness_host_registry,
     resolve_registry_assembly_mode,
 )
+from intergrax.applications._shared.host_execution_capacity_policy import (
+    compose_host_execution_capacity_admission,
+)
 from intergrax.applications._shared.host_orchestration_backend_spec_builder import (
     build_host_orchestration_loop_init_spec_from_environment,
 )
@@ -401,6 +404,9 @@ def build_harness_host_runtime(
     accepted_goal_source: AcceptedGoalSource | None = None,
     goal_criterion_recipes: Sequence[GoalCriterionVerificationRecipe] = (),
     recovery_settings: HostRecoverySettings | None = None,
+    max_waiting_root_executions: int | None = None,
+    max_waiting_per_tenant: int | None = None,
+    execution_wait_timeout_seconds: float | None = None,
 ) -> HarnessHostRuntime:
     """
     Single H-APP path: environment → platform composition → canonical execution.
@@ -659,6 +665,18 @@ def build_harness_host_runtime(
     )
     resolved_tenant_id = (tenant_id or "").strip()
     host_recovery = compose_host_recovery(recovery_settings, tenant_id=resolved_tenant_id)
+    execution_capacity_admission = None
+    if max_waiting_root_executions is not None:
+        execution_capacity_admission = compose_host_execution_capacity_admission(
+            effective_environment,
+            max_waiting_root_executions=max_waiting_root_executions,
+            max_waiting_per_tenant=max_waiting_per_tenant,
+            wait_timeout_seconds=execution_wait_timeout_seconds,
+        )
+        if execution_capacity_admission is None:
+            raise ValueError("root execution admission configured without a max_inflight_nodes limit")
+    elif max_waiting_per_tenant is not None or execution_wait_timeout_seconds is not None:
+        raise ValueError("root execution queue settings require max_waiting_root_executions")
     orchestration_governance_evidence_recorder = (
         build_orchestration_governance_evidence_recorder(
             governance_evidence_persistence=strict_governance_evidence_persistence,
@@ -892,6 +910,7 @@ def build_harness_host_runtime(
             admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
             decision_finalization_persistence=resolved_decision_finalization_persistence,
             recovery_admission=None if host_recovery is None else host_recovery.recovery_admission,
+            execution_capacity_admission=execution_capacity_admission,
         )
         execution = with_accepted_goal_source(execution, accepted_goal_source)
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
