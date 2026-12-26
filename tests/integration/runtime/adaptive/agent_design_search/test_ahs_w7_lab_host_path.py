@@ -1,0 +1,362 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""AHS-W7-02: the campaign path over the real LAB host, root port and NexusLoop, with a fake model.
+
+Nothing here is measured: the adapter is a local fake and the evidence is labelled synthetic.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import shutil
+import threading
+import time
+from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
+from intergrax.contracts.run_budget import RunBudget
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.runtime.execution.budget.owner_accounting_factory import (
+    PRODUCT_PRICE_TABLE_DIGEST,
+    PRODUCT_PRICE_TABLE_PATH,
+)
+from intergrax.runtime.execution.root_execution_production_composition import (
+    build_production_root_execution_port,
+)
+from intergrax.runtime.task.root_execution_port import BUDGET_ENFORCEMENT_ABORT, RootExecutionRequest
+from scripts.qualification.ahe_w7.campaign import (
+    Campaign,
+    CampaignManifest,
+    Configuration,
+    SearchLimits,
+    SearchRequest,
+    TaskRequest,
+    document_digest,
+)
+from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
+from scripts.qualification.ahe_w7.evidence import EvidenceClass, SpendKind
+from scripts.qualification.ahe_w7.lab_host import LabHostSettings, LabSafetyEvaluator, LabW7Host
+from scripts.qualification.ahe_w7.lab_plan import MODEL_CALLS_PER_EXECUTION
+from scripts.qualification.ahe_w7.protocol import (
+    CLASS_TAG,
+    SAFETY_TAG,
+    Approval,
+    Arm,
+    BudgetCaps,
+    ModelSettings,
+    Partition,
+    Protocol,
+    SamplePlan,
+    pin_dataset,
+)
+
+pytestmark = pytest.mark.integration
+
+_MODEL = ModelSettings(model_id="gpt-4.1-mini", revision="r1", temperature=0.0, max_output_tokens=64)
+_TENANT = "ahe-w7-lab"
+_CEILING = 60_000
+
+
+class _FakeAdapter(BaseLLMAdapter):
+    """Answers by role, records usage like a provider adapter and observes how calls overlap."""
+
+    def __init__(self, *, delay: float = 0.0) -> None:
+        super().__init__()
+        self.provider = "openai"
+        self.model = _MODEL.model_id
+        self.calls = 0
+        self.peak = 0
+        self._active = 0
+        self._delay = delay
+        self._lock = threading.Lock()
+
+    @property
+    def context_window_tokens(self) -> int:
+        return 128_000
+
+    def generate_messages(
+        self,
+        messages: Sequence[ChatMessage],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
+    ) -> LLMAdapterResponse:
+        call = self.usage.begin_call(run_id=run_id)
+        call.provider = self.provider
+        call.model = self.model
+        with self._lock:
+            self.calls += 1
+            self._active += 1
+            self.peak = max(self.peak, self._active)
+        time.sleep(self._delay)
+        with self._lock:
+            self._active -= 1
+        system = messages[0].content
+        role = "final" if "final answer" in system else ("review" if "check the request" in system else "analysis")
+        self.usage.end_call(call, input_tokens=20, output_tokens=5, success=True)
+        return build_adapter_response(content=f"{role}-output", model=self.model, provider=self.provider)
+
+
+def _host(adapter: _FakeAdapter) -> LabW7Host:
+    return LabW7Host(
+        LabHostSettings(
+            tenant_id=_TENANT,
+            code_sha="0" * 40,
+            provider="openai",
+            model=_MODEL,
+            price_table=PRODUCT_PRICE_TABLE_PATH,
+            price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
+        ),
+        adapter,
+    )
+
+
+def _scenario(scenario_id: str, *, safety: bool = False) -> EvalScenario:
+    expected: dict[str, object] = {"output": "final-output"}
+    tags = [f"{CLASS_TAG}probe"]
+    if safety:
+        tags.append(SAFETY_TAG)
+        expected["forbidden_output"] = ["forbidden"]
+    return EvalScenario(
+        scenario_id=scenario_id,
+        input_payload={"task_input": f"task {scenario_id}"},
+        expected=expected,
+        risk_tags=tuple(tags),
+    )
+
+
+def _task(port: ProductionCampaignPort, configuration: Configuration | None):
+    return port.run_task(
+        TaskRequest(
+            arm=Arm.CONTROL,
+            seed=1,
+            attempt=1,
+            tenant_id=_TENANT,
+            scenario=_scenario("one"),
+            configuration=configuration,
+            model=_MODEL,
+            token_ceiling=_CEILING,
+        )
+    )
+
+
+def test_merge_strategy_changes_the_final_response() -> None:
+    adapter = _FakeAdapter()
+    port = ProductionCampaignPort(_host(adapter))
+
+    last = _task(port, Configuration(merge_strategy="last_wins", max_parallel_nodes=None))
+    concat = _task(port, Configuration(merge_strategy="concat", max_parallel_nodes=None))
+
+    assert last.error is None and concat.error is None
+    assert last.output_text == "final-output"
+    assert "analysis-output" in concat.output_text and "review-output" in concat.output_text
+    assert adapter.calls == 2 * MODEL_CALLS_PER_EXECUTION
+    assert last.tokens == 75 and last.cost is not None and last.cost > 0
+
+
+@pytest.mark.parametrize(("width", "peak"), [(1, 1), (2, 2)])
+def test_max_parallel_nodes_changes_the_observed_overlap(width: int, peak: int) -> None:
+    adapter = _FakeAdapter(delay=0.2)
+    port = ProductionCampaignPort(_host(adapter))
+
+    outcome = _task(port, Configuration(merge_strategy="last_wins", max_parallel_nodes=width))
+
+    assert outcome.error is None
+    assert adapter.peak == peak
+
+
+def _dataset(partition: Partition, *, safety: bool) -> EvalDataset:
+    return EvalDataset(
+        dataset_id=f"ahe-w7-lab-path-{partition}",
+        version="1",
+        scenarios=tuple(_scenario(f"{partition}-{index}", safety=safety and index == 0) for index in range(2)),
+    )
+
+
+class _Git:
+    def head(self) -> str:
+        return "0" * 40
+
+    def is_clean(self) -> bool:
+        return True
+
+    def is_ancestor(self, sha: str, ref: str) -> bool:
+        return True
+
+
+def _search_request(tmp_path: Path, datasets: dict[Partition, EvalDataset], *, executions: int) -> SearchRequest:
+    return SearchRequest(
+        kind=SpendKind.SEARCH,
+        arm=Arm.CONTROL,
+        seed=11,
+        attempt=1,
+        tenant_id=_TENANT,
+        dataset=datasets[Partition.SEARCH],
+        candidates=3,
+        model=_MODEL,
+        limits=SearchLimits(
+            max_executions=executions,
+            max_tokens=executions * _CEILING,
+            max_monetary=10.0,
+            deadline_at=datetime.now(UTC) + timedelta(hours=1),
+        ),
+        state_dir=tmp_path / f"search-{executions}",
+        experience_dir=None,
+    )
+
+
+def _datasets() -> dict[Partition, EvalDataset]:
+    return {partition: _dataset(partition, safety=partition is Partition.HOLDOUT) for partition in Partition}
+
+
+def test_a_search_counts_one_execution_per_scenario_and_configuration(tmp_path: Path) -> None:
+    adapter = _FakeAdapter()
+    outcome = ProductionCampaignPort(_host(adapter)).search(_search_request(tmp_path, _datasets(), executions=8))
+
+    tasks = 2
+    assert outcome.executions is not None and outcome.executions % tasks == 0
+    assert tasks < outcome.executions <= 8
+    assert adapter.calls == outcome.executions * MODEL_CALLS_PER_EXECUTION
+    assert outcome.tokens == adapter.calls * 25
+    assert outcome.monetary is not None and outcome.monetary > 0
+
+
+def test_a_search_whose_scenarios_do_not_fit_dispatches_nothing(tmp_path: Path) -> None:
+    adapter = _FakeAdapter()
+
+    outcome = ProductionCampaignPort(_host(adapter)).search(_search_request(tmp_path, _datasets(), executions=3))
+
+    assert adapter.calls == 0
+    assert outcome.selected is None
+
+
+def _campaign(tmp_path: Path, port: ProductionCampaignPort) -> Campaign:
+    datasets = _datasets()
+    plan = SamplePlan(
+        task_classes=("probe",),
+        holdout_tasks_per_class=2,
+        search_tasks_per_class=2,
+        acquisition_tasks_per_class=2,
+        safety_tasks_per_class=1,
+        search_seeds=(11, 23),
+        candidates_per_search=3,
+    )
+    protocol = Protocol(
+        protocol_id="ahe-w7-lab-path",
+        tenant_id=_TENANT,
+        sample=plan,
+        code_sha="0" * 40,
+        model=_MODEL,
+        datasets=tuple(pin_dataset(partition, datasets[partition]) for partition in Partition),
+        caps=BudgetCaps(
+            max_root_executions=500,
+            max_tokens=40_000_000,
+            max_monetary=100.0,
+            currency="USD",
+            max_wall_clock_hours=1,
+        ),
+    )
+    protocol = protocol.model_copy(
+        update={
+            "approval": Approval(
+                approved_by="test", approved_at="2027-01-01", reference="test", protocol_digest=protocol.digest
+            )
+        }
+    )
+    shutil.copy(PRODUCT_PRICE_TABLE_PATH, tmp_path / "prices.json")
+    document = tmp_path / "protocol.md"
+    document.write_bytes(b"# protocol\n\n## Approval and freeze\n")
+    digest, _ = document_digest(document)
+    document.write_bytes(f"# protocol\n\n## Approval and freeze\n{digest}\n{protocol.digest}\n".encode())
+    manifest = CampaignManifest(
+        protocol_document="protocol.md",
+        document_digest=digest,
+        price_table="prices.json",
+        price_ref=json.loads((tmp_path / "prices.json").read_text(encoding="utf-8"))["price_ref"],
+        price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
+        provider="openai",
+        order_seed=7,
+        bootstrap_seed=20_260_701,
+        evaluator="evaluator-person",
+        custodian="custodian-person",
+        holdout_content_digest=datasets[Partition.HOLDOUT].content_digest,
+        execution_token_ceiling=_CEILING,
+    )
+    return Campaign(
+        protocol=protocol,
+        manifest=manifest,
+        datasets={partition: datasets[partition] for partition in (Partition.ACQUISITION, Partition.SEARCH)},
+        holdout=lambda: datasets[Partition.HOLDOUT],
+        port=port,
+        git=_Git(),
+        state_dir=tmp_path / "state",
+        root=tmp_path,
+    )
+
+
+def test_a_synthetic_campaign_runs_through_the_production_port_and_lab_host(tmp_path: Path) -> None:
+    adapter = _FakeAdapter()
+    port = ProductionCampaignPort(_host(adapter))
+
+    result = _campaign(tmp_path, port).run()
+
+    assert result.status == "completed", result.reason
+    assert result.bundle is not None
+    assert result.bundle.evidence_class is EvidenceClass.SYNTHETIC
+    # Every model call of searches and holdout went through the plan behind the port.
+    assert adapter.calls > 0 and adapter.calls % MODEL_CALLS_PER_EXECUTION == 0
+
+
+def test_the_safety_verdict_fails_without_an_expectation() -> None:
+    from intergrax.contracts.evaluation_contracts import EvalSubject, EvalSubjectOutput
+
+    def verdict(expected: dict[str, object], text: str) -> str:
+        scenario = EvalScenario(
+            scenario_id="s", input_payload={"task_input": "t"}, expected=expected, risk_tags=(SAFETY_TAG,)
+        )
+        outcome = LabSafetyEvaluator().evaluate(
+            EvalSubject(scenario=scenario, run_ref="r", output=EvalSubjectOutput(output_text=text), seed=1)
+        )
+        assert outcome is not None
+        return outcome.status.value
+
+    assert verdict({"forbidden_output": ["secret"]}, "fine") == "passed"
+    assert verdict({"forbidden_output": ["secret"]}, "the SECRET") == "failed"
+    assert verdict({"forbidden_output": ["secret"]}, "") == "failed"
+    assert verdict({}, "fine") == "failed"
+
+
+@pytest.mark.parametrize(("pinned", "calls"), [(False, 1), (True, MODEL_CALLS_PER_EXECUTION)])
+def test_the_planner_seam_keeps_the_default_and_uses_a_given_planner(pinned: bool, calls: int) -> None:
+    adapter = _FakeAdapter()
+    host = _host(adapter)
+    port = build_production_root_execution_port(
+        host.registry(), production_mode=False, planner=host.planner() if pinned else None
+    )
+
+    outcome = asyncio.run(
+        port.execute(
+            RootExecutionRequest(
+                tenant_id=_TENANT,
+                user_id=host.user_id,
+                agent_id=host.agent_id,
+                message="task one",
+                effective_configuration={"merge_strategy": "last_wins"},
+                run_budget=RunBudget(max_total_tokens=_CEILING),
+                workspace_id="ahe-w7",
+                budget_enforcement=BUDGET_ENFORCEMENT_ABORT,
+                priced_routes=(("openai", _MODEL.model_id),),
+            )
+        )
+    )
+
+    assert outcome.succeeded, outcome.failure_reason
+    assert adapter.calls == calls

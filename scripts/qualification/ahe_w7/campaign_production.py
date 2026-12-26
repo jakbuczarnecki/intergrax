@@ -3,8 +3,12 @@
 """Production campaign port: the LAB W2 controller over the Execution-owned root port.
 
 This module composes the arm strategies, ``build_production_root_execution_port`` and
-``W2DesignSearchController``. What the repository cannot build from ``scripts/`` is supplied by a
-:class:`W7LabHost`; without one the port refuses, so no campaign starts on a test seam.
+``W2DesignSearchController``. The agent under test and the W2 collaborators of a search come from a
+:class:`W7LabHost` passed in explicitly (``lab_host``); without one the port refuses, so no campaign
+starts on a test seam.
+
+The root port is built with ``production_mode=False``: the campaign is a LAB run and the production
+composition needs a context manager and a human store that no runner factory supplies here.
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2St
 from intergrax.runtime.execution.root_execution_production_composition import (
     build_production_root_execution_port,
 )
+from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from scripts.qualification.ahe_w7.campaign import (
     Configuration,
@@ -59,11 +64,7 @@ from scripts.qualification.ahe_w7.protocol import Arm, ModelSettings
 ROOT_COMPOSITION_REF = (
     "intergrax.runtime.execution.root_execution_production_composition.build_production_root_execution_port"
 )
-NO_HOST_REFUSAL = (
-    "no production LAB host: nothing under scripts/ can build the AgentRegistry of the agent under test "
-    "(pinned model and sandbox evidence) that build_production_root_execution_port requires, and "
-    "CanonicalAdasRootExecutionAdapter does not dispatch evaluation scenarios (dispatches_scenarios is False)"
-)
+NO_HOST_REFUSAL = "no LAB host is composed: the agent under test and its W2 collaborators are missing"
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,7 +97,14 @@ class W7LabHost(Protocol):
     @property
     def user_id(self) -> str: ...
 
+    @property
+    def evidence_class(self) -> EvidenceClass:
+        """MEASURED only for a host whose model adapter is the provider's own."""
+        ...
+
     def registry(self) -> AgentRegistry: ...
+
+    def planner(self) -> NexusTaskPlannerProtocol: ...
 
     def safety_evaluators(self) -> tuple[Evaluator, ...]: ...
 
@@ -114,22 +122,23 @@ class W7LabHost(Protocol):
 
 
 class ProductionCampaignPort:
-    """Measured evidence only; refuses without a host."""
+    """Evidence of the class the host declares; refuses without a host, naming why none was built."""
 
-    def __init__(self, host: W7LabHost | None = None) -> None:
+    def __init__(self, host: W7LabHost | None = None, *, host_refusals: tuple[str, ...] = ()) -> None:
         self._host = host
+        self._host_refusals = host_refusals
         self._execution: AdasProductionExecution | None = None
 
     @property
     def evidence_class(self) -> EvidenceClass:
-        return EvidenceClass.MEASURED
+        return EvidenceClass.MEASURED if self._host is None else self._host.evidence_class
 
     @property
     def root_composition_ref(self) -> str:
         return ROOT_COMPOSITION_REF
 
     def refusals(self) -> tuple[str, ...]:
-        return () if self._host is not None else (NO_HOST_REFUSAL,)
+        return () if self._host is not None else (NO_HOST_REFUSAL, *self._host_refusals)
 
     def safety_evaluators(self) -> tuple[Evaluator, ...]:
         return () if self._host is None else self._host.safety_evaluators()
@@ -149,7 +158,9 @@ class ProductionCampaignPort:
         if self._execution is None:
             host = self._required_host()
             self._execution = AdasProductionExecution(
-                port=build_production_root_execution_port(host.registry(), production_mode=True),
+                port=build_production_root_execution_port(
+                    host.registry(), production_mode=False, planner=host.planner()
+                ),
                 agent_id=host.agent_id,
                 user_id=host.user_id,
             )

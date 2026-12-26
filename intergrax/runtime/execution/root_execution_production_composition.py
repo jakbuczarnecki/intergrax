@@ -28,6 +28,7 @@ from intergrax.runtime.execution.harness_task_execution_port import (
 )
 from intergrax.runtime.execution.host_orchestration_loop_init_spec import HostOrchestrationLoopInitSpec
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
+from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.task.root_execution_port import (
     CanonicalRootExecutionPort,
@@ -79,9 +80,17 @@ class NexusRootRunnerFactory:
 
     supported_configuration_fields = ENGINE_SUPPORTED_FIELDS
 
-    def __init__(self, registry: AgentRegistry, *, production_mode: bool = False) -> None:
+    def __init__(
+        self,
+        registry: AgentRegistry,
+        *,
+        production_mode: bool = False,
+        planner: NexusTaskPlannerProtocol | None = None,
+    ) -> None:
         self._registry = registry
         self._production_mode = production_mode
+        # Fixed by the composition: not part of the effective configuration. None: the engine default.
+        self._planner = planner
 
     def __call__(self, budget: RunBudget, configuration: Mapping[str, object]) -> _AttestingRunner:
         merge = (
@@ -100,6 +109,7 @@ class NexusRootRunnerFactory:
             merge_strategy=merge,
             run_budget=budget,
             production_mode=self._production_mode,
+            planner=self._planner,
         )
         materialization = materialize_host_orchestration_backend(self._registry, spec)
         loop = orchestration_application_wiring_target_from_materialization(materialization)
@@ -113,7 +123,10 @@ def build_production_root_execution_port(
     *,
     admission: RootExecutionAdmission | None = None,
     production_mode: bool = False,
+    planner: NexusTaskPlannerProtocol | None = None,
 ) -> CanonicalRootExecutionPort:
     """Default production composition: the registered owner factory behind the owner-minted port."""
-    factory = register_production_runner_factory(NexusRootRunnerFactory(registry, production_mode=production_mode))
+    factory = register_production_runner_factory(
+        NexusRootRunnerFactory(registry, production_mode=production_mode, planner=planner)
+    )
     return create_production_root_execution_port(factory, admission=admission)

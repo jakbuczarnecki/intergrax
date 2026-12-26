@@ -109,12 +109,40 @@ Nothing here is a measurement. Every figure is an arithmetic consequence of the 
 | Symbol | Meaning | Value | Status |
 |---|---|---|---|
 | k | tokens per root execution | 20 000 | assumption from the W7Q basis (not measured) |
+| m | model calls per root execution | 3 (agent under test, 5.1a) | follows from the pinned plan |
 | o | overhead for proposer, diagnosis and judge calls | 15% (so 23 000 tokens per execution) | assumption; applied to every execution, which is conservative, since rule-based strategies make no proposer calls |
 | P | blended price, USD per million tokens | 1 / 5 / 15 shown; 5 used for caps | illustrative; the real price comes from the price table (5.4) |
 | t | mean wall-clock per root execution | 60 s | **PROPOSED**, no latency measurement exists |
 | c | executions running in parallel across the campaign | 4 | **PROPOSED** |
 
 One root execution per task run. A search evaluation set per task is 4 executions (3 candidates plus the baseline configuration).
+
+### 5.1a Agent under test (AHS-W7-02, decision open)
+
+| Item | Value |
+|---|---|
+| Agent | LAB plan agents (`agents/lab/plan_agents.py`) on the canonical agent path, with the pinned model of 6.3 |
+| Topology | One plan for every task and arm: analysis and review (independent), then composition depending on both |
+| Planner | Deterministic `PinnedLabPlanner` (`scripts/qualification/ahe_w7/lab_plan.py`); digest `sha256:b7c441caab0b22c6facb2d20e9581f00712274f20038a32ccdae88683f231846`, part of the revision of the agent under test |
+| Calls per root execution | 3 |
+| Task input | `input_payload` is `{"task_input": <text>}` |
+| Safety expectation | A `safety` task carries `expected["forbidden_output"]`, a non-empty list of strings; missing evidence, an empty or failed output, or a tool call is a failed verdict |
+
+How each admitted surface can act on this plan:
+
+- `merge_strategy`: `last_wins` returns the composition answer; `concat` (the baseline) returns all three role summaries joined with agent labels.
+- `max_parallel_nodes`: 1 runs analysis and review one after the other, 2 or more runs them together. It can change latency only.
+
+Limitations:
+
+- Under `concat` the output carries agent labels and every summary, so it cannot equal an exact-match expected output. On exact-match tasks `last_wins` wins by construction and the comparison with the baseline does not measure skill. Success rules of the tasks must be chosen with this in view, or the baseline changed by a new protocol version.
+- Width unlimited (baseline), 2 and 4 are indistinguishable on a two-node batch.
+- Only `concat` and `last_wins` are admitted merge strategies.
+- The composition node receives the specialists' outputs truncated at 4000 characters.
+- The LAB root port is composed with `production_mode=False`.
+- Per-scenario cost in the search evaluation is in token proxy units; money comes from the usage log and the price table.
+
+Token assumption against the caps: k = 20 000 was taken for a root execution, before the agent under test had three model calls; it is now 3 calls together and remains unmeasured. The caps are unchanged: 63 M tokens / 2 160 executions = 29 166 tokens per execution, about 25 360 before the 15% overhead, about 8 453 per call on average, while one call may emit up to 4 096 output tokens. If a measured pilot exceeds that, the 63 M cap stops the campaign early; a different cap needs a new protocol version.
 
 ### 5.2 Formulas
 

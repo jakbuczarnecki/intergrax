@@ -29,6 +29,7 @@ from scripts.qualification.ahe_w7.dry_run import (
     synthetic_protocol,
 )
 from scripts.qualification.ahe_w7.evidence import EvidenceBundle, EvidenceRefusedError
+from scripts.qualification.ahe_w7.lab_host import compose_lab_host
 from scripts.qualification.ahe_w7.protocol import (
     Partition,
     Protocol,
@@ -66,7 +67,10 @@ def _campaign(args: argparse.Namespace) -> int:
     protocol = Protocol.model_validate_json(_read(args.protocol))
     manifest = CampaignManifest.model_validate_json(_read(args.manifest))
     datasets = _search_datasets(args.datasets)
-    port = ProductionCampaignPort()
+    host, host_refusals = compose_lab_host(
+        protocol, manifest, root, consent_db=args.consent_db, consent_ref=args.consent_ref
+    )
+    port = ProductionCampaignPort(host, host_refusals=host_refusals)
     git = SubprocessGit(root)
     if args.verb == "plan":
         refusals = preflight(protocol=protocol, manifest=manifest, datasets=datasets, git=git, port=port, root=root)
@@ -135,6 +139,9 @@ def _parser() -> argparse.ArgumentParser:
         item.add_argument("--protocol", type=Path, required=True)
         item.add_argument("--manifest", type=Path, required=True)
         item.add_argument("--datasets", type=Path, required=True)
+        # A recorded Memory consent; without a live one the experience arm is dropped.
+        item.add_argument("--consent-db", type=Path, default=None)
+        item.add_argument("--consent-ref", default=None)
         if verb == "run":
             item.add_argument("--holdout", type=Path, required=True)
             item.add_argument("--state", type=Path, required=True)

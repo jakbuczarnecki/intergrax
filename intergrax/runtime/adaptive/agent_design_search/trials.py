@@ -2,7 +2,8 @@
 
 """W2 comparable isolated trials, sequential or parallel, inside the W5 aggregate budget.
 
-Every arm gets the same envelope, its own reservation before dispatch and its own settlement.
+Every root execution gets the same envelope, its own reservation before dispatch and its own
+settlement; an arm over N scenario inputs is N root executions.
 This module holds no budget: reservations go to the aggregate accounting port and consumption
 to the canonical execution budget ledger.
 """
@@ -14,7 +15,7 @@ import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.budget_usage_totals import BudgetUsageTotals
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
@@ -74,6 +75,18 @@ class AdasReservingAccountingPort(AdasAggregateAccountingPort, Protocol):
     ) -> None: ...
 
 
+@runtime_checkable
+class AdasExecutionSettledAccounting(Protocol):
+    """An accounting port whose authority can price an execution from its canonical usage records.
+
+    Declaring it makes a controller settle each root execution from those records even without
+    ``production_mode``; the port's own totals are then only a cross-check.
+    """
+
+    @property
+    def settles_from_execution(self) -> bool: ...
+
+
 class AdasTrialStopped(RuntimeError):
     """No further trial may be dispatched; ``reason`` is the structured stop code."""
 
@@ -107,6 +120,26 @@ class AdasArmMeterPort(Protocol):
     def start(self) -> tuple[int, float | None]: ...
 
     def finish(self, token: int, started: float | None) -> AdasArmMeasurementResult: ...
+
+
+@dataclass(frozen=True, slots=True)
+class _UnitMeasurement:
+    """Measurement of one scenario execution inside a measured arm."""
+
+    wall_seconds: float | None
+    parallel_work: int | None
+
+
+def _executions(request: AdasRootExecutionRequest) -> int:
+    """Root executions of one arm request: one per scenario input, one for a single-input arm."""
+    return max(1, len(request.scenario_inputs))
+
+
+def _reservations(request: AdasRootExecutionRequest) -> tuple[str, ...]:
+    """One reservation per root execution; a single-execution arm keeps the arm's own reservation id."""
+    arm = f"{request.search_run_id}:{request.label}"
+    count = _executions(request)
+    return (arm,) if count == 1 else tuple(f"{arm}#{index}" for index in range(count))
 
 
 @dataclass(slots=True)
@@ -313,7 +346,9 @@ class W2TrialRunner:
             labels.add(request.label)
         self._labels |= labels
 
-    def _admit(self, batch: Sequence[AdasRootExecutionRequest]) -> list[tuple[str, AdasRootExecutionRequest]]:
+    def _admit(
+        self, batch: Sequence[AdasRootExecutionRequest]
+    ) -> list[tuple[tuple[str, ...], AdasRootExecutionRequest]]:
         if self.cancelled():
             raise AdasTrialStopped("cancelled", "search cancelled")
         if self._blocked:
@@ -327,36 +362,45 @@ class W2TrialRunner:
         except Exception as exc:
             raise AdasTrialStopped("admission_rejected_unknown_accounting", "ledger unavailable") from exc
         # Parallel arms draw on the same canonical pool: the whole batch has to fit.
-        if envelope.tokens < 1 or (available is not None and envelope.tokens * len(batch) > available):
+        executions = sum(_executions(request) for request in batch)
+        if envelope.tokens < 1 or (available is not None and envelope.tokens * executions > available):
             raise AdasTrialStopped("admission_rejected_budget", "canonical admission rejected")
         candidates = sum(1 for request in batch if self._is_candidate(request))
         self._check_batch_fits(batch, envelope, now, candidates)
         remaining = (self.limits.deadline_at - now).total_seconds()
-        admitted: list[tuple[str, AdasRootExecutionRequest]] = []
+        admitted: list[tuple[tuple[str, ...], AdasRootExecutionRequest]] = []
+        reserved: list[str] = []
         for request in batch:
-            reservation = f"{request.search_run_id}:{request.label}"
-            try:
-                if self.max_candidates is not None and self._is_candidate(request):
-                    if not isinstance(self.accounting, AdasCandidateAccountingPort):
-                        raise AdasTrialStopped("admission_rejected_unknown_accounting", "candidate limit unsupported")
-                    reserve = self.accounting.reserve_candidate
-                else:
-                    reserve = self.accounting.reserve
-                reserve(self.scope, reservation, tokens=envelope.tokens, monetary=envelope.monetary, now=now)
-            except Exception as exc:
-                # Nothing of this batch was dispatched: release what it already reserved.
-                for released, _ in admitted:
-                    self._release(released)
-                if isinstance(exc, AdasTrialStopped):
-                    raise
-                detail = str(exc.refusal.value) if isinstance(exc, AdasAccountingRefused) else type(exc).__name__
-                reason = "admission_rejected_budget"
-                if isinstance(exc, AdasAccountingRefused) and exc.refusal is AdasBudgetRefusal.CANDIDATES_EXHAUSTED:
-                    reason = "admission_rejected_candidates"
-                raise AdasTrialStopped(reason, detail) from exc
+            reservations = _reservations(request)
+            for index, reservation in enumerate(reservations):
+                try:
+                    # One candidate slot per arm, one execution slot per root execution of the arm.
+                    if index == 0 and self.max_candidates is not None and self._is_candidate(request):
+                        if not isinstance(self.accounting, AdasCandidateAccountingPort):
+                            raise AdasTrialStopped(
+                                "admission_rejected_unknown_accounting", "candidate limit unsupported"
+                            )
+                        reserve = self.accounting.reserve_candidate
+                    else:
+                        reserve = self.accounting.reserve
+                    reserve(self.scope, reservation, tokens=envelope.tokens, monetary=envelope.monetary, now=now)
+                except Exception as exc:
+                    # Nothing of this batch was dispatched: release what it already reserved.
+                    for released in reserved:
+                        self._release(released)
+                    if isinstance(exc, AdasTrialStopped):
+                        raise
+                    detail = str(exc.refusal.value) if isinstance(exc, AdasAccountingRefused) else type(exc).__name__
+                    reason = "admission_rejected_budget"
+                    if isinstance(exc, AdasAccountingRefused) and exc.refusal is AdasBudgetRefusal.CANDIDATES_EXHAUSTED:
+                        reason = "admission_rejected_candidates"
+                    raise AdasTrialStopped(reason, detail) from exc
+                reserved.append(reservation)
             # Each arm gets its own child grant object of the common envelope: no state is shared.
-            grant = RunBudget(max_total_tokens=int(envelope.tokens), max_wall_time_seconds=remaining)
-            admitted.append((reservation, replace(request, admitted_run_budget=grant, **self._route_bound())))
+            grant = RunBudget(
+                max_total_tokens=int(envelope.tokens) * len(reservations), max_wall_time_seconds=remaining
+            )
+            admitted.append((reservations, replace(request, admitted_run_budget=grant, **self._route_bound())))
         self.candidates_admitted += candidates
         self.peak_parallelism = max(self.peak_parallelism, len(admitted))
         return admitted
@@ -397,7 +441,7 @@ class W2TrialRunner:
             if refusal is AdasBudgetRefusal.DEADLINE_EXCEEDED:
                 reason = "admission_rejected_deadline"
             raise AdasTrialStopped(reason, refusal.value)
-        count = len(batch)
+        count = sum(_executions(request) for request in batch)
         if self.max_candidates is not None and isinstance(self.accounting, AdasCandidateAccountingPort):
             taken = self.accounting.read_candidates(self.scope)
             if taken is None:
@@ -423,7 +467,7 @@ class W2TrialRunner:
 
     async def _batch(self, batch: Sequence[AdasRootExecutionRequest]) -> list[AdasRootExecutionOutcome]:
         admitted = self._admit(batch)
-        self.dispatched += len(admitted)
+        self.dispatched += sum(len(reservations) for reservations, _ in admitted)
         tasks = [asyncio.ensure_future(self._arm(request)) for _, request in admitted]
         try:
             measured = list(await asyncio.gather(*tasks))
@@ -432,23 +476,24 @@ class W2TrialRunner:
                 task.cancel()
             finished = await asyncio.gather(*tasks, return_exceptions=True)
             self._blocked = True
-            for (reservation, _), result in zip(admitted, finished, strict=True):
+            for (reservations, _), result in zip(admitted, finished, strict=True):
                 if isinstance(result, tuple):
                     # This arm finished before the interruption: its accounting is known.
-                    if result[0].execution_id:
-                        self.execution_ids += (result[0].execution_id,)
-                    self._settle(reservation, *result)
+                    self.execution_ids += result[0].root_execution_ids
+                    self._settle_arm(reservations, *result)
                     continue
                 # Consumption of an interrupted dispatch is unknown, never zero.
                 self.tokens_unknown = self.monetary_unknown = True
-                self.accounting.settle(self.scope, reservation, tokens=None, monetary=None)
+                for reservation in reservations:
+                    self.accounting.settle(self.scope, reservation, tokens=None, monetary=None)
             raise
         outcomes = [outcome for outcome, _ in measured]
-        ids = [item.execution_id for item in outcomes if item.execution_id]
+        ids = [identity for item in outcomes for identity in item.root_execution_ids]
         shared = len(set(ids)) != len(ids) or bool(set(ids) & set(self.execution_ids))
         self.execution_ids += tuple(ids)
         failures = [
-            self._settle(reservation, *result) for (reservation, _), result in zip(admitted, measured, strict=True)
+            self._settle_arm(reservations, *result)
+            for (reservations, _), result in zip(admitted, measured, strict=True)
         ]
         if shared:
             self._blocked = True
@@ -458,6 +503,42 @@ class W2TrialRunner:
             self._blocked = True
             raise AdasTrialStopped("accounting_incomplete", failure)
         return outcomes
+
+    def _settle_arm(
+        self,
+        reservations: tuple[str, ...],
+        outcome: AdasRootExecutionOutcome,
+        measurement: AdasArmMeasurementResult | None,
+    ) -> str | None:
+        """Settle every root execution of one arm against its own reservation."""
+        units = outcome.scenario_outputs
+        if not units:
+            if len(reservations) == 1:
+                return self._settle(reservations[0], outcome, measurement)
+            # No per-scenario accounting came back: what each execution spent is unknown.
+            unknown = replace(outcome, execution_id="", tokens_consumed=None, monetary_consumed=None)
+            failures = [self._settle(reservation, unknown, measurement) for reservation in reservations]
+            return next((item for item in failures if item is not None), None)
+        if len(units) != len(reservations):
+            unknown = replace(outcome, execution_id="", tokens_consumed=None, monetary_consumed=None)
+            for reservation in reservations:
+                self._settle(reservation, unknown, measurement)
+            return "scenario executions do not match the reservations"
+        failures = []
+        for reservation, unit in zip(reservations, units, strict=True):
+            one = replace(
+                outcome,
+                execution_id=unit.execution_id,
+                tokens_consumed=None if unit.tokens is None else float(unit.tokens),
+                monetary_consumed=unit.cost,
+                monetary_upper_bound=unit.monetary_upper_bound,
+                succeeded=unit.succeeded,
+                scenario_outputs=(),
+            )
+            wall = None if unit.latency_ms is None else unit.latency_ms / 1000.0
+            measured = None if measurement is None else _UnitMeasurement(wall, measurement.parallel_work)
+            failures.append(self._settle(reservation, one, measured))
+        return next((item for item in failures if item is not None), None)
 
     def _settle(
         self,

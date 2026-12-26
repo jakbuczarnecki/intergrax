@@ -551,7 +551,9 @@ class AgentDesignSearchController:
             )
         # One root execution per arm: distinct scenario inputs run inside it, and only on a port that does so.
         scenario_inputs = self._evaluator.scenario_dispatches(self._task_input)
-        if scenario_inputs is None or (scenario_inputs and not self._bridge.dispatches_scenarios):
+        if scenario_inputs is None or (
+            scenario_inputs and (not self._bridge.dispatches_scenarios or self._bridge.one_root_per_scenario)
+        ):
             return self._failed_run(
                 objective=objective,
                 search_run_id=search_run_id,

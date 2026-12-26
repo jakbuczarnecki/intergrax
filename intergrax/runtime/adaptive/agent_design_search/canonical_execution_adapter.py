@@ -4,17 +4,30 @@
 
 Default production path for ADAS arms: no execution logic lives here, only the mapping
 between the ADAS request and outcome and the Execution-owned port.
+
+An arm over a multi-task dataset is one Execution-owned root execution per scenario, each with its own
+nonce, run id and the same configuration digest (AHS-W7-02). Scenarios run one after another and
+none is child work of another. The arm grant is split over the scenarios. The arm fails when any of
+its root executions fails; all scenarios are still dispatched, so every arm of a search spends the
+same number of executions and no arm is scored on a partial dataset.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+import math
+import time
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 
+from intergrax.contracts.execution_identity import validate_execution_id
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
     AdasExperimentBridge,
     AdasRootExecutionOutcome,
     AdasRootExecutionRequest,
+    AdasScenarioResult,
 )
 from intergrax.runtime.task.root_execution_port import (
     BUDGET_ENFORCEMENT_ABORT,
@@ -38,7 +51,8 @@ def adas_effective_configuration(request: AdasRootExecutionRequest) -> dict[str,
 class CanonicalAdasRootExecutionAdapter:
     """AdasRootExecutionPort backed by the Execution-owned canonical port only."""
 
-    dispatches_scenarios = False
+    dispatches_scenarios = True
+    one_root_per_scenario = True
 
     def __init__(
         self,
@@ -58,6 +72,71 @@ class CanonicalAdasRootExecutionAdapter:
         self._per_call_token_ceiling = per_call_token_ceiling
 
     async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        if not request.scenario_inputs:
+            return await self._execute_one(request)
+        return await self._execute_scenarios(request)
+
+    async def _execute_scenarios(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        budget = _split_budget(request, len(request.scenario_inputs))
+        results: list[AdasScenarioResult] = []
+        failures: list[str] = []
+        applied_merge = request.merge_strategy
+        applied_width = request.max_parallel_nodes
+        for scenario in request.scenario_inputs:
+            started = time.perf_counter()
+            try:
+                outcome = await self._execute_one(
+                    replace(request, task_input=scenario.task_input, admitted_run_budget=budget, scenario_inputs=())
+                )
+            except Exception as exc:
+                # Only the exception type is evidence. Nothing is known about what was spent.
+                results.append(AdasScenarioResult(scenario.scenario_id, "", succeeded=False))
+                failures.append(f"{scenario.scenario_id}: {type(exc).__name__}")
+                continue
+            latency_ms = (time.perf_counter() - started) * 1000.0
+            tokens = outcome.tokens_consumed
+            results.append(
+                AdasScenarioResult(
+                    scenario_id=scenario.scenario_id,
+                    final_response=outcome.final_response,
+                    tokens=None if tokens is None else int(tokens),
+                    cost=outcome.monetary_consumed,
+                    latency_ms=latency_ms,
+                    execution_id=outcome.execution_id,
+                    succeeded=outcome.succeeded,
+                    monetary_upper_bound=outcome.monetary_upper_bound,
+                )
+            )
+            if not outcome.succeeded:
+                failures.append(f"{scenario.scenario_id}: {outcome.failure_reason or 'unknown'}")
+            # The first observed deviation stays on the arm; the bridge fails the arm on it.
+            if outcome.effective_merge_strategy != request.merge_strategy and applied_merge == request.merge_strategy:
+                applied_merge = outcome.effective_merge_strategy
+            if (
+                outcome.effective_max_parallel_nodes != request.max_parallel_nodes
+                and applied_width == request.max_parallel_nodes
+            ):
+                applied_width = outcome.effective_max_parallel_nodes
+        ids = tuple(item.execution_id for item in results if item.execution_id)
+        return AdasRootExecutionOutcome(
+            execution_id=_arm_execution_id(ids) if ids else "",
+            # An arm over scenarios has no single answer; the outputs are per scenario.
+            final_response="",
+            effective_merge_strategy=applied_merge,
+            effective_max_parallel_nodes=applied_width,
+            tokens_consumed=_total(tuple(None if item.tokens is None else float(item.tokens) for item in results)),
+            monetary_consumed=_total(tuple(item.cost for item in results)),
+            monetary_upper_bound=_total(
+                tuple(item.cost if item.cost is not None else item.monetary_upper_bound for item in results)
+            )
+            if _total(tuple(item.cost for item in results)) is None
+            else None,
+            succeeded=not failures,
+            failure_reason="; ".join(failures) or None,
+            scenario_outputs=tuple(results),
+        )
+
+    async def _execute_one(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
         configuration = adas_effective_configuration(request)
         grant_tokens = request.admitted_run_budget.max_total_tokens
         ceiling = None
@@ -112,6 +191,27 @@ class CanonicalAdasRootExecutionAdapter:
             failure_reason=reason,
             effective_max_parallel_nodes=effective_parallel,
         )
+
+
+def _split_budget(request: AdasRootExecutionRequest, count: int) -> RunBudget:
+    """One scenario's share of the arm grant; the shares never add up to more than the grant."""
+    budget = request.admitted_run_budget
+    tokens = budget.max_total_tokens
+    if tokens is None:
+        return budget  # unbounded stays unbounded, and the port's admission refuses it
+    return replace(budget, max_total_tokens=int(tokens) // count)
+
+
+def _arm_execution_id(scenario_execution_ids: Sequence[str]) -> str:
+    """The arm's own identity, derived from all its executions; never one scenario's id."""
+    seed = "adas-arm:" + ",".join(scenario_execution_ids)
+    return validate_execution_id(f"exec_{hashlib.sha256(seed.encode()).hexdigest()[:32]}")
+
+
+def _total(values: tuple[float | None, ...]) -> float | None:
+    """Sum of measured amounts; one unknown amount makes the total unknown."""
+    known = tuple(value for value in values if value is not None)
+    return math.fsum(known) if values and len(known) == len(values) else None
 
 
 def _measured_cost(outcome: RootExecutionOutcome) -> float | None:

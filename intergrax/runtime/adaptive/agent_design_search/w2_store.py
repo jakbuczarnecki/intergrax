@@ -24,6 +24,7 @@ from intergrax.runtime.adaptive.agent_design_search.composition import (
     verify_composite_integrity,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    W2_MAX_ROOT_EXECUTIONS,
     AgentCandidateEvaluationResult,
     AgentCandidateStatus,
     SearchSelectionOutcome,
@@ -91,7 +92,7 @@ class W2ResourceAccounting(BaseModel):
 
     tokens_consumed: float | None = Field(ge=0)
     monetary_consumed: float | None = Field(ge=0)
-    root_executions_consumed: int = Field(ge=0, le=12)
+    root_executions_consumed: int = Field(ge=0, le=W2_MAX_ROOT_EXECUTIONS)
 
 
 class W2SearchResult(BaseModel):

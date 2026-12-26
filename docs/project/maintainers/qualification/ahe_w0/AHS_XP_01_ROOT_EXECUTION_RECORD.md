@@ -43,6 +43,7 @@ All four are green or closed. No reserved decision was needed. The Execution own
 1. Execution owner accepts the port at an exact SHA (the merge commit of this change).
 2. Execution owner confirms the repairs of the red tests (table above).
 3. Scenario fan-out: the port runs one task input per root; `dispatches_scenarios` is `False`, so datasets with distinct scenario inputs are refused by the existing controller guard until a child-work design is accepted.
+   - Delivered since (AHS-W7-02): the ADAS root execution adapter runs one separate Execution-owned root execution per scenario, sequentially and with no child work; each has its own identity, its share of the arm token grant and its own settlement, and the arm fails when any scenario fails. The port itself is unchanged and still runs one task input per root. W1 refuses such a port for scenario inputs. The Execution owner's confirmation of this design is **open**; no acceptance is recorded.
 4. `execution_id` on the outcome is derived from the bound `run_id`; the runner's internally minted root execution id is not exposed by `UnifiedTaskRunner`. Exposing it is an Execution-side change.
 5. Sandbox provisioning itself stays with the host composition (`TaskIsolationOptions.sandbox`); the port requires evidence of it and fails closed without.
 

@@ -598,18 +598,25 @@ class W2ConfigurationDelta(BaseModel):
         return self
 
 
-class W2AggregateResourceLimits(BaseModel):
-    """Finite W2 caps: at most 3 candidates, 12 root executions, 1 iteration, width 2.
+# Highest number of root executions one W2 search may declare. Derivation: four configurations (the
+# baseline and at most three candidates, ``max_candidates``) times the thirty scenario executions each
+# configuration spends on the largest search evaluation set of the measurement protocol (AHS-W7-01
+# section 5: tuning, validation and repeat runs counted together, one root execution per scenario).
+W2_MAX_ROOT_EXECUTIONS = 4 * 30
 
-    12 covers the baseline, two single changes and one composite, each with its tuning run, one
-    validation run and one repeat run.
+
+class W2AggregateResourceLimits(BaseModel):
+    """Finite W2 caps: at most 3 candidates, 1 iteration, width 2, ``W2_MAX_ROOT_EXECUTIONS`` executions.
+
+    A root execution is one scenario of one run of one configuration: a run over N distinct scenario
+    inputs counts N, a single-input run counts 1. The default stays 4.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     max_candidates: int = Field(default=3, strict=True, ge=1, le=3)
     max_search_iterations: int = Field(default=1, strict=True, ge=1, le=1)
-    max_root_executions: int = Field(default=4, strict=True, ge=2, le=12)
+    max_root_executions: int = Field(default=4, strict=True, ge=2, le=W2_MAX_ROOT_EXECUTIONS)
     max_parallel_trials: int = Field(default=2, strict=True, ge=1, le=2)
     aggregate_token_allowance: float
     aggregate_monetary_allowance: float

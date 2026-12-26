@@ -137,6 +137,7 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import (
 )
 from intergrax.runtime.adaptive.agent_design_search.strategies import W2_MAX_CANDIDATES_CAP, BlindUniformW2Strategy
 from intergrax.runtime.adaptive.agent_design_search.trials import (
+    AdasExecutionSettledAccounting,
     AdasReservingAccountingPort,
     AdasTrialStopped,
     W2TrialRunner,
@@ -363,7 +364,11 @@ class W2DesignSearchController:
                 cancelled=lambda: self._cancelled,
                 clock=self._clock,
                 meter=_ArmMeter(),
-                canonical_settlement=settings.production_mode,
+                canonical_settlement=settings.production_mode
+                or (
+                    isinstance(self._accounting, AdasExecutionSettledAccounting)
+                    and self._accounting.settles_from_execution
+                ),
             ),
             context=AgentDesignContext(
                 tenant_id=self._context.tenant_id,
@@ -643,12 +648,19 @@ class W2DesignSearchController:
     def _runs_per_arm(self) -> int:
         return 1 + (self._settings.validation_evaluator is not None) + self._settings.repeat_runs
 
+    def _executions_per_arm(self, search: _Search) -> int:
+        """Root executions of one arm: every run executes each scenario of its partition once."""
+        tuning = max(1, len(search.scenarios)) * (1 + self._settings.repeat_runs)
+        if self._settings.validation_evaluator is None:
+            return tuning
+        return tuning + max(1, len(search.validation_scenarios))
+
     def _allocate(self, search: _Search, candidate_ids: tuple[str, ...]) -> tuple[str, ...]:
         """The candidates the remaining budget and the expected improvement allow to dispatch."""
         limits = search.objective.aggregate_limits
         runner = search.runner
-        runs = self._runs_per_arm()
-        share = runs / limits.max_root_executions
+        executions = self._executions_per_arm(search)
+        share = executions / limits.max_root_executions
         budget = AdasExperimentBudgetGuard(scope=runner.scope, limits=runner.limits, accounting=self._accounting).check(
             requested=runner.scope,
             now=self._clock(),
@@ -669,7 +681,7 @@ class W2DesignSearchController:
             budget=budget,
             history=self._settings.journal.history(runner.scope),
             assumptions=self._settings.value_assumptions,
-            max_trials=max(0, min(free_slots, (limits.max_root_executions - runner.dispatched) // runs)),
+            max_trials=max(0, min(free_slots, (limits.max_root_executions - runner.dispatched) // executions)),
         )
         self._settings.journal.record_allocation(runner.scope, search.search_run_id, allocation)
         if allocation.stop_reason is not None:
@@ -963,10 +975,9 @@ class W2DesignSearchController:
             note = "composite_skipped:too_few_parents"
         elif not any(item.utility_delta is not None and item.utility_delta > 0 for item in parents):
             note = "composite_skipped:no_improvement"
-        elif (
-            limits.max_candidates <= len(search.verdicts)
-            or limits.max_root_executions - search.runner.dispatched < self._runs_per_arm()
-        ):
+        elif limits.max_candidates <= len(
+            search.verdicts
+        ) or limits.max_root_executions - search.runner.dispatched < self._executions_per_arm(search):
             note = "composite_skipped:search_limits"
         if note is not None:
             self._skip_composition(search, note)
