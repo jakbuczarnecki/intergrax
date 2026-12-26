@@ -3,7 +3,8 @@
 """Durable append-only event store of the aggregate accounting owner (AHS-XP-02).
 
 One table of events; update and delete are refused by triggers. The owner replays the events on
-construction, so reservations stay charged and records stay recorded across a restart.
+construction, so reservations stay charged and records stay recorded across a restart. Processes
+sharing the file append conditionally under the SQLite write lock (local filesystem locking).
 """
 
 from __future__ import annotations
@@ -40,6 +41,12 @@ CREATE TRIGGER IF NOT EXISTS aggregate_accounting_events_no_delete
 BEFORE DELETE ON aggregate_accounting_events
 BEGIN SELECT RAISE(ABORT, 'aggregate accounting events are append-only'); END;
 """
+
+
+_INSERT = (
+    "INSERT INTO aggregate_accounting_events"
+    " (tenant_id, workspace_id, scope_ref, kind, event_key, payload) VALUES (?, ?, ?, ?, ?, ?)"
+)
 
 
 def _event_payload(stored: str) -> dict[str, object]:
@@ -94,7 +101,8 @@ class SqliteAccountingEventLog:
     def __exit__(self, *_: object) -> None:
         self.close()
 
-    def append(self, event: AccountingEvent) -> None:
+    @staticmethod
+    def _row(event: AccountingEvent) -> tuple[str, str, str, str, str, str]:
         if _VERSION_KEY in event.payload:
             raise AccountingEventSchemaError(f"event payload must not use the reserved key {_VERSION_KEY!r}")
         payload = json.dumps(
@@ -103,19 +111,44 @@ class SqliteAccountingEventLog:
             separators=(",", ":"),
             allow_nan=False,
         )
+        return (
+            event.scope.tenant_id,
+            event.scope.workspace_id,
+            event.scope.scope_ref,
+            event.kind,
+            event.key,
+            payload,
+        )
+
+    def append(self, event: AccountingEvent) -> None:
+        row = self._row(event)
         with self._lock:
-            self._connect().execute(
-                "INSERT INTO aggregate_accounting_events"
-                " (tenant_id, workspace_id, scope_ref, kind, event_key, payload) VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    event.scope.tenant_id,
-                    event.scope.workspace_id,
-                    event.scope.scope_ref,
-                    event.kind,
-                    event.key,
-                    payload,
-                ),
-            )
+            self._connect().execute(_INSERT, row)
+
+    def append_if_unchanged(self, event: AccountingEvent, expected_scope_events: int) -> bool:
+        """Append only while the scope of ``event`` holds exactly ``expected_scope_events`` events.
+
+        The count and the insert share one write transaction, so no other writer of the file can
+        come between them.
+        """
+        row = self._row(event)
+        with self._lock:
+            connection = self._connect()
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                (count,) = connection.execute(
+                    "SELECT COUNT(*) FROM aggregate_accounting_events"
+                    " WHERE tenant_id = ? AND workspace_id = ? AND scope_ref = ?",
+                    row[:3],
+                ).fetchone()
+                if count != expected_scope_events:
+                    return False
+                connection.execute(_INSERT, row)
+                connection.execute("COMMIT")
+                return True
+            finally:
+                if connection.in_transaction:
+                    connection.execute("ROLLBACK")
 
     def load(self) -> tuple[AccountingEvent, ...]:
         with self._lock:
