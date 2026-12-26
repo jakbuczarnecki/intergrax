@@ -1311,16 +1311,12 @@ class W2DesignSearchController:
         )
 
     def _model_calls(self, search: _Search) -> ModelCallGate:
-        """The one gate of this search for assessor and comparator calls, over its hard envelope."""
+        """The one gate of this search for assessor and comparator calls, reserving in the accounting authority."""
         if search.model_calls is None:
-            limits = search.runner.limits
             search.model_calls = ModelCallGate(
                 accounting=self._accounting,
                 scope=search.runner.scope,
                 search_run_id=search.search_run_id,
-                token_limit=limits.token_allowance,
-                monetary_limit=limits.monetary_allowance,
-                deadline_at=search.objective.aggregate_limits.deadline_at,
                 cost_bound=self._cost_bound,
                 clock=self._clock,
             )

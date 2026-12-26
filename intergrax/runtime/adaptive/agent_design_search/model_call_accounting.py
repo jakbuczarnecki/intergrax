@@ -3,19 +3,16 @@
 """Accounting of assessor, comparator and strategy model calls, shared by the W1 and W2 searches.
 
 ``record_drained_calls`` records what a component reports after its calls. ``ModelCallGate``
-adds the hard limit: a model-backed assessor or comparator call is admitted against the
-remaining allowance before it is dispatched, and recorded in the authority as soon as it ends.
-
-The admission reads the authority and holds a process lock until the call is recorded. The
-authority has no reservation for a model call, so a second process writing the same scope
-between the admission and the record is not covered.
+adds the hard limit: a model-backed assessor or comparator call is reserved in the accounting
+authority before it is dispatched and settled there as soon as it ends. The authority decides what
+fits and states how far that decision holds; the gate keeps no allowance of its own.
 """
 
 from __future__ import annotations
 
+import itertools
 import logging
 import math
-import threading
 from collections.abc import Callable, Iterable
 from datetime import datetime
 from typing import Protocol, TypeVar, runtime_checkable
@@ -24,6 +21,7 @@ from intergrax.contracts.evaluation_contracts import EvalRevisionRef
 from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import BlindedSubmission
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasAggregateAccountingPort,
+    AdasBudgetRefusal,
     AdasExperimentScope,
 )
 from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import (
@@ -36,12 +34,12 @@ from intergrax.runtime.adaptive.agent_design_search.rubric_assessment import (
     RubricScores,
 )
 from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasArmCostBound
+from intergrax.runtime.adaptive.agent_design_search.sqlite_aggregate_accounting import AdasAccountingRefused
 from intergrax.runtime.execution.budget.aggregate_accounting import ConsumptionKind, ModelUsage
 
 _LOGGER = logging.getLogger(__name__)
 # A dispatched call whose usage nobody reported: no price exists for it, so the aggregate reads unknown.
 _UNREPORTED = ModelUsage("unreported-model-usage", 0, 0)
-_ADMISSION_LOCK = threading.Lock()
 _T = TypeVar("_T")
 
 
@@ -71,6 +69,17 @@ class ModelCallRecorder(Protocol):
     """An accounting that records model calls."""
 
     def record_model_call(self, *args: object, **kwargs: object) -> object: ...
+
+
+@runtime_checkable
+class ModelCallReserver(Protocol):
+    """An accounting that reserves a model call before it is dispatched."""
+
+    def reserve_model_call(self, *args: object, **kwargs: object) -> object: ...
+
+
+def reserver_of(accounting: object) -> Callable[..., object] | None:
+    return accounting.reserve_model_call if isinstance(accounting, ModelCallReserver) else None
 
 
 def recorder_of(accounting: object) -> Callable[..., object] | None:
@@ -108,21 +117,15 @@ class ModelCallGate:
         accounting: AdasAggregateAccountingPort,
         scope: AdasExperimentScope,
         search_run_id: str,
-        token_limit: float,
-        monetary_limit: float,
-        deadline_at: datetime,
         cost_bound: AdasArmCostBound | None,
         clock: Callable[[], datetime],
     ) -> None:
         self._accounting = accounting
         self._scope = scope
         self._search_run_id = search_run_id
-        self._token_limit = token_limit
-        self._monetary_limit = monetary_limit
-        self._deadline_at = deadline_at
         self._cost_bound = cost_bound
         self._clock = clock
-        self._calls = 0
+        self._calls = itertools.count(1)
         # The first reason a search may not rest on its model calls; None while all were admitted and recorded.
         self.refusal: str | None = None
         self.incomplete: str | None = None
@@ -135,17 +138,16 @@ class ModelCallGate:
         return _GatedComparator(self, port) if isinstance(port, PairwiseAssessorPort) else port
 
     def call(self, component: object, kind: ConsumptionKind, dispatch: Callable[[], _T]) -> _T:
-        """Dispatch one call that fits the remaining allowance and record what it used."""
-        with _ADMISSION_LOCK:
-            record = self._admit(component)
-            self._calls += 1
-            answer: list[_T] = []
-            try:
-                answer.append(dispatch())
-            finally:
-                reported = answer[0].usage if answer and isinstance(answer[0], PairwiseAnswer) else None
-                self._record(record, component, kind, reported)
-            return answer[0]
+        """Reserve one call, dispatch it and settle it with what it used."""
+        call_id = self._call_id(kind)
+        record = self._reserve(component, call_id, kind)
+        answer: list[_T] = []
+        try:
+            answer.append(dispatch())
+        finally:
+            reported = answer[0].usage if answer and isinstance(answer[0], PairwiseAnswer) else None
+            self._record(record, component, call_id, kind, reported)
+        return answer[0]
 
     def unreserved(self, usage: ModelUsage, kind: ConsumptionKind) -> None:
         """A component declared model free reported usage: record it and distrust the search."""
@@ -153,24 +155,24 @@ class ModelCallGate:
         record = recorder_of(self._accounting)
         if record is None:
             return
-        self._calls += 1
         try:
             record(self._scope, self._call_id(kind), kind, (usage,), wall_seconds=None)
         except Exception as exc:
             _LOGGER.warning("ADAS model call accounting failed: %s", type(exc).__name__)
 
     def _call_id(self, kind: ConsumptionKind) -> str:
-        return f"{self._search_run_id}:{kind.value}:{self._calls}"
+        return f"{self._search_run_id}:{kind.value}:{next(self._calls)}"
 
     def _refuse(self, reason: str) -> ModelCallRefused:
         self.refusal = self.refusal or reason
         return ModelCallRefused(reason)
 
-    def _admit(self, component: object) -> Callable[..., object]:
+    def _reserve(self, component: object, call_id: str, kind: ConsumptionKind) -> Callable[..., object]:
         if self.incomplete is not None:
             raise self._refuse("accounting_unreliable")
         record = recorder_of(self._accounting)
-        if record is None:
+        reserve = reserver_of(self._accounting)
+        if record is None or reserve is None:
             raise self._refuse("accounting_cannot_record_model_calls")
         if not isinstance(component, ModelCallBound) or not isinstance(component, ModelUsageDrain):
             raise self._refuse("model_call_bound_undeclared")
@@ -178,7 +180,6 @@ class ModelCallGate:
             bound = component.max_call_usage()
             # Usage left over from an earlier use of the component is not this search's to hide.
             leftover = tuple(component.drain_model_usages())
-            usage = self._accounting.read_usage(self._scope)
         except Exception as exc:
             raise self._refuse(f"accounting_unreadable:{type(exc).__name__}") from exc
         if leftover:
@@ -188,20 +189,27 @@ class ModelCallGate:
         per_token = None if self._cost_bound is None else self._cost_bound.max_cost_per_token()
         if per_token is None or routes is None or (bound.provider, bound.model_id) not in routes:
             raise self._refuse("model_call_cost_unknown")
-        if usage.tokens is None or usage.monetary is None:
-            raise self._refuse("accounting_unreliable")
-        if self._clock() >= self._deadline_at:
-            raise self._refuse("budget_exhausted")
-        if usage.tokens + bound.tokens > self._token_limit:
-            raise self._refuse("budget_exhausted")
-        if usage.monetary + bound.tokens * per_token > self._monetary_limit:
-            raise self._refuse("budget_exhausted")
+        try:
+            reserve(
+                self._scope,
+                call_id,
+                kind,
+                tokens=bound.tokens,
+                monetary=bound.tokens * per_token,
+                now=self._clock(),
+            )
+        except AdasAccountingRefused as exc:
+            unreadable = (AdasBudgetRefusal.ACCOUNTING_UNKNOWN, AdasBudgetRefusal.ACCOUNTING_UNAVAILABLE)
+            raise self._refuse("accounting_unreliable" if exc.refusal in unreadable else "budget_exhausted") from exc
+        except Exception as exc:
+            raise self._refuse(f"accounting_unreadable:{type(exc).__name__}") from exc
         return record
 
     def _record(
         self,
         record: Callable[..., object],
         component: object,
+        call_id: str,
         kind: ConsumptionKind,
         reported: ModelUsage | None,
     ) -> None:
@@ -218,7 +226,7 @@ class ModelCallGate:
         try:
             record(
                 self._scope,
-                self._call_id(kind),
+                call_id,
                 kind,
                 usages,
                 wall_seconds=measured_call_seconds(component),

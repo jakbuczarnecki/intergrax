@@ -205,6 +205,26 @@ class OwnerAggregateAccountingAdapter:
         """Aggregate versus totals re-derived from canonical execution records."""
         return self._owner.verify(_owner_scope(scope))
 
+    def reserve_model_call(
+        self,
+        scope: AdasExperimentScope,
+        call_id: str,
+        kind: ConsumptionKind,
+        *,
+        tokens: float,
+        monetary: float,
+        now: datetime,
+    ) -> None:
+        """Reserve one model call in the owner; ``record_model_call`` with the same id settles it."""
+        try:
+            self._owner.reserve_model_call(
+                _owner_scope(scope), call_id, kind, tokens=tokens, monetary=monetary, now=now
+            )
+        except AggregateAccountingRefused as exc:
+            raise AdasAccountingRefused(_REFUSALS[exc.refusal]) from exc
+        except AggregateAccountingError as exc:
+            raise AdasAccountingError(str(exc)) from exc
+
     def record_model_call(
         self,
         scope: AdasExperimentScope,
@@ -232,7 +252,8 @@ class OwnerAggregateAccountingAdapter:
 
         Every arm reservation is listed, so an arm in flight counts as reserved and an arm left
         unknown reads with unknown amounts. Model calls (proposal, diagnosis, assessment) follow
-        as non-arm entries: they consume the envelope but are not executions.
+        as non-arm entries, open reservations included: they consume the envelope but are not
+        executions.
         """
         if not isinstance(self._owner, ExecutionAggregateAccounting):
             return None
@@ -267,6 +288,18 @@ class OwnerAggregateAccountingAdapter:
             )
             for record in records
             if record.kind is not ConsumptionKind.ARM_EXECUTION
+        )
+        entries.extend(
+            AdasReservationRecord(
+                execution_id=call.call_id,
+                reserved_tokens=call.tokens,
+                reserved_monetary=call.monetary,
+                settled=call.unknown,
+                actual_tokens=None,
+                actual_monetary=None,
+                arm=False,
+            )
+            for call in self._owner.model_reservations(owner_scope)
         )
         return tuple(entries)
 

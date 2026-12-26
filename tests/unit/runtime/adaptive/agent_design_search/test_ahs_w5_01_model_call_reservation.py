@@ -78,9 +78,6 @@ def _call(adapter: OwnerAggregateAccountingAdapter, during: Callable[[], None]) 
         accounting=adapter,
         scope=_SCOPE,
         search_run_id="run-1",
-        token_limit=_LIMITS.token_allowance,
-        monetary_limit=_LIMITS.monetary_allowance,
-        deadline_at=_DEADLINE,
         cost_bound=_CostBound(),  # type: ignore[arg-type]  # the two methods the gate reads
         clock=lambda: _NOW,
     )
@@ -134,13 +131,14 @@ def test_a_reservation_never_settled_blocks_admission_after_reload(tmp_path: Pat
         reloaded = _adapter(db)
         usage = reloaded.read_usage(_SCOPE)
         after.append((usage.tokens, usage.monetary))
-        after.append([record.settled for record in reloaded.read_records(_SCOPE)])
+        # Listed as an arm left unknown is: closed to settlement amounts, never zero.
+        after.append([record.actual_tokens for record in reloaded.read_records(_SCOPE)])
         with pytest.raises(AdasAccountingRefused):
             reloaded.reserve(_SCOPE, "arm-1", tokens=1.0, monetary=0.01, now=_NOW)
 
     _call(adapter, reload_as_after_a_crash)
 
-    assert after == [(None, None), [False]]
+    assert after == [(None, None), [None]]
 
 
 def test_a_log_written_before_model_reservations_replays_unchanged(tmp_path: Path) -> None:
