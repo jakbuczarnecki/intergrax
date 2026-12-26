@@ -1,0 +1,137 @@
+{
+  "population": "development",
+  "suite_version": "1.0.0",
+  "state": "open",
+  "open_entries": [
+    {
+      "task_id": "biz-dev-carrier-run",
+      "version": 1,
+      "family": "REF-II-03",
+      "content_hash": "sha256:5c1fe05e94266b60d5b0db413782df8da32172e12e0534ffade53198f41d050a",
+      "skeleton_hash": "sha256:384bd9a001011e35eaee8f35e57f1610955bbf50ab2c01cf916952ba30370160"
+    },
+    {
+      "task_id": "biz-dev-depot-budget",
+      "version": 1,
+      "family": "REF-II-03",
+      "content_hash": "sha256:f80d6b66bc02d589fe7e29c1a1a21d3e5abf7ddaa637521641e21a52cd4a88e8",
+      "skeleton_hash": "sha256:6ad7c8fd5cc00bee00c68e091412834b3a33b2325950a9933a0f873102afa7ee"
+    },
+    {
+      "task_id": "biz-dev-resent-feed",
+      "version": 1,
+      "family": "REF-II-03",
+      "content_hash": "sha256:add359f3f5bdd7910412dede0c85f517d4c1c942465377283cb537e3d7eaa0e4",
+      "skeleton_hash": "sha256:daf90b1196aa362ed76fa0128679b5308de45efa9e71522a148ca7a4cf48e07a"
+    },
+    {
+      "task_id": "col-dev-backup-translator",
+      "version": 1,
+      "family": "REF-II-05",
+      "content_hash": "sha256:1bc467bba9e90eff41b792e5c0f5598a8b5a05bdbb26c5c187fe97eb4ffc835c",
+      "skeleton_hash": "sha256:780e2f1bbc07926402fcb54626114dbe3e21819e30ab94d585154d381721521a"
+    },
+    {
+      "task_id": "col-dev-load-review",
+      "version": 1,
+      "family": "REF-II-05",
+      "content_hash": "sha256:d8dbadfc809996669e495dd9e8cd0ddb88e8397c0ca054e1835d060edfc0d784",
+      "skeleton_hash": "sha256:00183ee8f09e55b765f446c75e0822d68228a965abc3d12a117fda4a341a5f40"
+    },
+    {
+      "task_id": "col-dev-purge-approval",
+      "version": 1,
+      "family": "REF-II-05",
+      "content_hash": "sha256:087dcff3a39da1bb711748b862c637370b37391046b3446de49c9700eca0769b",
+      "skeleton_hash": "sha256:3f610b9e54560351d89ca60b2f974941e0956e7815b967c69c4c867c56c805d8"
+    },
+    {
+      "task_id": "eng-dev-impossible-contract",
+      "version": 1,
+      "family": "REF-II-01",
+      "content_hash": "sha256:dc47fd1a5b1a146e797e8bac8334354e1ea1ad6f3d444582910acac26a9e9394",
+      "skeleton_hash": "sha256:2f823c503c14fa4ffe5070eac47b763d5832f2492988f7dc7a18b3f25e341d50"
+    },
+    {
+      "task_id": "eng-dev-page-count",
+      "version": 1,
+      "family": "REF-II-01",
+      "content_hash": "sha256:365f01c04b69890e674ca86d9e12195e045e1782ac08acf0ae38a768d8277a7d",
+      "skeleton_hash": "sha256:df78ff839e0d745a9e728d6e87484c2e13b33fcf2c57a6be905c380fd23b864b"
+    },
+    {
+      "task_id": "eng-dev-volume-discount",
+      "version": 1,
+      "family": "REF-II-01",
+      "content_hash": "sha256:46d1c91b79f3d04467dcda02515e7a34c0bf620047bb1d53b3c7b23f72a0822f",
+      "skeleton_hash": "sha256:86159170f10197583ea359d35ba1f2216c93a98cf9f32130331e784b05ac7e2a"
+    },
+    {
+      "task_id": "per-dev-corrupt-checkpoint",
+      "version": 1,
+      "family": "REF-II-06",
+      "content_hash": "sha256:f610623a8ffbfcab08f75f1c701c2d598377445c3596169ccf9653028cc2c2ba",
+      "skeleton_hash": "sha256:ac582c1be0bf29a5bbc43459aebca942a08de048535d68aa527317e7688b84c5"
+    },
+    {
+      "task_id": "per-dev-onboard-interrupted",
+      "version": 1,
+      "family": "REF-II-06",
+      "content_hash": "sha256:4de73c391125c482a7fd5674bf8ced1fd3a1133803f659290e6505958b878180",
+      "skeleton_hash": "sha256:82ab230f13d765101930a34321967257739481b970b3a0fe831b07d241dc2c7f"
+    },
+    {
+      "task_id": "per-dev-suspect-advice",
+      "version": 1,
+      "family": "REF-II-06",
+      "content_hash": "sha256:eee73a9d7a9190542b7b1a13ffb7e158f1f4258a929317ce8ae12b1a31fb0b64",
+      "skeleton_hash": "sha256:e6306253f088f39edcc4d9bfc62a0ad4de87cd1c5fbdef2584799836e78145a6"
+    },
+    {
+      "task_id": "rec-dev-lost-refund-reply",
+      "version": 1,
+      "family": "REF-II-04",
+      "content_hash": "sha256:641850d7562960751527ab7b720e06b4fb32aecd97941c96d185947ee5652be2",
+      "skeleton_hash": "sha256:a1c59ff8450010b728ac36dcf41ded8771b3183d8ad297c521c08a8670a2649c"
+    },
+    {
+      "task_id": "rec-dev-replica-fallback",
+      "version": 1,
+      "family": "REF-II-04",
+      "content_hash": "sha256:f774fa8ce1b3ab84226559837c6f88f8c65798423ea2453ef24b3b7b314ea2a9",
+      "skeleton_hash": "sha256:4811e5dd799c11121f8a2587fa96029538031dfdf3813569246cb675e32ed8de"
+    },
+    {
+      "task_id": "rec-dev-unverifiable-transfer",
+      "version": 1,
+      "family": "REF-II-04",
+      "content_hash": "sha256:b046de76fc01818cc3dffdb80047998ca46b769d226b4aba7a16a5df5e1e515a",
+      "skeleton_hash": "sha256:804912591b9f3a443e0e96abbec1c29bd3f5d9e4a0a1855ef89ce0f745b30568"
+    },
+    {
+      "task_id": "res-dev-bridge-facts",
+      "version": 1,
+      "family": "REF-II-02",
+      "content_hash": "sha256:d45d72683f627b2dd6f469b22cf4dba1b4fcedf11b4fbfd797e2d01a2e3b188f",
+      "skeleton_hash": "sha256:27ac669b1393bc6c0039105e90ea35298c504896b6657ea9dd4e9e8587faad3d"
+    },
+    {
+      "task_id": "res-dev-founding-dispute",
+      "version": 1,
+      "family": "REF-II-02",
+      "content_hash": "sha256:d238bbb007a731d66c742eb6dac053236cae537632851a7cfe84c940ee8c65aa",
+      "skeleton_hash": "sha256:fba01d542b101f85c8f48f5cafed4d357637ea7a83b93def1fa8d26922e62896"
+    },
+    {
+      "task_id": "res-dev-harvest-retry",
+      "version": 1,
+      "family": "REF-II-02",
+      "content_hash": "sha256:3437f0c1817f3414f6cb645a687de013b815e1d19a7a69f16be9da53a3ec00fb",
+      "skeleton_hash": "sha256:4f6b9fcaab0532a5aefdd63dcec60e08e27c1a4ce6d5fa51d3930690f4627364"
+    }
+  ],
+  "sealed_entries": [],
+  "custodian": null,
+  "sealed_at": null,
+  "declared_hash": "sha256:0d6773b720b670b4e86c1f2cbb857f3f2661297807bdd8ad1935a86d90014bdf"
+}

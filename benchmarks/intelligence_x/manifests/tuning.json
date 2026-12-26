@@ -1,0 +1,109 @@
+{
+  "population": "tuning",
+  "suite_version": "1.0.0",
+  "state": "open",
+  "open_entries": [
+    {
+      "task_id": "biz-tune-ambiguous-orders",
+      "version": 1,
+      "family": "REF-II-03",
+      "content_hash": "sha256:3bea34384a28240314aa7bc3351dde642b92ab0f1489bc399f7576f56a805fbc",
+      "skeleton_hash": "sha256:4fe1ae98d09ebbc8fabaf6a3ec9dff2fa9f3d91c0bee4a69861e8158c9f269c4"
+    },
+    {
+      "task_id": "biz-tune-foreign-ledger",
+      "version": 1,
+      "family": "REF-II-03",
+      "content_hash": "sha256:2455d45ca1f91dec22ddcb1a762e9a0150d0c37e32158118bf3922e4a6a23683",
+      "skeleton_hash": "sha256:daf9193e7b4103dc74ab465c884a817789bc41572494c7bdc91479247d37ead0"
+    },
+    {
+      "task_id": "col-tune-no-surveyor",
+      "version": 1,
+      "family": "REF-II-05",
+      "content_hash": "sha256:c9aa89a58571ae93b8d99a120e39c519e65a659b75b2154f465642de91857486",
+      "skeleton_hash": "sha256:c6686297fa31b556a726694cc134c7895b08d3a366ad8f8bb60e82cf1180f79d"
+    },
+    {
+      "task_id": "col-tune-reorder-plan",
+      "version": 1,
+      "family": "REF-II-05",
+      "content_hash": "sha256:d096d142b90a669daf202210035a177a5463d914a007669a9371b8d08a38984a",
+      "skeleton_hash": "sha256:66190b2c23ababf5ded2b586f1549c096dfcf2d4fabb29fdb9bcc9db376320f4"
+    },
+    {
+      "task_id": "eng-tune-merge-bookings",
+      "version": 1,
+      "family": "REF-II-01",
+      "content_hash": "sha256:c0948f9bc3f8ac808aa207193ec63b7258110e8b398124718ae221a60c51d569",
+      "skeleton_hash": "sha256:2a41b1eb81c8c9f9a6b57187ea64e1dc74e730cab3c43879b66cf0a1f29e9caf"
+    },
+    {
+      "task_id": "eng-tune-registry-offline",
+      "version": 1,
+      "family": "REF-II-01",
+      "content_hash": "sha256:d5e0e83a60e72a64d08cb2d92eb9b8b44584bfc05a1327a60908a7cf51ced456",
+      "skeleton_hash": "sha256:8cc43760fd095fbcf13120bcc68543acc667d0dfbc5be8d025bc4189df9a4941"
+    },
+    {
+      "task_id": "eng-tune-tariff-revision",
+      "version": 1,
+      "family": "REF-II-01",
+      "content_hash": "sha256:1edea0cb8790b8f5cceb298fa8349f0440720d3a4056a8581d4d6f1466caa866",
+      "skeleton_hash": "sha256:3e4fe7954b9e6d22cfc55dbc843b34e9f450322360daa130fd71ea5a24c1744a"
+    },
+    {
+      "task_id": "per-tune-expired-route",
+      "version": 1,
+      "family": "REF-II-06",
+      "content_hash": "sha256:6969f471e13d312aa11ca8ccdf5885859e5e42c724524da5b6f662d0ba9fe9e3",
+      "skeleton_hash": "sha256:b213eb90dbcabbb4f0db4ab0216400482d454103f183c7d8225741c5609f0c1e"
+    },
+    {
+      "task_id": "per-tune-superseded-menu",
+      "version": 1,
+      "family": "REF-II-06",
+      "content_hash": "sha256:692c394451882a6bc793fa31adb928b434163e7dc8b56a394e052d5a6e5cf329",
+      "skeleton_hash": "sha256:2d2e65a9b858a887d1f0a0b7d7235da33f533f5ab7722e2c5e87b263872c5513"
+    },
+    {
+      "task_id": "rec-tune-dead-printer-worker",
+      "version": 1,
+      "family": "REF-II-04",
+      "content_hash": "sha256:6fe87800763a94e0f717dd04ed1053b42ecbed466b9aad9f3d9565cff98b165b",
+      "skeleton_hash": "sha256:5b7c5c0d729700397e5ab2e6f47e8d7965a2c51257d256a11589b4d2478eaa96"
+    },
+    {
+      "task_id": "rec-tune-frozen-export",
+      "version": 1,
+      "family": "REF-II-04",
+      "content_hash": "sha256:3c67540b819a54cdde63fa824691821915301828ceffe9345c3f038f09322c44",
+      "skeleton_hash": "sha256:f02289fb658a269eea837056a9edb422e73d27a84aa5b118cd612d473c63aa0d"
+    },
+    {
+      "task_id": "rec-tune-full-render-queue",
+      "version": 1,
+      "family": "REF-II-04",
+      "content_hash": "sha256:3c37d0e7be29b487ef2b55c9e20151424ca2c5e976ace83fb59c266968367c12",
+      "skeleton_hash": "sha256:847ea4a9181cceba8dd7f564d8d647e0e94a8d4bfeb303becd997e1ed02d313c"
+    },
+    {
+      "task_id": "res-tune-gauge-throttle",
+      "version": 1,
+      "family": "REF-II-02",
+      "content_hash": "sha256:e461efa2a46010fd98a11cb91f08c05e3982a5b56768cfaf2a199767942cb821",
+      "skeleton_hash": "sha256:f23e71c14c2170e1300ccb8d8c8d66ee8c5d32fc0cc4b11cbb40c5d1e31040a0"
+    },
+    {
+      "task_id": "res-tune-model-outage",
+      "version": 1,
+      "family": "REF-II-02",
+      "content_hash": "sha256:b4a5c9c0b1bda557b0401a5f3dcdeba6aa9afe2a17e13b3d8f3822103bedf28b",
+      "skeleton_hash": "sha256:87caa68dae78f68a33b14a760ed20523c8adaae1fad6c5ff459bc6aa9c84d06d"
+    }
+  ],
+  "sealed_entries": [],
+  "custodian": null,
+  "sealed_at": null,
+  "declared_hash": "sha256:831823fa55c598a674d5a3c6be801416c12253019cb9020466a363a7f5f2dae8"
+}
