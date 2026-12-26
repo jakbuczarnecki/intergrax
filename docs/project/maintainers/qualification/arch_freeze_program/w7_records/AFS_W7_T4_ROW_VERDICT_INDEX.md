@@ -8,7 +8,8 @@ nothing about ENTRY or CLOSED. The FCS and M3 pins at T4 were made by delegates 
 Operator**.
 
 A row marked CARRIES takes its verdict from the T3 verdict file, on the basis of `rows_m3_277d417a/W7_CARRY_FORWARD_T3_T4.md`
-(200 rows). A row marked RE-RULE takes it from the T4 addendum named (25 rows; for the five rows with no verdict, the
+(196 rows; that audit
+gave 200, and a later triage changed four of them). A row marked RE-RULE takes it from the T4 addendum named (29 rows; for the five rows with no verdict, the
 carry-forward audit that says so). Paths are relative to `arch_freeze_program/w7_records/`.
 
 ## Evidence run at T4
@@ -58,10 +59,10 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | RPL | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | SEC | 10 | 7 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | STA | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| TEN | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| TEN | 12 | 8 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 |
 | TRC | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | TYP | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | 225 | 191 | 15 | 3 | 4 | 1 | 1 | 2 | 3 | 5 |
+| **Total** | 225 | 187 | 15 | 3 | 4 | 1 | 1 | 4 | 5 | 5 |
 
 ## Notes on the sources (recorded, not resolved)
 
@@ -75,6 +76,10 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
   that record change the row "should be" RESIDUAL; no auditor file has re-ruled it.
 - FRZ-HRN-02, FRZ-HRN-08: `rows_m3_277d417a/WP_E_RERULING_T4_FINAL.md` supersedes `rows_m3_277d417a/WP_E_RERULING_T4.md` for
   these two rows; the earlier file stays on record.
+- FRZ-TEN-02, TEN-04, TEN-05, TEN-11: all four were PASS in the T3 verdict file and are changed by
+  `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md`. Cause: the `rag.retrieve` tenant argument, confirmed by a probe on the
+  retrieval service, not end to end. FRZ-TEN-12, FRZ-SEC-04 and FRZ-SEC-05 are unchanged; for TEN-12 the auditor knows of no
+  adversarial test for this argument.
 - Not indexed: the eight KR entries of the WP-K verdict file (not checklist rows).
 
 ## Rows
@@ -295,14 +300,14 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | FRZ-AUD-09 | PASS | CARRIES | `rows_m3_ef79ae44/WP_F_ROW_VERDICTS.md` |
 | FRZ-AUD-10 | PASS (LIVE) | RE-RULE | `rows_m3_277d417a/WP_F_RERULING_T4.md` |
 | FRZ-TEN-01 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
-| FRZ-TEN-02 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
+| FRZ-TEN-02 | NOT DETERMINABLE | RE-RULE | `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md` |
 | FRZ-TEN-03 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
-| FRZ-TEN-04 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
-| FRZ-TEN-05 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
+| FRZ-TEN-04 | FAIL | RE-RULE | `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md` |
+| FRZ-TEN-05 | NOT DETERMINABLE | RE-RULE | `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md` |
 | FRZ-TEN-06 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
 | FRZ-TEN-07 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
 | FRZ-TEN-08 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
 | FRZ-TEN-09 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
 | FRZ-TEN-10 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
-| FRZ-TEN-11 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
+| FRZ-TEN-11 | FAIL | RE-RULE | `rows_m3_277d417a/WP_G_TRIAGE_T4_TEN_SANDBOX.md` |
 | FRZ-TEN-12 | PASS | CARRIES | `rows_m3_ef79ae44/WP_G_ROW_VERDICTS.md` |
