@@ -12,9 +12,30 @@ from intergrax.context.budget.compaction import (
     ContextCompactionProvenance,
     ContextCompactionStrategy,
 )
-from intergrax.context.budget.compaction_validation import validate_compaction_result
-from intergrax.context.contracts import ContextFragment
-from intergrax.context.errors import ContextProviderContractViolationError
+from intergrax.context.budget.compaction_validation import (
+    _CompactionRejectedError,
+    validate_compaction_result,
+)
+from intergrax.context.contracts import ContextFragment, content_hash_for_text
+
+
+def _kept_original_record(
+    fragment: ContextFragment,
+    *,
+    strategy_id: str,
+    reason_code: str,
+) -> ContextCompactionProvenance:
+    """Record a refused compaction: input equals output because the original stays."""
+    content_hash = fragment.content_hash or content_hash_for_text(fragment.content)
+    return ContextCompactionProvenance(
+        strategy_id=strategy_id,
+        reason_code=f"budget.compaction.rejected:{reason_code}",
+        source_fragment_ids=(fragment.fragment_id,),
+        input_token_estimate=fragment.token_estimate,
+        output_token_estimate=fragment.token_estimate,
+        input_content_hash=content_hash,
+        output_content_hash=content_hash,
+    )
 
 
 def apply_fragment_compaction(
@@ -24,7 +45,12 @@ def apply_fragment_compaction(
     count_text: Callable[[str], int],
     fragment_budget_tokens: int,
 ) -> tuple[list[ContextFragment], tuple[ContextCompactionProvenance, ...]]:
-    """Compact optional fragments when ranked allocation exceeds fragment budget."""
+    """Compact optional fragments when ranked allocation exceeds fragment budget.
+
+    A result that would lose information is refused: the original fragment stays and a
+    ``budget.compaction.rejected:*`` record says why. A strategy that breaks identity,
+    scope or authority stops the assembly with a typed error.
+    """
     if not fragments:
         return fragments, ()
 
@@ -34,11 +60,7 @@ def apply_fragment_compaction(
 
     working = list(fragments)
     provenance_records: list[ContextCompactionProvenance] = []
-    optional_indices = [
-        index
-        for index, fragment in enumerate(working)
-        if not fragment.mandatory
-    ]
+    optional_indices = [index for index, fragment in enumerate(working) if not fragment.mandatory]
     optional_indices.sort(
         key=lambda index: (
             working[index].relevance_score,
@@ -60,12 +82,26 @@ def apply_fragment_compaction(
                 ),
             )
         except Exception as exc:
-            raise ContextProviderContractViolationError(
+            raise _CompactionRejectedError(
                 f"compaction.strategy_failed:{strategy.strategy_id}",
             ) from exc
         if outcome is None:
             continue
-        validate_compaction_result(fragment, outcome)
+        try:
+            validate_compaction_result(fragment, outcome)
+            if count_text(outcome.fragment.content or "") >= count_text(fragment.content or ""):
+                raise _CompactionRejectedError("compaction.no_token_reduction", keep_original=True)
+        except _CompactionRejectedError as rejection:
+            if not rejection.keep_original:
+                raise
+            provenance_records.append(
+                _kept_original_record(
+                    fragment,
+                    strategy_id=strategy.strategy_id,
+                    reason_code=rejection.reason_code,
+                ),
+            )
+            continue
         provenance_records.append(outcome.provenance)
         working[index] = outcome.fragment
         if outcome.fragment.token_estimate <= 0:
