@@ -590,7 +590,7 @@ Each case is a **canonical product configuration**. Implementation plan rows map
 | **CFG-04** | Free-text chat → auto route | A1/A2 | B3 | C1/C3/C5 | D1/D2 | E0 | ✅ Done | `classifier_kind=rules|llm` + `IntentRoute` (ORCH-CONFIG.1) |
 | **CFG-05** | Two-agent pipeline (research) | A1 | B1 | C4 | D2 | E0 | ✅ Done | `research.pipeline` in `TaskPlanner` |
 | **CFG-06** | Two-agent sequential graph | A1 | B1+B4 | C3 | D2 | E0 | ✅ Done | `graph_spec` + harness CFG simulation (`test_orchestration_cfg_simulation.py`) |
-| **CFG-07** | N-agent sequential graph | A1/A3 | B1+B4 | C3 | D2 | E0/E1 | ✅ Done | `graph_spec_to_plan`, harness CFG-07 test |
+| **CFG-07** | N-agent sequential graph | A1/A3 | B1+B4 | C3 | D2 | E0/E1 | ✅ Done | `application_graph_spec_to_nexus_plan`, harness CFG-07 test |
 | **CFG-08** | N-agent parallel graph | A1 | B1+B4 | C3 | D3 | E0 | ✅ Done | `ExecutionGraph.batches`, harness CFG-08 test |
 | **CFG-09** | Hierarchical delegation | A1 | B1+B4 | C3+C6 | D4 | E0 | ✅ Done | ADR-FLOW-001, `DELEGATES_TO` |
 | **CFG-10** | Runtime handoff insert | A1 | B1 | C6 | D4 | E0 | ✅ Done | `HandoffCoordinator` |
