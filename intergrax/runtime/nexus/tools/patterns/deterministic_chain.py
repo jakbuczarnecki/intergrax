@@ -10,13 +10,22 @@ from pydantic import BaseModel
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.engine.runtime_state import RuntimeState, ToolCallTrace
+from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolScopeViolationError
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
-from intergrax.runtime.nexus.tools.tool_chain_mapper import build_chain_step_input
+from intergrax.runtime.nexus.tools.tool_chain_mapper import (
+    build_chain_step_input,
+    step_dependencies,
+    validate_chain,
+)
 from intergrax.runtime.nexus.tools.tool_invocation_aggregate import ToolInvocationAggregate
 from intergrax.runtime.nexus.tools.tool_invocation_pattern import ToolInvocationResult
+from intergrax.runtime.nexus.tools.tool_loop import (
+    invoke_prepared_tool_execution_request,
+    validate_round_tool_call_count,
+)
 from intergrax.runtime.nexus.tools.tool_planner_protocol import ToolPlannerProtocol
-from intergrax.runtime.nexus.tools.tool_verify_hooks import run_post_tool_verify
-from intergrax.tools.core.tool_plan import PlannedToolCall, ToolCallPlan
+from intergrax.runtime.nexus.tools.tool_verify_hooks import eligible_tool_alternatives
+from intergrax.tools.core.tool_plan import ToolCallPlan
 from intergrax.tools.execution_models import ToolExecutionRequest
 
 
@@ -38,55 +47,54 @@ class DeterministicChainPattern:
         max_iterations: int,
         planner_input: str | list[ChatMessage],
     ) -> ToolInvocationResult:
-        _ = planner, plan, allowed_tool_ids, max_iterations, planner_input
+        _ = planner, plan, max_iterations, planner_input
         chain = state.context.config.tool_chain_spec
         if chain is None or not chain.steps:
             return ToolInvocationResult(stop_reason="empty_tool_calls")
 
         user_query = state.request.message or ""
+        # Everything that can be refused without output from a step is refused before the first one.
+        validate_round_tool_call_count(state, len(chain.steps))
+        if allowed_tool_ids is not None:
+            for step in chain.steps:
+                if step.tool_id not in allowed_tool_ids:
+                    raise ToolScopeViolationError(
+                        run_id=state.run_id,
+                        agent_id=state.request.agent_id,
+                        tool_id=step.tool_id,
+                    )
+        validate_chain(chain, registry=invoker.registry, user_query=user_query)
+
         prior_outputs: list[BaseModel] = []
         traces: list[ToolCallTrace] = []
 
         for index, step in enumerate(chain.steps):
-            registered = invoker.registry.get(step.tool_id)
             step_input = build_chain_step_input(
                 step,
-                contract=registered.contract,
+                contract=invoker.registry.get(step.tool_id).contract,
                 user_query=user_query,
                 prior_outputs=prior_outputs,
             )
-            call = PlannedToolCall(
+            req = ToolExecutionRequest(
+                run_id=state.run_id,
                 step_id=step.step_id or f"chain-{index}",
                 tool_id=step.tool_id,
                 input=step_input,
+                idempotency_key=f"{state.run_id}:chain:{index}:{step.tool_id}",
             )
-            req = ToolExecutionRequest(
-                run_id=state.run_id,
-                step_id=call.step_id,
-                tool_id=call.tool_id,
-                input=call.input,
-                idempotency_key=f"{state.run_id}:chain:{index}:{call.tool_id}",
-            )
-            result = invoker.invoke(state=state, request=req, agent_id=state.request.agent_id)
-            if result.success:
-                output_preview = result.output.model_dump_json()[:400]
-                error_msg = None
-                prior_outputs.append(result.output)
-            else:
-                output_preview = None
-                error_msg = result.error.error_message
-            trace = ToolCallTrace(
-                tool_name=call.tool_id,
-                arguments=call.input.model_dump(),
-                output_preview=output_preview,
-                success=result.success,
-                error_message=error_msg,
-                raw_trace={},
-            )
-            traces.append(trace)
-            run_post_tool_verify(state=state, invoker=invoker, trace=trace)
+            # A later step reads this tool's declared output, so no other tool may stand in.
+            with eligible_tool_alternatives(()):
+                result, outcome = invoke_prepared_tool_execution_request(
+                    state=state,
+                    invoker=invoker,
+                    request=req,
+                    request_index=index,
+                )
+            outcome.trace.raw_trace["depends_on"] = list(step_dependencies(step))
+            traces.append(outcome.trace)
             if not result.success:
                 break
+            prior_outputs.append(result.output)
 
         if not traces:
             return ToolInvocationResult(stop_reason="empty_tool_calls")
