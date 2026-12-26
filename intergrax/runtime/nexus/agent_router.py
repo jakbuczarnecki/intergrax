@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from intergrax.contracts.capability import CapabilityMatchResult
@@ -172,6 +172,100 @@ class AgentRouter:
             )
             selected.append(self.route_with_selection(role_task))
         return tuple(selected)
+
+    def route_substitute(
+        self,
+        task: Task,
+        *,
+        excluded_agent_ids: frozenset[str],
+        refuse: Callable[[str], tuple[str, ...]],
+        run_id: str | None = None,
+        node_id: str | None = None,
+    ) -> Tier2Agent:
+        """Select a qualified agent for the task capability to take over a role.
+
+        Only an admitted candidate that accepts the task, is not excluded and passes ``refuse``
+        is eligible; the best score wins, equal scores the lowest id. ``task.agent_id`` does not
+        apply: whether an exchange is allowed is the caller's decision.
+        """
+        capability = task.context.capability or ""
+        role_task = task.model_copy(update={"agent_id": None})
+        decisions: tuple[tuple[CapabilityMatchResult, AgentRoutingDecision | None], ...] = ()
+        eligible: list[tuple[float, str]] = []
+        if capability:
+            route = select_best_capability_match(
+                self._registry,
+                role_task,
+                capability,
+                production_mode=self._production_mode,
+            )
+            judged: list[tuple[CapabilityMatchResult, AgentRoutingDecision | None]] = []
+            for match, admission in route.candidate_decisions:
+                candidate_id = match.agent_id or ""
+                if match.matched and (admission is None or admission.routable):
+                    errors = ("already_tried",) if candidate_id in excluded_agent_ids else refuse(candidate_id)
+                    if errors:
+                        match = match.model_copy(update={"matched": False, "rationale": ", ".join(errors)})
+                    else:
+                        eligible.append((-match.score, candidate_id))
+                judged.append((match, admission))
+            decisions = tuple(judged)
+        if not eligible:
+            refusal = AgentRoutingError(
+                f"No qualified substitute for capability '{capability}'.",
+                reason_code="no_qualified_substitute",
+                capability=capability,
+                candidate_decisions=decisions,
+            )
+            self._emit_selection_refused(task, refusal, run_id=run_id, node_id=node_id)
+            raise refusal
+        selected_agent_id = min(eligible)[1]
+        agent = self._registry.get(selected_agent_id)
+        self._emit_agent_selected(
+            task,
+            AgentRouteSelection(
+                requested_agent_id="",
+                selected_agent_id=selected_agent_id,
+                capability=capability,
+                match_score=next(-score for score, agent_id in eligible if agent_id == selected_agent_id),
+                selection_reason="role_replacement",
+                candidate_decisions=decisions,
+            ),
+            run_id=run_id,
+            node_id=node_id,
+        )
+        return agent
+
+    def emit_role_decision(
+        self,
+        task: Task,
+        *,
+        decision_type: str,
+        reason: str,
+        agent_id: str,
+        run_id: str | None,
+        node_id: str | None,
+    ) -> None:
+        """Trace a role replacement or its refusal."""
+        if self._event_bus is None:
+            return
+        base = self._selection_event(
+            task,
+            event_type=RuntimeEventType.DECISION_EMITTED,
+            severity=EventSeverity.WARNING,
+            agent_id=agent_id,
+            run_id=run_id,
+            node_id=node_id,
+        )
+        event = runtime_event_with_payload(
+            base,
+            DecisionPayloadV1(
+                decision_type=decision_type,
+                reason=reason,
+                severity=EventSeverity.WARNING.value,
+            ),
+        )
+        self._event_bus.record(event, tenant_id=task.tenant_id)
 
     def _route_requested(
         self,

@@ -71,6 +71,7 @@ from intergrax.contracts.orchestration_topology import (
     validate_orchestration_topology,
 )
 from intergrax.contracts.progress_verdict import PlanningOverhead, ProgressAction, ProgressVerdict
+from intergrax.contracts.resilience_policy import FailureClass, FailureResponse, ResiliencePolicy
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.architecture.multi_agent_coordination import CoordinationPattern
 from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
@@ -110,7 +111,7 @@ from intergrax.runtime.long_running.execution_tree_checkpoint import (
 )
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
-from intergrax.runtime.nexus.agent_router import AgentRouter
+from intergrax.runtime.nexus.agent_router import AgentRouter, AgentRoutingError
 from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.budget.budget_enforcer import BudgetExceededError
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
@@ -157,7 +158,9 @@ from intergrax.runtime.nexus.validation.validation_engine import NexusValidation
 from intergrax.runtime.observability.qualification_runtime_trace import (
     RuntimeDiagnosticTracePort,
 )
+from intergrax.runtime.registry.agent_assembly_resolver import substitute_bound_errors
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from intergrax.runtime.resilience.policy_resolver import resolve_failure_action
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task_memory.delegation_memory import TaskMemoryMetadataKey
 
@@ -177,6 +180,11 @@ ResultT = TypeVar("ResultT")
 
 
 DECISION_REVISION_RERUN_NODE_KEY = "decision_revision_rerun"
+# Task metadata: which agents each node and plan revision already used up, and who holds the role now.
+ROLE_REPLACEMENT_METADATA_KEY = "role_replacement.v1"
+# Node metadata: the typed reason a failed role was not handed to another agent.
+ROLE_REPLACEMENT_REFUSAL_NODE_KEY = "role_replacement_refusal"
+_ATTEMPT_TOOLS_NODE_KEY = "role_attempt_tools"
 """Node metadata flag: host-requested re-run after a Decision revision (bypasses checkpoint skip)."""
 
 
@@ -218,6 +226,8 @@ class _GraphNodeChildRequest:
     root_execution_authority: ParentExecutionAuthority
     agent: Agent
     node_task: Task
+    # A substitute runs the node once; it is never exchanged again inside the child.
+    substitute: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -1161,6 +1171,12 @@ class GraphExecutor:
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
     ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
+        role = self._role_record(task, graph, node)
+        restored = prior_outputs.get(node.node_id)
+        if restored is not None and restored.agent_id in role.get("replaced", []):
+            # A late result of a replaced agent is stale: it never completes the node.
+            del prior_outputs[node.node_id]
+            node.metadata["stale_result_refused"] = restored.agent_id
         if not node.metadata.get(DECISION_REVISION_RERUN_NODE_KEY) and should_skip_graph_node(
             node,
             checkpoint=runtime_ckpt,
@@ -1240,8 +1256,9 @@ class GraphExecutor:
                 on_node_complete(node)
             return failed, [], True, False, []
         node_task = self._context_manager.apply_to_task(task, bundle)
-        if node.agent_id:
-            node_task = node_task.model_copy(update={"agent_id": node.agent_id})
+        holder = role.get("current")
+        if holder or node.agent_id:
+            node_task = node_task.model_copy(update={"agent_id": holder or node.agent_id})
 
         if node.capability:
             node_task = node_task.model_copy(
@@ -1277,11 +1294,43 @@ class GraphExecutor:
             return failed, [], True, False, []
 
         active_run_id = self._require_run_id()
-        agent = self._router.route(
-            node_task,
-            run_id=active_run_id,
-            node_id=node.node_id,
-        )
+        substituted = bool(holder)
+        try:
+            agent = self._router.route(
+                node_task,
+                run_id=active_run_id,
+                node_id=node.node_id,
+            )
+        except AgentRoutingError as refusal:
+            unavailable = node_task.agent_id
+            if not unavailable or not self._registry.has(unavailable):
+                raise
+            substitute = self._substitute_role(
+                task,
+                graph,
+                node,
+                node_task,
+                failed_agent_id=unavailable,
+                tried=frozenset({unavailable}),
+                cause=refusal.reason_code,
+            )
+            if substitute is None:
+                if self._agent_named_by_request(task, node, unavailable):
+                    raise
+                failed = AgentExecutionResult(
+                    agent_id=unavailable,
+                    run_id=active_run_id,
+                    status=AgentExecutionStatus.FAILED,
+                    summary="",
+                    errors=[str(refusal)],
+                )
+                node.execution_result = failed
+                node.status = ExecutionNodeStatus.FAILED
+                if on_node_complete is not None:
+                    on_node_complete(node)
+                return failed, [], True, False, []
+            agent = substitute
+            substituted = True
         contract = agent.get_contract()
         node_task = node_task.model_copy(update={"agent_id": contract.id})
 
@@ -1302,39 +1351,215 @@ class GraphExecutor:
             root_execution_authority=root_execution_authority,
             agent=agent,
             node_task=node_task,
+            substitute=substituted,
         )
         requested_permission_scopes: tuple[str, ...] | None = None
         requested_budget: RunBudget | None = None
         if node.delegation is not None:
             requested_permission_scopes = node.delegation.permission_scopes
             requested_budget = node.delegation.requested_budget()
-        try:
-            child_result = await self._child_runner.execute(
-                request=child_request,
-                delegate=self._graph_node_child_delegate,
-                requested_permission_scopes=requested_permission_scopes,
-                requested_budget=requested_budget,
+        retries: list[RetryRecord] = []
+        node.metadata.pop(ROLE_REPLACEMENT_REFUSAL_NODE_KEY, None)
+        while True:
+            try:
+                child_result = await self._child_runner.execute(
+                    request=child_request,
+                    delegate=self._graph_node_child_delegate,
+                    requested_permission_scopes=requested_permission_scopes,
+                    requested_budget=requested_budget,
+                )
+            except (DelegationAuthorityError, ExecutionBudgetReservationError) as exc:
+                # Refused before the child was admitted: nothing ran and nothing stays reserved.
+                failed = AgentExecutionResult(
+                    agent_id=node.agent_id or "",
+                    run_id=self._require_run_id(),
+                    status=AgentExecutionStatus.FAILED,
+                    summary="",
+                    errors=[str(exc)],
+                )
+                node.execution_result = failed
+                node.status = ExecutionNodeStatus.FAILED
+                if on_node_complete is not None:
+                    on_node_complete(node)
+                return failed, retries, True, False, []
+            retries.extend(child_result.retries)
+            if not self._role_failed(node, child_result):
+                break
+            # The child has ended: its reservation is released and nothing of it still runs.
+            used = [child_request.agent.get_contract().id]
+            for record in child_result.retries:
+                used.extend(agent_id for agent_id in (record.agent_id, record.alternate_agent_id) if agent_id)
+            failed_agent_id = child_result.execution.agent_id
+            if failed_agent_id not in used:
+                failed_agent_id = used[-1]
+            substitute = self._substitute_role(
+                task,
+                graph,
+                node,
+                child_request.node_task,
+                failed_agent_id=contract.id,
+                tried=frozenset(used),
+                cause=f"failed:{failed_agent_id}",
             )
-        except (DelegationAuthorityError, ExecutionBudgetReservationError) as exc:
-            # Refused before the child was admitted: nothing ran and nothing stays reserved.
-            failed = AgentExecutionResult(
-                agent_id=node.agent_id or "",
-                run_id=self._require_run_id(),
-                status=AgentExecutionStatus.FAILED,
-                summary="",
-                errors=[str(exc)],
+            if substitute is None:
+                break
+            node.status = ExecutionNodeStatus.RUNNING
+            node.metadata.pop("node_validation_errors", None)
+            node.metadata[DECISION_REVISION_RERUN_NODE_KEY] = True
+            child_request = replace(
+                child_request,
+                agent=substitute,
+                node_task=child_request.node_task.model_copy(update={"agent_id": substitute.get_contract().id}),
+                substitute=True,
             )
-            node.execution_result = failed
-            node.status = ExecutionNodeStatus.FAILED
-            if on_node_complete is not None:
-                on_node_complete(node)
-            return failed, [], True, False, []
         return (
             child_result.execution,
-            child_result.retries,
+            retries,
             child_result.failed,
             child_result.cancelled,
             child_result.handoff_extras,
+        )
+
+    def _role_record(self, task: Task, graph: ExecutionGraph, node: ExecutionNode) -> dict[str, object]:
+        records = task.metadata.get(ROLE_REPLACEMENT_METADATA_KEY)
+        if not isinstance(records, dict):
+            return {}
+        return records.get(f"{node.node_id}:{graph.plan_revision}") or {}
+
+    def _role_failed(self, node: ExecutionNode, result: _GraphNodeChildResult) -> bool:
+        """Whether the agent failed the node; a refused context or handoff is not its failure to redo."""
+        return (
+            result.failed
+            and not result.cancelled
+            and node.status is ExecutionNodeStatus.FAILED
+            and "handoff_validation_errors" not in node.metadata
+            and "context_distribution_refusal" not in node.metadata
+        )
+
+    def _agent_named_by_request(self, task: Task, node: ExecutionNode, agent_id: str) -> bool:
+        return node.delegation is not None or task.agent_id == agent_id
+
+    def _substitute_role(
+        self,
+        task: Task,
+        graph: ExecutionGraph,
+        node: ExecutionNode,
+        node_task: Task,
+        *,
+        failed_agent_id: str,
+        tried: frozenset[str],
+        cause: str,
+    ) -> Agent | None:
+        """
+        Agent that takes over the role of ``failed_agent_id``, or ``None`` with a typed refusal.
+
+        ``failed_agent_id`` names the agent the node was given; its contract bounds the substitute.
+        An agent named by the request or a delegation is exchanged only for one the resilience
+        policy names.
+        """
+        if CancellationCoordinator.is_requested(task.metadata):
+            return None
+        role = self._role_record(task, graph, node)
+        replaced = list(role.get("replaced", []))
+        tried = tried | frozenset(replaced) | {failed_agent_id}
+        capability = node_task.context.capability or ""
+        raw_policy = task.metadata.get("resilience_policy.v1")
+        policy = ResiliencePolicy.model_validate(raw_policy) if isinstance(raw_policy, dict) else None
+        named = set(policy.alternate_agent_ids) if policy is not None else set()
+
+        if not capability:
+            return self._refuse_replacement(task, node, failed_agent_id, "no_required_capability")
+        if self._agent_named_by_request(task, node, failed_agent_id) and not named:
+            return self._refuse_replacement(task, node, failed_agent_id, "explicit_agent_not_replaceable")
+        if policy is not None:
+            resolution = resolve_failure_action(FailureClass.QUALITY_ERROR, policy=policy, attempt=len(replaced))
+            if resolution.response is not FailureResponse.RETRY_ALTERNATE:
+                return self._refuse_replacement(task, node, failed_agent_id, f"policy_{resolution.response.value}")
+        if self._effect_unsettled(task, node, tried):
+            return self._refuse_replacement(task, node, failed_agent_id, "external_effect_uncertain")
+
+        original = self._registry.get_contract(failed_agent_id)
+
+        def refuse(candidate_id: str) -> tuple[str, ...]:
+            if named and candidate_id not in named:
+                return ("not_named_by_policy",)
+            return substitute_bound_errors(
+                original,
+                self._registry.get_contract(candidate_id),
+                capability=capability,
+            )
+
+        active_run_id = self._require_run_id()
+        try:
+            substitute = self._router.route_substitute(
+                node_task,
+                excluded_agent_ids=tried,
+                refuse=refuse,
+                run_id=active_run_id,
+                node_id=node.node_id,
+            )
+        except AgentRoutingError as refusal:
+            return self._refuse_replacement(task, node, failed_agent_id, refusal.reason_code)
+        try:
+            consume_replan()
+        except (BudgetExceededError, ExecutionBudgetError):
+            return self._refuse_replacement(task, node, failed_agent_id, "replan_budget_exhausted")
+
+        new_agent_id = substitute.get_contract().id
+        attempt = len(replaced) + 1
+        records = dict(task.metadata.get(ROLE_REPLACEMENT_METADATA_KEY) or {})
+        records[f"{node.node_id}:{graph.plan_revision}"] = {
+            "replaced": sorted(tried - {new_agent_id}),
+            "current": new_agent_id,
+        }
+        task.metadata[ROLE_REPLACEMENT_METADATA_KEY] = records
+        self._router.emit_role_decision(
+            task,
+            decision_type="agent_replaced",
+            reason=(
+                f"old={failed_agent_id} new={new_agent_id} cause={cause} attempt={attempt} "
+                f"capability={capability} scope=unchanged"
+            ),
+            agent_id=new_agent_id,
+            run_id=active_run_id,
+            node_id=node.node_id,
+        )
+        return substitute
+
+    def _refuse_replacement(
+        self,
+        task: Task,
+        node: ExecutionNode,
+        failed_agent_id: str,
+        reason_code: str,
+    ) -> None:
+        node.metadata[ROLE_REPLACEMENT_REFUSAL_NODE_KEY] = reason_code
+        self._router.emit_role_decision(
+            task,
+            decision_type="agent_replacement_refused",
+            reason=reason_code,
+            agent_id=failed_agent_id,
+            run_id=self._require_run_id(),
+            node_id=node.node_id,
+        )
+
+    def _effect_unsettled(self, task: Task, node: ExecutionNode, agent_ids: frozenset[str]) -> bool:
+        """
+        Whether an external effect of an earlier attempt may still be open.
+
+        A tool an attempt reported is settled only when its agent contract declares it free of side
+        effects; an uncertain compensation job of the run keeps the effect open too.
+        """
+        for agent_id, tool_id in node.metadata.get(_ATTEMPT_TOOLS_NODE_KEY, []):
+            contract = self._registry.get_contract(agent_id)
+            if not any(tool.tool_id == tool_id and not tool.side_effects for tool in contract.extra_tools):
+                return True
+        if self._compensation_queue_store is None:
+            return False
+        run_id = self._require_run_id()
+        return any(
+            job.run_id == run_id and job.agent_id in agent_ids
+            for job in self._compensation_queue_store.list_uncertain(task.tenant_id)
         )
 
     async def _execute_node_in_child(
@@ -1549,6 +1774,10 @@ class GraphExecutor:
                 governed_task_binding.reset(token)
             if request.runtime_checkpoint is not None:
                 task.runtime.orchestration.runtime_checkpoint = request.runtime_checkpoint
+            if execution_result.output.used_tools:
+                node.metadata.setdefault(_ATTEMPT_TOOLS_NODE_KEY, []).extend(
+                    (selected_agent_id, tool_id) for tool_id in execution_result.output.used_tools
+                )
             return execution_result.output
 
         handoff_extras: list[HandoffExtra] = []
@@ -1556,13 +1785,17 @@ class GraphExecutor:
         execution: AgentExecutionResult
         validation = ValidationResult(valid=False, errors=["not executed"])
         while True:
-            execution, retries, validation = await self._retry_engine.execute_with_retry(
-                active_node_task,
-                agent,
-                execute_fn,
-                validate_fn=validate_fn,
-                on_retry=on_retry,
-            )
+            if child_request.substitute:
+                execution, retries = await execute_fn(agent), []
+                validation = validate_fn(execution, agent)
+            else:
+                execution, retries, validation = await self._retry_engine.execute_with_retry(
+                    active_node_task,
+                    agent,
+                    execute_fn,
+                    validate_fn=validate_fn,
+                    on_retry=on_retry,
+                )
             accumulated_retries.extend(retries)
 
             if CancellationCoordinator.is_requested(task.metadata):

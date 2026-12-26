@@ -5,11 +5,10 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence
 
-from intergrax.contracts.agent_contract_meta import AgentContract
-from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
+from intergrax.contracts.agent_contract_meta import AgentContract, AgentRiskLevel
 from intergrax.contracts.agent_run_enums import CognitivePattern
 
 _AGENT_ID_PATTERN = re.compile(r"^[a-z][a-z0-9_-]*$")
@@ -21,6 +20,44 @@ class AgentAssemblyValidationResult:
 
     valid: bool
     errors: tuple[str, ...] = ()
+
+
+_RISK_ORDER = (AgentRiskLevel.LOW, AgentRiskLevel.MEDIUM, AgentRiskLevel.HIGH)
+
+
+def substitute_bound_errors(
+    replaced: AgentContract,
+    substitute: AgentContract,
+    *,
+    capability: str,
+) -> tuple[str, ...]:
+    """Why ``substitute`` may not take over from ``replaced``; empty means it may.
+
+    A substitute declares the required capability and never has more than the agent it replaces:
+    no extra tool or adapter, no higher risk level, no wider limit and no other memory scope.
+    """
+    errors: list[str] = []
+    if capability not in substitute.capabilities:
+        errors.append("capability_not_declared")
+    if not set(substitute.allowed_tools) <= set(replaced.allowed_tools):
+        errors.append("tools_exceed_replaced_agent")
+    if not set(substitute.required_adapters) <= set(replaced.required_adapters):
+        errors.append("adapters_exceed_replaced_agent")
+    if _RISK_ORDER.index(substitute.risk_level) > _RISK_ORDER.index(replaced.risk_level):
+        errors.append("risk_exceeds_replaced_agent")
+    for name, limit, offered in (
+        ("max_steps", replaced.max_steps, substitute.max_steps),
+        ("max_duration_seconds", replaced.max_duration_seconds, substitute.max_duration_seconds),
+        ("max_cost", replaced.max_cost, substitute.max_cost),
+    ):
+        if limit is not None and (offered is None or offered > limit):
+            errors.append(f"{name}_exceeds_replaced_agent")
+    if (substitute.memory_scope, substitute.memory_namespace_template) != (
+        replaced.memory_scope,
+        replaced.memory_namespace_template,
+    ):
+        errors.append("memory_scope_differs")
+    return tuple(errors)
 
 
 class AgentAssemblyError(ValueError):
@@ -40,10 +77,7 @@ def validate_contract_metadata(contract: AgentContract) -> AgentAssemblyValidati
     if not agent_id:
         errors.append("AgentContract.id must be non-empty")
     elif not _AGENT_ID_PATTERN.match(agent_id):
-        errors.append(
-            "AgentContract.id must match ^[a-z][a-z0-9_-]*$ "
-            f"(got {contract.id!r})"
-        )
+        errors.append(f"AgentContract.id must match ^[a-z][a-z0-9_-]*$ (got {contract.id!r})")
 
     if not contract.name.strip():
         errors.append("AgentContract.name must be non-empty")
@@ -85,8 +119,7 @@ def validate_contract_metadata(contract: AgentContract) -> AgentAssemblyValidati
     )
     if not has_budget:
         errors.append(
-            "AgentContract must declare at least one budget bound "
-            "(max_steps, max_duration_seconds, or max_cost)"
+            "AgentContract must declare at least one budget bound (max_steps, max_duration_seconds, or max_cost)"
         )
 
     return AgentAssemblyValidationResult(valid=not errors, errors=tuple(errors))
@@ -119,14 +152,10 @@ def validate_cognitive_pattern_metadata(
         errors.append(f"AgentContract.cognitive_pattern is invalid: {contract.cognitive_pattern!r}")
 
     if not (contract.pattern_version or "").strip():
-        errors.append(
-            "AgentContract.pattern_version is required when cognitive_pattern is set"
-        )
+        errors.append("AgentContract.pattern_version is required when cognitive_pattern is set")
 
     if contract.cognitive_pattern == CognitivePattern.CUSTOM and not contract.pattern_config:
-        errors.append(
-            "AgentContract.pattern_config must be non-empty when cognitive_pattern is custom"
-        )
+        errors.append("AgentContract.pattern_config must be non-empty when cognitive_pattern is custom")
 
     return AgentAssemblyValidationResult(valid=not errors, errors=tuple(errors))
 
