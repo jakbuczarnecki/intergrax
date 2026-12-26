@@ -117,7 +117,12 @@ def agent_decision_to_step_outcome(
         if decision.handoff is not None:
             diagnostics["handoff"] = decision.handoff.model_dump(mode="json")
         if decision.suggested_plan_delta is not None:
-            diagnostics["suggested_plan_delta"] = decision.suggested_plan_delta.model_dump(mode="json")
+            delta = decision.suggested_plan_delta
+            # A revision request is traced by its structure; the agent's free text is not captured.
+            diagnostics["suggested_plan_delta"] = delta.model_dump(
+                mode="json",
+                exclude={"description", "add_nodes", "replace_nodes"} if delta.is_revision_request else None,
+            )
         return StepOutcome.replan(state_delta, diagnostics=diagnostics)
 
     if decision.type == AgentDecisionType.FAIL:
