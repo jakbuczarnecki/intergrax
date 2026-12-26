@@ -24,17 +24,15 @@ from intergrax.contracts.evaluation_contracts import (
 )
 from intergrax.eval.evaluators import EvaluatorRegistry, ExactMatchEvaluator
 from intergrax.eval.typed_run import EvalRunProvenance, execute_eval_run
-from intergrax.runtime.adaptive.agent_design_search.consumer_contracts import (
-    ScenarioDesignAdvice,
-    ScenarioDesignRequest,
-)
-from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
+from intergrax.runtime.adaptive.agent_design_search.public_contract import (
     ArmEvidence,
     CriterionPreference,
+    ScenarioDesignAdvice,
+    ScenarioDesignRequest,
     SelectionCriterion,
     SelectionPolicy,
+    advise_scenario_design,
 )
-from intergrax.runtime.adaptive.agent_design_search.scenario_design import advise_scenario_design
 from pydantic import BaseModel, ConfigDict
 
 TENANT = "ahe-w8-lab"

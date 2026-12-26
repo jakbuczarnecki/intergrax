@@ -3,7 +3,8 @@
 """AHE evidence references for Intergrax Intelligence II-W7-01..06 (AHE-W8-02).
 
 References are re-read from the scoped archive and promotion journal where those hold them. The map
-states what was supplied; Intelligence keeps its wiring and acceptance.
+states what was supplied; Intelligence keeps its wiring and acceptance. A row without measured W7
+evidence under an approved protocol keeps that gap, so it is never reported as fully supplied.
 """
 
 from __future__ import annotations
@@ -44,6 +45,7 @@ _LIMITATIONS = (
     "recalled experience is checked against the archive, not that a memory retrieval produced it",
     "durability of the supplied promotion journal and experience memory is not verified here",
     "the W7 evidence class is the dossier producer's claim",
+    "one W7 dossier is cited on every row; it does not say which measurement supports which package",
 )
 
 
@@ -124,12 +126,23 @@ def _evidence_backed(recommendation: AdasResourceRecommendation) -> bool:
     )
 
 
-def _entry(package: IntelligencePackage, references: Sequence[str], gaps: Sequence[str]) -> IntelligencePackageEvidence:
+_W7_GAP = "w7_measured_evidence_under_approved_protocol"
+
+
+def _entry(
+    package: IntelligencePackage, references: Sequence[str], gaps: Sequence[str], w7: W7EvidenceReference | None
+) -> IntelligencePackageEvidence:
+    """The W7 citation never counts as the row's own evidence; without a measured one the row stays open."""
+    cited = () if w7 is None else (f"w7_dossier:{w7.protocol_digest}:{w7.evidence_digest}",)
+    if w7 is None or not w7.measured:
+        gaps = (*gaps, _W7_GAP)
     if not references:
         supply = EvidenceSupply.MISSING
     else:
         supply = EvidenceSupply.PARTIAL if gaps else EvidenceSupply.SUPPLIED
-    return IntelligencePackageEvidence(package=package, supply=supply, references=tuple(references), gaps=tuple(gaps))
+    return IntelligencePackageEvidence(
+        package=package, supply=supply, references=tuple(references), gaps=tuple(gaps), w7_evidence=cited
+    )
 
 
 def map_intelligence_evidence(
@@ -157,8 +170,6 @@ def map_intelligence_evidence(
     experiment_gaps = []
     if w7 is not None:
         experiment_references.append(f"w7_dossier:{w7.protocol_digest}:{w7.evidence_digest}")
-    if w7 is None or not w7.measured:
-        experiment_gaps.append("w7_measured_evidence_under_approved_protocol")
     activations = {
         item.operation_id
         for item in operations
@@ -173,17 +184,18 @@ def map_intelligence_evidence(
         return () if references else (gap,)
 
     packages = (
-        _entry(IntelligencePackage.II_W7_01, outcomes, missing(outcomes, "verified_outcome")),
+        _entry(IntelligencePackage.II_W7_01, outcomes, missing(outcomes, "verified_outcome"), w7),
         # The map takes no composition input, so patterns never cover composition evidence.
         _entry(
             IntelligencePackage.II_W7_02,
             patterns,
             (*missing(patterns, "validated_pattern"), "composition_evidence_not_mapped"),
+            w7,
         ),
-        _entry(IntelligencePackage.II_W7_03, retrieved, missing(retrieved, "retrieved_experience")),
-        _entry(IntelligencePackage.II_W7_04, advised, missing(advised, "evidence_backed_recommendation")),
-        _entry(IntelligencePackage.II_W7_05, governed, missing(governed, "committed_operation")),
-        _entry(IntelligencePackage.II_W7_06, experiment_references, experiment_gaps),
+        _entry(IntelligencePackage.II_W7_03, retrieved, missing(retrieved, "retrieved_experience"), w7),
+        _entry(IntelligencePackage.II_W7_04, advised, missing(advised, "evidence_backed_recommendation"), w7),
+        _entry(IntelligencePackage.II_W7_05, governed, missing(governed, "committed_operation"), w7),
+        _entry(IntelligencePackage.II_W7_06, experiment_references, experiment_gaps, w7),
     )
     return IntelligenceEvidenceMap(
         tenant_id=tenant_id, workspace_id=workspace_id, packages=packages, limitations=_LIMITATIONS
