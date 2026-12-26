@@ -10,6 +10,7 @@ from typing import Any
 from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import create_vectorstore_manager
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
+from intergrax.tools.providers.filesystem.allowlist import resolve_allowed_path
 from intergrax.tools.providers.rag.source_operation_wiring import bind_source_operation_coordinator
 from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.utils import attribute_access
@@ -25,11 +26,7 @@ def authoritative_tenant_id(
 ) -> tuple[str | None, str | None]:
     """Resolve tenant_id; metadata must not conflict with authoritative request tenant."""
     auth = str(request_tenant).strip() if request_tenant is not None and str(request_tenant).strip() else None
-    meta = (
-        str(metadata_tenant).strip()
-        if metadata_tenant is not None and str(metadata_tenant).strip()
-        else None
-    )
+    meta = str(metadata_tenant).strip() if metadata_tenant is not None and str(metadata_tenant).strip() else None
     if auth is not None:
         if meta is not None and meta != auth:
             return None, TENANT_ID_METADATA_CONFLICT
@@ -95,3 +92,13 @@ def resolve_tenant_scoped_vectorstore(
     bind_source_operation_coordinator(ctx, scoped)
     cache_obj[tenant_id] = scoped
     return scoped
+
+
+def confined_source_path(ctx: ToolWiringContext, source_path: str) -> str:
+    """Resolved ``source_path`` inside the host read allowlist; unchanged when the host wires none.
+
+    Raises ``RuntimeError`` with the ``resolve_allowed_path`` reason for a path outside it.
+    """
+    if not ctx.read_allowlist_roots:
+        return source_path
+    return str(resolve_allowed_path(source_path, ctx.read_allowlist_roots))

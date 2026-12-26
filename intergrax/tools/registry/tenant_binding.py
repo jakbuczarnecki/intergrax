@@ -7,8 +7,10 @@ from pydantic import BaseModel
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.memory.contracts.memory_control import MemoryControlAccessDenied
+from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.tools.providers.storage.service import TenantScopeRequiredError
 from intergrax.tools.registry.wiring import ToolWiringContext
+from intergrax.utils import attribute_access
 
 
 def bound_tenant_id(ctx: ToolWiringContext, asserted_tenant_id: str) -> str:
@@ -53,6 +55,22 @@ def require_run_principal(
     if asserted_user and asserted_user != identity.user_id.strip():
         raise MemoryControlAccessDenied("tool input user_id does not match the canonical principal")
     return tenant_id, identity
+
+
+def require_run_store_tenant(ctx: ToolWiringContext, asserted_tenant_id: str = "") -> str:
+    """``require_run_tenant`` for operations whose data is selected by the wired vector store.
+
+    A wired store must declare a ``bound_scope`` of the run tenant; one that declares none is refused.
+    """
+    tenant_id = require_run_tenant(ctx, asserted_tenant_id)
+    if ctx.vectorstore_manager is None:
+        return tenant_id
+    scope = attribute_access.optional(ctx.vectorstore_manager, "bound_scope", None)
+    if not isinstance(scope, VectorStoreScope):
+        raise TenantScopeRequiredError("wired vector store declares no tenant scope")
+    if scope.tenant_id != tenant_id:
+        raise TenantScopeRequiredError("wired vector store does not belong to the run tenant")
+    return tenant_id
 
 
 def bind_run_tenant[ParamsT: BaseModel](ctx: ToolWiringContext, params: ParamsT) -> ParamsT:

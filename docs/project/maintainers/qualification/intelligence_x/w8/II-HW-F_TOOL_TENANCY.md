@@ -33,8 +33,8 @@ Paths below are under `intergrax/`; `tp/` is `tools/providers/`.
 | `rag.schedule_graph_maintenance_job` | same for tenant and `idempotency_key` | fixed (`tp/rag/graph_maintenance_service.py:106`) |
 | `rag.search_by_metadata` | tenant from the argument or from `filters`; empty meant unfiltered | fixed (`tp/rag/index_lifecycle_service.py:240`) |
 | `rag.purge_collection` | argument passed to the store purge and graph purge; empty meant no tenant | fixed (`tp/rag/index_lifecycle_service.py:250`) |
-| `rag.list_documents`, `get_document`, `check_index_status` | no tenant argument (`tp/rag/index_lifecycle_service.py:32,66,109`); store scoping to the run tenant is not checked | decision needed |
-| `vector_store.*` | `tenant_id` is in the contracts but never selects data; the wired manager does (`tp/vector_store/service.py:25-81`). Store against run tenant is not checked | no change |
+| `rag.list_documents`, `get_document`, `check_index_status` | no tenant argument; the wired store decides | closed by II-HW-I |
+| `vector_store.*` | `tenant_id` never selects data; the wired manager does | closed by II-HW-I |
 | `codecraft.*` | tenant from the sandbox binding; a foreign caller or run tenant is refused (`runtime/codecraft/ownership.py:63-90`; `runtime/codecraft/orchestrator.py:123,189,481,519`; `tp/codecraft/service.py:105,147,229`) | already bound |
 | `collaboration.*` | `user_id` is the mailbox, calendar owner or directory user passed straight to the suite (`tp/collaboration/service.py:44-140`); no tenant argument | decision needed |
 | `eval.record_observation`, `list_observations`, `summarize_release`, `compare_releases`, `export_observations`, `judge`, `trajectory` (recording) | the registry had no tenant scope in the tools; `OnlineEvaluationObservation.tenant_id` and `TenantScopedOnlineEvaluationRegistry` already exist | fixed, no schema change (`tp/eval/service.py:207-255`, `judge.py:68`, `trajectory.py:72`) |
@@ -61,13 +61,9 @@ Paths below are under `intergrax/`; `tp/` is `tools/providers/`.
    `reply_message`, `create_event`) only as the run user; reads by explicit grant.
 2. `cost.check_quota` / `forecast_spend`: add a scope kind to `ResourceQuota` and
    filter quotas and envelopes to the run tenant (`runtime/**`).
-3. Store-level reads and deletes without a tenant argument (`rag` document tools,
-   `vector_store.*`): require the wired store's `bound_scope` to equal the run
-   tenant.
 
 ## Not verified
 
 - Whether queue backends other than the broker base isolate `task_id` by tenant.
-- `rag.ingest_document` and `schedule_ingest_job` read any local `source_path`;
-  this is not a tenant argument and was not changed.
-- `memory.read`, `write`, `list_keys`, `search`, `delete_key` were not surveyed.
+- Source paths of the ingest tools and the task memory tools: see
+  `II-HW-I_STORE_TOOL_SCOPE.md`.

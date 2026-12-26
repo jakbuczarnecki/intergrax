@@ -13,6 +13,7 @@ from intergrax.tools.providers.rag.ingest_contracts import (
     RagScheduleIngestJobInput,
     RagScheduleIngestJobOutput,
 )
+from intergrax.tools.providers.rag.scope import confined_source_path
 from intergrax.tools.registry.tenant_binding import bind_run_owner, run_scoped_idempotency_key
 from intergrax.tools.registry.wiring import ToolWiringContext
 
@@ -131,5 +132,10 @@ def perform_rag_schedule_ingest_job_for_run(
 ) -> RagScheduleIngestJobOutput:
     """Catalog entry point: tenant, owner and idempotency key are confined to the run."""
     bound = bind_run_owner(ctx, params)
+    try:
+        source_path = confined_source_path(ctx, bound.source_path)
+    except RuntimeError as exc:
+        return RagScheduleIngestJobOutput(used=False, reason=str(exc))
     key = run_scoped_idempotency_key(bound.tenant_id or "", bound.idempotency_key)
-    return perform_rag_schedule_ingest_job(ctx, bound.model_copy(update={"idempotency_key": key}))
+    update = {"idempotency_key": key, "source_path": source_path}
+    return perform_rag_schedule_ingest_job(ctx, bound.model_copy(update=update))
