@@ -26,6 +26,10 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     adas_json_to_plain,
     freeze_adas_json_object,
 )
+from intergrax.runtime.adaptive.agent_design_search.secret_rule import (
+    SECRET_RULE_ID,
+    find_secret_locations,
+)
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
 from intergrax.runtime.adaptive.profile_version_store import ProfileVersionStore
 
@@ -131,6 +135,21 @@ def _surface_rejection(reason: str, rule_id: str, offending: Sequence[str]) -> S
         reason=reason,
         rule_ids=(rule_id,),
         rejection_evidence=freeze_adas_json_object({"offending": [*sorted(set(offending))]}),
+    )
+
+
+def _secret_rejection(draft: AgentCandidateDraft | W2AgentCandidateDraft) -> StaticGateDecision | None:
+    """Runs before every rule that echoes draft values into its evidence. The whole draft is scanned."""
+    locations = sorted(set(find_secret_locations(draft.model_dump(mode="json", warnings=False))))
+    if not locations:
+        return None
+    return StaticGateDecision(
+        passed=False,
+        reason="candidate carries a secret-like value",
+        rule_ids=(SECRET_RULE_ID,),
+        rejection_evidence=freeze_adas_json_object(
+            {"offending": [{"location": location, "rule_id": SECRET_RULE_ID} for location in locations]}
+        ),
     )
 
 
@@ -321,6 +340,9 @@ class AgentStaticGate:
                 rule_ids=("foreign_workspace",),
                 rejection_evidence=None,
             )
+        secret = _secret_rejection(draft)
+        if secret is not None:
+            return secret
         if draft.objective_id != objective.objective_id or draft.search_run_id != search_run.search_run_id:
             return StaticGateDecision(
                 passed=False,
@@ -417,6 +439,9 @@ class AgentStaticGate:
             return _rejected("foreign tenant", "foreign_tenant")
         if draft.workspace_id != authoritative_workspace_id:
             return _rejected("foreign workspace", "foreign_workspace")
+        secret = _secret_rejection(draft)
+        if secret is not None:
+            return secret
         if draft.objective_id != objective.objective_id or draft.search_run_id != search_run_id:
             return _rejected("objective or search-run binding mismatch", "binding_mismatch")
         if draft.baseline != objective.baseline:

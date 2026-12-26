@@ -292,7 +292,7 @@ class AgentDesignHookDispatcher:
                 failures.append(_failure(hook, point, error))
                 return AgentDesignHookOutcome(AgentDesignHookVerdict.STOP, tuple(failures))
             if decision is HumanReviewDecision.APPROVE:
-                if not gate_passed:
+                if gate_passed is not True:
                     failures.append(
                         AgentDesignHookFailure(
                             type(hook).__name__,
@@ -443,6 +443,7 @@ class AgentDesignHookDispatcher:
 
     @staticmethod
     def _bounded_by_gate(outcome: AgentDesignHookOutcome, *, gate_passed: bool) -> AgentDesignHookOutcome:
-        if gate_passed:
+        # Only the boolean True counts as a passed gate; a truthy value never lifts a failure.
+        if gate_passed is True:
             return outcome
         return AgentDesignHookOutcome(verdict=AgentDesignHookVerdict.REJECT, failures=outcome.failures)
