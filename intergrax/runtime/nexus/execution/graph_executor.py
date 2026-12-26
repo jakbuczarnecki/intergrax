@@ -151,6 +151,7 @@ from intergrax.runtime.nexus.orchestration.swarm_policy import (
 )
 from intergrax.runtime.nexus.planning.plan_revision import (
     PLAN_REVISION_CONTEXT_METADATA_KEY,
+    UNKNOWN_EFFECT_NODE_KEY,
     PlanRevisionContext,
     PlanRevisionRecord,
     apply_plan_revision,
@@ -693,6 +694,8 @@ class GraphExecutor:
                 return f"accepted plan revision {revision} of the checkpoint cannot be rebuilt"
             graph.nodes = plan_to_execution_graph(context.plan).nodes
             graph.plan_revision = revision
+        # Append-only history: every restore path keeps it, whichever revision wrote the snapshot.
+        if len(stored.superseded_results) > len(graph.superseded_results):
             graph.superseded_results = stored.superseded_results
         if stored.plan_revision != graph.plan_revision:
             # Written before a later revision: a node it dropped must not come back.
@@ -1161,6 +1164,9 @@ class GraphExecutor:
         node.execution_result = failed
         node.status = ExecutionNodeStatus.FAILED
         node.metadata["node_validation_errors"] = [str(error)]
+        # Routing fails before an agent runs; any other error may leave a tool effect open.
+        if not isinstance(error, AgentRoutingError) or node.metadata.get(_ATTEMPT_TOOLS_NODE_KEY):
+            node.metadata[UNKNOWN_EFFECT_NODE_KEY] = True
         if on_node_complete is not None:
             on_node_complete(node)
         return failed, [], True, False, []

@@ -44,11 +44,7 @@ The business objective cannot change: the planner receives `context.goal`, valid
 
 ## Lines for files outside the write scope
 
-`runtime/nexus/execution/graph_executor.py`, `_restore_graph_from_snapshot`: superseded history is restored only when the snapshot revision is ahead of the rebuilt graph (line 685). A plan revised in planning has the same revision, so the next checkpoint loses that history. Insert after line 688:
-
-```python
-        graph.superseded_results = stored.superseded_results
-```
+The superseded history line for `graph_executor.py` (`_restore_checkpoint_topology`) was applied in integration bundle 09: every restore path keeps the history.
 
 `runtime/interrupts/handler.py`: if this path must honour `allow_dynamic_replan`, expose it as a read-only property and pass it to `NexusPlanningRunner` from `runtime/nexus/nexus_loop.py:621`.
 

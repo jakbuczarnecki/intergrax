@@ -7,9 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
-
-from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     AttemptId,
     ExecutionId,
@@ -26,7 +25,6 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.execution import ExecutionCapability, ExecutionRequest
 from intergrax.runtime.execution.agentic import AgentExecutor
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.strategy import ExecutionStrategy, StrategyResolver
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
@@ -38,6 +36,7 @@ from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionTreeSnapshot,
 )
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
     ExecutionNode,
@@ -369,7 +368,7 @@ async def test_local_retry_preserves_child_execution_id() -> None:
 
     executions, retries, graph_out, _ = await _run_graph(ctx, graph)
 
-    assert len(retries) == 1
+    assert [(record.agent_id, record.alternate_agent_id) for record in retries] == [("agent_a", None)]
     assert len(ctx.engine.observations) == 2
     first, second = ctx.engine.observations
     assert first.execution_id == second.execution_id
@@ -378,7 +377,7 @@ async def test_local_retry_preserves_child_execution_id() -> None:
     assert first.run_id == ctx.root.run_id == second.run_id
     assert first.attempt_id == ctx.root.attempt_id == second.attempt_id
     assert graph_out.node_by_id("n1").status == ExecutionNodeStatus.COMPLETED
-    assert executions[-1].agent_id == "agent_b"
+    assert executions[-1].agent_id == "agent_a"
 
 
 async def test_sequential_nodes_receive_distinct_child_execution_ids() -> None:

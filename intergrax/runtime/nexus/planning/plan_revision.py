@@ -65,6 +65,8 @@ _EXECUTION_FIELDS = {
 # Node markers that belong to one execution of a definition, not to the definition.
 _RUN_MARKERS = ("cancelled", "node_validation_errors", "handoff_validation_errors", "critic_feedback")
 _PAUSE_MARKER = "governance_pause"
+# Node metadata: the node left the pass by an error, so what its tools did was never reported.
+UNKNOWN_EFFECT_NODE_KEY = "unknown_tool_effect"
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,7 +252,7 @@ def _require_settled(graph: ExecutionGraph, affected: set[str]) -> None:
         node.node_id
         for node in nodes
         if node.execution_result is not None
-        and node.execution_result.used_tools
+        and (node.execution_result.used_tools or node.metadata.get(UNKNOWN_EFFECT_NODE_KEY))
         and (node.status is ExecutionNodeStatus.FAILED or node.execution_result.status is AgentExecutionStatus.PARTIAL)
     ]
     if unsettled:

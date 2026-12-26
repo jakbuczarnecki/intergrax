@@ -16,14 +16,17 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     validate_task_id,
 )
+from intergrax.contracts.idempotency_store import InvocationUncertaintyError
 from intergrax.runtime.long_running.checkpoint_builder import apply_runtime_checkpoint_to_graph
 from intergrax.runtime.long_running.execution_tree_checkpoint import (
     ExecutionPriorOutput,
     ExecutionTreeRecorder,
 )
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
-from intergrax.runtime.nexus.execution.execution_graph import ExecutionNodeStatus
+from intergrax.runtime.nexus.agent_router import AgentRoutingError
+from intergrax.runtime.nexus.execution.execution_graph import ExecutionNodeStatus, SupersededNodeResult
 from intergrax.runtime.nexus.execution.graph_builder import plan_to_execution_graph
+from intergrax.runtime.nexus.execution.graph_executor import GraphExecutor
 from intergrax.runtime.nexus.orchestration import planning_runner as runner_module
 from intergrax.runtime.nexus.orchestration.planning_runner import NexusPlanningRunner, _PlanAdmission
 from intergrax.runtime.nexus.planning.plan_revision import (
@@ -35,6 +38,8 @@ from intergrax.runtime.nexus.planning.plan_revision import (
     REFUSAL_UNPROVEN_ASSUMPTION,
     REFUSAL_UNSETTLED_EFFECT,
     PlanRevisionContext,
+    _Refusal,
+    _require_settled,
 )
 from intergrax.runtime.nexus.planning.task_planner import NexusPlan, PlanStep
 from intergrax.runtime.registry.agent_registry import AgentRegistry
@@ -226,3 +231,53 @@ def test_refused_revision_stops_and_keeps_the_accepted_revision(check: str, used
     assert admission.errors == [f"failed_assumption_not_revised:{refusal}"]
     assert task.metadata[PLAN_REVISION_CONTEXT_METADATA_KEY] == accepted
     assert task.runtime.orchestration.runtime_checkpoint == checkpoint
+
+
+@pytest.mark.parametrize("snapshot_revision", [0, 1])
+def test_every_checkpoint_restore_keeps_the_superseded_history(snapshot_revision: int) -> None:
+    """The rebuilt graph is at revision 1: a snapshot of the same or of an earlier revision."""
+    task, _ = _paused_task()
+    checkpoint = task.runtime.orchestration.runtime_checkpoint
+    stored = plan_to_execution_graph(_plan(task.task_id))
+    stored.plan_revision = snapshot_revision
+    stored.superseded_results.append(
+        SupersededNodeResult(
+            node_id="b",
+            plan_revision=0,
+            execution_result=AgentExecutionResult(
+                agent_id="echo", run_id=checkpoint.run_id, status=AgentExecutionStatus.COMPLETED, summary="b"
+            ),
+        )
+    )
+    graph = plan_to_execution_graph(_plan(task.task_id))
+    graph.plan_revision = 1
+
+    refused = GraphExecutor._restore_checkpoint_topology(
+        MagicMock(),
+        graph,
+        task,
+        checkpoint.model_copy(update={"graph_snapshot": stored.model_dump(mode="json"), "plan_revision": None}),
+    )
+
+    assert refused is None
+    assert graph.superseded_results == stored.superseded_results
+
+
+@pytest.mark.parametrize(
+    ("error", "settled"),
+    [(InvocationUncertaintyError("no outcome"), False), (TimeoutError(), False), (AgentRoutingError("none"), True)],
+)
+def test_node_set_aside_by_an_error_is_not_rerun_over_an_open_effect(error: Exception, settled: bool) -> None:
+    graph = plan_to_execution_graph(_plan("task-set-aside"))
+    node = graph.nodes[0]
+    executor = MagicMock()
+    executor._require_run_id.return_value = mint_run_id()
+
+    GraphExecutor._set_aside(executor, node, error, [], None)
+
+    assert node.status is ExecutionNodeStatus.FAILED
+    if settled:
+        _require_settled(graph, {node.node_id})
+    else:
+        with pytest.raises(_Refusal):
+            _require_settled(graph, {node.node_id})

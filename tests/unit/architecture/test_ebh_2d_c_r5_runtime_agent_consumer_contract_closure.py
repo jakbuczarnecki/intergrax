@@ -8,7 +8,6 @@ import ast
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_handoff import AgentHandoff
 from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
@@ -236,7 +235,7 @@ async def test_retry_engine_structural_tier2_agent_callbacks() -> None:
         )
 
     def validate_fn(_execution, agent: Tier2Agent) -> ValidationResult:
-        if agent.get_contract().id == "retry_a":
+        if len(seen) == 1:
             return ValidationResult(valid=False, errors=["fail once"])
         return ValidationResult(valid=True)
 
@@ -247,10 +246,10 @@ async def test_retry_engine_structural_tier2_agent_callbacks() -> None:
         validate_fn=validate_fn,
     )
     assert validation.valid is True
-    assert execution.agent_id == "retry_b"
-    assert seen == ["retry_a", "retry_b"]
-    assert len(records) == 1
-    assert records[0].alternate_agent_id == "retry_b"
+    # The engine repeats the same agent; a role replacement belongs to the graph.
+    assert execution.agent_id == "retry_a"
+    assert seen == ["retry_a", "retry_a"]
+    assert [(record.agent_id, record.alternate_agent_id) for record in records] == [("retry_a", None)]
 
 
 def test_select_best_routable_agent_envelope_only_primitive() -> None:
