@@ -168,6 +168,7 @@ from intergrax.runtime.human.persistence_contract import (
 )
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceNotConfiguredError
 from intergrax.runtime.interrupts.handler import ExecutionInterruptHandler
+from intergrax.runtime.long_running.checkpoint_resume_validation import CheckpointResumeValidationError
 from intergrax.runtime.long_running.goal_checkpoint import (
     AcceptedGoalReader,
     CriterionResultRecord,
@@ -181,6 +182,10 @@ from intergrax.runtime.long_running.goal_checkpoint import (
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
+)
+from intergrax.runtime.long_running.resume_planner import (
+    RESUME_CHECKPOINT_MISSING,
+    RESUME_CHECKPOINT_UNREADABLE,
 )
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.middleware.trace_middleware import TraceEmittingMiddleware
@@ -244,6 +249,9 @@ from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from intergrax.runtime.sandbox.unconfigured_manager import UnconfiguredSandboxSessionManager
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
+    terminal_task_result_exposure_no_decision_gate,
+)
 from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
@@ -919,6 +927,22 @@ class NexusLoop:
         result.metadata[GOAL_REFUSAL_KEY] = reason
         return result
 
+    def _refused_resume_result(self, task: Task, lifecycle: TaskLifecycle, reason: str) -> TaskResult:
+        """Typed failed result of a resume that names no usable checkpoint; nothing starts afresh."""
+        run_id, _ = require_active_execution_identity()
+        lifecycle.transition(task, TaskState.FAILED)
+        return self._with_authoritative_decision_exposure(
+            task,
+            TaskResult(
+                task_id=task.task_id,
+                run_id=run_id,
+                state=TaskState.FAILED,
+                answer=f"resume refused: {reason}",
+                authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+                metadata={"resume_refusal": reason},
+            ),
+        )
+
     def _record_goal_after_checkpoint(self, task: Task) -> None:
         source, store, goal_ref = self._goal_source, self._checkpoint_store, task.accepted_goal_ref
         if source is None or store is None or goal_ref is None:
@@ -1157,12 +1181,17 @@ class NexusLoop:
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
     ) -> TaskResult:
-        intake = await self._intake_runner.run(
-            task,
-            lifecycle=lifecycle,
-            trace_emitter=trace_emitter,
-            runtime_event_metric_scope=runtime_event_metric_scope,
-        )
+        try:
+            intake = await self._intake_runner.run(
+                task,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+        except CheckpointResumeValidationError as exc:
+            if exc.result.reason not in (RESUME_CHECKPOINT_MISSING, RESUME_CHECKPOINT_UNREADABLE):
+                raise
+            return self._refused_resume_result(task, lifecycle, str(exc.result.reason))
         if intake.early_result is not None:
             return self._with_authoritative_decision_exposure(task, intake.early_result)
 

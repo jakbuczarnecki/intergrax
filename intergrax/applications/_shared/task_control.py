@@ -641,8 +641,16 @@ async def governed_resume_checkpoint_task(
             ),
         )
 
-    reloaded = checkpoint_store.get_by_token(task_id, tenant_id, resume_token)
-    if reloaded is None or not _checkpoints_identity_match(
+    try:
+        reloaded, _ = load_resume_checkpoint(
+            checkpoint_store,
+            task_id=task_id,
+            tenant_id=tenant_id,
+            resume_token=resume_token,
+        )
+    except CheckpointResumeValidationError as exc:
+        return _refused_checkpoint_load(task_id, exc)
+    if not _checkpoints_identity_match(
         original=checkpoint,
         reloaded=reloaded,
         expected_current_revision=mutation_request.current_revision,
@@ -882,8 +890,16 @@ async def governed_resume_checkpoint_task_with_host_execution(
             ),
         )
 
-    reloaded = checkpoint_store.get_by_token(task_id, tenant_id, resume_token)
-    if reloaded is None or not _checkpoints_identity_match(
+    try:
+        reloaded, _ = load_resume_checkpoint(
+            checkpoint_store,
+            task_id=task_id,
+            tenant_id=tenant_id,
+            resume_token=resume_token,
+        )
+    except CheckpointResumeValidationError as exc:
+        return _refused_checkpoint_load(task_id, exc)
+    if not _checkpoints_identity_match(
         original=checkpoint,
         reloaded=reloaded,
         expected_current_revision=mutation_request.current_revision,

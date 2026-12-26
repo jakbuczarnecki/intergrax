@@ -404,6 +404,8 @@ def mount_canonical_harness_task_routes(
                 "task_id_mismatch",
                 "checkpoint_not_resumable",
                 "execution_terminally_cancelled",
+                "resume_checkpoint_unreadable",
+                "checkpoint_restore_validation_failed",
             }:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
@@ -427,6 +429,11 @@ def mount_canonical_harness_task_routes(
                         ),
                     },
                 )
+            # Any other refusal detail still ends as a refusal response.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=blocked.detail,
+            )
         result = outcome.task_result
         assert result is not None
         return {

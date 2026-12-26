@@ -42,6 +42,7 @@ from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
     TaskCheckpointReader,
 )
+from intergrax.runtime.long_running.resume_planner import load_resume_checkpoint
 from intergrax.runtime.long_running.runtime_checkpoint import RuntimeCheckpoint
 from intergrax.runtime.notifications.models import NotificationMessage
 from intergrax.runtime.notifications.templates.escalation import build_escalation_notification_message
@@ -176,7 +177,10 @@ class LongRunningCoordinator:
 
         checkpoint: TaskCheckpoint | None = None
         if token:
-            checkpoint = store.get_by_token(task.task_id, task.tenant_id, token)
+            # A named checkpoint that is missing or unreadable is refused, never skipped.
+            checkpoint, _ = load_resume_checkpoint(
+                store, task_id=task.task_id, tenant_id=task.tenant_id, resume_token=token
+            )
         elif _wants_human_resume(task):
             checkpoint = store.get_latest(task.task_id, task.tenant_id)
 
