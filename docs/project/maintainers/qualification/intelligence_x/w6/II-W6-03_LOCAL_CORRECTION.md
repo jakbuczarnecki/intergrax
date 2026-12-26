@@ -21,7 +21,7 @@ Status: implementation candidate. Tests are written, not run. No qualification, 
 
 ## Conflicts and limits
 
-- `tests/integration/runtime/test_graph_executor_handoff_retry.py::test_graph_executor_retries_with_alternate_agent` expects an immediate exchange although its validation fails `agent_a` only once. With this change `agent_a` is retried and succeeds, so the expectation no longer holds. Found by reading; the file is outside the write scope and was not edited.
+- `tests/integration/runtime/test_graph_executor_handoff_retry.py::test_graph_executor_retries_with_alternate_agent` expected an immediate exchange. It was adjusted: `agent_a` now fails every time, and both the same-agent retry record and the exchange record are asserted. Not run.
 - `tests/acceptance/agent_os/test_agent_os_scenarios.py::test_acceptance_06_retry_flow` should still recover through the role exchange. Read only, not run.
 - `graph_trace_callbacks` prints `-> None` for a same-agent retry (file outside the write scope).
 - `RetryEngine._find_alternate_agent` and `RetryDecision.alternate_agent_id` are no longer used by the retry loop; posture tests still call the method, so it stays.
