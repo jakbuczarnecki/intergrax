@@ -10,7 +10,7 @@ A. Known reds at T4, class `OUT` by Operator decision: the 3 nodes of section 1 
 
 B. Not red in the qualification environment, cause `ENV`, proof attached: the 19 `pdc_x/d3` nodes (green with the four provider extras; class of KR-21).
 
-C. Repaired and green: the 17 `compat_x` nodes, the `prod_q` d7 node, ECS-S3-09.
+C. Repaired and green: the `prod_q` d7 node, ECS-S3-09 and the ten `ebh_7` nodes of section 6 (the 12 enumerated nodes of this group). The 17 `compat_x` nodes of section 5 were repaired by PR #2350 and are not among the 42 nodes enumerated in section 7.
 
 D. Already classed `OUT` by rows of the register: KR-12 (`dist_scale_x`), KR-48 to KR-51 (ECS campaign tests).
 
