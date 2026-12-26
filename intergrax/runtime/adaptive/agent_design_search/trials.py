@@ -169,6 +169,8 @@ class W2TrialRunner:
     # Reservations of failed arms settled at a cost upper bound (tokens charged x highest price), not at a
     # measured cost; kept so the report can label those amounts as bounds.
     cost_bounded: tuple[str, ...] = ()
+    _token_parts: list[float] = field(default_factory=list, init=False, repr=False)
+    _money_parts: list[float] = field(default_factory=list, init=False, repr=False)
     # Without a meter the owner accounting gets no measurement and the arm stays unknown.
     meter: AdasArmMeterPort | None = None
     # The owner re-derives tokens and cost from the canonical execution records of the arm.
@@ -491,10 +493,11 @@ class W2TrialRunner:
         ids = [identity for item in outcomes for identity in item.root_execution_ids]
         shared = len(set(ids)) != len(ids) or bool(set(ids) & set(self.execution_ids))
         self.execution_ids += tuple(ids)
-        failures = [
+        settled = [
             self._settle_arm(reservations, *result)
             for (reservations, _), result in zip(admitted, measured, strict=True)
         ]
+        failures = [failure for failure, _ in settled]
         if shared:
             self._blocked = True
             raise AdasTrialStopped("trial_isolation_violated", "arms share a root execution identity")
@@ -502,29 +505,33 @@ class W2TrialRunner:
         if failure is not None:
             self._blocked = True
             raise AdasTrialStopped("accounting_incomplete", failure)
-        return outcomes
+        return [outcome for _, outcome in settled]
 
     def _settle_arm(
         self,
         reservations: tuple[str, ...],
         outcome: AdasRootExecutionOutcome,
         measurement: AdasArmMeasurementResult | None,
-    ) -> str | None:
-        """Settle every root execution of one arm against its own reservation."""
+    ) -> tuple[str | None, AdasRootExecutionOutcome]:
+        """Settle every root execution of one arm against its own reservation.
+
+        The returned outcome carries the arm's money as the accounting holds it, never the token proxy.
+        """
         units = outcome.scenario_outputs
         if not units:
             if len(reservations) == 1:
                 return self._settle(reservations[0], outcome, measurement)
             # No per-scenario accounting came back: what each execution spent is unknown.
             unknown = replace(outcome, execution_id="", tokens_consumed=None, monetary_consumed=None)
-            failures = [self._settle(reservation, unknown, measurement) for reservation in reservations]
-            return next((item for item in failures if item is not None), None)
+            failures = [self._settle(reservation, unknown, measurement)[0] for reservation in reservations]
+            return next((item for item in failures if item is not None), None), outcome
         if len(units) != len(reservations):
             unknown = replace(outcome, execution_id="", tokens_consumed=None, monetary_consumed=None)
             for reservation in reservations:
                 self._settle(reservation, unknown, measurement)
-            return "scenario executions do not match the reservations"
-        failures = []
+            return "scenario executions do not match the reservations", outcome
+        failures: list[str | None] = []
+        settled: list[AdasRootExecutionOutcome] = []
         for reservation, unit in zip(reservations, units, strict=True):
             one = replace(
                 outcome,
@@ -537,44 +544,87 @@ class W2TrialRunner:
             )
             wall = None if unit.latency_ms is None else unit.latency_ms / 1000.0
             measured = None if measurement is None else _UnitMeasurement(wall, measurement.parallel_work)
-            failures.append(self._settle(reservation, one, measured))
-        return next((item for item in failures if item is not None), None)
+            failure, priced = self._settle(reservation, one, measured)
+            failures.append(failure)
+            settled.append(priced)
+        money = tuple(item.monetary_consumed for item in settled)
+        total = None if None in money else math.fsum(item for item in money if item is not None)
+        if self._authority_prices(settled[0]):
+            # Per-scenario cost stays in the evaluation's units; the arm's money is the authority's.
+            outcome = replace(
+                outcome,
+                monetary_consumed=total,
+                monetary_upper_bound=outcome.monetary_upper_bound if total is None else None,
+            )
+        return next((item for item in failures if item is not None), None), outcome
 
     def _settle(
         self,
         reservation: str,
         outcome: AdasRootExecutionOutcome,
         measurement: AdasArmMeasurementResult | None,
-    ) -> str | None:
+    ) -> tuple[str | None, AdasRootExecutionOutcome]:
         tokens = outcome.tokens_consumed if is_known_amount(outcome.tokens_consumed) else None
         monetary = outcome.monetary_consumed if is_known_amount(outcome.monetary_consumed) else None
-        if monetary is None and is_known_amount(outcome.monetary_upper_bound) and not outcome.succeeded:
-            # A failed arm with known tokens: settle at the labelled bound (the reservation is never
-            # lowered below what the arm can have cost); it is not recorded as a measured consumption.
+        priced = self._authority_prices(outcome)
+        # A failed arm with known tokens: settle at the labelled bound (the reservation is never
+        # lowered below what the arm can have cost); it is not recorded as a measured consumption.
+        bounded = monetary is None and is_known_amount(outcome.monetary_upper_bound) and not outcome.succeeded
+        if bounded:
             monetary = outcome.monetary_upper_bound
-            self.cost_bounded += (reservation,)
-            self.tokens_unknown |= tokens is None
-            self.tokens_consumed += tokens or 0.0
-        else:
-            self.tokens_unknown |= tokens is None
-            self.monetary_unknown |= monetary is None
-            self.tokens_consumed += tokens or 0.0
-            self.monetary_consumed += monetary or 0.0
+            if not priced:
+                self.cost_bounded += (reservation,)
+        recorded: tuple[float, float] | None = None
+        failure = None
         try:
             recorded = self._record_settlement(reservation, outcome, tokens, monetary, measurement)
-            if recorded is None:
-                return "trial consumption or identity unknown"
-            tokens, monetary = recorded
-            if tokens is None or monetary is None or not outcome.execution_id:
-                return "trial consumption or identity unknown"
+        except Exception as exc:
+            failure = f"accounting write failed: {type(exc).__name__}"
+        # Each amount is added once, as the authority holds it, so the totals never read above it.
+        if priced:
+            # Only the authority prices the arm: what it could not price is unknown, not the proxy.
+            money = None if recorded is None else recorded[1]
+            self._count(tokens if recorded is None else recorded[0], money, money_known=money is not None)
+            outcome = replace(
+                outcome,
+                monetary_consumed=money,
+                monetary_upper_bound=outcome.monetary_upper_bound if money is None else None,
+            )
+        else:
+            self._count(tokens, None if bounded else monetary, money_known=monetary is not None)
+        if failure is not None:
+            return failure, outcome
+        if recorded is None or not outcome.execution_id:
+            return "trial consumption or identity unknown", outcome
+        spent_tokens, spent_money = recorded
+        try:
             participant = validate_execution_id(outcome.execution_id)
             self.ledger.ensure_shared_participant(participant, parent_execution_id=ROOT_BUDGET_POOL_PARENT)
-            self.ledger.consume_budget(participant, BudgetUsageTotals(total_tokens=int(tokens)))
+            self.ledger.consume_budget(participant, BudgetUsageTotals(total_tokens=int(spent_tokens)))
         except Exception as exc:
-            return f"accounting write failed: {type(exc).__name__}"
-        if tokens > self.envelope.tokens or monetary > self.envelope.monetary:
-            return "trial exceeded its envelope"
-        return None
+            return f"accounting write failed: {type(exc).__name__}", outcome
+        if spent_tokens > self.envelope.tokens or spent_money > self.envelope.monetary:
+            return "trial exceeded its envelope", outcome
+        return None, outcome
+
+    def _count(self, tokens: float | None, monetary: float | None, *, money_known: bool) -> None:
+        """Add one arm's amounts to the search totals; fsum matches the authority's summation."""
+        self.tokens_unknown |= tokens is None
+        self.monetary_unknown |= not money_known
+        if tokens is not None:
+            self._token_parts.append(tokens)
+            self.tokens_consumed = math.fsum(self._token_parts)
+        if monetary is not None:
+            self._money_parts.append(monetary)
+            self.monetary_consumed = math.fsum(self._money_parts)
+
+    def _authority_prices(self, outcome: AdasRootExecutionOutcome) -> bool:
+        """True when the accounting authority re-reads and prices this execution itself."""
+        return (
+            self.canonical_settlement
+            and bool(outcome.execution_id)
+            and isinstance(self.accounting, OwnerAggregateAccountingAdapter)
+        )
 
     def _record_settlement(
         self,
@@ -583,15 +633,16 @@ class W2TrialRunner:
         tokens: float | None,
         monetary: float | None,
         measurement: AdasArmMeasurementResult | None,
-    ) -> tuple[float | None, float | None] | None:
+    ) -> tuple[float, float] | None:
         """Settle in the accounting authority; returns the amounts it recorded, None when unknown."""
         accounting = self.accounting
+        known = None if tokens is None or monetary is None else (tokens, monetary)
         if not isinstance(accounting, OwnerAggregateAccountingAdapter):
             accounting.settle(self.scope, reservation, tokens=tokens, monetary=monetary)
-            return tokens, monetary
+            return known
         wall = None if measurement is None else measurement.wall_seconds
         parallel = None if measurement is None else measurement.parallel_work
-        if not (self.canonical_settlement and outcome.execution_id):
+        if not self._authority_prices(outcome):
             accounting.settle(
                 self.scope,
                 reservation,
@@ -600,7 +651,7 @@ class W2TrialRunner:
                 wall_seconds=wall,
                 parallel_work=parallel,
             )
-            return tokens, monetary
+            return known
         accounting.settle_from_execution(
             self.scope,
             reservation,
@@ -612,9 +663,6 @@ class W2TrialRunner:
         record = next((r for r in accounting.read_records(self.scope) or () if r.execution_id == reservation), None)
         if record is None or record.actual_tokens is None or record.actual_monetary is None:
             return None
-        # Keep the search totals equal to the authority's, so a later reading is not judged stale.
-        self.tokens_consumed += record.actual_tokens - (tokens or 0.0)
-        self.monetary_consumed += record.actual_monetary - (monetary or 0.0)
         return record.actual_tokens, record.actual_monetary
 
     async def _arm(

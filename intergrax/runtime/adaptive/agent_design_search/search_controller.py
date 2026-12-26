@@ -1321,8 +1321,8 @@ class AgentDesignSearchController:
             self._settle(objective, request, None, self._arm_meter.finish(token, started))
             raise
         measurement = self._arm_meter.finish(token, started)
+        settle_error, outcome = self._settle_priced(objective, request, outcome, measurement)
         arms.append(self._task_trial(objective, request.search_run_id, request.label, outcome))
-        settle_error = self._settle(objective, request, outcome, measurement)
         if settle_error is None:
             return outcome
         # An arm the durable accounting did not take cannot support a success.
@@ -1370,6 +1370,32 @@ class AgentDesignSearchController:
             now=datetime.now(UTC),
         )
         return replace(request, admitted_run_budget=replace(admitted, max_total_tokens=tokens))
+
+    def _settle_priced(
+        self,
+        objective: AgentDesignObjective,
+        request: AdasRootExecutionRequest,
+        outcome: AdasRootExecutionOutcome,
+        measurement: ArmMeasurement,
+    ) -> tuple[str | None, AdasRootExecutionOutcome]:
+        """Settle the arm; when the owner prices it, the outcome carries the owner's money.
+
+        The reported money of such an arm is a token proxy, so it is never kept: an arm the owner
+        could not price stays unknown.
+        """
+        error = self._settle(objective, request, outcome, measurement)
+        if not (self._canonical_settlement and self._accounting is None and outcome.execution_id):
+            return error, outcome
+        money = None
+        if error is None:
+            try:
+                records = self._owner_default.read_records(AdasExperimentScope.from_envelope(objective.envelope))
+                key = _reservation_id(request)
+                money = next((r.actual_monetary for r in records or () if r.execution_id == key), None)
+            except Exception as exc:
+                error = type(exc).__name__
+        bound = outcome.monetary_upper_bound if money is None else None
+        return error, replace(outcome, monetary_consumed=money, monetary_upper_bound=bound)
 
     def _settle(
         self,
