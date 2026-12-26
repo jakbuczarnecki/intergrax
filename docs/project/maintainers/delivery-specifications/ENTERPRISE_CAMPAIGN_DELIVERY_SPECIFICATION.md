@@ -176,7 +176,7 @@ The phases are working modes of the same tasks. They are not new tasks, stages o
 - **Publication path.** The path is the ARCH-FREEZE post-freeze policy in [`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`](../qualification/INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md) in its `POST_FREEZE` phase: a held-path exception record with its recertification, an Architecture Reopen Record for a Class C change, and the scoped requalification and identity checks that the policy requires. The consolidated qualification supplies that evidence; no second qualification is opened for it. If the policy does not admit a change, that change is an exact blocker for the Operator and is not published.
 - **G2, FCS and M3 stay as recorded.** They describe the product without the later EC changes. EC invalidates none of them and moves no rung. EC product work that is not on `development` at the final G2 is not part of that freeze; this is its EC-side disposition for the ARCH-FREEZE rule that EC work is landed or dispositioned before G2, and ARCH-FREEZE records its own side.
 - **Findings with impact BLOCKS are not deferred** (C24). Such a finding goes to the ARCH-FREEZE authority as soon as it is known, with its fix, and follows the invalidation path of I-6. It does not wait for this phase.
-- **Evidence.** Publication keeps the qualification candidate as an ancestor of `development`. If the published product tree equals the qualified tree, the evidence stands (P4, Q5); otherwise the difference goes through the change-impact rule. **EC PRODUCT COMPLETE** is recorded when P1–P4 hold on `development`.
+- **Evidence.** Publication keeps the qualification candidate as an ancestor of `development`. If the published product tree equals the qualified tree, the evidence stands (P4, Q5); otherwise the difference goes through the change-impact rule. **EC PRODUCT COMPLETE** is recorded when stages S0–S6 are accepted (1.2) and P1–P4 hold on `development`.
 - **S7 and ancestry.** S7 then runs on the freeze candidate of 1.7. An EC evidence revision newer than FCS is not an ancestor of FCS, so ECS-S7-01 lists it for ECS-S7-02, which replays on the freeze candidate what the change-impact rule finds affected. Every evidence revision is an ancestor of the freeze candidate or explicitly invalidated. ARCH-FREEZE results bound to M3 are cited as M3 results and are not claimed for the EC changes; those are covered by the evidence of phase B and ECS-S7-02. Campaign D runs once, on the freeze candidate recorded by ECS-S7-01, with every disposition settled that does not itself wait for a freeze-bound input; those are settled in ECS-S7-07.
 
 **D Closure.** The C01–C25 matrix is verified independently and the closure record is published. **EC CLOSED** is recorded only when all of Part IV holds.
@@ -217,13 +217,13 @@ Every task in Part II uses these fields (the template's ten fields, with **Legac
 | **Scope** | what is included, with the baseline gap class (1.8); anything not listed is out of the task |
 | **Requirements** | functional or qualification requirements to satisfy |
 | **Contracts** | contract classes (1.9) and invariants (1.6) plus task-specific constraints |
-| **Depends** | scheduling edges. Before `soft:` stand only real inputs: code delivered by another task, a recorded external input, or the terminal closure order. After `soft:` stand **evidence inputs**: their results are required for the final acceptance of this task but never delay its implementation or preparation. `none` means no input from another task |
+| **Depends** | scheduling edges. Before `soft:` stand only real inputs: code delivered by another task, a recorded external input, or the terminal closure order. After `soft:` stand **evidence inputs**: their accepted results are required for the final acceptance of this task but never delay its implementation or preparation. A task is accepted only when every task of this document listed in this field, before or after `soft:`, is accepted; text in parentheses is explanation, not a dependency. `none` means no input from another task |
 | **Results** | artifacts and state changes produced |
 | **Acceptance** | verifiable criteria; all must hold |
 | **Evidence** | verification class (1.10) plus task-specific evidence |
 | **Sources** | requirements, criteria, findings and source documents |
 
-Stage blocks group scope. Their **closure evidence** says what must be proven for the group; it is no entry gate for other work. Parametric tasks (`#### <ID> .. <ID>`) are used only for structurally identical instances and carry a per-instance table whose last column lists instance prerequisites.
+Stage blocks group scope. Their **closure evidence** says what must be proven for the group; it is no entry gate for other work. A stage is accepted only when every task in it is accepted and its closure evidence holds; the milestones of section 1.2 require it. Parametric tasks (`#### <ID> .. <ID>`) are used only for structurally identical instances and carry a per-instance table whose last column lists instance prerequisites.
 
 ---
 
@@ -239,7 +239,7 @@ Stage blocks group scope. Their **closure evidence** says what must be proven fo
 | S3 | Findings and evidence debt | none | 186 W4 findings and 1073 debt rows dispositioned or exact-blocked; EC-10..EC-13 residue verified |
 | S4 | Independent residual tracks | none | SCHED-Q1..Q15 accepted; TRACE-X residuals independently dispositioned |
 | S5 | Qualification campaigns | none for corrections and preparation | Campaigns B and C closed; cross-cutting findings settled (pre-freeze part); evidence reuse finally classified; completeness matrix accepted |
-| S6 | Joint qualification | the qualification candidate | R20 record accepted: **EC PRODUCT COMPLETE** |
+| S6 | Joint qualification | the qualification candidate | S0–S5 accepted; R20 record accepted: **EC PRODUCT COMPLETE** |
 | S7 | Closure | recorded ARCH-FREEZE FCS and M3 | C01–C25 met; closure record published: **EC CLOSED** |
 
 Closure path:
@@ -1044,7 +1044,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 
 ### Stage S6 – Joint qualification (EC PRODUCT COMPLETE)
 
-**Closure evidence:** ECS-S6-01 accepted and P1–P4 (Part IV) hold; then the milestone **EC PRODUCT COMPLETE** is recorded.
+**Closure evidence:** every task of S0–S5 and ECS-S6-01 accepted, and P1–P4 (Part IV) hold; then the milestone **EC PRODUCT COMPLETE** is recorded.
 
 #### ECS-S6-01 Joint R01–R19 qualification on one revision (R20)
 - **Legacy refs:** EC-23, R20, EC-P-21 (external gates), EC-P-23, NEW-CLOSE, AUD-EC04-07.
@@ -1062,7 +1062,7 @@ Stage-wide contracts: probes and oracles are fixed and SHA256-hashed before any 
 
 ### Stage S7 – Closure (EC CLOSED)
 
-**External inputs:** the recorded ARCH-FREEZE FCS (ECS-S7-01..ECS-S7-03) and M3 (ECS-S7-04 onward). Runners, binding tables and record drafts are prepared without them. **Closure evidence:** C01–C25 met under the closure rule; closure record published on `development`: **EC CLOSED**.
+**External inputs:** the recorded ARCH-FREEZE FCS and M3. ECS-S7-01 names both in its Acceptance, and every other S7 task works on the freeze candidate that it records. Runners, binding tables and record drafts are prepared without them. **Closure evidence:** C01–C25 met under the closure rule; closure record published on `development`: **EC CLOSED**.
 
 #### ECS-S7-01 Freeze-candidate ancestry check
 - **Legacy refs:** EC-26, EQO-W7-01.
@@ -1198,14 +1198,14 @@ D  ECS-S7-08 -> ECS-S7-09 -> EC CLOSED
 |---|---|
 | Code input inside the GCA composition | ECS-S1-02 → ECS-S1-03; ECS-S1-01 → ECS-S1-05; ECS-S1-05 → ECS-S1-06, ECS-S1-07, ECS-S1-09; ECS-S1-08 → ECS-S1-09; ECS-S1-09 → ECS-S1-10, ECS-S1-11; ECS-S1-06, ECS-S1-07, ECS-S1-09, ECS-S1-11 → ECS-S1-12; ECS-S1-03, ECS-S1-04, ECS-S1-10, ECS-S1-12 → ECS-S1-13; ECS-S1-10 → ECS-S1-15 |
 | Recorded external input | ARCH-FREEZE FCS → ECS-S7-01; ARCH-FREEZE M3 → ECS-S7-04, ECS-S7-05 |
-| Published joint revision, input of the freeze candidate | ECS-S6-01 → ECS-S7-01 |
+| Published joint revision, input of the freeze candidate | ECS-S6-01 → ECS-S7-01 (M3 is recorded by then, because the publication that ECS-S6-01 needs follows ARCH-FREEZE closure) |
 | Recorded freeze candidate and its replays | ECS-S7-01 → ECS-S7-02, ECS-S7-05, ECS-S7-07; ECS-S7-02 → ECS-S7-03 |
 | Campaign D findings are the input of their correction | ECS-S7-05 → ECS-S7-06 |
 | Terminal closure | ECS-S6-01, ECS-S7-03, ECS-S7-04, ECS-S7-06, ECS-S7-07 → ECS-S7-08 → ECS-S7-09 |
 
 For a code input the delivered code is what the successor needs. Work on the successor may use it from the integration branch before the predecessor is accepted.
 
-**Evidence inputs.** All other relations of roadmap §7 are kept as evidence inputs after `soft:`: EC-07 → EC-08; EC-01..04, EC-07 → EC-19; EC-10..13 → EC-09; EC-24 → EC-17, EC-16; EC-01..14, 19, 20 → EC-15 (final); EC-15 → EC-17 → EC-16; EC-16, 17, 24 → EC-25; EC-15, 16, 17, 25 → EC-18; EC-01..22, 24, 25 → EC-23 → EC-26. A task is accepted only when the results of its evidence inputs that its Acceptance uses are available. EC-02 → EC-07 is kept through ECS-S1-03. The edge EC-05 → EC-06 is not applied to the durable stores (ECS-S1-08), which do not consume the composition; EC-04, EC-14, EC-21 and EC-22 depend only on code drift, as in the roadmap.
+**Evidence inputs.** All other relations of roadmap §7 are kept as evidence inputs after `soft:`: EC-07 → EC-08; EC-01..04, EC-07 → EC-19; EC-10..13 → EC-09; EC-24 → EC-17, EC-16; EC-01..14, 19, 20 → EC-15 (final); EC-15 → EC-17 → EC-16; EC-16, 17, 24 → EC-25; EC-15, 16, 17, 25 → EC-18; EC-01..22, 24, 25 → EC-23 → EC-26. As section 1.11 says, a task is accepted only when all its evidence inputs are accepted; the engine schedules by the edges before `soft:` alone, so whoever accepts the task checks the evidence inputs. EC-02 → EC-07 is kept through ECS-S1-03. The edge EC-05 → EC-06 is not applied to the durable stores (ECS-S1-08), which do not consume the composition; EC-04, EC-14, EC-21 and EC-22 depend only on code drift, as in the roadmap.
 
 **Effect of a later change.** No event reopens a stage or a campaign as a whole.
 
