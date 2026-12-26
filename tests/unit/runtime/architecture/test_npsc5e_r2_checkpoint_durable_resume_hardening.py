@@ -242,6 +242,15 @@ def test_snapshot_task_id_that_is_not_a_string_blocked(corrupt_task_id: object) 
     assert result.reason == "checkpoint task_snapshot has a field of the wrong type"
 
 
+def test_rejected_snapshot_reason_names_the_field_and_not_its_value() -> None:
+    checkpoint = _paused_checkpoint()
+    checkpoint.task_snapshot["state"] = "stored-value-sentinel"
+    result = validate_checkpoint_snapshot_integrity(checkpoint)
+    assert result.eligibility is CheckpointResumeEligibility.REJECT_MALFORMED
+    assert "state" in result.reason
+    assert "stored-value-sentinel" not in result.reason
+
+
 def test_stale_checkpoint_blocked() -> None:
     older = _paused_checkpoint().model_copy(update={"revision": 1})
     newer = _paused_checkpoint(task_id=older.task_id).model_copy(

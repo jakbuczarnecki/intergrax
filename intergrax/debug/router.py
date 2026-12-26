@@ -86,6 +86,7 @@ from intergrax.runtime.human.pause import UnusableHumanAnswerError
 from intergrax.runtime.interactions.intake_service import InteractionIntakeService
 from intergrax.runtime.interactions.models import InteractionIntakeResponse
 from intergrax.runtime.interactions.router import create_interaction_intake_router
+from intergrax.runtime.long_running.checkpoint_resume_validation import CheckpointResumeValidationError
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
 from intergrax.runtime.metrics.export import export_run_metrics
 from intergrax.runtime.notifications.deliveries.delivery_ledger_protocol import DeliveryLedger
@@ -527,6 +528,8 @@ def create_debug_router(
             )
         except UnusableHumanAnswerError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except CheckpointResumeValidationError as exc:
+            raise HTTPException(status_code=409, detail="checkpoint_restore_validation_failed") from exc
         except ValueError as exc:
             message = str(exc)
             if message.startswith("No checkpoint found"):

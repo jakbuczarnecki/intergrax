@@ -79,7 +79,7 @@ def partial_result_from_checkpoint(checkpoint: TaskCheckpoint) -> PartialResultS
     )
 
 
-def _snapshot_validation_summary(error: ValidationError) -> str:
+def snapshot_validation_summary(error: ValidationError) -> str:
     """Name the failing fields and error types only; snapshot values never leave the store."""
     details = ", ".join(
         f"{'.'.join(str(part) for part in item['loc']) or '<root>'}: {item['type']}"
@@ -118,7 +118,7 @@ def build_task_progress_view(
         try:
             task = Task.model_validate(latest_checkpoint.task_snapshot)
         except ValidationError as error:
-            task_snapshot_error = _snapshot_validation_summary(error)
+            task_snapshot_error = snapshot_validation_summary(error)
         except TypeError as error:  # some field validators raise it, and pydantic does not wrap it
             task_snapshot_error = "task_snapshot_invalid: TypeError"
             # The message may quote the stored value, so only the place is logged.

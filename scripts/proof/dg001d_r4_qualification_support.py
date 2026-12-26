@@ -54,7 +54,7 @@ from scripts.proof.dg001b_r5_qualification_support import (
     os_pathsep_join,
 )
 from scripts.proof.dg001d_r4_qualification_contracts import qualification_secret_sentinel
-from scripts.proof.intergrax_proof_reachability import http_reachable, tcp_reachable
+from scripts.proof.intergrax_proof_reachability import http_reachable, redis_reachable, tcp_reachable
 
 from local_workspace_application.host.background_worker_main import (
     activate_local_workspace_reference_production_authority,
@@ -197,18 +197,11 @@ def evaluate_prerequisites(
     mongo_port = 27018
     if "127.0.0.1:27017" in mongodb_uri or "localhost:27017" in mongodb_uri:
         mongo_port = 27017
-    redis_host = "127.0.0.1"
-    redis_port = 6379
-    if redis_url.startswith("redis://"):
-        redis_tail = redis_url.removeprefix("redis://").split("/", 1)[0]
-        if ":" in redis_tail:
-            redis_host, redis_port_text = redis_tail.split(":", 1)
-            redis_port = int(redis_port_text)
 
     return PrerequisiteStatus(
         mongodb_reachable=tcp_reachable(mongo_host, mongo_port),
         elasticsearch_reachable=http_reachable(f"{elasticsearch_url.rstrip('/')}/"),
-        redis_reachable=tcp_reachable(redis_host, redis_port),
+        redis_reachable=redis_reachable(redis_url),
         qdrant_reachable=http_reachable(f"{qdrant_url.rstrip('/')}/"),
         mongodb_uri_class="mongodb+srv_or_standard_local",
         mongodb_database=mongodb_database,

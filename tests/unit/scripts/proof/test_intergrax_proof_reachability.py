@@ -13,6 +13,9 @@ from email.message import Message
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
+from scripts.proof import dg001b_r5_qualification_support as dg001b_support
+from scripts.proof import dg001d_r4_qualification_support as dg001d_support
+from scripts.proof import intergrax_proof_reachability as reachability
 from scripts.proof.intergrax_proof_reachability import http_reachable
 
 _PASSWORD = "probe-password-sentinel"
@@ -85,3 +88,57 @@ def test_transport_failure_is_unreachable(monkeypatch: pytest.MonkeyPatch, error
 
     monkeypatch.setattr(urllib.request, "urlopen", fail)
     assert http_reachable("http://127.0.0.1:1/") is False
+
+
+@pytest.mark.parametrize(
+    ("redis_url", "endpoint"),
+    [
+        ("redis://127.0.0.1:6380/0", ("127.0.0.1", 6380)),
+        ("redis://cache.invalid/0", ("cache.invalid", 6379)),
+        (f"redis://:{_PASSWORD}@cache.invalid:6380/0", ("cache.invalid", 6380)),
+        (f"rediss://user:{_PASSWORD}@cache.invalid:6380/0", ("cache.invalid", 6380)),
+        (f"redis://127.0.0.1:{_PASSWORD}/0", None),
+    ],
+)
+@pytest.mark.parametrize("support", [dg001b_support, dg001d_support])
+def test_preflight_probes_the_configured_redis_and_never_echoes_its_password(
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    support: object,
+    redis_url: str,
+    endpoint: tuple[str, int] | None,
+) -> None:
+    probed: list[tuple[str, int]] = []
+
+    def record(host: str, port: int, timeout_seconds: float = 2.0) -> bool:
+        probed.append((host, port))
+        return True
+
+    monkeypatch.setattr(reachability, "tcp_reachable", record)
+    monkeypatch.setattr(support, "tcp_reachable", record)
+    monkeypatch.setattr(support, "http_reachable", lambda _url: True)
+    status = support.evaluate_prerequisites(  # type: ignore[attr-defined]
+        mongodb_uri="mongodb://mongo.invalid",
+        mongodb_database="db",
+        mongodb_collection="collection",
+        elasticsearch_url="http://127.0.0.1:9200",
+        redis_url=redis_url,
+        qdrant_url="http://127.0.0.1:6333",
+    )
+    assert status.redis_reachable is (endpoint is not None)
+    assert probed[1:] == ([endpoint] if endpoint else [])
+    captured = capfd.readouterr()
+    assert _PASSWORD not in captured.out + captured.err
+
+
+@pytest.mark.parametrize("authority", [f"user:{_PASSWORD}@127.0.0.1", f"127.0.0.1:{_PASSWORD}"])
+def test_observability_query_never_echoes_a_url_password(authority: str, capfd: pytest.CaptureFixture[str]) -> None:
+    evidence = dg001b_support.query_observability_export(
+        elasticsearch_url=f"http://{authority}",
+        index="index",
+        event_id="event",
+        marker="marker",
+    )
+    assert evidence is None
+    captured = capfd.readouterr()
+    assert _PASSWORD not in captured.out + captured.err

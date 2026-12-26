@@ -1,5 +1,7 @@
 # © Artur Czarnecki. All rights reserved.
 
+from unittest.mock import patch
+
 import pytest
 from fastapi.testclient import TestClient
 from intergrax.contracts.execution_identity import (
@@ -168,7 +170,20 @@ async def test_debug_api_human_response_resume(tmp_path):
         runtime_event_store=event_store,
         workspace_id="lab-workspace:t1",
     )
-    with TestClient(app) as client:
+    checkpoint = checkpoint_store.get_latest(paused.task_id, "t1")
+    malformed = checkpoint.model_copy(
+        update={"task_snapshot": {**checkpoint.task_snapshot, "state": "stored-value-sentinel"}}
+    )
+    with TestClient(app, raise_server_exceptions=False) as client:
+        with patch.object(checkpoint_store, "get_latest", return_value=malformed):
+            rejected = client.post(
+                f"/debug/tasks/{paused.task_id}/human-response",
+                params={"tenant": "t1"},
+                json={"response": "approve"},
+            )
+        assert rejected.status_code == 409
+        assert rejected.json() == {"detail": "checkpoint_restore_validation_failed"}
+
         approved = client.post(
             f"/debug/tasks/{paused.task_id}/human-response",
             params={"tenant": "t1"},

@@ -32,6 +32,7 @@ from intergrax.runtime.cancellation.resume_admission import CheckpointNotResumab
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.long_running.execution_tree_checkpoint import ExecutionTreeSnapshot
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.partial_results import snapshot_validation_summary
 from intergrax.runtime.long_running.runtime_checkpoint import (
     CANONICAL_RUNTIME_CHECKPOINT_SCHEMA_VERSION,
     RuntimeCheckpoint,
@@ -319,7 +320,7 @@ def _parse_checkpoint_snapshot_task(
     except ValidationError as exc:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_MALFORMED,
-            reason=str(exc),
+            reason=snapshot_validation_summary(exc),
         )
     except TypeError:  # some field validators raise it, and pydantic does not wrap it
         return CheckpointResumeValidationResult(
