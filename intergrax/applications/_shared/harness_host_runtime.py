@@ -382,6 +382,11 @@ async def consume_goal(execution: GoalExecutionPort, request: GoalConsumptionReq
 
 
 @runtime_checkable
+class _GraphCouncilHost(Protocol):
+    def apply_graph_council(self, council: ApplicationCouncil) -> None: ...
+
+
+@runtime_checkable
 class _GoalRuntimeHost(Protocol):
     def apply_goal_runtime(
         self,
@@ -824,6 +829,10 @@ def build_harness_host_runtime(
         )
         assert_security_assembly_valid(security_wiring, effective_environment, orchestration_host=orchestration_host)
         assert_guardrail_assembly_valid(guardrail_wiring, effective_environment, orchestration_host=orchestration_host)
+        if decision_wiring.council is not None:
+            if not isinstance(orchestration_host, _GraphCouncilHost):
+                raise ValueError("Council declared but the orchestration backend cannot use it")
+            orchestration_host.apply_graph_council(decision_wiring.council)
         if accepted_goal_source is not None:
             if not isinstance(orchestration_host, _GoalRuntimeHost):
                 raise ValueError("accepted goal source configured but the orchestration backend cannot use it")

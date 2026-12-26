@@ -40,6 +40,7 @@ class _LlmPlanStepPayload(BaseModel):
     expected_evidence: list[str] = Field(default_factory=list)
     covers_criteria: list[str] = Field(default_factory=list)
     estimate: PlanStepEstimate | None = None
+    alternative_group: str | None = None
 
 
 class _LlmNexusPlanPayload(BaseModel):
@@ -225,6 +226,7 @@ def build_nexus_plan_unified(
                 expected_evidence=list(item.expected_evidence),
                 covers_criteria=list(item.covers_criteria),
                 estimate=item.estimate,
+                alternative_group=item.alternative_group,
             )
         )
 

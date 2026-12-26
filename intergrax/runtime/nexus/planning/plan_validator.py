@@ -21,6 +21,15 @@ PLAN_ERROR_UNKNOWN_CRITERION = "unknown_criterion"
 PLAN_ERROR_UNCOVERED_CRITERION = "uncovered_criterion"
 PLAN_ERROR_UNJUSTIFIED_STEP = "unjustified_step"
 PLAN_ERROR_ESTIMATE_OVER_BUDGET = "estimate_over_budget"
+PLAN_ERROR_ALTERNATIVE_GROUP_NAME = "alternative_group_name"
+PLAN_ERROR_ALTERNATIVE_GROUP_SIZE = "alternative_group_size"
+PLAN_ERROR_ALTERNATIVE_GROUP_COUNT = "alternative_group_count"
+PLAN_ERROR_ALTERNATIVE_GROUP_DEPENDENCY = "alternative_group_dependency"
+PLAN_ERROR_ALTERNATIVE_GROUP_CRITERIA = "alternative_group_criteria"
+PLAN_ERROR_ALTERNATIVE_GROUP_CONSUMED = "alternative_group_consumed"
+
+# Alternatives repeat work; their estimates count against the plan budget like any step.
+MAX_ALTERNATIVE_GROUP_SIZE = 5
 
 
 def validate_nexus_plan(
@@ -63,6 +72,7 @@ def validate_nexus_plan(
             errors.extend(_production_step_errors(step, registry))
 
     errors.extend(_input_errors(plan))
+    errors.extend(_alternative_group_errors(plan))
     if _is_model_plan(plan):
         errors.extend(
             _capability_errors(
@@ -131,6 +141,59 @@ def _capability_errors(
                 f"step {step.step_id!r}: no routable agent declares capability {step.capability!r} "
                 f"[{PLAN_ERROR_UNKNOWN_CAPABILITY}]",
             )
+    return errors
+
+
+def _alternative_group_errors(plan: NexusPlan) -> list[str]:
+    """
+    Rules of ``PlanStep.alternative_group``.
+
+    One group per plan, and no step may depend on a member: disagreement is resolved after the
+    graph ran, so nothing may have consumed an unresolved answer before that.
+    """
+    groups: dict[str, list[PlanStep]] = {}
+    for step in plan.steps:
+        if step.alternative_group is not None:
+            groups.setdefault(step.alternative_group, []).append(step)
+    if not groups:
+        return []
+    errors: list[str] = []
+    if len(groups) > 1:
+        errors.append(
+            f"plan declares {len(groups)} alternative groups, one is allowed [{PLAN_ERROR_ALTERNATIVE_GROUP_COUNT}]"
+        )
+    by_id = {step.step_id: step for step in plan.steps}
+    for name, members in groups.items():
+        label = f"alternative group {name!r}"
+        if not name.strip():
+            errors.append(f"{label}: name is blank [{PLAN_ERROR_ALTERNATIVE_GROUP_NAME}]")
+        if not 2 <= len(members) <= MAX_ALTERNATIVE_GROUP_SIZE:
+            errors.append(
+                f"{label}: {len(members)} steps, needs 2 to {MAX_ALTERNATIVE_GROUP_SIZE} "
+                f"[{PLAN_ERROR_ALTERNATIVE_GROUP_SIZE}]",
+            )
+        if len({frozenset(step.covers_criteria) for step in members}) > 1:
+            errors.append(f"{label}: steps cover different criteria [{PLAN_ERROR_ALTERNATIVE_GROUP_CRITERIA}]")
+        member_ids = {step.step_id for step in members}
+        for step in members:
+            ancestors: set[str] = set()
+            frontier = list(step.depends_on)
+            while frontier:
+                step_id = frontier.pop()
+                if step_id in by_id and step_id not in ancestors:
+                    ancestors.add(step_id)
+                    frontier.extend(by_id[step_id].depends_on)
+            if ancestors & member_ids:
+                errors.append(
+                    f"step {step.step_id!r}: depends on a step of its own {label} "
+                    f"[{PLAN_ERROR_ALTERNATIVE_GROUP_DEPENDENCY}]",
+                )
+        errors.extend(
+            f"step {step.step_id!r}: depends on {label}, which no step may consume "
+            f"[{PLAN_ERROR_ALTERNATIVE_GROUP_CONSUMED}]"
+            for step in plan.steps
+            if step.step_id not in member_ids and member_ids & set(step.depends_on)
+        )
     return errors
 
 
