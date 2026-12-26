@@ -19,9 +19,9 @@
     "environment": "ci — uv frozen, dev-ci extra",
     "replay_record": "L3_REPLAY_RECORD.md",
     "last_replay": {
-      "role": "AFS_W7_05_P265_M3_CANDIDATE_REPLAY",
+      "role": "AFS_W7_05_P267_M3_CANDIDATE_REPLAY",
       "status": "PENDING",
-      "note": "Re-pinned to the FCS and M3 candidate 5af5b4af1cf95c8335df18f952e6a156acffef17 (squash of #2336 on development), tree e8b17fb7b4a2f3fefb46851d0000827ec568e3f7 (AFS-W7-05-P267). Candidate replaced (AFS-W7-05-P267): the AFS-W7-05-P265 candidate 6e05259d68 was on the branch of #2336, which was integrated as a squash, so it is not an ancestor of development; no replay and no audit ran at it. Product tree = G2 75879377930b61c29c420ae3ab7aad2db47abc4e. The candidate is neither pinned nor ratified as FCS or M3. The replay at this pin is a workflow_dispatch of profile ebh7_p3_l3 with explicit TEST and EVIDENCE inputs after the pull request carrying this re-pin is merged with a merge commit; it has not run and no result is claimed. The independent B6 audit at this pin is PENDING and B6 acceptance is OPEN. Previous pin 9d91c8120c: run 51553970662 PASS (kept in historical_replays).",
+      "note": "Re-pinned to the FCS and M3 candidate 5af5b4af1cf95c8335df18f952e6a156acffef17 (squash of #2336 on development), tree e8b17fb7b4a2f3fefb46851d0000827ec568e3f7 (AFS-W7-05-P267). Candidate replaced (AFS-W7-05-P267): the AFS-W7-05-P265 candidate 6e05259d68 was on the branch of #2336, which was integrated as a squash, so it is not an ancestor of development; no replay and no audit ran at it. Product tree = G2 75879377930b61c29c420ae3ab7aad2db47abc4e. The candidate is neither pinned nor ratified as FCS or M3. The replay at this pin is a workflow_dispatch of profile ebh7_p3_l3 with explicit TEST and EVIDENCE inputs after the pull request carrying this re-pin is merged (any merge method: the candidate is already on development); it has not run and no result is claimed. The independent B6 audit at this pin is PENDING and B6 acceptance is OPEN. Previous pin 9d91c8120c: run 51553970662 PASS (kept in historical_replays).",
       "test_execution_sha": "5af5b4af1cf95c8335df18f952e6a156acffef17",
       "evidence_publication_sha": "5af5b4af1cf95c8335df18f952e6a156acffef17"
     },
