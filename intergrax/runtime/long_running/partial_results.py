@@ -115,7 +115,7 @@ def build_task_progress_view(
             task = Task.model_validate(latest_checkpoint.task_snapshot)
         except ValidationError as error:
             task_snapshot_error = _snapshot_validation_summary(error)
-        except TypeError:  # identity and legacy-metadata validators raise it unwrapped by pydantic
+        except TypeError:  # some field validators raise it, and pydantic does not wrap it
             task_snapshot_error = "task_snapshot_invalid: TypeError"
         else:
             human_request_expires_at = task.runtime.governance.human_request_expires_at
