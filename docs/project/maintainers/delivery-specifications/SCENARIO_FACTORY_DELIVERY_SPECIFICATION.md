@@ -128,7 +128,7 @@ Order of work: complete implementation → integration → consolidated qualific
 - **Accepted** – the acceptance condition holds with evidence at a pinned SHA, judged by a party that did not implement the task. Merged code or an implementer's PASS is never acceptance.
 - **IMPLEMENTED – PENDING VERIFICATION** – the complete functionality of the task, with its tests, is on the integration branch; no verdict is claimed. It is never acceptance.
 - **Hard and soft dependency** – a plain ID in **Depends** must be accepted before the task can produce its result. An ID after `soft:` is implementation order and evidence input: it never holds back implementation, but the task is accepted only when the named result its Acceptance relies on is itself accepted or recorded.
-- **Evidence-counting condition** – the ten qualification edges of the roadmap (section 1.12) are `soft:` entries of this kind: the evidence of the task counts only when the named task is accepted.
+- **Evidence-counting condition** – the evidence of the task counts only when the named task is accepted. Eight of the ten qualification edges of the roadmap (section 1.12) are `soft:` entries of this kind; the two edges into SFS-W5-04 (from SFS-W5-02 and SFS-W5-03) are hard, because the GEN reveal cannot be undone (section 3.1).
 - **Consolidated qualification** – one qualification of the integrated candidate at one **qualification SHA**, with one report and a separate verdict per task, milestone and gate.
 - **Input-equivalent evidence** – evidence taken at an earlier SHA whose inputs (code, contracts, configuration, data, versions and tests that the check reads) are shown to be unchanged at the later SHA. It keeps its original SHA and names the comparison.
 - **Consolidated binding record** – one record at the qualification SHA that holds the ECAP A1-A8 delta audit, the D1-D6 classification, the audited IIAC ACT-N11 re-bind and the independent review, and lists every reporting wave and surface it covers. A wave it does not name is not re-bound. What changes afterwards, including reporting wave W8, is added as a supplement limited to the changed surfaces. The IIAC gate compares the audited SHA with the checked head cumulatively over the material governance paths, so one audited re-bind covers all waves delivered up to that SHA; a later material governance change needs a new audit.
@@ -318,7 +318,7 @@ Source abbreviations: **RM** roadmap; **RT** requirement trace; **DR** Operator 
 | Canonical units | 38 | RM section 4 | 38 tasks, one per unit (B.2) |
 | Gates whose conditions are settled as tasks | 3 | RM 3.2 | SFS-W0-02..08, SFS-W2-01 (B.3) |
 | Product-input edges | 119 | RM section 4 | **Depends** entries of the unit tasks: hard, or soft and named as product inputs in **Evidence inputs** |
-| Qualification edges | 10 | RM section 4 | `soft:` entries of the unit tasks, named as qualification inputs in **Evidence inputs** |
+| Qualification edges | 10 | RM section 4 | **Depends** entries of the unit tasks: eight `soft:`, named as qualification inputs in **Evidence inputs**; two hard (SFS-W5-02 and SFS-W5-03 into SFS-W5-04). The hard edges from SFS-W5-05..07 into SFS-W5-04 are run order, not qualification edges, and are not counted here |
 | Requirements | 72 (54 R1, 18 R2) | RT | A.1, A.2 |
 | Contract designs | 23 (17 + 6) | RT section 5 | A.3 |
 | Architecture decision records | 6 | RT section 6 | A.4 |
