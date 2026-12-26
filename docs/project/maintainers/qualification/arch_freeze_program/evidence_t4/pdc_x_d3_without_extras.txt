@@ -1,0 +1,51 @@
+warning: Ignoring `UV_LOCKED` because `--frozen` was provided
+s...s...s...s...s...s....s........................FFFFFFFFFFFFFFFFFF.... [ 25%]
+..........F............................................................. [ 50%]
+............................ss.......................................... [ 75%]
+..............................................s.....s................    [100%]
+================================== FAILURES ===================================
+<worktree>\intergrax\llm_adapters\providers\claude_adapter.py:12: ModuleNotFoundError: No module named 'anthropic'
+<worktree>\intergrax\llm_adapters\providers\claude_adapter.py:12: ModuleNotFoundError: No module named 'anthropic'
+<worktree>\intergrax\llm_adapters\providers\claude_adapter.py:12: ModuleNotFoundError: No module named 'anthropic'
+<worktree>\intergrax\llm_adapters\providers\mistral_adapter.py:12: ModuleNotFoundError: No module named 'mistralai'
+<worktree>\intergrax\llm_adapters\providers\mistral_adapter.py:12: ModuleNotFoundError: No module named 'mistralai'
+<worktree>\intergrax\llm_adapters\providers\mistral_adapter.py:12: ModuleNotFoundError: No module named 'mistralai'
+<worktree>\intergrax\llm_adapters\providers\gemini_adapter.py:12: ImportError: cannot import name 'genai' from 'google' (unknown location)
+<worktree>\intergrax\llm_adapters\providers\gemini_adapter.py:12: ImportError: cannot import name 'genai' from 'google' (unknown location)
+<worktree>\intergrax\llm_adapters\providers\gemini_adapter.py:12: ImportError: cannot import name 'genai' from 'google' (unknown location)
+<worktree>\intergrax\llm_adapters\providers\gemini_adapter.py:12: ImportError: cannot import name 'genai' from 'google' (unknown location)
+<worktree>\intergrax\llm_adapters\providers\gemini_adapter.py:12: ImportError: cannot import name 'genai' from 'google' (unknown location)
+<worktree>\intergrax\llm_adapters\providers\gemini_adapter.py:12: ImportError: cannot import name 'genai' from 'google' (unknown location)
+<worktree>\intergrax\llm_adapters\providers\cohere_native_adapter.py:13: ModuleNotFoundError: No module named 'cohere'
+<worktree>\intergrax\llm_adapters\providers\cohere_native_adapter.py:13: ModuleNotFoundError: No module named 'cohere'
+<worktree>\intergrax\llm_adapters\providers\cohere_native_adapter.py:13: ModuleNotFoundError: No module named 'cohere'
+<worktree>\intergrax\llm_adapters\providers\cohere_native_adapter.py:13: ModuleNotFoundError: No module named 'cohere'
+<worktree>\intergrax\llm_adapters\providers\cohere_native_adapter.py:13: ModuleNotFoundError: No module named 'cohere'
+<worktree>\intergrax\llm_adapters\providers\cohere_native_adapter.py:13: ModuleNotFoundError: No module named 'cohere'
+<worktree>\intergrax\llm_adapters\providers\gemini_adapter.py:12: ImportError: cannot import name 'genai' from 'google' (unknown location)
+=========================== short test summary info ===========================
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[claude/stream_messages:normal]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[claude/stream_messages:length]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[claude/stream_messages:refusal]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:normal]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:length]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:content_filter]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/stream_messages:normal]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/stream_messages:length]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/stream_messages:content_filter]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/generate_messages:normal]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/generate_messages:length]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[gemini/generate_messages:content_filter]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/stream_messages:normal]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/stream_messages:length]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/stream_messages:content_filter]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/generate_messages:normal]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/generate_messages:length]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[cohere/generate_messages:content_filter]
+FAILED tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_gemini_prompt_block_is_a_content_filter_not_an_empty_success
+SKIPPED [6] tests\qualification\pdc_x\d3\test_d3_f01_stream_guard.py:139: could not import 'google.genai': No module named 'google.genai'
+SKIPPED [1] tests\qualification\pdc_x\d3\test_d3_f01_stream_guard.py:304: could not import 'google.genai': No module named 'google.genai'
+SKIPPED [1] tests\qualification\pdc_x\d3\test_d3_r009_refusal.py:146: optional extra llm-anthropic; the source gate covers the Claude adapter
+SKIPPED [1] tests\qualification\pdc_x\d3\test_d3_r009_refusal.py:156: optional extra llm-anthropic; the source gate covers the Claude adapter
+SKIPPED [2] tests\qualification\pdc_x\d3\test_d3_r022_capability_flags.py:74: optional extra llm-anthropic; the source gate covers the Claude adapter
+19 failed, 255 passed, 11 skipped in 17.86s
