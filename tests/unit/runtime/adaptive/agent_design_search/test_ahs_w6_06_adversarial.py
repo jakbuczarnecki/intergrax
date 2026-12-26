@@ -33,6 +33,7 @@ from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w2_01_static_gate 
     _SeedStrategy,
     _surface,
 )
+from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w6_06_export_authorisation import permitted_export
 from tests.unit.runtime.adaptive.agent_design_search.test_contracts import sample_record
 from tests.unit.runtime.adaptive.agent_design_search.test_experience_port_integration import _lab
 from tests.unit.runtime.adaptive.agent_design_search.test_static_gate import (
@@ -168,12 +169,13 @@ def test_export_of_an_archived_secret_does_not_carry_it(monkeypatch: pytest.Monk
     )
 
     export = export_search_evidence(
-        RequestIdentity(tenant_id="tenant-a"),
+        RequestIdentity(tenant_id="tenant-a", user_id="user-a"),
         objective_id="obj-1",
         search_run_id="run-1",
         archive=archive,
         tenant_id="tenant-a",
         workspace_id="ws-a",
+        **permitted_export(),
     )
 
     assert export.verify()

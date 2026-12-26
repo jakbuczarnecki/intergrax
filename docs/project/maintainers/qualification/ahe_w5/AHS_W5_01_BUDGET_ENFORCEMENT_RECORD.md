@@ -55,6 +55,11 @@ Regression: `test_ahs_w2_03_probing.py`, `test_w2_search.py`, `test_sqlite_aggre
 - The owner record view shows arm records only after reconciliation, and its bound limits are those the adapter itself opened (unknown after a restart).
 - No qualification run with vendor routes; deterministic fake port only (V-PROD at unit level).
 
+## Model calls and objective stop
+
+- **Model-call reservation.** An assessor or comparator call is reserved in the owner accounting by call id and kind (`reserve_model_call`, the locked admission step of arm reservations: tokens, cost, deadline, unknown blocks) and settled by `record_model_call`; it takes no execution or candidate slot, and a reservation found unsettled on replay blocks admission. Admission is atomic within one owner instance only: an instance replays the log once, when built, so there is no cross-process admission guarantee, the same as for arm reservations of this owner. Witnesses: `test_ahs_w5_01_model_call_reservation.py`.
+- **Objective stop granularity.** By default a reached objective does not stop arms of the batch already allocated; it stops the next allocation, which dispatches nothing and records `objective_reached`. A stop inside a batch (`stop_probing_on_objective`) stays off because it would make the evidence depend on the trial width (W2-03 trial-width equivalence) and would shorten the blind control arm (W7). Witness: `test_w2_stops.py`.
+
 ## Verification added on review
 
 - origin/development was merged into the branch (no conflicts).

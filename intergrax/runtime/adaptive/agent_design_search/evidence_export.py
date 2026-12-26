@@ -2,7 +2,8 @@
 
 """Tenant-scoped, digest-bound, redacted export of one search's evidence (AHI-ADAS-90.8).
 
-Reads the existing stores only. Every value passes the repository secret detector before it
+Reads the existing stores only, and only after the control-plane decision that the data
+operations of ``data_lifecycle`` take, audited the same way. Every value passes the repository secret detector before it
 leaves; free-text fields additionally pass the repository PII redaction. The export digest binds
 the redacted body; the sealed bundle digests inside it refer to the stored, unredacted records.
 A record outside the requested scope aborts the whole export.
@@ -25,6 +26,12 @@ from intergrax.contracts.privacy_redaction import redact_pii_text
 from intergrax.core.security.secret_safety import REDACTED_VALUE_MARKER
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import evidence_bundle_id_for_candidate
+from intergrax.runtime.adaptive.agent_design_search.data_lifecycle import (
+    AdasDataAction,
+    AdasDataLifecycleRefused,
+    AdasDataOperationAuthorizer,
+    AdasDataPhase,
+)
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import ExperienceUsageJournal
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasAggregateAccountingPort,
@@ -150,16 +157,24 @@ def export_search_evidence(
     accounting: AdasAggregateAccountingPort | None = None,
     accepted_scope_ref: str | None = None,
     now: datetime | None = None,
+    authorizer: AdasDataOperationAuthorizer | None = None,
+    operation_id: str = "",
 ) -> AdasEvidenceExport:
     """Export candidates (history, deployment, sealed bundle), stages, run report, experience use and budget.
 
     The budget section needs ``budget_store``, ``accounting``, ``accepted_scope_ref`` and ``now``
-    together; without them it states that it was not exported.
+    together; without them it states that it was not exported. Without an ``authorizer`` and its
+    permission for ``operation_id`` nothing is read.
     """
-    if identity.tenant_id != tenant_id:
-        raise AdasEvidenceExportError("identity tenant does not match the requested scope")
-    if not all(part.strip() for part in (tenant_id, workspace_id, objective_id, search_run_id)):
-        raise AdasEvidenceExportError("tenant, workspace, objective and search run are required")
+    if not all(part.strip() for part in (tenant_id, workspace_id, objective_id, search_run_id, operation_id)):
+        raise AdasEvidenceExportError("tenant, workspace, objective, search run and operation are required")
+    if authorizer is None:
+        raise AdasEvidenceExportError("no authoriser: the export is refused")
+    action = AdasDataAction.EXPORT_EVIDENCE
+    try:
+        actor = authorizer.authorize(action, identity, tenant_id, workspace_id, operation_id)
+    except AdasDataLifecycleRefused as error:
+        raise AdasEvidenceExportError("the export is not authorised") from error
     scope = {"tenant_id": tenant_id, "workspace_id": workspace_id}
 
     candidates: list[dict[str, Any]] = []
@@ -230,4 +245,7 @@ def export_search_evidence(
         "search_run_id": search_run_id,
         **body,
     }
-    return AdasEvidenceExport(**body, export_digest=_digest(body))
+    export = AdasEvidenceExport(**body, export_digest=_digest(body))
+    # A completion that cannot be audited releases nothing.
+    authorizer.emit(action, AdasDataPhase.COMPLETED, actor, tenant_id, workspace_id, operation_id)
+    return export
