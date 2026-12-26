@@ -12,15 +12,30 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from collections.abc import Callable
-from dataclasses import asdict
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from intergrax.memory.contracts.experience_consent import ExperienceEnvironment, experience_environment_from_env
+from intergrax.memory.contracts.experience_quality import (
+    ExperienceCompactionReport,
+    ExperienceContradiction,
+    ExperienceDemotion,
+    ExperienceProvenanceVerifier,
+    ExperienceQualityEvent,
+    ExperienceQualityEventKind,
+    ExperienceQualityState,
+    ExperienceRanker,
+    ExperienceRetentionPolicy,
+    ExperienceSafetyEvaluator,
+    ExperienceWriteFailed,
+)
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
+    ExperienceMemoryError,
     ExperienceOutcomeKind,
     ExperiencePublicationConflict,
     ExperiencePublicationRequest,
@@ -30,6 +45,12 @@ from intergrax.memory.contracts.trusted_experience import (
     ExperienceScope,
     PublicationAuthorization,
     TrustedExperienceRecord,
+)
+from intergrax.memory.experience_quality import (
+    StructuralProvenanceVerifier,
+    find_contradictions,
+    quality_state,
+    screen_publication,
 )
 from intergrax.memory.trusted_experience_service import (
     authorization_for,
@@ -42,6 +63,8 @@ from intergrax.memory.trusted_experience_service import (
 # store arrived), so the field shape is NOT the same: a payload without ``lab_only`` is read as LAB-only (see
 # ``_decode``). Any other schema version value is refused.
 SCHEMA_TRUSTED_EXPERIENCE_V1 = "trusted_experience.v1"
+# Version of one row of the append-only ``trusted_experience_quality`` table; any other value is refused.
+SCHEMA_TRUSTED_EXPERIENCE_QUALITY_V1 = "trusted_experience_quality.v1"
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS trusted_experience (
@@ -60,6 +83,11 @@ CREATE TABLE IF NOT EXISTS trusted_experience_grants (
 CREATE TABLE IF NOT EXISTS trusted_experience_authorizations (
     authorization_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL,
     publisher_id TEXT NOT NULL, experience_id TEXT NOT NULL, granted_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS trusted_experience_quality (
+    tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, experience_id TEXT NOT NULL,
+    schema_version TEXT NOT NULL, kind TEXT NOT NULL, reason_code TEXT NOT NULL, evidence_ref TEXT NOT NULL,
+    confidence_ceiling REAL, at TEXT NOT NULL
 );
 """
 
@@ -106,7 +134,15 @@ class SQLiteTrustedExperienceService:
         *,
         clock: Callable[[], datetime] = _utc_now,
         environment: Callable[[], ExperienceEnvironment] = experience_environment_from_env,
+        provenance_verifier: ExperienceProvenanceVerifier | None = None,
+        evaluator: ExperienceSafetyEvaluator | None = None,
+        ranker: ExperienceRanker | None = None,
+        retention_policy: ExperienceRetentionPolicy | None = None,
     ) -> None:
+        self._verifier = provenance_verifier or StructuralProvenanceVerifier()
+        self._evaluator = evaluator
+        self._ranker = ranker
+        self._retention = retention_policy or ExperienceRetentionPolicy()
         path = Path(db_path)
         path.parent.mkdir(parents=True, exist_ok=True)
         self._clock = clock
@@ -122,16 +158,30 @@ class SQLiteTrustedExperienceService:
         with self._lock:
             self._conn.close()
 
+    @contextmanager
+    def _write(self) -> Iterator[None]:
+        """One locked transaction; a failed write is reported as ``ExperienceWriteFailed``."""
+        try:
+            with self._lock, self._conn:
+                yield
+        except sqlite3.IntegrityError:
+            raise
+        except sqlite3.Error as exc:
+            raise ExperienceWriteFailed(f"experience write failed: {type(exc).__name__}") from exc
+
     def grant_publisher(self, scope: ExperienceScope, publisher_id: str) -> None:
-        with self._lock, self._conn:
+        with self._write():
             self._conn.execute(
                 "INSERT OR IGNORE INTO trusted_experience_grants VALUES (?, ?, ?)",
                 (scope.tenant_id, scope.workspace_id, publisher_id),
             )
 
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
-        with self._lock:
-            return self._publish_locked(request)
+        try:
+            with self._lock:
+                return self._publish_locked(request)
+        except sqlite3.Error as exc:
+            raise ExperienceWriteFailed(f"experience write failed: {type(exc).__name__}") from exc
 
     def _publish_locked(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
         granted = self._conn.execute(
@@ -141,7 +191,13 @@ class SQLiteTrustedExperienceService:
         if granted is None:
             raise ExperienceAuthorizationDenied("publisher is not authorized for this tenant and workspace")
         validate_publication(request, environment=self._environment())
-        auth = authorization_for(request, granted_at=self._clock())
+        stored, events = screen_publication(
+            request, verifier=self._verifier, evaluator=self._evaluator, at=self._clock()
+        )
+        auth = replace(
+            authorization_for(stored, granted_at=self._clock()),
+            quarantined=quality_state(events).quarantined,
+        )
         try:
             with self._conn:
                 # One statement: refused when the id exists or was deleted; never replaces a record.
@@ -155,8 +211,8 @@ class SQLiteTrustedExperienceService:
                         request.experience_id,
                         ExperienceRecordStatus.TRUSTED.value,
                         auth.authorization_id,
-                        (request.observed_at + request.retention).isoformat(),
-                        _encode(request),
+                        (stored.observed_at + self._retention.effective(stored)).isoformat(),
+                        _encode(stored),
                         request.scope.tenant_id,
                         request.scope.workspace_id,
                         request.experience_id,
@@ -175,6 +231,8 @@ class SQLiteTrustedExperienceService:
                         auth.granted_at.isoformat(),
                     ),
                 )
+                for event in events:
+                    self._insert_event(stored.scope, stored.experience_id, event)
         except sqlite3.IntegrityError as exc:
             raise ExperiencePublicationConflict(
                 "experience id already exists in this scope; publication refused"
@@ -182,12 +240,104 @@ class SQLiteTrustedExperienceService:
         return auth
 
     def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
-        with self._lock:
-            rows = self._conn.execute(
-                "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience "
-                "WHERE tenant_id=? AND workspace_id=?",
-                (query.scope.tenant_id, query.scope.workspace_id),
-            ).fetchall()
+        records, quality = self._snapshot(query.scope)
+        return select_references(
+            records,
+            query,
+            environment=self._environment(),
+            now=self._clock(),
+            quality=quality,
+            ranker=self._ranker,
+        )
+
+    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
+        with self._write():
+            return self._delete_locked(scope, experience_id)
+
+    def quarantine(self, scope: ExperienceScope, experience_id: str, *, reason_code: str) -> bool:
+        if not reason_code.strip():
+            raise ExperienceMemoryError("a quarantine needs a reason code")
+        return self._append_event(
+            scope,
+            experience_id,
+            ExperienceQualityEvent(ExperienceQualityEventKind.QUARANTINE, reason_code, self._clock()),
+        )
+
+    def demote(self, scope: ExperienceScope, experience_id: str, demotion: ExperienceDemotion) -> bool:
+        return self._append_event(
+            scope,
+            experience_id,
+            ExperienceQualityEvent(
+                ExperienceQualityEventKind.DEMOTION,
+                demotion.reason_code,
+                demotion.at,
+                demotion.evidence_ref,
+                demotion.confidence_ceiling,
+            ),
+        )
+
+    def quality_of(self, scope: ExperienceScope, experience_id: str) -> ExperienceQualityState:
+        return self._snapshot(scope)[1].get(experience_id, ExperienceQualityState())
+
+    def contradictions(self, scope: ExperienceScope) -> tuple[ExperienceContradiction, ...]:
+        records, quality = self._snapshot(scope)
+        return find_contradictions(records, quality, now=self._clock())
+
+    def compact(self, scope: ExperienceScope) -> ExperienceCompactionReport:
+        """Remove records past retention (Memory's clock); a held record is kept and reported."""
+        now = self._clock()
+        return self._remove(scope, lambda rec: now >= rec.expires_at)
+
+    def purge_scope(self, scope: ExperienceScope) -> ExperienceCompactionReport:
+        """Tenant/workspace deletion workflow: everything not on legal hold is deleted."""
+        return self._remove(scope, lambda rec: True)
+
+    def _remove(
+        self, scope: ExperienceScope, selected: Callable[[TrustedExperienceRecord], bool]
+    ) -> ExperienceCompactionReport:
+        removed: list[str] = []
+        held: list[str] = []
+        records = self._snapshot(scope)[0]
+        with self._write():
+            for rec in records:
+                if not selected(rec):
+                    continue
+                eid = rec.request.experience_id
+                if self._delete_locked(scope, eid):
+                    removed.append(eid)
+                else:
+                    held.append(eid)
+        return ExperienceCompactionReport(tuple(sorted(removed)), tuple(sorted(held)))
+
+    def _delete_locked(self, scope: ExperienceScope, experience_id: str) -> bool:
+        cur = self._conn.execute(
+            "DELETE FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=? AND status=?",
+            (scope.tenant_id, scope.workspace_id, experience_id, ExperienceRecordStatus.TRUSTED.value),
+        )
+        if cur.rowcount > 0:
+            self._conn.execute(
+                "INSERT OR IGNORE INTO trusted_experience_tombstones VALUES (?, ?, ?)",
+                (scope.tenant_id, scope.workspace_id, experience_id),
+            )
+        return cur.rowcount > 0
+
+    def _snapshot(
+        self, scope: ExperienceScope
+    ) -> tuple[list[TrustedExperienceRecord], dict[str, ExperienceQualityState]]:
+        try:
+            with self._lock:
+                rows = self._conn.execute(
+                    "SELECT status, authorization_id, expires_at, payload_json FROM trusted_experience "
+                    "WHERE tenant_id=? AND workspace_id=?",
+                    (scope.tenant_id, scope.workspace_id),
+                ).fetchall()
+                event_rows = self._conn.execute(
+                    "SELECT experience_id, schema_version, kind, reason_code, evidence_ref, confidence_ceiling, at "
+                    "FROM trusted_experience_quality WHERE tenant_id=? AND workspace_id=? ORDER BY rowid",
+                    (scope.tenant_id, scope.workspace_id),
+                ).fetchall()
+        except sqlite3.Error as exc:
+            raise ExperienceMemoryError(f"experience read failed: {type(exc).__name__}") from exc
         records = [
             TrustedExperienceRecord(
                 request=_decode(payload),
@@ -197,20 +347,43 @@ class SQLiteTrustedExperienceService:
             )
             for status, auth_id, expires, payload in rows
         ]
-        return select_references(records, query, environment=self._environment(), now=self._clock())
-
-    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
-        with self._lock, self._conn:
-            cur = self._conn.execute(
-                "DELETE FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=? AND status=?",
-                (scope.tenant_id, scope.workspace_id, experience_id, ExperienceRecordStatus.TRUSTED.value),
-            )
-            if cur.rowcount > 0:
-                self._conn.execute(
-                    "INSERT OR IGNORE INTO trusted_experience_tombstones VALUES (?, ?, ?)",
-                    (scope.tenant_id, scope.workspace_id, experience_id),
+        events: dict[str, list[ExperienceQualityEvent]] = {}
+        for eid, version, kind, reason, evidence, ceiling, at in event_rows:
+            if version != SCHEMA_TRUSTED_EXPERIENCE_QUALITY_V1:
+                raise ExperienceMemoryError(f"unsupported experience quality schema version {version!r}")
+            events.setdefault(eid, []).append(
+                ExperienceQualityEvent(
+                    ExperienceQualityEventKind(kind), reason, datetime.fromisoformat(at), evidence, ceiling
                 )
-        return cur.rowcount > 0
+            )
+        return records, {eid: quality_state(items) for eid, items in events.items()}
+
+    def _append_event(self, scope: ExperienceScope, experience_id: str, event: ExperienceQualityEvent) -> bool:
+        with self._write():
+            known = self._conn.execute(
+                "SELECT 1 FROM trusted_experience WHERE tenant_id=? AND workspace_id=? AND experience_id=?",
+                (scope.tenant_id, scope.workspace_id, experience_id),
+            ).fetchone()
+            if known is None:
+                return False
+            self._insert_event(scope, experience_id, event)
+        return True
+
+    def _insert_event(self, scope: ExperienceScope, experience_id: str, event: ExperienceQualityEvent) -> None:
+        self._conn.execute(
+            "INSERT INTO trusted_experience_quality VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                scope.tenant_id,
+                scope.workspace_id,
+                experience_id,
+                SCHEMA_TRUSTED_EXPERIENCE_QUALITY_V1,
+                event.kind.value,
+                event.reason_code,
+                event.evidence_ref,
+                event.confidence_ceiling,
+                event.at.isoformat(),
+            ),
+        )
 
     def place_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool:
         return self._set_status(scope, experience_id, ExperienceRecordStatus.TRUSTED, ExperienceRecordStatus.LEGAL_HOLD)
@@ -221,7 +394,7 @@ class SQLiteTrustedExperienceService:
     def _set_status(
         self, scope: ExperienceScope, experience_id: str, expected: ExperienceRecordStatus, new: ExperienceRecordStatus
     ) -> bool:
-        with self._lock, self._conn:
+        with self._write():
             cur = self._conn.execute(
                 "UPDATE trusted_experience SET status=? WHERE tenant_id=? AND workspace_id=? "
                 "AND experience_id=? AND status=?",

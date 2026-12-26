@@ -40,6 +40,10 @@ class ExperiencePublicationDenied(ExperienceError):
     """No authority consented to publish this experience as trusted knowledge."""
 
 
+class ExperiencePublicationFailed(ExperiencePublicationDenied):
+    """Memory did not complete the write; the experience must not be assumed to be stored."""
+
+
 class ExperienceOutcome(StrEnum):
     VERIFIED_IMPROVEMENT = "verified_improvement"
     COUNTEREXAMPLE = "counterexample"

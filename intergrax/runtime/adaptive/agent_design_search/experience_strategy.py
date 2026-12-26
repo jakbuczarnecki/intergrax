@@ -26,6 +26,11 @@ from intergrax.runtime.adaptive.agent_design_search.experience_memory import (
     ExperienceQuery,
     ExperienceRecall,
 )
+from intergrax.runtime.adaptive.agent_design_search.experience_usage import (
+    ExperienceUsageJournal,
+    ExperienceUsageRecord,
+    InMemoryExperienceUsageJournal,
+)
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
 from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     w2_configuration_digest,
@@ -70,7 +75,9 @@ def _recall_for(
     )
 
 
-def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](draft: DraftT, recall: ExperienceRecall) -> DraftT:
+def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](
+    draft: DraftT, recall: ExperienceRecall
+) -> tuple[DraftT, tuple[str, ...]]:
     delta = draft.configuration_delta
     supporting = recall.supporting(
         ExperienceDelta(
@@ -80,9 +87,37 @@ def _annotated[DraftT: (AgentCandidateDraft, W2AgentCandidateDraft)](draft: Draf
         )
     )
     if not supporting:
-        return draft
-    ids = ",".join(item.reference.experience_id for item in supporting)
-    return draft.model_copy(update={"design_rationale": f"{draft.design_rationale}; experience={ids}"})
+        return draft, ()
+    used = tuple(item.reference.experience_id for item in supporting)
+    rationale = f"{draft.design_rationale}; experience={','.join(used)}"
+    return draft.model_copy(update={"design_rationale": rationale}), used
+
+
+def _record_usage(
+    journal: ExperienceUsageJournal,
+    *,
+    objective: AgentDesignObjective | W2AgentDesignObjective,
+    search_run_id: str,
+    recall: ExperienceRecall,
+    recorded_at: datetime,
+    candidate_id: str | None,
+    used: tuple[str, ...] = (),
+    blocking: tuple[str, ...] = (),
+) -> None:
+    journal.record(
+        ExperienceUsageRecord(
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            objective_id=objective.objective_id,
+            search_run_id=search_run_id,
+            candidate_id=candidate_id,
+            retrieved_experience_ids=tuple(item.reference.experience_id for item in recall.experiences),
+            used_experience_ids=used,
+            blocking_experience_ids=blocking,
+            truncated=recall.truncated,
+            recorded_at=recorded_at,
+        )
+    )
 
 
 def _plain(value: object) -> str | int | None:
@@ -102,7 +137,9 @@ class ExperienceGuidedVariantStrategy:
         base: RuleBasedVariantStrategy | None = None,
         max_age: timedelta = timedelta(days=30),
         clock: Callable[[], datetime] = _utc_now,
+        usage: ExperienceUsageJournal | None = None,
     ) -> None:
+        self.usage: ExperienceUsageJournal = usage or InMemoryExperienceUsageJournal()
         self._memory = memory
         self._identity = identity
         self._base = base or RuleBasedVariantStrategy()
@@ -140,9 +177,8 @@ class ExperienceGuidedVariantStrategy:
         )
         if draft is None:
             return ExplainedProposal(None)
-        recall = _recall_for(
-            self._memory, self._identity, objective, reference_time=self._clock(), max_age=self._max_age
-        )
+        now = self._clock()
+        recall = _recall_for(self._memory, self._identity, objective, reference_time=now, max_age=self._max_age)
         delta = ExperienceDelta(
             surface=draft.configuration_delta.admitted_field,
             prior_value=draft.configuration_delta.prior_value.value,
@@ -153,9 +189,18 @@ class ExperienceGuidedVariantStrategy:
             for item in recall.experiences
             if item.reference.delta == delta and item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
         )
-        if blocked_by:
-            return ExplainedProposal(None, blocked_by)
-        return ExplainedProposal(_annotated(draft, recall))
+        annotated, used = (None, ()) if blocked_by else _annotated(draft, recall)
+        _record_usage(
+            self.usage,
+            objective=objective,
+            search_run_id=search_run_id,
+            recall=recall,
+            recorded_at=now,
+            candidate_id=None if annotated is None else annotated.candidate_id,
+            used=used,
+            blocking=blocked_by,
+        )
+        return ExplainedProposal(annotated, blocked_by)
 
 
 def propose_w2_with_experience(
@@ -170,6 +215,7 @@ def propose_w2_with_experience(
     max_age: timedelta = timedelta(days=30),
     context: AgentDesignContext,
     base: RuleBasedW2VariantStrategy | None = None,
+    usage: ExperienceUsageJournal | None = None,
 ) -> tuple[W2AgentCandidateDraft, ...]:
     """Exclude counterexample configurations so the bounded budget goes to other admitted variants."""
     # A foreign objective is refused before any memory read.
@@ -201,10 +247,38 @@ def propose_w2_with_experience(
         context=context,
         known_configuration_digests=frozenset(blocked),
     )
-    kept = (
-        draft
-        for draft in drafts
-        if w2_executed_digest(draft.configuration_delta, baseline_merge_strategy, baseline_max_parallel_nodes)
-        not in blocked
+    proposals: list[W2AgentCandidateDraft] = []
+    blocking = tuple(
+        item.reference.experience_id
+        for item in recall.experiences
+        if item.reference.outcome is ExperienceOutcome.COUNTEREXAMPLE
     )
-    return tuple(_annotated(draft, recall) for draft in kept)
+    for draft in drafts:
+        if w2_executed_digest(draft.configuration_delta, baseline_merge_strategy, baseline_max_parallel_nodes) in (
+            blocked
+        ):
+            continue
+        annotated, used = _annotated(draft, recall)
+        proposals.append(annotated)
+        if usage is not None:
+            _record_usage(
+                usage,
+                objective=objective,
+                search_run_id=search_run_id,
+                recall=recall,
+                recorded_at=reference_time,
+                candidate_id=annotated.candidate_id,
+                used=used,
+                blocking=blocking,
+            )
+    if usage is not None and not proposals:
+        _record_usage(
+            usage,
+            objective=objective,
+            search_run_id=search_run_id,
+            recall=recall,
+            recorded_at=reference_time,
+            candidate_id=None,
+            blocking=blocking,
+        )
+    return tuple(proposals)
