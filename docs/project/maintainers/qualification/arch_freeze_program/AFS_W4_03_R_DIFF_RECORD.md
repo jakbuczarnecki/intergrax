@@ -100,7 +100,7 @@ Command: `git diff --name-only ac333eac83 f91e0e77f1 | grep -vc '^docs/'` output
 - P1 = `70e2f27fbcbf79b807cb9bf04ec0fcdb15e8d745`
 - R reaches `development` only if the pull request merges as a merge commit (`History: preserve`).
 
-**The literal acceptance of AFS-W4-03, "`git diff G2 R` docs only" (I-3), is NOT met.** 6 of the 30 paths are outside `docs/`, all under `tests/`. This record claims no PASS for AFS-W4-03. The deviation is listed for the Operator, to whom the acceptance criteria are reserved (finding DF-233).
+**The literal acceptance of AFS-W4-03, "`git diff G2 R` docs only" (I-3), is NOT met.** 6 of the 30 paths are outside `docs/`, all under `tests/`. This record claims no PASS for AFS-W4-03. The deviation is listed for the Operator, to whom the acceptance criteria are reserved (finding DF-233). [2026-12-26: for this G2 the Operator accepts the deviation as a documented limitation, [OD-AF-76](operator_decisions/OD-AF-76-OPERATOR-OPTION-A-PR-2334-2026-12-26.md) point 1, and confirms the OD-AF-12 activation after the g8 PASS, point 2. The literal acceptance stays not met; no PASS is claimed.]
 
 ### git diff --name-only G2 R
 
