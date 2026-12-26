@@ -903,11 +903,11 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 #### SFS-W5-04 Sealed generalization evaluation
 - **Legacy refs:** SFX-U32; SFX-P3-02, SFX-P12-04, R2-W7-04.
 - **Goal:** the factory solves unseen problems without having been tuned on them.
-- **Scope:** GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of RM section 8.2. The reveal waits until SFS-W5-05..07 and the repairs they cause are finished (section 1.8b, phase B).
+- **Scope:** GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of RM section 8.2. The reveal waits until SFS-W5-05..07 and the repairs they cause are finished (section 1.8b, phase B). AUTO-10 of SFS-W5-06 is completed here from the GEN report, without a factory change.
 - **Requirements:** REQ-SFX-046 (RT).
 - **Contracts:** C-RUN; C-AUD; H7, H12, H13, H14; Operator decisions: OD-SFX-07.
 - **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W5-01, SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-06, SFS-W5-07, SFS-W2-01 (GATE-SEF-CONSUME).
-- **Results:** GEN report with G-1..G-5 by the independent evaluator; AUTO-10 supplement to the metrics of SFS-W5-06, computed from the GEN report without a factory change.
+- **Results:** GEN report with G-1..G-5 by the independent evaluator.
 - **Acceptance:** restricted custody was held until the reveal; the evaluator did not implement the factory; OD-SFX-07 targets for G-1..G-5; digest equals the seal [SFX-P12-04]; seal verified; no tuning before the reveal [R2-W7-04]; SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for G-1..G-5 before the reveal.
 - **Evidence:** V-RUN; V-AUD (GEN report [SFX-P12-04]; GEN suite; GEN report [R2-W7-04]).
 - **Sources:** RM 4.7 (SFX-U32); RT.
