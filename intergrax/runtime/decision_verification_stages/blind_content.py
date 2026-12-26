@@ -11,28 +11,31 @@ from dataclasses import dataclass
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.decision_record import CandidateDecision
 
-# Keys under which a producer names itself or judges its own work.
+WITHHELD_MARKER = "[withheld]"
+
+# Keys under which a producer names itself or judges its own work. Keys such as ``status``,
+# ``model`` or ``provider`` are not here: in nested content they can be the substance judged.
 _PRODUCER_KEYS = frozenset(
     {
         "agent_id",
         "claimed_confidence",
         "confidence",
-        "model",
         "producer",
         "producer_id",
         "profile_id",
-        "provider",
         "run_id",
         "self_assessment",
         "self_evaluation",
-        "status",
     }
 )
 
 
 def _blind(value: object) -> object:
     if isinstance(value, dict):
-        return {key: _blind(item) for key, item in value.items() if str(key).casefold() not in _PRODUCER_KEYS}
+        return {
+            key: WITHHELD_MARKER if str(key).casefold() in _PRODUCER_KEYS else _blind(item)
+            for key, item in value.items()
+        }
     if isinstance(value, (list, tuple)):
         return [_blind(item) for item in value]
     return value

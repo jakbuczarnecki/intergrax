@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -23,10 +24,21 @@ from intergrax.contracts.accepted_goal import (
 from intergrax.contracts.actor_identity import ActorKind
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
-from intergrax.contracts.decision_identity import DecisionExecutionLineage
+from intergrax.contracts.decision_identity import (
+    DecisionExecutionLineage,
+    DecisionIdentity,
+    DecisionScope,
+    initial_decision_version,
+    mint_decision_id,
+)
+from intergrax.contracts.decision_record import CandidateDecision, candidate_decision
 from intergrax.contracts.decision_verification_stage import VerificationStageRegistration
 from intergrax.contracts.execution_identity import mint_attempt_id, mint_execution_id
 from intergrax.contracts.semantic_verification import resolved_semantic_rubric, semantic_rubric_ref
+from intergrax.runtime.decision_verification_stages.blind_content import (
+    WITHHELD_MARKER,
+    BlindAgentExecutionContentProvider,
+)
 from intergrax.runtime.decision_verification_stages.independence import (
     EvaluatorIdentity,
     IndependenceRefusal,
@@ -38,6 +50,7 @@ from intergrax.runtime.decision_verification_stages.receipt import (
     ReceiptVerificationStage,
 )
 from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GOAL_CRITERION_ARTIFACT_KIND,
     CriterionStatus,
     GoalCriterionArtifact,
     project_goal_completion,
@@ -129,6 +142,29 @@ def _recipe(evaluators, *, producer=_PRODUCER, cited=None, recorder=None) -> Goa
     )
 
 
+def _execution() -> DecisionExecutionLineage:
+    return DecisionExecutionLineage(
+        task_id=canonical_task_id_for_tests("w6-07"),
+        run_id=canonical_run_id_for_tests("w6-07"),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+
+
+def _candidate(result: AgentExecutionResult) -> CandidateDecision[AgentExecutionResult]:
+    return candidate_decision(
+        identity=DecisionIdentity(
+            decision_id=mint_decision_id(),
+            version=initial_decision_version(),
+            scope=DecisionScope(namespace="test", subject="blind"),
+            tenant_id=_TENANT,
+            execution=_execution(),
+        ),
+        artifact_kind=GOAL_CRITERION_ARTIFACT_KIND,
+        payload=result,
+    )
+
+
 async def _complete(recipe: GoalCriterionVerificationRecipe):
     goal = AcceptedGoal(
         goal_id=mint_accepted_goal_id(),
@@ -155,12 +191,7 @@ async def _complete(recipe: GoalCriterionVerificationRecipe):
         accepted_by_actor_id="user-1",
         accepted_at=datetime(2026, 1, 1, tzinfo=UTC),
     )
-    execution = DecisionExecutionLineage(
-        task_id=canonical_task_id_for_tests("w6-07"),
-        run_id=canonical_run_id_for_tests("w6-07"),
-        attempt_id=mint_attempt_id(),
-        execution_id=mint_execution_id(),
-    )
+    execution = _execution()
     artifact = GoalCriterionArtifact(
         criterion_id=_KEY,
         execution=execution,
@@ -204,8 +235,10 @@ async def test_independent_evaluator_judges_a_blind_artifact() -> None:
     assert criterion.status is CriterionStatus.SATISFIED
     (seen,) = judge.seen
     assert "41" in seen.output_text
-    for hidden in ("producer", "confidence", "0.99", "self_assessment", "completed"):
+    for hidden in ("producer", "0.99", '"correct"', "completed"):
         assert hidden not in seen.output_text
+    payload = json.loads(seen.output_text)["structured_data"]
+    assert payload == {"total": 41, "confidence": WITHHELD_MARKER, "self_assessment": WITHHELD_MARKER}
     assert seen.agent_id is None
     (record,) = recorder.records
     assert record.assessments[0].producer == _PRODUCER
@@ -283,6 +316,24 @@ async def test_disagreement_is_kept_and_no_majority_settles_it() -> None:
     (record,) = recorder.records
     assert [verdict.passed for verdict in record.verdicts] == [True, True, False]
     assert record.disagreement is not None
+
+
+def test_contrary_evidence_reaches_the_judge_and_withheld_keys_are_marked() -> None:
+    result = AgentExecutionResult(
+        agent_id="producer",
+        run_id="run-1",
+        status=AgentExecutionStatus.COMPLETED,
+        summary="deployment succeeded",
+        structured_data={"nested": {"producer_id": "secret-producer"}},
+        evidence=[{"status": "failed", "model": "m-1", "provider": "p-1", "self_evaluation": "secret-verdict"}],
+    )
+    payload = BlindAgentExecutionContentProvider().extract(_candidate(result))
+    view = json.loads(payload)
+    assert view["evidence"] == [
+        {"status": "failed", "model": "m-1", "provider": "p-1", "self_evaluation": WITHHELD_MARKER}
+    ]
+    assert view["structured_data"] == {"nested": {"producer_id": WITHHELD_MARKER}}
+    assert "secret" not in payload
 
 
 def test_unknown_reference_stays_unresolved() -> None:

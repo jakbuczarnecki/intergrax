@@ -77,7 +77,7 @@ class _Oracle:
         return True
 
     def verify(self, candidate: CandidateDecision[AgentExecutionResult]) -> DomainVerificationOutcome:
-        if candidate.artifact.content.data.get("total") == 42:
+        if candidate.artifact.content.structured_data.get("total") == 42:
             return domain_verification_passed()
         return domain_verification_failed(
             requirement_code=validate_verification_requirement_code("totals"),
@@ -158,7 +158,7 @@ def _artifact(execution, *, total: int = 42, agent_id: str = "producer", plan_id
             run_id=execution.run_id,
             status=AgentExecutionStatus.COMPLETED,
             summary="all totals match",
-            data={"total": total},
+            structured_data={"total": total},
         ),
     )
 
