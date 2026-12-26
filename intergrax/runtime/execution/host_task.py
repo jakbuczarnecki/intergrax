@@ -107,8 +107,11 @@ from intergrax.runtime.execution.host_root_execution_intake import (
     HostRootExecutionIntakePayload,
 )
 from intergrax.runtime.execution.host_root_launch_evidence import (
+    ROOT_AUTHORITY_REFUSAL_KEY,
+    RootAuthorityRefusedError,
     host_upstream_collaborative_scopes,
     host_upstream_effective_authority_decision,
+    root_authority_ceiling,
 )
 from intergrax.runtime.execution.host_task_terminal_publisher import (
     HostTaskTerminalPublisher,
@@ -799,17 +802,29 @@ class HostTaskExecution:
                 execution_capacity_admission=runtime_capacity,
                 goal_ref=goal_ref,
             )
+            authority_ceiling = root_authority_ceiling(
+                task,
+                resume_checkpoint=resume_checkpoint,
+                restore_existing_execution=restore_existing_execution,
+            )
+            # Admission is asked for the recorded scopes, so a resume requests no more than it holds.
+            evidence_task = (
+                task
+                if authority_ceiling is None or authority_ceiling.is_unknown
+                else task.with_trusted_execution_authority(authority_ceiling)
+            )
             launch_result = await launcher.launch(
                 RootExecutionLaunchRequest(
                     admitted_governance_identity=admitted_identity,
                     root_execution_operation=root_execution_operation_from_request(
                         cast(ExecutionRequest[object, object], request)
                     ),
-                    collaborative_authority_scopes=host_upstream_collaborative_scopes(task),
+                    collaborative_authority_scopes=host_upstream_collaborative_scopes(evidence_task),
                     effective_authority_decision=host_upstream_effective_authority_decision(),
                     payload=HostRootExecutionIntakePayload(
                         execution_request=request,
                         held_root_capacity_permit=held_root_capacity,
+                        authority_ceiling=authority_ceiling,
                     ),
                     run_id=identity.run_id,
                     attempt_id=identity.attempt_id,
@@ -828,6 +843,15 @@ class HostTaskExecution:
                 )
             assert launch_result.intake_result is not None
             return attach_goal_admission_evidence(launch_result.intake_result.result, goal_ref, identity.execution_id)
+        except RootAuthorityRefusedError as exc:
+            return TaskResult(
+                task_id=task.task_id,
+                run_id=identity.run_id,
+                state=TaskState.FAILED,
+                answer=f"root execution admission DENIED: authority {exc.reason.value}",
+                authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+                metadata={ROOT_AUTHORITY_REFUSAL_KEY: exc.reason.value},
+            )
         finally:
             if held_root_capacity is not None:
                 await held_root_capacity.release()
