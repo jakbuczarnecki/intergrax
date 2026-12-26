@@ -44,14 +44,19 @@ from intergrax.runtime.decision_verification_stages.structural import (
     NonEmptyTextStructuralValidator,
     StructuralVerificationStage,
 )
+from intergrax.runtime.nexus.execution.graph_builder import plan_to_execution_graph
+from intergrax.runtime.nexus.orchestration import graph_runner
 from intergrax.runtime.nexus.orchestration.goal_completion import (
     CriterionStatus,
     EvidenceRefusal,
     GoalCriterionArtifact,
     GoalProjectionBindingError,
+    UnresolvedGoalEvidence,
     project_goal_completion,
     verify_goal_criteria,
 )
+from intergrax.runtime.nexus.planning.task_planner import NexusPlan, PlanStep
+from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_state import TaskState
 from testing_support.builder import canonical_run_id_for_tests, canonical_task_id_for_tests
 
@@ -277,3 +282,29 @@ async def test_result_of_a_superseded_plan_revision_does_not_satisfy_the_criteri
     )
 
     assert [item.reason for item in evidence.records] == [EvidenceRefusal.STALE_PLAN]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("graph_revision", "stale"), [(0, False), (1, True)])
+async def test_graph_run_offers_results_only_for_the_revision_the_graph_is_at(
+    monkeypatch: pytest.MonkeyPatch, graph_revision: int, stale: bool
+) -> None:
+    """A plan of revision 0 over a graph already at revision 1 holds superseded results."""
+    goal, execution = _goal(), _execution()
+    monkeypatch.setattr(graph_runner, "_active_decision_lineage", lambda task: execution)
+    task = Task(tenant_id=_TENANT, user_id="user-1", message="reconcile", context=TaskContext())
+    plan = NexusPlan(
+        plan_id=_PLAN,
+        task_id=task.task_id,
+        classification="single_agent",
+        steps=[PlanStep(step_id="s", agent_id="producer", capability="totals", description="reconcile")],
+    )
+    graph = plan_to_execution_graph(plan)
+    graph.nodes[0].execution_result = _artifact(execution).result
+    graph.plan_revision = graph_revision
+    binding = graph_runner.GoalRunBinding(goal, goal.revision_ref, _Verifiers(_pipeline()), lambda: goal.revision_ref)
+
+    request = await graph_runner._verify_goal(task, binding, plan, graph)
+
+    records = request.evidence.read(goal_ref=goal.revision_ref, execution=execution)
+    assert (records[0] == UnresolvedGoalEvidence(_KEY, f"criterion:{_KEY}", EvidenceRefusal.STALE_PLAN)) is stale

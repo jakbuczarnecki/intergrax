@@ -251,6 +251,7 @@ async def _verify_goal(
                 criterion_id=GoalCriterionId(criterion_id),
                 execution=execution,
                 plan_id=plan.plan_id,
+                plan_revision=plan.revision,
                 result=result,
             )
             for criterion_id in covered
@@ -266,6 +267,7 @@ async def _verify_goal(
             tenant_id=task.tenant_id,
             execution=execution,
             current_plan_id=plan.plan_id,
+            current_plan_revision=graph.plan_revision,
             artifacts=artifacts,
             verifiers=binding.verifiers,
         )
