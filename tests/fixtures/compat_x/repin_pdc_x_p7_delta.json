@@ -3723,11 +3723,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1383:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1382:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2615:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2607:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
