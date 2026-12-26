@@ -29,7 +29,10 @@ EBH7_TASKS_TOTAL = 92
 # +1 applications/local_workspace_application/tests/host/test_lkw_host_indexing_governance_wiring.py (ECS-S5-39-OPP):
 # the wiring scan (discover_application_wiring_paths) has always counted *_wiring.py test files under
 # applications/**, so a new such file raises the count; the scan itself is unchanged.
-EBH7_MECHANISM_UNIQUE_COUNT = 240
+# +1 net in intergrax/integrations/registry/ composition roots, all inside G2 (AFS-W7-05-P269): added
+# document_parser_settings_resolution, media_resolution, web_search_resolution; removed catalog_manifests,
+# runtime_binding.
+EBH7_MECHANISM_UNIQUE_COUNT = 241
 EBH7_TENANT_E2E_COUNT = 26
 EBH7_CROSS_DOMAIN_COUNT = 34
 EBH7_RPL_MATRIX_ROWS = 56

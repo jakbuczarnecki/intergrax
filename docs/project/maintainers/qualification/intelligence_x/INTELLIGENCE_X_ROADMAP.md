@@ -110,12 +110,12 @@ flowchart LR
     EN --> P
 ```
 
-The diagram is the gate spine; direct result dependencies also exist (for example IX-R06 on IX-R04, IX-R08 on IX-R05..07) and package dependencies are in [trace section 8](INTELLIGENCE_X_REQUIREMENT_TRACE.md#8-historical-packages-6969). Neither graph has a cycle.
+The diagram is the gate spine: it orders acceptance and gate records, not implementation. Independent preparation and implementation follow the [delivery specification](../../delivery-specifications/INTERGRAX_INTELLIGENCE_DELIVERY_SPECIFICATION.md) 1.8a and 1.8b. Beyond the spine, direct result dependencies also exist (for example IX-R06 on IX-R04, IX-R08 on IX-R05..07) and package dependencies are in [trace section 8](INTELLIGENCE_X_REQUIREMENT_TRACE.md#8-historical-packages-6969). Neither graph has a cycle.
 
-- IX-R01 and IX-R02 need no ARCH-FREEZE. Executable IX-R03 needs EXIT-W0, `GATE-II-ENTRY` and W1 authority. The II-W1-01 read-only baseline candidate is the only part that precedes the gate.
+- IX-R01 and IX-R02 need no ARCH-FREEZE. Judged and accepted IX-R03 results need EXIT-W0, `GATE-II-ENTRY` and W1 authority. Before the gate they exist only as candidates.
 - `GATE-INTELLIGENCE-CONSUME` is reached inside IX-R11. Completion of IX-R11 is not a condition for opening it: II-W9-08 and the rest of II-AC-14 are completed after the gate record.
 - `GATE-II-ENTRY` needs formal ARCH-FREEZE closure and every criterion of the approved Foundation binding accepted with exact evidence. Four things stay distinct: approval of the predicate **definition**, formal **adoption** of the dependency, actual **satisfaction** of the predicate, and the **decision** to open the gate.
-- IX-R04 needs `GATE-II-ARCH` and `ENV-QUALIFIED`.
+- Acceptance and publication of IX-R04 need `GATE-II-ARCH` and `ENV-QUALIFIED`.
 - INTELLIGENCE-X is not a predecessor of ARCH-FREEZE or SCENARIO-GATE and does not depend on completing Scenario Factory or SEF-X. SFX-P5+ consumption of Intelligence takes effect only through the adopted dependency of IX-R02.
 - Gate conditions and the final closure order are in [acceptance criteria](INTELLIGENCE_X_ACCEPTANCE_CRITERIA.md#7-gates).
 
