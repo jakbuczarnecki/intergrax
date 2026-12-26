@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import inspect
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -262,13 +261,17 @@ def test_selection_report_refuses_another_tenant() -> None:
     _, report = _selection_report()
     store = InMemorySelectionReportStore()
     store.put(report)
-    assert store.get("tenant-b", report.search_run_id) is None
-    assert store.get(TENANT, report.search_run_id) == report
+    assert store.get("tenant-b", "ws-a", report.search_run_id) is None
+    assert store.get(TENANT, "ws-a", report.search_run_id) == report
 
 
-@pytest.mark.xfail(strict=True, reason="SelectionReport is keyed by tenant only; needs the package G callers")
-def test_selection_report_is_bound_to_a_workspace() -> None:
-    assert "workspace_id" in inspect.signature(SQLiteSelectionReportStore.get).parameters
+@pytest.mark.parametrize("durable", [False, True])
+def test_selection_report_is_bound_to_a_workspace(tmp_path: Path, durable: bool) -> None:
+    _, report = _selection_report()
+    store = SQLiteSelectionReportStore(tmp_path / "r.db") if durable else InMemorySelectionReportStore()
+    store.put(report)
+    assert store.get(TENANT, "ws-b", report.search_run_id) is None
+    assert store.get(TENANT, "ws-a", report.search_run_id) == report
 
 
 @pytest.mark.parametrize(

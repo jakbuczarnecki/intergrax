@@ -15,6 +15,7 @@ import pytest
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.memory.contracts.experience_quality import ExperienceProvenanceUnverifiable
 from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
+from intergrax.runtime.adaptive.agent_design_search import archive as archive_module
 from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentDesignArchiveError,
     InMemoryAgentDesignArchive,
@@ -150,7 +151,9 @@ def test_export_redacts_secrets_and_pii_but_keeps_digests() -> None:
     assert _fake_key() not in repr(redacted)
 
 
-def test_export_of_an_archived_secret_does_not_carry_it() -> None:
+def test_export_of_an_archived_secret_does_not_carry_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A record written before the archive refused secrets: the write check is switched off for it.
+    monkeypatch.setattr(archive_module, "require_secret_free", lambda entry, what: None)
     archive = InMemoryAgentDesignArchive()
     archive.append_candidate_snapshot(sample_record(), **_OWN)
     archive.append_candidate_snapshot(
@@ -176,7 +179,6 @@ def test_export_of_an_archived_secret_does_not_carry_it() -> None:
     assert _fake_key() not in export.model_dump_json()
 
 
-@pytest.mark.xfail(strict=True, reason="the archive does not scan on write (archive.py, package G)")
 def test_archive_never_stores_a_seeded_secret() -> None:
     archive = InMemoryAgentDesignArchive()
     record = sample_record(rejection_reason=f"saw {_fake_key()}")

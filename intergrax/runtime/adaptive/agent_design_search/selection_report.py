@@ -87,6 +87,7 @@ class SelectionReport(BaseModel):
     # "completed", or the failure that ended the search after the comparison (rejected candidates are kept).
     run_status: str = "completed"
     tenant_id: str
+    workspace_id: str
     search_run_id: str
     dataset_digest: str
     decision_kind: SelectionDecisionKind
@@ -175,6 +176,7 @@ def _candidate_entry(
 def build_selection_report(
     *,
     search_run_id: str,
+    workspace_id: str,
     decision: SelectionDecision,
     dataset: EvalDataset,
     baseline: ArmEvidence,
@@ -208,6 +210,7 @@ def build_selection_report(
         "basis": "w3_selection",
         "search_outcome": decision.search_outcome if search_outcome is None else search_outcome,
         "tenant_id": decision.tenant_id,
+        "workspace_id": workspace_id,
         "search_run_id": search_run_id,
         "dataset_digest": decision.dataset_digest,
         "decision_kind": decision.kind,
@@ -241,6 +244,7 @@ def build_w1_selection_report(
     *,
     search_run_id: str,
     tenant_id: str,
+    workspace_id: str,
     dataset: EvalDataset,
     baseline_id: str,
     candidate_id: str,
@@ -280,6 +284,7 @@ def build_w1_selection_report(
         "basis": "w1_comparison",
         "search_outcome": outcome,
         "tenant_id": tenant_id,
+        "workspace_id": workspace_id,
         "search_run_id": search_run_id,
         "dataset_digest": dataset.content_digest,
         "decision_kind": _W1_KIND[outcome],
@@ -440,7 +445,7 @@ class SelectionReportStore(Protocol):
 
     def put(self, report: SelectionReport) -> None: ...
 
-    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None: ...
+    def get(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SelectionReport | None: ...
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None: ...
 
@@ -461,7 +466,7 @@ class InMemorySelectionReportStore:
         if max_reports < 1:
             raise ValueError("max_reports must be positive")
         self._max = max_reports
-        self._reports: OrderedDict[tuple[str, str], str] = OrderedDict()
+        self._reports: OrderedDict[tuple[str, str, str], str] = OrderedDict()
         self._run_reports: OrderedDict[tuple[str, str, str], str] = OrderedDict()
 
     def put_run(self, report: SearchRunReport) -> None:
@@ -477,8 +482,20 @@ class InMemorySelectionReportStore:
         payload = self._run_reports.get((tenant_id, workspace_id, search_run_id))
         return None if payload is None else _decode_run_report(payload)
 
+    def purge_scope(
+        self, tenant_id: str, workspace_id: str, *, held_search_run_ids: frozenset[str] = frozenset()
+    ) -> int:
+        """Remove every report of one scope except those of held search runs; returns the count."""
+        _require_purge_scope(tenant_id, workspace_id)
+        removed = 0
+        for store in (self._reports, self._run_reports):
+            for key in [k for k in store if k[:2] == (tenant_id, workspace_id) and k[2] not in held_search_run_ids]:
+                del store[key]
+                removed += 1
+        return removed
+
     def put(self, report: SelectionReport) -> None:
-        key = (report.tenant_id, report.search_run_id)
+        key = (report.tenant_id, report.workspace_id, report.search_run_id)
         if key not in self._reports:
             self._reports[key] = _encode_report(report)
             while len(self._reports) > self._max:
@@ -486,8 +503,8 @@ class InMemorySelectionReportStore:
         elif not _same_report(self._reports[key], report):
             raise ValueError("a different selection report is already stored for this search run")
 
-    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
-        payload = self._reports.get((tenant_id, search_run_id))
+    def get(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SelectionReport | None:
+        payload = self._reports.get((tenant_id, workspace_id, search_run_id))
         return None if payload is None else _decode_report(payload)
 
     def sink(self, search_run_id: str, report: SelectionReport) -> None:
@@ -499,9 +516,10 @@ class InMemorySelectionReportStore:
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS adas_selection_reports (
     tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
     search_run_id TEXT NOT NULL,
     payload TEXT NOT NULL,
-    PRIMARY KEY (tenant_id, search_run_id)
+    PRIMARY KEY (tenant_id, workspace_id, search_run_id)
 );
 CREATE TABLE IF NOT EXISTS adas_search_run_reports (
     tenant_id TEXT NOT NULL,
@@ -513,8 +531,42 @@ CREATE TABLE IF NOT EXISTS adas_search_run_reports (
 """
 
 
+def _require_purge_scope(tenant_id: str, workspace_id: str) -> None:
+    if not tenant_id.strip() or not workspace_id.strip():
+        raise ValueError("a purge needs a tenant and a workspace")
+
+
+def _bind_workspace_column(conn: sqlite3.Connection) -> None:
+    """Migrate the tenant-only table. Its rows name no workspace, so they are kept under '' and never served."""
+
+    def unbound() -> bool:
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(adas_selection_reports)")]
+        return bool(columns) and "workspace_id" not in columns
+
+    if not unbound():
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if unbound():  # another process may have migrated while this one waited for the lock
+            conn.execute("ALTER TABLE adas_selection_reports RENAME TO adas_selection_reports_unbound")
+            conn.execute(
+                "CREATE TABLE adas_selection_reports (tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, "
+                "search_run_id TEXT NOT NULL, payload TEXT NOT NULL, "
+                "PRIMARY KEY (tenant_id, workspace_id, search_run_id))"
+            )
+            conn.execute(
+                "INSERT INTO adas_selection_reports "
+                "SELECT tenant_id, '', search_run_id, payload FROM adas_selection_reports_unbound"
+            )
+            conn.execute("DROP TABLE adas_selection_reports_unbound")
+        conn.execute("COMMIT")
+    finally:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+
+
 class SQLiteSelectionReportStore:
-    """Restart-safe, tenant-scoped, write-once store of per-run selection reports."""
+    """Restart-safe, tenant- and workspace-scoped, write-once store of per-run selection reports."""
 
     is_durable = True
 
@@ -523,23 +575,51 @@ class SQLiteSelectionReportStore:
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self._db_path, isolation_level=None)
+        _bind_workspace_column(conn)
         conn.executescript(_SCHEMA)
         return conn
+
+    def purge_scope(
+        self, tenant_id: str, workspace_id: str, *, held_search_run_ids: frozenset[str] = frozenset()
+    ) -> int:
+        """Remove every report of one scope except those of held search runs; returns the count."""
+        _require_purge_scope(tenant_id, workspace_id)
+        conn = self._connect()
+        removed = 0
+        try:
+            conn.execute("PRAGMA secure_delete = ON")
+            conn.execute("BEGIN IMMEDIATE")
+            for table in ("adas_selection_reports", "adas_search_run_reports"):
+                run_ids = conn.execute(
+                    f"SELECT search_run_id FROM {table} WHERE tenant_id = ? AND workspace_id = ?",
+                    (tenant_id, workspace_id),
+                ).fetchall()
+                for (run_id,) in run_ids:
+                    if run_id in held_search_run_ids:
+                        continue
+                    conn.execute(
+                        f"DELETE FROM {table} WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                        (tenant_id, workspace_id, run_id),
+                    )
+                    removed += 1
+            conn.execute("COMMIT")
+        finally:
+            conn.close()
+        return removed
 
     def put(self, report: SelectionReport) -> None:
         payload = _encode_report(report)
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE")
+            key = (report.tenant_id, report.workspace_id, report.search_run_id)
             row = conn.execute(
-                "SELECT payload FROM adas_selection_reports WHERE tenant_id = ? AND search_run_id = ?",
-                (report.tenant_id, report.search_run_id),
+                "SELECT payload FROM adas_selection_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                key,
             ).fetchone()
             if row is None:
-                conn.execute(
-                    "INSERT INTO adas_selection_reports VALUES (?, ?, ?)",
-                    (report.tenant_id, report.search_run_id, payload),
-                )
+                conn.execute("INSERT INTO adas_selection_reports VALUES (?, ?, ?, ?)", (*key, payload))
             elif not _same_report(row[0], report):
                 conn.execute("ROLLBACK")
                 raise ValueError("a different selection report is already stored for this search run")
@@ -548,13 +628,16 @@ class SQLiteSelectionReportStore:
         finally:
             conn.close()
 
-    def get(self, tenant_id: str, search_run_id: str) -> SelectionReport | None:
+    def get(self, tenant_id: str, workspace_id: str, search_run_id: str) -> SelectionReport | None:
         """The stored report; a tampered row fails its digest check instead of being returned."""
+        if not workspace_id.strip():
+            return None
         conn = self._connect()
         try:
             row = conn.execute(
-                "SELECT payload FROM adas_selection_reports WHERE tenant_id = ? AND search_run_id = ?",
-                (tenant_id, search_run_id),
+                "SELECT payload FROM adas_selection_reports "
+                "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                (tenant_id, workspace_id, search_run_id),
             ).fetchone()
         finally:
             conn.close()

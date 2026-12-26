@@ -841,3 +841,40 @@ def test_default_controller_without_a_durable_accounting_store_is_refused(monkey
             baseline_merge_strategy=MergeStrategy.LAST_WINS,
             admission_context=lab_admission(),
         )
+
+
+class SecretLineageStrategy(RuleBasedVariantStrategy):
+    """Proposes a draft whose archived form would carry an obviously fake key."""
+
+    def propose(
+        self,
+        *,
+        objective: AgentDesignObjective,
+        search_run_id: str,
+        baseline: BaselineConfigurationRef,
+        baseline_merge_strategy: MergeStrategy,
+        context: AgentDesignContext | None = None,
+    ) -> AgentCandidateDraft | None:
+        draft = super().propose(
+            objective=objective,
+            search_run_id=search_run_id,
+            baseline=baseline,
+            baseline_merge_strategy=baseline_merge_strategy,
+            context=context,
+        )
+        assert draft is not None
+        return draft.model_copy(update={"lineage_id": "sk-" + "FAKE" * 8})
+
+
+@pytest.mark.asyncio
+async def test_a_secret_bearing_candidate_is_rejected_without_being_archived() -> None:
+    port = FinalResponseLabRootPort()
+    controller, objective, _, archive = _lab_search(port, strategy=SecretLineageStrategy())
+
+    result = await controller.run(objective)
+
+    assert result.candidate_execution_ref is None
+    assert len(port.execution_ids) == 1
+    archived = archive.list_candidates_for_objective(objective.objective_id, tenant_id="tenant-a", workspace_id="ws-a")
+    assert archived == ()
+    assert "sk-" + "FAKE" * 8 not in repr(result)

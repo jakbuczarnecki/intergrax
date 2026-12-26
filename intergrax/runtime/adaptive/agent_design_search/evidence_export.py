@@ -13,6 +13,8 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
+from dataclasses import asdict
+from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -24,6 +26,11 @@ from intergrax.core.security.secret_safety import REDACTED_VALUE_MARKER
 from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import evidence_bundle_id_for_candidate
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import ExperienceUsageJournal
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
+    AdasAggregateAccountingPort,
+    AdasExperimentScope,
+)
+from intergrax.runtime.adaptive.agent_design_search.search_budget_store import SQLiteAdasSearchBudgetStore
 from intergrax.runtime.adaptive.agent_design_search.secret_rule import is_secret
 from intergrax.runtime.adaptive.agent_design_search.selection_report import SelectionReportStore
 from intergrax.runtime.adaptive.agent_design_search.stage_records import AdasStageRecordStore
@@ -64,6 +71,8 @@ class AdasEvidenceExport(BaseModel):
     stage_records: list[dict[str, Any]] | None
     run_report: dict[str, Any] | None
     experience_usage: list[dict[str, Any]] | None
+    #: ``{"exported": True, ...}`` with the budget report, or ``{"exported": False, "reason": ...}``.
+    budget: dict[str, Any]
     export_digest: str
 
     def verify(self) -> bool:
@@ -102,6 +111,30 @@ def _require_scope(item: Any, *, tenant_id: str, workspace_id: str) -> None:
         raise AdasEvidenceExportError("a store returned a record outside the requested scope")
 
 
+def _budget_section(
+    search_run_id: str,
+    *,
+    tenant_id: str,
+    workspace_id: str,
+    budget_store: SQLiteAdasSearchBudgetStore | None,
+    accounting: AdasAggregateAccountingPort | None,
+    accepted_scope_ref: str | None,
+    now: datetime | None,
+) -> dict[str, Any]:
+    if budget_store is None or accounting is None or accepted_scope_ref is None or now is None:
+        return {"exported": False, "reason": "budget_read_not_supplied"}
+    durable = budget_store.read(
+        AdasExperimentScope(tenant_id, workspace_id, accepted_scope_ref),
+        search_run_id,
+        accounting=accounting,
+        now=now,
+    )
+    if durable is None:
+        return {"exported": False, "reason": "no_budget_record"}
+    plain = json.loads(json.dumps(asdict(durable), allow_nan=False, default=lambda value: value.isoformat()))
+    return {"exported": True, **plain}
+
+
 def export_search_evidence(
     identity: RequestIdentity,
     *,
@@ -113,8 +146,16 @@ def export_search_evidence(
     stage_records: AdasStageRecordStore | None = None,
     reports: SelectionReportStore | None = None,
     usage: ExperienceUsageJournal | None = None,
+    budget_store: SQLiteAdasSearchBudgetStore | None = None,
+    accounting: AdasAggregateAccountingPort | None = None,
+    accepted_scope_ref: str | None = None,
+    now: datetime | None = None,
 ) -> AdasEvidenceExport:
-    """Export candidates (history, deployment, sealed bundle), stages, run report and experience use."""
+    """Export candidates (history, deployment, sealed bundle), stages, run report, experience use and budget.
+
+    The budget section needs ``budget_store``, ``accounting``, ``accepted_scope_ref`` and ``now``
+    together; without them it states that it was not exported.
+    """
     if identity.tenant_id != tenant_id:
         raise AdasEvidenceExportError("identity tenant does not match the requested scope")
     if not all(part.strip() for part in (tenant_id, workspace_id, objective_id, search_run_id)):
@@ -171,6 +212,14 @@ def export_search_evidence(
             "stage_records": stages,
             "run_report": run_report,
             "experience_usage": used,
+            "budget": _budget_section(
+                search_run_id,
+                budget_store=budget_store,
+                accounting=accounting,
+                accepted_scope_ref=accepted_scope_ref,
+                now=now,
+                **scope,
+            ),
         }
     )
     body = {

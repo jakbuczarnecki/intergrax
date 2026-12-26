@@ -33,7 +33,7 @@ async def test_default_search_without_settings_persists_a_report() -> None:
     controller, objective, _, _ = _lab_search(FinalResponseLabRootPort())
     result = await controller.run(objective)
     assert result.status == "completed"
-    report = controller.selection_reports.get(result.tenant_id, result.search_run_id)
+    report = controller.selection_reports.get(result.tenant_id, result.workspace_id, result.search_run_id)
     assert report is not None and report.basis == "w1_comparison"
     assert report.search_outcome is result.selection_outcome
     assert {e.role for e in report.entries} == {"baseline", "candidate"}
@@ -48,7 +48,7 @@ async def test_injected_store_replaces_the_default() -> None:
     store = InMemorySelectionReportStore()
     controller._report_store = store
     result = await controller.run(objective)
-    assert store.get(result.tenant_id, result.search_run_id) is not None
+    assert store.get(result.tenant_id, result.workspace_id, result.search_run_id) is not None
     assert controller.selection_reports is store
 
 

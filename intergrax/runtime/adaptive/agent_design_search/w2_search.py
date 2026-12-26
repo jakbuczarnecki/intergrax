@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.run_budget import RunBudget
@@ -52,6 +53,10 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2CompositeConfigurationDelta,
 )
 from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import evaluate_search_economics
+from intergrax.runtime.adaptive.agent_design_search.evidence_export import (
+    AdasEvidenceExport,
+    export_search_evidence,
+)
 from intergrax.runtime.adaptive.agent_design_search.experiment_allocation import (
     AdasExperimentProposal,
     allocate_experiments,
@@ -250,6 +255,25 @@ class W2DesignSearchController:
     def budget_report(self, search_run_id: str) -> AdasSearchBudgetReport | None:
         """The envelope-versus-consumption report of a search finished by this controller."""
         return self._budget_reports.get(search_run_id)
+
+    def export_evidence(
+        self, identity: RequestIdentity, objective: W2AgentDesignObjective, search_run_id: str
+    ) -> AdasEvidenceExport:
+        """The redacted, digest-bound evidence of one search of this controller's tenant and workspace."""
+        return export_search_evidence(
+            identity,
+            tenant_id=self._context.tenant_id,
+            workspace_id=self._context.workspace_id,
+            objective_id=objective.objective_id,
+            search_run_id=search_run_id,
+            archive=self._archive,
+            stage_records=self._settings.stage_records,
+            reports=self._settings.report_store,
+            budget_store=self._settings.budget_store,
+            accounting=self._accounting,
+            accepted_scope_ref=objective.envelope.accepted_scope_ref,
+            now=self._clock(),
+        )
 
     async def run(self, objective: W2AgentDesignObjective) -> W2SearchResult:
         """Return and persist the terminal result; every failure abstains."""
