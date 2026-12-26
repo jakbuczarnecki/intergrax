@@ -1125,6 +1125,9 @@ class NexusGraphRunner:
     ) -> GraphPhaseOutcome:
         lifecycle.transition(task, TaskState.VALIDATING)
         lifecycle.transition(task, TaskState.FAILED)
+        # A later graph pass reaches here without the retry loop that records this stop.
+        if _non_progress_stop_reason(task) is not None:
+            _record_controlled_stop(task, ControlledStopReason.NON_PROGRESS)
         # FAILED is terminal: durable resume admission rejects it (NPSC_5E_RECOVERY_CHECKPOINT_RETRY_ARCHITECTURE),
         # so persisting a checkpoint here only raised CheckpointNotResumableError and masked the node failure.
         if isinstance(trace_emitter, PersistingTaskTraceEmitter):

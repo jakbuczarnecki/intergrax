@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from intergrax.contracts.agent_decision import AgentDecisionType, HumanRequest
 from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.execution_retry import ExecutionFailureKind, ExecutionRecoverySelection
+from intergrax.contracts.runtime_event import RuntimeEventType
 from intergrax.contracts.runtime_policy import PolicyAction, PolicyDecision
 from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.human.models import (
@@ -46,6 +47,16 @@ __all__ = [
 ]
 
 STOP_REASON_PAYLOAD_KEY = "stop_reason"
+
+# After one of these an earlier stop no longer describes the run.
+_RUN_MOVED_ON = (
+    RuntimeEventType.RESUMED,
+    RuntimeEventType.RETRY_STARTED,
+    RuntimeEventType.STEP_STARTED,
+    RuntimeEventType.TASK_COMPLETED,
+)
+# A later end of the run closes a wait, even when it names no reason of its own.
+_RUN_ENDED = (RuntimeEventType.TASK_FAILED, RuntimeEventType.CANCELLED)
 
 _RUN_BINDING = "run:"
 _GOAL_BINDING = "goal:"
@@ -157,6 +168,24 @@ def superseded_plan_violation(request: HumanRequest, *, plan_id: str, revision: 
     return None
 
 
+def _standing_stop(reconstruction: ExecutionReconstruction) -> RuntimeEvent | None:
+    """The last recorded stop that the run has not since left behind."""
+    standing: RuntimeEvent | None = None
+    for item in reconstruction.positioned_events:
+        event = item.event
+        if STOP_REASON_PAYLOAD_KEY in event.payload:
+            standing = event
+        elif standing is not None and (
+            event.event_type in _RUN_MOVED_ON
+            or (
+                event.event_type in _RUN_ENDED
+                and standing.payload[STOP_REASON_PAYLOAD_KEY] == ControlledStopReason.WAITING_FOR_HUMAN.value
+            )
+        ):
+            standing = None
+    return standing
+
+
 def reconstruct_stop(
     reconstruction: ExecutionReconstruction,
 ) -> tuple[ControlledStopReason | None, tuple[RuntimeEvent, ...], tuple[str, ...]]:
@@ -165,14 +194,11 @@ def reconstruct_stop(
     limitations = ["replay of execution is not supported; this is a read-only trace"]
     if not reconstruction.is_runtime_history_complete:
         limitations.append("runtime history is truncated")
-    recorded = [
-        item.event for item in reconstruction.positioned_events if STOP_REASON_PAYLOAD_KEY in item.event.payload
-    ]
-    if not recorded:
+    current = _standing_stop(reconstruction)
+    if current is None:
         limitations.append("no stop reason recorded")
         return None, (), tuple(limitations)
-    current: RuntimeEvent | None = recorded[-1]
-    reason = ControlledStopReason(recorded[-1].payload[STOP_REASON_PAYLOAD_KEY])
+    reason = ControlledStopReason(current.payload[STOP_REASON_PAYLOAD_KEY])
     chain: list[RuntimeEvent] = []
     seen: set[str] = set()
     while current is not None and current.event_id not in seen:

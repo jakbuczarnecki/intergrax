@@ -27,8 +27,16 @@ IIS-W4-02, IIS-W6-08. State: candidate prepared in phase A. Tests are written an
   The MCP host mount takes ready-made deps from its caller.
 - A supplied `delegated_subtask_child_execution` port keeps its own policy.
 - A host without diagnostic persistence (no document store) reports `reconstructable: false`.
-- Only stops whose reason was written to a runtime event are explained (HITL pause and denial). A stop
-  recorded only in task metadata, such as non-progress, reports that no reason was recorded.
+- Since II-HW-J the terminal task event carries the stop reason, so non-progress, impossible, denied,
+  budget-exhausted, cancelled, waiting and reconciliation stops are explained when the task records the
+  reason or its state alone names it (cancelled, waiting for a human). A reason left behind by a later
+  resume, retry, step or completion is not reported.
+- The parent event is set for cancellation, rejection, escalation and approval request when the same
+  publisher delivered that event. For the other stops no cause event is known and none is invented.
+- A failed run with no recorded reason (goal refusal, a failed node in a later graph pass) reports none.
+  `GovernanceResolution.stop_reason` from interrupts is still read by nobody, so an interrupt budget or
+  policy stop is reported as what the graph failure recorded.
+- Waiting for resources has no controlled stop reason and reports none.
 - A run that failed with an exception has no run id on its handle and is not reconstructable.
 - The status reads synchronously on each request for a stopped run.
 
@@ -39,3 +47,6 @@ IIS-W4-02, IIS-W6-08. State: candidate prepared in phase A. Tests are written an
   in the phase A environment (those modules were compiled, not imported).
 - Confirm on a real host that a denied run is reconstructed from its persisted events.
 - No test builds the whole capability runtime with a configured policy.
+- II-HW-J: run `tests/unit/runtime/human/test_iis_hw_j_stop_events.py`, `test_iis_w6_08_controlled_stop.py`
+  and the existing Nexus orchestration tests; confirm on a real run that budget exhaustion and a
+  reconciliation wait are reconstructed from persisted events.
