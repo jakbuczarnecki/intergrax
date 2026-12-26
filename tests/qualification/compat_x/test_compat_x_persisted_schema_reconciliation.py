@@ -199,7 +199,7 @@ def test_the_bundle_version_evidence_is_the_bundle_line_not_the_envelope() -> No
     by_name = {row.class_name: row for row in PERSISTED_SCHEMA_FINDING_RECONCILIATION}
     for name in ("AdasAdmissionContext", "AdasSelectionSettings"):
         lines = {(ref.path.rsplit("/", 1)[-1], ref.line) for ref in by_name[name].evidence}
-        assert ("contracts.py", 1950) in lines
+        assert ("contracts.py", 2021) in lines
         assert ("contracts.py", 453) not in lines
 
 
