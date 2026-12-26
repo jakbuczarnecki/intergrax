@@ -5,38 +5,17 @@
 
 Hosts bounded multi-participant deliberation: parallel independent proposals,
 structured disagreement, synthesis attempts, and typed deadlock outcomes.
+Competing positions are resolved on admitted evidence only, never by vote count,
+confidence or answer order.
 Council does not finalize decisions, verify output, or import Nexus/providers.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TypeVar
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 
 from intergrax.contracts.concurrent_execution_work import ConcurrentExecutionWorkPolicy
-from intergrax.contracts.decision_context_visibility import (
-    DeliberationContextId,
-    ParticipantContextVisibilityPolicy,
-    is_context_visible,
-)
-from intergrax.contracts.decision_disagreement import DecisionDisagreementArtifact
-from intergrax.contracts.decision_identity import DecisionIdentity, next_decision_version
-from intergrax.contracts.decision_participants import (
-    ParticipantBinding,
-    ParticipantRoleDefinition,
-)
-from intergrax.contracts.decision_record import (
-    CandidateDecision,
-    DecisionArtifactKind,
-    DecisionBranchId,
-    DecisionProposalRef,
-    candidate_decision,
-    candidate_decision_ref,
-    decision_lineage_ref,
-    decision_version_lineage,
-    validate_decision_artifact_kind,
-    validate_decision_branch_id,
-)
 from intergrax.contracts.council_strategy import (
     CouncilDeadlockReasonCode,
     CouncilDeliberationInput,
@@ -50,6 +29,37 @@ from intergrax.contracts.council_strategy import (
     council_deliberation_result_deadlock,
     council_deliberation_result_synthesized,
 )
+from intergrax.contracts.decision_context_visibility import (
+    DeliberationContextId,
+    ParticipantContextVisibilityPolicy,
+    is_context_visible,
+)
+from intergrax.contracts.decision_disagreement import (
+    DecisionDisagreementArtifact,
+    UnresolvedQuestion,
+    decision_disagreement_artifact,
+    disagreement_position,
+    unresolved_question,
+)
+from intergrax.contracts.decision_identity import DecisionIdentity, next_decision_version
+from intergrax.contracts.decision_participants import (
+    ParticipantBinding,
+    ParticipantRoleDefinition,
+)
+from intergrax.contracts.decision_record import (
+    CandidateDecision,
+    DecisionArtifactKind,
+    DecisionBranchId,
+    DecisionProposalRef,
+    candidate_decision,
+    candidate_decision_ref,
+    decision_lineage_ref,
+    decision_proposal_ref_sort_key,
+    decision_version_lineage,
+    validate_decision_artifact_kind,
+    validate_decision_branch_id,
+)
+from intergrax.contracts.evidence_claims import EvidenceReferenceId
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.execution.budget.ledger import ExecutionBudgetLedger
 from intergrax.runtime.execution.concurrent_execution_work import (
@@ -60,10 +70,14 @@ from intergrax.runtime.execution.concurrent_execution_work import (
 from intergrax.runtime.execution.execution_work_port import ExecutionWorkPort
 from intergrax.runtime.execution.request import ExecutionRequest
 
-T = TypeVar("T")
-
 _UNTRUSTED_PEER_PROPOSAL_PREFIX = "[untrusted-participant-proposal]"
 _UNTRUSTED_DISAGREEMENT_PREFIX = "[untrusted-disagreement-context]"
+_UNCHECKED_EVIDENCE = "admissibility_not_checked"
+_ABSENT_REASON = "failed_or_timed_out"
+_UNDECLARED_AUTHORITY = "an authority the host has not declared"
+
+# Returns why a reference is inadmissible for the Decision (scope, tenant, unknown, rejected), or None.
+EvidenceAdmission = Callable[[DecisionIdentity, EvidenceReferenceId], str | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,7 +106,7 @@ def _visibility_policy_for_role(
     return None
 
 
-def _surface_messages_for_role(
+def _surface_messages_for_role[T](
     *,
     deliberation_input: CouncilDeliberationInput[T],
     policy: ParticipantContextVisibilityPolicy,
@@ -106,7 +120,7 @@ def _surface_messages_for_role(
     return tuple(visible_messages), tuple(visible_ids)
 
 
-def materialize_participant_deliberation_input(
+def materialize_participant_deliberation_input[T](
     *,
     strategy: CouncilStrategy,
     deliberation_input: CouncilDeliberationInput[T],
@@ -135,9 +149,7 @@ def materialize_participant_deliberation_input(
         messages.append(
             ChatMessage(
                 role="user",
-                content=(
-                    f"{_UNTRUSTED_DISAGREEMENT_PREFIX}\n{disagreement_summary}"
-                ),
+                content=(f"{_UNTRUSTED_DISAGREEMENT_PREFIX}\n{disagreement_summary}"),
             ),
         )
     return MaterializedParticipantDeliberationInput(
@@ -150,10 +162,7 @@ def materialize_participant_deliberation_input(
 
 
 def _format_disagreement_summary(disagreement: DecisionDisagreementArtifact) -> str:
-    conflict_lines = [
-        f"{conflict.dimension}: {conflict.summary}"
-        for conflict in disagreement.conflicts
-    ]
+    conflict_lines = [f"{conflict.dimension}: {conflict.summary}" for conflict in disagreement.conflicts]
     question_lines = [question.question for question in disagreement.unresolved_questions]
     sections = ["conflicts:"] + conflict_lines
     if question_lines:
@@ -161,7 +170,7 @@ def _format_disagreement_summary(disagreement: DecisionDisagreementArtifact) -> 
     return "\n".join(sections)
 
 
-def participant_inference_execution_request(
+def participant_inference_execution_request[T](
     *,
     materialized: MaterializedParticipantDeliberationInput,
     deliberation_input: CouncilDeliberationInput[T],
@@ -185,13 +194,13 @@ def _role_definition_for_binding(
     raise ValueError(f"unknown role for participant binding: {binding.role_id!r}")
 
 
-def _proposal_refs(
+def _proposal_refs[T](
     proposals: tuple[CouncilParticipantProposal[T], ...],
 ) -> tuple[DecisionProposalRef, ...]:
     return tuple(proposal.proposal_ref for proposal in proposals)
 
 
-def _build_participant_proposal(
+def _build_participant_proposal[T](
     *,
     deliberation_input: CouncilDeliberationInput[T],
     binding: ParticipantBinding,
@@ -219,9 +228,186 @@ def _build_participant_proposal(
     )
 
 
-def _execution_budget_allows_work(ledger: ExecutionBudgetLedger | None) -> bool:
+@dataclass(frozen=True, slots=True)
+class _Stance[T]:
+    """One participant position in one round, with its evidence already admitted or excluded."""
+
+    round_number: int
+    participant_id: str
+    proposal_ref: DecisionProposalRef
+    payload: T
+    summary: str
+    evidence: tuple[EvidenceReferenceId, ...]
+    admitted: tuple[EvidenceReferenceId, ...]
+    excluded: tuple[tuple[EvidenceReferenceId, str], ...]
+
+
+def _round_stances[T](
+    *,
+    identity: DecisionIdentity,
+    round_number: int,
+    proposals: tuple[CouncilParticipantProposal[T], ...],
+    disagreement: DecisionDisagreementArtifact,
+    admit_evidence: EvidenceAdmission | None,
+) -> list[_Stance[T]]:
+    positions = {decision_proposal_ref_sort_key(position.proposal_ref): position for position in disagreement.positions}
+    stances: list[_Stance[T]] = []
+    for proposal in proposals:
+        position = positions.get(decision_proposal_ref_sort_key(proposal.proposal_ref))
+        if position is None:
+            raise ValueError(f"disagreement must keep a position for participant {proposal.participant_id!r}")
+        admitted: list[EvidenceReferenceId] = []
+        excluded: list[tuple[EvidenceReferenceId, str]] = []
+        for evidence_ref in position.evidence_refs:
+            reason = _UNCHECKED_EVIDENCE if admit_evidence is None else admit_evidence(identity, evidence_ref)
+            if reason is None:
+                admitted.append(evidence_ref)
+            else:
+                excluded.append((evidence_ref, reason))
+        stances.append(
+            _Stance(
+                round_number=round_number,
+                participant_id=proposal.participant_id,
+                proposal_ref=proposal.proposal_ref,
+                payload=proposal.candidate.artifact.content,
+                summary=position.summary,
+                evidence=position.evidence_refs,
+                admitted=tuple(admitted),
+                excluded=tuple(excluded),
+            ),
+        )
+    return stances
+
+
+def _distinct_payloads[T](stances: list[_Stance[T]]) -> list[T]:
+    payloads: list[T] = []
+    for stance in stances:
+        if stance.payload not in payloads:
+            payloads.append(stance.payload)
+    return payloads
+
+
+def _evidence_justification[T](
+    stances: list[_Stance[T]],
+    chosen: T,
+) -> tuple[tuple[EvidenceReferenceId, ...], str | None]:
+    """(justifying evidence, what is missing). The second item is None when the choice may stand.
+
+    All rounds count, so a later convergence does not erase an earlier contrary position.
+    """
+    supported = _distinct_payloads([stance for stance in stances if stance.admitted])
+    justifying = tuple(
+        sorted({ref for stance in stances if stance.payload == chosen for ref in stance.admitted}, key=str),
+    )
+    positions = _distinct_payloads(stances)
+    if len(positions) == 1:
+        if chosen != positions[0]:
+            return (), "a synthesis that follows the only position taken"
+        return justifying, None
+    if not supported:
+        return (), "admissible evidence for any of the competing positions"
+    if len(supported) > 1:
+        return (), "evidence that invalidates all but one of the evidenced positions"
+    if chosen != supported[0]:
+        return (), "a synthesis that follows the only position with admissible evidence"
+    return justifying, None
+
+
+def _escalation_question[T](
+    stances: list[_Stance[T]],
+    *,
+    missing: str,
+    escalation_authority: str | None,
+) -> UnresolvedQuestion:
+    latest = {stance.participant_id: stance for stance in stances}
+    conflicting = "; ".join(f"{participant}: {latest[participant].summary}" for participant in sorted(latest))
+    refs = {decision_proposal_ref_sort_key(stance.proposal_ref): stance.proposal_ref for stance in stances}
+    return unresolved_question(
+        question=(
+            f"Escalation. Conflicting positions [{conflicting}]. Missing: {missing}. "
+            f"May decide: {escalation_authority or _UNDECLARED_AUTHORITY}."
+        ),
+        related_proposal_refs=tuple(refs.values()),
+        evidence_refs=tuple({ref for stance in stances for ref in stance.admitted}),
+    )
+
+
+def _recorded_disagreement[T](
+    disagreement: DecisionDisagreementArtifact,
+    *,
+    stances: list[_Stance[T]],
+    absences: set[tuple[str, str]],
+    justifying: tuple[EvidenceReferenceId, ...] = (),
+    escalation: UnresolvedQuestion | None = None,
+) -> DecisionDisagreementArtifact:
+    """The analyzer's last artifact plus everything no later round or synthesis may drop."""
+    refs = {decision_proposal_ref_sort_key(ref): ref for ref in disagreement.proposal_refs}
+    latest: dict[tuple[str | int | None, ...], _Stance[T]] = {}
+    evidence: dict[tuple[str | int | None, ...], set[EvidenceReferenceId]] = {}
+    for stance in stances:
+        key = decision_proposal_ref_sort_key(stance.proposal_ref)
+        refs.setdefault(key, stance.proposal_ref)
+        latest[key] = stance
+        evidence.setdefault(key, set()).update(stance.evidence)
+    questions = {question.question: question for question in disagreement.unresolved_questions}
+    notes: list[UnresolvedQuestion] = []
+    for stance in stances:
+        key = decision_proposal_ref_sort_key(stance.proposal_ref)
+        if stance.summary != latest[key].summary:
+            notes.append(
+                unresolved_question(
+                    question=(
+                        f"Earlier position of {stance.participant_id} in round {stance.round_number}: {stance.summary}"
+                    ),
+                    related_proposal_refs=(stance.proposal_ref,),
+                    evidence_refs=stance.evidence,
+                ),
+            )
+        if not stance.evidence:
+            notes.append(
+                unresolved_question(
+                    question=f"Position of {stance.participant_id} has no evidence reference.",
+                    related_proposal_refs=(stance.proposal_ref,),
+                ),
+            )
+    if escalation is not None:
+        notes.append(escalation)
+    for note in notes:
+        questions.setdefault(note.question, note)
+    artifact = decision_disagreement_artifact(
+        proposal_refs=tuple(refs.values()),
+        positions=tuple(
+            disagreement_position(
+                proposal_ref=stance.proposal_ref,
+                summary=stance.summary,
+                evidence_refs=tuple(evidence[key]),
+            )
+            for key, stance in latest.items()
+        ),
+        conflicts=disagreement.conflicts,
+        unresolved_questions=tuple(questions.values()),
+    )
+    exclusions = {
+        (str(stance.proposal_ref.lineage_ref.branch_id), str(ref), reason): (stance.proposal_ref, ref, reason)
+        for stance in stances
+        for ref, reason in stance.excluded
+    }
+    return replace(
+        artifact,
+        excluded_evidence=tuple(exclusions[key] for key in sorted(exclusions)),
+        absent_participants=tuple(sorted(absences)),
+        justifying_evidence_refs=justifying,
+    )
+
+
+def _execution_budget_allows_work(
+    ledger: ExecutionBudgetLedger | None,
+    identity: DecisionIdentity,
+) -> bool:
     if ledger is None:
         return True
+    if ledger.cost_tracked() and ledger.cost_admission_error(identity.execution.execution_id) is not None:
+        return False
     available = ledger.snapshot_root_available()
     limits = (
         available.max_input_tokens,
@@ -243,7 +429,7 @@ def _execution_budget_allows_work(ledger: ExecutionBudgetLedger | None) -> bool:
     return True
 
 
-async def execute_parallel_participant_proposals(
+async def execute_parallel_participant_proposals[T](
     *,
     strategy: CouncilStrategy,
     deliberation_input: CouncilDeliberationInput[T],
@@ -290,7 +476,7 @@ async def execute_parallel_participant_proposals(
     return tuple(proposals)
 
 
-async def execute_parallel_participant_proposals_resilient(
+async def execute_parallel_participant_proposals_resilient[T](
     *,
     strategy: CouncilStrategy,
     deliberation_input: CouncilDeliberationInput[T],
@@ -351,7 +537,7 @@ def _same_decision_boundary(
     return True
 
 
-async def execute_council_deliberation(
+async def execute_council_deliberation[T](
     *,
     strategy: CouncilStrategy,
     deliberation_input: CouncilDeliberationInput[T],
@@ -361,21 +547,44 @@ async def execute_council_deliberation(
     synthesizer: CouncilSynthesizer[T],
     budget_ledger: ExecutionBudgetLedger | None = None,
     resilient_participant_failures: bool = False,
+    admit_evidence: EvidenceAdmission | None = None,
+    escalation_authority: str | None = None,
 ) -> CouncilDeliberationResult[T]:
-    """Run bounded Council deliberation and return one typed semantic result."""
+    """Run bounded Council deliberation and return one typed semantic result.
+
+    Competing positions resolve only when admitted evidence supports exactly one of them and the
+    synthesis follows it. Without ``admit_evidence`` no reference counts, so a conflict ends in a
+    deadlock that carries the escalation to ``escalation_authority``.
+    """
     max_rounds = strategy.round_policy.max_rounds
     minimum_successful = strategy.synthesis.failure_policy.minimum_successful_participants
     disagreement: DecisionDisagreementArtifact | None = None
     proposals: tuple[CouncilParticipantProposal[T], ...] = ()
     round_number = 0
+    stances: list[_Stance[T]] = []
+    absences: set[tuple[str, str]] = set()
+
+    def _record(
+        justifying: tuple[EvidenceReferenceId, ...] = (),
+        escalation: UnresolvedQuestion | None = None,
+    ) -> DecisionDisagreementArtifact | None:
+        if disagreement is None:
+            return None
+        return _recorded_disagreement(
+            disagreement,
+            stances=stances,
+            absences=absences,
+            justifying=justifying,
+            escalation=escalation,
+        )
 
     for round_index in range(max_rounds):
         round_number = round_index + 1
-        if not _execution_budget_allows_work(budget_ledger):
+        if not _execution_budget_allows_work(budget_ledger, deliberation_input.identity):
             return council_deliberation_result_deadlock(
                 result_payload_type=deliberation_input.output_type,
                 proposal_refs=_proposal_refs(proposals),
-                disagreement=disagreement,
+                disagreement=_record(),
                 rounds_used=round_number if round_number > 0 else 1,
                 deadlock_reason=CouncilDeadlockReasonCode.EXECUTION_BUDGET_EXHAUSTED,
             )
@@ -395,6 +604,12 @@ async def execute_council_deliberation(
                 concurrent_work_policy=concurrent_work_policy,
                 disagreement=disagreement if round_number > 1 else None,
             )
+        present = {proposal.participant_id for proposal in proposals}
+        absences.update(
+            (binding.participant_id, _ABSENT_REASON)
+            for binding in strategy.participants.participants
+            if binding.participant_id not in present
+        )
         if len(proposals) < minimum_successful:
             reason = (
                 CouncilDeadlockReasonCode.INSUFFICIENT_PROPOSALS
@@ -404,13 +619,22 @@ async def execute_council_deliberation(
             return council_deliberation_result_deadlock(
                 result_payload_type=deliberation_input.output_type,
                 proposal_refs=_proposal_refs(proposals),
-                disagreement=disagreement,
+                disagreement=_record(),
                 rounds_used=round_number,
                 deadlock_reason=reason,
             )
         disagreement = disagreement_analyzer.analyze(proposals=proposals)
         if not _same_decision_boundary(deliberation_input.identity, disagreement.proposal_refs):
             raise ValueError("disagreement proposal refs must share decision boundary")
+        stances.extend(
+            _round_stances(
+                identity=deliberation_input.identity,
+                round_number=round_number,
+                proposals=proposals,
+                disagreement=disagreement,
+                admit_evidence=admit_evidence,
+            ),
+        )
         round_state = CouncilRoundState(
             round_number=round_number,
             proposal_refs=_proposal_refs(proposals),
@@ -422,20 +646,38 @@ async def execute_council_deliberation(
             round_state=round_state,
             synthesis_instruction=strategy.synthesis.synthesis_instruction,
         )
+        missing = "a synthesis of the positions"
         if synthesis_attempt.disposition == CouncilSynthesisDisposition.RESOLVED:
             if synthesis_attempt.candidate is None:
                 raise ValueError("resolved synthesis attempt requires candidate")
-            return council_deliberation_result_synthesized(
-                candidate=synthesis_attempt.candidate,
-                proposal_refs=_proposal_refs(proposals),
-                disagreement=disagreement,
-                rounds_used=round_number,
-            )
+            justifying, unjustified = _evidence_justification(stances, synthesis_attempt.candidate.artifact.content)
+            if unjustified is None:
+                resolved_record = _record(justifying=justifying)
+                assert resolved_record is not None
+                return council_deliberation_result_synthesized(
+                    candidate=synthesis_attempt.candidate,
+                    proposal_refs=_proposal_refs(proposals),
+                    disagreement=resolved_record,
+                    rounds_used=round_number,
+                )
+            missing = unjustified
+        elif len(_distinct_payloads(stances)) > 1:
+            supported = _distinct_payloads([stance for stance in stances if stance.admitted])
+            if not supported:
+                missing = "admissible evidence for any of the competing positions"
+            elif len(supported) > 1:
+                missing = "evidence that invalidates all but one of the evidenced positions"
         if round_number >= max_rounds:
             return council_deliberation_result_deadlock(
                 result_payload_type=deliberation_input.output_type,
                 proposal_refs=_proposal_refs(proposals),
-                disagreement=disagreement,
+                disagreement=_record(
+                    escalation=_escalation_question(
+                        stances,
+                        missing=missing,
+                        escalation_authority=escalation_authority,
+                    ),
+                ),
                 rounds_used=round_number,
                 deadlock_reason=CouncilDeadlockReasonCode.PERSISTENT_DISAGREEMENT,
             )
@@ -443,7 +685,7 @@ async def execute_council_deliberation(
     raise ValueError("council deliberation completed without bounded outcome")
 
 
-def synthesis_candidate_from_proposals(
+def synthesis_candidate_from_proposals[T](
     *,
     identity: DecisionIdentity,
     artifact_kind: DecisionArtifactKind,
@@ -461,9 +703,7 @@ def synthesis_candidate_from_proposals(
         tenant_id=identity.tenant_id,
         execution=identity.execution,
     )
-    parents = tuple(
-        proposal.candidate.lineage.current for proposal in parent_proposals
-    )
+    parents = tuple(proposal.candidate.lineage.current for proposal in parent_proposals)
     lineage = decision_version_lineage(
         current=decision_lineage_ref(
             synthesis_version,

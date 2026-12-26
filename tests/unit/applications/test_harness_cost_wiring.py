@@ -12,6 +12,7 @@ from intergrax.applications._shared.cost_assembly_resolver import (
 )
 from intergrax.applications._shared.cost_runtime_bridge import (
     apply_cost_profile_to_runtime_config,
+    merge_run_budget,
     resolve_cost_wiring_options,
 )
 from intergrax.applications._shared.cost_wiring import wire_application_cost
@@ -21,7 +22,7 @@ from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
     CostProfile,
 )
-from intergrax.runtime.nexus.budget.budget_models import BudgetEnforcementMode, BudgetPolicy
+from intergrax.runtime.nexus.budget.budget_models import BudgetEnforcementMode, BudgetPolicy, RunBudget
 from intergrax.runtime.nexus.config import RuntimeConfig
 from testing_support.application_harness_test_support import build_harness_host_runtime_for_tests
 from testing_support.builder import FakeLLMAdapter, build_runtime_request_for_tests
@@ -134,3 +135,11 @@ def test_build_harness_host_runtime_wires_cost_policy_bundle() -> None:
         dict,
     )
     assert "cost_governance" in runtime.env_wiring.policy_bundle.domain_fragments
+
+
+def test_merge_run_budget_keeps_the_cost_limit() -> None:
+    merged = merge_run_budget(RunBudget(max_cost_micros=700), CostProfile(max_llm_calls=4))
+
+    assert merged is not None
+    assert merged.max_cost_micros == 700
+    assert merged.max_llm_calls == 4

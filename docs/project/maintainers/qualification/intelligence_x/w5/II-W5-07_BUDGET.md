@@ -47,8 +47,7 @@ Not wired (outside this write scope):
 
 | Place | Effect |
 | --- | --- |
-| `intergrax/applications/_shared/cost_runtime_bridge.py` | rebuilds `RunBudget` field by field and drops `max_cost_micros` |
-| Delegated execution budget and context projection, council deliberation budget | do not carry `max_cost_micros` |
+| Delegated execution live path (`intergrax/runtime/execution/delegated_execution/service.py` grant `reservation_allowance`) | the projection and `DelegatedExecutionBudgetBounds` now carry `max_cost_micros` (IIS-W4-05), but `reservation_remaining_to_run_budget` in `B/models.py` reports no cost, so the grant supplies none |
 | `intergrax/runtime/execution/child.py` | no `close_execution` for a single cancelled child; the reservation leak is IIS-W2-03 |
 
 Limits:

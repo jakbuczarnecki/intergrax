@@ -50,6 +50,7 @@ from intergrax.runtime.execution.budget.models import (
     ExecutionBudgetReservationGrant,
 )
 from intergrax.runtime.execution.delegated_execution.context_projection import (
+    _map_budget_bounds,
     project_delegated_execution_context_from_parts,
 )
 from intergrax.runtime.execution.delegated_execution.local_provider import (
@@ -624,3 +625,13 @@ def test_request_digest_is_tenant_independent_and_every_lookup_is_tenant_scoped(
     record = DelegatedInvocationCorrelationRecord(binding=bindings["tenant-a"], persisted_at=_T0)
     assert correlation_record_in_tenant(record, "tenant-a") is record
     assert correlation_record_in_tenant(record, "tenant-b") is None
+
+
+def test_budget_bounds_carry_the_cost_limit_and_omit_an_absent_one() -> None:
+    bounds = _map_budget_bounds(RunBudget(max_cost_micros=500))
+
+    assert bounds is not None
+    assert bounds.max_cost_micros == 500
+    without = DelegatedExecutionBudgetBounds(max_llm_calls=2)
+    assert "max_cost_micros" not in without.model_dump()
+    assert DelegatedExecutionBudgetBounds.model_validate(without.model_dump()).max_cost_micros is None
