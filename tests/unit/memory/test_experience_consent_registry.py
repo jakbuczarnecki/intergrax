@@ -267,7 +267,7 @@ def test_lab_only_publication_and_retrieval_follow_memory_environment() -> None:
 
 def test_sqlite_service_serialises_concurrent_use_of_the_shared_connection(tmp_path: Path) -> None:
     svc = SQLiteTrustedExperienceService(str(tmp_path / "e.db"), environment=_lab)
-    _grant_ops(svc, _A)
+    _grant_ops(svc, *(ExperienceScope("tenant-a", f"ws-{n}") for n in range(8)))
     errors: list[BaseException] = []
 
     def work(n: int) -> None:

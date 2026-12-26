@@ -203,7 +203,7 @@ def test_removal_leaves_no_quality_data_and_a_held_record_keeps_it(
         assert not service.delete(_A, "held", at=now[0], caller_id=_OPS)
     else:
         now[0] = _T0 + timedelta(days=90)  # past the 60 day retention of ``_req``
-        report = getattr(service, operation)(_A)
+        report = getattr(service, operation)(_A, caller_id=_OPS)
         assert report.removed_ids == ("e1",) and report.held_ids == ("held",)
 
     database = tmp_path / "q.db"
