@@ -188,6 +188,10 @@ class _ExternalEffectBoundary:
         # A worker reached ToolExecutor.execute; an error raised from there is never a refusal to start.
         self.handler_entered = False
 
+    def certainty_without_effect(self) -> ToolEffectCertainty:
+        """For a return that itself starts nothing: an earlier attempt may have entered the handler."""
+        return ToolEffectCertainty.UNCERTAIN if self.handler_entered else ToolEffectCertainty.NOT_STARTED
+
 
 class _ToolPhysicalAttemptParentDeadlineExceeded(Exception):
     """Parent execution budget exhausted before or immediately after dependency admission."""
@@ -1447,12 +1451,14 @@ class RuntimeToolInvoker:
                     contract=contract,
                     request=request,
                     agent_id=agent_id,
+                    effect_certainty=effect_boundary.certainty_without_effect(),
                 )
             admission_denied = self._protected_work_admission_tool_denial(
                 state=state,
                 agent_id=agent_id,
                 contract=contract,
                 request=request,
+                effect_certainty=effect_boundary.certainty_without_effect(),
             )
             if admission_denied is not None:
                 return admission_denied
@@ -1464,6 +1470,7 @@ class RuntimeToolInvoker:
                         contract=contract,
                         request=request,
                         agent_id=agent_id,
+                        effect_certainty=effect_boundary.certainty_without_effect(),
                     )
                 if policy.backoff_ms > 0:
                     backoff_s = policy.backoff_ms / 1000.0
@@ -1475,6 +1482,7 @@ class RuntimeToolInvoker:
                             contract=contract,
                             request=request,
                             agent_id=agent_id,
+                            effect_certainty=effect_boundary.certainty_without_effect(),
                         )
                     try:
                         cooperative_delay_seconds(
@@ -1487,6 +1495,7 @@ class RuntimeToolInvoker:
                             contract=contract,
                             request=request,
                             agent_id=agent_id,
+                            effect_certainty=effect_boundary.certainty_without_effect(),
                         )
                 self._require_current_attempt_authorization(
                     state=state,
@@ -1546,6 +1555,7 @@ class RuntimeToolInvoker:
                     contract=contract,
                     request=request,
                     agent_id=agent_id,
+                    effect_certainty=effect_boundary.certainty_without_effect(),
                 )
 
             except _ToolPhysicalAttemptParentDeadlineExceeded:
@@ -1554,6 +1564,7 @@ class RuntimeToolInvoker:
                     contract=contract,
                     request=request,
                     agent_id=agent_id,
+                    effect_certainty=effect_boundary.certainty_without_effect(),
                 )
 
             except ToolWiringResolutionError as exc:
@@ -1587,6 +1598,21 @@ class RuntimeToolInvoker:
                 DependencyConcurrencyExceededError,
                 DependencyConcurrencyAdmissionTimeoutError,
             ) as exc:
+                if must_abandon_after_retry_exhaustion(
+                    effect_may_have_started=effect_boundary.may_have_started,
+                    contract=contract,
+                    request=request,
+                ):
+                    return self._tool_result_terminal_disposition(
+                        state=state,
+                        contract=contract,
+                        request=request,
+                        agent_id=agent_id,
+                        disposition=ToolInvocationTerminalDisposition.ABANDONED,
+                        effect_certainty=ToolEffectCertainty.UNCERTAIN,
+                        trace_step="tool_invocation_abandoned",
+                        trace_message="Tool invocation abandoned on dependency refusal with possible external effect.",
+                    )
                 duration_ms = max(0, int((time.perf_counter() - start_perf) * 1000))
                 msg = f"{type(exc).__name__}: {exc}"
                 state.trace_event(
@@ -1604,7 +1630,7 @@ class RuntimeToolInvoker:
                 result = ToolExecutionResult.fail(
                     RuntimeErrorCode.DEPENDENCY_ERROR,
                     msg,
-                    effect_certainty=ToolEffectCertainty.NOT_STARTED,
+                    effect_certainty=effect_boundary.certainty_without_effect(),
                 )
                 self._emit_boundary_event(
                     state=state,
@@ -1772,6 +1798,7 @@ class RuntimeToolInvoker:
         agent_id: str,
         contract: ToolContract,
         request: ToolExecutionRequest[BaseModel],
+        effect_certainty: ToolEffectCertainty = ToolEffectCertainty.NOT_STARTED,
     ) -> ToolExecutionResult[BaseModel] | None:
         port = peek_active_execution_protected_work_admission()
         if port is None:
@@ -1783,6 +1810,7 @@ class RuntimeToolInvoker:
                 contract=contract,
                 request=request,
                 agent_id=agent_id,
+                effect_certainty=effect_certainty,
             )
         if decision is ExecutionProtectedWorkAdmissionResult.EXPIRED:
             return self._tool_result_deadline_exceeded(
@@ -1790,6 +1818,7 @@ class RuntimeToolInvoker:
                 contract=contract,
                 request=request,
                 agent_id=agent_id,
+                effect_certainty=effect_certainty,
             )
         return None
 
@@ -1800,6 +1829,7 @@ class RuntimeToolInvoker:
         contract: ToolContract,
         request: ToolExecutionRequest[BaseModel],
         agent_id: str,
+        effect_certainty: ToolEffectCertainty = ToolEffectCertainty.NOT_STARTED,
     ) -> ToolExecutionResult[BaseModel]:
         state.trace_event(
             component=TraceComponent.TOOLS,
@@ -1816,7 +1846,7 @@ class RuntimeToolInvoker:
         result = ToolExecutionResult.fail(
             RuntimeErrorCode.RUNTIME_ERROR,
             "deadline_exceeded",
-            effect_certainty=ToolEffectCertainty.NOT_STARTED,
+            effect_certainty=effect_certainty,
         )
         self._emit_boundary_event(
             state=state,
@@ -1874,6 +1904,7 @@ class RuntimeToolInvoker:
         contract: ToolContract,
         request: ToolExecutionRequest[BaseModel],
         agent_id: str,
+        effect_certainty: ToolEffectCertainty = ToolEffectCertainty.NOT_STARTED,
     ) -> ToolExecutionResult[BaseModel]:
         state.trace_event(
             component=TraceComponent.TOOLS,
@@ -1890,7 +1921,7 @@ class RuntimeToolInvoker:
         result = ToolExecutionResult.fail(
             RuntimeErrorCode.RUNTIME_ERROR,
             "task_cancelled",
-            effect_certainty=ToolEffectCertainty.NOT_STARTED,
+            effect_certainty=effect_certainty,
         )
         self._emit_boundary_event(
             state=state,
