@@ -36,10 +36,13 @@ __all__ = [
     "EscalationRouter",
     "TaskMetadataKey",
     "answer_binding_violation",
+    "bind_to_plan_revision",
     "parse_human_response",
     "reconstruct_stop",
     "require_escalation_admitted",
     "reserved_escalation_request",
+    "superseded_plan_violation",
+    "without_plan_binding",
 ]
 
 STOP_REASON_PAYLOAD_KEY = "stop_reason"
@@ -47,6 +50,7 @@ STOP_REASON_PAYLOAD_KEY = "stop_reason"
 _RUN_BINDING = "run:"
 _GOAL_BINDING = "goal:"
 _PRINCIPAL_BINDING = "principal:"
+_PLAN_BINDING = "plan:"
 
 _RESERVING_POLICY_ACTIONS = frozenset({PolicyAction.REQUIRE_HUMAN, PolicyAction.ESCALATE})
 _ALTERNATIVES_EXHAUSTED = frozenset({RecoveryStrategy.STOP, RecoveryStrategy.ESCALATE})
@@ -126,6 +130,30 @@ def answer_binding_violation(
         ):
             if artifact.startswith(prefix) and artifact[len(prefix) :] != current:
                 return f"answer does not match the {label} of the request"
+    return None
+
+
+def without_plan_binding(request: HumanRequest) -> HumanRequest:
+    artifacts = [item for item in request.context_artifacts if not item.startswith(_PLAN_BINDING)]
+    return request.model_copy(update={"context_artifacts": artifacts})
+
+
+def bind_to_plan_revision(request: HumanRequest, *, plan_id: str, revision: int) -> HumanRequest:
+    """Name the plan revision the question is asked about; an earlier binding is replaced."""
+    unbound = without_plan_binding(request)
+    return unbound.model_copy(
+        update={"context_artifacts": [*unbound.context_artifacts, f"{_PLAN_BINDING}{plan_id}@{revision}"]},
+    )
+
+
+def superseded_plan_violation(request: HumanRequest, *, plan_id: str, revision: int) -> str | None:
+    """Why an answer cannot be used: its plan has moved past the revision the question named."""
+    for artifact in request.context_artifacts:
+        if not artifact.startswith(_PLAN_BINDING):
+            continue
+        bound_plan, _, bound_revision = artifact[len(_PLAN_BINDING) :].rpartition("@")
+        if bound_plan == plan_id and bound_revision != str(revision):
+            return f"answer was given for plan revision {bound_revision}; the accepted revision is {revision}"
     return None
 
 

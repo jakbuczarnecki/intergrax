@@ -7,7 +7,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-class ReasoningFailureKind(str, Enum):
+class ReasoningFailureKind(str, Enum):  # noqa: UP042 - str() of a member stays unchanged
     """Planning/classification failure kinds for trace payloads."""
 
     PLANNER_PARSE_FAILED = "planner_parse_failed"
@@ -16,3 +16,5 @@ class ReasoningFailureKind(str, Enum):
     PLANNER_POLICY_BLOCKED = "planner_policy_blocked"
     CLASSIFIER_FALLBACK = "classifier_fallback"
     CLASSIFIER_UNSUPPORTED = "classifier_unsupported"
+    PLANNER_STALE_REVISION = "planner_stale_revision"
+    PLANNER_NON_PROGRESS = "planner_non_progress"

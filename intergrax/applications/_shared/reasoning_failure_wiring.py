@@ -17,12 +17,16 @@ _PLANNER_FAILURE_KINDS: dict[str, tuple[ReasoningFailureKind, ...]] = {
         ReasoningFailureKind.PLANNER_FALLBACK,
         ReasoningFailureKind.PLANNER_VALIDATION_FAILED,
         ReasoningFailureKind.PLANNER_POLICY_BLOCKED,
+        ReasoningFailureKind.PLANNER_STALE_REVISION,
+        ReasoningFailureKind.PLANNER_NON_PROGRESS,
     ),
     NexusPlannerKind.ENGINE.value: (
         ReasoningFailureKind.PLANNER_PARSE_FAILED,
         ReasoningFailureKind.PLANNER_FALLBACK,
         ReasoningFailureKind.PLANNER_VALIDATION_FAILED,
         ReasoningFailureKind.PLANNER_POLICY_BLOCKED,
+        ReasoningFailureKind.PLANNER_STALE_REVISION,
+        ReasoningFailureKind.PLANNER_NON_PROGRESS,
     ),
 }
 

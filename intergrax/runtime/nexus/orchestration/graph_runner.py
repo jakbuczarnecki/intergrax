@@ -35,6 +35,7 @@ from intergrax.contracts.execution_retry import (
 )
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from intergrax.contracts.progress_verdict import ProgressAction
+from intergrax.contracts.reasoning_failure import ReasoningFailureKind
 from intergrax.contracts.resilience_policy import FailureClass
 from intergrax.contracts.runtime_event_metric import RuntimeEventMetricScope
 from intergrax.contracts.validation import ValidationResult
@@ -57,6 +58,11 @@ from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
 )
 from intergrax.runtime.execution.retry.service import ExecutionAttemptRetryService, classify_retry_failure
+from intergrax.runtime.human.escalation import (
+    bind_to_plan_revision,
+    superseded_plan_violation,
+    without_plan_binding,
+)
 from intergrax.runtime.human.pause import CONTROLLED_STOP_REASON_KEY
 from intergrax.runtime.human.request_contract import (
     HumanTimeoutCoordinator,
@@ -515,6 +521,18 @@ class NexusGraphRunner:
                 graph=revised_graph,
             )
 
+        refused = self._superseded_answer(task, _accepted_plan(task, plan))
+        if refused is not None:
+            return await self._refuse_superseded_answer(
+                task,
+                refused,
+                plan=plan,
+                graph=graph,
+                lifecycle=lifecycle,
+                trace_emitter=trace_emitter,
+                runtime_event_metric_scope=runtime_event_metric_scope,
+            )
+
         run_attempt = 0
         executions: list[AgentExecutionResult] = []
         retry_records: list[RetryRecord] = []
@@ -540,6 +558,7 @@ class NexusGraphRunner:
             if graph_cancelled:
                 break
             if _non_progress_stop_reason(task) is not None:
+                task.metadata["reasoning_failure_kind"] = ReasoningFailureKind.PLANNER_NON_PROGRESS.value
                 _record_controlled_stop(task, ControlledStopReason.NON_PROGRESS)
                 break
             if not failed_nodes:
@@ -917,6 +936,53 @@ class NexusGraphRunner:
         retry_records.extend(attempt_retries)
         return new_executions, cancelled
 
+    @staticmethod
+    def _superseded_answer(task: Task, plan: NexusPlan) -> str | None:
+        """
+        Why the human answer behind this resume cannot be used under the accepted plan.
+
+        A matching answer is checked once: the binding is dropped, so a later revision of the run
+        does not refuse an answer that was already used.
+        """
+        gov = task.runtime.governance
+        resolution, request = gov.hitl_resolution, gov.human_request
+        if resolution is None or request is None or resolution.human_request_id != request.request_id:
+            return None
+        violation = superseded_plan_violation(request, plan_id=plan.plan_id, revision=plan.revision)
+        if violation is None:
+            gov.human_request = without_plan_binding(request)
+            task.sync_metadata()
+        return violation
+
+    async def _refuse_superseded_answer(
+        self,
+        task: Task,
+        violation: str,
+        *,
+        plan: NexusPlan,
+        graph: ExecutionGraph,
+        lifecycle: TaskLifecycle,
+        trace_emitter: TaskTraceEmitter,
+        runtime_event_metric_scope: RuntimeEventMetricScope,
+    ) -> GraphPhaseOutcome:
+        """Stop before any step runs: nothing may act on an approval of another revision."""
+        lifecycle.transition(task, TaskState.FAILED)
+        _record_controlled_stop(task, ControlledStopReason.DENIED)
+        if isinstance(trace_emitter, PersistingTaskTraceEmitter):
+            await self.finalize_trace(trace_emitter, [], task_id=task.task_id)
+        early = await self.finish_task(
+            task,
+            trace_emitter,
+            answer="",
+            executions=[],
+            validation=ValidationResult(valid=False, errors=[violation]),
+            plan=plan,
+            retry_records=[],
+            graph_id=graph.graph_id,
+            runtime_event_metric_scope=runtime_event_metric_scope,
+        )
+        return GraphPhaseOutcome(early_result=early)
+
     async def _handle_needs_input(
         self,
         task: Task,
@@ -978,9 +1044,14 @@ class NexusGraphRunner:
         human_request = paused.human_request
         if human_request is None:
             raise RuntimeError("human_request required for graph HITL pause")
+        accepted = _accepted_plan(task, plan)
         HumanTimeoutCoordinator.attach_to_task(
             task,
-            bounded_human_wait(human_request, default_wait_seconds=DEFAULT_HUMAN_WAIT_SECONDS),
+            bind_to_plan_revision(
+                bounded_human_wait(human_request, default_wait_seconds=DEFAULT_HUMAN_WAIT_SECONDS),
+                plan_id=accepted.plan_id,
+                revision=accepted.revision,
+            ),
         )
         pause_record = task.runtime.governance.pause_record
         if pause_record is not None and pause_record.human_request_id == human_request.request_id:
