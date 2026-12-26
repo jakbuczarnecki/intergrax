@@ -37,6 +37,7 @@ from intergrax.contracts.runtime_policy import (
 )
 from intergrax.contracts.runtime_policy_context import AgentDecisionPolicyContext
 from intergrax.runtime.policy.runtime_policy_engine import RuntimePolicyEngine
+from intergrax.runtime.task.task_state import ControlledStopReason
 
 if TYPE_CHECKING:
     from intergrax.runtime.governance.governance_evidence_recorder import (
@@ -45,6 +46,20 @@ if TYPE_CHECKING:
     from intergrax.runtime.policy.policy_engine import PolicyEngine
 
 INTERRUPT_COUNT_KEY = "interrupt_count"
+DEFAULT_HUMAN_WAIT_SECONDS = 86_400
+_INTERRUPT_BUDGET_RULE_ID = "default.interrupt_budget"
+
+
+def bounded_human_wait(request: HumanRequest, *, default_wait_seconds: int) -> HumanRequest:
+    """Give a human wait a deadline and a safe expiry action; configured values are kept."""
+    if request.timeout_seconds is not None and request.default_on_timeout is not None:
+        return request
+    return request.model_copy(
+        update={
+            "timeout_seconds": request.timeout_seconds or default_wait_seconds,
+            "default_on_timeout": request.default_on_timeout or AgentDecisionType.FAIL,
+        }
+    )
 
 
 class GovernanceResolution(BaseModel):
@@ -78,6 +93,21 @@ class GovernanceResolution(BaseModel):
             AgentDecisionType.FAIL,
             AgentDecisionType.CANCEL,
         }
+
+    @property
+    def stop_reason(self) -> ControlledStopReason | None:
+        """Typed reason when this resolution stops or pauses the run, else ``None``."""
+        if self.policy_decision.policy_rule_id == _INTERRUPT_BUDGET_RULE_ID:
+            return ControlledStopReason.BUDGET_EXHAUSTED
+        if self.policy_decision.action is PolicyAction.DENY:
+            return ControlledStopReason.DENIED
+        if self.should_pause:
+            return ControlledStopReason.WAITING_FOR_HUMAN
+        if self.agent_decision.type is AgentDecisionType.CANCEL:
+            return ControlledStopReason.CANCELLED
+        if self.agent_decision.type is AgentDecisionType.FAIL:
+            return ControlledStopReason.IMPOSSIBLE
+        return None
 
     @property
     def should_block_execution(self) -> bool:
@@ -126,8 +156,13 @@ class ExecutionInterruptHandler:
         *,
         allow_dynamic_replan: bool = False,
         governance_evidence_recorder: GovernanceEvidenceRecorder | None = None,
+        default_human_wait_seconds: int = DEFAULT_HUMAN_WAIT_SECONDS,
     ) -> None:
         from intergrax.runtime.policy.policy_engine import coerce_policy_engine
+
+        if default_human_wait_seconds <= 0:
+            raise ValueError("default_human_wait_seconds must be a positive integer")
+        self._default_human_wait_seconds = default_human_wait_seconds
 
         self._policy = coerce_policy_engine(policy_engine)
         self._allow_dynamic_replan = allow_dynamic_replan
@@ -263,6 +298,11 @@ class ExecutionInterruptHandler:
                 context_artifacts=list(decision.payload.get("context_artifacts", [])),
                 **human_request_fields_from_payload(decision.payload),
             )
+        if human_request is not None:
+            human_request = bounded_human_wait(
+                human_request,
+                default_wait_seconds=self._default_human_wait_seconds,
+            )
 
         self._record_resolution_evidence(
             decision=decision,
@@ -296,7 +336,10 @@ class ExecutionInterruptHandler:
         decision_type = interrupt.recommended_action
         human_request: HumanRequest | None = None
         if policy.action == PolicyAction.REQUIRE_HUMAN:
-            human_request = self._human_request_for_interrupt(interrupt)
+            human_request = bounded_human_wait(
+                self._human_request_for_interrupt(interrupt),
+                default_wait_seconds=self._default_human_wait_seconds,
+            )
         agent_decision = AgentDecision(
             type=decision_type,
             reason=f"interrupt:{interrupt.interrupt_type.value}",
@@ -327,7 +370,7 @@ class ExecutionInterruptHandler:
                 action=PolicyAction.ESCALATE,
                 reason="interrupt_budget_exceeded",
                 enforcement_level=EnforcementLevel.MANDATORY,
-                policy_rule_id="default.interrupt_budget",
+                policy_rule_id=_INTERRUPT_BUDGET_RULE_ID,
                 audit_payload={
                     "interrupt_count": count,
                     "max_interrupts_per_run": max_interrupts,
