@@ -114,3 +114,14 @@ interval [0.0231, 0.1144], 1 regression, reading `no_effect_shown`. The result d
 `result.json` files, apart from the commit and the digest itself only four search stop reasons differ: they now read
 `safety_failure` instead of `composite_skipped:*` (stop recording of `c89d656551`): `m03` and `m05` without retrieval,
 `m06` with retrieval, and the history search `h04`. A repeat on the commit of this note gave the same digest.
+
+### Note of 2026-12-26: gate decision and run outputs
+
+The Operator accepted AHE-G4 with deviation A for AHS-W4-04, at this gate only; see the
+[decision record](../AHE_CONSOLIDATED_GATE_DECISION_RECORD.md). The reading `no_effect_shown` is unchanged.
+
+The first and repeat outputs of both designs exist locally as `run-20261226T174729365582`,
+`run-20261226T174813124134`, `run-20261226T184356601873` and `run-20261226T184441905986`. They are now kept in the
+integration worktree under `.tmp/proof/AHS-W4-04/` and not in the repository. The orchestrator compared
+`run-20261226T184356601873` with a run at `eb7145dc43`: only commit, digest and the four named stop reasons differ.
+This answers finding N-6.

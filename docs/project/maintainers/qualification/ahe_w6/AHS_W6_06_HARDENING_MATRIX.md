@@ -14,7 +14,9 @@ Rows 90.5, 90.6 and 90.8, the shadow and data authorisation rows, the lifecycle 
 joined code at `40d60032c6` (`ahe-r2-join`); everything else is as of `153aab398c` and was not re-assessed. Export has
 red commits (`16a50ed8bd`, `1e5c9b55c2`); the other AHS-W6-06 tests have none. Runs behind the updated rows: the
 `test_ahs_w6_06_*` files passed at `617f6205a9`; the root execution port and full lifecycle files at `40d60032c6`;
-the shadow and model-call reservation files were not run for this record.
+the shadow and model-call reservation files ran later, at the qualification SHA
+`8fb79b51f5`, inside R2 evidence u1 (ADAS unit folder, 1787 tests, 0 failures, 0 errors, 0 skipped, digest
+`12e239cf81329c40`; [`AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md`](../AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md), finding N-5).
 
 ## States
 
