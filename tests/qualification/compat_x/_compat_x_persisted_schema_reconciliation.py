@@ -223,7 +223,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/search_controller.py",
-                1396,
+                1422,
                 "wall_seconds=measurement.wall_seconds,",
             ),
             EvidenceRef(
@@ -376,7 +376,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                439,
+                442,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
             EvidenceRef(
@@ -512,7 +512,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/selection_report.py",
-                439,
+                442,
                 'SCHEMA_SELECTION_REPORT_V1 = "adas_selection_report.v1"',
             ),
         ),
