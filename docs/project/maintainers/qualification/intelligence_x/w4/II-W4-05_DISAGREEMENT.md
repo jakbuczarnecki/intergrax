@@ -109,4 +109,5 @@ The ACP cases run real ACP agents. A real UAEP agent run covers the same answer
 | Human reply to the conflict | a human verdict carries only approve, reject or escalate, so it cannot name a position; the run ends `FAILED` with `alternative_group_unresolved` |
 | Result restored from a checkpoint without a record | it keeps no payload, so it counts as a conflict (fail closed) |
 | Evidence admission | the host composes `admit_evidence` over its run evidence records; no default checker exists, so without one every reference stays excluded |
+| Controlled stop reason (HW-J) | the pause reports `waiting_for_human` and a cancelled run `cancelled`, both from the task state. A run ended `FAILED` with `alternative_group_unresolved` after an approved answer reports no reason: none of the existing ones fits and none is added |
 | Record durability | it reaches a checkpoint only when one is written (plan revision or human pause) |
