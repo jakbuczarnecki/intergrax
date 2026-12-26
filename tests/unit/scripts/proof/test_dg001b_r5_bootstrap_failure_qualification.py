@@ -4,13 +4,16 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
 from intergrax.integrations.contracts.base import IntegrationStatus
+from scripts.proof import dg001b_r5_bootstrap_failure_qualification as dg001b_r5_script
 from scripts.proof import dg001b_r5_qualification_support as dg001b_r5_support
 from scripts.proof.dg001b_r5_qualification_contracts import (
     ControlledFailingBackgroundWorkerConstructor,
@@ -116,6 +119,41 @@ def test_environment_is_not_ready_when_only_qdrant_is_down(monkeypatch: pytest.M
     assert status.elasticsearch_reachable is True
     assert status.qdrant_reachable is False
     assert status.environment_ready is False
+
+
+class _ChildStarted(Exception):
+    """Stops the orchestrator at the point where the child would start."""
+
+
+@pytest.mark.parametrize("configured", ["http://qdrant.example.invalid:6333", ""])
+def test_preflight_probes_the_qdrant_url_the_child_receives(
+    configured: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    probed: list[str] = []
+    child_urls: list[str] = []
+    environment = {"INTERGRAX_QDRANT_URL": configured} if configured else {}
+
+    def ready(**kwargs: str) -> SimpleNamespace:
+        probed.append(kwargs["qdrant_url"])
+        return SimpleNamespace(environment_ready=True)
+
+    def child(child_environment: dict[str, str], **_kwargs: object) -> None:
+        child_urls.append(child_environment["INTERGRAX_QDRANT_URL"])
+        raise _ChildStarted
+
+    monkeypatch.setattr(dg001b_r5_script, "repository_root", lambda: tmp_path)
+    monkeypatch.setattr(
+        dg001b_r5_script,
+        "resolve_proof_environment",
+        lambda **_kwargs: SimpleNamespace(environment=dict(environment)),
+    )
+    monkeypatch.setattr(dg001b_r5_script, "evaluate_prerequisites", ready)
+    monkeypatch.setattr(dg001b_r5_script, "spawn_worker_child", child)
+    arguments = argparse.Namespace(attempt_id="preflight-url", ensure_redis=False, ensure_mongo_replica_set=False)
+    with pytest.raises(_ChildStarted):
+        dg001b_r5_script._orchestrate(arguments)
+    assert probed == child_urls
+    assert configured in ("", probed[0])
 
 
 def test_qualification_environment_json_is_secret_free(tmp_path: Path) -> None:

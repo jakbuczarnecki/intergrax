@@ -91,7 +91,9 @@ def test_build_task_progress_view_flags_invalid_task_snapshot() -> None:
 
 
 @pytest.mark.parametrize("corrupt_task_id", [None, 7])
-def test_progress_response_reports_a_snapshot_whose_task_id_is_not_a_string(corrupt_task_id: object) -> None:
+def test_progress_response_reports_a_snapshot_whose_task_id_is_not_a_string(
+    corrupt_task_id: object, caplog: pytest.LogCaptureFixture
+) -> None:
     task_id = mint_task_id()
     checkpoint = _minimal_checkpoint(task_id=task_id, snapshot_task_id=task_id)
     checkpoint.task_snapshot["task_id"] = corrupt_task_id
@@ -103,10 +105,15 @@ def test_progress_response_reports_a_snapshot_whose_task_id_is_not_a_string(corr
         def get_latest(self, task_id: str, tenant_id: str) -> TaskCheckpoint | None:
             return checkpoint
 
-    response = TaskProgressService(_Reader()).get_progress(task_id, "t1")
+    with caplog.at_level("WARNING", logger="intergrax.runtime.long_running.partial_results"):
+        response = TaskProgressService(_Reader()).get_progress(task_id, "t1")
 
     assert response.task_snapshot_valid is False
     assert response.task_snapshot_error == "task_snapshot_invalid: TypeError"
+    (record,) = caplog.records
+    assert checkpoint.checkpoint_id in record.getMessage()
+    assert "TypeError raised in" in record.getMessage()
+    assert record.exc_info is None
     assert response.checkpoint_count == 1
     assert response.is_paused is True
 

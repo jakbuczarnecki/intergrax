@@ -135,7 +135,7 @@ The states in the last table are the producers' claims; none is independently ve
 
 ## 3. Replays
 
-0 surfaces are TARGETED_REPLAY and 17 are FULL_REQUAL_REQUIRED. PT-Q gates rerun by this dossier: false. Ladder: NOT SET.
+0 surfaces are TARGETED_REPLAY and 17 are FULL_REQUAL_REQUIRED. PT-Q gates rerun by this dossier: false. Ladder when ECS-S5-31 bound the replay owners (`3b6cfd043e6c9dada58194223d0c5883e45b07fe`): NOT SET; the rungs of this tree are in section 1.3.
 
 | Run | Revision | Exit code | Result | Counts | Record |
 |---|---|---|---|---|---|

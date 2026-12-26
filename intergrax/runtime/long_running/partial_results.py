@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import logging
+import traceback
 from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
@@ -12,6 +14,8 @@ from pydantic import BaseModel, Field, ValidationError
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.runtime_checkpoint import UaepStepOutput
 from intergrax.runtime.task.task_state import TaskState
+
+logger = logging.getLogger(__name__)
 
 _PAUSED_STATES = frozenset(
     {
@@ -115,8 +119,16 @@ def build_task_progress_view(
             task = Task.model_validate(latest_checkpoint.task_snapshot)
         except ValidationError as error:
             task_snapshot_error = _snapshot_validation_summary(error)
-        except TypeError:  # some field validators raise it, and pydantic does not wrap it
+        except TypeError as error:  # some field validators raise it, and pydantic does not wrap it
             task_snapshot_error = "task_snapshot_invalid: TypeError"
+            # The message may quote the stored value, so only the place is logged.
+            frame = traceback.extract_tb(error.__traceback__)[-1]
+            logger.warning(
+                "checkpoint %s has an unreadable task snapshot: TypeError raised in %s (line %s)",
+                latest_checkpoint.checkpoint_id,
+                frame.name,
+                frame.lineno,
+            )
         else:
             human_request_expires_at = task.runtime.governance.human_request_expires_at
             if not progress_message:

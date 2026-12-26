@@ -93,10 +93,7 @@ def validate_runtime_checkpoint_schema(
     if runtime.schema_version != CANONICAL_RUNTIME_CHECKPOINT_SCHEMA_VERSION:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_SCHEMA,
-            reason=(
-                "unsupported runtime checkpoint schema_version: "
-                f"{runtime.schema_version!r}"
-            ),
+            reason=(f"unsupported runtime checkpoint schema_version: {runtime.schema_version!r}"),
         )
     return CheckpointResumeValidationResult(
         eligibility=CheckpointResumeEligibility.ALLOW_RESUME,
@@ -109,10 +106,7 @@ def validate_task_checkpoint_schema(
     if checkpoint.schema_version != CANONICAL_TASK_CHECKPOINT_SCHEMA_VERSION:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_SCHEMA,
-            reason=(
-                "unsupported task checkpoint schema_version: "
-                f"{checkpoint.schema_version!r}"
-            ),
+            reason=(f"unsupported task checkpoint schema_version: {checkpoint.schema_version!r}"),
         )
     return CheckpointResumeValidationResult(
         eligibility=CheckpointResumeEligibility.ALLOW_RESUME,
@@ -132,16 +126,12 @@ def validate_checkpoint_identity_binding(
     if checkpoint.task_id != resolved_task_id:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_IDENTITY,
-            reason=(
-                f"checkpoint task_id mismatch: {checkpoint.task_id!r} != {resolved_task_id!r}"
-            ),
+            reason=(f"checkpoint task_id mismatch: {checkpoint.task_id!r} != {resolved_task_id!r}"),
         )
     if checkpoint.tenant_id != target_tenant_id:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_TENANT,
-            reason=(
-                f"checkpoint tenant mismatch: {checkpoint.tenant_id!r} != {target_tenant_id!r}"
-            ),
+            reason=(f"checkpoint tenant mismatch: {checkpoint.tenant_id!r} != {target_tenant_id!r}"),
         )
     runtime = checkpoint.runtime
     if runtime is None:
@@ -169,9 +159,7 @@ def validate_checkpoint_identity_binding(
         if runtime.run_id != resolved_run_id:
             return CheckpointResumeValidationResult(
                 eligibility=CheckpointResumeEligibility.REJECT_IDENTITY,
-                reason=(
-                    f"checkpoint run_id mismatch: {runtime.run_id!r} != {resolved_run_id!r}"
-                ),
+                reason=(f"checkpoint run_id mismatch: {runtime.run_id!r} != {resolved_run_id!r}"),
             )
         if runtime.execution_tree.run_id != resolved_run_id:
             return CheckpointResumeValidationResult(
@@ -183,10 +171,7 @@ def validate_checkpoint_identity_binding(
         if runtime.attempt_id != resolved_attempt_id:
             return CheckpointResumeValidationResult(
                 eligibility=CheckpointResumeEligibility.REJECT_IDENTITY,
-                reason=(
-                    "checkpoint attempt_id mismatch: "
-                    f"{runtime.attempt_id!r} != {resolved_attempt_id!r}"
-                ),
+                reason=(f"checkpoint attempt_id mismatch: {runtime.attempt_id!r} != {resolved_attempt_id!r}"),
             )
         if runtime.execution_tree.attempt_id != resolved_attempt_id:
             return CheckpointResumeValidationResult(
@@ -201,10 +186,7 @@ def validate_checkpoint_identity_binding(
         if checkpoint_root != resolved_root:
             return CheckpointResumeValidationResult(
                 eligibility=CheckpointResumeEligibility.REJECT_IDENTITY,
-                reason=(
-                    "checkpoint root execution mismatch: "
-                    f"{checkpoint_root!r} != {resolved_root!r}"
-                ),
+                reason=(f"checkpoint root execution mismatch: {checkpoint_root!r} != {resolved_root!r}"),
             )
     return CheckpointResumeValidationResult(
         eligibility=CheckpointResumeEligibility.ALLOW_RESUME,
@@ -246,10 +228,7 @@ def validate_checkpoint_not_stale(
         )
     return CheckpointResumeValidationResult(
         eligibility=CheckpointResumeEligibility.REJECT_STALE,
-        reason=(
-            "checkpoint superseded by newer durable checkpoint "
-            f"{latest_checkpoint.checkpoint_id!r}"
-        ),
+        reason=(f"checkpoint superseded by newer durable checkpoint {latest_checkpoint.checkpoint_id!r}"),
     )
 
 
@@ -299,10 +278,7 @@ def validate_checkpoint_lineage_cross_reference(
     if seal is not None:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_TERMINAL,
-            reason=(
-                "checkpoint attempt lineage sealed with "
-                f"{seal.closure_kind.value!r}"
-            ),
+            reason=(f"checkpoint attempt lineage sealed with {seal.closure_kind.value!r}"),
         )
     checkpoint_root = root_execution_id_from_tree(runtime.execution_tree)
     if (
@@ -345,21 +321,20 @@ def _parse_checkpoint_snapshot_task(
             eligibility=CheckpointResumeEligibility.REJECT_MALFORMED,
             reason=str(exc),
         )
+    except TypeError:  # some field validators raise it, and pydantic does not wrap it
+        return CheckpointResumeValidationResult(
+            eligibility=CheckpointResumeEligibility.REJECT_MALFORMED,
+            reason="checkpoint task_snapshot has a field of the wrong type",
+        )
     if snapshot_task.task_id != checkpoint.task_id:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_IDENTITY,
-            reason=(
-                "task_snapshot task_id mismatch: "
-                f"{snapshot_task.task_id!r} != {checkpoint.task_id!r}"
-            ),
+            reason=(f"task_snapshot task_id mismatch: {snapshot_task.task_id!r} != {checkpoint.task_id!r}"),
         )
     if snapshot_task.tenant_id != checkpoint.tenant_id:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_TENANT,
-            reason=(
-                "task_snapshot tenant mismatch: "
-                f"{snapshot_task.tenant_id!r} != {checkpoint.tenant_id!r}"
-            ),
+            reason=(f"task_snapshot tenant mismatch: {snapshot_task.tenant_id!r} != {checkpoint.tenant_id!r}"),
         )
     return snapshot_task
 
@@ -449,8 +424,7 @@ def narrow_resume_execution_authority(
         return historical_authority
     common = tuple(
         sorted(
-            set(current_authority.permission_scopes)
-            & set(historical_authority.permission_scopes),
+            set(current_authority.permission_scopes) & set(historical_authority.permission_scopes),
         ),
     )
     return ParentExecutionAuthority.scoped(common)

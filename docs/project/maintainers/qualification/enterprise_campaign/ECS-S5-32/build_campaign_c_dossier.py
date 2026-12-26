@@ -468,7 +468,10 @@ def parse_replays(root: Path, surfaces: dict) -> dict:
             k: {"state": v["state"], "owner": v["owner"]} for k, v in bind["carried_blockers"].items()
         },
         "pt_q_gates_rerun": False,
-        "ladder_state_quote": bind["ladder_state"]["quote"],
+        "ladder_state_at_binding": {
+            "revision": bind["base_revision"],
+            "quote": bind["ladder_state"]["quote"],
+        },
     }
 
 
@@ -730,7 +733,7 @@ def render(d: dict) -> str:
     r = d["replays"]
     w("## 3. Replays\n")
     w(
-        f"{r['targeted_replay_surfaces']} surfaces are TARGETED_REPLAY and {r['full_surfaces']} are FULL_REQUAL_REQUIRED. PT-Q gates rerun by this dossier: {str(r['pt_q_gates_rerun']).lower()}. Ladder: {r['ladder_state_quote']}.\n"
+        f"{r['targeted_replay_surfaces']} surfaces are TARGETED_REPLAY and {r['full_surfaces']} are FULL_REQUAL_REQUIRED. PT-Q gates rerun by this dossier: {str(r['pt_q_gates_rerun']).lower()}. Ladder when ECS-S5-31 bound the replay owners (`{r['ladder_state_at_binding']['revision']}`): {r['ladder_state_at_binding']['quote']}; the rungs of this tree are in section 1.3.\n"
     )
     w("| Run | Revision | Exit code | Result | Counts | Record |")
     w("|---|---|---|---|---|---|")

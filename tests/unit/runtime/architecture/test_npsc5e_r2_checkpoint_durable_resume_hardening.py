@@ -11,7 +11,6 @@ from contextvars import copy_context
 from pathlib import Path
 
 import pytest
-
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
@@ -29,15 +28,15 @@ from intergrax.runtime.execution.attempt_lifecycle import (
     AttemptLifecycleService,
     InMemoryAttemptLifecycleStore,
 )
+from intergrax.runtime.execution.execution_terminal.persistence import (
+    CheckpointStoreExecutionTerminalStore,
+)
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.execution.lineage.persistence import InMemoryExecutionLineagePersistence
 from intergrax.runtime.execution.orchestration import resolve_root_task_identity
 from intergrax.runtime.long_running.checkpoint_builder import (
     apply_runtime_checkpoint_to_graph,
     build_runtime_checkpoint,
-)
-from intergrax.runtime.execution.execution_terminal.persistence import (
-    CheckpointStoreExecutionTerminalStore,
 )
 from intergrax.runtime.long_running.checkpoint_resume_validation import (
     CANONICAL_TASK_CHECKPOINT_SCHEMA_VERSION,
@@ -48,6 +47,7 @@ from intergrax.runtime.long_running.checkpoint_resume_validation import (
     resolve_resume_execution_authority,
     validate_checkpoint_authority_expansion,
     validate_checkpoint_not_stale,
+    validate_checkpoint_snapshot_integrity,
     validate_runtime_checkpoint_schema,
 )
 from intergrax.runtime.long_running.coordinator import LongRunningCoordinator
@@ -233,6 +233,15 @@ def test_malformed_checkpoint_missing_runtime_blocked() -> None:
     assert _evaluate(checkpoint) is CheckpointResumeEligibility.REJECT_MALFORMED
 
 
+@pytest.mark.parametrize("corrupt_task_id", [None, 7])
+def test_snapshot_task_id_that_is_not_a_string_blocked(corrupt_task_id: object) -> None:
+    checkpoint = _paused_checkpoint()
+    checkpoint.task_snapshot["task_id"] = corrupt_task_id
+    assert _evaluate(checkpoint) is CheckpointResumeEligibility.REJECT_MALFORMED
+    result = validate_checkpoint_snapshot_integrity(checkpoint)
+    assert result.reason == "checkpoint task_snapshot has a field of the wrong type"
+
+
 def test_stale_checkpoint_blocked() -> None:
     older = _paused_checkpoint().model_copy(update={"revision": 1})
     newer = _paused_checkpoint(task_id=older.task_id).model_copy(
@@ -245,7 +254,7 @@ def test_stale_checkpoint_blocked() -> None:
 def test_newer_checkpoint_wins(tmp_path: Path) -> None:
     store = SQLiteTaskCheckpointStore(db_path=tmp_path / "newer.db")
     older = store.save(_paused_checkpoint())
-    newer = store.save(
+    store.save(
         older.model_copy(
             update={
                 "checkpoint_id": "ckpt_newer",
@@ -279,10 +288,7 @@ def test_terminal_success_resume_blocked(tmp_path: Path) -> None:
     )
     loaded = store.get_latest(checkpoint.task_id, _TENANT)
     assert loaded is not None
-    assert (
-        _evaluate(loaded, execution_terminal=terminal)
-        is CheckpointResumeEligibility.REJECT_TERMINAL
-    )
+    assert _evaluate(loaded, execution_terminal=terminal) is CheckpointResumeEligibility.REJECT_TERMINAL
 
 
 def test_terminal_cancel_resume_blocked(tmp_path: Path) -> None:
@@ -300,10 +306,7 @@ def test_terminal_cancel_resume_blocked(tmp_path: Path) -> None:
     )
     loaded = store.get_latest(checkpoint.task_id, _TENANT)
     assert loaded is not None
-    assert (
-        _evaluate(loaded, execution_terminal=terminal)
-        is CheckpointResumeEligibility.REJECT_CANCELLED
-    )
+    assert _evaluate(loaded, execution_terminal=terminal) is CheckpointResumeEligibility.REJECT_CANCELLED
 
 
 def test_terminal_deny_resume_blocked(tmp_path: Path) -> None:
@@ -321,10 +324,7 @@ def test_terminal_deny_resume_blocked(tmp_path: Path) -> None:
     )
     loaded = store.get_latest(checkpoint.task_id, _TENANT)
     assert loaded is not None
-    assert (
-        _evaluate(loaded, execution_terminal=terminal)
-        is CheckpointResumeEligibility.REJECT_TERMINAL
-    )
+    assert _evaluate(loaded, execution_terminal=terminal) is CheckpointResumeEligibility.REJECT_TERMINAL
 
 
 def test_cancel_after_checkpoint_blocked(tmp_path: Path) -> None:
@@ -356,10 +356,7 @@ def test_cancel_after_checkpoint_blocked(tmp_path: Path) -> None:
 def test_policy_changed_to_deny_blocked() -> None:
     checkpoint = _paused_checkpoint()
     decision = PolicyDecision(action=PolicyAction.DENY, reason="policy deny")
-    assert (
-        _evaluate(checkpoint, policy_decision=decision)
-        is CheckpointResumeEligibility.REJECT_GOVERNANCE
-    )
+    assert _evaluate(checkpoint, policy_decision=decision) is CheckpointResumeEligibility.REJECT_GOVERNANCE
 
 
 def test_authority_narrowing_passes() -> None:
@@ -407,10 +404,7 @@ def test_lineage_match_passes() -> None:
     register_v1_attempt(persistence, scope)
     persistence.open_segment(scope, root)
     persistence.admit_root(scope, root, root)
-    assert (
-        _evaluate(checkpoint, execution_lineage_persistence=persistence)
-        is CheckpointResumeEligibility.ALLOW_RESUME
-    )
+    assert _evaluate(checkpoint, execution_lineage_persistence=persistence) is CheckpointResumeEligibility.ALLOW_RESUME
 
 
 def test_lineage_mismatch_blocked() -> None:
@@ -428,8 +422,7 @@ def test_lineage_mismatch_blocked() -> None:
     persistence.open_segment(scope, other_root)
     persistence.admit_root(scope, other_root, other_root)
     assert (
-        _evaluate(checkpoint, execution_lineage_persistence=persistence)
-        is CheckpointResumeEligibility.REJECT_LINEAGE
+        _evaluate(checkpoint, execution_lineage_persistence=persistence) is CheckpointResumeEligibility.REJECT_LINEAGE
     )
 
 
@@ -640,9 +633,9 @@ def test_concurrent_scheduler_claim_one_winner(tmp_path: Path) -> None:
 
 
 def test_provider_port_not_sqlite_concrete() -> None:
-    coordinator_source = (
-        _REPO_ROOT / "intergrax" / "runtime" / "long_running" / "coordinator.py"
-    ).read_text(encoding="utf-8-sig")
+    coordinator_source = (_REPO_ROOT / "intergrax" / "runtime" / "long_running" / "coordinator.py").read_text(
+        encoding="utf-8-sig"
+    )
     assert "SQLiteTaskCheckpointStore" not in coordinator_source
     assert "TaskCheckpointPersistence" in coordinator_source or "TaskCheckpointReader" in coordinator_source
 
@@ -656,13 +649,7 @@ def test_no_second_checkpoint_framework() -> None:
 
 
 def test_checkpoint_validation_no_reflection() -> None:
-    path = (
-        _REPO_ROOT
-        / "intergrax"
-        / "runtime"
-        / "long_running"
-        / "checkpoint_resume_validation.py"
-    )
+    path = _REPO_ROOT / "intergrax" / "runtime" / "long_running" / "checkpoint_resume_validation.py"
     text = path.read_text(encoding="utf-8-sig")
     assert _REFLECTION_PATTERN.search(text) is None
 

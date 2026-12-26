@@ -276,7 +276,10 @@
       "vendor_neutrality_replay_failures": 1
     },
     "full_surfaces": 17,
-    "ladder_state_quote": "NOT SET",
+    "ladder_state_at_binding": {
+      "quote": "NOT SET",
+      "revision": "3b6cfd043e6c9dada58194223d0c5883e45b07fe"
+    },
     "pt_q_gates_rerun": false,
     "red_causes_and_owners": [
       {
