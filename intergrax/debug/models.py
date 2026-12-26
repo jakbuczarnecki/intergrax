@@ -224,6 +224,8 @@ class TaskProgressResponse(BaseModel):
     checkpoint_id: str | None = None
     notify_channel: str | None = None
     human_request_expires_at: str | None = None
+    task_snapshot_valid: bool = True
+    task_snapshot_error: str | None = None
     is_paused: bool = False
     checkpoint_count: int = 0
     progress_event_count: int = 0

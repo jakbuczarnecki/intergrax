@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from intergrax.debug.models import PartialResultItem, TaskProgressResponse
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.runtime_event import RuntimeEventType
@@ -21,7 +19,7 @@ class TaskProgressService:
         self,
         checkpoint_reader: TaskCheckpointReader,
         *,
-        runtime_event_store: Optional[RuntimeEventPersistence] = None,
+        runtime_event_store: RuntimeEventPersistence | None = None,
     ) -> None:
         self._checkpoints = checkpoint_reader
         self._events = runtime_event_store
@@ -41,9 +39,7 @@ class TaskProgressService:
         progress_event_count = 0
         if self._events is not None:
             events = self._events.list_for_task(task_id, tenant_id=tenant_id, limit=500)
-            progress_event_count = sum(
-                1 for event in events if event.event_type == RuntimeEventType.TASK_PROGRESS
-            )
+            progress_event_count = sum(1 for event in events if event.event_type == RuntimeEventType.TASK_PROGRESS)
 
         partial_items = [
             PartialResultItem(
@@ -81,6 +77,8 @@ class TaskProgressService:
             checkpoint_id=view.get("checkpoint_id"),
             notify_channel=view.get("notify_channel"),
             human_request_expires_at=view.get("human_request_expires_at"),
+            task_snapshot_valid=bool(view["task_snapshot_valid"]),
+            task_snapshot_error=view.get("task_snapshot_error"),
             is_paused=bool(view["is_paused"]),
             checkpoint_count=int(view["checkpoint_count"]),
             progress_event_count=progress_event_count,

@@ -62,6 +62,7 @@ _DEFAULT_MONGODB_HOST_PORT = "27018"
 _DEFAULT_ELASTICSEARCH_URL = "http://127.0.0.1:9200"
 _DEFAULT_ELASTICSEARCH_INDEX = "intergrax-lkw-observability"
 _DEFAULT_REDIS_URL = "redis://127.0.0.1:6379/0"
+_DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 _MONGO_REPLICA_SET_COMPOSE = _REPO_ROOT / "infra" / "docker" / "mongodb" / "docker-compose.yml"
 _MONGO_REPLICA_SET_PROJECT = "dg001b-r5-mongo-replica"
 _MONGO_REPLICA_SET_URI = "mongodb://127.0.0.1:27017/?replicaSet=rs0&directConnection=true"
@@ -341,7 +342,9 @@ def build_qualification_environment(
             "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX": elasticsearch_index,
             "LOCAL_WORKSPACE_OBSERVABILITY_ENVIRONMENT": marker,
             "LOCAL_WORKSPACE_OBSERVABILITY_SERVICE_NAME": "intergrax-lkw",
-            "LOCAL_WORKSPACE_VECTOR_STORE": "inmemory",
+            # The strict host refuses a vector store that is not STABLE, so the in-memory one cannot be used.
+            "LOCAL_WORKSPACE_VECTOR_STORE": "qdrant",
+            "INTERGRAX_QDRANT_URL": merged.get("INTERGRAX_QDRANT_URL", "").strip() or _DEFAULT_QDRANT_URL,
             "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS": merged.get(
                 "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS",
                 "127.0.0.1:9094",

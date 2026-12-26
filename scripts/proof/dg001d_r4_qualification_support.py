@@ -72,6 +72,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DEFAULT_ELASTICSEARCH_URL = "http://127.0.0.1:9200"
 _DEFAULT_ELASTICSEARCH_INDEX = "intergrax-lkw-observability"
 _DEFAULT_REDIS_URL = "redis://127.0.0.1:6379/0"
+_DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
 _SUPERVISOR_CHILD_SCRIPT = _REPO_ROOT / "scripts" / "proof" / "dg001d_r4_supervisor_child.py"
 _SECRET_SENTINEL = qualification_secret_sentinel()
 _EXPECTED_APPLICATION_ID = LOCAL_WORKSPACE_APPLICATION_MANIFEST.app_id
@@ -256,7 +257,9 @@ def build_qualification_environment(
             "LOCAL_WORKSPACE_OBSERVABILITY_ELASTICSEARCH_INDEX": elasticsearch_index,
             "LOCAL_WORKSPACE_OBSERVABILITY_ENVIRONMENT": marker,
             "LOCAL_WORKSPACE_OBSERVABILITY_SERVICE_NAME": "intergrax-lkw",
-            "LOCAL_WORKSPACE_VECTOR_STORE": "inmemory",
+            # The strict host refuses a vector store that is not STABLE, so the in-memory one cannot be used.
+            "LOCAL_WORKSPACE_VECTOR_STORE": "qdrant",
+            "INTERGRAX_QDRANT_URL": merged.get("INTERGRAX_QDRANT_URL", "").strip() or _DEFAULT_QDRANT_URL,
             "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS": merged.get(
                 "INTERGRAX_KAFKA_BOOTSTRAP_SERVERS",
                 "127.0.0.1:9094",

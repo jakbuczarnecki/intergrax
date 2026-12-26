@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
+from intergrax.integrations.contracts.base import IntegrationStatus
 from scripts.proof.dg001b_r5_qualification_contracts import (
     ControlledFailingBackgroundWorkerConstructor,
     qualification_secret_sentinel,
@@ -19,6 +19,10 @@ from scripts.proof.dg001b_r5_qualification_support import (
     build_qualification_environment,
     evaluate_prerequisites,
     spawn_worker_child,
+)
+
+from local_workspace_application.host.environment_profile import (
+    build_local_workspace_integration_profile,
 )
 
 
@@ -47,6 +51,31 @@ def test_build_qualification_environment_sets_observability_without_fault_flag(
     assert environment["LOCAL_WORKSPACE_OBSERVABILITY_EXPORT_BACKEND"] == "elasticsearch"
     assert environment["LOCAL_WORKSPACE_DOCUMENT_STORE_BACKEND"] == "mongodb"
     assert environment["LOCAL_WORKSPACE_OBSERVABILITY_ENVIRONMENT"] == "dg001b-r5-r1-test"
+
+
+def test_qualification_environment_uses_a_vector_store_the_strict_host_admits(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    environment = build_qualification_environment(
+        marker="dg001b-r5-r1-test",
+        attempt_data_home=tmp_path,
+        base_environment={"LOCAL_WORKSPACE_VECTOR_STORE": "inmemory"},
+    )
+    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", environment["LOCAL_WORKSPACE_VECTOR_STORE"])
+    vector_store = build_local_workspace_integration_profile().vector_store
+    assert vector_store is not None
+    assert vector_store.manifest.status is IntegrationStatus.STABLE
+    assert environment["INTERGRAX_QDRANT_URL"] == "http://127.0.0.1:6333"
+
+
+def test_qualification_environment_keeps_the_configured_qdrant_url(tmp_path: Path) -> None:
+    environment = build_qualification_environment(
+        marker="dg001b-r5-r1-test",
+        attempt_data_home=tmp_path,
+        base_environment={"INTERGRAX_QDRANT_URL": "http://qdrant.example.invalid:6333"},
+    )
+    assert environment["INTERGRAX_QDRANT_URL"] == "http://qdrant.example.invalid:6333"
 
 
 def test_evaluate_prerequisites_reports_backend_classes() -> None:

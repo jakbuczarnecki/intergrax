@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import asyncio
+import os
+
 import httpx
 
 from local_workspace_application.workspaces.ask_models import AskRunStatus
@@ -29,10 +31,8 @@ from proof_infrastructure.controlled_project_status_service.seed import (
     seed_orion_fixture,
 )
 from proof_infrastructure.governed_hybrid_knowledge_proof.fixtures import (
-    DEPLOYMENT_POLICY_CONTENT,
     ORION_DEPLOYMENT_QUESTION,
     PROOF_BINDING_ID,
-    PROOF_CONNECTION_REF,
     PROOF_TENANT_ID,
     PROOF_WORKSPACE_ID,
 )
@@ -91,22 +91,10 @@ def _scenario_checks(
 ) -> FlagshipProofScenarioResultV1:
     checks = FlagshipScenarioChecksV1(
         decision=observed == expected,
-        http_reads=(
-            http_reads == expected_http_reads
-            if expected_http_reads is not None
-            else True
-        ),
-        llm_calls=(
-            llm_calls == expected_llm_calls if expected_llm_calls is not None else True
-        ),
-        admissibility=(
-            admissibility == expected_admissibility
-            if expected_admissibility is not None
-            else True
-        ),
-        ask_status=(
-            ask_status == expected_ask_status if expected_ask_status is not None else True
-        ),
+        http_reads=(http_reads == expected_http_reads if expected_http_reads is not None else True),
+        llm_calls=(llm_calls == expected_llm_calls if expected_llm_calls is not None else True),
+        admissibility=(admissibility == expected_admissibility if expected_admissibility is not None else True),
+        ask_status=(ask_status == expected_ask_status if expected_ask_status is not None else True),
         indexed_evidence_present=extra_assertions.indexed_evidence_present,
         live_evidence_present=extra_assertions.live_evidence_present,
         ephemeral_body_not_durable=extra_assertions.ephemeral_body_not_durable,
@@ -149,7 +137,9 @@ def _scenario_checks(
     )
 
 
-async def _run_ask(harness: GovernedHybridKnowledgeHarness, *, run_id: str) -> tuple[
+async def _run_ask(
+    harness: GovernedHybridKnowledgeHarness, *, run_id: str
+) -> tuple[
     object,
     int,
     int,
@@ -186,16 +176,10 @@ async def _run_all_scenarios(
     scenario_1_run_id = harness.next_run_id()
     run_1, http_1, llm_1 = await _run_ask(harness, run_id=scenario_1_run_id)
     decision_1 = normalize_decision(answer=run_1.answer, status=run_1.status)
-    indexed_present = any(
-        item.evidence_type is EvidenceTypeV1.INDEXED for item in run_1.persisted_evidence
-    )
-    live_present = any(
-        isinstance(item, PersistedLiveEvidenceProvenanceV2)
-        for item in run_1.persisted_evidence
-    )
+    indexed_present = any(item.evidence_type is EvidenceTypeV1.INDEXED for item in run_1.persisted_evidence)
+    live_present = any(isinstance(item, PersistedLiveEvidenceProvenanceV2) for item in run_1.persisted_evidence)
     indexed_policy_present = any(
-        item.document_id == harness.indexed_stack.indexed_document_id
-        and item.evidence_type is EvidenceTypeV1.INDEXED
+        item.document_id == harness.indexed_stack.indexed_document_id and item.evidence_type is EvidenceTypeV1.INDEXED
         for item in run_1.persisted_evidence
         if isinstance(item, PersistedIndexedEvidenceV2)
     )
@@ -208,9 +192,7 @@ async def _run_all_scenarios(
         llm_calls=llm_1,
         expected_llm_calls=1,
         admissibility=(
-            run_1.evidence_admissibility.overall_status.value
-            if run_1.evidence_admissibility is not None
-            else None
+            run_1.evidence_admissibility.overall_status.value if run_1.evidence_admissibility is not None else None
         ),
         expected_admissibility=EvidenceAdmissibilityStatusV1.SATISFIED.value,
         ask_status=run_1.status.value,
@@ -218,9 +200,7 @@ async def _run_all_scenarios(
         extra_assertions=FlagshipScenarioChecksV1(
             indexed_evidence_present=indexed_present,
             live_evidence_present=live_present,
-            ephemeral_body_not_durable=_assert_ephemeral_live_body_not_persisted(
-                run_1.persisted_evidence
-            ),
+            ephemeral_body_not_durable=_assert_ephemeral_live_body_not_persisted(run_1.persisted_evidence),
             indexed_policy_present=indexed_policy_present,
         ),
         run_id=run_1.run_id,
@@ -243,17 +223,13 @@ async def _run_all_scenarios(
         llm_calls=llm_2,
         expected_llm_calls=1,
         admissibility=(
-            run_2.evidence_admissibility.overall_status.value
-            if run_2.evidence_admissibility is not None
-            else None
+            run_2.evidence_admissibility.overall_status.value if run_2.evidence_admissibility is not None else None
         ),
         expected_admissibility=EvidenceAdmissibilityStatusV1.SATISFIED.value,
         ask_status=run_2.status.value,
         expected_ask_status=AskRunStatus.COMPLETED.value,
         extra_assertions=FlagshipScenarioChecksV1(
-            same_configuration_revision=(
-                run_2.configuration_revision == run_1.configuration_revision
-            ),
+            same_configuration_revision=(run_2.configuration_revision == run_1.configuration_revision),
             same_plan_policy_contract=run_2.question == ORION_DEPLOYMENT_QUESTION,
         ),
         run_id=run_2.run_id,
@@ -284,21 +260,17 @@ async def _run_all_scenarios(
         llm_calls=llm_3,
         expected_llm_calls=0,
         admissibility=(
-            run_3.evidence_admissibility.overall_status.value
-            if run_3.evidence_admissibility is not None
-            else None
+            run_3.evidence_admissibility.overall_status.value if run_3.evidence_admissibility is not None else None
         ),
         expected_admissibility=EvidenceAdmissibilityStatusV1.UNSATISFIED.value,
         ask_status=run_3.status.value,
         expected_ask_status=AskRunStatus.INSUFFICIENT_EVIDENCE.value,
         extra_assertions=FlagshipScenarioChecksV1(
             binding_disabled_before_live=(
-                disabled_binding is not None
-                and disabled_binding.status is LiveAccessBindingStatusV1.DISABLED
+                disabled_binding is not None and disabled_binding.status is LiveAccessBindingStatusV1.DISABLED
             ),
             indexed_only_insufficient=any(
-                item.evidence_type is EvidenceTypeV1.INDEXED
-                for item in run_3.persisted_evidence
+                item.evidence_type is EvidenceTypeV1.INDEXED for item in run_3.persisted_evidence
             ),
         ),
         run_id=run_3.run_id,
@@ -318,19 +290,11 @@ async def _run_all_scenarios(
         run_id=scenario_1_run_id,
     )
     live_provenance = next(
-        (
-            item
-            for item in historical.persisted_evidence
-            if isinstance(item, PersistedLiveEvidenceProvenanceV2)
-        ),
+        (item for item in historical.persisted_evidence if isinstance(item, PersistedLiveEvidenceProvenanceV2)),
         None,
     )
     indexed_provenance = next(
-        (
-            item
-            for item in historical.persisted_evidence
-            if item.evidence_type is EvidenceTypeV1.INDEXED
-        ),
+        (item for item in historical.persisted_evidence if item.evidence_type is EvidenceTypeV1.INDEXED),
         None,
     )
     history_ok = all(
@@ -343,8 +307,7 @@ async def _run_all_scenarios(
             indexed_provenance is not None,
             live_provenance is not None,
             historical.evidence_admissibility is not None
-            and historical.evidence_admissibility.overall_status
-            is EvidenceAdmissibilityStatusV1.SATISFIED,
+            and historical.evidence_admissibility.overall_status is EvidenceAdmissibilityStatusV1.SATISFIED,
             normalize_decision(
                 answer=historical.answer,
                 status=historical.status,
@@ -373,15 +336,9 @@ async def _run_all_scenarios(
         key_metrics=FlagshipScenarioMetricsV1(
             configuration_revision=historical.configuration_revision,
             plan_id=historical.plan_id,
-            indexed_evidence_id=(
-                indexed_provenance.evidence_id if indexed_provenance else None
-            ),
-            live_content_hash=(
-                live_provenance.content_hash if live_provenance else None
-            ),
-            live_binding_id=(
-                live_provenance.live_access_binding_id if live_provenance else None
-            ),
+            indexed_evidence_id=(indexed_provenance.evidence_id if indexed_provenance else None),
+            live_content_hash=(live_provenance.content_hash if live_provenance else None),
+            live_binding_id=(live_provenance.live_access_binding_id if live_provenance else None),
             historical_live_body_retained=False,
             structural_provenance_only=True,
         ),
@@ -393,10 +350,7 @@ async def _run_all_scenarios(
         scenario_3=scenario_3,
         scenario_4=scenario_4,
         overall_status="PASS"
-        if all(
-            scenario.passed
-            for scenario in (scenario_1, scenario_2, scenario_3, scenario_4)
-        )
+        if all(scenario.passed for scenario in (scenario_1, scenario_2, scenario_3, scenario_4))
         else "FAIL",
         scenario_1_run_id=scenario_1_run_id,
     )
@@ -406,6 +360,7 @@ def run_flagship_proof(
     *,
     emit_terminal: bool = True,
 ) -> FlagshipProofResultV1:
+    environment_before = dict(os.environ)
     server = ControlledProjectStatusServer.start()
     try:
         result = asyncio.run(_run_all_scenarios(server))
@@ -413,7 +368,17 @@ def run_flagship_proof(
             _print_terminal(result)
         return result
     finally:
-        server.stop()
+        try:
+            server.stop()
+        finally:
+            _restore_environment(environment_before)
+
+
+def _restore_environment(before: dict[str, str]) -> None:
+    """Undo the process environment that the proof stack configures for its own run."""
+    for name in set(os.environ) - set(before):
+        del os.environ[name]
+    os.environ.update(before)
 
 
 def _print_terminal(result: FlagshipProofResultV1) -> None:

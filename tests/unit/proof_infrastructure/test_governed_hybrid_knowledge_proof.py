@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,8 @@ from intergrax.integrations.providers.project_status.knowledge_read import (
     PROJECT_STATUS_PROVIDER_ID,
 )
 from intergrax.memory.contracts.memory_control import MemoryControlAccessDenied
+from intergrax.runtime.task.task import Task, TaskResult
+from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
     TenantConnectionRehydrationStatus,
 )
@@ -66,6 +69,17 @@ def test_flagship_harness_has_no_demo_plumbing() -> None:
     for token in forbidden:
         assert token not in source
         assert token not in bootstrap_source
+
+
+class _TenantBlindTaskExecutor:
+    """Search boundary that admits any tenant, so that the retriever's own check is what refuses."""
+
+    def __init__(self) -> None:
+        self.tenants: list[str | None] = []
+
+    async def execute(self, task: Task) -> TaskResult:
+        self.tenants.append(task.tenant_id)
+        return TaskResult(task_id=task.task_id, state=TaskState.RUNNING)
 
 
 @pytest.mark.asyncio
@@ -149,6 +163,25 @@ async def test_indexed_workspace_user_scope_contract() -> None:
                     audience=KnowledgeQueryAudienceV1.PERSONAL,
                 ),
             )
+
+        # The retriever refuses a foreign tenant by itself too, when nothing before it does.
+        tenant_blind = _TenantBlindTaskExecutor()
+        with pytest.raises(ValueError, match="indexed_configuration_revision_unavailable"):
+            await WorkspaceIndexedEvidenceRetrieverV1(
+                task_executor=tenant_blind,  # type: ignore[arg-type]
+                workspace_repository=stack.repository,
+                clock=lambda: PROOF_NOW,
+            ).retrieve(
+                tenant_id="wrong-tenant",
+                workspace_id=PROOF_WORKSPACE_ID,
+                configuration_revision=1,
+                question="deployment readiness score",
+                directive=IndexedRetrievalDirectiveV1(max_results=5),
+                audience_context=AudienceContextV1(
+                    audience=KnowledgeQueryAudienceV1.PERSONAL,
+                ),
+            )
+        assert tenant_blind.tenants == ["wrong-tenant"]
     finally:
         shutil.rmtree(stack.temp_path, ignore_errors=True)
 
@@ -233,6 +266,16 @@ def test_flagship_proof_all_scenarios_pass() -> None:
     assert result.scenario_3.observed == SemanticDecisionV1.CANNOT_DETERMINE
     assert result.scenario_4.observed == SemanticDecisionV1.NO
     assert result.scenario_1_run_id is not None
+
+
+def test_flagship_proof_restores_the_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LOCAL_WORKSPACE_VECTOR_STORE", "value-of-the-caller")
+    monkeypatch.delenv("LOCAL_WORKSPACE_HOST_TENANT_ID", raising=False)
+    before = dict(os.environ)
+
+    run_flagship_proof(emit_terminal=False)
+
+    assert dict(os.environ) == before
 
 
 def test_flagship_proof_repeatable_twice() -> None:

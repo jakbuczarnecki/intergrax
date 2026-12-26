@@ -58,6 +58,49 @@ def test_partial_result_from_checkpoint_extracts_runtime_fields(tmp_path) -> Non
     assert partial.checkpoint_id == checkpoint.checkpoint_id
 
 
+def _minimal_checkpoint(*, task_id: str, snapshot_task_id: str) -> TaskCheckpoint:
+    return TaskCheckpoint(
+        task_id=task_id,
+        tenant_id="t1",
+        resume_token="rt_j5",
+        task_state=TaskState.WAITING_FOR_HUMAN,
+        progress_message="awaiting human input",
+        task_snapshot={
+            "task_id": snapshot_task_id,
+            "tenant_id": "t1",
+            "user_id": "u1",
+            "message": "hello",
+            "context": {"capability": "hitl.basic"},
+        },
+    )
+
+
+def test_build_task_progress_view_flags_invalid_task_snapshot() -> None:
+    task_id = mint_task_id()
+    view = build_task_progress_view(
+        task_id=task_id,
+        tenant_id="t1",
+        checkpoints=[_minimal_checkpoint(task_id=task_id, snapshot_task_id="not-a-canonical-id")],
+    )
+    assert view["task_snapshot_valid"] is False
+    assert "task_id" in view["task_snapshot_error"]
+    assert "not-a-canonical-id" not in view["task_snapshot_error"]
+    assert view["human_request_expires_at"] is None
+    assert view["is_paused"] is True
+
+
+def test_build_task_progress_view_accepts_valid_minimal_snapshot() -> None:
+    task_id = mint_task_id()
+    view = build_task_progress_view(
+        task_id=task_id,
+        tenant_id="t1",
+        checkpoints=[_minimal_checkpoint(task_id=task_id, snapshot_task_id=task_id)],
+    )
+    assert view["checkpoint_count"] == 1
+    assert view["task_snapshot_valid"] is True
+    assert view["task_snapshot_error"] is None
+
+
 def test_build_task_progress_view_aggregates_checkpoints() -> None:
     task_id = mint_task_id()
     checkpoint = TaskCheckpoint(
@@ -94,6 +137,7 @@ def test_build_task_progress_view_aggregates_checkpoints() -> None:
         tenant_id="t1",
         checkpoints=[checkpoint],
     )
+    assert view["task_snapshot_valid"] is True
     assert view["is_paused"] is True
     assert view["progress_message"] == "awaiting human input"
     assert view["human_request_expires_at"] == "2026-05-27T12:00:00+00:00"
