@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Generic, TypeVar
 
 from intergrax.contracts.child_execution_context_inheritance import (
     ChildExecutionContextInheritancePort,
 )
+from intergrax.contracts.delegation_authority import DelegationAuthorityError, ParentExecutionAuthority
 from intergrax.contracts.execution_continuation_state_store import ExecutionContinuationStateStore
 from intergrax.contracts.execution_deadline.admission import (
     ExecutionProtectedWorkAdmissionResult,
@@ -37,8 +39,12 @@ from intergrax.runtime.execution.authority.goal_binding import (
 from intergrax.runtime.execution.authority.narrowing import require_narrowing_resolution
 from intergrax.runtime.execution.authority.policy import (
     ChildAuthorityContext,
+    ChildAuthorityResolution,
     DefaultStrictAuthorityPolicy,
     ExecutionAuthorityPolicy,
+)
+from intergrax.runtime.execution.authority.registry import (
+    ExecutionAuthorityPolicyConfigurationError,
 )
 from intergrax.runtime.execution.boundary import (
     ExecutionAdmissionHook,
@@ -102,6 +108,28 @@ def mint_child_execution_id() -> ExecutionId:
     return default_execution_identity_authority.mint_child_execution_identity()
 
 
+def _require_resolution_of_this_request(
+    parent: ParentExecutionAuthority,
+    requested: tuple[str, ...] | None,
+    resolution: ChildAuthorityResolution,
+) -> None:
+    """Refuse a stale or foreign resolution: its evidence must be of this request under this parent."""
+    effective = resolution.effective_delegation
+    if requested is None:
+        if effective is not None:
+            raise DelegationAuthorityError("delegation evidence for a delegation that was not requested")
+        return
+    if effective is None:
+        raise DelegationAuthorityError("requested delegation was resolved without delegation evidence")
+    if effective.requested_permission_scopes != tuple(requested):
+        raise DelegationAuthorityError("delegation evidence describes a different request")
+    if set(effective.parent_effective_scopes) != set(parent.permission_scopes):
+        raise DelegationAuthorityError("delegation evidence describes a different parent")
+    widened = tuple(scope for scope in effective.effective_permission_scopes if scope not in requested)
+    if widened:
+        raise DelegationAuthorityError(f"child authority exceeds the requested scopes: {widened!r}")
+
+
 class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
     """
     Mint a child ExecutionId under the active parent Execution and route work
@@ -129,6 +157,11 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
         utc_clock: UtcClockPort | None = None,
         monotonic_clock: MonotonicClockPort | None = None,
     ) -> None:
+        if authority_policy is not None and not isinstance(authority_policy, ExecutionAuthorityPolicy):
+            # A configured policy that cannot be used never falls back to the default.
+            raise ExecutionAuthorityPolicyConfigurationError(
+                f"configured execution authority policy is not usable: {type(authority_policy).__name__}"
+            )
         self._authority_policy = authority_policy if authority_policy is not None else DefaultStrictAuthorityPolicy()
         self._budget_policy = budget_policy if budget_policy is not None else DefaultSharedPoolBudgetPolicy()
         self._ledger = ledger
@@ -160,6 +193,7 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
             )
         )
         require_narrowing_resolution(parent_authority, resolution)
+        _require_resolution_of_this_request(parent_authority, requested_permission_scopes, resolution)
         child_authority = resolution.authority
         effective = resolution.effective_delegation
 
@@ -293,6 +327,9 @@ class ChildExecutionRunner(Generic[RequestT, ResultT]):  # noqa: UP046
             result = await boundary.execute(request)
         except BaseException as error:
             try:
+                if isinstance(error, asyncio.CancelledError):
+                    # Nothing left running under a cancelled child may reserve or start work.
+                    ledger.close_execution(child_execution_id)
                 ledger.release_child_budget(child_execution_id)
             except Exception as release_error:
                 # The original failure stays the raised one.
