@@ -1416,3 +1416,7 @@ class UAEPExecutor:
     async def _guard_hook(result: Any) -> None:
         if result.action != HookAction.ALLOW:
             raise UAEPBlockedError(result.reason or f"hook blocked: {result.action.value}")
+
+
+# Graph context assembly applies the same hook guard as the run hooks above.
+guard_hook_result = UAEPExecutor._guard_hook
