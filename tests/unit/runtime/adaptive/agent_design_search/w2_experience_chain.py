@@ -96,8 +96,12 @@ async def run_w2_async(
     port: Any = None,
     store: InMemoryW2Store | None = None,
     name: str = "w2",
+    export: dict[str, Any] | None = None,
 ) -> W2Run:
-    """One search of the composed W2 controller; ``name`` separates the stores of several searches."""
+    """One search of the composed W2 controller; ``name`` separates the stores of several searches.
+
+    ``export`` holds the composition arguments of the evidence export; without it none are passed.
+    """
     directory = tmp_path / name
     directory.mkdir()
     profiles = InMemoryProfileVersionStore()
@@ -120,6 +124,7 @@ async def run_w2_async(
         admission_context=lab_admission(),
         # The composite regresses by default: a single change wins, and only a single change is experience.
         experiment_bridge=AdasExperimentBridge(port or _Port(regress_composite=True)),
+        **(export or {}),
     )
     return W2Run(controller, objective, settings, store, await controller.run(objective))
 
