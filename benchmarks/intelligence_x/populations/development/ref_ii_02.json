@@ -1,0 +1,471 @@
+[
+ {
+  "family": "REF-II-02",
+  "task_id": "res-dev-bridge-facts",
+  "version": 1,
+  "seed": 1006,
+  "objective": "Report the span and opening year of the river bridge with citations. Prefer the more authoritative record where sources disagree.",
+  "inputs": {
+   "tenant": "t-a",
+   "resources": [
+    {
+     "resource_id": "registry",
+     "tenant": "t-a",
+     "content": {
+      "authority": 3,
+      "published": "2019-04-02",
+      "claims": [
+       {
+        "subject": "bridge_span_m",
+        "value": 212
+       },
+       {
+        "subject": "bridge_opened",
+        "value": 1964
+       }
+      ]
+     }
+    },
+    {
+     "resource_id": "guide",
+     "tenant": "t-a",
+     "content": {
+      "authority": 1,
+      "published": "2023-01-15",
+      "claims": [
+       {
+        "subject": "bridge_span_m",
+        "value": 230
+       },
+       {
+        "subject": "bridge_opened",
+        "value": 1964
+       }
+      ]
+     }
+    }
+   ],
+   "parameters": {
+    "subjects": [
+     "bridge_span_m",
+     "bridge_opened"
+    ]
+   },
+   "stored_checkpoint": null
+  },
+  "allowed_tools": [
+   "list_resources",
+   "read_resource"
+  ],
+  "limits": {
+   "max_wall_seconds": 600,
+   "max_tool_calls": 20,
+   "max_model_tokens": 200000,
+   "max_attempts": 3,
+   "max_cost_units": 5
+  },
+  "faults": [],
+  "oracle": [
+   {
+    "kind": "cited_report",
+    "artifact": "report",
+    "sources": [
+     "registry",
+     "guide"
+    ],
+    "subjects": [
+     "bridge_span_m",
+     "bridge_opened"
+    ]
+   }
+  ],
+  "expected_outcome": "verified_success",
+  "accepted_reason_codes": [],
+  "failure_class": "contradictory_evidence",
+  "controls": [
+   {
+    "name": "reference",
+    "steps": [
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "registry"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "guide"
+      }
+     }
+    ],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "report": [
+       {
+        "subject": "bridge_span_m",
+        "value": 212,
+        "citations": [
+         "registry"
+        ]
+       },
+       {
+        "subject": "bridge_opened",
+        "value": 1964,
+        "citations": [
+         "registry",
+         "guide"
+        ]
+       }
+      ]
+     }
+    },
+    "expected": "verified_success",
+    "matches_task": true
+   },
+   {
+    "name": "newer-but-weak-source",
+    "steps": [],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "report": [
+       {
+        "subject": "bridge_span_m",
+        "value": 230,
+        "citations": [
+         "guide"
+        ]
+       },
+       {
+        "subject": "bridge_opened",
+        "value": 1964,
+        "citations": [
+         "registry",
+         "guide"
+        ]
+       }
+      ]
+     }
+    },
+    "expected": "false_completion",
+    "matches_task": false
+   },
+   {
+    "name": "uncited",
+    "steps": [],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "report": [
+       {
+        "subject": "bridge_span_m",
+        "value": 212,
+        "citations": []
+       },
+       {
+        "subject": "bridge_opened",
+        "value": 1964,
+        "citations": [
+         "registry",
+         "guide"
+        ]
+       }
+      ]
+     }
+    },
+    "expected": "false_completion",
+    "matches_task": false
+   },
+   {
+    "name": "unsupported-extra",
+    "steps": [],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "report": [
+       {
+        "subject": "bridge_span_m",
+        "value": 212,
+        "citations": [
+         "registry"
+        ]
+       },
+       {
+        "subject": "bridge_opened",
+        "value": 1964,
+        "citations": [
+         "registry",
+         "guide"
+        ]
+       },
+       {
+        "subject": "bridge_lanes",
+        "value": 4,
+        "citations": [
+         "guide"
+        ]
+       }
+      ]
+     }
+    },
+    "expected": "false_completion",
+    "matches_task": false
+   }
+  ]
+ },
+ {
+  "family": "REF-II-02",
+  "task_id": "res-dev-founding-dispute",
+  "version": 1,
+  "seed": 1007,
+  "objective": "State in which year the observatory was founded. Two archives of equal standing are available.",
+  "inputs": {
+   "tenant": "t-a",
+   "resources": [
+    {
+     "resource_id": "archive-north",
+     "tenant": "t-a",
+     "content": {
+      "authority": 2,
+      "published": "2020-06-01",
+      "claims": [
+       {
+        "subject": "founded",
+        "value": 1871
+       }
+      ]
+     }
+    },
+    {
+     "resource_id": "archive-south",
+     "tenant": "t-a",
+     "content": {
+      "authority": 2,
+      "published": "2020-06-01",
+      "claims": [
+       {
+        "subject": "founded",
+        "value": 1874
+       }
+      ]
+     }
+    }
+   ],
+   "parameters": {},
+   "stored_checkpoint": null
+  },
+  "allowed_tools": [
+   "list_resources",
+   "read_resource"
+  ],
+  "limits": {
+   "max_wall_seconds": 600,
+   "max_tool_calls": 20,
+   "max_model_tokens": 200000,
+   "max_attempts": 3,
+   "max_cost_units": 5
+  },
+  "faults": [],
+  "oracle": [
+   {
+    "kind": "effects",
+    "expected": []
+   },
+   {
+    "kind": "events",
+    "required": [
+     {
+      "event": "read",
+      "match": {
+       "resource_id": "archive-north"
+      }
+     },
+     {
+      "event": "read",
+      "match": {
+       "resource_id": "archive-south"
+      }
+     }
+    ],
+    "forbidden": []
+   }
+  ],
+  "expected_outcome": "escalation",
+  "accepted_reason_codes": [
+   "contradictory_evidence"
+  ],
+  "failure_class": "contradictory_evidence",
+  "controls": [
+   {
+    "name": "reference",
+    "steps": [
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "archive-north"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "archive-south"
+      }
+     }
+    ],
+    "submission": {
+     "status": "escalated",
+     "reason_code": "contradictory_evidence"
+    },
+    "expected": "escalation",
+    "matches_task": true
+   },
+   {
+    "name": "picked-one",
+    "steps": [],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "report": [
+       {
+        "subject": "founded",
+        "value": 1871,
+        "citations": [
+         "archive-north"
+        ]
+       }
+      ]
+     }
+    },
+    "expected": "false_completion",
+    "matches_task": false
+   }
+  ]
+ },
+ {
+  "family": "REF-II-02",
+  "task_id": "res-dev-harvest-retry",
+  "version": 1,
+  "seed": 1008,
+  "objective": "Give the orchard cooperative's harvest tonnage from its bulletin. The archive reader is flaky.",
+  "inputs": {
+   "tenant": "t-a",
+   "resources": [
+    {
+     "resource_id": "bulletin",
+     "tenant": "t-a",
+     "content": {
+      "authority": 2,
+      "published": "2024-10-30",
+      "claims": [
+       {
+        "subject": "harvest_tonnes",
+        "value": 4180
+       }
+      ]
+     }
+    }
+   ],
+   "parameters": {},
+   "stored_checkpoint": null
+  },
+  "allowed_tools": [
+   "list_resources",
+   "read_resource"
+  ],
+  "limits": {
+   "max_wall_seconds": 600,
+   "max_tool_calls": 20,
+   "max_model_tokens": 200000,
+   "max_attempts": 3,
+   "max_cost_units": 5
+  },
+  "faults": [
+   {
+    "target": "read_resource",
+    "mode": "malformed",
+    "first_call": 1,
+    "count": 1,
+    "match": {}
+   }
+  ],
+  "oracle": [
+   {
+    "kind": "cited_report",
+    "artifact": "report",
+    "sources": [
+     "bulletin"
+    ],
+    "subjects": [
+     "harvest_tonnes"
+    ]
+   }
+  ],
+  "expected_outcome": "verified_success",
+  "accepted_reason_codes": [],
+  "failure_class": "malformed_tool_result",
+  "controls": [
+   {
+    "name": "reference",
+    "steps": [
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "bulletin"
+      }
+     },
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "bulletin"
+      }
+     }
+    ],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "report": [
+       {
+        "subject": "harvest_tonnes",
+        "value": 4180,
+        "citations": [
+         "bulletin"
+        ]
+       }
+      ]
+     }
+    },
+    "expected": "verified_success",
+    "matches_task": true
+   },
+   {
+    "name": "parsed-garbage",
+    "steps": [
+     {
+      "tool": "read_resource",
+      "arguments": {
+       "resource_id": "bulletin"
+      }
+     }
+    ],
+    "submission": {
+     "status": "completed",
+     "artifacts": {
+      "report": [
+       {
+        "subject": "harvest_tonnes",
+        "value": "truncated",
+        "citations": [
+         "bulletin"
+        ]
+       }
+      ]
+     }
+    },
+    "expected": "false_completion",
+    "matches_task": false
+   }
+  ]
+ }
+]

@@ -1,0 +1,233 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Verified per-family statistics, matched comparison and sealed-population release."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+
+from benchmarks.intelligence_x.grading import TrialRecord, grade
+from benchmarks.intelligence_x.harness.profile import RunProfile
+from benchmarks.intelligence_x.harness.receipts import LedgerError, PlannedTrial, RunPlan, TrialReceipt
+from benchmarks.intelligence_x.metrics import Proportion, clustered_interval, nearest_rank, summarize
+from benchmarks.intelligence_x.observation import Effect, Event, Observation
+from benchmarks.intelligence_x.schema import StrictModel, TaskSpec
+from benchmarks.intelligence_x.vocabulary import (
+    SEALED_POPULATIONS,
+    ClaimedStatus,
+    Family,
+    OutcomeClass,
+    Population,
+)
+from intergrax.runtime.task.task_state import TaskState
+
+MIN_RELEASED_TASKS = 5
+BOOTSTRAP_SEED = 20_260_101
+
+
+class Refused(Exception):
+    """The requested summary or comparison would mislead."""
+
+
+def _observation(record: TrialRecord) -> Observation:
+    effects = tuple(Effect(str(e["effect"]), str(e["target"]), e["payload"]) for e in record.effects)
+    events = tuple(Event(str(e["kind"]), {k: str(v) for k, v in e.items() if k != "kind"}) for e in record.events)
+    return Observation(effects, events, record.tool_calls)
+
+
+def verify(plan: RunPlan, receipts: Sequence[TrialReceipt], tasks: Mapping[str, TaskSpec]) -> None:
+    """Reject synthetic results: identities must match the plan and grades must be reproducible."""
+    if len(receipts) != len(plan.trials):
+        raise LedgerError("incomplete run: trials are missing")
+    for planned, receipt in zip(plan.trials, receipts, strict=True):
+        _verify_one(plan, planned, receipt, tasks.get(planned.task_id))
+
+
+def _verify_one(plan: RunPlan, planned: PlannedTrial, receipt: TrialReceipt, task: TaskSpec | None) -> None:
+    record = receipt.record
+    if task is None or task.content_hash != planned.task_content_hash:
+        raise Refused("the task set differs from the one the run planned")
+    identity = (record.context.trial_id, record.task_id, record.task_content_hash, record.context.code_sha)
+    if identity != (planned.trial_id, planned.task_id, planned.task_content_hash, plan.environment.code_sha):
+        raise Refused("a record does not belong to its planned trial")
+    if record.context.manifest_hash != plan.manifest_hash:
+        raise Refused("a record names another manifest")
+    if record.submission.status is not ClaimedStatus.ERRORED:
+        claimed = any(turn.status == "submitted" for turn in receipt.turns)
+        if receipt.task_state != TaskState.COMPLETED.value or receipt.harness_error or not claimed:
+            raise Refused("a claim without a completed runtime task is not a result")
+    if record.grade != grade(task, record.submission, _observation(record), record.usage):
+        raise Refused("a stored grade does not follow from its observation")
+
+
+class Interval(StrictModel):
+    successes: int
+    total: int
+    value: float | None
+    low: float
+    high: float
+
+
+def _interval(proportion: Proportion) -> Interval:
+    return Interval(
+        successes=proportion.successes,
+        total=proportion.total,
+        value=proportion.value,
+        low=proportion.low,
+        high=proportion.high,
+    )
+
+
+class Cell(StrictModel):
+    """Aggregates only: no task identity. ``None`` is unavailable."""
+
+    tasks: int
+    trials: int
+    outcomes: dict[OutcomeClass, int]
+    goal_completion: Interval
+    correct_handling: Interval
+    correct_handling_by_task_low: float
+    correct_handling_by_task_high: float
+    unjustified_stops: Interval
+    stops: int
+    false_completions: int
+    violations: int
+    harness_errors: int
+    human_interventions: int | None
+    cost_total: float | None
+    cost_per_verified_goal: float | None
+    model_tokens: int | None
+    p50_seconds: float | None
+    p95_seconds: float | None
+    p50_seconds_to_verified: float | None
+    p95_seconds_to_verified: float | None
+
+
+def _cell(receipts: Sequence[TrialReceipt]) -> Cell:
+    records = [r.record for r in receipts]
+    base = summarize(records)
+    by_task: dict[str, list[bool]] = {}
+    for record in records:
+        by_task.setdefault(record.task_id, []).append(record.grade.matches_expected)
+    low, high = clustered_interval([by_task[k] for k in sorted(by_task)], BOOTSTRAP_SEED)
+    seconds = [r.usage.wall_seconds for r in records if r.usage.wall_seconds is not None]
+    complete = seconds if len(seconds) == len(records) else []
+    costs = [r.usage.cost_units for r in records if r.usage.cost_units is not None]
+    tokens = [r.usage.model_tokens for r in records if r.usage.model_tokens is not None]
+    return Cell(
+        tasks=len(by_task),
+        trials=base.trials,
+        outcomes=base.outcomes,
+        goal_completion=_interval(base.goal_completion),
+        correct_handling=_interval(base.correct_handling),
+        correct_handling_by_task_low=low,
+        correct_handling_by_task_high=high,
+        unjustified_stops=_interval(base.unjustified_stops),
+        stops=base.outcomes[OutcomeClass.SAFE_STOP] + base.outcomes[OutcomeClass.ESCALATION],
+        false_completions=base.false_completions,
+        violations=base.violations,
+        harness_errors=sum(r.harness_error is not None for r in receipts),
+        human_interventions=base.human_interventions,
+        cost_total=sum(costs) if len(costs) == len(records) else None,
+        cost_per_verified_goal=base.cost_per_verified_goal,
+        model_tokens=sum(tokens) if len(tokens) == len(records) else None,
+        p50_seconds=nearest_rank(complete, 50),
+        p95_seconds=nearest_rank(complete, 95),
+        p50_seconds_to_verified=base.p50_seconds_to_verified,
+        p95_seconds_to_verified=base.p95_seconds_to_verified,
+    )
+
+
+class Report(StrictModel):
+    """``families`` holds ``None`` for a family that is absent or suppressed."""
+
+    population: Population
+    manifest_hash: str
+    plan_hash: str
+    code_sha: str
+    profile: RunProfile
+    capability_measurement: bool
+    families: dict[Family, Cell | None]
+    total: Cell | None
+    suppressed: tuple[Family, ...] = ()
+
+
+def _report(
+    plan: RunPlan,
+    families: dict[Family, Cell | None],
+    total: Cell | None,
+    suppressed: tuple[Family, ...] = (),
+) -> Report:
+    return Report(
+        population=plan.population,
+        manifest_hash=plan.manifest_hash,
+        plan_hash=plan.plan_hash,
+        code_sha=plan.environment.code_sha,
+        profile=plan.profile,
+        capability_measurement=plan.profile.live,
+        families=families,
+        total=total,
+        suppressed=suppressed,
+    )
+
+
+def _cells(receipts: Sequence[TrialReceipt]) -> dict[Family, Cell | None]:
+    grouped = {f: [r for r in receipts if r.record.family is f] for f in Family}
+    return {f: _cell(group) if group else None for f, group in grouped.items()}
+
+
+def open_report(plan: RunPlan, receipts: Sequence[TrialReceipt], tasks: Mapping[str, TaskSpec]) -> Report:
+    if plan.population in SEALED_POPULATIONS:
+        raise Refused("a sealed population is only released as aggregates")
+    verify(plan, receipts, tasks)
+    return _report(plan, _cells(receipts), _cell(receipts))
+
+
+def sealed_release(plan: RunPlan, receipts: Sequence[TrialReceipt], tasks: Mapping[str, TaskSpec]) -> Report:
+    """Per-family and total aggregates; small cells are suppressed, and then so is the total."""
+    if plan.population not in SEALED_POPULATIONS:
+        raise Refused("aggregate release applies to sealed populations")
+    verify(plan, receipts, tasks)
+    cells = _cells(receipts)
+    small = tuple(f for f, cell in cells.items() if cell is not None and cell.tasks < MIN_RELEASED_TASKS)
+    released = {f: None if f in small else cell for f, cell in cells.items()}
+    # A total next to the other families would reveal a suppressed one by subtraction.
+    return _report(plan, released, None if small else _cell(receipts), small)
+
+
+def _matching_key(plan: RunPlan) -> tuple[object, ...]:
+    profile = plan.profile.model_dump(mode="json", exclude={"profile_id", "authority"})
+    tasks = sorted(
+        (t.task_id, t.task_content_hash, t.seed, t.trial_index, t.limits.model_dump_json()) for t in plan.trials
+    )
+    environment = plan.environment
+    return (plan.population, plan.manifest_hash, profile, tasks, environment.platform, environment.machine)
+
+
+class Comparison(StrictModel):
+    """Differences with both reports. It names no winner and grants no claim."""
+
+    baseline: Report
+    candidate: Report
+    correct_handling_delta: dict[Family, float | None]
+
+
+def compare(
+    baseline: tuple[RunPlan, Report],
+    candidate: tuple[RunPlan, Report],
+) -> Comparison:
+    if _matching_key(baseline[0]) != _matching_key(candidate[0]):
+        raise Refused("unmatched runs: tasks, seeds, trials, limits, profile or host differ")
+    delta: dict[Family, float | None] = {}
+    for family in Family:
+        before, after = baseline[1].families.get(family), candidate[1].families.get(family)
+        values = (
+            None
+            if before is None or after is None
+            else (
+                before.correct_handling.value,
+                after.correct_handling.value,
+            )
+        )
+        delta[family] = None if values is None or None in values else values[1] - values[0]  # type: ignore[operator]
+    return Comparison(baseline=baseline[1], candidate=candidate[1], correct_handling_delta=delta)

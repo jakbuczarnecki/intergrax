@@ -5,8 +5,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
@@ -15,10 +16,12 @@ if TYPE_CHECKING:
     from intergrax.prompts.registry.yaml_registry import YamlPromptRegistry
     from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 
+from intergrax.contracts.modality_profile import ModalityProfile, filter_tool_ids_by_modality_profile
 from intergrax.rag.embedding.contracts.base_embedding_manager import BaseEmbeddingManager
 from intergrax.runtime.nexus.config_types import ToolSelectionMode
 from intergrax.runtime.nexus.tools.catalog_dispatch import catalog_tool_ids
 from intergrax.runtime.nexus.tools.hierarchical_tool_selector import (
+    CategoryRank,
     rank_categories,
     rank_categories_with_llm,
     select_tools_hierarchical,
@@ -33,6 +36,7 @@ from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.skills.skill_execution_recovery import resolve_skill_execution_recovery_required
 from intergrax.tools.core.contracts import ToolContract
 from intergrax.tools.registry import ToolRegistry
+from intergrax.tools.registry.read import ToolRegistryRead
 from intergrax.tools.search.keyword_ranking import (
     ToolKeywordSearchDocument,
     score_tool_keyword_document,
@@ -60,6 +64,77 @@ class ToolSelectionContext:
     hierarchical_llm_category_pass: bool = False
     llm_adapter: LLMAdapter | None = None
     skill_prompt_instruction_sink: Callable[[tuple[str, ...]], None] | None = None
+    modality_profile: ModalityProfile | None = None
+    decision_sink: Callable[[Mapping[str, object]], None] | None = None
+
+
+class _Abstention(StrEnum):
+    """Why no tool is offered as executable."""
+
+    NO_PERMITTED_TOOL = "no_permitted_tool"
+    PERMITTED_TOOL_UNAVAILABLE = "permitted_tool_unavailable"
+    WRONG_MODALITY = "no_permitted_tool_for_modality"
+    NO_RELEVANT_TOOL = "no_goal_relevant_tool"
+    RANKING_UNAVAILABLE = "ranking_unavailable"
+    PLANNER_CHOSE_NONE = "planner_chose_no_tool"
+
+
+def _goal_terms(query: str) -> tuple[str, ...]:
+    """Query tokens without surrounding punctuation, so ``jira.`` still matches ``jira``."""
+    stripped = (token.strip(".,;:!?()[]{}<>\"'`") for token in tokenize_tool_search_query(query))
+    return tuple(token for token in stripped if len(token) > 2)
+
+
+def _permitted_tool_ids(ctx: ToolSelectionContext) -> tuple[str, ...]:
+    """Bound tools allowed by the plan restriction and the modality profile, sorted."""
+    tool_ids = sorted(item.contract.tool_id for item in ctx.registry.list())
+    if ctx.plan_allowed_tool_ids is not None:
+        plan_ids = frozenset(catalog_tool_ids(ctx.plan_allowed_tool_ids))
+        tool_ids = [tool_id for tool_id in tool_ids if tool_id in plan_ids]
+    if ctx.modality_profile is not None:
+        return filter_tool_ids_by_modality_profile(tool_ids, ctx.modality_profile)
+    return tuple(tool_ids)
+
+
+def tool_candidate_evidence(
+    registry: ToolRegistryRead,
+    tool_id: str,
+    *,
+    eligibility: str,
+    chosen: bool,
+    reason: str,
+    rank: int | None = None,
+    score: float | None = None,
+) -> dict[str, object]:
+    """
+    One chosen or rejected candidate of a tool decision.
+
+    Selection never admits: ``admission`` stays ``not_evaluated`` because ToolRuntime
+    admits each invocation separately. ``provider_release`` is ``None`` when the registry
+    holds no activation provenance, which does not prove vendor independence.
+    """
+    registered = registry.get(tool_id) if registry.has(tool_id) else None
+    activation = registered.activation if registered is not None else None
+    return {
+        "tool_id": tool_id,
+        "version": registered.contract.version if registered is not None else None,
+        "eligibility": eligibility,
+        "selection": "chosen" if chosen else "rejected",
+        "reason": reason,
+        "rank": rank,
+        "score": score,
+        "admission": "not_evaluated",
+        "namespace": tool_id.split(".", 1)[0],
+        "provider_release": (
+            None
+            if activation is None
+            else {
+                "catalog_source_id": activation.catalog_source_id,
+                "package_reference": activation.package_reference,
+                "version_label": activation.version_label,
+            }
+        ),
+    }
 
 
 @runtime_checkable
@@ -121,23 +196,25 @@ class SkillPackSelectionStrategy:
 
 
 class RetrievalTopKSelectionStrategy:
-    """Keyword overlap rank over registry metadata; return top-k ``tool_id`` values."""
+    """
+    Keyword overlap rank over permitted tools; return top-k ``tool_id`` values.
+
+    Tools without any goal term are rejected, so the result is empty when nothing permitted
+    is relevant. A query without terms carries no relevance signal and keeps id order.
+    """
 
     def select_tool_ids(self, ctx: ToolSelectionContext) -> Sequence[str] | None:
-        registered = list(ctx.registry.list())
-        if not registered:
-            return ()
+        permitted = _permitted_tool_ids(ctx)
+        terms = _goal_terms(ctx.query)
+        if not terms:
+            return permitted[: ctx.top_k]
 
-        query_tokens = tokenize_tool_search_query(ctx.query)
-        if not query_tokens:
-            ranked = sorted(registered, key=lambda item: item.contract.tool_id)
-            return tuple(rt.contract.tool_id for rt in ranked[: ctx.top_k])
-
-        scored = sorted(
-            registered,
-            key=lambda item: (-_score_contract(item.contract, query_tokens), item.contract.tool_id),
+        scores = {tool_id: _score_contract(ctx.registry.get(tool_id).contract, terms) for tool_id in permitted}
+        relevant = sorted(
+            (tool_id for tool_id in permitted if scores[tool_id] > 0),
+            key=lambda tool_id: (-scores[tool_id], tool_id),
         )
-        return tuple(rt.contract.tool_id for rt in scored[: ctx.top_k])
+        return tuple(relevant[: ctx.top_k])
 
 
 class HierarchicalToolSelectionStrategy:
@@ -153,46 +230,49 @@ class HierarchicalToolSelectionStrategy:
         return "hierarchical"
 
     def select_tool_ids(self, ctx: ToolSelectionContext) -> Sequence[str] | None:
-        ranks = rank_categories(
-            ctx.registry,
-            ctx.query,
-            allowed_tool_ids=ctx.plan_allowed_tool_ids,
-        )
-        self.last_categories = tuple(rank.category for rank in ranks[: ctx.max_hierarchy_passes])
-        selected = select_tools_hierarchical(
-            ctx.registry,
-            ctx.query,
-            top_k=ctx.top_k,
-            max_category_passes=ctx.max_hierarchy_passes,
-            allowed_tool_ids=ctx.plan_allowed_tool_ids,
-        )
-        self.last_tool_ids = selected
-        return selected
+        permitted = _permitted_tool_ids(ctx)
+        query = " ".join(_goal_terms(ctx.query))
+        ranks = rank_categories(ctx.registry, query, allowed_tool_ids=permitted) if permitted else ()
+        return self._select_within(ctx, query, permitted, ranks, lexical_relevance=True)
 
     async def select_tool_ids_async(self, ctx: ToolSelectionContext) -> Sequence[str] | None:
         """Optional LLM category pass when ``ctx.hierarchical_llm_category_pass`` is set."""
-        if ctx.hierarchical_llm_category_pass and ctx.llm_adapter is not None:
-            ranks = await rank_categories_with_llm(
-                ctx.registry,
-                ctx.query,
-                ctx.llm_adapter,
-                allowed_tool_ids=ctx.plan_allowed_tool_ids,
-            )
+        permitted = _permitted_tool_ids(ctx)
+        query = " ".join(_goal_terms(ctx.query))
+        llm = ctx.llm_adapter if ctx.hierarchical_llm_category_pass else None
+        if not permitted:
+            ranks = ()
+        elif llm is not None:
+            ranks = await rank_categories_with_llm(ctx.registry, ctx.query, llm, allowed_tool_ids=permitted)
         else:
-            ranks = rank_categories(
-                ctx.registry,
-                ctx.query,
-                allowed_tool_ids=ctx.plan_allowed_tool_ids,
-            )
+            ranks = rank_categories(ctx.registry, query, allowed_tool_ids=permitted)
+        return self._select_within(ctx, query, permitted, ranks, lexical_relevance=llm is None)
+
+    def _select_within(
+        self,
+        ctx: ToolSelectionContext,
+        query: str,
+        permitted: Sequence[str],
+        ranks: Sequence[CategoryRank],
+        *,
+        lexical_relevance: bool,
+    ) -> tuple[str, ...]:
         self.last_categories = tuple(rank.category for rank in ranks[: ctx.max_hierarchy_passes])
-        selected = select_tools_hierarchical(
-            ctx.registry,
-            ctx.query,
-            top_k=ctx.top_k,
-            max_category_passes=ctx.max_hierarchy_passes,
-            allowed_tool_ids=ctx.plan_allowed_tool_ids,
-            category_ranks=ranks,
-        )
+        selected: tuple[str, ...] = ()
+        if permitted:
+            selected = select_tools_hierarchical(
+                ctx.registry,
+                query,
+                top_k=ctx.top_k,
+                max_category_passes=ctx.max_hierarchy_passes,
+                allowed_tool_ids=permitted,
+                category_ranks=ranks,
+            )
+        if lexical_relevance and query:
+            terms = _goal_terms(query)
+            selected = tuple(
+                tool_id for tool_id in selected if _score_contract(ctx.registry.get(tool_id).contract, terms) > 0
+            )
         self.last_tool_ids = selected
         return selected
 
@@ -211,12 +291,16 @@ class SemanticToolIndexSelectionStrategy:
     def select_tool_ids(self, ctx: ToolSelectionContext) -> Sequence[str] | None:
         if self._embedding_manager is None:
             return ()
+        permitted = _permitted_tool_ids(ctx)
+        if not permitted:
+            self.last_ranks = ()
+            return ()
         embedder = ToolCatalogEmbedder(self._embedding_manager)
         ranks = embedder.search_registry(
             ctx.registry,
             ctx.query,
             top_k=ctx.top_k,
-            allowed_tool_ids=ctx.plan_allowed_tool_ids,
+            allowed_tool_ids=permitted,
         )
         self.last_ranks = tuple((rank.tool_id, rank.score) for rank in ranks)
         return tuple(rank.tool_id for rank in ranks)
@@ -283,10 +367,11 @@ def resolve_planner_allowed_tool_ids(
     entry_point_strategy_id: str | None = None,
 ) -> Sequence[str] | None:
     """
-    Combine selection strategy with optional plan constraints.
+    Combine selection strategy with plan and modality constraints.
 
-    When both strategy and plan provide ids, returns their intersection.
-    Empty intersection → empty tuple (planner schema has no tools).
+    A plan or modality constraint keeps only bound, permitted tools in ranked order.
+    Nothing left → empty tuple (planner schema has no tools). The decision, including
+    rejected candidates and any abstention reason, goes to ``ctx.decision_sink``.
     """
     strategy = resolve_selection_strategy(
         mode,
@@ -295,14 +380,7 @@ def resolve_planner_allowed_tool_ids(
         entry_point_strategy_id=entry_point_strategy_id,
     )
     strategy_ids = strategy.select_tool_ids(ctx)
-    if ctx.plan_allowed_tool_ids is not None:
-        plan_ids = tuple(catalog_tool_ids(ctx.plan_allowed_tool_ids))
-        if strategy_ids is not None:
-            allowed = frozenset(strategy_ids)
-            return tuple(tool_id for tool_id in plan_ids if tool_id in allowed)
-        return plan_ids
-
-    return strategy_ids
+    return _constrain_selection(mode, ctx, strategy, strategy_ids)
 
 
 async def resolve_planner_allowed_tool_ids_async(
@@ -323,14 +401,120 @@ async def resolve_planner_allowed_tool_ids_async(
         strategy_ids = await strategy.select_tool_ids_async(ctx)
     else:
         strategy_ids = strategy.select_tool_ids(ctx)
-    if ctx.plan_allowed_tool_ids is not None:
-        plan_ids = tuple(catalog_tool_ids(ctx.plan_allowed_tool_ids))
-        if strategy_ids is not None:
-            allowed = frozenset(strategy_ids)
-            return tuple(tool_id for tool_id in plan_ids if tool_id in allowed)
-        return plan_ids
+    return _constrain_selection(mode, ctx, strategy, strategy_ids)
 
-    return strategy_ids
+
+def _constrain_selection(
+    mode: ToolSelectionMode,
+    ctx: ToolSelectionContext,
+    strategy: ToolSelectionStrategy,
+    strategy_ids: Sequence[str] | None,
+) -> Sequence[str] | None:
+    result = strategy_ids
+    if ctx.plan_allowed_tool_ids is not None or ctx.modality_profile is not None:
+        permitted = _permitted_tool_ids(ctx)
+        if strategy_ids is not None:
+            ranked = strategy_ids
+        elif ctx.plan_allowed_tool_ids is not None:
+            ranked = catalog_tool_ids(ctx.plan_allowed_tool_ids)
+        else:
+            ranked = permitted
+        allowed = frozenset(permitted)
+        result = tuple(tool_id for tool_id in ranked if tool_id in allowed)
+    if ctx.decision_sink is not None:
+        ctx.decision_sink(_selection_decision(mode, ctx, strategy, result))
+    return result
+
+
+def _ranking_dependency(ctx: ToolSelectionContext, strategy: ToolSelectionStrategy) -> str | None:
+    """Model or provider component the ranking depends on; ``None`` for lexical or fixed lists."""
+    if isinstance(strategy, SemanticToolIndexSelectionStrategy):
+        return None if ctx.embedding_manager is None else f"embedding:{type(ctx.embedding_manager).__name__}"
+    if isinstance(strategy, HierarchicalToolSelectionStrategy):
+        if ctx.hierarchical_llm_category_pass and ctx.llm_adapter is not None:
+            return f"llm_category_pass:{type(ctx.llm_adapter).__name__}"
+        return None
+    lexical_or_fixed = (
+        StaticAllowListSelectionStrategy,
+        FullCatalogSelectionStrategy,
+        SkillPackSelectionStrategy,
+        RetrievalTopKSelectionStrategy,
+    )
+    if isinstance(strategy, lexical_or_fixed):
+        return None
+    return f"custom_strategy:{type(strategy).__name__}"
+
+
+def _selection_decision(
+    mode: ToolSelectionMode,
+    ctx: ToolSelectionContext,
+    strategy: ToolSelectionStrategy,
+    result: Sequence[str] | None,
+) -> dict[str, object]:
+    registered = frozenset(item.contract.tool_id for item in ctx.registry.list())
+    plan_ids = None
+    if ctx.plan_allowed_tool_ids is not None:
+        plan_ids = frozenset(catalog_tool_ids(ctx.plan_allowed_tool_ids))
+    permitted = _permitted_tool_ids(ctx)
+    permitted_set = frozenset(permitted)
+    chosen = tuple(tool_id for tool_id in (permitted if result is None else result) if tool_id in registered)
+    ranks = {tool_id: index for index, tool_id in enumerate(chosen, start=1)}
+    terms = _goal_terms(ctx.query)
+    scores: dict[str, float] = {}
+    if isinstance(strategy, SemanticToolIndexSelectionStrategy):
+        scores = dict(strategy.last_ranks)
+    elif isinstance(strategy, (RetrievalTopKSelectionStrategy, HierarchicalToolSelectionStrategy)):
+        scores = {tool_id: _score_contract(ctx.registry.get(tool_id).contract, terms) for tool_id in registered}
+
+    candidates: list[dict[str, object]] = []
+    for tool_id in sorted(registered | (plan_ids or frozenset())):
+        if tool_id not in registered:
+            eligibility, reason = "unavailable", "permitted_but_not_bound_in_registry"
+        elif plan_ids is not None and tool_id not in plan_ids:
+            eligibility, reason = "not_permitted", "outside_plan_restriction"
+        elif tool_id not in permitted_set:
+            eligibility, reason = "wrong_modality", "refused_by_modality_profile"
+        elif tool_id in ranks:
+            eligibility, reason = "eligible", f"selected_by_{strategy_trace_id(strategy)}"
+        elif terms and scores.get(tool_id) == 0:
+            eligibility, reason = "eligible", "no_goal_term_match"
+        else:
+            eligibility, reason = "eligible", f"not_selected_by_{strategy_trace_id(strategy)}"
+        candidates.append(
+            tool_candidate_evidence(
+                ctx.registry,
+                tool_id,
+                eligibility=eligibility,
+                chosen=tool_id in ranks,
+                reason=reason,
+                rank=ranks.get(tool_id),
+                score=scores.get(tool_id),
+            )
+        )
+
+    abstention: _Abstention | None = None
+    if not chosen:
+        if not permitted:
+            if plan_ids and not plan_ids & registered:
+                abstention = _Abstention.PERMITTED_TOOL_UNAVAILABLE
+            elif any(item["eligibility"] == "wrong_modality" for item in candidates):
+                abstention = _Abstention.WRONG_MODALITY
+            else:
+                abstention = _Abstention.NO_PERMITTED_TOOL
+        elif isinstance(strategy, SemanticToolIndexSelectionStrategy) and ctx.embedding_manager is None:
+            abstention = _Abstention.RANKING_UNAVAILABLE
+        else:
+            abstention = _Abstention.NO_RELEVANT_TOOL
+
+    return {
+        "source": "selection",
+        "strategy_id": strategy_trace_id(strategy),
+        "selection_mode": mode.value,
+        "ranking_dependency": _ranking_dependency(ctx, strategy),
+        "chosen_tool_ids": list(chosen),
+        "abstention_reason": None if abstention is None else abstention.value,
+        "candidates": candidates,
+    }
 
 
 def _tool_keyword_search_document(contract: ToolContract) -> ToolKeywordSearchDocument:

@@ -1,0 +1,10 @@
+{
+  "population": "wave_qualification",
+  "suite_version": "1.0.0",
+  "state": "empty_slot",
+  "open_entries": [],
+  "sealed_entries": [],
+  "custodian": null,
+  "sealed_at": null,
+  "declared_hash": "sha256:628b1349b599f56f8f893ae1225a24db2efa056092bc1ea74747dcaac33e24e9"
+}
