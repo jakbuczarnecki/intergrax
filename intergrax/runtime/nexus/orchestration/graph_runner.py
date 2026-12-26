@@ -31,6 +31,7 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.execution_retry import (
     ExecutionRetryEligibilityRequest,
+    RecoveryStrategy,
 )
 from intergrax.contracts.governed_continuation_correlation import ContinuationReason
 from intergrax.contracts.progress_verdict import ProgressAction
@@ -56,10 +57,12 @@ from intergrax.runtime.execution.execution_terminal.service import (
     ExecutionTerminalService,
 )
 from intergrax.runtime.execution.retry.service import ExecutionAttemptRetryService, classify_retry_failure
+from intergrax.runtime.human.pause import CONTROLLED_STOP_REASON_KEY
 from intergrax.runtime.human.request_contract import (
     HumanTimeoutCoordinator,
     human_request_event_payload,
 )
+from intergrax.runtime.interrupts.handler import DEFAULT_HUMAN_WAIT_SECONDS, bounded_human_wait
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
@@ -114,6 +117,7 @@ from intergrax.runtime.observability.qualification_runtime_trace import (
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_lifecycle import TaskLifecycle
+from intergrax.runtime.task.task_state import ControlledStopReason, stop_reason_for_obstacle
 from intergrax.runtime.task.task_trace import (
     PersistingTaskTraceEmitter,
     TaskTraceEmitter,
@@ -192,6 +196,12 @@ def _non_progress_stop_reason(task: Task) -> str | None:
     if isinstance(verdict, dict) and verdict.get("action") == ProgressAction.STOP.value:
         return str(verdict.get("reason"))
     return None
+
+
+def _record_controlled_stop(task: Task, reason: ControlledStopReason) -> None:
+    """Why the graph run stopped retrying, on the key the canonical wait projection uses."""
+    task.metadata[CONTROLLED_STOP_REASON_KEY] = reason.value
+    task.sync_metadata()
 
 
 def _accepted_plan(task: Task, plan: NexusPlan) -> NexusPlan:
@@ -527,12 +537,25 @@ class NexusGraphRunner:
             )
             retry_records.extend(attempt_retries)
             failed_nodes = [n.node_id for n in graph.nodes if n.status == ExecutionNodeStatus.FAILED]
-            if not failed_nodes or graph_cancelled or _non_progress_stop_reason(task) is not None:
+            if graph_cancelled:
                 break
-            if not coordinator.should_retry_run(
+            if _non_progress_stop_reason(task) is not None:
+                _record_controlled_stop(task, ControlledStopReason.NON_PROGRESS)
+                break
+            if not failed_nodes:
+                break
+            # No policy decision reserves a step here, so an ESCALATE choice stops like STOP.
+            selection = coordinator.select_run_recovery(
                 attempt=run_attempt,
                 error_code=RuntimeErrorCode.VALIDATION_ERROR,
-            ):
+            )
+            if RuntimeErrorCode.VALIDATION_ERROR not in retry_codes or selection.chosen is not RecoveryStrategy.RETRY:
+                _record_controlled_stop(
+                    task,
+                    ControlledStopReason.IMPOSSIBLE
+                    if selection.obstacle is None
+                    else stop_reason_for_obstacle(selection.obstacle),
+                )
                 break
             run_id, attempt_id = self.graph_executor.execution_identity.require()
             await self.events.publish(
@@ -955,7 +978,10 @@ class NexusGraphRunner:
         human_request = paused.human_request
         if human_request is None:
             raise RuntimeError("human_request required for graph HITL pause")
-        HumanTimeoutCoordinator.attach_to_task(task, human_request)
+        HumanTimeoutCoordinator.attach_to_task(
+            task,
+            bounded_human_wait(human_request, default_wait_seconds=DEFAULT_HUMAN_WAIT_SECONDS),
+        )
         pause_record = task.runtime.governance.pause_record
         if pause_record is not None and pause_record.human_request_id == human_request.request_id:
             pause_id = pause_record.pause_id
