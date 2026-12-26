@@ -55,19 +55,15 @@ def agent_decision_to_step_outcome(
         )
 
     if decision.type == AgentDecisionType.REQUEST_HUMAN:
-        return StepOutcome.pause_hitl(
-            decision.reason or "human_required", state_delta=state_delta
-        )
+        return StepOutcome.pause_hitl(decision.reason or "human_required", state_delta=state_delta)
 
     if decision.type == AgentDecisionType.MODIFY_PLAN:
         diagnostics = {"uaep_decision": decision.type.value}
         if decision.handoff is not None:
             diagnostics["handoff"] = decision.handoff.model_dump(mode="json")
         if decision.suggested_plan_delta is not None:
-            diagnostics["suggested_plan_delta"] = (
-                decision.suggested_plan_delta.model_dump(mode="json")
-            )
-        return StepOutcome.replan(state_delta, diagnostics=diagnostics)
+            diagnostics["suggested_plan_delta"] = decision.suggested_plan_delta.model_dump(mode="json")
+        return StepOutcome.replan(state_delta, diagnostics=diagnostics, plan_delta=decision.suggested_plan_delta)
 
     if decision.type == AgentDecisionType.FAIL:
         return StepOutcome.fail(

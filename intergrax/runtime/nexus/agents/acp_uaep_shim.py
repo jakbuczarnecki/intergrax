@@ -276,6 +276,7 @@ def agent_decision_from_outcome(outcome: Any) -> AgentDecision:
         return AgentDecision(
             type=AgentDecisionType.MODIFY_PLAN,
             reason=outcome.terminal_reason.value if outcome.terminal_reason else "replan",
+            suggested_plan_delta=outcome.requested_plan_delta(),
         )
     if outcome.is_terminal or outcome.next_action == StepNextAction.CONTINUE:
         if outcome.is_terminal:
