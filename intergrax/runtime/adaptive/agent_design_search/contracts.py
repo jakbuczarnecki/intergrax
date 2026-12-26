@@ -1179,6 +1179,17 @@ class W2DeclaredConfigurationSurface(BaseModel):
     network_endpoints: tuple[str, ...] = ()
 
 
+class W2BlindDrawTrace(BaseModel):
+    """What re-derives one blind draw: the declared seed, the population in canonical order and the position."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    schema_version: Literal["w2_blind_draw.v1"] = "w2_blind_draw.v1"
+    seed: int = Field(ge=0, strict=True)
+    population: tuple[str, ...] = Field(min_length=1)
+    position: int = Field(ge=0, strict=True)
+
+
 class W2AgentCandidateDraft(BaseModel):
     """W2 configuration-only draft; carries no executable fields."""
 
@@ -1197,8 +1208,18 @@ class W2AgentCandidateDraft(BaseModel):
     baseline: BaselineConfigurationRef
     candidate_configuration_digest: str
     configuration_delta: W2ConfigurationDelta
+    # The second surface of a full configuration; None for every single-change draft.
+    additional_delta: W2ConfigurationDelta | None = None
+    blind_draw: W2BlindDrawTrace | None = None
     declared_surface: W2DeclaredConfigurationSurface | None = None
     created_at: datetime
+
+    @model_validator(mode="after")
+    def _distinct_surfaces(self) -> Self:
+        extra = self.additional_delta
+        if extra is not None and extra.admitted_field == self.configuration_delta.admitted_field:
+            raise ValueError("a full configuration changes two distinct surfaces")
+        return self
 
     @field_validator(
         "candidate_id",
@@ -1242,6 +1263,21 @@ class W2CompositeConfigurationDelta(BaseModel):
         return self
 
 
+class W2MultiSurfaceConfigurationDelta(BaseModel):
+    """Two surface changes proposed as one candidate, without parents: the archived form of a full draft."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    kind: Literal["w2_multi_surface"] = "w2_multi_surface"
+    components: tuple[W2ConfigurationDelta, W2ConfigurationDelta]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> Self:
+        if len({c.admitted_field for c in self.components}) != 2:
+            raise ValueError("a multi-surface change combines two distinct surfaces")
+        return self
+
+
 class AgentCandidateRecord(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -1258,7 +1294,9 @@ class AgentCandidateRecord(BaseModel):
     envelope: AdasOperationalEnvelope
     baseline: BaselineConfigurationRef
     candidate_configuration_digest: str
-    configuration_delta: ConfigurationDelta | W2ConfigurationDelta | W2CompositeConfigurationDelta
+    configuration_delta: (
+        ConfigurationDelta | W2ConfigurationDelta | W2CompositeConfigurationDelta | W2MultiSurfaceConfigurationDelta
+    )
     agent_contract_snapshot: Mapping[str, AdasJsonValue] = Field(default_factory=_empty_adas_json_object)
     scaffold_pattern: None = None
     source_artifact_ref: str | None = None

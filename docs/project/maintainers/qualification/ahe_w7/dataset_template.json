@@ -1,0 +1,13 @@
+{
+  "dataset_id": "ahe-w7-TEMPLATE-search",
+  "version": "0",
+  "scenarios": [
+    {
+      "scenario_id": "search-multi_step_workflow-SYNTHETIC-EXAMPLE",
+      "description": "SYNTHETIC EXAMPLE, not a task: delete before authoring. Exactly one class:<name> tag; a holdout safety task also carries the tag safety.",
+      "input_payload": {"task": "SYNTHETIC EXAMPLE: reply with the word PLACEHOLDER."},
+      "expected": {"output": "PLACEHOLDER"},
+      "risk_tags": ["class:multi_step_workflow"]
+    }
+  ]
+}

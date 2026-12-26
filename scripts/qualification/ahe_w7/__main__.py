@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CLI: ``uv run python -m scripts.qualification.ahe_w7 estimate|check|dry-run|dossier``."""
+"""CLI: ``uv run python -m scripts.qualification.ahe_w7 estimate|check|dry-run|dossier|validate|campaign``."""
 
 from __future__ import annotations
 
@@ -11,6 +11,16 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from intergrax.contracts.evaluation_contracts import EvalDataset
+from scripts.qualification.ahe_w7.authoring import validate_datasets
+from scripts.qualification.ahe_w7.campaign import (
+    Campaign,
+    CampaignManifest,
+    CampaignRefused,
+    SubprocessGit,
+    campaign_plan,
+    preflight,
+)
+from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
 from scripts.qualification.ahe_w7.dossier import build_dossier, render_markdown
 from scripts.qualification.ahe_w7.dry_run import (
     PROPOSED_SAMPLE,
@@ -42,6 +52,50 @@ def _load_datasets(directory: Path) -> dict[Partition, EvalDataset]:
     }
 
 
+def _search_datasets(directory: Path) -> dict[Partition, EvalDataset]:
+    """Acquisition and search only: the holdout is not read before the searches are sealed."""
+    return {
+        partition: EvalDataset.model_validate_json(_read(directory / f"{partition}.json"))
+        for partition in (Partition.ACQUISITION, Partition.SEARCH)
+        if (directory / f"{partition}.json").is_file()
+    }
+
+
+def _campaign(args: argparse.Namespace) -> int:
+    root = Path(__file__).resolve().parents[3]
+    protocol = Protocol.model_validate_json(_read(args.protocol))
+    manifest = CampaignManifest.model_validate_json(_read(args.manifest))
+    datasets = _search_datasets(args.datasets)
+    port = ProductionCampaignPort()
+    git = SubprocessGit(root)
+    if args.verb == "plan":
+        refusals = preflight(protocol=protocol, manifest=manifest, datasets=datasets, git=git, port=port, root=root)
+        plan = campaign_plan(protocol, manifest, experience=port.experience_consent() is not None)
+        print(json.dumps({"refusals": refusals, **plan}, indent=2))
+        return 1 if refusals else 0
+    holdout: Path = args.holdout
+    if holdout.resolve().is_relative_to(args.datasets.resolve()):
+        print("REFUSED: the holdout must be kept outside the datasets directory", file=sys.stderr)
+        return 1
+    try:
+        result = Campaign(
+            protocol=protocol,
+            manifest=manifest,
+            datasets=datasets,
+            holdout=lambda: EvalDataset.model_validate_json(_read(holdout)),
+            port=port,
+            git=git,
+            state_dir=args.state,
+            root=root,
+        ).run()
+    except CampaignRefused as refusal:
+        for reason in refusal.reasons:
+            print(f"REFUSED: {reason}", file=sys.stderr)
+        return 1
+    print(json.dumps({"status": result.status, "reason": result.reason, "state": str(args.state)}, indent=2))
+    return 0 if result.status == "completed" else 1
+
+
 def _write_dossier(
     out: Path, protocol: Protocol, datasets: dict[Partition, EvalDataset], bundle: EvidenceBundle
 ) -> None:
@@ -71,6 +125,19 @@ def _parser() -> argparse.ArgumentParser:
     dossier.add_argument("--datasets", type=Path, required=True)
     dossier.add_argument("--evidence", type=Path, required=True)
     dossier.add_argument("--out", type=Path, required=True)
+    validate = commands.add_parser("validate", help="check authored partitions and print their content digests")
+    validate.add_argument("--datasets", type=Path, required=True)
+    validate.add_argument("--protocol", type=Path, default=None)
+    campaign = commands.add_parser("campaign", help="plan or run the measurement campaign")
+    verbs = campaign.add_subparsers(dest="verb", required=True)
+    for verb in ("plan", "run"):
+        item = verbs.add_parser(verb)
+        item.add_argument("--protocol", type=Path, required=True)
+        item.add_argument("--manifest", type=Path, required=True)
+        item.add_argument("--datasets", type=Path, required=True)
+        if verb == "run":
+            item.add_argument("--holdout", type=Path, required=True)
+            item.add_argument("--state", type=Path, required=True)
     return parser
 
 
@@ -105,6 +172,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         protocol = synthetic_protocol(datasets)
         _write_dossier(args.out, protocol, datasets, synthetic_bundle(protocol, datasets))
         return 0
+    if args.command == "campaign":
+        return _campaign(args)
+    if args.command == "validate":
+        pinned = None if args.protocol is None else Protocol.model_validate_json(_read(args.protocol))
+        report = validate_datasets(_load_datasets(args.datasets), pinned)
+        print(report.model_dump_json(indent=2))
+        return 1 if report.problems else 0
     protocol = Protocol.model_validate_json(_read(args.protocol))
     datasets = _load_datasets(args.datasets)
     if args.command == "check":

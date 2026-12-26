@@ -446,22 +446,23 @@ class AgentStaticGate:
             return _rejected("objective or search-run binding mismatch", "binding_mismatch")
         if draft.baseline != objective.baseline:
             return _rejected("baseline identity mismatch", "baseline_mismatch")
-        delta = draft.configuration_delta
-        surface = delta.admitted_field
-        if surface not in objective.admitted_configuration_surface:
-            return _rejected("configuration surface not admitted", "excluded_surface")
-        if delta.change_scope is not W2_SURFACE_CHANGE_SCOPE[surface]:
-            return _rejected("declared change scope contradicts the admitted surface", "scope_misdeclared")
-        binding = delta.domain_binding
-        if delta.change_scope is AdasChangeScope.INVARIANT:
-            if binding is not None:
-                return _rejected("invariant delta must not carry a domain binding", "invariant_domain_binding")
-        elif binding is None:
-            return _rejected("domain delta requires a domain binding", "domain_binding_missing")
-        elif binding.tenant_id != authoritative_tenant_id or binding.workspace_id != authoritative_workspace_id:
-            return _rejected("domain binding references a foreign scope", "foreign_domain_reference")
-        elif binding.task_class != objective.task_class:
-            return _rejected("domain delta bound to another task class", "task_class_mismatch")
+        deltas = tuple(d for d in (draft.configuration_delta, draft.additional_delta) if d is not None)
+        for delta in deltas:
+            surface = delta.admitted_field
+            if surface not in objective.admitted_configuration_surface:
+                return _rejected("configuration surface not admitted", "excluded_surface")
+            if delta.change_scope is not W2_SURFACE_CHANGE_SCOPE[surface]:
+                return _rejected("declared change scope contradicts the admitted surface", "scope_misdeclared")
+            binding = delta.domain_binding
+            if delta.change_scope is AdasChangeScope.INVARIANT:
+                if binding is not None:
+                    return _rejected("invariant delta must not carry a domain binding", "invariant_domain_binding")
+            elif binding is None:
+                return _rejected("domain delta requires a domain binding", "domain_binding_missing")
+            elif binding.tenant_id != authoritative_tenant_id or binding.workspace_id != authoritative_workspace_id:
+                return _rejected("domain binding references a foreign scope", "foreign_domain_reference")
+            elif binding.task_class != objective.task_class:
+                return _rejected("domain delta bound to another task class", "task_class_mismatch")
         if draft.declared_surface is not None:
             surface_rejection = validate_w2_declared_surface(draft.declared_surface, self._w2_policy)
             if surface_rejection is not None:
@@ -476,29 +477,32 @@ class AgentStaticGate:
         if baseline_values is None:
             return decision
         merge, max_parallel_nodes = baseline_values
-        replacement = delta.replacement_value
-        current: str | int | None
-        allowed: tuple[str | int, ...]
-        if surface == "merge_strategy":
-            if type(replacement) is not str:
-                return _rejected("replacement must be a merge strategy name", "invalid_configuration")
-            current = merge.value
-            allowed = tuple(item.value for item in objective.allowed_merge_strategies)
-        else:
-            if type(replacement) is not int:
-                return _rejected("replacement must be a set strict integer", "invalid_configuration")
-            current = max_parallel_nodes
-            allowed = tuple(objective.allowed_max_parallel_nodes)
-        if type(delta.prior_value) is not type(current) or delta.prior_value != current:
-            return _rejected("prior value does not match the baseline", "prior_value_mismatch")
-        if replacement == current:
-            return _rejected("replacement equals the prior value", "noop_replacement")
-        if replacement not in allowed:
-            return _rejected("configuration outside allowed set", "disallowed_configuration")
-        if isinstance(replacement, int):
-            expected = w2_configuration_digest(merge, replacement, draft.declared_surface)
-        else:
-            expected = w2_configuration_digest(MergeStrategy(replacement), max_parallel_nodes, draft.declared_surface)
+        new_merge, new_width = merge, max_parallel_nodes
+        for delta in deltas:
+            replacement = delta.replacement_value
+            current: str | int | None
+            allowed: tuple[str | int, ...]
+            if delta.admitted_field == "merge_strategy":
+                if type(replacement) is not str:
+                    return _rejected("replacement must be a merge strategy name", "invalid_configuration")
+                current = merge.value
+                allowed = tuple(item.value for item in objective.allowed_merge_strategies)
+            else:
+                if type(replacement) is not int:
+                    return _rejected("replacement must be a set strict integer", "invalid_configuration")
+                current = max_parallel_nodes
+                allowed = tuple(objective.allowed_max_parallel_nodes)
+            if type(delta.prior_value) is not type(current) or delta.prior_value != current:
+                return _rejected("prior value does not match the baseline", "prior_value_mismatch")
+            if replacement == current:
+                return _rejected("replacement equals the prior value", "noop_replacement")
+            if replacement not in allowed:
+                return _rejected("configuration outside allowed set", "disallowed_configuration")
+            if isinstance(replacement, int):
+                new_width = replacement
+            else:
+                new_merge = MergeStrategy(replacement)
+        expected = w2_configuration_digest(new_merge, new_width, draft.declared_surface)
         if draft.candidate_configuration_digest != expected:
             return _rejected("candidate configuration digest mismatch", "invalid_configuration")
         return StaticGateDecision(passed=True, reason="static gate passed", rule_ids=(), rejection_evidence=None)

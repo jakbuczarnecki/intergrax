@@ -83,6 +83,8 @@ def compose_candidates(
     """Compose exactly two supported, non-conflicting parents; the result is order independent."""
     if len(parents) != 2 or len({item.draft.candidate_id for item in parents}) != 2:
         raise CompositionRejected("parent_count", "composition needs two distinct parents")
+    if any(item.draft.additional_delta is not None for item in parents):
+        raise CompositionRejected("multi_surface_parent", "only single-surface parents compose")
     ordered = sorted(parents, key=lambda item: item.draft.configuration_delta.admitted_field)
     for parent in ordered:
         decision = static_gate.validate_w2_candidate(

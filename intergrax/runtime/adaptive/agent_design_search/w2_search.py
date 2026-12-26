@@ -52,6 +52,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2AgentDesignObjective,
     W2CompositeConfigurationDelta,
     W2ConfigurationDelta,
+    W2MultiSurfaceConfigurationDelta,
 )
 from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import (
     AdasEconomicEvaluation,
@@ -134,7 +135,7 @@ from intergrax.runtime.adaptive.agent_design_search.static_gate import (
     StaticGateDecision,
     w2_executed_digest,
 )
-from intergrax.runtime.adaptive.agent_design_search.strategies import W2_MAX_CANDIDATES_CAP
+from intergrax.runtime.adaptive.agent_design_search.strategies import W2_MAX_CANDIDATES_CAP, BlindUniformW2Strategy
 from intergrax.runtime.adaptive.agent_design_search.trials import (
     AdasReservingAccountingPort,
     AdasTrialStopped,
@@ -585,10 +586,10 @@ class W2DesignSearchController:
                     authoritative_workspace_id=workspace_id,
                 )
                 # Dedup on the executed values: a declared surface must not make an identical run distinct.
+                single = draft.additional_delta is None
                 executed = (
-                    w2_executed_digest(draft.configuration_delta, merge, search.width)
-                    or draft.candidate_configuration_digest
-                )
+                    w2_executed_digest(draft.configuration_delta, merge, search.width) if single else None
+                ) or draft.candidate_configuration_digest
                 if gate.passed and executed in seen:
                     gate = StaticGateDecision(False, "duplicate configuration", ("duplicate_configuration",), None)
                 seen.add(executed)
@@ -732,10 +733,14 @@ class W2DesignSearchController:
         merge, width = search.merge, search.width
         if merge is None:
             raise RuntimeError("baseline not resolved")
-        delta = draft.configuration_delta
-        if delta.admitted_field == "merge_strategy":
-            return MergeStrategy(str(delta.replacement_value)), width
-        return merge, int(str(delta.replacement_value))
+        for delta in (draft.configuration_delta, draft.additional_delta):
+            if delta is None:
+                continue
+            if delta.admitted_field == "merge_strategy":
+                merge = MergeStrategy(str(delta.replacement_value))
+            else:
+                width = int(str(delta.replacement_value))
+        return merge, width
 
     async def _probe(
         self, search: _Search, runnable: list[tuple[W2AgentCandidateDraft, StaticGateDecision]]
@@ -951,7 +956,10 @@ class W2DesignSearchController:
         """Return the structured stop note; the composite is evaluated like any new candidate."""
         limits = search.objective.aggregate_limits
         note: str | None = None
-        if len(parents) < 2:
+        if isinstance(self._strategy, BlindUniformW2Strategy):
+            # Composing selects parents by their results; a blind control never reads them.
+            note = "composite_skipped:blind_control"
+        elif len(parents) < 2:
             note = "composite_skipped:too_few_parents"
         elif not any(item.utility_delta is not None and item.utility_delta > 0 for item in parents):
             note = "composite_skipped:no_improvement"
@@ -1091,14 +1099,21 @@ class W2DesignSearchController:
             envelope=objective.envelope,
             baseline=draft.baseline,
             candidate_configuration_digest=draft.candidate_configuration_digest,
-            configuration_delta=draft.configuration_delta,
+            configuration_delta=(
+                draft.configuration_delta
+                if draft.additional_delta is None
+                else W2MultiSurfaceConfigurationDelta(components=(draft.configuration_delta, draft.additional_delta))
+            ),
             created_by=objective.created_by,
             created_at=draft.created_at,
-            agent_contract_snapshot=(
-                {}
-                if draft.declared_surface is None
-                else {"declared_surface": draft.declared_surface.model_dump(mode="json")}
-            ),
+            agent_contract_snapshot={
+                **(
+                    {}
+                    if draft.declared_surface is None
+                    else {"declared_surface": draft.declared_surface.model_dump(mode="json")}
+                ),
+                **({} if draft.blind_draw is None else {"blind_draw": draft.blind_draw.model_dump(mode="json")}),
+            },
             static_gate_result=None if gate is None else gate.as_record_payload(),
             rejection_reason=None if gate is None or gate.passed else gate.reason,
         )
@@ -1285,7 +1300,8 @@ class W2DesignSearchController:
         if selection.decision is not None or winner_id is None:
             return selection
         winner = search.evaluated[winner_id]
-        if winner.composite:
+        # A two-surface candidate is left as selected, like a composite: it has no single surface to rank.
+        if winner.composite or not isinstance(winner.record.configuration_delta, W2ConfigurationDelta):
             return selection
         tied = {
             candidate_id: item

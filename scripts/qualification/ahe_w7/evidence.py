@@ -63,6 +63,11 @@ class EvidenceBundle(_Frozen):
     root_composition_ref: str | None = None
     holdout_runs: tuple[HoldoutRun, ...]
     spend: tuple[Spend, ...]
+    # Arms that never ran (protocol section 4 rule 5). Only the experience arm may be dropped.
+    dropped_arms: tuple[Arm, ...] = ()
+
+    def present_arms(self) -> tuple[Arm, ...]:
+        return tuple(arm for arm in Arm if arm not in self.dropped_arms)
 
 
 class EvidenceRefusedError(ValueError):
@@ -138,14 +143,18 @@ def check_evidence(
         raise EvidenceRefusedError(tuple(problems))
     seeds = protocol.sample.search_seeds
 
+    if set(bundle.dropped_arms) - {Arm.ADAPTIVE_EXPERIENCE}:
+        problems.append("only the experience arm may be dropped")
+    present = bundle.present_arms()
     observed = sorted((item.arm, item.seed) for item in bundle.holdout_runs)
-    if observed != sorted((arm, seed) for arm in Arm for seed in seeds):
+    if observed != sorted((arm, seed) for arm in present for seed in seeds):
         problems.append("holdout needs exactly one run per arm and seed")
     for item in bundle.holdout_runs:
         problems.extend(_run_problems(protocol, holdout, item))
 
-    wanted = [(SpendKind.SEARCH, arm, seed) for arm in SEARCH_ARMS for seed in seeds]
-    wanted += [(SpendKind.ACQUISITION, Arm.ADAPTIVE_EXPERIENCE, seed) for seed in seeds]
+    wanted = [(SpendKind.SEARCH, arm, seed) for arm in SEARCH_ARMS if arm in present for seed in seeds]
+    if Arm.ADAPTIVE_EXPERIENCE in present:
+        wanted += [(SpendKind.ACQUISITION, Arm.ADAPTIVE_EXPERIENCE, seed) for seed in seeds]
     if sorted((item.kind, item.arm, item.seed) for item in bundle.spend) != sorted(wanted):
         problems.append("spend needs one record per search and per experience acquisition")
     held = {scenario.scenario_id for scenario in holdout.scenarios}

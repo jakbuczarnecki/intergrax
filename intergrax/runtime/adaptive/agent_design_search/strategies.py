@@ -4,12 +4,16 @@
 
 from __future__ import annotations
 
+import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol, runtime_checkable
 from uuid import uuid4
 
 from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
+from intergrax.memory.experience_consent_registry import experience_environment_from_env
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2_SURFACE_CHANGE_SCOPE,
     AdasChangeScope,
@@ -20,6 +24,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ConfigurationDelta,
     W2AgentCandidateDraft,
     W2AgentDesignObjective,
+    W2BlindDrawTrace,
     W2ConfigurationDelta,
 )
 from intergrax.runtime.adaptive.agent_design_search.hooks import AgentDesignContext
@@ -155,6 +160,28 @@ class RuleBasedVariantStrategy:
         )
 
 
+def _w2_delta(
+    context: AgentDesignContext, surface: str, prior: str | int | None, replacement: str | int
+) -> W2ConfigurationDelta:
+    scope = W2_SURFACE_CHANGE_SCOPE[surface]
+    binding = (
+        AdasDomainBinding(
+            tenant_id=context.tenant_id,
+            workspace_id=context.workspace_id,
+            task_class=context.task_class,
+        )
+        if scope is AdasChangeScope.DOMAIN
+        else None
+    )
+    return W2ConfigurationDelta(
+        admitted_field=surface,
+        prior_value=prior,
+        replacement_value=replacement,
+        change_scope=scope,
+        domain_binding=binding,
+    )
+
+
 class RuleBasedW2VariantStrategy:
     """Deterministic bounded single-delta candidates for the W2 LAB profile."""
 
@@ -218,16 +245,6 @@ class RuleBasedW2VariantStrategy:
         replacement: str | int,
         digest: str,
     ) -> W2AgentCandidateDraft:
-        scope = W2_SURFACE_CHANGE_SCOPE[surface]
-        binding = (
-            AdasDomainBinding(
-                tenant_id=context.tenant_id,
-                workspace_id=context.workspace_id,
-                task_class=context.task_class,
-            )
-            if scope is AdasChangeScope.DOMAIN
-            else None
-        )
         candidate_id = f"cand_{uuid4().hex[:24]}"
         return W2AgentCandidateDraft(
             candidate_id=candidate_id,
@@ -241,12 +258,133 @@ class RuleBasedW2VariantStrategy:
             design_rationale=f"W2 deterministic {surface} variant",
             baseline=objective.baseline,
             candidate_configuration_digest=digest,
-            configuration_delta=W2ConfigurationDelta(
-                admitted_field=surface,
-                prior_value=prior,
-                replacement_value=replacement,
-                change_scope=scope,
-                domain_binding=binding,
-            ),
+            configuration_delta=_w2_delta(context, surface, prior, replacement),
             created_at=datetime.now(UTC),
         )
+
+
+class BlindControlRefused(ValueError):
+    """The blind control strategy is a measurement control and runs in the LAB environment only."""
+
+
+W2Configuration = tuple[MergeStrategy, int | None]
+
+
+def w2_configuration_label(configuration: W2Configuration) -> str:
+    merge, width = configuration
+    return f"merge_strategy={merge.value},max_parallel_nodes={'unset' if width is None else width}"
+
+
+def w2_blind_population(
+    objective: W2AgentDesignObjective,
+    baseline_merge_strategy: MergeStrategy,
+    baseline_max_parallel_nodes: int | None,
+) -> tuple[W2Configuration, ...]:
+    """Every admitted merge_strategy x max_parallel_nodes configuration except the baseline, canonically ordered."""
+    surfaces = objective.admitted_configuration_surface
+    merges = {baseline_merge_strategy}
+    if "merge_strategy" in surfaces:
+        merges.update(objective.allowed_merge_strategies)
+    widths: set[int | None] = {baseline_max_parallel_nodes}
+    if "max_parallel_nodes" in surfaces:
+        widths.update(objective.allowed_max_parallel_nodes)
+    population = [
+        (merge, width)
+        for merge in merges
+        for width in widths
+        if (merge, width) != (baseline_merge_strategy, baseline_max_parallel_nodes)
+    ]
+    return tuple(sorted(population, key=w2_configuration_label))
+
+
+def w2_blind_draw(population: tuple[W2Configuration, ...], *, seed: int, count: int) -> tuple[W2Configuration, ...]:
+    """Draw without replacement: order by sha256(seed|configuration) and take the first ``count``.
+
+    The order depends on the seed and the configuration only, so anyone can re-derive it.
+    """
+    ordered = sorted(
+        population,
+        key=lambda item: hashlib.sha256(f"{seed}|{w2_configuration_label(item)}".encode()).hexdigest(),
+    )
+    return tuple(ordered[: max(count, 0)])
+
+
+class BlindUniformW2Strategy:
+    """AHS-W7 control arm: seeded uniform draw over the admitted configurations other than the baseline.
+
+    It reads no diagnosis, probe result, history or experience: ``propose`` takes none of them. It is
+    selected by explicit composition only, goes through the same controller, gate, budget, evaluation and
+    selection as every strategy, and is refused outside the LAB environment.
+    """
+
+    def __init__(
+        self,
+        *,
+        seed: int,
+        environment: Callable[[], ExperienceEnvironment] = experience_environment_from_env,
+        generation_strategy: str = "blind_uniform_w2",
+    ) -> None:
+        if type(seed) is not int or seed < 0:
+            raise ValueError("seed must be a non-negative integer")
+        self._seed = seed
+        self._environment = environment
+        self._name = generation_strategy
+        self._require_lab()
+
+    @property
+    def seed(self) -> int:
+        return self._seed
+
+    def _require_lab(self) -> None:
+        if self._environment() is not ExperienceEnvironment.LAB:
+            raise BlindControlRefused("the blind control strategy is refused outside the LAB environment")
+
+    def propose(
+        self,
+        *,
+        objective: W2AgentDesignObjective,
+        search_run_id: str,
+        baseline_merge_strategy: MergeStrategy,
+        baseline_max_parallel_nodes: int | None,
+        context: AgentDesignContext,
+    ) -> tuple[W2AgentCandidateDraft, ...]:
+        self._require_lab()
+        _require_scope(
+            context,
+            tenant_id=objective.tenant_id,
+            workspace_id=objective.workspace_id,
+            objective_id=objective.objective_id,
+            task_class=objective.task_class,
+            search_run_id=search_run_id,
+        )
+        population = w2_blind_population(objective, baseline_merge_strategy, baseline_max_parallel_nodes)
+        count = min(objective.aggregate_limits.max_candidates, W2_MAX_CANDIDATES_CAP)
+        labels = tuple(w2_configuration_label(item) for item in population)
+        drafts: list[W2AgentCandidateDraft] = []
+        for position, (merge, width) in enumerate(w2_blind_draw(population, seed=self._seed, count=count)):
+            deltas: list[W2ConfigurationDelta] = []
+            if merge is not baseline_merge_strategy:
+                deltas.append(_w2_delta(context, "merge_strategy", baseline_merge_strategy.value, merge.value))
+            if width != baseline_max_parallel_nodes and width is not None:
+                deltas.append(_w2_delta(context, "max_parallel_nodes", baseline_max_parallel_nodes, width))
+            candidate_id = f"cand_{uuid4().hex[:24]}"
+            drafts.append(
+                W2AgentCandidateDraft(
+                    candidate_id=candidate_id,
+                    objective_id=context.objective_id,
+                    search_run_id=context.search_run_id,
+                    tenant_id=context.tenant_id,
+                    workspace_id=context.workspace_id,
+                    lineage_id=f"lineage_{candidate_id}",
+                    generated_by="blind_control",
+                    generation_strategy=self._name,
+                    design_rationale=f"blind uniform draw seed={self._seed} position={position}",
+                    baseline=objective.baseline,
+                    candidate_configuration_digest=w2_configuration_digest(merge, width),
+                    configuration_delta=deltas[0],
+                    additional_delta=deltas[1] if len(deltas) > 1 else None,
+                    blind_draw=W2BlindDrawTrace(seed=self._seed, population=labels, position=position),
+                    created_at=datetime.now(UTC),
+                )
+            )
+        return tuple(drafts)

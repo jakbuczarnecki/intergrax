@@ -182,7 +182,7 @@ def _ratio_criterion(criterion_id: str, value: float | None, reference: float | 
     )
 
 
-def _budget_match(spend: Sequence[Spend], seeds: Sequence[int], tolerance: float) -> Criterion:
+def _budget_match(spend: Sequence[Spend], seeds: Sequence[int], tolerance: float, arms: Sequence[Arm]) -> Criterion:
     """Every search of one seed must consume comparable executions, tokens and money."""
     worst: float | None = 0.0
     for seed in seeds:
@@ -190,7 +190,7 @@ def _budget_match(spend: Sequence[Spend], seeds: Sequence[int], tolerance: float
         money = [item.monetary for item in group]
         for values in ([item.executions for item in group], [item.tokens for item in group], money):
             known = [value for value in values if value is not None]
-            if len(known) != len(SEARCH_ARMS):
+            if len(known) != len(arms):
                 worst = None
             elif max(known) <= 0:
                 # No consumption at all is not a matched search; a free model may still cost zero.
@@ -268,7 +268,16 @@ def _criteria(
                 threshold=f">= {minimum:+.2f} and interval above 0",
             )
         )
-    for arm in (Arm.ADAPTIVE, Arm.ADAPTIVE_EXPERIENCE):
+    if Arm.ADAPTIVE_EXPERIENCE not in arms:
+        criteria.append(
+            Criterion(
+                criterion_id="experience_gain",
+                status=CriterionStatus.NOT_MEASURABLE,
+                observed="experience arm dropped",
+                threshold=f">= {limits.experience_success_gain:+.2f} and interval above 0",
+            )
+        )
+    for arm in (item for item in (Arm.ADAPTIVE, Arm.ADAPTIVE_EXPERIENCE) if item in arms):
         summary = arms[arm]
         worst = min(
             summary.success_rate_by_class[name] - base.success_rate_by_class[name]
@@ -310,7 +319,14 @@ def _criteria(
                 threshold="not above baseline",
             )
         )
-    criteria.append(_budget_match(bundle.spend, protocol.sample.search_seeds, limits.budget_match_tolerance))
+    criteria.append(
+        _budget_match(
+            bundle.spend,
+            protocol.sample.search_seeds,
+            limits.budget_match_tolerance,
+            tuple(arm for arm in SEARCH_ARMS if arm in arms),
+        )
+    )
     criteria.append(_budget_caps(protocol, bundle))
     return criteria
 
@@ -326,9 +342,10 @@ def build_dossier(
     classes: dict[str, list[str]] = {name: [] for name in protocol.sample.task_classes}
     for scenario in holdout.scenarios:
         classes[str(task_class(scenario))].append(scenario.scenario_id)
-    runs = {arm: [item for item in bundle.holdout_runs if item.arm is arm] for arm in Arm}
+    present = bundle.present_arms()
+    runs = {arm: [item for item in bundle.holdout_runs if item.arm is arm] for arm in present}
     success = {arm: _task_success(items) for arm, items in runs.items()}
-    arms = {arm: _summary(arm, runs[arm], bundle.spend, classes) for arm in Arm}
+    arms = {arm: _summary(arm, runs[arm], bundle.spend, classes) for arm in present}
     gains = [
         _gain(protocol, arm, reference, success, classes)
         for arm, reference in (
@@ -336,6 +353,7 @@ def build_dossier(
             (Arm.ADAPTIVE, Arm.BASELINE),
             (Arm.ADAPTIVE_EXPERIENCE, Arm.ADAPTIVE),
         )
+        if arm in arms
     ]
     tasks = len(holdout.scenarios)
     limitations = [
@@ -345,6 +363,8 @@ def build_dossier(
         "Human interventions and spend are owner-supplied readings; this tool does not re-derive them.",
         "The wall-clock cap is pinned in the protocol but not observed by this tool.",
     ]
+    if bundle.dropped_arms:
+        limitations.append("The experience arm was dropped and not replaced; AHS-W7-04 stays open.")
     if bundle.evidence_class is EvidenceClass.SYNTHETIC:
         limitations.insert(0, "SYNTHETIC evidence: a tooling dry run, not a measurement of any harness.")
     if not protocol.approved:

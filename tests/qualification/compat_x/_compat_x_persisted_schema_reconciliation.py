@@ -343,7 +343,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                1976,
+                2014,
                 "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
         ),
@@ -381,12 +381,12 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                1976,
+                2014,
                 "schema_version: str = ADAS_CONTRACT_SCHEMA_VERSION",
             ),
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/contracts.py",
-                1999,
+                2037,
                 "selection_policy: Mapping[str, AdasJsonValue] | None = None",
             ),
         ),
@@ -614,7 +614,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-                233,
+                234,
                 "class W2DesignSearchController",
             ),
             EvidenceRef(
@@ -635,7 +635,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-                165,
+                166,
                 "class W2ProposalStrategy",
             ),
             EvidenceRef(
@@ -656,7 +656,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-                178,
+                179,
                 "class W2RecallingStrategy",
             ),
             EvidenceRef(
@@ -677,7 +677,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-                192,
+                193,
                 "class _StageStopped",
             ),
             EvidenceRef(
@@ -698,7 +698,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-                198,
+                199,
                 "class _ArmRuns",
             ),
             EvidenceRef(
@@ -719,7 +719,7 @@ PERSISTED_SCHEMA_FINDING_RECONCILIATION: Final[tuple[PersistedSchemaFindingAsses
         (
             EvidenceRef(
                 "intergrax/runtime/adaptive/agent_design_search/w2_search.py",
-                211,
+                212,
                 "class _Search:",
             ),
             EvidenceRef(

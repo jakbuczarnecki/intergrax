@@ -1,0 +1,249 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Production campaign port: the LAB W2 controller over the Execution-owned root port.
+
+This module composes the arm strategies, ``build_production_root_execution_port`` and
+``W2DesignSearchController``. What the repository cannot build from ``scripts/`` is supplied by a
+:class:`W7LabHost`; without one the port refuses, so no campaign starts on a test seam.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Protocol
+
+from intergrax.contracts.evaluation_contracts import EvalRevisionRef
+from intergrax.contracts.execution_budget_ledger_port import ExecutionBudgetLedgerPort
+from intergrax.eval.evaluators import Evaluator
+from intergrax.runtime.adaptive.agent_design_search.archive import AgentDesignArchive
+from intergrax.runtime.adaptive.agent_design_search.candidate_evaluator import AgentCandidateEvaluator
+from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
+from intergrax.runtime.adaptive.agent_design_search.contracts import (
+    W2AgentDesignObjective,
+    W2CompositeConfigurationDelta,
+    W2ConfigurationDelta,
+    W2MultiSurfaceConfigurationDelta,
+)
+from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
+    LabExperienceComposition,
+    compose_lab_w2_search_controller,
+)
+from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasAdmissionContext
+from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasArmCostBound
+from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
+from intergrax.runtime.adaptive.agent_design_search.strategies import (
+    BlindUniformW2Strategy,
+    RuleBasedW2VariantStrategy,
+)
+from intergrax.runtime.adaptive.agent_design_search.trials import AdasReservingAccountingPort
+from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSearchController
+from intergrax.runtime.adaptive.agent_design_search.w2_settings import W2SearchSettings
+from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store, W2SearchResult
+from intergrax.runtime.execution.root_execution_production_composition import (
+    build_production_root_execution_port,
+)
+from intergrax.runtime.registry.agent_registry import AgentRegistry
+from scripts.qualification.ahe_w7.campaign import (
+    Configuration,
+    SearchOutcome,
+    SearchRequest,
+    TaskOutcome,
+    TaskRequest,
+)
+from scripts.qualification.ahe_w7.evidence import EvidenceClass, SpendKind
+from scripts.qualification.ahe_w7.protocol import Arm, ModelSettings
+
+ROOT_COMPOSITION_REF = (
+    "intergrax.runtime.execution.root_execution_production_composition.build_production_root_execution_port"
+)
+NO_HOST_REFUSAL = (
+    "no production LAB host: nothing under scripts/ can build the AgentRegistry of the agent under test "
+    "(pinned model and sandbox evidence) that build_production_root_execution_port requires, and "
+    "CanonicalAdasRootExecutionAdapter does not dispatch evaluation scenarios (dispatches_scenarios is False)"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class W2SearchWiring:
+    """The W2 collaborators of one search, built by the LAB host on durable stores.
+
+    ``settings.limits`` must honour ``SearchRequest.limits``. ``experience`` is required for the
+    experience arm (acquisition and search) and forbidden for the others.
+    """
+
+    objective: W2AgentDesignObjective
+    settings: W2SearchSettings
+    archive: AgentDesignArchive
+    store: InMemoryW2Store
+    static_gate: AgentStaticGate
+    evaluator: AgentCandidateEvaluator
+    ledger: ExecutionBudgetLedgerPort
+    accounting: AdasReservingAccountingPort
+    task_input: str
+    admission_context: AdasAdmissionContext
+    cost_bound: AdasArmCostBound | None = None
+    experience: LabExperienceComposition | None = None
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+
+
+class W7LabHost(Protocol):
+    @property
+    def agent_id(self) -> str: ...
+
+    @property
+    def user_id(self) -> str: ...
+
+    def registry(self) -> AgentRegistry: ...
+
+    def safety_evaluators(self) -> tuple[Evaluator, ...]: ...
+
+    def model_settings(self) -> ModelSettings: ...
+
+    def experience_consent(self) -> str | None: ...
+
+    def wiring(self, request: SearchRequest) -> W2SearchWiring: ...
+
+    def run_task(self, request: TaskRequest, execution: AdasProductionExecution) -> TaskOutcome: ...
+
+    def revisions(
+        self, arm: Arm, configuration: Configuration | None
+    ) -> tuple[EvalRevisionRef, EvalRevisionRef, EvalRevisionRef]: ...
+
+
+class ProductionCampaignPort:
+    """Measured evidence only; refuses without a host."""
+
+    def __init__(self, host: W7LabHost | None = None) -> None:
+        self._host = host
+        self._execution: AdasProductionExecution | None = None
+
+    @property
+    def evidence_class(self) -> EvidenceClass:
+        return EvidenceClass.MEASURED
+
+    @property
+    def root_composition_ref(self) -> str:
+        return ROOT_COMPOSITION_REF
+
+    def refusals(self) -> tuple[str, ...]:
+        return () if self._host is not None else (NO_HOST_REFUSAL,)
+
+    def safety_evaluators(self) -> tuple[Evaluator, ...]:
+        return () if self._host is None else self._host.safety_evaluators()
+
+    def model_settings(self) -> ModelSettings | None:
+        return None if self._host is None else self._host.model_settings()
+
+    def experience_consent(self) -> str | None:
+        return None if self._host is None else self._host.experience_consent()
+
+    def _required_host(self) -> W7LabHost:
+        if self._host is None:
+            raise RuntimeError(NO_HOST_REFUSAL)
+        return self._host
+
+    def _production_execution(self) -> AdasProductionExecution:
+        if self._execution is None:
+            host = self._required_host()
+            self._execution = AdasProductionExecution(
+                port=build_production_root_execution_port(host.registry(), production_mode=True),
+                agent_id=host.agent_id,
+                user_id=host.user_id,
+            )
+        return self._execution
+
+    def _controller(self, request: SearchRequest, wiring: W2SearchWiring) -> W2DesignSearchController:
+        if request.arm is Arm.ADAPTIVE_EXPERIENCE:
+            if wiring.experience is None:
+                raise ValueError("the experience arm needs a LAB experience composition")
+            return compose_lab_w2_search_controller(
+                settings=wiring.settings,
+                experience=wiring.experience,
+                archive=wiring.archive,
+                store=wiring.store,
+                static_gate=wiring.static_gate,
+                evaluator=wiring.evaluator,
+                ledger=wiring.ledger,
+                accounting=wiring.accounting,
+                task_input=wiring.task_input,
+                admission_context=wiring.admission_context,
+                cost_bound=wiring.cost_bound,
+                production_execution=self._production_execution(),
+            )
+        if wiring.experience is not None:
+            raise ValueError("only the experience arm reads experience")
+        strategy = (
+            BlindUniformW2Strategy(seed=request.seed) if request.arm is Arm.CONTROL else RuleBasedW2VariantStrategy()
+        )
+        return W2DesignSearchController(
+            settings=wiring.settings,
+            archive=wiring.archive,
+            store=wiring.store,
+            static_gate=wiring.static_gate,
+            strategy=strategy,
+            production_execution=self._production_execution(),
+            evaluator=wiring.evaluator,
+            ledger=wiring.ledger,
+            accounting=wiring.accounting,
+            cost_bound=wiring.cost_bound,
+            task_input=wiring.task_input,
+            admission_context=wiring.admission_context,
+            clock=wiring.clock,
+        )
+
+    def search(self, request: SearchRequest) -> SearchOutcome:
+        wiring = self._required_host().wiring(request)
+        objective = wiring.objective
+        if objective.dataset_content_digest != request.dataset.content_digest:
+            raise ValueError("the objective is not bound to the dataset of this search")
+        result: W2SearchResult = asyncio.run(self._controller(request, wiring).run(objective))
+        usage = result.resource_accounting
+        return SearchOutcome(
+            # An acquisition produces experience; its winner is never run on the holdout.
+            selected=None if request.kind is SpendKind.ACQUISITION else _selected(result, wiring),
+            executions=usage.root_executions_consumed,
+            tokens=usage.tokens_consumed,
+            monetary=usage.monetary_consumed,
+            seen_scenario_ids=tuple(scenario.scenario_id for scenario in request.dataset.scenarios),
+            trace_ref=result.search_run_id,
+            stop_reason=result.stop_reason,
+        )
+
+    def run_task(self, request: TaskRequest) -> TaskOutcome:
+        return self._required_host().run_task(request, self._production_execution())
+
+    def revisions(
+        self, arm: Arm, configuration: Configuration | None
+    ) -> tuple[EvalRevisionRef, EvalRevisionRef, EvalRevisionRef]:
+        return self._required_host().revisions(arm, configuration)
+
+
+def _selected(result: W2SearchResult, wiring: W2SearchWiring) -> Configuration | None:
+    """Baseline values overridden by the winner's surface changes; None keeps the baseline."""
+    if result.selected_candidate_id is None:
+        return None
+    record = wiring.archive.get_latest_candidate_snapshot(
+        result.selected_candidate_id, tenant_id=result.tenant_id, workspace_id=result.workspace_id
+    )
+    if record is None:
+        raise ValueError("the selected candidate is not in the archive")
+    delta = record.configuration_delta
+    if isinstance(delta, W2ConfigurationDelta):
+        components: tuple[W2ConfigurationDelta, ...] = (delta,)
+    elif isinstance(delta, W2CompositeConfigurationDelta | W2MultiSurfaceConfigurationDelta):
+        components = delta.components
+    else:
+        raise ValueError("the selected candidate is not a W2 configuration change")
+    _, baseline = wiring.static_gate.resolve_w2_baseline(
+        objective=wiring.objective,
+        authoritative_tenant_id=result.tenant_id,
+        authoritative_workspace_id=result.workspace_id,
+    )
+    if baseline is None:
+        raise ValueError("the baseline of the objective does not resolve")
+    values: dict[str, object] = {"merge_strategy": baseline[0], "max_parallel_nodes": baseline[1]}
+    values.update({item.admitted_field: item.replacement_value for item in components})
+    return Configuration.model_validate(values)

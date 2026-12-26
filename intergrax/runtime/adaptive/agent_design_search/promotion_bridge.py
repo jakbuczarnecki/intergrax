@@ -29,6 +29,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ConfigurationDelta,
     W2CompositeConfigurationDelta,
     W2ConfigurationDelta,
+    W2MultiSurfaceConfigurationDelta,
 )
 from intergrax.runtime.adaptive.agent_design_search.events import AgentDesignEvent, AgentDesignEventType
 from intergrax.runtime.adaptive.agent_design_search.promotion_approvals import (
@@ -774,7 +775,11 @@ class AgentCandidatePromotionBridge:
             values = _values_of(baseline.artifact_payload)
             if values is None or w2_configuration_digest(*values) != candidate.baseline.baseline_configuration_digest:
                 raise PromotionConflictError("the baseline version is not the evaluated baseline")
-            components = delta.components if isinstance(delta, W2CompositeConfigurationDelta) else (delta,)
+            components = (
+                delta.components
+                if isinstance(delta, W2CompositeConfigurationDelta | W2MultiSurfaceConfigurationDelta)
+                else (delta,)
+            )
             payload = _delta_payload(components, baseline.artifact_payload)
         if not _reproduces(payload, request.candidate_configuration_digest):
             raise _not_reproducible()

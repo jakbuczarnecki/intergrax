@@ -23,6 +23,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AdasChangeScope,
     SearchSelectionOutcome,
     W1TerminalEvidenceOutcome,
+    W2MultiSurfaceConfigurationDelta,
     evidence_bundle_id_for_candidate,
     verify_evidence_bundle_digest,
 )
@@ -172,6 +173,8 @@ def derive_experience_reference(
         raise ExperienceQualificationError("abstention is not experience")
     record = bundle.candidate_record
     delta = record.configuration_delta
+    if isinstance(delta, W2MultiSurfaceConfigurationDelta):
+        raise ExperienceQualificationError("experience records a single surface change")
     change_scope = W2_SURFACE_CHANGE_SCOPE.get(delta.admitted_field)
     if change_scope is None:
         raise ExperienceQualificationError("delta is outside the admitted surfaces")
