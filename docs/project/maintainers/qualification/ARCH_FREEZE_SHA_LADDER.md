@@ -55,4 +55,6 @@
 
 **Update 2026-12-26** (AFS-W7-05-P276): item (1) of the OPEN list recorded before M3 (the rows KR-52 to KR-56) is closed: workflow run 51933730788 (head `305ee0cd37` = T3 `ef79ae447d` plus the proof workflow file only) passed 22 of 22 row nodes, and the known-red register carries the five rows as PROVEN-ENV ([record](arch_freeze_program/AFS_W7_05_ENV_PROOF_KR52_56_T3_RECORD.md)). Items (2) and (3) are unchanged. No M3 row is written here.
 
+**Update 2026-12-26** (AFS-W7-05-P279): item (3) of the OPEN list recorded before M3 (independence of the AI auditor for T3) is decided by OD-AF-77 ([record](arch_freeze_program/operator_decisions/OD-AF-77-B6-AI-AUDITOR-INDEPENDENCE-M3-EF79AE447D-2026-12-26.md)). Item (2) is not an Operator decision: the M3 delegate (AFS-W7-05-P278) reads "product tree" as the held product paths, which equal G2 (delegate reading, not ratified by the Operator). No M3 row is written here.
+
 **Rules:** Do not overwrite G6 / B1 / B2–B4 rungs. **FREEZE_CERTIFICATION_SHA** is the single consumer SHA for L3 FREEZE, ECAP §2.C, VBN independent accept, and authorized FRZ promotions.
