@@ -19,7 +19,7 @@ from intergrax.runtime.nexus.tools.native_planner_action_context import (
 from intergrax.runtime.nexus.tools.tool_planner_trackable import ToolPlannerTrackable
 from intergrax.runtime.nexus.tools.tool_planning_policy import NativeToolChoice
 from intergrax.runtime.nexus.tools.tool_planning_service import ToolPlanningService
-from intergrax.runtime.nexus.tools.tool_selection import _Abstention, tool_candidate_evidence
+from intergrax.runtime.nexus.tools.tool_selection import ToolAbstentionReason, tool_candidate_evidence
 from intergrax.tools.core.tool_plan import ToolCallPlan
 from intergrax.tools.core.tool_plan_decision import ToolPlanDecision
 from intergrax.tools.registry import ToolRegistry
@@ -125,7 +125,12 @@ class CatalogToolPlanner(ToolPlannerTrackable):
             tool_choice=tool_choice,
             protocol_config=protocol_config,
         )
-        self._record_decision(run_id, allowed_tool_ids, _planned_tool_ids(planner_round.tool_plan))
+        self._record_decision(
+            run_id,
+            allowed_tool_ids,
+            _planned_tool_ids(planner_round.tool_plan),
+            proposed_tool_ids=tuple(call.name for call in planner_round.response.tool_calls or ()),
+        )
         return planner_round
 
     def _record_decision(
@@ -135,6 +140,7 @@ class CatalogToolPlanner(ToolPlannerTrackable):
         chosen_tool_ids: Sequence[str],
         *,
         model_consulted: bool = True,
+        proposed_tool_ids: Sequence[str] = (),
     ) -> None:
         """Send the planner's chosen and rejected tools to ``decision_sink``, if one is set."""
         if self.decision_sink is None:
@@ -148,7 +154,9 @@ class CatalogToolPlanner(ToolPlannerTrackable):
             if tool_id not in registered:
                 eligibility, reason = "unavailable", "permitted_but_not_bound_in_registry"
             elif tool_id not in permitted:
-                eligibility, reason = "not_permitted", "outside_planner_allow_list"
+                proposed = tool_id in proposed_tool_ids
+                eligibility = "not_permitted"
+                reason = "proposed_outside_planner_allow_list" if proposed else "outside_planner_allow_list"
             elif tool_id in chosen:
                 eligibility, reason = "eligible", "chosen_by_planner_model"
             else:
@@ -163,14 +171,14 @@ class CatalogToolPlanner(ToolPlannerTrackable):
                 )
             )
 
-        abstention: _Abstention | None = None
+        abstention: ToolAbstentionReason | None = None
         if not chosen:
             if permitted & registered:
-                abstention = _Abstention.PLANNER_CHOSE_NONE
+                abstention = ToolAbstentionReason.PLANNER_CHOSE_NONE
             elif permitted:
-                abstention = _Abstention.PERMITTED_TOOL_UNAVAILABLE
+                abstention = ToolAbstentionReason.PERMITTED_TOOL_UNAVAILABLE
             else:
-                abstention = _Abstention.NO_PERMITTED_TOOL
+                abstention = ToolAbstentionReason.NO_PERMITTED_TOOL
         self.decision_sink(
             {
                 "source": "planner",

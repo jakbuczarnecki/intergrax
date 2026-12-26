@@ -68,7 +68,7 @@ class ToolSelectionContext:
     decision_sink: Callable[[Mapping[str, object]], None] | None = None
 
 
-class _Abstention(StrEnum):
+class ToolAbstentionReason(StrEnum):
     """Why no tool is offered as executable."""
 
     NO_PERMITTED_TOOL = "no_permitted_tool"
@@ -232,7 +232,7 @@ class HierarchicalToolSelectionStrategy:
     def select_tool_ids(self, ctx: ToolSelectionContext) -> Sequence[str] | None:
         permitted = _permitted_tool_ids(ctx)
         query = " ".join(_goal_terms(ctx.query))
-        ranks = rank_categories(ctx.registry, query, allowed_tool_ids=permitted) if permitted else ()
+        ranks = rank_categories(ctx.registry, query, allowed_tool_ids=permitted)
         return self._select_within(ctx, query, permitted, ranks, lexical_relevance=True)
 
     async def select_tool_ids_async(self, ctx: ToolSelectionContext) -> Sequence[str] | None:
@@ -240,9 +240,7 @@ class HierarchicalToolSelectionStrategy:
         permitted = _permitted_tool_ids(ctx)
         query = " ".join(_goal_terms(ctx.query))
         llm = ctx.llm_adapter if ctx.hierarchical_llm_category_pass else None
-        if not permitted:
-            ranks = ()
-        elif llm is not None:
+        if llm is not None:
             ranks = await rank_categories_with_llm(ctx.registry, ctx.query, llm, allowed_tool_ids=permitted)
         else:
             ranks = rank_categories(ctx.registry, query, allowed_tool_ids=permitted)
@@ -258,16 +256,14 @@ class HierarchicalToolSelectionStrategy:
         lexical_relevance: bool,
     ) -> tuple[str, ...]:
         self.last_categories = tuple(rank.category for rank in ranks[: ctx.max_hierarchy_passes])
-        selected: tuple[str, ...] = ()
-        if permitted:
-            selected = select_tools_hierarchical(
-                ctx.registry,
-                query,
-                top_k=ctx.top_k,
-                max_category_passes=ctx.max_hierarchy_passes,
-                allowed_tool_ids=permitted,
-                category_ranks=ranks,
-            )
+        selected = select_tools_hierarchical(
+            ctx.registry,
+            query,
+            top_k=ctx.top_k,
+            max_category_passes=ctx.max_hierarchy_passes,
+            allowed_tool_ids=permitted,
+            category_ranks=ranks,
+        )
         if lexical_relevance and query:
             terms = _goal_terms(query)
             selected = tuple(
@@ -492,19 +488,19 @@ def _selection_decision(
             )
         )
 
-    abstention: _Abstention | None = None
+    abstention: ToolAbstentionReason | None = None
     if not chosen:
         if not permitted:
             if plan_ids and not plan_ids & registered:
-                abstention = _Abstention.PERMITTED_TOOL_UNAVAILABLE
+                abstention = ToolAbstentionReason.PERMITTED_TOOL_UNAVAILABLE
             elif any(item["eligibility"] == "wrong_modality" for item in candidates):
-                abstention = _Abstention.WRONG_MODALITY
+                abstention = ToolAbstentionReason.WRONG_MODALITY
             else:
-                abstention = _Abstention.NO_PERMITTED_TOOL
+                abstention = ToolAbstentionReason.NO_PERMITTED_TOOL
         elif isinstance(strategy, SemanticToolIndexSelectionStrategy) and ctx.embedding_manager is None:
-            abstention = _Abstention.RANKING_UNAVAILABLE
+            abstention = ToolAbstentionReason.RANKING_UNAVAILABLE
         else:
-            abstention = _Abstention.NO_RELEVANT_TOOL
+            abstention = ToolAbstentionReason.NO_RELEVANT_TOOL
 
     return {
         "source": "selection",

@@ -24,19 +24,23 @@ Admission is not done here: ToolRuntime admits each invocation. The record never
 |---|---|
 | Permitted-first ranking, lexical abstention, result filtering | On the existing host path (`plan_context_invocation.py:429`) |
 | `plan_tools` abstention | On the existing path (`patterns/single_pass.py:40`, `patterns/parallel_batch.py:40`) |
-| `modality_profile` | Not wired: no host passes it |
-| `decision_sink` (selection and planner) | Not wired: decisions are not persisted or traced on any host |
+| `modality_profile` | Wired: `plan_context_invocation.py` passes `RuntimeConfig.modality_profile` to the selection |
+| Selection `decision_sink` | Wired: the record becomes `ToolSelectionDiagV1` with `run_id`, eligibility, reason, admission and abstention |
+| Planner `decision_sink` | Wired for the bootstrap planner: `planner_bootstrap.py` logs the record (carries `run_id`); it is not a run trace event. A host that sets its own planner gets none |
+| Empty allow-list | `rank_categories` treats `()` as nothing allowed, `None` as no filter |
+| Disallowed native calls | Left out of `materialized_tool_calls`; named in the planner record as `proposed_outside_planner_allow_list` |
+| Behaviour | Not proven: tests written, not run |
+
+Effect to check in phase B: `filter_tool_ids_by_modality_profile` with non-empty `allowed_planes` drops every tool
+without a plane prefix (`rag.`, `vision.`, `ml.`, `speech.`, `websearch.`). `tool_runtime.py:214` already filters the
+plan this way; the planner allow-list now follows the same rule, so a host with such a profile offers no other tools.
 
 Needed changes outside this task's write scope:
 
 | File | Change |
 |---|---|
-| `plan_context_invocation.py` | Pass `modality_profile` and a `decision_sink` in `ToolSelectionContext`; correlate the record with run, goal and plan ids (the selection record has no `run_id`) |
-| `../tracing/tools/tool_selection.py` | Fields on `ToolSelectionDiagV1` / `ToolSelectionCandidateDiagV1` for the record |
-| `planner_bootstrap.py` | Set `CatalogToolPlanner.decision_sink` |
 | `intergrax/tools/core/contracts.py` | A declared vendor dependency on `ToolContract`. Today a built-in vendor tool (for example `openai.vector_store.*`) shows it only through `namespace`; `provider_release: null` does not mean vendor independent |
-| `tool_planning_service.py` | Native non-atomic rounds drop a disallowed call from `tool_plan` but keep it in `materialized_tool_calls` (transcript). The planner record cannot name dropped proposals |
-| `hierarchical_tool_selector.py` | An empty `allowed_tool_ids` means "no filter"; the strategy now guards it, other callers do not |
+| Run trace owner | Goal and plan ids on the record, and a run trace event for planner decisions (the shared planner has no run state) |
 
 ## Existing callers
 
@@ -46,10 +50,10 @@ Needed changes outside this task's write scope:
 | `adaptive_tool_mode_resolver.py` (selects hierarchical or keyword) | Same effect as above |
 | `patterns/parallel_semantic_batch.py:45` | Semantic top-k is taken among permitted tools; calls follow similarity order, not plan order |
 | `patterns/single_pass.py`, `patterns/parallel_batch.py` | Empty or fully unbound allow-list: no model call, same empty-plan result |
-| `context/iterative_tool_context_assembly.py:161` | `plan_native_round` behaviour unchanged |
+| `context/iterative_tool_context_assembly.py:161` | A disallowed call no longer reaches the transcript; before, it made `validate_native_tool_plan_alignment` raise on a count mismatch |
 | Entry-point and override strategies (`tool_selection_registry.py`) | Contract unchanged; under a plan or modality constraint their ids are filtered |
 | Static (default), full catalog, skill pack | Not goal-ranked; only the plan and modality filters and the record apply |
-| `planner_bootstrap.py`, `llm_routing_runtime_bridge.py`, `routing_snapshot_sync.py` | Unaffected |
+| `llm_routing_runtime_bridge.py`, `routing_snapshot_sync.py` | Unaffected |
 
 ## Seams for later tasks
 

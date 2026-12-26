@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from functools import partial
+from typing import Any
 
 from intergrax.llm.messages import ChatMessage
 from intergrax.runtime.nexus.artifacts.spill import ToolOutputSpiller
@@ -30,11 +31,9 @@ from intergrax.runtime.nexus.tools.tool_invocation_aggregate import ToolInvocati
 from intergrax.runtime.nexus.tools.tool_loop import run_bounded_tool_loop_async
 from intergrax.runtime.nexus.tools.tool_planner_input import resolve_tool_planner_input
 from intergrax.runtime.nexus.tools.tool_selection import (
-    SemanticToolIndexSelectionStrategy,
     ToolSelectionContext,
     resolve_planner_allowed_tool_ids_async,
     resolve_selection_strategy,
-    strategy_trace_id,
 )
 from intergrax.runtime.nexus.tracing.rag.rag_summary import RagSummaryDiagV1
 from intergrax.runtime.nexus.tracing.tools.tool_selection import (
@@ -48,13 +47,31 @@ from intergrax.tools.unified.constants import RAG_RETRIEVE_TOOL_ID, WEBSEARCH_QU
 from intergrax.websearch.schemas.web_search_result import WebSearchResult
 
 
-def _selection_candidates(
-    strategy: object,
-    candidate_ids: Sequence[str],
-) -> list[ToolSelectionCandidateDiagV1]:
-    if isinstance(strategy, SemanticToolIndexSelectionStrategy) and strategy.last_ranks:
-        return [ToolSelectionCandidateDiagV1(tool_id=tool_id, score=score) for tool_id, score in strategy.last_ranks]
-    return [ToolSelectionCandidateDiagV1(tool_id=tool_id) for tool_id in candidate_ids]
+def _selection_diag(run_id: str, record: Mapping[str, Any]) -> ToolSelectionDiagV1:
+    """Trace payload of one selection decision record, correlated with its run."""
+    return ToolSelectionDiagV1(
+        run_id=run_id,
+        strategy_id=record["strategy_id"],
+        selection_mode=record["selection_mode"],
+        candidate_tool_ids=list(record["chosen_tool_ids"]),
+        candidates=[
+            ToolSelectionCandidateDiagV1(
+                tool_id=item["tool_id"],
+                score=item["score"],
+                eligibility=item["eligibility"],
+                selection=item["selection"],
+                reason=item["reason"],
+                rank=item["rank"],
+                admission=item["admission"],
+                version=item["version"],
+                namespace=item["namespace"],
+                provider_release=item["provider_release"],
+            )
+            for item in record["candidates"]
+        ],
+        ranking_dependency=record["ranking_dependency"],
+        abstention_reason=record["abstention_reason"],
+    )
 
 
 def _spill_large_tool_output(state: RuntimeState, text: str, *, tool_id: str) -> str:
@@ -400,6 +417,7 @@ async def run_tools_context(state: RuntimeState) -> None:
                 tool_selection_mode = recommendation.tool_selection_mode
                 if recommendation.tool_invocation_mode is not None:
                     tool_invocation_mode = recommendation.tool_invocation_mode
+            selection_records: list[Mapping[str, object]] = []
             selection_ctx = ToolSelectionContext(
                 registry=registry,
                 query=state.request.message or "",
@@ -417,6 +435,8 @@ async def run_tools_context(state: RuntimeState) -> None:
                 hierarchical_llm_category_pass=state.context.config.tool_selection_hierarchical_llm_pass,
                 llm_adapter=state.context.config.llm_adapter,
                 skill_prompt_instruction_sink=partial(_accept_skill_prompt_instructions, state),
+                modality_profile=state.context.config.modality_profile,
+                decision_sink=selection_records.append,
             )
             selection_strategy = resolve_selection_strategy(
                 tool_selection_mode,
@@ -431,19 +451,12 @@ async def run_tools_context(state: RuntimeState) -> None:
                 selection_ctx,
                 strategy_override=selection_strategy,
             )
-            candidate_ids = tuple(allowed_tool_ids or ())
-            candidates = list(_selection_candidates(selection_strategy, candidate_ids))
             state.trace_event(
                 component=TraceComponent.TOOLS,
                 step="tool_selection",
                 message="Tool selection strategy resolved planner allow-list.",
                 level=TraceLevel.INFO,
-                payload=ToolSelectionDiagV1(
-                    strategy_id=strategy_trace_id(selection_strategy),
-                    selection_mode=tool_selection_mode.value,
-                    candidate_tool_ids=list(candidate_ids),
-                    candidates=candidates,
-                ),
+                payload=_selection_diag(state.run_id, selection_records[-1]),
             )
         else:
             allowed_tool_ids = state.tool_planner_allowed_tool_ids

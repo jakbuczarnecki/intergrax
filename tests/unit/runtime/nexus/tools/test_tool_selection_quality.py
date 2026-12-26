@@ -9,8 +9,12 @@ from unittest.mock import MagicMock
 
 import pytest
 from intergrax.contracts.modality_profile import ModalityPlane, ModalityProfile
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
+from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
 from intergrax.runtime.nexus.config_types import ToolSelectionMode
 from intergrax.runtime.nexus.tools.catalog_tool_planner import CatalogToolPlanner
+from intergrax.runtime.nexus.tools.hierarchical_tool_selector import rank_categories, select_tools_hierarchical
 from intergrax.runtime.nexus.tools.tool_planning_service import ToolPlanningService
 from intergrax.runtime.nexus.tools.tool_selection import (
     ToolSelectionContext,
@@ -173,3 +177,39 @@ def test_planner_abstains_without_model_call(allowed: tuple[str, ...], reason: s
     assert records[0]["abstention_reason"] == reason
     assert records[0]["ranking_dependency"] is None
     assert _candidate(records[0], "jira.search")["selection"] == "rejected"
+
+
+def test_empty_allow_list_allows_nothing_in_hierarchical_selector() -> None:
+    registry = _registry_with("jira.search")
+
+    assert rank_categories(registry, "search jira", allowed_tool_ids=()) == ()
+    assert select_tools_hierarchical(registry, "search jira", top_k=5, allowed_tool_ids=()) == ()
+    assert select_tools_hierarchical(registry, "search jira", top_k=5, allowed_tool_ids=None) == ("jira.search",)
+
+
+def test_native_round_keeps_disallowed_calls_out_of_the_transcript_and_records_them() -> None:
+    registry = _registry_with("jira.search", "notify.send")
+    llm = MagicMock()
+    llm.supports_tools.return_value = True
+    llm.generate_with_tools.return_value = LLMAdapterResponse(
+        content="",
+        tool_calls=(
+            LLMToolCall(id="call-1", name="jira.search", arguments_json='{"value": 1}'),
+            LLMToolCall(id="call-2", name="notify.send", arguments_json='{"value": 1}'),
+        ),
+    )
+    records: list[Mapping[str, object]] = []
+    planner = CatalogToolPlanner.from_registry(llm=llm, registry=registry)
+    planner.decision_sink = records.append
+
+    planner_round = planner.plan_native_round(
+        [ChatMessage(role="user", content="search jira")],
+        run_id="run-1",
+        allowed_tool_ids=("jira.search",),
+    )
+
+    assert [call.name for call in planner_round.materialized_tool_calls] == ["jira.search"]
+    assert [call.tool_id for call in planner_round.tool_plan.calls] == ["jira.search"]
+    rejected = _candidate(records[0], "notify.send")
+    assert rejected["selection"] == "rejected"
+    assert rejected["reason"] == "proposed_outside_planner_allow_list"
