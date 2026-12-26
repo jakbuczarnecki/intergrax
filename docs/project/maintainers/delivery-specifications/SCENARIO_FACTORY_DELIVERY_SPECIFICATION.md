@@ -258,7 +258,7 @@ A task carries the gates named in its **Depends**, hard or soft. A test double s
 
 **A.** Work starts with an inventory of `development`, surviving branches, worktrees and open pull requests; existing unique work is integrated, not redone. Tests are written with the change. Pytest, broad CI, qualification runs, certifications and independent audits are not run in this phase, apart from what the repository safeguards run themselves. Implementation order follows real code interfaces; an interface that is not yet verified is sufficient to build on. No product change is merged to `development`. One precondition of a real measurement stays strict: no code of the Studio web product (SFS-W4-02, and the mission cockpit in the Studio of SFS-W4-03) is written before usability round 0 (SFS-W0-01) has been held with real participants, because its baseline must come from users who judge the static prototype. The API, CLI and MCP parts of SFS-W4-03 do not wait for it.
 
-**B.** The qualification SHA is a commit of the integration branch with the complete implementation. Technical verification of all packages, integration and negative tests, the adversarial suite and independent reviews are taken at this SHA, may run in parallel, and do not wait for the consumption gates unless they use the gated mechanism. The real runs follow in their real order: SFS-W2-12, SFS-W3-05, SFS-W5-01..03, then SFS-W5-04. The GEN set is revealed last among them, on a candidate that is already integrated with the `development` state it is to be published on, because any factory change after the reveal requires the full rerun of section 1.8.7. After a repair the SHA moves forward, and rule 2 of section 1.8a decides what is repeated.
+**B.** The qualification SHA is a commit of the integration branch with the complete implementation. Technical verification of all packages, integration and negative tests, the adversarial suite and independent reviews are taken at this SHA, may run in parallel, and do not wait for the consumption gates unless they use the gated mechanism. The real runs follow in their real order: SFS-W2-12, SFS-W3-05, SFS-W5-01..03, then SFS-W5-05..07 with every repair they cause, and only then SFS-W5-04. The GEN set is revealed last among them, on a candidate that is already integrated with the `development` state it is to be published on, because any factory change after the reveal requires the full rerun of section 1.8.7. After a repair the SHA moves forward, and rule 2 of section 1.8a decides what is repeated.
 
 **C.** Product changes are published only after ARCH-FREEZE is recorded as CLOSED, the consumption gates are recorded as met and the admissible publication path is confirmed. Publication preserves history. It invalidates no G2, FCS or M3 evidence of ARCH-FREEZE. If integration with a newer `development` changes relevant inputs, rule 2 applies.
 
@@ -332,7 +332,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 | RC-1 | The roadmap (header) and the progress register name an execution mandate, while the Execution Environment retired mandate artifacts (#1345): the Operator's order authorizes work. | No task needs a mandate artifact. The start of implementation needs the Operator's order only; the gates block what section 1.8b lists. |
 | RC-2 | OD-SEF-04 carries two meanings in the sources (SC-07). | The graph uses it only inside GATE-SEF-CONSUME (SFS-W2-01); delegated submission is named only OD-SEF-R2 (SFS-W3-03). Owner: SEF-X. |
 | RC-3 | OD-ECAP-16 is cited without a decision record (SC-08); the applicability of ECAP section 16 is open (C-ECAP-01). | Needed by SFS-W5-08 only. Owner: ECAP owner and Operator. |
-| RC-4 | `GATE-INTELLIGENCE-CONSUME` is adopted (OD-II-W0-06-ADOPTION-01, SC-10) as an external gate of SFX-U01..U37, while RM section 5.2 still lists only GATE-SFX-ENTRY and GATE-SEF-CONSUME per milestone and states that M1 needs GATE-SFX-ENTRY only; RM section 1.2 (`MANUAL` precondition) and the delivery state and R2 gate columns of the requirement trace also name GATE-SFX-ENTRY without this gate. | This document follows the gate table and the unit rows (RM 3.2, section 4): every unit task except SFS-W0-01 carries SFS-W0-08, as a hard or a soft entry (section 1.8b). Owner of the correction of these texts: SFX owner. |
+| RC-4 | `GATE-INTELLIGENCE-CONSUME` is adopted (OD-II-W0-06-ADOPTION-01, SC-10) as an external gate of SFX-U01..U37, and RM section 5.2 names it for every milestone since amendment A2, while RM section 1.2 (`MANUAL` precondition) and the delivery state and R2 gate columns of the requirement trace still name GATE-SFX-ENTRY without this gate. | This document follows the gate table and the unit rows (RM 3.2, section 4): every unit task except SFS-W0-01 carries SFS-W0-08, as a hard or a soft entry (section 1.8b). Owner of the correction of these texts: SFX owner. |
 | RC-5 | ADR-SFX-004 (Proposed) describes a shared-environment arrangement that decision D1 excludes; the ADRs cite the superseded master plan. | SFS-W0-05, before acceptance. |
 | RC-6 | OD-SFX-17 and OD-SFX-18 are needed before the contracts of SFX-U01 are accepted (DR section 4), while the unit table of SFX-U01 names no decision. | Acceptance of SFS-W1-01 carries the earlier point; its start does not wait for them. |
 | RC-7 | The inventory is pinned at `eadb1c21`, older than this baseline. | SFS-W0-02. |
@@ -371,8 +371,8 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 #### SFS-W0-01 Usability round 0 baseline on the static prototype
 - **Legacy refs:** SFX-U38; SFX-P3-01.
-- **Goal:** journeys and information architecture are checked with users, and a time-to-scenario proxy baseline exists, before any Studio code.
-- **Scope:** round 0 of the [usability protocol](../qualification/scenario_factory_x/SFX_USABILITY_PROTOCOL.md): static prototype, REF-1 text walk-through, five participants, before reporting wave W3; the baseline is an input to the OD-SFX-07 targets and the findings feed the Studio build.
+- **Goal:** journeys and information architecture are checked with users, and a time-to-scenario proxy baseline exists, before any Studio web code.
+- **Scope:** round 0 of the [usability protocol](../qualification/scenario_factory_x/SFX_USABILITY_PROTOCOL.md): static prototype, REF-1 text walk-through, five participants, before any Studio web code (SFS-W4-02 and the cockpit of SFS-W4-03); the baseline is an input to the OD-SFX-07 targets and the findings feed the Studio build.
 - **Requirements:** REQ-SFX-025 (RT).
 - **Contracts:** C-RUN; H13, H14.
 - **Depends:** none.
@@ -808,7 +808,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 #### SFS-W4-03 Mission control surfaces
 - **Legacy refs:** SFX-U24; R2-W5-04, R2-W5-07.
 - **Goal:** a human watches, pauses, stops and revokes a mission with the same behaviour on every door.
-- **Scope:** mission cockpit in the Studio; pause and stop; mission operations in API, CLI and MCP under PC-1..6.
+- **Scope:** mission cockpit in the Studio; pause and stop; mission operations in API, CLI and MCP under PC-1..6. No cockpit code is written before round 0 (SFS-W0-01) has been held; the API, CLI and MCP parts do not wait for it (section 1.8b, phase A).
 - **Requirements:** REQ-R2-010 (RT).
 - **Contracts:** C-PROD; H9, H10.
 - **Depends:** none; soft: SFS-W2-09, SFS-W4-01, SFS-W4-02, SFS-W3-02, SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME).
@@ -903,7 +903,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 #### SFS-W5-04 Sealed generalization evaluation
 - **Legacy refs:** SFX-U32; SFX-P3-02, SFX-P12-04, R2-W7-04.
 - **Goal:** the factory solves unseen problems without having been tuned on them.
-- **Scope:** GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of RM section 8.2.
+- **Scope:** GEN reveal, digest recomputation, run and metrics G-1..G-5 by an independent evaluator; rules of RM section 8.2. The reveal waits until SFS-W5-05..07 and the repairs they cause are finished (section 1.8b, phase B).
 - **Requirements:** REQ-SFX-046 (RT).
 - **Contracts:** C-RUN; C-AUD; H7, H12, H13, H14; Operator decisions: OD-SFX-07.
 - **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W5-01, SFS-W2-01 (GATE-SEF-CONSUME); soft: SFS-W5-02, SFS-W5-03.
@@ -988,6 +988,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 A  Implementation (isolated SFX integration branch)
    W1-01..06, W2-02..11, W3-01..04, W4-01, W4-03..06   no hard edge; order by code interface
    W0-01 ──> W4-02                                     round 0 before any Studio web code
+   W0-01 ··> cockpit part of W4-03                     same rule; API, CLI and MCP parts of W4-03 do not wait
 
    beside A: gate records and Operator actions
    arch-freeze/AFS-W4-04 ──> W0-02 ──┐
@@ -997,9 +998,12 @@ A  Implementation (isolated SFX integration branch)
    SEF-X records ──> W2-01 (GATE-SEF-CONSUME)
 
 B  Consolidated qualification
-   W1..W4 accepted + W0-07 + W0-08 + W2-01 ──> W2-12 (M2) ──> W3-05 (M3)
-   W2-12 ──> W5-01 ──> W5-04 (GEN, after W5-02 and W5-03) ──> W5-08 (M4)
-   W5-02, W5-03, W5-05, W5-06, W5-07 ──> W5-08
+   W0-07 + W0-08 + W2-01 ──> all real runs below that use the gated mechanism
+   W1-04..06, W2-02, W2-06..09, W2-11 ──> W2-12 (M2; never waits for W3 or W4)
+   W2-12 + W3-04 ──> W3-05 (M3)
+   W2-12 + W4-02 + W4-04 + W4-05 ──> W5-01
+   W5-01..03 ──> W5-05..07 and their repairs ──> W5-04 (GEN reveal last) ──> W5-08 (M4)   run order
+   W5-08 also needs every remaining task of W1..W5
 
 C  Publication on `development` (after ARCH-FREEZE CLOSED)
 
@@ -1013,7 +1017,7 @@ The authoritative dependencies are the **Depends** fields of Part II; this drawi
 | Edge | Reason |
 |---|---|
 | ARCH-FREEZE records → SFS-W0-02, SFS-W0-07; IIS-W9-12 → SFS-W0-08; SFS-W0-02..06 → SFS-W0-07 | A gate record can only evaluate conditions that exist. |
-| SFS-W0-01 → SFS-W4-02 | The baseline of round 0 is true only if it is measured before Studio web code exists. |
+| SFS-W0-01 → SFS-W4-02 | The baseline of round 0 is true only if it is measured before Studio web code exists. The same rule holds for the cockpit part of SFS-W4-03; it is stated in the Scope of that task and is no hard edge, because the other parts of the task do not depend on it. |
 | Gates and accepted product tasks → SFS-W2-12, SFS-W3-05 and the tasks of W5 | These tasks are real runs. They use the real mechanisms of other owners, and a run on an unverified factory is no evidence. |
 | Every other task → SFS-W5-08 → SFS-W6-01 | Certification judges the whole factory; closure needs the certification. |
 
@@ -1054,7 +1058,7 @@ Every action below needs a human or an external owner; an agent prepares it and 
 
 | Group | Action | Needed for |
 |---|---|---|
-| 1. As early as possible | Usability round 0 with five real participants (SFS-W0-01) | start of SFS-W4-02; input to OD-SFX-07 |
+| 1. As early as possible | Usability round 0 with five real participants (SFS-W0-01) | start of SFS-W4-02 and of the cockpit of SFS-W4-03; input to OD-SFX-07 |
 | 1. As early as possible | PF-3: the Operator's own walkthrough of IDE Toolkit v0 on the REF-1 problem text (SFS-W0-04) | GATE-SFX-ENTRY |
 | 1. As early as possible | PF-4: custody of the GEN set outside agent workspaces and integrity re-confirmed by an entitled owner (SFS-W0-03) | GATE-SFX-ENTRY |
 | 2. Before the real runs | OD-SFX-07 targets, OD-SFX-08 inclusion of REF-2 and REF-3, OD-SFX-R2-01 autonomy envelope | acceptance of the tasks that name them |

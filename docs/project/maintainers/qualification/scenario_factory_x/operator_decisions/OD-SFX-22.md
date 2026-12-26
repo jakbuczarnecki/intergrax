@@ -6,7 +6,7 @@
 | **Stage** | SCENARIO-FACTORY-X |
 | **Status** | **RECORDED - OPERATOR INSTRUCTION (NOT SIGNED)**; takes effect when the Operator merges the change that adds this record |
 | **Provenance** | The Operator's chat order of 2026-12-26 to realise the SCENARIO-FACTORY-X roadmap up to formal closure. Recorded by an agent session as an English rendering. No agent wrote an `Approved:` line and no delegation record applies. |
-| **Amends** | The rhythm (not the scope) of [OD-SFX-09](OD-SFX-09.md); the stop before SFX-P5 of [OD-SFX-04](OD-SFX-04.md) and [OD-SFX-15](OD-SFX-15.md), for isolated implementation only; conditions 1 and 2 of the [conditional execution mandate](../SFX_CONDITIONAL_EXECUTION_MANDATE.md) as conditions of starting work |
+| **Amends** | The rhythm (not the scope) of [OD-SFX-09](OD-SFX-09.md); the stop before SFX-P5 of [OD-SFX-04](OD-SFX-04.md) and [OD-SFX-15](OD-SFX-15.md), for isolated implementation only; conditions 1 and 2 of the [conditional execution mandate](../SFX_CONDITIONAL_EXECUTION_MANDATE.md) as conditions of starting work; R8 of T-IGX-079-F and its adoption `OD-II-W0-06-ADOPTION-01`, for isolated implementation only; the timing words of usability round 0 (see point 6) |
 
 ## Question
 
@@ -19,6 +19,7 @@ In which order is the programme delivered, what do the consumption gates block, 
 3. Unchanged functionality is not re-bound or re-certified after every wave. One consolidated binding record at the qualification SHA holds the ECAP A1-A8 delta audit, the D1-D6 classification, the audited ACT-N11 re-bind and the independent review, and names every reporting wave it covers. Later changes, including wave W8, are added as a supplement for the changed surfaces.
 4. A defect returns only the affected scope; only checks that are really invalidated are repeated.
 5. After adoption, all admissible tasks start without a further order.
+6. Usability round 0 is held before any code of the Studio web product (SFX-U17 and the mission cockpit of SFX-U24). This replaces "before any Studio code" and "before reporting wave W3". The wording is a proposal of the recording session, not a sentence of the order: participants judge the static prototype, so the host and API code cannot affect the baseline. The Operator adopts or rejects it with the merge.
 
 The operative text is the [delivery specification](../../../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md), sections 1.8, 1.8a, 1.8b and Part III.
 

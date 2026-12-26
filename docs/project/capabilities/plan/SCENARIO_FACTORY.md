@@ -35,12 +35,12 @@ Do not duplicate the WBS here — edit the dossier files only.
 | W7 | SFX-P12-01..06 | REF-1..3 in both modes, GEN set reveal and run, usability rounds 1–3, performance | W6 + GATE-SEF-CONSUME | TBD (post-freeze) | Blocked |
 | W8 | SFX-P13-01..04 | Evidence + SHA ladder, ENT-AUDIT CHANGED-SINCE, IIAC product certification, operator closure OD-SFX-11 | W7 + GATE-SFX-FULL | TBD (post-freeze) | Blocked |
 
-Every post-freeze wave ends with **REBIND-Wn** (ECAP A1–A8 delta audit, D1–D6 classification, IIAC ACT-N11 audited re-bind, independent reviewer session).
+One consolidated binding record at the qualification SHA covers and names every post-freeze reporting wave (**REBIND-Wn**: ECAP A1–A8 delta audit, D1–D6 classification, IIAC ACT-N11 audited re-bind, independent reviewer session); later changes, including wave W8, are added as a supplement ([OD-SFX-22](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)).
 
 
 ## Integrax Intelligence dependency (architecture ratified; consumer adoption pending)
 
-Architecture hub: [`INTEGRAX_INTELLIGENCE.md`](../architecture/INTEGRAX_INTELLIGENCE.md). Program `INTELLIGENCE-X` architecture and Master Roadmap are **ratified under OD-INTELLIGENCE-01**; productive SFX-P5+ implementation remains gated by ARCH-FREEZE, Enterprise Campaign acceptance, and future runtime qualification. An additional scoped **`GATE-INTELLIGENCE-CONSUME`** entry condition for SFX-P5+ is **PROPOSED** pending amendment of the approved `SFX-MASTER-PLAN.md` digest (DEFERRED_PENDING_AUTHORITY). SFX-P0..P4 preparatory waves and existing gates remain unchanged.
+Architecture hub: [`INTEGRAX_INTELLIGENCE.md`](../architecture/INTEGRAX_INTELLIGENCE.md). Program `INTELLIGENCE-X` architecture and Master Roadmap are **ratified under OD-INTELLIGENCE-01**; consumption, activation, publication and final acceptance of SFX-P5+ remain gated by ARCH-FREEZE, Enterprise Campaign acceptance, and future runtime qualification; implementation on an isolated branch is not (OD-SFX-22). An additional scoped **`GATE-INTELLIGENCE-CONSUME`** entry condition for SFX-P5+ is **PROPOSED** pending amendment of the approved `SFX-MASTER-PLAN.md` digest (DEFERRED_PENDING_AUTHORITY). SFX-P0..P4 preparatory waves and existing gates remain unchanged.
 
 ## Gates
 

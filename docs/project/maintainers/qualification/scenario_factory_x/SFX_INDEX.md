@@ -13,7 +13,7 @@
 **R2 amendment package (historical — DOCUMENTATION_PREPARED):** [SFX_R2_AMENDMENT_DOSSIER.md](./SFX_R2_AMENDMENT_DOSSIER.md) · [T-IGX-070-A](../../../../../governance/tickets/T-IGX-070-A.md) — pre-canonical R2 design artifacts; **not** binding R1 replacement<br>
 **R2 publication:** PR #756–#757 **MERGED** @ `7ddd53266d32ce47f059456e110e414b92248453` — [SFX_R2_CORRECTIVE_DOSSIER.md](./SFX_R2_CORRECTIVE_DOSSIER.md) · [SFX_R2_PUBLICATION_HANDOFF.md](./SFX_R2_PUBLICATION_HANDOFF.md)<br>
 **R2 ARCHITECTURE APPROVED:** G2 plan @ `f33501780a62ae82a718834b6521adc856ec9bfb` · G3 operator adoption @ `81c51263ea672e0f4d886dd0dc85bcf646849108` · [`T-IGX-070-C`](../../../../../governance/tickets/T-IGX-070-C.md) · [`OD-SFX-R2-CANONICAL-ADOPTION.md`](./operator_decisions/OD-SFX-R2-CANONICAL-ADOPTION.md) · master plan [**§18**](../../../../../governance/tickets/plans/SFX-MASTER-PLAN.md#18-r2-architectural-overlay-mission--autonomy--business-evaluation)<br>
-**SFX IMPLEMENTATION NOT AUTHORIZED:** `IMPLEMENTATION_AUTHORIZED = NO` — ARCH-FREEZE and GATE-SFX-ENTRY unchanged<br>
+**SFX IMPLEMENTATION:** `IMPLEMENTATION_AUTHORIZED` = isolated branch only ([OD-SFX-22](./operator_decisions/OD-SFX-22.md)); consumption, activation, publication and final acceptance: NO — conditions of ARCH-FREEZE and GATE-SFX-ENTRY unchanged<br>
 **Tickets:** [`T-IGX-037-A`](../../../../../governance/tickets/T-IGX-037-A.md) · [`T-IGX-037-B`](../../../../../governance/tickets/T-IGX-037-B.md) · [`T-IGX-037-C`](../../../../../governance/tickets/T-IGX-037-C.md) · [`T-IGX-037-D`](../../../../../governance/tickets/T-IGX-037-D.md) · [`T-IGX-037-E`](../../../../../governance/tickets/T-IGX-037-E.md) · [`T-IGX-070-A`](../../../../../governance/tickets/T-IGX-070-A.md)
 
 ## Authority map (one SSOT per concern)
@@ -50,8 +50,8 @@ Records are written under [`operator_decisions/`](./operator_decisions/). The im
 | [`OD-SFX-04.md`](./operator_decisions/OD-SFX-04.md) | Pre-freeze scope: docs, roadmap, research, design, IDE toolkit v0 in agent-env only |
 | [`OD-SFX-15.md`](./operator_decisions/OD-SFX-15.md) | Pre-freeze sequencing: SFX-P0..P4 now; STOP before SFX-P5; target `PRE_IMPLEMENTATION_READY` |
 | [`OD-SFX-16.md`](./operator_decisions/OD-SFX-16.md) | C-OD-01 resolution (adapters ship with agent-env); delegated ticket approvals; sub-session independence |
-| [`OD-SFX-22.md`](./operator_decisions/OD-SFX-22.md) | Forward delivery flow, meaning of the external gates, consolidated re-bind. Recorded, not signed |
 | [`OD-SFX-21.md`](./operator_decisions/OD-SFX-21.md) | Pre-freeze closure scope: human usability pilot (round 0, TTFS with people) removed from the documentation closure. Recorded, not signed. Takes number 21 because OD-SFX-17..20 are PROPOSED in `SFX_GAP_ANALYSIS.md` |
+| [`OD-SFX-22.md`](./operator_decisions/OD-SFX-22.md) | Forward delivery flow, meaning of the external gates, consolidated re-bind. Recorded, not signed |
 
 The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-12-13 (records below). OD-SFX-07, 08, 11, 12, 13 and R2-01 stay open; their recommendations are in [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md).
 
@@ -59,7 +59,7 @@ The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-
 | --- | --- |
 | [`OD-SFX-05.md`](./operator_decisions/OD-SFX-05.md) | Node LTS and `npm`; committed lockfile as an enumerated IIAC neutral row; path-filtered web workflow |
 | [`OD-SFX-06.md`](./operator_decisions/OD-SFX-06.md) | ADR-SFX-001..006 Accepted as amended, with the answers to their open questions (this includes C-ECAP-01 / OD-ECAP-16 for SFX) |
-| [`OD-SFX-09.md`](./operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11) |
+| [`OD-SFX-09.md`](./operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11); rhythm amended by OD-SFX-22: one consolidated record |
 | [`OD-SFX-14.md`](./operator_decisions/OD-SFX-14.md) | SFX-scoped SAST and dependency jobs first; global gates unchanged |
 | [`OD-SFX-10.md`](./operator_decisions/OD-SFX-10.md) | One-way edge SFX to SEF-X; SFX as named intake consumer; human submission stays |
 | [`OD-SFX-17.md`](./operator_decisions/OD-SFX-17.md) | Any door may record approvals, only with a human-attributable principal; API-key callers at L0 and L1 |
@@ -114,7 +114,7 @@ Open on the ready path, outside the closeout: the operator walkthrough of IDE to
 
 Pre-freeze: `ROADMAP REGISTERED → RESEARCH CITED → ADRs PROPOSED → UX + GEN SEAL → IDE TOOLKIT v0 → PRE_IMPLEMENTATION_READY`.
 
-Stage: `GATE-SFX-ENTRY → W3..W7 (REBIND per wave) → GATE-SFX-FULL → INDEPENDENT AUDIT → IIAC PRODUCT CERTIFICATION → SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED`.
+Stage: `GATE-SFX-ENTRY → W3..W7 (one consolidated REBIND record naming every wave) → GATE-SFX-FULL → INDEPENDENT AUDIT → IIAC PRODUCT CERTIFICATION → SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED`.
 
 SFX closure certifies the factory only. It admits no generated scenario to production; admission happens outside SFX (OD-SFX-13 owner, SCENARIO-GATE, PROD-Q).
 Corrective: [T-IGX-070-B](../../../../../governance/tickets/T-IGX-070-B.md).

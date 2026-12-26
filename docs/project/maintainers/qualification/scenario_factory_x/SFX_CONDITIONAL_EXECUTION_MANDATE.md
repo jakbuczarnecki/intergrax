@@ -7,7 +7,7 @@
 | Takes effect | Only through the Operator's explicit start order, after every condition of section 2 holds |
 | Delivery specification | `docs/project/maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md` (pull request #1890) |
 
-**Amended on 2026-12-26 by [OD-SFX-22](operator_decisions/OD-SFX-22.md).** The Operator gave the start order. Conditions 1 and 2 of section 2 no longer hold back implementation on an isolated branch; they still hold back real gated consumption, activation, publication on `development` and final acceptance. Where sections 2, 4 and 5 make them a condition of any product code, OD-SFX-22 and the [delivery specification](../../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md) (section 1.8b) control. Everything else that section 4 excludes stays excluded.
+**Amended on 2026-12-26 by [OD-SFX-22](operator_decisions/OD-SFX-22.md).** The Operator gave the start order. Conditions 1 and 2 of section 2 no longer hold back implementation on an isolated branch; they still hold back real gated consumption, activation, publication on `development` and final acceptance. The State and Takes effect rows above describe the record as prepared on 2026-12-13. Where sections 2 to 5 make the two conditions, the prior completion of SFS-W0-08 or GATE-SEF-CONSUME a condition of any product code, OD-SFX-22 and the [delivery specification](../../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md) (section 1.8b) control. Everything else that section 4 excludes stays excluded.
 
 ## 1. What this record is
 
@@ -48,6 +48,8 @@ A missing or unclear record counts as "not met". State on 2026-12-13: conditions
 - Simulated participants in any usability round.
 
 ## 5. Start instruction
+
+Historical: the Operator's order of 2026-12-26 replaced this start instruction and the steps below it. The usability round instruction at the end of this section still applies.
 
 Precondition check for the Operator: both gate records and the delivery specification are on `development`. Then open a new session on `development` and send:
 
