@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import pytest
@@ -28,6 +29,7 @@ from intergrax.runtime.execution.active_execution_budget import (
 from intergrax.runtime.execution.budget.aggregate_accounting import ModelPrice, StaticPriceSource
 from intergrax.runtime.execution.budget.call_bound import (
     COST_ONLY_DEFAULT_OUTPUT_TOKENS,
+    GuardedStream,
     activate_admission,
     admit_cost_only_call,
     deactivate_admission,
@@ -44,6 +46,7 @@ from intergrax.runtime.execution.budget.models import (
     ChildBudgetAllocationDecision,
     ExecutionBudgetAllocationMode,
     ExecutionBudgetError,
+    ExecutionBudgetReservationError,
 )
 from intergrax.runtime.execution.budget.persistence import decode_run_budget_snapshot, encode_run_budget_snapshot
 from intergrax.runtime.execution.deadline_scope import peek_active_execution_deadline_projection
@@ -119,9 +122,9 @@ def test_call_without_token_bound_is_capped_and_reserved(
 
     assert admission is not None
     assert admission.max_tokens == COST_ONLY_DEFAULT_OUTPUT_TOKENS
-    assert ledger.call_cost_book.reserved_micros > 0
+    assert ledger.cost_in_flight_micros() > 0
     admission.settle(completed=False)
-    assert ledger.call_cost_book.reserved_micros == 0
+    assert ledger.cost_in_flight_micros() == 0
     assert ledger.cost_consumed_micros()
 
 
@@ -310,3 +313,77 @@ def test_release_returns_the_unused_reservation_once() -> None:
     assert ledger.cost_available_micros(mint_execution_id()) == 75
     with pytest.raises(ExecutionBudgetError):
         ledger.release_child_budget(child)
+
+
+def test_two_reserved_siblings_are_in_flight_at_once() -> None:
+    ledger = _limited()
+    root = mint_execution_id()
+    first, second = _reserve(ledger, 50, root), _reserve(ledger, 50, root)
+
+    assert ledger.book_call_cost(first, lambda _free: 50) is not None
+    assert ledger.book_call_cost(second, lambda _free: 50) is not None
+
+    assert ledger.cost_in_flight_micros() == 100
+    with pytest.raises(ExecutionBudgetReservationError):
+        ledger.book_call_cost(first, lambda _free: 1)
+
+
+def test_two_unreserved_calls_racing_for_the_last_money_admit_one() -> None:
+    ledger = _limited()
+
+    def admit(execution_id: ExecutionId) -> bool:
+        try:
+            ledger.book_call_cost(execution_id, lambda _free: 100)
+        except ExecutionBudgetReservationError:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        admitted = list(pool.map(admit, (mint_execution_id(), mint_execution_id())))
+
+    assert sorted(admitted) == [False, True]
+
+
+def test_reservation_is_refused_while_calls_in_flight_hold_the_money() -> None:
+    ledger = _limited()
+    booking = ledger.book_call_cost(mint_execution_id(), lambda _free: 70)
+    assert booking is not None
+
+    with pytest.raises(ExecutionBudgetError):
+        _reserve(ledger, 31, mint_execution_id())
+    ledger.settle_call_cost(booking, 0)
+
+    _reserve(ledger, 100, mint_execution_id())
+
+
+def test_call_settled_after_its_reservation_was_released_is_charged_once() -> None:
+    ledger = _limited()
+    child = _reserve(ledger, 60, mint_execution_id())
+    booking = ledger.book_call_cost(child, lambda _free: 40)
+    assert booking is not None
+
+    ledger.release_child_budget(child)
+    with pytest.raises(ExecutionBudgetError):
+        _reserve(ledger, 61, mint_execution_id())
+    ledger.settle_call_cost(booking, 40)
+    ledger.settle_call_cost(booking, 40)
+
+    assert ledger.cost_in_flight_micros() == 0
+    assert ledger.cost_consumed_micros() == 40
+    assert ledger.cost_available_micros(mint_execution_id()) == 60
+
+
+def test_dropped_stream_frees_its_booking_once(
+    limited_root: tuple[InMemoryExecutionBudgetLedger, ExecutionId],
+) -> None:
+    ledger, _ = limited_root
+    admission = admit_cost_only_call(10, args=(), kwargs={}, route=("p", "m"))
+    assert admission is not None
+    stream = GuardedStream(["a", "b"], admission)
+    next(stream)
+
+    stream.close()
+    stream.close()
+
+    assert ledger.cost_in_flight_micros() == 0
+    assert ledger.cost_consumed_micros() == admission.reserved_cost_micros

@@ -63,9 +63,8 @@ Base: `118780211bcaafce808df6d1b25cf3cabba46014`. Status: code and tests written
 | Cost is not a reserved dimension of `BudgetReservationScope` | no limit: `None`; limit without own reservation: `0`, as other non-reserved dimensions; exhausted, overrun or unknown charge: `0` |
 | Shared allocation | no allowance at all, as before; the projection receives no cost bound |
 
-Open defect, `R/execution/budget/cost_dimension.py` `CostAccount.available` (outside this write scope): a child's lineage
-also subtracts its own hold from the root remainder, so a child that reserved the whole remainder is refused priced work
-by admission while its allowance shows the reservation. Fail closed; needs an owner.
+Fixed in `ab901ce7de`: `R/execution/budget/cost_dimension.py` `CostAccount.available` no longer subtracts a child's own
+hold twice, so a child that reserved the whole remainder can use it. Not run.
 
 ## 6. Phase B must run or confirm
 
