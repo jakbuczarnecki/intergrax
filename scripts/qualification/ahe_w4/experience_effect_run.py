@@ -456,7 +456,7 @@ async def run_design(design: Mapping[str, Any], work_directory: Path) -> dict[st
     measured_rows = []
     for position, task_id in enumerate(measured, start=1):
         arms = (True, False) if position % 2 else (False, True)
-        row: dict[str, Any] = {"task": task_id, "order": []}
+        entry: dict[str, Any] = {"task": task_id, "order": []}
         for retrieval in arms:
             name = "retrieval_on" if retrieval else "retrieval_off"
             result = await world.search(
@@ -464,9 +464,9 @@ async def run_design(design: Mapping[str, Any], work_directory: Path) -> dict[st
             )
             run_ids.append(result.search_run_id)
             task_of_run[result.search_run_id] = task_id
-            row["order"].append(name)
-            row[name] = {**_summary(design, result), "experience": world.usage_counts(result.search_run_id)}
-        measured_rows.append(row)
+            entry["order"].append(name)
+            entry[name] = {**_summary(design, result), "experience": world.usage_counts(result.search_run_id)}
+        measured_rows.append(entry)
 
     meter = ExperienceEffectMeter(
         journal=world.journal, outcomes=ArchiveSearchOutcomeReader(world.archive), min_tasks=design["min_tasks"]
