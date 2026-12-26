@@ -42,7 +42,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | CMP | 8 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | CTL | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | CTR | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| DEBT | 6 | 4 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 |
+| DEBT | 6 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 |
 | DOC | 6 | 4 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 |
 | EVOL | 10 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | EXE | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -62,7 +62,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | TEN | 12 | 8 | 0 | 0 | 0 | 0 | 0 | 2 | 2 | 0 |
 | TRC | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | TYP | 6 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | 225 | 188 | 15 | 3 | 4 | 1 | 2 | 5 | 2 | 5 |
+| **Total** | 225 | 188 | 15 | 3 | 4 | 1 | 1 | 5 | 3 | 5 |
 
 ## Notes on the sources (recorded, not resolved)
 
@@ -71,8 +71,9 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 - FRZ-REG-05: the auditor states that PASS (scoped) depends on reading OD-AF-79 and OD-AF-45 as outside the row.
 - FRZ-DOC-02: the auditor states that the row would fail on the FRZ-DOC-01 lines if it covered any factual contradiction
   between canonical documents.
-- FRZ-DEBT-04: `rows_m3_277d417a/WP_I_RERULING_T4_DEBT04.md`, given after `EDER-D-0569` was recorded closed, supersedes the
-  earlier verdict in `rows_m3_277d417a/WP_I_RERULING_T4.md`.
+- FRZ-DEBT-04: `rows_m3_277d417a/WP_I_RERULING_T4_EDER0569.md` supersedes the closure recommendation of
+  `rows_m3_277d417a/WP_I_RERULING_T4.md` and the premise of `rows_m3_277d417a/WP_I_RERULING_T4_DEBT04.md`. `EDER-D-0569` is not
+  recorded closed. `PDC-D6-R024` stays RESIDUAL by OD-AF-82 point 4.
 - FRZ-HRN-02, FRZ-HRN-08: `rows_m3_277d417a/WP_E_RERULING_T4_AFTER_TRIAGE.md` supersedes
   `rows_m3_277d417a/WP_E_RERULING_T4_FINAL.md` and `rows_m3_277d417a/WP_E_RERULING_T4.md` for these two rows; the earlier files
   stay on record.
@@ -275,7 +276,7 @@ evidence run id for the record beside KR-15, which that auditor asked for, is **
 | FRZ-DEBT-01 | PASS | CARRIES | `rows_m3_ef79ae44/WP_I_ROW_VERDICTS.md` |
 | FRZ-DEBT-02 | EXCLUDED (X-1) | RE-RULE | `rows_m3_277d417a/WP_I_RERULING_T4.md` |
 | FRZ-DEBT-03 | PASS | CARRIES | `rows_m3_ef79ae44/WP_I_ROW_VERDICTS.md` |
-| FRZ-DEBT-04 | RESIDUAL (OD-AF-82 point 4; reviewed after the register change) | RE-RULE | `rows_m3_277d417a/WP_I_RERULING_T4_DEBT04.md` |
+| FRZ-DEBT-04 | NOT DETERMINABLE (class E) | RE-RULE | `rows_m3_277d417a/WP_I_RERULING_T4_EDER0569.md` |
 | FRZ-DEBT-05 | PASS | CARRIES | `rows_m3_ef79ae44/WP_I_ROW_VERDICTS.md` |
 | FRZ-DEBT-06 | PASS | CARRIES | `rows_m3_ef79ae44/WP_I_ROW_VERDICTS.md` |
 | FRZ-FRZ-01 | NOT RECORDED (no verdict; W8 set) | RE-RULE | `rows_m3_277d417a/W7_CARRY_FORWARD_T3_T4.md` |
