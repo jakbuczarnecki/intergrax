@@ -127,8 +127,8 @@ Order of work: complete implementation → integration → consolidated qualific
 - **Stage** – a grouping of this document (W0..W6). It is not a reporting wave of the roadmap (W0-W8, listed in Appendix B.2); neither creates a dependency by itself.
 - **Accepted** – the acceptance condition holds with evidence at a pinned SHA, judged by a party that did not implement the task. Merged code or an implementer's PASS is never acceptance.
 - **IMPLEMENTED – PENDING VERIFICATION** – the complete functionality of the task, with its tests, is on the integration branch; no verdict is claimed. It is never acceptance.
-- **Hard and soft dependency** – a plain ID in **Depends** must be accepted before the task can produce its result. An ID after `soft:` is implementation order and evidence input: it never holds back implementation, but the task is accepted only when the named result its Acceptance relies on is itself accepted or recorded.
-- **Evidence-counting condition** – the evidence of the task counts only when the named task is accepted. Eight of the ten qualification edges of the roadmap (section 1.12) are `soft:` entries of this kind; the two edges into SFS-W5-04 (from SFS-W5-02 and SFS-W5-03) are hard, because the GEN reveal cannot be undone (section 3.1).
+- **Hard and soft dependency** – a plain ID in **Depends** must be accepted before the task can produce its result. An ID after `soft:` is implementation order and evidence input: it never holds back implementation, but the task is accepted only when every product input its Acceptance relies on is itself accepted, and every gate named in its **Depends** is recorded as met.
+- **Evidence-counting condition** – the evidence of the task counts only when the named task is accepted. Five of the ten qualification edges of the roadmap (section 1.12) are `soft:` entries of this kind. The other five are hard: SFS-W2-10 into SFS-W5-01..03, because revision 1.0 already required it before these runs through other tasks, and SFS-W5-02 and SFS-W5-03 into SFS-W5-04, because the GEN reveal cannot be undone (section 3.1).
 - **Consolidated qualification** – one qualification of the integrated candidate at one **qualification SHA**, with one report and a separate verdict per task, milestone and gate.
 - **Input-equivalent evidence** – evidence taken at an earlier SHA whose inputs (code, contracts, configuration, data, versions and tests that the check reads) are shown to be unchanged at the later SHA. It keeps its original SHA and names the comparison.
 - **Consolidated binding record** – one record at the qualification SHA that holds the ECAP A1-A8 delta audit, the D1-D6 classification, the audited IIAC ACT-N11 re-bind and the independent review, and lists every reporting wave and surface it covers. A wave it does not name is not re-bound. What changes afterwards, including reporting wave W8, is added as a supplement limited to the changed surfaces. The IIAC gate compares the audited SHA with the checked head cumulatively over the material governance paths, so one audited re-bind covers all waves delivered up to that SHA; a later material governance change needs a new audit.
@@ -303,7 +303,7 @@ Every task in Part II uses these fields (each field is one line):
 | **Requirements** | Functional or qualification requirements to satisfy (with source) |
 | **Contracts** | Contract classes (1.9), invariants (1.6) and task-specific constraints |
 | **Depends** | Machine scheduling edges. A plain ID is hard: it must be accepted first (`none` if none). IDs after `soft:` give the implementation order and never hold a task back (1.8); parentheses name external gates and Operator decisions |
-| **Evidence inputs** | Present where Depends has soft edges: the class of each soft edge. IMPLEMENTED – PENDING VERIFICATION is sufficient to build on a product input; the task is accepted only when every input its Acceptance relies on is accepted, and every gate it carries is recorded as met |
+| **Evidence inputs** | Present where Depends has soft edges: the class of each soft edge. IMPLEMENTED – PENDING VERIFICATION is sufficient to build on a product input; the task is accepted only when every product input its Acceptance relies on is accepted, and every gate named in its **Depends** is recorded as met |
 | **Results** | Artifacts and state changes the task leaves behind |
 | **Acceptance** | The checkable condition under which the task is complete; an ID in brackets is the origin of a clause |
 | **Evidence** | Verification classes (1.10) and the concrete evidence items |
@@ -318,7 +318,7 @@ Source abbreviations: **RM** roadmap; **RT** requirement trace; **DR** Operator 
 | Canonical units | 38 | RM section 4 | 38 tasks, one per unit (B.2) |
 | Gates whose conditions are settled as tasks | 3 | RM 3.2 | SFS-W0-02..08, SFS-W2-01 (B.3) |
 | Product-input edges | 119 | RM section 4 | **Depends** entries of the unit tasks: hard, or soft and named as product inputs in **Evidence inputs** |
-| Qualification edges | 10 | RM section 4 | **Depends** entries of the unit tasks: eight `soft:`, named as qualification inputs in **Evidence inputs**; two hard (SFS-W5-02 and SFS-W5-03 into SFS-W5-04). The hard edges from SFS-W5-05..07 into SFS-W5-04 are run order, not qualification edges, and are not counted here |
+| Qualification edges | 10 | RM section 4 | **Depends** entries of the unit tasks: five `soft:`, named as qualification inputs in **Evidence inputs**; five hard (SFS-W2-10 into SFS-W5-01..03; SFS-W5-02 and SFS-W5-03 into SFS-W5-04). The hard edges from SFS-W5-05..07 into SFS-W5-04 are run order, not qualification edges, and are not counted here |
 | Requirements | 72 (54 R1, 18 R2) | RT | A.1, A.2 |
 | Contract designs | 23 (17 + 6) | RT section 5 | A.3 |
 | Architecture decision records | 6 | RT section 6 | A.4 |
@@ -353,10 +353,10 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 |---|---|---|---|---|---|
 | W0 | Entry readiness | SFS-W0-01..08 | arch-freeze/AFS-W4-04 (SFS-W0-02); arch-freeze/AFS-W8-06 (SFS-W0-07); intergrax-intelligence/IIS-W9-12 (SFS-W0-08) | every condition of GATE-SFX-ENTRY holds with evidence and the gate verdict is recorded; GATE-INTELLIGENCE-CONSUME is recorded and confirmed for SFX; the round 0 baseline is recorded | GATE-SFX-ENTRY; GATE-INTELLIGENCE-CONSUME |
 | W1 | Core product foundation | SFS-W1-01..06 | SFS-W0-03 (SFS-W1-01..06) | milestone M1: SFS-W1-01..06 accepted; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8) | M1 |
-| W2 | REF-1 assisted sandbox POC | SFS-W2-01..12 | SFS-W0-03 (SFS-W2-02..11); SFS-W0-07 (SFS-W2-12); SFS-W0-08 (SFS-W2-12); SFS-W1-04 (SFS-W2-12); SFS-W1-05 (SFS-W2-12); SFS-W1-06 (SFS-W2-12) | SFS-W2-01..12 accepted; milestone M2 (SFS-W2-12): REF1-O-01..08 all `PASS` (8/8) in `ASSISTED` mode with a human HO-2 submit; measured extraction accuracy reported; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8) | GATE-SEF-CONSUME (entry of the consuming tasks); M2 |
-| W3 | REF-1 bounded autonomous POC | SFS-W3-01..05 | SFS-W0-03 (SFS-W3-01..04); SFS-W0-07 (SFS-W3-05); SFS-W0-08 (SFS-W3-05); SFS-W2-12 (SFS-W3-05); SFS-W2-01 (SFS-W3-05) | SFS-W3-01..05 accepted; milestone M3 (SFS-W3-05): grant-bounded mission selects a champion, stops and is revoked within its limits; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8) | M3 |
-| W4 | Product surfaces, value and reuse | SFS-W4-01..06 | SFS-W0-03 (SFS-W4-01..06); SFS-W0-01 (SFS-W4-02) | SFS-W4-01..06 accepted; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8) | none of its own; feeds GATE-SFX-FULL |
-| W5 | Full qualification | SFS-W5-01..08 | SFS-W0-07 (SFS-W5-01..08); SFS-W0-08 (SFS-W5-01..08); SFS-W4-02 (SFS-W5-01..03, SFS-W5-05); SFS-W2-12 (SFS-W5-01, SFS-W5-08); SFS-W4-04 (SFS-W5-01, SFS-W5-08); SFS-W4-05 (SFS-W5-01..03); SFS-W2-01 (SFS-W5-01..04, SFS-W5-07, SFS-W5-08); SFS-W2-08 (SFS-W5-02, SFS-W5-03, SFS-W5-07); SFS-W2-11 (SFS-W5-02, SFS-W5-03); SFS-W1-04 (SFS-W5-03); SFS-W4-03 (SFS-W5-05, SFS-W5-08); SFS-W4-06 (SFS-W5-05, SFS-W5-08); SFS-W3-05 (SFS-W5-06, SFS-W5-08); SFS-W1-01 (SFS-W5-08); SFS-W1-02 (SFS-W5-08); SFS-W1-03 (SFS-W5-08); SFS-W2-03 (SFS-W5-08); SFS-W2-04 (SFS-W5-08); SFS-W2-05 (SFS-W5-08); SFS-W2-10 (SFS-W5-08); SFS-W3-01 (SFS-W5-08); SFS-W3-02 (SFS-W5-08); SFS-W3-03 (SFS-W5-08); SFS-W4-01 (SFS-W5-08) | milestone M4: GATE-SFX-FULL green and independent product certification recorded; in addition, as a stage condition and not a milestone condition, the reporting waves completed before SFS-W5-08 are named in the consolidated binding record (H13, section 1.8) | GATE-SFX-FULL; M4 |
+| W2 | REF-1 assisted sandbox POC | SFS-W2-01..12 | SFS-W0-03 (SFS-W2-02..11); SFS-W0-07 (SFS-W2-12); SFS-W0-08 (SFS-W2-12); SFS-W1-01 (SFS-W2-12); SFS-W1-02 (SFS-W2-12); SFS-W1-03 (SFS-W2-12); SFS-W1-04 (SFS-W2-12); SFS-W1-05 (SFS-W2-12); SFS-W1-06 (SFS-W2-12) | SFS-W2-01..12 accepted; milestone M2 (SFS-W2-12): REF1-O-01..08 all `PASS` (8/8) in `ASSISTED` mode with a human HO-2 submit; measured extraction accuracy reported; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8) | GATE-SEF-CONSUME (entry of the consuming tasks); M2 |
+| W3 | REF-1 bounded autonomous POC | SFS-W3-01..05 | SFS-W0-03 (SFS-W3-01..04); SFS-W0-07 (SFS-W3-05); SFS-W0-08 (SFS-W3-05); SFS-W2-01 (SFS-W3-05); SFS-W2-12 (SFS-W3-05) | SFS-W3-01..05 accepted; milestone M3 (SFS-W3-05): grant-bounded mission selects a champion, stops and is revoked within its limits; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8) | M3 |
+| W4 | Product surfaces, value and reuse | SFS-W4-01..06 | SFS-W0-01 (SFS-W4-02); SFS-W0-03 (SFS-W4-01..06) | SFS-W4-01..06 accepted; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8) | none of its own; feeds GATE-SFX-FULL |
+| W5 | Full qualification | SFS-W5-01..08 | SFS-W0-07 (SFS-W5-01..08); SFS-W0-08 (SFS-W5-01..08); SFS-W1-01 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-02 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-03 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-04 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-05 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-06 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-01 (SFS-W5-01..04, SFS-W5-07, SFS-W5-08); SFS-W2-02 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-03 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-04 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-05 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-06 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-07 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-08 (SFS-W5-02, SFS-W5-03, SFS-W5-07); SFS-W2-09 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-10 (SFS-W5-01..03, SFS-W5-08); SFS-W2-11 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-12 (SFS-W5-01, SFS-W5-08); SFS-W3-01 (SFS-W5-01); SFS-W3-02 (SFS-W5-05); SFS-W3-03 (SFS-W5-08); SFS-W3-05 (SFS-W5-06, SFS-W5-08); SFS-W4-01 (SFS-W5-05, SFS-W5-08); SFS-W4-02 (SFS-W5-01..03, SFS-W5-05); SFS-W4-03 (SFS-W5-05, SFS-W5-08); SFS-W4-04 (SFS-W5-01, SFS-W5-08); SFS-W4-05 (SFS-W5-01..03); SFS-W4-06 (SFS-W5-05, SFS-W5-08) | milestone M4: GATE-SFX-FULL green and independent product certification recorded; in addition, as a stage condition and not a milestone condition, the reporting waves completed before SFS-W5-08 are named in the consolidated binding record (H13, section 1.8) | GATE-SFX-FULL; M4 |
 | W6 | Programme closure | SFS-W6-01 | SFS-W0-07 (SFS-W6-01); SFS-W0-08 (SFS-W6-01); SFS-W5-08 (SFS-W6-01) | milestone M5: Operator closure signed and published | closure criteria N1-N7; M5 |
 
 **Task accounting:** 46 active tasks (W0 8, W1 6, W2 12, W3 5, W4 6, W5 8, W6 1); 0 withdrawn. Every active task has an Acceptance field. The Entry column lists exactly the hard cross-stage Depends of the stage's tasks, with the tasks that need each in brackets. An Entry holds only the tasks it names; no stage waits for the exit of another stage.
@@ -549,7 +549,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W2 – REF-1 assisted sandbox POC
 
-**Entry:** SFS-W0-03 (SFS-W2-02..11); SFS-W0-07 (SFS-W2-12); SFS-W0-08 (SFS-W2-12); SFS-W1-04 (SFS-W2-12); SFS-W1-05 (SFS-W2-12); SFS-W1-06 (SFS-W2-12). **Exit:** SFS-W2-01..12 accepted; milestone M2 (SFS-W2-12): REF1-O-01..08 all `PASS` (8/8) in `ASSISTED` mode with a human HO-2 submit; measured extraction accuracy reported; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8).
+**Entry:** SFS-W0-03 (SFS-W2-02..11); SFS-W0-07 (SFS-W2-12); SFS-W0-08 (SFS-W2-12); SFS-W1-01 (SFS-W2-12); SFS-W1-02 (SFS-W2-12); SFS-W1-03 (SFS-W2-12); SFS-W1-04 (SFS-W2-12); SFS-W1-05 (SFS-W2-12); SFS-W1-06 (SFS-W2-12). **Exit:** SFS-W2-01..12 accepted; milestone M2 (SFS-W2-12): REF1-O-01..08 all `PASS` (8/8) in `ASSISTED` mode with a human HO-2 submit; measured extraction accuracy reported; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8).
 
 #### SFS-W2-01 GATE-SEF-CONSUME settlement
 - **Legacy refs:** GATE-SEF-CONSUME; C-SEF-01, C-SEF-02, C-SEF-03; OD-SFX-10.
@@ -699,7 +699,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** RM section 6.1: problem intake, source intake, discovery, measurable goals, specification, capability resolution, blueprint, human approval, engineering handoff, human submit (HO-2), canonical LAB execution, independent business evaluation, results and evidence report; deterministic scaffold baseline then agentic run; two-way matching.
 - **Requirements:** REQ-SFX-010, REQ-SFX-036, REQ-SFX-042, REQ-R2-001, REQ-R2-013 (RT).
 - **Contracts:** C-RUN; H3, H4, H6, H8, H11, H15; Operator decisions: OD-SFX-07 (accuracy threshold judged in SFS-W5-01).
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-06, SFS-W2-07, SFS-W2-08, SFS-W2-09, SFS-W2-11, SFS-W2-01 (GATE-SEF-CONSUME); soft: SFS-W2-10.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-01 (GATE-SEF-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-06, SFS-W2-07, SFS-W2-08, SFS-W2-09, SFS-W2-11; soft: SFS-W2-10.
 - **Evidence inputs:** qualification inputs SFS-W2-10.
 - **Results:** REF-1 assisted evidence bundle at a pinned SHA; accuracy measurement record; milestone M2.
 - **Acceptance:** every item of the definition of done of RM section 6.1 holds [D3]; deterministic baseline then agentic run; 100% of exceptions routed; actual extraction accuracy on the reference set measured and reported (F-01); negative tests malformed PDF, duplicate invoice, injection in invoice text, budget overrun [SFX-P12-01]; assisted mode: REF1-O-01..08 are all `PASS` (8/8), each with source and evidence references [R2-W7-01]; the measured accuracy value, data source, truth set, measurement method and traceability of the result are kept; the OD-SFX-07 target is not required here and is mandatory in SFS-W5-01 [F-01]; reporting a verdict does not accept the unit; `FAIL`, `INSUFFICIENT_EVIDENCE`, `BLOCKED_POLICY` and `BLOCKED_ENVIRONMENT` never count as a pass [F-02]; duplicate, quantity and value mismatch detection; VAT validation from fixture rules; missing purchase order escalated; prompt-injection protection; full source traceability; independent replay; no real ERP effect; classification `NOT PRODUCTION` [D3]; SFS-W2-10 is accepted before the evidence of this task counts.
@@ -708,7 +708,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W3 – REF-1 bounded autonomous POC
 
-**Entry:** SFS-W0-03 (SFS-W3-01..04); SFS-W0-07 (SFS-W3-05); SFS-W0-08 (SFS-W3-05); SFS-W2-12 (SFS-W3-05); SFS-W2-01 (SFS-W3-05). **Exit:** SFS-W3-01..05 accepted; milestone M3 (SFS-W3-05): grant-bounded mission selects a champion, stops and is revoked within its limits; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8).
+**Entry:** SFS-W0-03 (SFS-W3-01..04); SFS-W0-07 (SFS-W3-05); SFS-W0-08 (SFS-W3-05); SFS-W2-01 (SFS-W3-05); SFS-W2-12 (SFS-W3-05). **Exit:** SFS-W3-01..05 accepted; milestone M3 (SFS-W3-05): grant-bounded mission selects a champion, stops and is revoked within its limits; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8).
 
 #### SFS-W3-01 Candidate planning, comparison and champion selection
 - **Legacy refs:** SFX-U20; R2-W4-05, R2-W5-02, R2-W6-01.
@@ -768,7 +768,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** AutonomyEnvelope, delegated intents, approved grant, mission driver, iterative candidate improvement, result comparison, champion selection, budgets and limits, controlled stop, revocation, independent regression evaluation.
 - **Requirements:** REQ-R2-001, REQ-R2-013 (RT).
 - **Contracts:** C-RUN; H3, H4, H5, H6, H10, H14, H15; Operator decisions: OD-SEF-R2, OD-SFX-R2-01.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-12, SFS-W3-04, SFS-W2-01 (GATE-SEF-CONSUME); soft: SFS-W2-10.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-01 (GATE-SEF-CONSUME), SFS-W2-12, SFS-W3-01, SFS-W3-02, SFS-W3-03, SFS-W3-04; soft: SFS-W2-10.
 - **Evidence inputs:** qualification inputs SFS-W2-10.
 - **Results:** REF-1 bounded-autonomous evidence bundle at a pinned SHA; regression record of the champion; milestone M3.
 - **Acceptance:** an owner record shows that SEF-X has accepted the grant-validation mechanism for delegated submission [RM 4.5]; bounded mode: REF-1 oracles reported per iteration; STOP rules and revocation demonstrated [R2-W7-01]; independent regression evaluation of the champion; previous champion and failures retained [D4]; SFS-W2-10 is accepted before the evidence of this task counts; OD-SEF-R2 and OD-SFX-R2-01 are signed.
@@ -777,7 +777,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W4 – Product surfaces, value and reuse
 
-**Entry:** SFS-W0-03 (SFS-W4-01..06); SFS-W0-01 (SFS-W4-02). **Exit:** SFS-W4-01..06 accepted; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8).
+**Entry:** SFS-W0-01 (SFS-W4-02); SFS-W0-03 (SFS-W4-01..06). **Exit:** SFS-W4-01..06 accepted; in addition, as a stage condition and not a milestone condition, the reporting waves delivered in the stage are named in the consolidated binding record (H13, section 1.8).
 
 #### SFS-W4-01 Parity of Studio API, CLI and MCP
 - **Legacy refs:** SFX-U16; SFX-P10-03.
@@ -859,7 +859,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 ### Stage W5 – Full qualification
 
-**Entry:** SFS-W0-07 (SFS-W5-01..08); SFS-W0-08 (SFS-W5-01..08); SFS-W4-02 (SFS-W5-01..03, SFS-W5-05); SFS-W2-12 (SFS-W5-01, SFS-W5-08); SFS-W4-04 (SFS-W5-01, SFS-W5-08); SFS-W4-05 (SFS-W5-01..03); SFS-W2-01 (SFS-W5-01..04, SFS-W5-07, SFS-W5-08); SFS-W2-08 (SFS-W5-02, SFS-W5-03, SFS-W5-07); SFS-W2-11 (SFS-W5-02, SFS-W5-03); SFS-W1-04 (SFS-W5-03); SFS-W4-03 (SFS-W5-05, SFS-W5-08); SFS-W4-06 (SFS-W5-05, SFS-W5-08); SFS-W3-05 (SFS-W5-06, SFS-W5-08); SFS-W1-01 (SFS-W5-08); SFS-W1-02 (SFS-W5-08); SFS-W1-03 (SFS-W5-08); SFS-W2-03 (SFS-W5-08); SFS-W2-04 (SFS-W5-08); SFS-W2-05 (SFS-W5-08); SFS-W2-10 (SFS-W5-08); SFS-W3-01 (SFS-W5-08); SFS-W3-02 (SFS-W5-08); SFS-W3-03 (SFS-W5-08); SFS-W4-01 (SFS-W5-08). **Exit:** milestone M4: GATE-SFX-FULL green and independent product certification recorded; in addition, as a stage condition and not a milestone condition, the reporting waves completed before SFS-W5-08 are named in the consolidated binding record (H13, section 1.8).
+**Entry:** SFS-W0-07 (SFS-W5-01..08); SFS-W0-08 (SFS-W5-01..08); SFS-W1-01 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-02 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-03 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-04 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-05 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W1-06 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-01 (SFS-W5-01..04, SFS-W5-07, SFS-W5-08); SFS-W2-02 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-03 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-04 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-05 (SFS-W5-02, SFS-W5-03, SFS-W5-05, SFS-W5-07); SFS-W2-06 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-07 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-08 (SFS-W5-02, SFS-W5-03, SFS-W5-07); SFS-W2-09 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-10 (SFS-W5-01..03, SFS-W5-08); SFS-W2-11 (SFS-W5-02, SFS-W5-03, SFS-W5-05); SFS-W2-12 (SFS-W5-01, SFS-W5-08); SFS-W3-01 (SFS-W5-01); SFS-W3-02 (SFS-W5-05); SFS-W3-03 (SFS-W5-08); SFS-W3-05 (SFS-W5-06, SFS-W5-08); SFS-W4-01 (SFS-W5-05, SFS-W5-08); SFS-W4-02 (SFS-W5-01..03, SFS-W5-05); SFS-W4-03 (SFS-W5-05, SFS-W5-08); SFS-W4-04 (SFS-W5-01, SFS-W5-08); SFS-W4-05 (SFS-W5-01..03); SFS-W4-06 (SFS-W5-05, SFS-W5-08). **Exit:** milestone M4: GATE-SFX-FULL green and independent product certification recorded; in addition, as a stage condition and not a milestone condition, the reporting waves completed before SFS-W5-08 are named in the consolidated binding record (H13, section 1.8).
 
 #### SFS-W5-01 REF1-FULL-BUSINESS-QUALIFICATION
 - **Legacy refs:** SFX-U29; SFX-P12-01.
@@ -867,8 +867,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** extends SFS-W2-12 with a goods-receipt document or equivalent proof of fulfilment; Studio walkthrough, HTML report, ROI estimate, cost and latency measurement, admission dossier.
 - **Requirements:** REQ-SFX-010, REQ-SFX-036, REQ-SFX-042, REQ-R2-013 (RT).
 - **Contracts:** C-RUN; H3, H6, H7, H11, H14, H15; Operator decisions: OD-SFX-07.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W4-02, SFS-W2-12, SFS-W4-04, SFS-W4-05, SFS-W2-01 (GATE-SEF-CONSUME); soft: SFS-W2-10.
-- **Evidence inputs:** qualification inputs SFS-W2-10.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-01 (GATE-SEF-CONSUME), SFS-W2-10, SFS-W2-12, SFS-W3-01, SFS-W4-02, SFS-W4-04, SFS-W4-05.
 - **Results:** full REF-1 evidence bundle with receipt fixtures at a pinned SHA; cost and latency measurements.
 - **Acceptance:** only the agentic run counts for GATE-SFX-FULL; every generated agent contract has a non-production lifecycle; the negative tests malformed PDF, duplicate invoice, injection in invoice text and budget overrun pass; REF-1 acceptance of section 12 of `governance/tickets/plans/SFX-MASTER-PLAN.md` (normative annex): extraction accuracy at or above the OD-SFX-07 target; 100% of exceptions routed; both engineering modes; stops at `ADMISSION_DOSSIER_READY` [SFX-P12-01]; three-way match: the receipt is required before a match is complete; all eight oracles REF1-O-01..08 are `PASS` (8/8) with the receipt (RM section 6.2: everything of 6.1, plus three-way matching) [D3]; SFS-W2-10 is accepted before the evidence of this task counts; OD-SFX-07 is signed for the accuracy target.
 - **Evidence:** V-RUN (evidence bundle at SHA; tokens per invoice, p50 and p95 latency, cost per run [SFX-P12-01]; REF1-O bundle with receipt fixtures [D3]).
@@ -880,8 +879,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** stub HTTP adapters only; idempotent delivery, retry and DLQ; no duplication of the SCENARIO-READINESS-X settlement reference (C-RDY-01); both engineering modes.
 - **Requirements:** REQ-SFX-010, REQ-SFX-037, REQ-SFX-042 (RT).
 - **Contracts:** C-RUN; H3, H6, H11, H14, H15; Operator decisions: OD-SFX-08, OD-SFX-07.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-08, SFS-W4-02, SFS-W2-11, SFS-W4-05, SFS-W2-01 (GATE-SEF-CONSUME); soft: SFS-W2-10.
-- **Evidence inputs:** qualification inputs SFS-W2-10.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-01 (GATE-SEF-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-06, SFS-W2-07, SFS-W2-08, SFS-W2-09, SFS-W2-10, SFS-W2-11, SFS-W4-02, SFS-W4-05.
 - **Results:** REF-2 evidence bundle at a pinned SHA.
 - **Acceptance:** 0 duplicates under retry; drift detected; 100% reconciliation; negative tests timeout, 5xx storm, unknown outcome, tenant crossover [SFX-P12-02]; REF-2 loop passes its suite [R2-W7-02]; SFS-W2-10 is accepted before the evidence of this task counts; both engineering modes run and only the agentic run counts for GATE-SFX-FULL; the scenario stops at `ADMISSION_DOSSIER_READY`; every generated agent contract has a non-production lifecycle; OD-SFX-08 and OD-SFX-07 are signed; a decision that excludes this reference takes effect only after an amendment of the roadmap, because GATE-SFX-FULL requires it.
 - **Evidence:** V-RUN (evidence bundle at SHA; events per second and p95 [SFX-P12-02]; REF-2 suite; bundle [R2-W7-02]).
@@ -893,8 +891,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** tenant-scoped retrieval, mandatory citations, confidence threshold, approval before any effect; both engineering modes.
 - **Requirements:** REQ-SFX-010, REQ-SFX-038, REQ-SFX-042 (RT).
 - **Contracts:** C-RUN; H3, H6, H11, H14, H15; Operator decisions: OD-SFX-08, OD-SFX-07.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W1-04, SFS-W2-08, SFS-W4-02, SFS-W2-11, SFS-W4-05, SFS-W2-01 (GATE-SEF-CONSUME); soft: SFS-W2-10.
-- **Evidence inputs:** qualification inputs SFS-W2-10.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-01 (GATE-SEF-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-06, SFS-W2-07, SFS-W2-08, SFS-W2-09, SFS-W2-10, SFS-W2-11, SFS-W4-02, SFS-W4-05.
 - **Results:** REF-3 evidence bundle at a pinned SHA.
 - **Acceptance:** 100% of answers cited; 0 actions without approval; negative tests poisoned document, cross-tenant query, approval bypass [SFX-P12-03]; REF-3 loop passes its suite [R2-W7-03]; SFS-W2-10 is accepted before the evidence of this task counts; both engineering modes run and only the agentic run counts for GATE-SFX-FULL; the scenario stops at `ADMISSION_DOSSIER_READY`; every generated agent contract has a non-production lifecycle; OD-SFX-08 and OD-SFX-07 are signed; a decision that excludes this reference takes effect only after an amendment of the roadmap, because GATE-SFX-FULL requires it.
 - **Evidence:** V-RUN (evidence bundle at SHA; tokens per answer and p95 [SFX-P12-03]; REF-3 suite; bundle [R2-W7-03]).
@@ -918,7 +915,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** three think-aloud rounds tied to REF-1..3 with five participants each; refinement backlog; mission cockpit rehearsal.
 - **Requirements:** REQ-SFX-025 (RT).
 - **Contracts:** C-RUN; H13, H14; Operator decisions: OD-SFX-07.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W4-02, SFS-W4-03, SFS-W4-06; soft: SFS-W5-01, SFS-W5-02, SFS-W5-03.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-06, SFS-W2-07, SFS-W2-09, SFS-W2-11, SFS-W3-02, SFS-W4-01, SFS-W4-02, SFS-W4-03, SFS-W4-06; soft: SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Evidence inputs:** qualification inputs SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Results:** usability reports of rounds 1 to 3; refinement backlog; cockpit rehearsal record.
 - **Acceptance:** 0 critical defects open; targets of RM section 8.3 [SFX-P12-05]; no safety ambiguity in the rehearsal; it does not replace the three rounds [R2-W7-05]; SFS-W5-01, SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for the usability targets.
@@ -943,7 +940,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** backend matrix over two backends where qualified; non-equivalence stated.
 - **Requirements:** none of its own; quality evidence for GATE-SFX-FULL (RT).
 - **Contracts:** C-RUN; H13, H15.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-08, SFS-W2-01 (GATE-SEF-CONSUME).
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-01 (GATE-SEF-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-08.
 - **Results:** backend matrix with stated non-equivalence.
 - **Acceptance:** honest non-equivalence; no false parity [R2-W7-06].
 - **Evidence:** V-RUN (backend matrix; report [R2-W7-06]).
@@ -955,7 +952,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** GATE-SFX-FULL evaluation; R1 and R2 traceability replay; SEF-X consumption and grant evidence; changed-since architecture audit; ECAP and IIAC re-bind; independent product certification.
 - **Requirements:** REQ-SFX-035, REQ-SFX-040, REQ-SFX-044, REQ-SFX-052, REQ-R2-011, REQ-R2-016 (RT).
 - **Contracts:** C-AUD; C-GATE; H2, H7, H8, H13, H14, H15; Operator decisions: OD-SFX-06, OD-SFX-09, OD-ECAP-16.
-- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W2-01 (GATE-SEF-CONSUME), SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-10, SFS-W2-12, SFS-W3-01, SFS-W3-02, SFS-W3-03, SFS-W3-05, SFS-W4-01, SFS-W4-03, SFS-W4-04, SFS-W4-06, SFS-W5-01, SFS-W5-02, SFS-W5-03, SFS-W5-04, SFS-W5-05, SFS-W5-06, SFS-W5-07.
+- **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W2-01 (GATE-SEF-CONSUME), SFS-W2-10, SFS-W2-12, SFS-W3-03, SFS-W3-05, SFS-W4-01, SFS-W4-03, SFS-W4-04, SFS-W4-06, SFS-W5-01, SFS-W5-02, SFS-W5-03, SFS-W5-04, SFS-W5-05, SFS-W5-06, SFS-W5-07.
 - **Results:** GATE-SFX-FULL record; traceability replay; changed-since audit; re-bind record; product certification record; milestone M4.
 - **Acceptance:** GATE-SFX-FULL is green at a pinned SHA: SFS-W5-01..04 are verified end to end in `AGENTIC_ENGINEERING` on Accepted and certified SEF-X mechanisms, HO-1..HO-7 are green, the network restriction is proven (C-SEF-02) and scaffold-only runs are not counted [RM 3.2]; the full qualification suite, including the R2 adversarial suite, is green at that SHA [RM 8.2]; the certifier did not implement the factory; the re-bind of every post-freeze reporting wave completed before this task is recorded; C-ECAP-01 is resolved; the audit checks of section 4.3 hold; 0 unmapped critical requirements [R2-W8-01]; SEF-X consumption and grant evidence shows no handoff bypass [R2-W8-02]; 0 new violations; manifest unchanged; no new authority [SFX-P13-02]; re-bind recorded (ACT-N11; OD-SFX-06 and OD-SFX-09) [R2-W8-03]; certification text `SCENARIO-FACTORY-X — CLOSED — INDEPENDENTLY AUDITED (INTERNAL AGENT CERTIFICATION) — PUBLISHED` on exact-SHA audit manifests [SFX-P13-03]; OD-SFX-06, OD-SFX-09 and OD-ECAP-16 are signed.
 - **Evidence:** V-AUD; V-GATE (trace matrix [R2-W8-01]; HO and grant tests; log [R2-W8-02]; changed-since audit [SFX-P13-02]; re-bind log [R2-W8-03]; audit manifests; certification record [SFX-P13-03]).
@@ -998,9 +995,11 @@ A  Implementation (isolated SFX integration branch)
 
 B  Consolidated qualification
    W0-07 + W0-08 + W2-01 ──> all real runs below that use the gated mechanism
-   W1-04..06, W2-02, W2-06..09, W2-11 ──> W2-12 (M2; never waits for W3 or W4)
-   W2-12 + W3-04 ──> W3-05 (M3)
-   W2-12 + W4-02 + W4-04 + W4-05 ──> W5-01
+   W1-01..06, W2-02..09, W2-11 ──> W2-12 (M2; never waits for W3 or W4)
+   W2-12 + W3-01..04 ──> W3-05 (M3)
+   W2-12 + W2-10, W3-01, W4-02, W4-04, W4-05 ──> W5-01
+   W1-01..06, W2-02..11, W4-02, W4-05 ──> W5-02, W5-03   these do not wait for M2
+   W5-05..07 also need the product tasks named in their Depends
    W5-01..03 ──> W5-05..07 and their repairs ──> W5-04 (GEN reveal last) ──> W5-08 (M4)   run order
    W5-08 also needs every remaining task of W1..W5
 
@@ -1018,11 +1017,11 @@ The authoritative dependencies are the **Depends** fields of Part II; this drawi
 | ARCH-FREEZE records → SFS-W0-02, SFS-W0-07; IIS-W9-12 → SFS-W0-08; SFS-W0-02..06 → SFS-W0-07 | A gate record can only evaluate conditions that exist. |
 | SFS-W0-03 → SFS-W1-01..06, SFS-W2-02..11, SFS-W3-01..04, SFS-W4-01..06 | The GEN set is a blind test. Exposure cannot be undone, and a digest does not show who has read the set, so custody comes before the first factory code. In revision 1.0 GATE-SFX-ENTRY gave this protection. |
 | SFS-W0-01 → SFS-W4-02 | The baseline of round 0 is true only if it is measured before Studio web code exists. The same rule holds for the cockpit part of SFS-W4-03; it is stated in the Scope of that task and is no hard edge, because the other parts of the task do not depend on it. |
-| Gates and accepted product tasks → SFS-W2-12, SFS-W3-05 and the tasks of W5 | These tasks are real runs. They use the real mechanisms of other owners, and a run on an unverified factory is no evidence. |
+| Gates and accepted product tasks → SFS-W2-12, SFS-W3-05 and the tasks of W5 | These tasks are real runs. They use the real mechanisms of other owners, and a run on an unverified factory is no evidence. Every task that had to be accepted before one of these runs in revision 1.0, directly or through other tasks, still has to be; this includes the generation gates of SFS-W2-05, the autonomy envelope of SFS-W3-02 and the grant-bound submission of SFS-W3-03. |
 | SFS-W5-02, SFS-W5-03, SFS-W5-05..07 → SFS-W5-04 | The GEN reveal cannot be undone. A repair after it forces the full rerun of section 1.8.7, so every other real run comes first. |
 | Every other task → SFS-W5-08 → SFS-W6-01 | Certification judges the whole factory; closure needs the certification. |
 
-All other prerequisites of revision 1.0 remain as soft entries: implementation order and evidence for acceptance. None was removed. SFS-W5-08 names eight tasks directly that it reached before only through other tasks (SFS-W1-01..03, SFS-W2-03..05, SFS-W3-01, SFS-W3-02). SFS-W5-04 gains the hard edges from SFS-W5-05..07, and its soft edges from SFS-W5-02 and SFS-W5-03 become hard. The 26 implementation tasks of W1..W4 name SFS-W0-03 directly; they reached it before only through SFS-W0-07.
+All other prerequisites of revision 1.0 remain as soft entries: implementation order and evidence for acceptance. None was removed. Implementation tasks no longer pass their prerequisites on, because their product inputs are soft. The real runs (SFS-W2-12, SFS-W3-05, SFS-W5-01..03, SFS-W5-05, SFS-W5-07) therefore name directly the prerequisites that they reached before only through implementation tasks. SFS-W5-04 gains the hard edges from SFS-W5-05..07, and its soft edges from SFS-W5-02 and SFS-W5-03 become hard. The 26 implementation tasks of W1..W4 name SFS-W0-03 directly; they reached it before only through SFS-W0-07.
 
 ### 3.2 External dependencies by class
 
