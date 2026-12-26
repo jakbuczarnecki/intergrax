@@ -10,9 +10,13 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from intergrax.agents.agent_contract import Agent
 from intergrax.contracts.accepted_goal import GoalRevisionRef, mint_accepted_goal_id
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.agent_step import AgentStep, StepOutput
+from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_identity import (
     mint_attempt_id,
@@ -20,11 +24,15 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     require_active_execution_id,
 )
+from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
+from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.runtime.execution.active_execution_budget import (
     bind_root_execution_budget,
     peek_active_execution_budget,
     reset_active_execution_budget,
 )
+from intergrax.runtime.execution.agent_runtime_context import RuntimeContext
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.strategy_router import StrategyExecutionRouter
@@ -98,10 +106,7 @@ async def _run(
     goal: GoalRevisionRef | None = _REVISION,
     replay: str = "",
 ) -> dict[str, list[dict[str, Any]]]:
-    """Run the graph, then ``replay`` one node if named; return what each node was told."""
-    registry = AgentRegistry()
-    for agent_id in ("asker", "expert", "bystander"):
-        registry.register(_Agent(agent_id))
+    """Run the graph with scripted results; return what each node was told."""
     seen: dict[str, list[dict[str, Any]]] = {}
 
     async def _execute(self: StrategyExecutionRouter, request: object) -> object:
@@ -123,6 +128,21 @@ async def _run(
         )
 
     monkeypatch.setattr(StrategyExecutionRouter, "execute", _execute)
+    await _drive([_Agent(agent_id) for agent_id in ("asker", "expert", "bystander")], graph, task, goal, replay)
+    return seen
+
+
+async def _drive(
+    agents: list[Agent],
+    graph: ExecutionGraph,
+    task: Task,
+    goal: GoalRevisionRef | None = _REVISION,
+    replay: str = "",
+) -> None:
+    """Run the graph inside one execution boundary, then ``replay`` one node if named."""
+    registry = AgentRegistry()
+    for agent in agents:
+        registry.register(agent)
     executor = GraphExecutor(registry)
 
     class _GraphDelegate:
@@ -154,7 +174,6 @@ async def _run(
         ),
         authority=ParentExecutionAuthority.unknown(),
     ).execute(None)
-    return seen
 
 
 def _say(kind: str, recipient: str, **fields: Any) -> dict[str, Any]:
@@ -266,3 +285,103 @@ async def test_run_without_a_goal_carries_no_message(monkeypatch: pytest.MonkeyP
 
     assert _log(task) == []
     assert _node(graph, "n1").metadata[AGENT_MESSAGE_REFUSALS_NODE_KEY] == [{"index": 0, "reason": "no_accepted_goal"}]
+
+
+class _AcpTalker(EchoAgent):
+    """A real typed-session agent: proposes on the output of its final step."""
+
+    def __init__(self, agent_id: str, proposals: list[dict[str, Any]] | None = None) -> None:
+        super().__init__()
+        self._contract = build_agent_contract().model_copy(update={"id": agent_id})
+        self._proposals = proposals
+        self.told: list[dict[str, Any]] = []
+
+    def get_contract(self) -> AgentContract:
+        return self._contract
+
+    async def act(self, step_ctx: AgentStepContext, reasoning: object) -> dict[str, object]:
+        _ = reasoning
+        self.told = _statements(self.read_run_input(step_ctx))
+        output: dict[str, object] = {"summary": "done", "answer": "done", "run_id": step_ctx.run_id}
+        if self._proposals is not None:
+            output[AGENT_MESSAGES_STRUCTURED_KEY] = self._proposals
+        return output
+
+
+class _UaepTalker(Agent):
+    """A real step-protocol agent: proposes on ``StepOutput.data`` of its final step."""
+
+    def __init__(self, agent_id: str, proposals: list[dict[str, Any]] | None = None) -> None:
+        self._contract = build_agent_contract().model_copy(update={"id": agent_id})
+        self._proposals = proposals
+        self.told: list[dict[str, Any]] = []
+
+    def get_contract(self) -> AgentContract:
+        return self._contract
+
+    def can_handle(self, task: TaskEnvelope) -> Any:
+        return EchoAgent().can_handle(task)
+
+    async def run(self, request: object) -> Any:
+        raise NotImplementedError("runs as UAEP steps")
+
+    def build_context(self, request: RuntimeRequest) -> RuntimeContext:
+        self.told = _statements(request.message)
+        return EchoAgent().build_context(request)
+
+    def get_steps(self, context: RuntimeExecutionContext) -> list[AgentStep]:
+        return [AgentStep(step_id="talk", step_name="talk")]
+
+    async def run_step(self, step: AgentStep, ctx: RuntimeExecutionContext) -> StepOutput:
+        data: dict[str, Any] = {}
+        if self._proposals is not None:
+            data[AGENT_MESSAGES_STRUCTURED_KEY] = self._proposals
+        return StepOutput(step_id=step.step_id, summary="done", data=data)
+
+
+_REAL_AGENTS = pytest.mark.parametrize(
+    ("agent_type", "metadata"),
+    [(_AcpTalker, {AcpMetadataKey.SESSION_ENABLED: True}), (_UaepTalker, {})],
+    ids=["acp", "uaep"],
+)
+
+
+@pytest.mark.asyncio
+@_REAL_AGENTS
+async def test_real_agent_proposal_reaches_the_recipient(
+    agent_type: type[_AcpTalker] | type[_UaepTalker],
+    metadata: dict[str, Any],
+) -> None:
+    graph = _graph(("n1", "asker", []), ("n2", "expert", ["n1"]))
+    task = _task()
+    task.metadata.update(metadata)
+    asker = agent_type("asker", [_say("question", "expert")])
+    expert = agent_type("expert")
+
+    await _drive([asker, expert], graph, task)
+
+    assert [(s["kind"], s["from_agent"]) for s in expert.told] == [("question", "asker")]
+    result = _node(graph, "n1").execution_result
+    assert result is not None
+    assert AGENT_MESSAGES_STRUCTURED_KEY not in result.structured_data
+    assert AGENT_MESSAGES_STRUCTURED_KEY not in result.summary
+
+
+@pytest.mark.asyncio
+@_REAL_AGENTS
+async def test_real_agent_without_proposals_sends_nothing(
+    agent_type: type[_AcpTalker] | type[_UaepTalker],
+    metadata: dict[str, Any],
+) -> None:
+    graph = _graph(("n1", "asker", []), ("n2", "expert", ["n1"]))
+    task = _task()
+    task.metadata.update(metadata)
+    expert = agent_type("expert")
+
+    await _drive([agent_type("asker"), expert], graph, task)
+
+    node = _node(graph, "n1")
+    assert node.status is ExecutionNodeStatus.COMPLETED
+    assert AGENT_MESSAGE_REFUSALS_NODE_KEY not in node.metadata
+    assert expert.told == []
+    assert _log(task) == []
