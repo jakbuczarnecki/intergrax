@@ -68,6 +68,13 @@ _IDENTITY = RequestIdentity(tenant_id="tenant-a", user_id="user-a")
 _RETENTION = timedelta(days=90)
 
 
+@pytest.fixture(autouse=True)
+def _lab_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ADAS SQLite store is LAB-only (AHS-W4-02); these tests exercise it in LAB."""
+    monkeypatch.setenv("INTERGRAX_ENV", "dev")
+    monkeypatch.setenv("INTERGRAX_ADAS_LAB", "1")
+
+
 @dataclass
 class _Authority:
     """Test double for the Memory-owner publication authority."""
