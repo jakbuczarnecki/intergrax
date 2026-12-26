@@ -35,6 +35,7 @@ from intergrax.runtime.nexus.tools.tool_selection import (
     resolve_planner_allowed_tool_ids_async,
     resolve_selection_strategy,
 )
+from intergrax.runtime.nexus.tools.tool_verify_hooks import eligible_tool_alternatives
 from intergrax.runtime.nexus.tracing.rag.rag_summary import RagSummaryDiagV1
 from intergrax.runtime.nexus.tracing.tools.tool_selection import (
     ToolSelectionCandidateDiagV1,
@@ -407,6 +408,7 @@ async def run_tools_context(state: RuntimeState) -> None:
     try:
         planner_input = resolve_tool_planner_input(state)
         registry = resolve_tool_registry(invoker)
+        eligible_tool_ids: tuple[str, ...] = ()
         if registry is not None:
             hook = state.context.config.tool_engine_hook
             if hook is not None and hook.enabled:
@@ -417,7 +419,7 @@ async def run_tools_context(state: RuntimeState) -> None:
                 tool_selection_mode = recommendation.tool_selection_mode
                 if recommendation.tool_invocation_mode is not None:
                     tool_invocation_mode = recommendation.tool_invocation_mode
-            selection_records: list[Mapping[str, object]] = []
+            selection_records: list[Mapping[str, Any]] = []
             selection_ctx = ToolSelectionContext(
                 registry=registry,
                 query=state.request.message or "",
@@ -458,18 +460,22 @@ async def run_tools_context(state: RuntimeState) -> None:
                 level=TraceLevel.INFO,
                 payload=_selection_diag(state.run_id, selection_records[-1]),
             )
+            eligible_tool_ids = tuple(
+                item["tool_id"] for item in selection_records[-1]["candidates"] if item["eligibility"] == "eligible"
+            )
         else:
             allowed_tool_ids = state.tool_planner_allowed_tool_ids
 
-        loop_result = await run_bounded_tool_loop_async(
-            state=state,
-            invoker=invoker,
-            tool_planner=tool_planner,
-            planner_input=planner_input,
-            allowed_tool_ids=allowed_tool_ids,
-            max_iterations=state.context.config.max_tool_iterations,
-            invocation_mode=tool_invocation_mode,
-        )
+        with eligible_tool_alternatives(eligible_tool_ids):
+            loop_result = await run_bounded_tool_loop_async(
+                state=state,
+                invoker=invoker,
+                tool_planner=tool_planner,
+                planner_input=planner_input,
+                allowed_tool_ids=allowed_tool_ids,
+                max_iterations=state.context.config.max_tool_iterations,
+                invocation_mode=tool_invocation_mode,
+            )
         loop_pattern_id = loop_result.pattern_id or None
         loop_stop_reason = loop_result.stop_reason or None
 

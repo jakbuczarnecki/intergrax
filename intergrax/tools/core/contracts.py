@@ -4,16 +4,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Mapping, Optional, Type
-
-from pydantic import BaseModel
 
 from intergrax.tools.invocation_wiring_requirements import ToolInvocationWiringRequirements
+from pydantic import BaseModel
 
 
-class ToolRiskLevel(str, Enum):
+class ToolRiskLevel(str, Enum):  # noqa: UP042 - str() of members is relied upon
     """Declared risk for governance, tracing, and planner filtering (§22)."""
 
     LOW = "low"
@@ -22,19 +21,19 @@ class ToolRiskLevel(str, Enum):
     CRITICAL = "critical"
 
 
-class ToolIsolationRequirement(str, Enum):
+class ToolIsolationRequirement(str, Enum):  # noqa: UP042 - str() of members is relied upon
     """Declarative sandbox isolation requirement for executable tools (P0-SAFETY-7A)."""
 
     NONE = "none"
     SANDBOX = "sandbox"
 
 
-class SideEffectRetrySafety(str, Enum):
+class SideEffectRetrySafety(str, Enum):  # noqa: UP042 - str() of members is relied upon
     """
-    Positive retry authorization for side-effectful tools (TOOLS-05).
+      Positive retry authorization for side-effectful tools (TOOLS-05).
 
-    ``NOT_RETRY_SAFE`` is the default — automatic runtime retry is forbidden
-  until a tool contract explicitly proves retry safety.
+      ``NOT_RETRY_SAFE`` is the default — automatic runtime retry is forbidden
+    until a tool contract explicitly proves retry safety.
     """
 
     NOT_RETRY_SAFE = "not_retry_safe"
@@ -76,15 +75,15 @@ class ToolContract:
     name: str
     description: str
 
-    input_schema: Type[BaseModel]
-    output_schema: Type[BaseModel]
+    input_schema: type[BaseModel]
+    output_schema: type[BaseModel]
 
     error_mapping: Mapping[type[Exception], str]
 
     side_effects: bool
 
     version: str = "1.0.0"
-    description_short: Optional[str] = None
+    description_short: str | None = None
     risk_level: ToolRiskLevel = ToolRiskLevel.LOW
     timeout_ms: int = 30_000
     retry_policy: ToolRetryPolicy = ToolRetryPolicy()
@@ -94,6 +93,11 @@ class ToolContract:
     tags: tuple[str, ...] = ()
     isolation_requirement: ToolIsolationRequirement = ToolIsolationRequirement.NONE
     semantic_evidence_reference: str | None = None
+    # Declared result checks. A result is "verified" only when at least one is declared and all pass.
+    # Each invariant takes (input, output), is deterministic and returns a violation reason or None.
+    result_invariants: tuple[Callable[[BaseModel, BaseModel], str | None], ...] = ()
+    # Output fields that must carry a non-empty source or receipt reference.
+    result_reference_fields: tuple[str, ...] = ()
     invocation_wiring_requirements: ToolInvocationWiringRequirements = field(
         default_factory=ToolInvocationWiringRequirements,
     )
