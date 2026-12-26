@@ -19,6 +19,7 @@ from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.prompts.registry.prompt_registry_protocol import PromptRegistryProtocol
 from intergrax.runtime.attestation.buffer import BoundaryEventBuffer
 from intergrax.runtime.events.event_bus import RuntimeEventBus
+from intergrax.runtime.governance.contracts.stage_approval import StageApprovalLookupPort
 from intergrax.runtime.policy.policy_bundle import RuntimePolicyBundle
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
@@ -49,6 +50,8 @@ class ApplicationCompositionContext:
     diagnostic_composition_overrides: DiagnosticCompositionOverrides | None = None
     meaningful_side_effect_authorization: MeaningfulSideEffectAuthorizationPort | None = None
     plugin_provenance: PluginProvenanceAdmission | None = None
+    stage_approvals: StageApprovalLookupPort | None = None
+    """Governance durable stage approvals, supplied by the host composition root."""
 
     @property
     def manifest(self) -> ApplicationManifest:
@@ -72,6 +75,7 @@ def composition_for_factory_context(
     agent_registry: AgentRegistryRead | None = None,
     diagnostic_composition_overrides: DiagnosticCompositionOverrides | None = None,
     plugin_provenance: PluginProvenanceAdmission | None = None,
+    stage_approvals: StageApprovalLookupPort | None = None,
 ) -> ApplicationCompositionContext:
     """Test/composition helper — attach runtime fields to a public factory context."""
     return ApplicationCompositionContext(
@@ -90,6 +94,7 @@ def composition_for_factory_context(
         agent_registry=agent_registry,
         diagnostic_composition_overrides=diagnostic_composition_overrides,
         plugin_provenance=plugin_provenance,
+        stage_approvals=stage_approvals,
     )
 
 

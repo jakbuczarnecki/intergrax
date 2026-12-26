@@ -25,6 +25,7 @@ def apply_adaptive_profile_to_runtime_config(
     tenant_id: str | None = None,
     task_class: str = "",
     routing_key: str = "",
+    workspace_id: str | None = None,
 ) -> RuntimeConfig:
     """Record adaptive posture and optionally resolve versioned profile overrides."""
     config.adaptive_profile = profile
@@ -47,6 +48,8 @@ def apply_adaptive_profile_to_runtime_config(
         adaptive_profile=profile,
         profile_store=wiring.profile_version_store,
         pointer_store=wiring.pointer_store,
+        workspace_id=(workspace_id or "").strip() or None,
+        canary_authorization=wiring.canary_authorization,
     )
     config.resolved_profile_versions = resolved
     return config
@@ -98,6 +101,7 @@ def apply_adaptive_profiles_from_environment(
     tenant_id: str | None = None,
     task_class: str = "",
     routing_key: str = "",
+    workspace_id: str | None = None,
 ) -> RuntimeConfig:
     """Apply environment-declared adaptive profile to runtime config."""
     effective_profile = wiring.profile if wiring is not None else env.adaptive_profile
@@ -108,6 +112,7 @@ def apply_adaptive_profiles_from_environment(
         tenant_id=tenant_id or config.tenant_id,
         task_class=task_class,
         routing_key=routing_key,
+        workspace_id=workspace_id or config.workspace_id,
     )
     if updated.resolved_profile_versions is not None:
         updated = apply_resolved_profile_versions_to_runtime_config(

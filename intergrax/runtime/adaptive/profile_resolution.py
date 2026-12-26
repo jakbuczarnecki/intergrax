@@ -11,7 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from intergrax.contracts.host_profile_slices import AdaptiveProfile
 from intergrax.runtime.adaptive.canary_traffic import should_route_canary_traffic
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType, ProfileVersionRecord, ProfileVersionStatus
-from intergrax.runtime.adaptive.profile_pointer_store import ProfileActivePointerStore
+from intergrax.runtime.adaptive.profile_pointer_store import (
+    ProfileActivePointerStore,
+    effective_active_pointer,
+)
 from intergrax.runtime.adaptive.profile_version_store import ProfileVersionStore
 
 
@@ -53,6 +56,9 @@ def resolve_profile_versions_for_request(
 ) -> ResolvedProfileVersions:
     """Resolve active pointers and the latest canary candidate for a request.
 
+    With a ``workspace_id`` the workspace override of an active pointer wins over the tenant-wide
+    one (the effect of a candidate activation); without one only the tenant-wide pointer is read.
+
     A shadow version is never a traffic candidate: shadow has no effects (AHS-W6-03).
 
     A canary version with a recorded approved allocation is a candidate only when the host routes
@@ -73,11 +79,20 @@ def resolve_profile_versions_for_request(
         )
 
     for artifact_type in ProfileArtifactType:
-        pointer = pointer_store.get_pointer(
-            tenant_id=tenant_id,
-            task_class=task_class,
-            artifact_type=artifact_type,
-        )
+        if workspace_id:
+            pointer = effective_active_pointer(
+                pointer_store,
+                tenant_id=tenant_id,
+                workspace_id=workspace_id,
+                task_class=task_class,
+                artifact_type=artifact_type,
+            )
+        else:
+            pointer = pointer_store.get_pointer(
+                tenant_id=tenant_id,
+                task_class=task_class,
+                artifact_type=artifact_type,
+            )
         if pointer is not None:
             record = profile_store.get(pointer.active_version_id)
             if record is not None and record.status == ProfileVersionStatus.ACTIVE:

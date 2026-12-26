@@ -27,15 +27,20 @@ from intergrax.runtime.adaptive.profile_promotion import (
     InMemoryProfileEvidenceStore,
     ProfileEvidenceStore,
 )
+from intergrax.runtime.adaptive.profile_resolution import CanaryAuthorizationPort
 from intergrax.runtime.adaptive.profile_version_store import (
     ProfileVersionStore,
     SQLiteProfileVersionStore,
 )
-from intergrax.runtime.adaptive.promotion_authority import ProposalStoreIssuedLedger
+from intergrax.runtime.adaptive.promotion_authority import (
+    AhiCandidatePromotionAuthority,
+    ProposalStoreIssuedLedger,
+)
 from intergrax.runtime.adaptive.proposal_store import SQLiteProposalStore
 from intergrax.runtime.adaptive.signal_collector import SignalCollector
 from intergrax.runtime.adaptive.signal_store import SQLiteSignalStore, default_signal_store_path
 from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
+from intergrax.runtime.governance.contracts.stage_approval import StageApprovalLookupPort
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -54,6 +59,8 @@ class ApplicationAdaptiveWiring:
     approval_store: PolicyLearningApprovalStore | None
     domain_fragments: dict[str, Any]
     evidence_store: ProfileEvidenceStore | None = None
+    canary_authorization: CanaryAuthorizationPort | None = None
+    """Without it a design candidate canary gets no host traffic."""
 
 
 def wire_adaptive_profile(
@@ -61,8 +68,13 @@ def wire_adaptive_profile(
     *,
     evaluation_governance_bridge: RuntimeArchitectureGovernanceBridge | None = None,
     tenant_id: str,
+    stage_approvals: StageApprovalLookupPort | None = None,
 ) -> ApplicationAdaptiveWiring:
-    """Materialize adaptive stores, executor, and signal collector from environment profile."""
+    """Materialize adaptive stores, executor, and signal collector from environment profile.
+
+    ``stage_approvals`` is the Governance durable approval lookup owned by the composition root;
+    without it the candidate canary path stays closed.
+    """
     from intergrax.applications._shared.adaptive_feature_flag_gate import (
         resolve_effective_adaptive_profile,
     )
@@ -117,6 +129,15 @@ def wire_adaptive_profile(
 
     governance_bridge = evaluation_governance_bridge or RuntimeArchitectureGovernanceBridge()
 
+    canary_authorization = None
+    if stage_approvals is not None:
+        canary_authorization = AhiCandidatePromotionAuthority(
+            profile_store=version_store,
+            pointer_store=pointer_store,
+            mutation_store=mutation_store,
+            approvals=stage_approvals,
+        )
+
     return ApplicationAdaptiveWiring(
         profile=profile,
         profile_version_store=version_store,
@@ -133,4 +154,5 @@ def wire_adaptive_profile(
             "canary_traffic_percent": profile.canary_traffic_percent,
         },
         evidence_store=evidence_store,
+        canary_authorization=canary_authorization,
     )
