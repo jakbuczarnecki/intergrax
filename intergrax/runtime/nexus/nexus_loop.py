@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from intergrax.agents.persistence.checkpoint_store import AgentCheckpointStore
 from intergrax.agents.persistence.compensation_queue_store import CompensationQueueStore
+from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.agent_execution_result import (
     AgentExecutionResult,
     AgentExecutionStatus,
@@ -54,6 +55,7 @@ from intergrax.contracts.execution_terminal import (
     ExecutionTerminalConflictError,
     ExecutionTerminalError,
 )
+from intergrax.contracts.goal_consumption import GOAL_REFUSAL_KEY
 from intergrax.contracts.idempotency_store import IdempotencyStore
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
@@ -153,6 +155,13 @@ from intergrax.runtime.human.persistence_contract import (
 )
 from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceNotConfiguredError
 from intergrax.runtime.interrupts.handler import ExecutionInterruptHandler
+from intergrax.runtime.long_running.goal_checkpoint import (
+    AcceptedGoalReader,
+    GoalCheckpointRefusal,
+    GoalCheckpointRefusedError,
+    record_goal_once,
+    resolve_run_goal,
+)
 from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
     TaskCheckpointPersistence,
@@ -361,6 +370,7 @@ class NexusLoop:
             raise ValueError("configure governance_service or post_run_governance, not both")
         self._governance_service = governance_service
         self._post_run_governance = post_run_governance
+        self._goal_source: AcceptedGoalReader | None = None
         self._governance_evidence_recorder = governance_evidence_recorder
         self._terminal_diagnostic_trigger = terminal_diagnostic_trigger
         self._interrupt_handler = interrupt_handler or ExecutionInterruptHandler(
@@ -749,6 +759,44 @@ class NexusLoop:
             verify_uaep_step=verify_uaep_step,
         )
 
+    def apply_goal_runtime(self, *, source: AcceptedGoalReader) -> None:
+        """Compose the accepted-goal read used by goal-bound tasks; without it nothing changes."""
+        self._goal_source = source
+
+    async def _refused_goal_result(
+        self,
+        task: Task,
+        trace_emitter: TaskTraceEmitter,
+        lifecycle: TaskLifecycle,
+        reason: str,
+        runtime_event_metric_scope: RuntimeEventMetricScope,
+    ) -> TaskResult:
+        task.metadata[GOAL_REFUSAL_KEY] = reason
+        task.sync_metadata()
+        lifecycle.transition(task, TaskState.FAILED)
+        result = await self._finish_task(
+            task,
+            trace_emitter,
+            answer="",
+            executions=[],
+            validation=ValidationResult(valid=False, errors=[f"goal_refused:{reason}"]),
+            plan=None,
+            retry_records=[],
+            graph_id="",
+            runtime_event_metric_scope=runtime_event_metric_scope,
+        )
+        result.metadata[GOAL_REFUSAL_KEY] = reason
+        return result
+
+    def _record_goal_after_checkpoint(self, task: Task) -> None:
+        source, store, goal_ref = self._goal_source, self._checkpoint_store, task.accepted_goal_ref
+        if source is None or store is None or goal_ref is None:
+            return
+        goal = source.load_current_accepted_goal(tenant_id=task.tenant_id, goal_id=goal_ref.goal_id)
+        if goal is None or goal.revision_ref != goal_ref or goal.revision != 1:
+            return
+        record_goal_once(store, goal=goal, task_id=task.task_id)
+
     def apply_decision_exposure_selection(
         self,
         selection: DecisionExposureSelectionHostBinding,
@@ -987,11 +1035,35 @@ class NexusLoop:
         if intake.early_result is not None:
             return self._with_authoritative_decision_exposure(task, intake.early_result)
 
+        goal: AcceptedGoal | None = None
+        if self._goal_source is not None and task.accepted_goal_ref is not None:
+            try:
+                goal = resolve_run_goal(
+                    self._goal_source,
+                    self._checkpoint_store,
+                    tenant_id=task.tenant_id,
+                    task_id=task.task_id,
+                    goal_ref=task.accepted_goal_ref,
+                    resumed=task.runtime.orchestration.checkpoint_id is not None,
+                )
+                if (
+                    goal.revision != 1
+                    and task.options.long_running.enabled
+                    and task.runtime.orchestration.checkpoint_id is None
+                ):
+                    # Only a first revision can be recorded, so such a run could not resume.
+                    raise GoalCheckpointRefusedError(GoalCheckpointRefusal.NOT_INITIAL_REVISION)
+            except GoalCheckpointRefusedError as exc:
+                return await self._refused_goal_result(
+                    task, trace_emitter, lifecycle, exc.reason.value, runtime_event_metric_scope
+                )
+
         planning = await self._planning_runner.run(
             task,
             lifecycle=lifecycle,
             trace_emitter=trace_emitter,
             runtime_event_metric_scope=runtime_event_metric_scope,
+            accepted_goal=goal,
         )
         if planning.early_result is not None:
             return self._with_authoritative_decision_exposure(task, planning.early_result)
@@ -1306,6 +1378,7 @@ class NexusLoop:
             last_execution=last_execution,
             execution_lineage_persistence=self._execution_lineage_persistence,
         )
+        self._record_goal_after_checkpoint(task)
 
     async def _publish_runtime_event(
         self,

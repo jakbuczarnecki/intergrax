@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from intergrax.contracts.execution_continuation_state_store import (
@@ -316,6 +316,11 @@ class HarnessHostRuntime:
     def close(self) -> None:
         """Stop tool admission, event bus delivery, and bounded sink workers (W5-B2)."""
         close_harness_host_runtime(self)
+
+
+@runtime_checkable
+class _GoalRuntimeHost(Protocol):
+    def apply_goal_runtime(self, *, source: AcceptedGoalSource) -> None: ...
 
 
 def build_harness_host_runtime(
@@ -727,6 +732,10 @@ def build_harness_host_runtime(
         )
         assert_security_assembly_valid(security_wiring, effective_environment, orchestration_host=orchestration_host)
         assert_guardrail_assembly_valid(guardrail_wiring, effective_environment, orchestration_host=orchestration_host)
+        if accepted_goal_source is not None:
+            if not isinstance(orchestration_host, _GoalRuntimeHost):
+                raise ValueError("accepted goal source configured but the orchestration backend cannot use it")
+            orchestration_host.apply_goal_runtime(source=accepted_goal_source)
         from intergrax.applications._shared.capability_alias_intake_wiring import (
             apply_capability_alias_wiring,
         )

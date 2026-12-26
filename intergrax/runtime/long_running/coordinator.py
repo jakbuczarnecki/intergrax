@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.contracts.execution_capacity_admission import (
     ExecutionCapacityAdmissionPort,
@@ -34,6 +35,7 @@ from intergrax.runtime.long_running.checkpoint_resume_validation import (
     assert_checkpoint_resume_eligible,
     resolve_resume_execution_authority,
 )
+from intergrax.runtime.long_running.goal_checkpoint import revision_after_goal_appends
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.long_running.notification import NotificationAdapter, resolve_notification_adapter
 from intergrax.runtime.long_running.persistence_contract import (
@@ -224,6 +226,9 @@ class LongRunningCoordinator:
             )
         else:
             task.execution_authority = None
+        declared_goal = checkpoint.task_snapshot.get("accepted_goal_ref")
+        if task.accepted_goal_ref is None and declared_goal is not None:
+            task.accepted_goal_ref = GoalRevisionRef(**declared_goal)
         task.runtime.orchestration.checkpoint_id = checkpoint.checkpoint_id
         task.runtime.orchestration.checkpoint_revision = checkpoint.revision
         task.runtime.orchestration.resume_token = checkpoint.resume_token
@@ -249,6 +254,7 @@ class LongRunningCoordinator:
         graph: ExecutionGraph | None = None,
         last_execution: AgentExecutionResult | None = None,
     ) -> TaskCheckpoint:
+        expected_revision = task.runtime.orchestration.checkpoint_revision
         runtime = build_runtime_checkpoint(
             task,
             run_id=run_id,
@@ -263,6 +269,7 @@ class LongRunningCoordinator:
             latest = store.get_latest(task.task_id, task.tenant_id)
             if latest is not None and latest.runtime is not None and latest.runtime.goal_state is not None:
                 runtime = runtime.model_copy(update={"goal_state": latest.runtime.goal_state})
+                expected_revision = revision_after_goal_appends(latest, expected_revision)
         assert_checkpoint_persistable(task, runtime)
         existing_token = task.runtime.orchestration.resume_token
         checkpoint = build_task_checkpoint(
@@ -271,10 +278,7 @@ class LongRunningCoordinator:
             resume_token=existing_token,
             runtime=runtime,
         )
-        saved = store.save(
-            checkpoint,
-            expected_revision=task.runtime.orchestration.checkpoint_revision,
-        )
+        saved = store.save(checkpoint, expected_revision=expected_revision)
         task.runtime.orchestration.checkpoint_id = saved.checkpoint_id
         task.runtime.orchestration.checkpoint_revision = saved.revision
         task.runtime.orchestration.resume_token = saved.resume_token
