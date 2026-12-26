@@ -1,0 +1,133 @@
+# ARCH-FREEZE evidence runs that cannot run in the local Windows environment (OD-AF-41 ruling 7, KR-15 / G-24).
+# Authority: OD-AF-45 ruling 2 (post-M3 evidence workflow), OD-AF-41 ruling 7 (physq replay).
+# Evidence only; never merged (a merge would move the M3 pin). Not a required check; reads the repository and
+# publishes artifacts, nothing else.
+name: arch-freeze-m3-evidence
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/arch-freeze-m3-evidence.yml"
+  workflow_dispatch:
+    inputs:
+      qualification_sha:
+        description: "Full 40-character SHA under test (M3)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  QUALIFICATION_SHA: ${{ github.event_name == 'pull_request' && 'ef79ae447d20f71099aea0a045c25c93f777cbe8' || inputs.qualification_sha }}
+
+jobs:
+  physq-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Validate the SHA
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.QUALIFICATION_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --extra dev-ci --extra dev-ci-rag --extra dev-unit-cert --frozen
+
+      - name: AW-7C physical egress replay (root, no skip accepted)
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          { git rev-parse HEAD; uname -a; id -u; which ip nft iptables; } | tee evidence/environment.txt || true
+          rc=0
+          sudo env "PATH=$PATH" .venv/bin/python -m pytest \
+            tests/integration/runtime/sandbox/reference_substrate \
+            -v -rs --junitxml=evidence/physq.xml 2>&1 | tee evidence/physq.log || rc=$?
+          sudo cp -r .tmp/session/reference-physical-egress-qualification evidence/ || true
+          sudo chown -R "$USER" evidence
+          .venv/bin/python - <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          suites = list(ET.parse("evidence/physq.xml").getroot().iter("testsuite"))
+          total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+          print(total)
+          proof = [
+              c for c in ET.parse("evidence/physq.xml").getroot().iter("testcase")
+              if c.get("name") == "test_physical_egress_causal_proof_end_to_end"
+              and c.get("classname", "").endswith("test_reference_physical_egress_qualification")
+          ]
+          proof_passed = len(proof) == 1 and not any(ch.tag in ("failure", "error", "skipped") for ch in proof[0])
+          print("physical egress causal proof passed:", proof_passed)
+          ok = total["tests"] and not (total["failures"] or total["errors"] or total["skipped"]) and proof_passed
+          sys.exit(0 if ok else 1)
+          PY
+          exit "$rc"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: physq-replay-${{ env.QUALIFICATION_SHA }}
+          path: evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  g24-single-process:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Validate the SHA
+        run: '[[ "$QUALIFICATION_SHA" =~ ^[0-9a-f]{40}$ ]]'
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.QUALIFICATION_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assert the checkout is the requested SHA
+        run: test "$(git rev-parse HEAD)" = "$QUALIFICATION_SHA"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      # Same set as the unit gate shards of `ci full` (unit-tests.yml, gate-tests-shard).
+      - name: Install dependencies
+        run: >-
+          uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
+          --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
+          --group platform-proofs-vpi-dataset --frozen
+
+      - name: COMPAT-X and core contracts in one pytest process
+        env:
+          UV_FROZEN: "1"
+        run: |
+          set -o pipefail
+          uv run pytest tests/qualification/compat_x tests/contract/core -p no:cacheprovider --junitxml=g24.xml 2>&1 | tee g24.log
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: g24-single-process-${{ env.QUALIFICATION_SHA }}
+          path: |
+            g24.xml
+            g24.log
+          if-no-files-found: error
