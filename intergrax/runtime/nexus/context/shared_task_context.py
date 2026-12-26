@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional  # noqa: F401, UP035
 
 from pydantic import BaseModel, Field
 
+from intergrax.contracts.agent_message import AgentMessage
 from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
 
@@ -44,6 +45,7 @@ class SharedTaskContext(BaseModel):
     entry_versions: dict[str, int] = Field(default_factory=dict)
     updated_by: dict[str, str] = Field(default_factory=dict)
     memory_namespace: str = DEFAULT_SHARED_MEMORY_NAMESPACE
+    messages: list[AgentMessage] = Field(default_factory=list)
     version: int = 1
     schema_version: str = "shared_task_context.v1"
 

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional  # noqa: F401, UP035
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from intergrax.contracts.agent_message import AgentMessage
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
 from intergrax.runtime.nexus.context.context_assembler import (
@@ -421,6 +422,10 @@ class ContextManager:
     def apply_to_task(self, task: Task, bundle: AgentContextBundle) -> Task:
         """Return task copy with bounded message, provenance, and shared context for agent execution."""
         shared = bundle.shared_context or self.ensure_shared_context(task)
+        # Agent messages are addressed: read them with ``messages_for``, never from the shared dump.
+        shared = shared.model_copy(update={"messages": []})
+        if bundle.shared_context is not None:
+            bundle = bundle.model_copy(update={"shared_context": shared})
         task_metadata = {
             **task.metadata,
             AgentContextMetadataKey.AGENT_CONTEXT: bundle.metadata,
@@ -504,3 +509,32 @@ class ContextManager:
         shared.version += 1
         save_shared_task_context(task, shared)
         return shared
+
+    def append_message(
+        self,
+        task: Task,
+        message: AgentMessage,
+        *,
+        expected_version: int,
+    ) -> SharedTaskContext:
+        """Persist one message already validated by ``HandoffCoordinator.route_message``."""
+        shared = self.ensure_shared_context(task)
+        if shared.version != expected_version:
+            raise SharedContextConflictError(
+                f"shared context version mismatch: expected {expected_version}, got {shared.version}"
+            )
+        shared.messages.append(message)
+        shared.version += 1
+        save_shared_task_context(task, shared)
+        return shared
+
+    def messages_for(self, task: Task, recipient_agent_id: str) -> tuple[AgentMessage, ...]:
+        """Messages addressed to one participant of this task's tenant, in ordering position."""
+        shared = self.get_shared_context(task)
+        if shared is None:
+            return ()
+        return tuple(
+            message
+            for message in shared.messages
+            if message.recipient_agent_id == recipient_agent_id and message.tenant_id == task.tenant_id
+        )
