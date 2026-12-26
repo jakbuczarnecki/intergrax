@@ -15,7 +15,7 @@ from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienc
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import ExperienceUsageRecord
-from tests.unit.memory.test_trusted_experience_port import _A, _T0, _req
+from tests.unit.memory.test_trusted_experience_port import _A, _OPS, _T0, _grant_ops, _req
 from tests.unit.runtime.adaptive.agent_design_search.test_experience import _IDENTITY, _RETENTION, _search
 from tests.unit.runtime.adaptive.agent_design_search.test_experience_port_integration import (
     _CONSENT,
@@ -36,9 +36,11 @@ def _query(scope: ExperienceScope = _A, task_class: str = "tc") -> ExperienceRet
 
 
 def _service() -> InMemoryTrustedExperienceService:
-    return InMemoryTrustedExperienceService(
+    service = InMemoryTrustedExperienceService(
         authorized_publishers={_A: frozenset({"pub"})}, clock=lambda: _T0 + timedelta(days=2), environment=_lab
     )
+    _grant_ops(service)
+    return _grant_ops(service, principal=str(_IDENTITY.user_id))
 
 
 def test_foreign_tenant_workspace_and_task_class_are_never_retrieved() -> None:
@@ -49,14 +51,14 @@ def test_foreign_tenant_workspace_and_task_class_are_never_retrieved() -> None:
         _query(ExperienceScope("tenant-a", "ws-b")),
         _query(task_class="other"),
     ):
-        assert service.retrieve(query) == ()
+        assert service.retrieve(query, caller_id=_OPS) == ()
 
 
 def test_stale_ranks_below_fresh_of_equal_strength() -> None:
     service = _service()
     service.publish(replace(_req(), experience_id="a-old"))
     service.publish(replace(_req(), experience_id="b-new", observed_at=_T0 + timedelta(days=1)))
-    assert [r.experience_id for r in service.retrieve(_query())] == ["b-new", "a-old"]
+    assert [r.experience_id for r in service.retrieve(_query(), caller_id=_OPS)] == ["b-new", "a-old"]
 
 
 def test_usage_record_round_trips_and_refuses_an_unknown_version() -> None:

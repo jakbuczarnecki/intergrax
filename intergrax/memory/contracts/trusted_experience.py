@@ -18,6 +18,7 @@ __all__ = [
     "ExperienceAuthorizationDenied",
     "ExperienceMemoryError",
     "ExperienceOutcomeKind",
+    "ExperiencePermission",
     "ExperiencePublicationConflict",
     "ExperiencePublicationRequest",
     "ExperienceRecordStatus",
@@ -27,6 +28,7 @@ __all__ = [
     "PublicationAuthorization",
     "TrustedExperiencePort",
     "TrustedExperienceRecord",
+    "require_caller",
 ]
 
 
@@ -35,7 +37,27 @@ class ExperienceMemoryError(ValueError):
 
 
 class ExperienceAuthorizationDenied(ExperienceMemoryError):
-    """The publisher is not authorized to publish in the requested scope; nothing was stored."""
+    """The caller holds no grant for the operation in the requested scope; nothing was read or changed.
+
+    It is raised, never answered with an empty result, so a refusal is distinguishable from "no records".
+    """
+
+
+class ExperiencePermission(StrEnum):
+    """Typed permission of one grant: one principal in one tenant and workspace."""
+
+    PUBLISH = "publish"
+    #: Retrieval and inspection of quality state.
+    READ = "read"
+    #: Delete, quarantine, demote, legal hold and release, compaction and purge.
+    ADMINISTER = "administer"
+
+
+def require_caller(caller_id: str) -> str:
+    """A blank or missing identity is refused; it never stands for an anonymous or default caller."""
+    if not isinstance(caller_id, str) or not caller_id.strip():
+        raise ExperienceAuthorizationDenied("a caller identity is required")
+    return caller_id
 
 
 class ExperiencePublicationConflict(ExperienceMemoryError):
@@ -140,12 +162,14 @@ class ExperienceRetrievalQuery:
 
 
 class TrustedExperiencePort(Protocol):
+    """``publish`` is authorized by ``request.publisher_id``; every other operation names its ``caller_id``."""
+
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization: ...
 
-    def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]: ...
+    def retrieve(self, query: ExperienceRetrievalQuery, *, caller_id: str) -> tuple[ExperienceReference, ...]: ...
 
-    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool: ...
+    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime, caller_id: str) -> bool: ...
 
-    def place_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool: ...
+    def place_legal_hold(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> bool: ...
 
-    def release_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool: ...
+    def release_legal_hold(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> bool: ...

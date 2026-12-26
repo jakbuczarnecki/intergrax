@@ -13,6 +13,7 @@ import pytest
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceOutcomeKind,
+    ExperiencePermission,
     ExperiencePublicationConflict,
     ExperiencePublicationRequest,
     ExperienceRecordStatus,
@@ -27,6 +28,15 @@ _T0 = datetime(2026, 12, 1, tzinfo=UTC)
 _A = ExperienceScope("tenant-a", "ws-a")
 _B = ExperienceScope("tenant-a", "ws-b")
 _OTHER = ExperienceScope("tenant-b", "ws-a")
+_OPS = "ops"
+
+
+def _grant_ops(service, *scopes: ExperienceScope, principal: str = _OPS):  # type: ignore[no-untyped-def]
+    """Grant one principal read and administer in the scopes; publication is granted separately."""
+    for scope in scopes or (_A, _B, _OTHER):
+        service.grant(scope, principal, ExperiencePermission.READ)
+        service.grant(scope, principal, ExperiencePermission.ADMINISTER)
+    return service
 
 
 def _req(scope: ExperienceScope = _A, publisher: str = "pub", eid: str = "e1") -> ExperiencePublicationRequest:
@@ -56,16 +66,18 @@ def _q(scope: ExperienceScope = _A, at: datetime = _T0 + timedelta(days=1)) -> E
 
 
 def _svc() -> InMemoryTrustedExperienceService:
-    return InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"}), _B: frozenset({"pub"})})
+    return _grant_ops(
+        InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"}), _B: frozenset({"pub"})})
+    )
 
 
 def test_retrievable_only_within_tenant_and_workspace() -> None:
     svc = _svc()
     auth = svc.publish(_req())
     assert auth.authorization_id and svc.authorizations == (auth,)
-    assert [r.experience_id for r in svc.retrieve(_q())] == ["e1"]
-    assert svc.retrieve(_q(_B)) == ()
-    assert svc.retrieve(_q(_OTHER)) == ()
+    assert [r.experience_id for r in svc.retrieve(_q(), caller_id=_OPS)] == ["e1"]
+    assert svc.retrieve(_q(_B), caller_id=_OPS) == ()
+    assert svc.retrieve(_q(_OTHER), caller_id=_OPS) == ()
 
 
 def test_unauthorized_publication_refused_and_leaves_no_record() -> None:
@@ -75,30 +87,30 @@ def test_unauthorized_publication_refused_and_leaves_no_record() -> None:
     with pytest.raises(ExperienceAuthorizationDenied):
         svc.publish(_req(scope=_OTHER))
     assert svc.authorizations == ()
-    assert svc.retrieve(_q()) == () and svc.retrieve(_q(_OTHER)) == ()
+    assert svc.retrieve(_q(), caller_id=_OPS) == () and svc.retrieve(_q(_OTHER), caller_id=_OPS) == ()
 
 
 def test_deletion_and_legal_hold_observed_by_retrieval() -> None:
     svc = _svc()
     svc.publish(_req())
-    assert svc.place_legal_hold(_A, "e1")
-    assert svc.retrieve(_q()) == ()  # held: suspended from use
-    assert svc.delete(_A, "e1", at=_T0) is False  # held: deletion blocked
-    assert svc.release_legal_hold(_A, "e1")
-    assert len(svc.retrieve(_q())) == 1
-    assert svc.delete(_A, "e1", at=_T0) is True
-    assert svc.retrieve(_q()) == ()
+    assert svc.place_legal_hold(_A, "e1", caller_id=_OPS)
+    assert svc.retrieve(_q(), caller_id=_OPS) == ()  # held: suspended from use
+    assert svc.delete(_A, "e1", at=_T0, caller_id=_OPS) is False  # held: deletion blocked
+    assert svc.release_legal_hold(_A, "e1", caller_id=_OPS)
+    assert len(svc.retrieve(_q(), caller_id=_OPS)) == 1
+    assert svc.delete(_A, "e1", at=_T0, caller_id=_OPS) is True
+    assert svc.retrieve(_q(), caller_id=_OPS) == ()
 
 
 def test_freshness_retention_and_confidence() -> None:
     svc = _svc()
     svc.publish(_req())
-    assert svc.retrieve(_q(at=_T0 + timedelta(days=31))) == ()  # stale
-    assert svc.retrieve(_q(at=_T0 - timedelta(days=1))) == ()  # future-dated
+    assert svc.retrieve(_q(at=_T0 + timedelta(days=31)), caller_id=_OPS) == ()  # stale
+    assert svc.retrieve(_q(at=_T0 - timedelta(days=1)), caller_id=_OPS) == ()  # future-dated
     low = ExperienceRetrievalQuery(_A, "tc", "d", _T0 + timedelta(days=1), min_confidence=0.95)
-    assert svc.retrieve(low) == ()
+    assert svc.retrieve(low, caller_id=_OPS) == ()
     wide = ExperienceRetrievalQuery(_A, "tc", "d", _T0 + timedelta(days=61), max_age=timedelta(days=365))
-    assert svc.retrieve(wide) == ()  # retention expired
+    assert svc.retrieve(wide, caller_id=_OPS) == ()  # retention expired
 
 
 def _changed(**changes: object) -> ExperiencePublicationRequest:
@@ -108,23 +120,23 @@ def _changed(**changes: object) -> ExperiencePublicationRequest:
 def test_republishing_a_held_record_is_refused_and_keeps_the_hold() -> None:
     svc = _svc()
     svc.publish(_req())
-    assert svc.place_legal_hold(_A, "e1")
+    assert svc.place_legal_hold(_A, "e1", caller_id=_OPS)
     with pytest.raises(ExperiencePublicationConflict):
         svc.publish(_changed(change_summary="overwrite"))
     assert svc.status_of(_A, "e1") is ExperienceRecordStatus.LEGAL_HOLD
-    assert svc.retrieve(_q()) == ()  # still suspended
-    assert svc.delete(_A, "e1", at=_T0) is False  # hold still blocks deletion
+    assert svc.retrieve(_q(), caller_id=_OPS) == ()  # still suspended
+    assert svc.delete(_A, "e1", at=_T0, caller_id=_OPS) is False  # hold still blocks deletion
     assert len(svc.authorizations) == 1
 
 
 def test_republishing_a_deleted_record_is_refused_and_does_not_resurrect_it() -> None:
     svc = _svc()
     svc.publish(_req())
-    assert svc.delete(_A, "e1", at=_T0)
+    assert svc.delete(_A, "e1", at=_T0, caller_id=_OPS)
     with pytest.raises(ExperiencePublicationConflict):
         svc.publish(_req())
     assert svc.status_of(_A, "e1") is ExperienceRecordStatus.DELETED
-    assert svc.retrieve(_q()) == ()
+    assert svc.retrieve(_q(), caller_id=_OPS) == ()
     assert len(svc.authorizations) == 1
 
 
@@ -133,7 +145,7 @@ def test_plain_duplicate_is_refused_and_original_is_unchanged() -> None:
     svc.publish(_req())
     with pytest.raises(ExperiencePublicationConflict):
         svc.publish(_changed(confidence=0.99, outcome=ExperienceOutcomeKind.COUNTEREXAMPLE))
-    (ref,) = svc.retrieve(_q())
+    (ref,) = svc.retrieve(_q(), caller_id=_OPS)
     assert ref.confidence == 0.9 and ref.outcome is ExperienceOutcomeKind.VERIFIED_IMPROVEMENT
     assert len(svc.authorizations) == 1
 
@@ -142,7 +154,7 @@ def test_same_id_in_another_workspace_is_a_different_record() -> None:
     svc = _svc()
     svc.publish(_req(_A))
     svc.publish(_req(_B))
-    assert len(svc.retrieve(_q(_B))) == 1
+    assert len(svc.retrieve(_q(_B), caller_id=_OPS)) == 1
 
 
 def test_production_composed_experience_source_is_the_memory_port_not_an_adas_store() -> None:
@@ -183,7 +195,8 @@ def test_no_production_module_other_than_the_lab_store_references_the_adas_store
 def test_an_earlier_reference_time_cannot_revive_a_record_expired_on_memorys_clock() -> None:
     clock = [_T0]
     svc = InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"})}, clock=lambda: clock[0])
+    _grant_ops(svc, _A)
     svc.publish(_req())
-    assert len(svc.retrieve(_q())) == 1
+    assert len(svc.retrieve(_q(), caller_id=_OPS)) == 1
     clock[0] = _T0 + timedelta(days=61)  # Memory's own clock is past the 60 day retention
-    assert svc.retrieve(_q(at=_T0 + timedelta(days=1))) == ()
+    assert svc.retrieve(_q(at=_T0 + timedelta(days=1)), caller_id=_OPS) == ()

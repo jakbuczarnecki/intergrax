@@ -15,9 +15,11 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionConflictError,
     PromotionOperation,
     PromotionOperationState,
+    PromotionStage,
 )
 
 SCHEMA_ADAS_PROMOTION_OPERATION_V1 = "adas_promotion_operation.v1"
+SCHEMA_ADAS_ACTIVATION_VERIFICATION_V1 = "adas_activation_verification.v1"
 
 
 def _encode(model: PromotionOperation) -> str:
@@ -55,6 +57,16 @@ class PromotionOperationJournal(Protocol):
 
     def commit(self, operation_id: str, *, tenant_id: str, workspace_id: str) -> PromotionOperation: ...
 
+    def record_verification(
+        self, activation_operation_id: str, *, tenant_id: str, workspace_id: str, passed: bool
+    ) -> None:
+        """Remember that one activation of this scope has a verification result."""
+        ...
+
+    def unverified_activations(self, *, tenant_id: str, workspace_id: str) -> tuple[PromotionOperation, ...]:
+        """Activations of one scope with no verification result and no committed rollback."""
+        ...
+
 
 def _require_same_intent(stored: PromotionOperation, incoming: PromotionOperation) -> PromotionOperation:
     if (stored.request, stored.rollback_of) != (incoming.request, incoming.rollback_of):
@@ -78,9 +90,44 @@ def _committed(operation: PromotionOperation | None) -> PromotionOperation:
     return operation.model_copy(update={"state": PromotionOperationState.COMMITTED})
 
 
+def _require_activation(operation: PromotionOperation | None) -> None:
+    if (
+        operation is None
+        or operation.rollback_of is not None
+        or operation.request.stage is not PromotionStage.PRODUCTION
+    ):
+        raise PromotionConflictError("no activation operation in this scope")
+
+
+def _unverified(operations: list[PromotionOperation], verified: set[str]) -> tuple[PromotionOperation, ...]:
+    rolled_back = {item.rollback_of for item in operations if item.state is PromotionOperationState.COMMITTED}
+    return tuple(
+        item
+        for item in operations
+        if item.rollback_of is None
+        and item.request.stage is PromotionStage.PRODUCTION
+        and item.operation_id not in verified
+        and item.operation_id not in rolled_back
+    )
+
+
 class InMemoryPromotionOperationJournal:
     def __init__(self) -> None:
         self._operations: dict[tuple[str, str, str], PromotionOperation] = {}
+        self._verifications: dict[tuple[str, str, str], bool] = {}
+
+    def record_verification(
+        self, activation_operation_id: str, *, tenant_id: str, workspace_id: str, passed: bool
+    ) -> None:
+        _require_activation(self.get(activation_operation_id, tenant_id=tenant_id, workspace_id=workspace_id))
+        self._verifications[(tenant_id, workspace_id, activation_operation_id)] = passed
+
+    def unverified_activations(self, *, tenant_id: str, workspace_id: str) -> tuple[PromotionOperation, ...]:
+        scope = (tenant_id, workspace_id)
+        return _unverified(
+            [item for key, item in self._operations.items() if key[:2] == scope],
+            {key[2] for key in self._verifications if key[:2] == scope},
+        )
 
     def get(self, operation_id: str, *, tenant_id: str, workspace_id: str) -> PromotionOperation | None:
         return self._operations.get((tenant_id, workspace_id, operation_id))
@@ -115,6 +162,44 @@ class SQLitePromotionOperationJournal:
                 "PRIMARY KEY (tenant_id, workspace_id, operation_id), "
                 "UNIQUE (tenant_id, workspace_id, effect_slot))"
             )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS adas_activation_verifications ("
+                "tenant_id TEXT NOT NULL, workspace_id TEXT NOT NULL, activation_operation_id TEXT NOT NULL, "
+                "schema_version TEXT NOT NULL, passed INTEGER NOT NULL, "
+                "PRIMARY KEY (tenant_id, workspace_id, activation_operation_id))"
+            )
+
+    def record_verification(
+        self, activation_operation_id: str, *, tenant_id: str, workspace_id: str, passed: bool
+    ) -> None:
+        _require_activation(self.get(activation_operation_id, tenant_id=tenant_id, workspace_id=workspace_id))
+        with self._connection() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO adas_activation_verifications "
+                "(tenant_id, workspace_id, activation_operation_id, schema_version, passed) VALUES (?, ?, ?, ?, ?)",
+                (
+                    tenant_id,
+                    workspace_id,
+                    activation_operation_id,
+                    SCHEMA_ADAS_ACTIVATION_VERIFICATION_V1,
+                    int(passed),
+                ),
+            )
+
+    def unverified_activations(self, *, tenant_id: str, workspace_id: str) -> tuple[PromotionOperation, ...]:
+        scope = (tenant_id, workspace_id)
+        with self._connection() as conn:
+            rows = conn.execute(
+                "SELECT payload_json FROM adas_promotion_operations "
+                "WHERE tenant_id = ? AND workspace_id = ? ORDER BY rowid",
+                scope,
+            ).fetchall()
+            verified = conn.execute(
+                "SELECT activation_operation_id FROM adas_activation_verifications "
+                "WHERE tenant_id = ? AND workspace_id = ?",
+                scope,
+            ).fetchall()
+        return _unverified([_decode(row[0]) for row in rows], {row[0] for row in verified})
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:

@@ -11,7 +11,7 @@ happened is only reconciled into the journal.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -25,6 +25,10 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvidenceBundle,
     AgentCandidateStatus,
+    AgentDesignObjective,
+    ConfigurationDelta,
+    W2CompositeConfigurationDelta,
+    W2ConfigurationDelta,
 )
 from intergrax.runtime.adaptive.agent_design_search.events import AgentDesignEvent, AgentDesignEventType
 from intergrax.runtime.adaptive.agent_design_search.promotion_approvals import (
@@ -53,7 +57,10 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_registration impor
     AgentRegistrationStore,
 )
 from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import AdasStageEventSink
-from intergrax.runtime.adaptive.agent_design_search.static_gate import merge_strategy_configuration_digest
+from intergrax.runtime.adaptive.agent_design_search.static_gate import (
+    merge_strategy_configuration_digest,
+    w2_configuration_digest,
+)
 from intergrax.runtime.adaptive.canary_traffic import should_route_canary_traffic
 from intergrax.runtime.adaptive.contracts import ProfileVersionDraft, ProfileVersionRecord, ProfileVersionStatus
 from intergrax.runtime.adaptive.control_plane_governance import (
@@ -422,6 +429,22 @@ class AgentCandidatePromotionBridge:
         )
         return self._complete(operation)
 
+    def reconcile_activation(
+        self, operation_id: str, *, tenant_id: str, workspace_id: str
+    ) -> PromotionOperation | None:
+        """The activation as it took effect, or None when it never did; it applies nothing.
+
+        A pending activation whose effect already happened is only committed into the journal.
+        """
+        operation = self.journal.get(operation_id, tenant_id=tenant_id, workspace_id=workspace_id)
+        if operation is None or operation.request.stage is not PromotionStage.PRODUCTION:
+            return None
+        if operation.state is PromotionOperationState.COMMITTED:
+            return operation
+        if self.rollback_record(operation_id, tenant_id=tenant_id, workspace_id=workspace_id) is not None:
+            return operation
+        return self._complete(operation) if self._effect_applied(operation.request) else None
+
     def rollback_record(self, operation_id: str, *, tenant_id: str, workspace_id: str) -> PromotionOperation | None:
         """The rollback or canary abort recorded for one operation, pending or committed."""
         return self.journal.get(_rollback_id(operation_id), tenant_id=tenant_id, workspace_id=workspace_id)
@@ -499,7 +522,7 @@ class AgentCandidatePromotionBridge:
             artifact_type=request.artifact_type,
             version_id=request.target_version_id,
             baseline_version_id=request.baseline_version_id,
-            payload_digest=artifact_payload_digest(_candidate_payload(request, bundle)),
+            payload_digest=artifact_payload_digest(self._candidate_payload(request, bundle)),
             requested_by=request.requested_by,
             evidence=evidence,
             canary_traffic_percent=request.canary_traffic_percent,
@@ -653,7 +676,7 @@ class AgentCandidatePromotionBridge:
             request.evidence_bundle_id, tenant_id=request.tenant_id, workspace_id=request.workspace_id
         )
         objective = None if bundle is None else bundle.objective
-        baseline_agent_id = None if objective is None else objective.baseline_agent_id
+        baseline_agent_id = objective.baseline_agent_id if isinstance(objective, AgentDesignObjective) else None
         search_run_id = None if bundle is None else bundle.search_run_id
         correlation_id = None if bundle is None else bundle.correlation_id
         trace_id = None if bundle is None else bundle.trace_id
@@ -732,12 +755,37 @@ class AgentCandidatePromotionBridge:
             )
         )
 
+    def _candidate_payload(
+        self, request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle
+    ) -> dict[str, object]:
+        """The configuration the sealed delta describes; its digest must equal the approved one."""
+        candidate = bundle.candidate_record
+        delta = candidate.configuration_delta
+        if isinstance(delta, ConfigurationDelta):
+            payload: dict[str, object] = {"merge_strategy": delta.replacement_value.value}
+        else:
+            baseline = self.profile_store.get(request.baseline_version_id)
+            if baseline is None or (baseline.tenant_id, baseline.task_class, baseline.artifact_type) != (
+                request.tenant_id,
+                request.task_class,
+                request.artifact_type,
+            ):
+                raise PromotionConflictError("the evaluated baseline version is not available in this scope")
+            values = _values_of(baseline.artifact_payload)
+            if values is None or w2_configuration_digest(*values) != candidate.baseline.baseline_configuration_digest:
+                raise PromotionConflictError("the baseline version is not the evaluated baseline")
+            components = delta.components if isinstance(delta, W2CompositeConfigurationDelta) else (delta,)
+            payload = _delta_payload(components, baseline.artifact_payload)
+        if not _reproduces(payload, request.candidate_configuration_digest):
+            raise _not_reproducible()
+        return payload
+
     def _register(self, request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle) -> None:
         self.profile_store.create_from_draft(
             ProfileVersionDraft(
                 version_id=request.target_version_id,
                 artifact_type=request.artifact_type,
-                artifact_payload=_candidate_payload(request, bundle),
+                artifact_payload=self._candidate_payload(request, bundle),
                 parent_version_id=request.baseline_version_id,
                 created_by=request.evidence_bundle_digest,
                 status=ProfileVersionStatus.DRAFT,
@@ -747,18 +795,57 @@ class AgentCandidatePromotionBridge:
         )
 
 
-def _candidate_payload(
-    request: AgentCandidatePromotionRequest, bundle: AgentCandidateEvidenceBundle
-) -> dict[str, object]:
-    delta = bundle.candidate_record.configuration_delta
-    value = delta.replacement_value
-    if (
-        delta.admitted_field != "merge_strategy"
-        or not isinstance(value, MergeStrategy)
-        or merge_strategy_configuration_digest(value) != request.candidate_configuration_digest
-    ):
-        raise PromotionConflictError("candidate configuration cannot be reproduced from the sealed delta")
-    return {"merge_strategy": value.value}
+_ADMITTED_FIELDS = frozenset({"merge_strategy", "max_parallel_nodes"})
+
+
+def _not_reproducible() -> PromotionConflictError:
+    return PromotionConflictError("candidate configuration cannot be reproduced from the sealed delta")
+
+
+def _values_of(payload: Mapping[str, object]) -> tuple[MergeStrategy, int | None] | None:
+    """Merge strategy and width of an orchestration payload; None when it holds anything else."""
+    merge = payload.get("merge_strategy", MergeStrategy.CONCAT.value)
+    width = payload.get("max_parallel_nodes")
+    if not set(payload) <= _ADMITTED_FIELDS or not isinstance(merge, str):
+        return None
+    if merge not in {item.value for item in MergeStrategy}:
+        return None
+    if width is not None and (type(width) is not int or width < 1):
+        return None
+    return MergeStrategy(merge), width
+
+
+def _delta_payload(components: tuple[W2ConfigurationDelta, ...], baseline: Mapping[str, object]) -> dict[str, object]:
+    """The evaluated baseline with every admitted change applied; anything else is refused."""
+    values = _values_of(baseline)
+    if values is None:
+        raise _not_reproducible()
+    merge, width = values
+    for delta in components:
+        replacement = delta.replacement_value
+        if delta.admitted_field == "merge_strategy" and type(replacement) is str:
+            if replacement not in {item.value for item in MergeStrategy}:
+                raise _not_reproducible()
+            merge = MergeStrategy(replacement)
+        elif delta.admitted_field == "max_parallel_nodes" and type(replacement) is int and replacement >= 1:
+            width = replacement
+        else:
+            raise _not_reproducible()
+    payload: dict[str, object] = {"merge_strategy": merge.value}
+    if width is not None:
+        payload["max_parallel_nodes"] = width
+    return payload
+
+
+def _reproduces(payload: Mapping[str, object], configuration_digest: str) -> bool:
+    """The payload is exactly the approved configuration (W1 or W2 digest)."""
+    values = _values_of(payload)
+    if values is None or "merge_strategy" not in payload:
+        return False
+    merge, width = values
+    if set(payload) == {"merge_strategy"} and merge_strategy_configuration_digest(merge) == configuration_digest:
+        return True
+    return w2_configuration_digest(merge, width) == configuration_digest
 
 
 def _rollback_id(activation_operation_id: str) -> str:
@@ -767,21 +854,13 @@ def _rollback_id(activation_operation_id: str) -> str:
 
 def _has_lineage(record: ProfileVersionRecord, request: AgentCandidatePromotionRequest) -> bool:
     """The registered version is exactly the evaluated candidate: scope, parent, evidence and payload."""
-    payload = record.artifact_payload
-    return (
-        (record.tenant_id, record.task_class, record.artifact_type, record.parent_version_id, record.created_by)
-        == (
-            request.tenant_id,
-            request.task_class,
-            request.artifact_type,
-            request.baseline_version_id,
-            request.evidence_bundle_digest,
-        )
-        and set(payload) == {"merge_strategy"}
-        and payload["merge_strategy"] in {item.value for item in MergeStrategy}
-        and merge_strategy_configuration_digest(MergeStrategy(payload["merge_strategy"]))
-        == request.candidate_configuration_digest
-    )
+    return (record.tenant_id, record.task_class, record.artifact_type, record.parent_version_id, record.created_by) == (
+        request.tenant_id,
+        request.task_class,
+        request.artifact_type,
+        request.baseline_version_id,
+        request.evidence_bundle_digest,
+    ) and _reproduces(record.artifact_payload, request.candidate_configuration_digest)
 
 
 def _require_lineage(record: ProfileVersionRecord, request: AgentCandidatePromotionRequest) -> None:

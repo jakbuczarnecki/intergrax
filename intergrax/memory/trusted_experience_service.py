@@ -2,9 +2,10 @@
 
 """Reference implementation of the Memory-owned trusted experience port (AHS-XP-03).
 
-Deny by default: only publishers granted for a scope may publish; a refused publication stores
-nothing. Retrieval is bounded to the exact tenant and workspace and applies trust, freshness
-and retention. Legal hold suspends use and blocks deletion; deletion removes the record.
+Deny by default: every operation needs a typed grant (publish, read, administer) of the caller in the
+exact scope; a refused operation raises and reads or changes nothing. Retrieval is bounded to the exact
+tenant and workspace and applies trust, freshness and retention. Legal hold suspends use and blocks
+deletion; deletion removes the record.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from intergrax.memory.contracts.experience_quality import (
 from intergrax.memory.contracts.trusted_experience import (
     ExperienceAuthorizationDenied,
     ExperienceMemoryError,
+    ExperiencePermission,
     ExperiencePublicationConflict,
     ExperiencePublicationRequest,
     ExperienceRecordStatus,
@@ -40,6 +42,7 @@ from intergrax.memory.contracts.trusted_experience import (
     ExperienceScope,
     PublicationAuthorization,
     TrustedExperienceRecord,
+    require_caller,
 )
 from intergrax.memory.experience_quality import (
     StructuralProvenanceVerifier,
@@ -165,7 +168,12 @@ class InMemoryTrustedExperienceService:
         self._ranker = ranker
         self._retention = retention_policy or ExperienceRetentionPolicy()
         self._events: dict[_Key, list[ExperienceQualityEvent]] = {}
-        self._grants = dict(authorized_publishers or {})
+        # ``authorized_publishers`` grants publication only.
+        self._grants: dict[tuple[ExperienceScope, str], set[ExperiencePermission]] = {
+            (scope, publisher): {ExperiencePermission.PUBLISH}
+            for scope, publishers in (authorized_publishers or {}).items()
+            for publisher in publishers
+        }
         self._records: dict[_Key, TrustedExperienceRecord] = {}
         self._deleted: set[_Key] = set()  # tombstones: a deleted id is never republished
         self._authorizations: list[PublicationAuthorization] = []
@@ -175,9 +183,33 @@ class InMemoryTrustedExperienceService:
     def authorizations(self) -> tuple[PublicationAuthorization, ...]:
         return tuple(self._authorizations)
 
+    def grant(self, scope: ExperienceScope, principal_id: str, permission: ExperiencePermission) -> None:
+        with self._lock:
+            self._grants.setdefault((scope, require_caller(principal_id)), set()).add(permission)
+
+    def grant_publisher(self, scope: ExperienceScope, publisher_id: str) -> None:
+        self.grant(scope, publisher_id, ExperiencePermission.PUBLISH)
+
+    def revoke(self, scope: ExperienceScope, principal_id: str, permission: ExperiencePermission) -> bool:
+        with self._lock:
+            held = self._grants.get((scope, principal_id))
+            if held is None or permission not in held:
+                return False
+            held.discard(permission)
+            return True
+
+    def _require_locked(self, scope: ExperienceScope, caller_id: str, permission: ExperiencePermission) -> None:
+        if permission not in self._grants.get((scope, require_caller(caller_id)), ()):
+            raise ExperienceAuthorizationDenied(
+                f"caller holds no {permission.value} grant for this tenant and workspace"
+            )
+
+    def _require(self, scope: ExperienceScope, caller_id: str, permission: ExperiencePermission) -> None:
+        with self._lock:
+            self._require_locked(scope, caller_id, permission)
+
     def publish(self, request: ExperiencePublicationRequest) -> PublicationAuthorization:
-        if request.publisher_id not in self._grants.get(request.scope, frozenset()):
-            raise ExperienceAuthorizationDenied("publisher is not authorized for this tenant and workspace")
+        self._require(request.scope, request.publisher_id, ExperiencePermission.PUBLISH)
         validate_publication(request, environment=self._environment())
         stored, events = screen_publication(
             request, verifier=self._verifier, evaluator=self._evaluator, at=self._clock()
@@ -187,6 +219,8 @@ class InMemoryTrustedExperienceService:
             quarantined=quality_state(events).quarantined,
         )
         with self._lock:
+            # Checked again with the write: a grant revoked meanwhile stores nothing.
+            self._require_locked(request.scope, request.publisher_id, ExperiencePermission.PUBLISH)
             key = self._key(request.scope, request.experience_id)
             if key in self._records or key in self._deleted:
                 raise ExperiencePublicationConflict("experience id already exists in this scope; publication refused")
@@ -200,7 +234,8 @@ class InMemoryTrustedExperienceService:
             self._authorizations.append(auth)
         return auth
 
-    def retrieve(self, query: ExperienceRetrievalQuery) -> tuple[ExperienceReference, ...]:
+    def retrieve(self, query: ExperienceRetrievalQuery, *, caller_id: str) -> tuple[ExperienceReference, ...]:
+        self._require(query.scope, caller_id, ExperiencePermission.READ)
         records, quality = self._snapshot(query.scope)
         return select_references(
             records,
@@ -211,7 +246,8 @@ class InMemoryTrustedExperienceService:
             ranker=self._ranker,
         )
 
-    def quarantine(self, scope: ExperienceScope, experience_id: str, *, reason_code: str) -> bool:
+    def quarantine(self, scope: ExperienceScope, experience_id: str, *, reason_code: str, caller_id: str) -> bool:
+        self._require(scope, caller_id, ExperiencePermission.ADMINISTER)
         if not reason_code.strip():
             raise ExperienceMemoryError("a quarantine needs a reason code")
         return self._append_event(
@@ -220,7 +256,10 @@ class InMemoryTrustedExperienceService:
             ExperienceQualityEvent(ExperienceQualityEventKind.QUARANTINE, reason_code, self._clock()),
         )
 
-    def demote(self, scope: ExperienceScope, experience_id: str, demotion: ExperienceDemotion) -> bool:
+    def demote(
+        self, scope: ExperienceScope, experience_id: str, demotion: ExperienceDemotion, *, caller_id: str
+    ) -> bool:
+        self._require(scope, caller_id, ExperiencePermission.ADMINISTER)
         return self._append_event(
             scope,
             experience_id,
@@ -233,25 +272,29 @@ class InMemoryTrustedExperienceService:
             ),
         )
 
-    def quality_of(self, scope: ExperienceScope, experience_id: str) -> ExperienceQualityState:
+    def quality_of(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> ExperienceQualityState:
         with self._lock:
+            self._require_locked(scope, caller_id, ExperiencePermission.READ)
             return quality_state(self._events.get(self._key(scope, experience_id), ()))
 
-    def contradictions(self, scope: ExperienceScope) -> tuple[ExperienceContradiction, ...]:
+    def contradictions(self, scope: ExperienceScope, *, caller_id: str) -> tuple[ExperienceContradiction, ...]:
+        self._require(scope, caller_id, ExperiencePermission.READ)
         records, quality = self._snapshot(scope)
         return find_contradictions(records, quality, now=self._clock())
 
-    def compact(self, scope: ExperienceScope) -> ExperienceCompactionReport:
+    def compact(self, scope: ExperienceScope, *, caller_id: str) -> ExperienceCompactionReport:
         """Remove records past retention (Memory's clock); a held record is kept and reported."""
+        self._require(scope, caller_id, ExperiencePermission.ADMINISTER)
         now = self._clock()
         return self._remove(scope, lambda rec: now >= rec.expires_at)
 
-    def purge_scope(self, scope: ExperienceScope) -> ExperienceCompactionReport:
+    def purge_scope(self, scope: ExperienceScope, *, caller_id: str) -> ExperienceCompactionReport:
         """Tenant/workspace deletion workflow: everything not on legal hold is deleted, quality data included.
 
         Publication authorizations and tombstones are kept on purpose as the audit trail: they hold
         identifiers (scope, publisher, experience id, time) and no experience content.
         """
+        self._require(scope, caller_id, ExperiencePermission.ADMINISTER)
         return self._remove(scope, lambda rec: True)
 
     def _remove(
@@ -292,8 +335,9 @@ class InMemoryTrustedExperienceService:
             self._events.setdefault(key, []).append(event)
             return True
 
-    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime) -> bool:
+    def delete(self, scope: ExperienceScope, experience_id: str, *, at: datetime, caller_id: str) -> bool:
         with self._lock:
+            self._require_locked(scope, caller_id, ExperiencePermission.ADMINISTER)
             key = self._key(scope, experience_id)
             rec = self._records.get(key)
             if rec is None or rec.status is not ExperienceRecordStatus.TRUSTED:
@@ -303,10 +347,12 @@ class InMemoryTrustedExperienceService:
             self._deleted.add(key)
             return True
 
-    def place_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool:
+    def place_legal_hold(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> bool:
+        self._require(scope, caller_id, ExperiencePermission.ADMINISTER)
         return self._set_status(scope, experience_id, ExperienceRecordStatus.TRUSTED, ExperienceRecordStatus.LEGAL_HOLD)
 
-    def release_legal_hold(self, scope: ExperienceScope, experience_id: str) -> bool:
+    def release_legal_hold(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> bool:
+        self._require(scope, caller_id, ExperiencePermission.ADMINISTER)
         return self._set_status(scope, experience_id, ExperienceRecordStatus.LEGAL_HOLD, ExperienceRecordStatus.TRUSTED)
 
     def status_of(self, scope: ExperienceScope, experience_id: str) -> ExperienceRecordStatus:

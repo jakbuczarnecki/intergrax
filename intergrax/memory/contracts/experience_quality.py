@@ -27,6 +27,7 @@ from intergrax.memory.contracts.trusted_experience import (
 
 __all__ = [
     "DEFAULT_MAX_RANKER_ADJUSTMENT",
+    "AuthorizedExperienceQualityPort",
     "ExperienceCompactionReport",
     "ExperienceContradiction",
     "ExperienceDemotion",
@@ -160,7 +161,30 @@ class ExperienceCompactionReport:
     held_ids: tuple[str, ...] = ()
 
 
+class AuthorizedExperienceQualityPort(Protocol):
+    """Quality operations of the Memory service. Every call names its caller.
+
+    Inspection needs the ``read`` grant, every change the ``administer`` grant.
+    """
+
+    def quarantine(self, scope: ExperienceScope, experience_id: str, *, reason_code: str, caller_id: str) -> bool: ...
+
+    def demote(
+        self, scope: ExperienceScope, experience_id: str, demotion: ExperienceDemotion, *, caller_id: str
+    ) -> bool: ...
+
+    def quality_of(self, scope: ExperienceScope, experience_id: str, *, caller_id: str) -> ExperienceQualityState: ...
+
+    def contradictions(self, scope: ExperienceScope, *, caller_id: str) -> tuple[ExperienceContradiction, ...]: ...
+
+    def compact(self, scope: ExperienceScope, *, caller_id: str) -> ExperienceCompactionReport: ...
+
+    def purge_scope(self, scope: ExperienceScope, *, caller_id: str) -> ExperienceCompactionReport: ...
+
+
 class ExperienceQualityPort(Protocol):
+    """The quality operations of one already named caller (see ``CallerBoundExperienceQuality``)."""
+
     def quarantine(self, scope: ExperienceScope, experience_id: str, *, reason_code: str) -> bool: ...
 
     def demote(self, scope: ExperienceScope, experience_id: str, demotion: ExperienceDemotion) -> bool: ...

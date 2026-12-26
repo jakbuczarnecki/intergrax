@@ -40,6 +40,7 @@ from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_usage_jour
 )
 from intergrax.runtime.adaptive.agent_design_search.static_gate import AgentStaticGate
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
+from tests.unit.memory.test_trusted_experience_port import _grant_ops
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import lab_admission, lab_evaluator
 from tests.unit.runtime.adaptive.agent_design_search.test_experience import _IDENTITY, _RETENTION, _query, _search
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
@@ -78,7 +79,8 @@ async def _setup(tmp_path: Path, *, grant: bool = True):
         provenance_verifier=ArchiveExperienceProvenanceVerifier(archive=archive),
     )
     if grant:
-        port.grant_publisher(_SCOPE, _IDENTITY.user_id)
+        port.grant_publisher(_SCOPE, str(_IDENTITY.user_id))
+    _grant_ops(port, _SCOPE, principal=str(_IDENTITY.user_id))
     memory = build_default_experience_memory(port=port, archive=archive)
     return memory, port, objective, candidate_id
 
@@ -107,11 +109,11 @@ async def test_unauthorized_publication_fails_closed(tmp_path: Path) -> None:
 async def test_held_and_deleted_experience_not_recalled(tmp_path: Path) -> None:
     memory, port, objective, cid = await _setup(tmp_path)
     ref = memory.publish(_IDENTITY, objective=objective, candidate_id=cid, retention=_RETENTION)
-    assert port.place_legal_hold(_SCOPE, ref.experience_id)
+    assert port.place_legal_hold(_SCOPE, ref.experience_id, caller_id=str(_IDENTITY.user_id))
     assert memory.recall(_IDENTITY, _q()).experiences == ()
-    assert port.release_legal_hold(_SCOPE, ref.experience_id)
+    assert port.release_legal_hold(_SCOPE, ref.experience_id, caller_id=str(_IDENTITY.user_id))
     assert len(memory.recall(_IDENTITY, _q()).experiences) == 1
-    assert port.delete(_SCOPE, ref.experience_id, at=datetime.now(UTC))
+    assert port.delete(_SCOPE, ref.experience_id, at=datetime.now(UTC), caller_id=str(_IDENTITY.user_id))
     assert memory.recall(_IDENTITY, _q()).experiences == ()
     port.close()
 
@@ -145,28 +147,27 @@ class _SpyPort:
         self.published.append(request)
         return self.inner.publish(request)
 
-    def retrieve(self, query):  # type: ignore[no-untyped-def]
+    def retrieve(self, query, *, caller_id):  # type: ignore[no-untyped-def]
         self.retrieves += 1
-        return self.inner.retrieve(query)
+        return self.inner.retrieve(query, caller_id=caller_id)
 
-    def delete(self, scope, experience_id, *, at):  # type: ignore[no-untyped-def]
-        return self.inner.delete(scope, experience_id, at=at)
+    def delete(self, scope, experience_id, *, at, caller_id):  # type: ignore[no-untyped-def]
+        return self.inner.delete(scope, experience_id, at=at, caller_id=caller_id)
 
-    def place_legal_hold(self, scope, experience_id):  # type: ignore[no-untyped-def]
-        return self.inner.place_legal_hold(scope, experience_id)
+    def place_legal_hold(self, scope, experience_id, *, caller_id):  # type: ignore[no-untyped-def]
+        return self.inner.place_legal_hold(scope, experience_id, caller_id=caller_id)
 
-    def release_legal_hold(self, scope, experience_id):  # type: ignore[no-untyped-def]
-        return self.inner.release_legal_hold(scope, experience_id)
+    def release_legal_hold(self, scope, experience_id, *, caller_id):  # type: ignore[no-untyped-def]
+        return self.inner.release_legal_hold(scope, experience_id, caller_id=caller_id)
 
 
 def _spy(archive: AgentDesignArchive | None = None) -> _SpyPort:
-    return _SpyPort(
-        InMemoryTrustedExperienceService(
-            authorized_publishers={_SCOPE: frozenset({_IDENTITY.user_id})},
-            environment=_lab,
-            provenance_verifier=ArchiveExperienceProvenanceVerifier(archive=archive or InMemoryAgentDesignArchive()),
-        )
+    inner = InMemoryTrustedExperienceService(
+        authorized_publishers={_SCOPE: frozenset({str(_IDENTITY.user_id)})},
+        environment=_lab,
+        provenance_verifier=ArchiveExperienceProvenanceVerifier(archive=archive or InMemoryAgentDesignArchive()),
     )
+    return _SpyPort(_grant_ops(inner, _SCOPE, principal=str(_IDENTITY.user_id)))
 
 
 def _compose(**options) -> LabExperienceComposition:  # type: ignore[no-untyped-def]

@@ -31,6 +31,7 @@ from intergrax.memory.stores.sqlite_experience_consent_registry import (
 )
 from intergrax.memory.stores.sqlite_trusted_experience_store import SQLiteTrustedExperienceService
 from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
+from tests.unit.memory.test_trusted_experience_port import _OPS, _grant_ops
 
 pytestmark = pytest.mark.unit
 
@@ -99,12 +100,13 @@ def test_grant_and_settings_cannot_be_subclassed() -> None:
 def test_retention_expiry_uses_the_memory_clock_not_the_consumer_time() -> None:
     now = {"t": _NOW}
     svc = InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"})}, clock=lambda: now["t"])
+    _grant_ops(svc, _A)
     svc.publish(_request())  # observed 3 days before _NOW, retention 90 days
     earlier = _NOW - timedelta(days=2)
     query = ExperienceRetrievalQuery(scope=_A, task_class="t", domain="d", reference_time=earlier)
-    assert len(svc.retrieve(query)) == 1
+    assert len(svc.retrieve(query, caller_id=_OPS)) == 1
     now["t"] = _NOW + timedelta(days=120)  # expired in Memory's time
-    assert svc.retrieve(query) == ()  # an earlier consumer time does not revive it
+    assert svc.retrieve(query, caller_id=_OPS) == ()  # an earlier consumer time does not revive it
 
 
 def test_consent_is_recorded_scoped_and_revocable(registry) -> None:  # type: ignore[no-untyped-def]
@@ -236,8 +238,10 @@ def test_authorization_is_stamped_with_the_memory_clock(backing: str, tmp_path: 
     clock = lambda: _NOW  # noqa: E731
     if backing == "memory":
         svc = InMemoryTrustedExperienceService(authorized_publishers={_A: frozenset({"pub"})}, clock=clock)
+        _grant_ops(svc, _A)
     else:
         svc = SQLiteTrustedExperienceService(str(tmp_path / "e.db"), clock=clock)
+        _grant_ops(svc, _A)
         svc.grant_publisher(_A, "pub")
     auth = svc.publish(_request())
     assert auth.granted_at == _NOW  # not the publisher-supplied observed_at
@@ -250,18 +254,20 @@ def test_lab_only_publication_and_retrieval_follow_memory_environment() -> None:
     svc = InMemoryTrustedExperienceService(
         authorized_publishers={_A: frozenset({"pub"})}, environment=lambda: state["env"], clock=lambda: _NOW
     )
+    _grant_ops(svc, _A)
     with pytest.raises(Exception, match="LAB environment"):
         svc.publish(_request(lab_only=True))
     state["env"] = ExperienceEnvironment.LAB
     svc.publish(_request(lab_only=True))
     query = ExperienceRetrievalQuery(scope=_A, task_class="t", domain="d", reference_time=_NOW)
-    assert len(svc.retrieve(query)) == 1
+    assert len(svc.retrieve(query, caller_id=_OPS)) == 1
     state["env"] = ExperienceEnvironment.PRODUCTION
-    assert svc.retrieve(query) == ()
+    assert svc.retrieve(query, caller_id=_OPS) == ()
 
 
 def test_sqlite_service_serialises_concurrent_use_of_the_shared_connection(tmp_path: Path) -> None:
     svc = SQLiteTrustedExperienceService(str(tmp_path / "e.db"), environment=_lab)
+    _grant_ops(svc, _A)
     errors: list[BaseException] = []
 
     def work(n: int) -> None:
@@ -270,7 +276,7 @@ def test_sqlite_service_serialises_concurrent_use_of_the_shared_connection(tmp_p
             svc.grant_publisher(scope, "pub")
             for i in range(20):
                 svc.publish(replace(_request(), scope=scope, experience_id=f"e{i}"))
-                svc.place_legal_hold(scope, f"e{i}")
+                svc.place_legal_hold(scope, f"e{i}", caller_id=_OPS)
         except BaseException as exc:  # noqa: BLE001
             errors.append(exc)
 

@@ -19,6 +19,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter impo
     build_default_experience_memory,
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_store import SQLiteAdasExperienceStore
+from tests.unit.memory.test_trusted_experience_port import _grant_ops
 from tests.unit.runtime.adaptive.agent_design_search.test_experience import _IDENTITY, _RETENTION, _search
 from tests.unit.runtime.adaptive.agent_design_search.test_experience_port_integration import _SCOPE, _lab, _q
 
@@ -59,14 +60,16 @@ async def test_published_experience_is_found_with_its_evidence_references(tmp_pa
         environment=_lab,
         provenance_verifier=ArchiveExperienceProvenanceVerifier(archive=archive),
     )
-    port.grant_publisher(_SCOPE, _IDENTITY.user_id)
+    port.grant_publisher(_SCOPE, str(_IDENTITY.user_id))
+    _grant_ops(port, _SCOPE, principal=str(_IDENTITY.user_id))
     memory = build_default_experience_memory(port=port, archive=archive)
     reference = memory.publish(_IDENTITY, objective=objective, candidate_id=candidate_id, retention=_RETENTION)
     query = _q()
     (found,) = port.retrieve(
         ExperienceRetrievalQuery(
             scope=_SCOPE, task_class=query.task_class, domain=query.domain, reference_time=query.reference_time
-        )
+        ),
+        caller_id=str(_IDENTITY.user_id),
     )
     assert found.experience_id == reference.experience_id
     assert found.provenance_ref == reference.evidence_bundle_id
@@ -79,7 +82,8 @@ async def test_unevaluated_candidate_is_not_published(tmp_path: Path) -> None:
     archive = InMemoryAgentDesignArchive()
     objective, _, _ = await _search(archive)
     port = SQLiteTrustedExperienceService(str(tmp_path / "exp.db"), environment=_lab)
-    port.grant_publisher(_SCOPE, _IDENTITY.user_id)
+    port.grant_publisher(_SCOPE, str(_IDENTITY.user_id))
+    _grant_ops(port, _SCOPE, principal=str(_IDENTITY.user_id))
     memory = build_default_experience_memory(port=port, archive=archive)
     with pytest.raises(ExperienceQualificationError):
         memory.publish(_IDENTITY, objective=objective, candidate_id="never-evaluated", retention=_RETENTION)

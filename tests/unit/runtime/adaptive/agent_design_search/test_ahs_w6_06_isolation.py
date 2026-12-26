@@ -9,7 +9,11 @@ from pathlib import Path
 
 import pytest
 from intergrax.contracts.agent_run import RequestIdentity
-from intergrax.memory.contracts.trusted_experience import ExperienceRetrievalQuery, ExperienceScope
+from intergrax.memory.contracts.trusted_experience import (
+    ExperienceAuthorizationDenied,
+    ExperienceRetrievalQuery,
+    ExperienceScope,
+)
 from intergrax.runtime.adaptive.agent_design_search.adaptive_stopping import AdasTrialObservation
 from intergrax.runtime.adaptive.agent_design_search.archive import (
     AgentCandidateDeploymentState,
@@ -320,7 +324,8 @@ async def test_experience_publication_needs_own_scope_and_a_grant(tmp_path: Path
         port.retrieve(
             ExperienceRetrievalQuery(
                 scope=_SCOPE, task_class=query.task_class, domain=query.domain, reference_time=query.reference_time
-            )
+            ),
+            caller_id="user-a",
         )
         == ()
     )
@@ -333,16 +338,15 @@ async def test_experience_retrieval_returns_nothing_across_scopes(tmp_path: Path
     query = _q()
     assert memory.recall(RequestIdentity(tenant_id="tenant-b", user_id="user-a"), query).experiences == ()
     for scope in (ExperienceScope("tenant-b", "ws-a"), ExperienceScope("tenant-a", "ws-b")):
-        found = port.retrieve(
-            ExperienceRetrievalQuery(
-                scope=scope, task_class=query.task_class, domain=query.domain, reference_time=query.reference_time
-            )
+        foreign_query = ExperienceRetrievalQuery(
+            scope=scope, task_class=query.task_class, domain=query.domain, reference_time=query.reference_time
         )
-        assert found == ()
+        # No grant in a foreign scope: refused, not merely empty.
+        with pytest.raises(ExperienceAuthorizationDenied):
+            port.retrieve(foreign_query, caller_id="user-a")
     port.close()
 
 
-@pytest.mark.xfail(strict=True, reason="the Memory experience port has no read grant (Memory owner / package G)")
 async def test_experience_retrieval_needs_a_grant(tmp_path: Path) -> None:
     memory, port, objective, candidate_id = await _setup(tmp_path)
     memory.publish(_IDENTITY, objective=objective, candidate_id=candidate_id, retention=_RETENTION)
