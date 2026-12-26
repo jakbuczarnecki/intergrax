@@ -2,13 +2,17 @@
 
 """AHS-W2-06: one production-mode controller call runs the whole adaptive lifecycle.
 
-Arms run on the Execution-owned port, amounts are settled by the Execution-owned accounting and every
-store is durable. Only the adapter's production guard is widened for the seam port.
+Arms run on the production-registered Execution port (real NexusLoop, unmodified production guard),
+amounts are settled by the Execution-owned accounting and every store is durable. The only test double
+is the model adapter underneath the plan agents; it reacts to the request it receives and to whether
+the two independent nodes really overlapped, never to the arm or to the search.
 """
 
 from __future__ import annotations
 
 import asyncio
+import threading
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -16,8 +20,11 @@ from typing import Any
 import pytest
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
-from intergrax.contracts.orchestration_enums import MergeStrategy
+from intergrax.llm.messages import ChatMessage
+from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.base.usage_log import LLMAdapterUsageLog
+from intergrax.llm_adapters.contracts.adapter_response import LLMAdapterResponse
 from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
 from intergrax.memory.contracts.trusted_experience import ExperiencePermission, ExperienceScope
 from intergrax.memory.experience_consent_registry import InMemoryExperienceConsentRegistry
@@ -45,6 +52,7 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_composition import
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import PromotionStage
 from intergrax.runtime.adaptive.agent_design_search.promotion_evidence import load_promotable_bundle
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasSelectionSettings
+from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasPriceCostBound
 from intergrax.runtime.adaptive.agent_design_search.selection_report import SQLiteSelectionReportStore
 from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
@@ -65,18 +73,23 @@ from intergrax.runtime.adaptive.profile_pointer_store import SQLiteProfileActive
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore, SQLiteProfileVersionStore
 from intergrax.runtime.adaptive.signal_store import SQLiteSignalStore
 from intergrax.runtime.adaptive.verification_models import VerificationContext
+from intergrax.runtime.execution.budget.aggregate_accounting import ModelPrice, StaticPriceSource
 from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
+from intergrax.runtime.execution.root_execution_production_composition import (
+    NexusRootRunnerFactory,
+    build_production_root_execution_port,
+)
 from intergrax.runtime.governance.control_plane_mutation_authorization import (
     ControlPlaneMutationAuthorizationBoundary,
 )
-from intergrax.runtime.task.task import Task, TaskResult
-from intergrax.runtime.task.task_contract import TaskExecutionMetrics, TaskIsolationSummary, TaskResultSummary
-from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
-    terminal_task_result_exposure_no_decision_gate,
+from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.root_execution_port import CanonicalRootExecutionPort
+from scripts.qualification.ahe_w7.lab_plan import (
+    COMPOSER_ROLE,
+    ROLES,
+    LabPlanAgent,
+    PinnedLabPlanner,
 )
-from intergrax.runtime.task.task_state import TaskState
-from intergrax.runtime.task.unified_task_runner import UnifiedTaskRunner
-from tests.unit.runtime.adaptive.agent_design_search.cost_bound import fixture_cost_bound
 from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
     LAB_DATASET_DIGEST,
     LAB_MARKERS,
@@ -84,7 +97,7 @@ from tests.unit.runtime.adaptive.agent_design_search.lab_eval import (
     lab_admission,
     lab_evaluator,
 )
-from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import accept_seam_ports, seam_root_execution_port
+from tests.unit.runtime.adaptive.agent_design_search.root_port_seam import seam_root_execution_port
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import AdasLabBudgetLedger
 from tests.unit.runtime.adaptive.agent_design_search.test_static_gate import w2_objective
 from tests.unit.runtime.adaptive.agent_design_search.test_w6_promotion import (
@@ -130,60 +143,99 @@ def _validated_selection() -> dict[str, Any]:
     }
 
 
-class _Host:
-    """Canonical host double: both admitted changes add the marker the baseline lacks."""
+# Input and output tokens per role: one execution is three calls, 1000 in and 500 out.
+_TOKENS = {"lab_analyst": (400, 200), "lab_reviewer": (300, 150), "lab_composer": (300, 150)}
+_SOLO = "[node ran alone]"
+_ROUTE = ("lab-double", "lab-model-arm")
 
-    def __init__(self, log: LLMAdapterUsageLog) -> None:
-        self.log = log
-        self.executions = 0
+
+def _cost_bound() -> AdasPriceCostBound:
+    """The engine admits only declared priced routes, so the bound names the double's route."""
+    price = ModelPrice("test-fixture-price", 2.0, 2.0)
+    return AdasPriceCostBound(StaticPriceSource({_ROUTE[1]: price}), (_ROUTE,))
+
+
+class _ModelDouble(BaseLLMAdapter):
+    """Deterministic model under the plan agents.
+
+    The composer answers with the first marker only. The analyst output carries the second one, so
+    ``concat`` (all node outputs) completes the answer. A working node that no sibling joined says so;
+    with ``sequential_helps`` the composer then completes the answer itself, otherwise that node loses
+    the second marker.
+    """
+
+    def __init__(self, *, sequential_helps: bool) -> None:
+        super().__init__()
+        self.provider, self.model = _ROUTE
+        usage = self.usage
+        assert isinstance(usage, LLMAdapterUsageLog)
+        self.log = usage
+        self.calls = 0
         self.inputs: list[str] = []
+        self.run_ids: list[str] = []
+        self._sequential_helps = sequential_helps
+        self._meetings: dict[str, threading.Barrier] = {}
+        self._lock = threading.Lock()
 
-    async def answer(self, task: Task, configuration: dict[str, Any], run_id: Any) -> TaskResult:
-        self.executions += 1
-        self.inputs.append(str(task.message))
-        call = self.log.begin_call(run_id=str(run_id))
-        call.model = "lab-model-arm"
-        self.log.end_call(call, input_tokens=1000, output_tokens=500)
-        better = (
-            configuration.get("merge_strategy") in (MergeStrategy.CONCAT, MergeStrategy.CONCAT.value)
-            or configuration.get("max_parallel_nodes") is not None
-        )
-        return TaskResult(
-            task_id=task.task_id,
-            run_id=run_id,
-            state=TaskState.COMPLETED,
-            answer=" ".join(LAB_MARKERS if better else LAB_MARKERS[:1]),
-            summary=TaskResultSummary(
-                isolation=TaskIsolationSummary(sandbox_session_id="sbx"),
-                metrics=TaskExecutionMetrics(total_tokens=1500, cost=0.01),
-            ),
-            authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
-        )
+    @property
+    def context_window_tokens(self) -> int:
+        return 128_000
+
+    def generate_messages(
+        self,
+        messages: Sequence[ChatMessage],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
+    ) -> LLMAdapterResponse:
+        role = next(item for item in ROLES if item.instruction == messages[0].content)
+        node_input = str(messages[-1].content)
+        call = self.log.begin_call(run_id=run_id)
+        call.provider, call.model = _ROUTE
+        with self._lock:
+            self.calls += 1
+        if role is COMPOSER_ROLE:
+            with self._lock:
+                self.run_ids.append(str(run_id))
+                self.inputs.append(_HELD_OUT_INPUT if _HELD_OUT_INPUT in node_input else LAB_TASK_INPUT)
+            complete = self._sequential_helps and _SOLO in node_input
+            content = " ".join(LAB_MARKERS if complete else LAB_MARKERS[:1])
+        else:
+            content = self._working_node_output(role.agent_id, str(run_id))
+        tokens_in, tokens_out = _TOKENS[role.agent_id]
+        self.log.end_call(call, input_tokens=tokens_in, output_tokens=tokens_out, success=True)
+        return build_adapter_response(content=content, model=self.model, provider=self.provider)
+
+    def _working_node_output(self, agent_id: str, run_id: str) -> str:
+        with self._lock:
+            meeting = self._meetings.setdefault(run_id, threading.Barrier(2))
+        solo = False
+        try:
+            meeting.wait(timeout=3.0)
+        except threading.BrokenBarrierError:
+            solo = True
+        notes = [agent_id]
+        if agent_id == "lab_analyst" and (self._sequential_helps or not solo):
+            notes.append(LAB_MARKERS[1])
+        if solo:
+            notes.append(_SOLO)
+        return " ".join(notes)
 
 
-class _ConfiguredHost:
-    def __init__(self, host: _Host, configuration: dict[str, Any]) -> None:
-        self._host = host
-        self._configuration = configuration
-
-    async def execute(self, task: Task, *, run_id: Any = None, **_: Any) -> TaskResult:
-        return await self._host.answer(task, self._configuration, run_id)
+def _agents(adapter: _ModelDouble) -> AgentRegistry:
+    registry = AgentRegistry()
+    for role in ROLES:
+        registry.register(LabPlanAgent(role, adapter, temperature=0.0, max_output_tokens=256))
+    return registry
 
 
-class _AppliedRunner(UnifiedTaskRunner):
-    def __init__(self, host: _Host, configuration: dict[str, Any]) -> None:
-        super().__init__(_ConfiguredHost(host, dict(configuration)))  # type: ignore[arg-type]
-        self.applied_configuration = dict(configuration)
-
-
-class _Factory:
-    supported_configuration_fields = frozenset({"merge_strategy", "max_parallel_nodes"})
-
-    def __init__(self, host: _Host) -> None:
-        self._host = host
-
-    def __call__(self, _budget: object, configuration: dict[str, Any]) -> _AppliedRunner:
-        return _AppliedRunner(self._host, configuration)
+def _production_execution(adapter: _ModelDouble) -> AdasProductionExecution:
+    return AdasProductionExecution(
+        build_production_root_execution_port(_agents(adapter), planner=PinnedLabPlanner()),
+        agent_id=COMPOSER_ROLE.agent_id,
+        user_id="user-1",
+    )
 
 
 def _lab_environment() -> ExperienceEnvironment:
@@ -205,18 +257,33 @@ def _objective(profiles: InMemoryProfileVersionStore) -> W2AgentDesignObjective:
     return W2AgentDesignObjective.model_validate(base)
 
 
-def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    accept_seam_ports(monkeypatch)
-    host = _Host(LLMAdapterUsageLog())
+_EVERY_STAGE = frozenset(
+    stage.value
+    for stage in (
+        AdasStage.BASELINE_RESOLUTION,
+        AdasStage.EXPERIENCE_RETRIEVAL,
+        AdasStage.BASELINE_EXECUTION,
+        AdasStage.CANDIDATE_PROPOSAL,
+        AdasStage.CANDIDATE_VALIDATION,
+        AdasStage.EXPERIMENTAL_EXECUTION,
+        AdasStage.EVALUATION,
+        AdasStage.COMPOSITION,
+        AdasStage.COMPOSITE_REEVALUATION,
+        AdasStage.SELECTION,
+        AdasStage.EVIDENCE_ARCHIVAL,
+    )
+)
+
+
+def _run_once(tmp_path: Path, adapter: _ModelDouble, *, retrieval: bool) -> tuple[Any, Any, Any, Any]:
+    """One controller call over durable stores; returns result, settings, archive and objective."""
     profiles = InMemoryProfileVersionStore()
     objective = _objective(profiles)
     archive = SQLiteAgentDesignArchive(tmp_path / "archive.db")
     store = SQLiteW2Store(tmp_path / "w2.db")
     settings = lab_w2_settings(
         tmp_path,
-        retrieval=True,
+        retrieval=retrieval,
         production_mode=True,
         **_validated_selection(),
     )
@@ -236,7 +303,7 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
     owner = build_owner_accounting(
         db_path=tmp_path / "accounting.db",
         price_table_path=_PRICE_TABLE,
-        execution_usage_logs=[host.log],
+        execution_usage_logs=[adapter.log],
     )
     controller = compose_lab_w2_search_controller(
         settings=settings,
@@ -247,81 +314,76 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
         evaluator=lab_evaluator(safety=True),
         ledger=AdasLabBudgetLedger(),
         accounting=OwnerAggregateAccountingAdapter(owner),
-        cost_bound=fixture_cost_bound(per_1k=2.0),
+        cost_bound=_cost_bound(),
         task_input=LAB_TASK_INPUT,
         admission_context=lab_admission(),
-        production_execution=AdasProductionExecution(
-            seam_root_execution_port(_Factory(host)),  # type: ignore[arg-type]
-            agent_id="agent-1",
-            user_id="user-1",
-        ),
+        production_execution=_production_execution(adapter),
     )
 
-    result = asyncio.run(controller.run(objective))
+    return asyncio.run(controller.run(objective)), settings, archive, objective
 
-    assert result.status == "completed"
-    assert result.stop_reason == "composite_verified"
-    assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
-    assert result.selected_candidate_id is not None
-    # Every arm, validation and repeat run was a real execution on the port.
-    assert host.executions == 12
-    # Four arms, each with two tuning runs and one run of the held-out input.
-    assert sorted(host.inputs) == sorted([LAB_TASK_INPUT] * 8 + [_HELD_OUT_INPUT] * 4)
-    assert len(set(result.execution_ids)) == 12
-    assert result.resource_accounting.tokens_consumed == 12 * 1500.0
 
+def _assert_every_stage_ran(result: Any, settings: Any) -> None:
     records = settings.stage_records.records(search_run_id=result.search_run_id, **_SCOPE)
     completed = {item.stage for item in records if item.status is AdasStageStatus.COMPLETED}
-    assert {
-        stage.value
-        for stage in (
-            AdasStage.BASELINE_RESOLUTION,
-            AdasStage.EXPERIENCE_RETRIEVAL,
-            AdasStage.BASELINE_EXECUTION,
-            AdasStage.CANDIDATE_PROPOSAL,
-            AdasStage.CANDIDATE_VALIDATION,
-            AdasStage.EXPERIMENTAL_EXECUTION,
-            AdasStage.EVALUATION,
-            AdasStage.COMPOSITION,
-            AdasStage.COMPOSITE_REEVALUATION,
-            AdasStage.SELECTION,
-            AdasStage.EVIDENCE_ARCHIVAL,
-        )
-    } <= completed
+    assert _EVERY_STAGE <= completed
     # Diagnosis is not performed by this search; it is recorded as skipped, never as done.
     assert {item.stage for item in records if item.status is AdasStageStatus.SKIPPED} == {AdasStage.DIAGNOSIS.value}
     emitted = [item.event_kind or "" for item in settings.event_bus.history]
     for stage in completed:
         assert any(kind.endswith(f"agent_design.stage.{stage}.completed") for kind in emitted), stage
 
+
+def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(tmp_path: Path) -> None:
+    adapter = _ModelDouble(sequential_helps=True)
+    result, settings, archive, _ = _run_once(tmp_path, adapter, retrieval=True)
+
+    assert result.status == "completed"
+    assert result.stop_reason == "composite_verified"
+    assert result.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
+    assert result.selected_candidate_id is not None
+    # Every arm, validation and repeat run was a real execution on the port.
+    assert len(adapter.inputs) == 12
+    assert len(set(adapter.run_ids)) == 12
+    assert adapter.calls == 12 * len(ROLES)
+    # Four arms, each with two tuning runs and one run of the held-out input.
+    assert sorted(adapter.inputs) == sorted([LAB_TASK_INPUT] * 8 + [_HELD_OUT_INPUT] * 4)
+    assert len(set(result.execution_ids)) == 12
+    assert result.resource_accounting.tokens_consumed == 12 * 1500.0
+
+    _assert_every_stage_ran(result, settings)
+
     bundle = load_promotable_bundle(archive, candidate_id=result.selected_candidate_id, **_SCOPE)
     assert bundle.selection_outcome is SearchSelectionOutcome.SELECT_CANDIDATE
     assert SQLiteW2Store(tmp_path / "w2.db").get_search_result(result.search_run_id, **_SCOPE) == result
     reports = SQLiteSelectionReportStore(tmp_path / "reports.db")
     assert reports.get_run("tenant-a", "ws-a", result.search_run_id) is not None
-    assert (
-        SQLiteAdasStageRecordStore(tmp_path / "stages.db").records(search_run_id=result.search_run_id, **_SCOPE)
-        == records
-    )
+    assert SQLiteAdasStageRecordStore(tmp_path / "stages.db").records(
+        search_run_id=result.search_run_id, **_SCOPE
+    ) == settings.stage_records.records(search_run_id=result.search_run_id, **_SCOPE)
 
 
-class _OneChangeHost(_Host):
-    """Only the merge change helps, so the winner is one change, which is what becomes experience."""
+def test_the_lifecycle_check_fails_when_a_stage_is_skipped(tmp_path: Path) -> None:
+    result, settings, _, _ = _run_once(tmp_path, _ModelDouble(sequential_helps=True), retrieval=False)
 
-    async def answer(self, task: Task, configuration: dict[str, Any], run_id: Any) -> TaskResult:
-        result = await super().answer(task, configuration, run_id)
-        helps = (
-            configuration.get("merge_strategy") in (MergeStrategy.CONCAT, MergeStrategy.CONCAT.value)
-            and configuration.get("max_parallel_nodes") is None
-        )
-        return result.model_copy(update={"answer": " ".join(LAB_MARKERS if helps else LAB_MARKERS[:1])})
+    assert result.status == "completed"
+    with pytest.raises(AssertionError):
+        _assert_every_stage_ran(result, settings)
+
+
+def test_a_test_owned_port_cannot_carry_the_lifecycle() -> None:
+    factory = NexusRootRunnerFactory(_agents(_ModelDouble(sequential_helps=True)), planner=PinnedLabPlanner())
+
+    for port in (seam_root_execution_port(factory), CanonicalRootExecutionPort(factory)):
+        with pytest.raises(TypeError, match="minted by the Execution owner"):
+            AdasProductionExecution(port, agent_id=COMPOSER_ROLE.agent_id, user_id="user-1")
 
 
 def test_published_experience_reaches_a_second_search_whose_winner_is_promoted_and_rolled_back(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
-    accept_seam_ports(monkeypatch)
-    host = _OneChangeHost(LLMAdapterUsageLog())
+    # Only the merge change helps, so the winner is one change, which is what becomes experience.
+    adapter = _ModelDouble(sequential_helps=False)
     profiles = SQLiteProfileVersionStore(tmp_path / "profiles.db")
     pointers = SQLiteProfileActivePointerStore(tmp_path / "profiles.db")
     objective = _objective(profiles)  # type: ignore[arg-type]
@@ -361,7 +423,7 @@ def test_published_experience_reaches_a_second_search_whose_winner_is_promoted_a
         owner = build_owner_accounting(
             db_path=directory / "accounting.db",
             price_table_path=_PRICE_TABLE,
-            execution_usage_logs=[host.log],
+            execution_usage_logs=[adapter.log],
         )
         controller = compose_lab_w2_search_controller(
             settings=lab_w2_settings(directory, retrieval=True, production_mode=True, **_validated_selection()),
@@ -372,14 +434,10 @@ def test_published_experience_reaches_a_second_search_whose_winner_is_promoted_a
             evaluator=lab_evaluator(safety=True),
             ledger=AdasLabBudgetLedger(),
             accounting=OwnerAggregateAccountingAdapter(owner),
-            cost_bound=fixture_cost_bound(per_1k=2.0),
+            cost_bound=_cost_bound(),
             task_input=LAB_TASK_INPUT,
             admission_context=lab_admission(),
-            production_execution=AdasProductionExecution(
-                seam_root_execution_port(_Factory(host)),  # type: ignore[arg-type]
-                agent_id="agent-1",
-                user_id="user-1",
-            ),
+            production_execution=_production_execution(adapter),
         )
         return asyncio.run(controller.run(objective))
 
