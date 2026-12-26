@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from intergrax.agents.authoring.diagnostic_serialization import merge_diagnostic_payloads
+from intergrax.contracts.agent_decision import PlanDelta
 from intergrax.contracts.agent_run import AgentRunError
 from intergrax.contracts.agent_run_enums import StepNextAction, TerminalReason
 from intergrax.contracts.tracing import DiagnosticPayload
@@ -32,12 +33,20 @@ class StepOutcome(BaseModel):
     errors: list[AgentRunError] = Field(default_factory=list)
     diagnostics: dict[str, Any] | None = None
     requested_actions: list[dict[str, Any]] | None = None
+    # A request only: Nexus governance and ``apply_plan_revision`` decide on it.
+    plan_delta: PlanDelta | None = None
 
     @model_validator(mode="after")
     def _terminal_reason_when_terminal(self) -> StepOutcome:
         if self.is_terminal and self.terminal_reason is None:
             raise ValueError("terminal_reason is required when is_terminal is true")
         return self
+
+    def requested_plan_delta(self) -> PlanDelta | None:
+        """The delta to put on the decision; a handoff is not a plan revision."""
+        if self.diagnostics and self.diagnostics.get("handoff"):
+            return None
+        return self.plan_delta
 
     @classmethod
     def continue_with(
@@ -125,9 +134,11 @@ class StepOutcome(BaseModel):
         *,
         diagnostics: dict[str, Any] | None = None,
         diagnostic_payloads: Sequence[DiagnosticPayload] | None = None,
+        plan_delta: PlanDelta | None = None,
     ) -> StepOutcome:
         merged = merge_diagnostic_payloads(diagnostics, diagnostic_payloads or ())
         return cls(
+            plan_delta=plan_delta,
             is_terminal=True,
             terminal_reason=TerminalReason.REPLANNED,
             next_action=StepNextAction.REPLAN,

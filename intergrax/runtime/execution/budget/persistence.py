@@ -8,6 +8,7 @@ import json
 import math
 import threading
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.contracts.execution_identity import (
@@ -25,7 +26,7 @@ from intergrax.integrations.contracts.document_store import (
     DocumentStore,
 )
 from intergrax.runtime.execution.budget.aggregate_accounting import PriceSource
-from intergrax.runtime.execution.budget.cost_dimension import CallCostBook, CostHoldState, CostState
+from intergrax.runtime.execution.budget.cost_dimension import CostBooking, CostHoldState, CostState
 from intergrax.runtime.execution.budget.ledger import (
     ExecutionBudgetLedger,
     InMemoryExecutionBudgetLedger,
@@ -599,9 +600,18 @@ class DurableExecutionBudgetLedger:
     def cost_consumed_micros(self) -> int | None:
         return self._inner.cost_consumed_micros()
 
-    @property
-    def call_cost_book(self) -> CallCostBook:
-        return self._inner.call_cost_book
+    def book_call_cost(self, execution_id: ExecutionId, quote: Callable[[int], int]) -> CostBooking | None:
+        return self._inner.book_call_cost(execution_id, quote)
+
+    def draw_call_cost(self, booking: CostBooking, micros: int) -> None:
+        self._inner.draw_call_cost(booking, micros)
+
+    def settle_call_cost(self, booking: CostBooking, top_up_micros: int) -> None:
+        with self._lock:
+            self._inner.settle_call_cost(booking, top_up_micros)
+            if top_up_micros:
+                self._require_not_fenced()
+                self._persist_current_state()
 
     def price_call(self, *, provider: str, model_id: str, input_tokens: int, output_tokens: int) -> int | None:
         return self._inner.price_call(
