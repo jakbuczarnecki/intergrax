@@ -16,6 +16,14 @@ How often, and over what, is the ECAP/IIAC re-bind done after the freeze?
 
 Re-bind after every reporting wave: ECAP A1-A8 and D1-D6, with the product-path step ACT-N11.
 
+## Options and consequence (supplement of 2026-12-26)
+
+| Chosen | Rejected | Consequence of the choice |
+| --- | --- | --- |
+| one evidence binding at the end, as [OD-SFX-22](OD-SFX-22.md) sets it | a binding after every wave (the rhythm in the Decision section, now replaced) | discrepancies surface only at the consolidated qualification |
+
+**Provenance:** the entry decision package listed no alternatives. An agent session put this row to the Operator in chat on 2026-12-26 and asked for confirmation; the Operator answered "I confirm the table" (English rendering). The supplement states options and consequence only; the decision of 2026-12-13 keeps its scope, with the rhythm as amended by OD-SFX-22.
+
 ## What this does not do
 
 - Performs no re-bind and activates no IIAC stage.

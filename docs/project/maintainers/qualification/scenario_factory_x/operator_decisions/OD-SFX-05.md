@@ -18,6 +18,14 @@ Which Node toolchain and package manager does the Studio web client use, and how
 2. A committed `applications/scenario_studio_application/web/package-lock.json`, listed as an enumerated IIAC neutral row.
 3. A path-filtered workflow `scenario-studio-web.yml`. `unit-tests.yml` stays free of Node.
 
+## Options and consequence (supplement of 2026-12-26)
+
+| Chosen | Rejected | Consequence of the choice |
+| --- | --- | --- |
+| Node LTS and `npm` with a committed lockfile; a separate workflow | another package manager | one more workflow and a lockfile to maintain |
+
+**Provenance:** the entry decision package listed no alternatives. An agent session put this row to the Operator in chat on 2026-12-26 and asked for confirmation; the Operator answered "I confirm the table" (English rendering). The supplement states options and consequence only; the decision of 2026-12-13 is unchanged.
+
 ## What this does not do
 
 - Adds no workflow, lockfile or IIAC row now. They belong to SFX-U03 and SFX-U17, after the entry gates.

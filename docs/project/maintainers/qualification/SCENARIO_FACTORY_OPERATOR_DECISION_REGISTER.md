@@ -60,10 +60,10 @@ Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry 
 
 | ID | Decision | Bears on |
 |---|---|---|
-| [OD-SFX-05](scenario_factory_x/operator_decisions/OD-SFX-05.md) | Node LTS and `npm`; committed lockfile as an enumerated IIAC neutral row; path-filtered web workflow | Decision part of GATE-SFX-ENTRY; SFX-U03, SFX-U17 |
+| [OD-SFX-05](scenario_factory_x/operator_decisions/OD-SFX-05.md) | Node LTS and `npm`; committed lockfile as an enumerated IIAC neutral row; path-filtered web workflow; options and consequence confirmed 2026-12-26 | Decision part of GATE-SFX-ENTRY; SFX-U03, SFX-U17 |
 | [OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md) | ADR-SFX-001..006 Accepted as amended, with the answers to their open questions (this includes C-ECAP-01 / OD-ECAP-16 for SFX) | Decision part of GATE-SFX-ENTRY; SFX-U36 |
-| [OD-SFX-09](scenario_factory_x/operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11); rhythm amended by OD-SFX-22 | Decision part of GATE-SFX-ENTRY; every post-freeze wave; SFX-U36 |
-| [OD-SFX-14](scenario_factory_x/operator_decisions/OD-SFX-14.md) | SFX-scoped SAST and dependency jobs first; global gates unchanged | Decision part of GATE-SFX-ENTRY; SFX-U10, SFX-U17 |
+| [OD-SFX-09](scenario_factory_x/operator_decisions/OD-SFX-09.md) | Re-bind after every reporting wave (ECAP A1-A8, D1-D6, ACT-N11); rhythm amended by OD-SFX-22; options and consequence confirmed 2026-12-26 | Decision part of GATE-SFX-ENTRY; every post-freeze wave; SFX-U36 |
+| [OD-SFX-14](scenario_factory_x/operator_decisions/OD-SFX-14.md) | SFX-scoped SAST and dependency jobs first; global gates unchanged; options and consequence confirmed 2026-12-26 | Decision part of GATE-SFX-ENTRY; SFX-U10, SFX-U17 |
 | [OD-SFX-10](scenario_factory_x/operator_decisions/OD-SFX-10.md) | One-way edge SFX to SEF-X; SFX as named intake consumer; human submission stays | GATE-SEF-CONSUME (this condition only); SFX-U13 |
 | [OD-SFX-17](scenario_factory_x/operator_decisions/OD-SFX-17.md) | Any door may record approvals, only with a human-attributable principal; API-key callers at L0 and L1 | SFX-U01 contracts; SFX-U06, U13, U14 |
 | [OD-SFX-18](scenario_factory_x/operator_decisions/OD-SFX-18.md) | Self-approval forbidden on gated transitions; separate human decision for dossier export | SFX-U01 contracts; SFX-U06, U27 |
