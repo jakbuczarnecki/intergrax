@@ -1,0 +1,117 @@
+# ARCH-FREEZE evidence run (AFS-W7-05-P301): Linux confirmation of the repaired PROD-Q d7 test at the head of
+# afs-w7-compat-pin-repair: the test file five times in separate pytest processes, plus compat_x and unit/docs once.
+# Evidence only; never merged (a merge would move the M3 pin). Not a required check; reads the repository and
+# publishes artifacts, nothing else. Environment set-up as the `ci full` unit gate (unit-tests.yml, gate-tests-shard).
+name: arch-freeze-m3-evidence
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/arch-freeze-m3-evidence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: afs-w7-compat-pin-repair
+          persist-credentials: false
+
+      - name: Resolve and print the branch head
+        id: head
+        run: |
+          sha="$(git rev-parse HEAD)"
+          echo "Head of afs-w7-compat-pin-repair: ${sha}"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
+  evidence:
+    needs: resolve
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: d7
+            target: tests/qualification/prod_q/test_prod_q_p0_integrity.py
+            reps: 5
+          - suite: compat_x
+            target: tests/qualification/compat_x
+            reps: 1
+          - suite: unit-docs
+            target: tests/unit/docs
+            reps: 1
+
+    services:
+      postgresql:
+        image: postgres:16.6
+        ports:
+          - 5434:5432
+        env:
+          POSTGRES_USER: intergrax
+          POSTGRES_PASSWORD: intergrax
+          POSTGRES_DB: intergrax
+        options: >-
+          --health-cmd "pg_isready -U intergrax -d intergrax"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Print the checked-out SHA
+        run: |
+          echo "SHA under test: $(git rev-parse HEAD)"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal + unit cert)
+        run: >-
+          uv sync --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql
+          --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web
+          --group platform-proofs-vpi-dataset --frozen
+
+      - name: Environment conformance (CI profile)
+        run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+
+      - name: Run the target
+        env:
+          TARGET: ${{ matrix.target }}
+          REPS: ${{ matrix.reps }}
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/environment.txt
+          failed=0
+          for rep in $(seq 1 "$REPS"); do
+            uv run --frozen pytest "$TARGET" -v --tb=short --continue-on-collection-errors \
+              --junitxml="evidence/rep${rep}.xml" 2>&1 | tee "evidence/rep${rep}.log" || failed=1
+          done
+          exit "$failed"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.suite }}
+          path: evidence/
+          if-no-files-found: error
