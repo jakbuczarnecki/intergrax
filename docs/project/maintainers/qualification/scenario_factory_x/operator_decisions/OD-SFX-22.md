@@ -15,10 +15,10 @@ In which order is the programme delivered, what do the consumption gates block, 
 ## Decision (English rendering of the operator's instruction)
 
 1. The complete implementation comes first, then integration, one consolidated qualification, publication and formal closure. Formal acceptances, intermediate certifications and test runs are no barrier to starting independent implementation.
-2. GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME and GATE-SEF-CONSUME keep their conditions. They block the use of real gated mechanisms, activation, publication on `development` and final acceptance. They do not block independent implementation on an isolated branch.
+2. GATE-SFX-ENTRY, GATE-INTELLIGENCE-CONSUME and GATE-SEF-CONSUME keep their conditions. They block the use of real gated mechanisms, activation, publication on `development` and final acceptance. They do not block independent implementation on an isolated branch. One of their conditions keeps its effect on the start of work: PF-4, custody of the GEN set outside agent workspaces (task SFS-W0-03), is settled before any factory code is written, because exposure of a blind test set to its implementers cannot be undone.
 3. Unchanged functionality is not re-bound or re-certified after every wave. One consolidated binding record at the qualification SHA holds the ECAP A1-A8 delta audit, the D1-D6 classification, the audited ACT-N11 re-bind and the independent review, and names every reporting wave it covers. Later changes, including wave W8, are added as a supplement for the changed surfaces.
 4. A defect returns only the affected scope; only checks that are really invalidated are repeated.
-5. After adoption, all admissible tasks start without a further order.
+5. After adoption, all admissible tasks start without a further order. Implementation tasks become admissible when PF-4 is settled (point 2).
 6. Usability round 0 is held before any code of the Studio web product (SFX-U17 and the mission cockpit of SFX-U24). This replaces "before any Studio code" and "before reporting wave W3". The wording is a proposal of the recording session, not a sentence of the order: participants judge the static prototype, so the host and API code cannot affect the baseline. The Operator adopts or rejects it with the merge.
 
 The operative text is the [delivery specification](../../../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md), sections 1.8, 1.8a, 1.8b and Part III.

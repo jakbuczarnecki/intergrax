@@ -15,7 +15,7 @@ Do not duplicate the WBS here — edit the dossier files only.
 
 - **Stage:** `SCENARIO-FACTORY-X` — `PLANNED / MANDATORY / POST-ARCH-FREEZE PRIORITY`; production delta = 0.
 - **Pre-freeze campaign SFX-P0..P4:** documentation closeout recorded as `SFX_PRE_FREEZE_DOCS_CLOSED` (PR #507, merge `7d1d89415eb234531b6f6592160c1bcbd236b859`); per-phase state and open items are owned by [`SFX_INDEX.md`](../../maintainers/qualification/scenario_factory_x/SFX_INDEX.md).
-- **W3+ (amended 2026-12-26, [OD-SFX-22](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)):** implementation on an isolated branch is allowed; publication on `development`, activation and final acceptance need `ARCH-FREEZE` = CLOSED and the external gates. Execution order: [delivery specification](../../maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md). The "Blocked" states and the critical path below order acceptance, not implementation.
+- **W3+ (amended 2026-12-26, [OD-SFX-22](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)):** implementation on an isolated branch is allowed once PF-4 (GEN custody) is settled; publication on `development`, activation and final acceptance need `ARCH-FREEZE` = CLOSED and the external gates. Execution order: [delivery specification](../../maintainers/delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md). The "Blocked" states and the critical path below order acceptance, not implementation.
 - Tickets T-IGX-037-A..E are `plan_approved` (delegate, [`DELEGATION-SFX-PRE-FREEZE`](../../maintainers/qualification/scenario_factory_x/operator_decisions/DELEGATION-SFX-PRE-FREEZE.md)).
 - ADR-SFX-001..006: published as `Proposed` (PR #486, merge `9a1dee280`); **Accepted** as amended on 2026-12-13 ([OD-SFX-06](../../maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md)).
 
@@ -40,7 +40,7 @@ One consolidated binding record at the qualification SHA covers and names every 
 
 ## Integrax Intelligence dependency (architecture ratified; consumer adoption pending)
 
-Architecture hub: [`INTEGRAX_INTELLIGENCE.md`](../architecture/INTEGRAX_INTELLIGENCE.md). Program `INTELLIGENCE-X` architecture and Master Roadmap are **ratified under OD-INTELLIGENCE-01**; consumption, activation, publication and final acceptance of SFX-P5+ remain gated by ARCH-FREEZE, Enterprise Campaign acceptance, and future runtime qualification; implementation on an isolated branch is not (OD-SFX-22). An additional scoped **`GATE-INTELLIGENCE-CONSUME`** entry condition for SFX-P5+ is **PROPOSED** pending amendment of the approved `SFX-MASTER-PLAN.md` digest (DEFERRED_PENDING_AUTHORITY). SFX-P0..P4 preparatory waves and existing gates remain unchanged.
+Architecture hub: [`INTEGRAX_INTELLIGENCE.md`](../architecture/INTEGRAX_INTELLIGENCE.md). Program `INTELLIGENCE-X` architecture and Master Roadmap are **ratified under OD-INTELLIGENCE-01**; consumption, activation, publication and final acceptance of SFX-P5+ remain gated by ARCH-FREEZE, Enterprise Campaign acceptance, and future runtime qualification; implementation on an isolated branch is not, but starts only after PF-4, GEN custody (OD-SFX-22). An additional scoped **`GATE-INTELLIGENCE-CONSUME`** entry condition for SFX-P5+ is **PROPOSED** pending amendment of the approved `SFX-MASTER-PLAN.md` digest (DEFERRED_PENDING_AUTHORITY). SFX-P0..P4 preparatory waves and existing gates remain unchanged.
 
 ## Gates
 
