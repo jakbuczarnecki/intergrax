@@ -1,9 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
-"""OD-031 (A4-031): unset context assembly is fail-closed in the strict posture."""
+"""OD-031 (A4-031), OPD-134: unset context assembly is refused at construction in the strict posture."""
 
 from typing import Any
 
 import pytest
+from intergrax.runtime.nexus.agents.agent_engine import AgentEngine
 from intergrax.runtime.nexus.uaep import UAEPBlockedError, UAEPExecutor
 from intergrax.runtime.sandbox.manager import SandboxSessionManager
 from testing_support.builder import (
@@ -35,7 +36,6 @@ async def _run(executor: UAEPExecutor, seed: str) -> Any:
         return await executor.execute(_UaepStubAgent(), request)
 
 
-@pytest.mark.asyncio
 @pytest.mark.unit
 @pytest.mark.parametrize(
     ("engine", "adapter", "missing"),
@@ -45,16 +45,49 @@ async def _run(executor: UAEPExecutor, seed: str) -> Any:
         (None, None, "context_engine, llm_adapter"),
     ],
 )
-async def test_strict_posture_blocks_unset_context_assembly(engine, adapter, missing, tmp_path):
+def test_strict_posture_refuses_to_build_without_context_assembly(engine, adapter, missing):
+    with pytest.raises(UAEPBlockedError, match=f"missing: {missing}$"):
+        UAEPExecutor(production_mode=True, context_engine=engine, llm_adapter=adapter)
+
+
+@pytest.mark.unit
+def test_strict_posture_builds_with_both_context_assembly_parts():
     executor = UAEPExecutor(
         production_mode=True,
-        context_engine=engine,
-        llm_adapter=adapter,
+        context_engine=object(),
+        llm_adapter=FakeLLMAdapter(fixed_text="x"),
+    )
+    assert executor.production_mode is True
+
+
+@pytest.mark.unit
+def test_strict_agent_engine_without_an_executor_is_refused():
+    with pytest.raises(UAEPBlockedError, match="missing: context_engine, llm_adapter$"):
+        AgentEngine({}, production_mode=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("lost", "missing"),
+    [
+        (("_context_engine",), "context_engine"),
+        (("_llm_adapter",), "llm_adapter"),
+        (("_context_engine", "_llm_adapter"), "context_engine, llm_adapter"),
+    ],
+)
+async def test_strict_posture_refuses_to_run_after_a_context_assembly_part_is_lost(lost, missing, tmp_path):
+    executor = UAEPExecutor(
+        production_mode=True,
+        context_engine=object(),
+        llm_adapter=FakeLLMAdapter(fixed_text="x"),
         sandbox_manager=SandboxSessionManager(root=tmp_path / "sbx"),
     )
-    with pytest.raises(UAEPBlockedError) as info:
-        await _run(executor, "od031-strict")
-    assert missing in str(info.value)
+    # No public API can lose a part; the private state is cleared to reach the second line of defence.
+    for name in lost:
+        setattr(executor, name, None)
+    with pytest.raises(UAEPBlockedError, match=f"missing: {missing}$"):
+        await _run(executor, "od031-strict-run")
 
 
 @pytest.mark.asyncio

@@ -1,6 +1,7 @@
 """ECS-S3-09: the W4 accounting record accounts every R13 finding exactly once."""
 
 import collections
+import hashlib
 import importlib.util
 import json
 import subprocess
@@ -117,7 +118,7 @@ def blocker_rows():
 
 def test_every_blocker_names_revision_evidence_one_owner_and_a_real_consumer():
     rows = blocker_rows()
-    assert len(rows) == 34
+    assert len(rows) == 31
     for row in rows:
         finding, check, blocker = row["finding_id"], row["blocker_check"], row["blocker"]
         assert check["revision_checked"] in blocker["text"], finding
@@ -184,6 +185,11 @@ def test_verdict_7_is_ingested_for_the_rows_it_judged_and_only_those():
     for finding, verdict in judged.items():
         row = rows[finding]
         assert verdict == "CONFIRMED", finding
+        if finding in LATER_ROWS:
+            # Changed on 2026-12-26: verdict 7 is history; verdict 10 or 11 judged the changed row.
+            assert row["independent_verdict"]["source"] in (build.S3_09_V10, build.S3_09_V11), finding
+            assert any(v["source"] == build.S3_09_V7 for v in row["superseded_verdicts"]), finding
+            continue
         if finding in build.V9_ROWS:
             # Verdict 9 judged the later text; verdict 7 stays as history.
             assert row["independent_verdict"]["source"] == build.S3_09_V9, finding
@@ -193,8 +199,8 @@ def test_verdict_7_is_ingested_for_the_rows_it_judged_and_only_those():
         assert "verification_state" not in row, finding
     pending = {f for f, r in rows.items() if r.get("verification_state") == "PENDING_REVERIFICATION"}
     # A7-033 was pending after verdict 7; verdict 8 judged it (see the verdict 8 tests below).
+    # Verdicts 10 and 11 judged every row changed on 2026-12-26, so none is pending.
     assert pending == set()
-    assert pending.isdisjoint(judged)
     assert pending == {
         r["finding_id"]
         for r in rows.values()
@@ -328,6 +334,10 @@ def test_verdict_8_is_ingested_for_exactly_the_rows_it_judged():
     rows = rows_by_id()
     for finding, verdict in judged.items():
         assert verdict == "CONFIRMED"
+        if finding in LATER_ROWS:
+            assert rows[finding]["independent_verdict"]["source"] in (build.S3_09_V10, build.S3_09_V11)
+            assert any(v["source"] == build.S3_09_V8 for v in rows[finding]["superseded_verdicts"])
+            continue
         assert "verification_state" not in rows[finding]
         if finding == "EQOA-A7-034":
             # Verdict 9 judged the later text of A7-034; verdict 8 stays as history (see the verdict 9 tests).
@@ -336,7 +346,7 @@ def test_verdict_8_is_ingested_for_exactly_the_rows_it_judged():
         else:
             assert rows[finding]["independent_verdict"] == {"verdict": verdict, "source": build.S3_09_V8}
     ingested = {f for f, r in rows.items() if (r["independent_verdict"] or {}).get("source") == build.S3_09_V8}
-    assert ingested == set(judged) - {"EQOA-A7-034"}
+    assert ingested == set(judged) - {"EQOA-A7-034"} - set(LATER_ROWS)
 
 
 def test_a_confirmed_blocker_stays_an_exact_blocker_and_is_not_a_disposition():
@@ -344,16 +354,18 @@ def test_a_confirmed_blocker_stays_an_exact_blocker_and_is_not_a_disposition():
     for finding in ("EQOA-A7-034", "EQOA-A3-001"):
         row = rows[finding]
         assert row["disposition"] in build.NOT_A_DISPOSITION and row["blocker"], finding
-        # A7-034 is judged by verdict 9 (CONFIRMED); its verdict 8 qualifier is kept as history.
-        assert (
-            row["verdict_qualifier"]["text"]
-            == {"EQOA-A7-034": "CONFIRMED", "EQOA-A3-001": "ACCEPT as exact blocker"}[finding]
-        )
-        assert row["verdict_qualifier"]["counts_as_disposition"] is False
+        # A7-034 is judged by verdict 9 (CONFIRMED). A3-001 changed on 2026-12-26: its verdict 8 qualifier is history.
+        if finding in LATER_ROWS:
+            assert "verdict_qualifier" not in row
+            (old,) = [v for v in row["superseded_verdicts"] if v["source"] == build.S3_09_V8]
+            qualifier, expected = old["qualifier"], "ACCEPT as exact blocker"
+        else:
+            qualifier, expected = row["verdict_qualifier"], "CONFIRMED"
+        assert qualifier["text"] == expected and qualifier["counts_as_disposition"] is False
     summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
     assert (summary["w4_with_spec_1_8_disposition"], summary["w4_exact_blockers"], summary["w4_routed"]) == (
-        150,
-        24,
+        153,
+        21,
         174,
     )
     assert summary["w4_acceptance_all_rows_with_disposition"] == "NOT_MET"
@@ -372,7 +384,11 @@ def test_the_superseded_verdicts_stay_as_history_and_the_text_edit_is_recorded_n
         row = rows_by_id()[finding]
         old = row["superseded_verdicts"][0]
         assert old["source"] == build.S3_09_AUD and "not covering the current text" in old["covers"]
-        edit = row["blocker_text_edit_after_verdict"]
+        if finding in LATER_ROWS:
+            (judged,) = [v for v in row["superseded_verdicts"] if v["source"] == build.S3_09_V8]
+            edit = judged["blocker_text_edit"]
+        else:
+            edit = row["blocker_text_edit_after_verdict"]
         assert edit["implements_finding"] == {"EQOA-A7-034": "V8-2", "EQOA-A3-001": "V8-5"}[finding]
         assert len(edit["verdict_8_reviewed_blocker_text_sha256"]) == 64
         if finding == "EQOA-A7-034":
@@ -492,6 +508,19 @@ def test_an_accepted_blocker_cannot_be_ingested_onto_a_disposition_row():
         build.apply_v8(row, {"verdict": "CONFIRMED", "source": build.S3_09_V8}, cells)
 
 
+# Rows changed by the Operator decisions of 2026-12-26 (second application layer).
+LATER_ROWS = {
+    "EQOA-A1-011": "OPD-112",
+    "EQOA-A2-015": "OPD-119",
+    "EQOA-A2-029": "OPD-120",
+    "EQOA-A2-033": "OPD-126",
+    "EQOA-A2-044": "OPD-113",
+    "EQOA-A2-046": "OPD-114",
+    "EQOA-A3-001": "OPD-123",
+    "EQOA-A7-027": "OPD-126",
+}
+
+
 # --- Operator decisions of 2026-12-14 (OPD-03, -04, -05, -06, -11) ---
 
 OPD_ROWS = {
@@ -526,8 +555,10 @@ def test_an_accepted_limitation_names_its_owner_and_reopening_condition_and_the_
     limitation = row["opd_application"]["limitation"]
     assert limitation["owner"] and limitation["reopening_condition"]
     for finding in ("EQOA-A1-011", "EQOA-A2-044", "EQOA-A2-046"):
-        assert rows[finding]["disposition"] == "EXACT_BLOCKER", finding
-        assert "named owner" in rows[finding]["blocker"]["text"], finding
+        # The state after OPD-03 alone: still a blocker, for want of a named owner. OPD-112..114 came later.
+        before = rows[finding]["opd_application_2026_12_26"]["superseded"]
+        assert before["disposition"] == "EXACT_BLOCKER", finding
+        assert "named owner" in before["blocker"]["text"], finding
 
 
 def test_an_owner_assignment_by_opd_04_is_not_a_disposition_and_carries_a_closing_criterion():
@@ -544,9 +575,8 @@ def test_the_audited_rows_stay_blocked_and_the_confirmed_severity_is_not_written
         assert rows[finding]["disposition"] == "BLOCKED", finding
     assert "CONFIRMED as HIGH" in rows["EQOA-A7-034"]["blocker"]["text"]
     assert rows["EQOA-A7-034"]["blocker"]["owner"] == "ARCH-FREEZE"
-    assert (
-        "F7" in rows["EQOA-A2-015"]["blocker"]["text"] and "NOT ESTABLISHED" in rows["EQOA-A2-029"]["blocker"]["text"]
-    )
+    assert "F7 stays NOT MET" in rows["EQOA-A2-015"]["blocker"]["text"]
+    assert "NOT ESTABLISHED" in rows["EQOA-A2-029"]["blocker"]["text"]
 
 
 def test_opd_11_keeps_a_blocker_only_for_the_stages_whose_gate_files_are_not_complete():
@@ -593,17 +623,24 @@ def test_verdict_9_is_ingested_for_exactly_the_16_rows_it_judged_and_changes_no_
     assert tuple(sorted(judged)) == build.V9_ROWS and len(judged) == 16
     rows = rows_by_id()
     ingested = {f for f, r in rows.items() if (r["independent_verdict"] or {}).get("source") == build.S3_09_V9}
-    assert ingested == set(judged)
+    assert ingested == set(judged) - set(LATER_ROWS)
     assert {f for f in judged if judged[f][1] == "CONFIRMED_SCOPED"} == V9_SCOPED
     for finding, cells in judged.items():
+        if finding in LATER_ROWS:
+            row = rows[finding]
+            assert row["independent_verdict"]["source"] in (build.S3_09_V10, build.S3_09_V11)
+            assert "before the application of 2026-12-26" in row["opd_application"]["independent_verdict_covers"]
+            assert any(v["source"] == build.S3_09_V9 for v in row["superseded_verdicts"])
+            assert all("not covering the current text" in v["covers"] for v in row["superseded_verdicts"])
+            continue
         assert rows[finding]["independent_verdict"] == {"verdict": cells[1], "source": build.S3_09_V9}
         assert "verification_state" not in rows[finding]
         assert "current text" in rows[finding]["opd_application"]["independent_verdict_covers"]
         assert all("not covering the current text" in v["covers"] for v in rows[finding]["superseded_verdicts"])
     summary = json.loads((EVIDENCE / "W4_ACCOUNTING_SUMMARY.json").read_text(encoding="utf-8"))
     assert (summary["w4_with_spec_1_8_disposition"], summary["w4_exact_blockers"], summary["listed_for_s5"]) == (
-        150,
-        24,
+        153,
+        21,
         12,
     )
     assert summary["w4_acceptance_all_rows_with_disposition"] == "NOT_MET"
@@ -638,3 +675,148 @@ def test_a_rejected_verdict_9_row_is_not_ingested(tmp_path, monkeypatch):
     monkeypatch.setattr(build, "ROOT", tmp_path)
     with pytest.raises(ValueError, match="cannot be ingested"):
         build.per_row_cells_v9("verdict.md")
+
+
+# --- Operator decisions of 2026-12-26 ---
+
+
+def test_a_decision_of_2026_12_26_is_applied_to_the_rows_it_answers_and_to_no_other():
+    rows = rows_by_id()
+    applied = {
+        f: r["opd_application_2026_12_26"]["opd_id"] for f, r in rows.items() if "opd_application_2026_12_26" in r
+    }
+    assert applied == LATER_ROWS
+    for finding in ("EQOA-A2-036", "EQOA-A7-017", "EQOA-A7-020"):
+        # OPD-128..130 are not decided.
+        assert "opd_application_2026_12_26" not in rows[finding], finding
+    for finding, row in rows.items():
+        application = row.get("opd_application_2026_12_26")
+        if application:
+            assert application["source"] == build.OPD_1226_SOURCE and application["superseded"], finding
+            number, source = (11, build.S3_09_V11) if finding in build.V11_ROWS else (10, build.S3_09_V10)
+            assert row["independent_verdict"] == {"verdict": "CONFIRMED", "source": source}, finding
+            assert "verification_state" not in row, finding
+            assert f"(verdict {number})" in application["independent_verdict_covers"], finding
+
+
+def test_only_the_three_limitations_are_settled_and_the_rest_stay_narrowed_blockers():
+    rows = rows_by_id()
+    for finding in ("EQOA-A1-011", "EQOA-A2-044", "EQOA-A2-046"):
+        row = rows[finding]
+        limitation = row["opd_application_2026_12_26"]["limitation"]
+        assert row["disposition"] == "OPERATOR_ACCEPTED_LIMITATION" and row["blocker"] is None, finding
+        assert limitation["owner"] == "Operator" and limitation["reopening_condition"], finding
+    for finding in sorted(set(LATER_ROWS) - {"EQOA-A1-011", "EQOA-A2-044", "EQOA-A2-046"}):
+        row = rows[finding]
+        assert row["disposition"] == row["opd_application_2026_12_26"]["superseded"]["disposition"], finding
+        assert row["disposition"] in build.NOT_A_DISPOSITION and "remainder after OPD-" in row["blocker"]["text"]
+    assert "G6 report" in rows["EQOA-A2-015"]["blocker"]["text"]
+    assert rows["EQOA-A2-015"]["blocker"]["owner"] == "ARCH-FREEZE owner program"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"decision_quote": "Accept everything."},
+        {"opd_id": "OPD-128"},
+        {"finding_id": "EQOA-A2-036"},
+    ],
+)
+def test_a_2026_12_26_application_that_the_decision_text_does_not_support_is_rejected(change, monkeypatch):
+    record = {**build.jsonl(build.S3_09_OPD_1226)[0], **change}
+    monkeypatch.setattr(build, "jsonl", lambda path: [record])
+    with pytest.raises(ValueError):
+        build.opd_records(build.OPD_1226_SOURCE, build.S3_09_OPD_1226)
+
+
+# --- The state a later layer superseded is history: no later decision may rewrite it ---
+
+SUPERSEDED_PINS = Path(__file__).resolve().parent / "superseded_pins.json"
+
+
+def superseded_digests(rows):
+    found = {}
+    for row in rows:
+        layers = {
+            "closure_correction": row.get("superseded"),
+            "opd_2026_12_14": (row.get("opd_application") or {}).get("superseded"),
+            "opd_2026_12_26": (row.get("opd_application_2026_12_26") or {}).get("superseded"),
+        }
+        for layer, block in layers.items():
+            if block is not None:
+                text = json.dumps(block, sort_keys=True, ensure_ascii=False)
+                found[f"{row['finding_id']}:{layer}"] = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return found
+
+
+def pinned():
+    return json.loads(SUPERSEDED_PINS.read_text(encoding="utf-8"))
+
+
+def test_every_superseded_block_is_the_one_that_was_first_recorded():
+    assert superseded_digests(committed_rows()) == pinned()
+
+
+def test_the_state_before_opd_06_is_the_text_of_that_time():
+    rows = {r["finding_id"]: r for r in committed_rows()}
+    before = {f: rows[f]["opd_application"]["superseded"]["blocker"]["text"] for f in ("EQOA-A2-015", "EQOA-A2-029")}
+    assert before["EQOA-A2-015"].startswith("Independent audit record for ENTERPRISE-FREEZE-CONTROL-01 is not")
+    assert before["EQOA-A2-029"].startswith("Auditor identity/session and independence basis")
+    assert not any("OPD-1" in text for text in before.values())
+
+
+def test_a_later_change_of_a_dispositions_file_does_not_rewrite_a_superseded_block(monkeypatch):
+    original = build.jsonl
+
+    def rewritten(path):
+        records = original(path)
+        if path in (build.S3_05, build.S3_06):
+            for record in records:
+                if isinstance(record.get("blocker"), dict):
+                    record["blocker"] = {"needed_decision": "rewritten by a later decision", "deciding_authority": "x"}
+                if record.get("exact_blocker"):
+                    record["exact_blocker"] = "rewritten by a later decision"
+        return records
+
+    monkeypatch.setattr(build, "jsonl", rewritten)
+    assert superseded_digests(build.build_rows()) == pinned()
+
+
+def test_no_frozen_base_row_holds_text_of_a_decision_newer_than_its_layer():
+    # The base is the state before the first layer, and every layer applies Operator decisions: a base names none.
+    base = build.jsonl(build.S3_09_FROZEN_BASE)
+    assert len(base) == 29
+    named = [r["finding_id"] for r in base if "OPD-" in json.dumps(r["blocker"], ensure_ascii=False)]
+    assert named == []
+    a3_001 = next(r for r in base if r["finding_id"] == "EQOA-A3-001")
+    assert a3_001["blocker"]["text"].startswith("Status column still holds historical")
+
+
+def test_verdicts_10_and_11_are_recorded_with_their_history_and_change_no_disposition():
+    assert tuple(sorted(build.per_row_verdicts_v10(build.S3_09_V10))) == build.V10_ROWS == tuple(sorted(LATER_ROWS))
+    assert tuple(sorted(build.per_row_verdicts_v11(build.S3_09_V11))) == build.V11_ROWS
+    rows = rows_by_id()
+    history = {
+        finding: [v["verdict"] for v in rows[finding]["superseded_verdicts"] if v["source"] == build.S3_09_V10]
+        for finding in build.V11_ROWS
+    }
+    assert history == {
+        "EQOA-A2-033": ["NOT_CONFIRMED"],
+        "EQOA-A3-001": ["CONFIRMED"],
+        "EQOA-A7-027": ["CONFIRMED_SCOPED"],
+    }
+    # A confirmed blocker stays a blocker.
+    for finding in ("EQOA-A2-033", "EQOA-A7-027"):
+        assert rows[finding]["disposition"] == "EXACT_BLOCKER" and rows[finding]["blocker"], finding
+    w4 = [r for r in rows.values() if r["owning_task"] in build.W4_TASKS]
+    blockers = sum(r["disposition"] in build.NOT_A_DISPOSITION for r in w4)
+    assert (blockers, len(w4) - blockers, len(w4)) == (21, 153, 174)
+
+
+def test_the_a2_033_wording_changed_after_verdict_11_is_marked_unverified():
+    row = rows_by_id()["EQOA-A2-033"]
+    edit = row["blocker_text_edit_after_verdict"]
+    assert edit["implements_finding"] == "N-1" and edit["independent_verification"].startswith("none")
+    judged = edit["verdict_11_reviewed_blocker_text_sha256"]
+    assert hashlib.sha256(row["blocker"]["text"].encode("utf-8")).hexdigest() != judged
+    assert "EDER-D-0161 (F02-14) only after the Operator's answer asked in EQOA-A7-027" in row["blocker"]["text"]

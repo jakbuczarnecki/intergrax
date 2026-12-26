@@ -1,0 +1,328 @@
+{
+  "audited_head": "277d417a70050850833c078bab1818be92d36145",
+  "base": "3b6cfd043e6c9dada58194223d0c5883e45b07fe",
+  "candidate": "a506e17367c579f60a3123702c3efc3cd94a66e7",
+  "candidate_only_commits": {
+    "count": 38,
+    "note": "integration-branch commits; no pull request and no GitHub workflow run; not gated by this audit",
+    "pull_requests": 0,
+    "range": "277d417a70..a506e17367"
+  },
+  "ecs_subject_commits": 95,
+  "ecs_subject_verdicts": {
+    "CLEAN": 95
+  },
+  "empty_commits": [
+    {
+      "merge_sha": "ddaf2382bd6e0b079da32f85ae61a67f72a52bee",
+      "pr": 2121
+    },
+    {
+      "merge_sha": "4e1021e071152889c9eb989c670ffc7a8eff2b0f",
+      "pr": 2120
+    }
+  ],
+  "findings": [
+    {
+      "date": "2026-12-25T21:07:09+01:00",
+      "merge_sha": "c7a7fffc047eb8a3910dc6bb60d8f6595de994f3",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2330,
+      "required_not_green": {},
+      "subject": "AFS-W7-05-P230: slice 3 of repair package 2 (redrive module rename, KV durability, host human-decision store, docling parser settings, manifest drift script) (#2330)",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-23T14:18:23+01:00",
+      "merge_sha": "cd52492304400b576d63878cbca37fd6bf70091e",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2301,
+      "required_not_green": {},
+      "subject": "Merge pull request #2301 from jakbuczarnecki/afs-closure-contract-correction",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-22T21:54:18+01:00",
+      "merge_sha": "1183937cefc7b3ce3a59c2964c7c48c10ca469d1",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2293,
+      "required_not_green": {},
+      "subject": "Merge pull request #2293 from jakbuczarnecki/afs-w7-05-package",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-22T10:52:06+01:00",
+      "merge_sha": "588126a809af70cd279775d796865439e67aa2cc",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2287,
+      "required_not_green": {
+        "Regression gate / ci-smoke": "FAILURE"
+      },
+      "subject": "Merge pull request #2287 from jakbuczarnecki/dependabot/pip/torch-2.16.0",
+      "verdict": "VIOLATION_REQUIRED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-22T10:51:53+01:00",
+      "merge_sha": "4833a5a6230e8b52cbad719a22f87f1f6120f5ea",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2286,
+      "required_not_green": {
+        "Regression gate / ci-smoke": "FAILURE"
+      },
+      "subject": "Merge pull request #2286 from jakbuczarnecki/dependabot/pip/pandas-gte-2.1.4-and-lt-4",
+      "verdict": "VIOLATION_REQUIRED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-22T10:51:41+01:00",
+      "merge_sha": "fbcccedc323ff79b0bf63ea9aee38e631f8979c7",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2285,
+      "required_not_green": {
+        "Regression gate / ci-smoke": "FAILURE"
+      },
+      "subject": "Merge pull request #2285 from jakbuczarnecki/dependabot/pip/pymupdf-gte-1.23-and-lt-3",
+      "verdict": "VIOLATION_REQUIRED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-20T12:55:17+01:00",
+      "merge_sha": "56b9085b30baff92238e2898e517ee78b3aca9fc",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2233,
+      "required_not_green": {},
+      "subject": "Allow agents to run one test area directory per pytest run (#2233)",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-20T12:08:25+01:00",
+      "merge_sha": "aabbddf4e70cf9c4dc0e5526359434069af06b2d",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2231,
+      "required_not_green": {},
+      "subject": "Set UV_LOCKED=1 for Cursor agent sessions through the sessionStart hook (#2231)",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-20T09:09:48+01:00",
+      "merge_sha": "7dd524b27d9f3cdacc83ba02c3fec7e8ba0df5d4",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2228,
+      "required_not_green": {},
+      "subject": "Merge pull request #2228 from jakbuczarnecki/agent-env-debt-ruling-ref",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-20T08:52:40+01:00",
+      "merge_sha": "4c31055ce0e62b054d867f93489153c2b52f5fbc",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2227,
+      "required_not_green": {},
+      "subject": "Merge pull request #2227 from jakbuczarnecki/gov-agent-recorded-debt-rulings",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-20T08:16:07+01:00",
+      "merge_sha": "d1eafca38cee1970eb2b2a8baf70649822a3a73d",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {
+        "held-path-freeze / held-path-freeze": "FAILURE"
+      },
+      "pr": 2225,
+      "required_not_green": {},
+      "subject": "Merge pull request #2225 from jakbuczarnecki/gov-agent-recorded-decisions",
+      "verdict": "VIOLATION_FAIL_CLOSED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-15T13:11:43+01:00",
+      "merge_sha": "e209c2073b341937ec0b07f46c210c537012ecd6",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {},
+      "pr": 2058,
+      "required_not_green": {
+        "Regression gate / ci-smoke": "FAILURE"
+      },
+      "subject": "deps: bump torch from 2.2.2 to 2.15.0 (#2058)",
+      "verdict": "VIOLATION_REQUIRED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-15T13:11:30+01:00",
+      "merge_sha": "f3dc8e17e0d5b7d265c3b373741f57e368220b27",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {},
+      "pr": 2059,
+      "required_not_green": {
+        "Regression gate / ci-smoke": "FAILURE"
+      },
+      "subject": "deps: bump docling from 2.76.0 to 2.158.0 (#2059)",
+      "verdict": "VIOLATION_REQUIRED",
+      "via_guard_message": false
+    },
+    {
+      "date": "2026-12-15T13:11:17+01:00",
+      "merge_sha": "5c58f4112a9a007afe105e4b3a1809d9d36fc291",
+      "merged_by": "jakbuczarnecki",
+      "other_non_green_not_informational": {},
+      "pr": 2060,
+      "required_not_green": {
+        "Regression gate / ci-smoke": "FAILURE"
+      },
+      "subject": "deps: update pytest-asyncio requirement from <0.26,>=0.25 to >=0.25,<1.6 (#2060)",
+      "verdict": "VIOLATION_REQUIRED",
+      "via_guard_message": false
+    }
+  ],
+  "first_parent_commits": 479,
+  "full_range_run": {
+    "first_parent_commits": 877,
+    "verdicts": {
+      "CLEAN": 863,
+      "VIOLATION_FAIL_CLOSED": 8,
+      "VIOLATION_REQUIRED": 6
+    }
+  },
+  "informational_red_on_excepted_merges": {
+    "2231": "Regression gate / governance-fast",
+    "2330": "arch-freeze-manifest-drift / arch-freeze-manifest-drift",
+    "note": "informational per the policy blob at merge time; not named in OPD-127"
+  },
+  "limits": "rollup holds the latest run per check on the PR head; a re-run hides an earlier red run; the candidate's unpublished commits have no pull request and are not covered; the gh pr view check covers unusual-shape merges and every ninth plain squash, not all commits",
+  "non_squash_merges": 96,
+  "not_via_guard_message_count": 92,
+  "operator_exceptions_opd127": {
+    "held_path_freeze_only_red": [
+      2225,
+      2227,
+      2228,
+      2231,
+      2233,
+      2293,
+      2301,
+      2330
+    ],
+    "matches_audit_data": true,
+    "new_non_clean_outside_record": [],
+    "required_red": [
+      2058,
+      2059,
+      2060,
+      2285,
+      2286,
+      2287
+    ]
+  },
+  "scope": "first-parent commits of origin/development after 3b6cfd043 (the V3 statement head)",
+  "script": "audit_no_gate_bypass.py (unchanged), run over the full campaign range; rows of this scope extracted",
+  "verdicts": {
+    "CLEAN": 465,
+    "VIOLATION_FAIL_CLOSED": 8,
+    "VIOLATION_REQUIRED": 6
+  },
+  "verifier_gh_pr_view_check": {
+    "checked": 140,
+    "method": "own script, gh pr view per PR: state, base, merge commit, second parent = PR head, required checks, other non-green checks",
+    "plain_squash_sample_every_ninth": 42,
+    "unusual_shape_all": 98,
+    "with_problems": [
+      {
+        "merge_sha": "cd52492304400b576d63878cbca37fd6bf70091e",
+        "pr": 2301,
+        "problems": [
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      },
+      {
+        "merge_sha": "1183937cefc7b3ce3a59c2964c7c48c10ca469d1",
+        "pr": 2293,
+        "problems": [
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      },
+      {
+        "merge_sha": "588126a809af70cd279775d796865439e67aa2cc",
+        "pr": 2287,
+        "problems": [
+          "required Regression gate / ci-smoke=FAILURE",
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      },
+      {
+        "merge_sha": "4833a5a6230e8b52cbad719a22f87f1f6120f5ea",
+        "pr": 2286,
+        "problems": [
+          "required Regression gate / ci-smoke=FAILURE",
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      },
+      {
+        "merge_sha": "fbcccedc323ff79b0bf63ea9aee38e631f8979c7",
+        "pr": 2285,
+        "problems": [
+          "required Regression gate / ci-smoke=FAILURE",
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      },
+      {
+        "merge_sha": "7dd524b27d9f3cdacc83ba02c3fec7e8ba0df5d4",
+        "pr": 2228,
+        "problems": [
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      },
+      {
+        "merge_sha": "4c31055ce0e62b054d867f93489153c2b52f5fbc",
+        "pr": 2227,
+        "problems": [
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      },
+      {
+        "merge_sha": "d1eafca38cee1970eb2b2a8baf70649822a3a73d",
+        "pr": 2225,
+        "problems": [
+          "non-green held-path-freeze / held-path-freeze=FAILURE"
+        ]
+      }
+    ]
+  }
+}

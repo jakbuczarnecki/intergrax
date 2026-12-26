@@ -1,4 +1,4 @@
-# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-133)
+# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-136)
 
 This record states what the Operator accepted on 2026-12-26, so that campaign items can cite it by id. It continues `OPERATOR_DECISIONS_2026-12-14.md`. It sets no qualification status and closes no finding by itself: each item still has to meet its own criteria.
 
@@ -65,6 +65,16 @@ Owner of each: the Operator. The limitation stays recorded as a limitation, neve
 | OPD-126 | A2-033, A7-027, A7-028 (EBH-5, EBH-6, EBH-7) | OD-EBH5-03 (tests on live providers): deferred, owner Operator, reopen before the first production deployment. OD-EBH5-05 (historical DIST-SCALE evidence): accepted for the named SHA only. OD-EBH6-ADR-* and F02-14: tracked debt, owner Operator, reopen when the module concerned changes. |
 | OPD-127 | ECS-S1-16: 14 merges to `development` with a red check | Confirmed as deliberate merges and recorded as exceptions, **not** as clean. Required `ci-smoke` red: #2058, #2059, #2060, #2285, #2286, #2287. Only `held-path-freeze` red: #2225, #2227, #2228, #2231, #2233, #2293, #2301, #2330. The final CI run checks the state of the dependencies. |
 
+**Campaign-session note (2026-12-26; added by the session, not part of any decision; no decision row is changed).**
+
+- OPD-127, further red checks: #2231 also had `governance-fast` red and #2330 also `arch-freeze-manifest-drift` red. Both checks are informational in the merge policy.
+- The six merges with a red required `ci-smoke` are all Dependabot changes of `pyproject.toml` only, and all six were reverted on `development`:
+  - #2060 (`5c58f4112a`), #2059 (`f3dc8e17e0`), #2058 (`e209c2073b`): reverted by `6bee06cedb` (#2093). The `pyproject.toml` blob before `5c58f4112a` and at `6bee06cedb` is the same: `761001476f5750d6a70cf78686f87c6473ed028e`.
+  - #2285 (`fbcccedc32`), #2286 (`4833a5a623`), #2287 (`588126a809`): reverted by `03ff1406a8`, `89ac2c937c`, `7712296013`. The blob at `9c7b55918a` and at `03ff1406a8` is the same: `80920ea0d29b7515d5d3d49b0058bfd53c24afa8`.
+  - All four revert commits are ancestors of `277d417a70`.
+  - Limit: a revert removes the effect on the code. It does not make the merges clean, and whether element 9 of R19 is satisfied stays with the Operator (finding V4-3).
+- OPD-126 calls F02-14 tracked debt, but the EBH-5 decision register records its withdrawal (OD-AF-26 R5, OD-AF-35 O8). This waits for the Operator.
+
 **Not decided** (the Operator answers each separately): row 28, A2-036 (H11 / DP-07, reconfirmation of the W5 signature session); row 29, A7-017 (confirmation of the seven HIST answers); row 30, A7-020 (publication of SIGN-6).
 
 ## 6. Consent to runs and publication
@@ -76,3 +86,23 @@ Owner of each: the Operator. The limitation stays recorded as a limitation, neve
 | OPD-133 | Publication of the EC changes on `development` | After ARCH-FREEZE closes, on the post-freeze path (`INTEGRAX_POST_FREEZE_EVOLUTION_GOVERNANCE.md`), by merge commit and not by squash, so that the evidence keeps its ancestry |
 
 OD-ARCH-FREEZE-01 (acceptance and closure text) belongs to ARCH-FREEZE and is not decided here; EC only waits for it (A7-029).
+
+## 7. Confirmation of three transcribed decisions (AF-PKG2-D01, D02, D07)
+
+The ARCH-FREEZE decision register holds these three rows as a transcription of an Operator chat order of 2026-12-13, not as Operator-written text. The orchestrator therefore presented each with a recommendation and asked (Polish, verbatim):
+
+> "Czy potwierdzasz D01, D02 i D07 zgodnie z rekomendacją?"
+
+The Operator's answer in chat, 2026-12-26, verbatim:
+
+> "Potwierdzam D01, D02 i D07 zgodnie z rekomendacją"
+
+English translation: "Do you confirm D01, D02 and D07 as recommended?" / "I confirm D01, D02 and D07 as recommended."
+
+| Id | Subject | Decision | Owner and reopening condition |
+|---|---|---|---|
+| OPD-134 | AF-PKG2-D01 (V4-R3, A4-031): a UAEP executor in a strict or production posture without a context engine or an LLM adapter | Confirmed: it refuses with `UAEPBlockedError`. The refusal is added at construction too; the run-time refusal stays. The laboratory posture keeps the skip. | Not a limitation. The rows close only when the refusal at construction and its negative test are delivered and checked. |
+| OPD-135 | AF-PKG2-D02 (A4-040): direct `uvicorn.run` | Confirmed: strict-production paths use the hosted serving pattern. Development and example serving is a documented limitation. | Owner Operator. The question to the Operator named no separate reopening condition. |
+| OPD-136 | AF-PKG2-D07 (A2-049): known miss of the restart/resume detector | Confirmed: accepted limitation; the detector scope is not widened. | Owner Operator. Reopen when the gap lets a real defect through. |
+
+The ARCH-FREEZE register is not edited here; it belongs to that campaign.
