@@ -154,3 +154,19 @@ def test_failed_observation_write_fails_the_search(tmp_path: Path) -> None:
     assert result.status == "failed"
     assert result.stop_reason == "trial_history_unwritable"
     assert result.selected_candidate_id is None
+
+
+def test_by_default_a_reached_objective_stops_the_next_batch_and_is_recorded(tmp_path: Path) -> None:
+    port = _Port()
+    settings = _settings(tmp_path)
+    # Room in the shared scope for a second search.
+    lab = _lab(tmp_path, port, limits={**_WIDTH_ONE, "max_root_executions": 8}, settings=settings)
+
+    first = _run(lab)
+    dispatched = len(port.requests)
+    second = _run(lab)
+
+    # Inside the first batch every allocated arm ran; the next allocation dispatched only the baseline.
+    assert (first.allocation_stop_reason, dispatched) == (None, 4)
+    assert second.allocation_stop_reason == "objective_reached"
+    assert len(port.requests) == dispatched + 1
