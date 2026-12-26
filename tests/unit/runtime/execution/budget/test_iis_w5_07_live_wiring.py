@@ -221,3 +221,92 @@ def test_child_allowance_carries_the_cost_reservation(limit, requested, expected
 
     assert grant.reservation_allowance is not None
     assert grant.reservation_allowance.max_cost_micros == expected
+
+
+def _reserve(ledger: InMemoryExecutionBudgetLedger, micros: int, parent: ExecutionId) -> ExecutionId:
+    child = mint_execution_id()
+    ledger.grant_child_budget(
+        execution_id=child,
+        parent_execution_id=parent,
+        decision=ChildBudgetAllocationDecision(
+            mode=ExecutionBudgetAllocationMode.RESERVED,
+            reservation_request=RunBudget(max_cost_micros=micros),
+        ),
+    )
+    return child
+
+
+def _limited(micros: int = 100) -> InMemoryExecutionBudgetLedger:
+    return InMemoryExecutionBudgetLedger(root_limits=RunBudget(max_cost_micros=micros), prices=_PRICES)
+
+
+def test_child_holding_the_whole_remainder_may_work_until_it_is_spent() -> None:
+    ledger = _limited()
+    child = _reserve(ledger, 100, mint_execution_id())
+
+    assert ledger.cost_available_micros(child) == 100
+    assert ledger.cost_admission_error(child) is None
+    assert ledger.cost_available_micros(mint_execution_id()) == 0
+    assert ledger.charge_cost(child, 100) is None
+    assert ledger.cost_admission_error(child) == "cost budget exhausted"
+    assert ledger.charge_cost(child, 1) == "cost budget exceeded"
+    assert ledger.cost_available_micros(child) == -1
+
+
+def test_nested_child_may_use_the_whole_remainder_of_its_parent() -> None:
+    ledger = _limited()
+    child = _reserve(ledger, 100, mint_execution_id())
+    grandchild = _reserve(ledger, 100, child)
+    leaf = _reserve(ledger, 100, grandchild)
+
+    assert ledger.cost_available_micros(leaf) == 100
+    assert ledger.cost_available_micros(child) == 0
+    with pytest.raises(ExecutionBudgetError):
+        _reserve(ledger, 1, child)
+
+
+def test_sibling_overrun_narrows_a_child_at_once() -> None:
+    ledger = _limited()
+    root = mint_execution_id()
+    child, sibling = _reserve(ledger, 40, root), _reserve(ledger, 40, root)
+
+    assert ledger.charge_cost(sibling, 70) == "cost budget exceeded"
+
+    assert ledger.cost_available_micros(child) == 30
+
+
+def test_ancestor_overrun_counts_what_a_nested_sibling_already_spent() -> None:
+    ledger = _limited()
+    parent = _reserve(ledger, 60, mint_execution_id())
+    first, second = _reserve(ledger, 30, parent), _reserve(ledger, 30, parent)
+    shared = mint_execution_id()
+    ledger.ensure_shared_participant(shared, parent_execution_id=ROOT_BUDGET_POOL_PARENT)
+
+    ledger.charge_cost(shared, 70)
+    assert ledger.cost_available_micros(second) == 30
+    ledger.charge_cost(first, 30)
+
+    assert ledger.cost_available_micros(second) == 0
+
+
+def test_unknown_charge_refuses_a_child_with_a_reservation() -> None:
+    ledger = _limited()
+    child = _reserve(ledger, 100, mint_execution_id())
+
+    ledger.charge_cost(child, None)
+
+    assert ledger.cost_admission_error(child) is not None
+    assert ledger.snapshot_reservation_remaining(child).max_cost_micros == 0
+
+
+def test_release_returns_the_unused_reservation_once() -> None:
+    ledger = _limited()
+    child = _reserve(ledger, 100, mint_execution_id())
+    ledger.charge_cost(child, 25)
+    assert ledger.snapshot_reservation_remaining(child).max_cost_micros == 75
+
+    ledger.release_child_budget(child)
+
+    assert ledger.cost_available_micros(mint_execution_id()) == 75
+    with pytest.raises(ExecutionBudgetError):
+        ledger.release_child_budget(child)

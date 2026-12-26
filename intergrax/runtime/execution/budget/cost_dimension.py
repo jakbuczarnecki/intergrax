@@ -117,15 +117,23 @@ class CostAccount:
         return self._limit is not None or self._scope(lineage) is not None
 
     def available(self, lineage: Iterable[ExecutionId]) -> int | None:
-        """Cost still free for the lineage; None when nothing limits it. Negative after an overrun."""
+        """Cost still free for the lineage; None when nothing limits it. Negative after an overrun.
+
+        A backing scope already counts the hold the walk comes from, so the unspent part of that
+        hold is added back there: a reservation is usable by its holder, and a backing scope narrows
+        it only when the money is no longer there (overrun by it or by a sibling).
+        """
         scopes: list[int] = []
+        unspent = 0  # of the hold the walk comes from, already counted by the next scope
         scope = self._scope(lineage)
         while scope is not None:
             hold = self._holds[scope]
-            scopes.append(hold.allowance - hold.consumed - self._committed_under(scope))
+            under = self._committed_under(scope)
+            scopes.append(hold.allowance - hold.consumed - under + unspent)
+            unspent = max(max(hold.allowance, hold.consumed + under) - self._spent_under(scope), 0)
             scope = hold.backing
         if self._limit is not None:
-            scopes.append(self._limit - self._consumed - self._committed_under(None))
+            scopes.append(self._limit - self._consumed - self._committed_under(None) + unspent)
         return min(scopes) if scopes else None
 
     def admission_error(self, lineage: tuple[ExecutionId, ...]) -> str | None:
@@ -221,6 +229,12 @@ class CostAccount:
             self._consumed += micros
         else:
             self._holds[scope].consumed += micros
+
+    def _spent_under(self, scope: ExecutionId) -> int:
+        """Money actually charged to the hold and to every hold it backs."""
+        return self._holds[scope].consumed + sum(
+            self._spent_under(execution_id) for execution_id, hold in self._holds.items() if hold.backing == scope
+        )
 
     def _committed_under(self, scope: ExecutionId | None) -> int:
         return sum(
