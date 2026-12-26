@@ -10,6 +10,7 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+from intergrax.contracts.accepted_goal import AcceptedGoal
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.governed_execution_governance_evidence import (
@@ -26,6 +27,7 @@ from intergrax.contracts.uaep_decision_record import DecisionRecord
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.events.trace_bridge import runtime_event_from_task_state
+from intergrax.runtime.execution.active_execution_budget import peek_active_execution_budget
 from intergrax.runtime.execution.budget.consumption import consume_replan
 from intergrax.runtime.execution.budget.models import ExecutionBudgetError
 from intergrax.runtime.governance.active_execution_governance_identity import (
@@ -60,6 +62,7 @@ from intergrax.runtime.nexus.planning.nexus_planner_protocol import (
     NexusTaskPlannerProtocol,
 )
 from intergrax.runtime.nexus.planning.plan_loop_models import (
+    PLAN_ACCEPTED_GOAL_METADATA_KEY,
     PLAN_REPAIR_HISTORY_METADATA_KEY,
     PLAN_REPAIR_REQUEST_METADATA_KEY,
     PLAN_REPAIR_SUPPORTED_METADATA_KEY,
@@ -127,7 +130,13 @@ class NexusPlanningRunner:
         lifecycle: TaskLifecycle,
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
+        accepted_goal: AcceptedGoal | None = None,
     ) -> PlanningPhaseOutcome:
+        """
+        Classify, plan and admit one task.
+
+        ``accepted_goal`` is the seam for the goal reference admission will carry (IIS-W2-02).
+        """
         hook_failure = await self.hitl.run_lifecycle_hook(
             before=True,
             point=HookPoint.BEFORE_TASK_INTAKE,
@@ -292,7 +301,7 @@ class NexusPlanningRunner:
                     classification=classification,
                 )
 
-        admission = self._plan_and_admit(task, governance_scope)
+        admission = self._plan_and_admit(task, governance_scope, goal=accepted_goal)
         plan = admission.plan
         if admission.errors:
             task.metadata["reasoning_failure_kind"] = admission.stop_kind.value
@@ -493,10 +502,17 @@ class NexusPlanningRunner:
         )
         return policy_decision
 
-    def _call_planner(self, task: Task) -> tuple[NexusPlan, bool]:
+    def _call_planner(self, task: Task, goal: AcceptedGoal | None) -> tuple[NexusPlan, bool]:
         """Return the plan and whether the planner supports repair (the marker is consumed)."""
         started = time.perf_counter()
-        plan = self.planner.plan(task, self.registry)
+        # Reserved for this runner: the goal reaches the planner only for the duration of the call.
+        task.metadata.pop(PLAN_ACCEPTED_GOAL_METADATA_KEY, None)
+        if goal is not None:
+            task.metadata[PLAN_ACCEPTED_GOAL_METADATA_KEY] = goal
+        try:
+            plan = self.planner.plan(task, self.registry)
+        finally:
+            task.metadata.pop(PLAN_ACCEPTED_GOAL_METADATA_KEY, None)
         record_planner_latency(latency_ms=(time.perf_counter() - started) * 1000.0)
         if PLAN_REPAIR_SUPPORTED_METADATA_KEY not in plan.plan_metadata:
             return plan, False
@@ -504,34 +520,54 @@ class NexusPlanningRunner:
         del metadata[PLAN_REPAIR_SUPPORTED_METADATA_KEY]
         return plan.model_copy(update={"plan_metadata": metadata}), True
 
-    def _request_repair(self, task: Task, errors: list[str], *, use_fallback: bool) -> NexusPlan:
+    def _request_repair(
+        self,
+        task: Task,
+        errors: list[str],
+        *,
+        use_fallback: bool,
+        goal: AcceptedGoal | None,
+    ) -> NexusPlan:
         task.metadata[PLAN_REPAIR_REQUEST_METADATA_KEY] = {
             "errors": list(errors),
             "use_fallback": use_fallback,
         }
         try:
-            plan, _ = self._call_planner(task)
+            plan, _ = self._call_planner(task, goal)
         finally:
             task.metadata.pop(PLAN_REPAIR_REQUEST_METADATA_KEY, None)
         return plan
 
-    def _validate(self, plan: NexusPlan) -> list[str]:
-        return validate_nexus_plan(plan, self.registry, production_mode=self.production_mode)
+    def _validate(self, task: Task, plan: NexusPlan, goal: AcceptedGoal | None) -> list[str]:
+        budget = peek_active_execution_budget()
+        return validate_nexus_plan(
+            plan,
+            self.registry,
+            production_mode=self.production_mode,
+            requested_capability=task.context.capability,
+            goal=goal,
+            remaining_budget=None if budget is None else budget.ledger.snapshot_root_available(),
+        )
 
     def _plan_and_admit(
         self,
         task: Task,
         governance_scope: ActiveExecutionGovernanceIdentity | None,
+        *,
+        goal: AcceptedGoal | None = None,
     ) -> _PlanAdmission:
         """Admit a plan and record what phase B needs to compare plan quality."""
         started = time.perf_counter()
-        admission = self._validate_and_repair(task, governance_scope)
+        admission = self._validate_and_repair(task, governance_scope, goal)
         metadata = {
             **admission.plan.plan_metadata,
             "proposed_step_count": str(admission.proposed_step_count),
             "accepted_step_count": "0" if admission.errors else str(len(admission.plan.steps)),
             "planning_latency_ms": f"{(time.perf_counter() - started) * 1000.0:.1f}",
         }
+        if goal is not None:
+            metadata["goal_id"] = str(goal.goal_id)
+            metadata["goal_revision"] = str(goal.revision)
         admission.plan = admission.plan.model_copy(update={"plan_metadata": metadata})
         return admission
 
@@ -539,6 +575,7 @@ class NexusPlanningRunner:
         self,
         task: Task,
         governance_scope: ActiveExecutionGovernanceIdentity | None,
+        goal: AcceptedGoal | None,
     ) -> _PlanAdmission:
         """
         Plan, validate and repair within ``PlanLoopPolicy.max_replans`` and the run replan budget.
@@ -548,9 +585,9 @@ class NexusPlanningRunner:
         """
         # The key is reserved for this runner; task input must not steer the first call.
         task.metadata.pop(PLAN_REPAIR_REQUEST_METADATA_KEY, None)
-        plan, repair_supported = self._call_planner(task)
+        plan, repair_supported = self._call_planner(task, goal)
         proposed_step_count = len(plan.steps)
-        errors = self._validate(plan)
+        errors = self._validate(task, plan, goal)
         if not errors:
             return _PlanAdmission(plan=plan, errors=[], proposed_step_count=proposed_step_count)
 
@@ -587,16 +624,16 @@ class NexusPlanningRunner:
                     return _finish(plan, [reason, *errors], ReasoningFailureKind.PLANNER_POLICY_BLOCKED)
             try:
                 consume_replan()
-                plan = self._request_repair(task, errors, use_fallback=False)
+                plan = self._request_repair(task, errors, use_fallback=False, goal=goal)
             except (ExecutionBudgetError, BudgetExceededError) as exc:
                 _record(attempt, "budget_exhausted", [str(exc)])
                 break
-            errors = self._validate(plan)
+            errors = self._validate(task, plan, goal)
             _record(attempt, "invalid" if errors else "repaired", errors)
             if not errors:
                 return _finish(plan, [])
 
-        fallback = self._request_repair(task, errors, use_fallback=True)
-        fallback_errors = self._validate(fallback)
+        fallback = self._request_repair(task, errors, use_fallback=True, goal=goal)
+        fallback_errors = self._validate(task, fallback, goal)
         _record(attempt, "fallback_invalid" if fallback_errors else "fallback", fallback_errors)
         return _finish(fallback, fallback_errors)

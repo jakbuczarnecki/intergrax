@@ -3,11 +3,14 @@
 
 from __future__ import annotations  # noqa: I001
 
+from copy import deepcopy
 from typing import TYPE_CHECKING, Any, Dict, List, Optional  # noqa: F401, UP035
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from intergrax.contracts.accepted_goal import GoalRevisionRef
 from intergrax.contracts.agent_message import AgentMessage
+from intergrax.contracts.artifact_ref import DurableArtifactRef
 from intergrax.contracts.agent_execution_result import AgentExecutionResult
 from intergrax.runtime.nexus.artifacts.models import TraceArtifactRef
 from intergrax.runtime.nexus.context.context_assembler import (
@@ -22,22 +25,20 @@ from intergrax.contracts.context_assembly import (
     ContextSummaryTier,
     TaskContextAssemblyOptions,
 )
-from intergrax.runtime.nexus.context.context_models import (
-    ContextProvenance,
-    ContextSourceType,
-    PriorOutputRecord,
-)
+from intergrax.runtime.nexus.context.context_models import ContextProvenance, ContextSourceType, PriorOutputRecord
 from intergrax.runtime.nexus.context.metadata_keys import AgentContextMetadataKey
 from intergrax.contracts.task_metadata_keys import TaskMetadataKey
 from intergrax.runtime.nexus.context.shared_task_context import (
     SharedArtifactEntry,
+    SharedArtifactRefusal,
+    SharedArtifactRefused,
     SharedContextConflictError,
     SharedTaskContext,
     get_or_create_shared_task_context,
     load_shared_task_context,
     save_shared_task_context,
 )
-from intergrax.contracts.execution_identity import ActiveExecutionIdentity
+from intergrax.contracts.execution_identity import ActiveExecutionIdentity, peek_active_execution_id
 from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.runtime.hooks.hook_context import HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -169,6 +170,7 @@ class ContextManager:
         prior_outputs: dict[str, AgentExecutionResult],
         *,
         policy: TaskContextAssemblyOptions | None = None,
+        accepted_revision: GoalRevisionRef | None = None,
     ) -> AgentContextBundle:
         """Graph context assembly — uses ``ContextEngine.assemble`` when wired (CE-3.7)."""
         engine = self._context_engine
@@ -184,6 +186,7 @@ class ContextManager:
             prior_outputs,
             policy=policy,
             emit_events=not use_engine,
+            accepted_revision=accepted_revision,
         )
         if not use_engine:
             return bundle
@@ -226,17 +229,13 @@ class ContextManager:
             policy=resolved_policy,
             shared_version=shared.version,
         )
-        shared_reads = bridge_shared_context_reads(shared, node, resolved_policy)
-        request = build_graph_assembly_request(
-            task,
-            node,
-            policy=resolved_policy,
-            budget_policy=self._budget_policy,
-        )
+        shared_reads = bundle.shared_reads
+        request = build_graph_assembly_request(task, node, policy=resolved_policy, budget_policy=self._budget_policy)
         # Non-strict development assembly: the adapter is passed through unwrapped.
         # TRACE-X P4 pins this site by line number
         # (tests/qualification/trace_x/_trace_x_p4_production_composition_registry.py);
         # keep the statement below at line 239, or update that registry together with it.
+
         runtime_config = RuntimeConfig(llm_adapter=self._llm_adapter, production_mode=False)
         runtime, handles, sources = build_graph_provider_context_bundle(
             task,
@@ -328,9 +327,12 @@ class ContextManager:
         prior_outputs: dict[str, AgentExecutionResult],
         *,
         policy: TaskContextAssemblyOptions | None = None,
+        accepted_revision: GoalRevisionRef | None = None,
     ) -> AgentContextBundle:
         """Sync graph context assembly (legacy trim path when engine is not wired)."""
-        return self._build_agent_context_core(task, node, prior_outputs, policy=policy)
+        return self._build_agent_context_core(
+            task, node, prior_outputs, policy=policy, accepted_revision=accepted_revision
+        )
 
     def _build_agent_context_core(
         self,
@@ -340,6 +342,7 @@ class ContextManager:
         *,
         policy: TaskContextAssemblyOptions | None = None,
         emit_events: bool = True,
+        accepted_revision: GoalRevisionRef | None = None,
     ) -> AgentContextBundle:
         shared = self.ensure_shared_context(task)
         resolved_policy = policy or self.resolve_policy(task)
@@ -350,7 +353,9 @@ class ContextManager:
             policy=resolved_policy,
             shared_version=shared.version,
         )
-        shared_reads = bridge_shared_context_reads(shared, node, resolved_policy)
+        shared_reads = bridge_shared_context_reads(
+            shared, node, resolved_policy, tenant_id=task.tenant_id, accepted_revision=accepted_revision
+        )
         provenance.extend(provenance_for_shared_reads(shared_reads, shared_version=shared.version))
 
         if task.message.strip():
@@ -362,7 +367,7 @@ class ContextManager:
                 ),
             )
 
-        structured = dict(shared.structured_outputs)
+        structured = deepcopy(shared.structured_outputs)
         structured.update(prior_outputs_dict(records))
 
         message = compose_agent_message(
@@ -411,7 +416,8 @@ class ContextManager:
             message=trim.message,
             prior_outputs=structured,
             evidence=evidence,
-            shared_context=shared,
+            # Addressed messages reach their recipient through ``shared_reads`` only.
+            shared_context=shared.model_copy(update={"messages": []}),
             shared_reads=shared_reads,
             prior_records=records,
             provenance=provenance,
@@ -422,7 +428,7 @@ class ContextManager:
     def apply_to_task(self, task: Task, bundle: AgentContextBundle) -> Task:
         """Return task copy with bounded message, provenance, and shared context for agent execution."""
         shared = bundle.shared_context or self.ensure_shared_context(task)
-        # Agent messages are addressed: read them with ``messages_for``, never from the shared dump.
+        # A caller-built bundle may still carry the log; the agent copy never does.
         shared = shared.model_copy(update={"messages": []})
         if bundle.shared_context is not None:
             bundle = bundle.model_copy(update={"shared_context": shared})
@@ -497,15 +503,44 @@ class ContextManager:
         task: Task,
         *,
         label: str,
-        artifact: TraceArtifactRef,
+        artifact: TraceArtifactRef | DurableArtifactRef,
         expected_version: int | None = None,
+        producer_agent_id: str | None = None,
+        goal_revision: GoalRevisionRef | None = None,
     ) -> SharedTaskContext:
         shared = self.ensure_shared_context(task)
         if expected_version is not None and shared.version != expected_version:
             raise SharedContextConflictError(
                 f"shared context version mismatch: expected {expected_version}, got {shared.version}"
             )
-        shared.artifacts[label.strip()] = SharedArtifactEntry.from_ref(artifact)
+        key = label.strip()
+        previous = shared.artifacts.get(key)
+        durable = artifact if isinstance(artifact, DurableArtifactRef) else None
+        if durable is not None:
+            if durable.scope.tenant_id != task.tenant_id:
+                raise SharedArtifactRefused(SharedArtifactRefusal.FOREIGN_TENANT, key)
+            producer_agent_id = producer_agent_id or durable.producer.created_by_agent_id
+        if (
+            previous is not None
+            and producer_agent_id is not None
+            and previous.producer_agent_id not in (None, producer_agent_id)
+        ):
+            raise SharedArtifactRefused(SharedArtifactRefusal.NOT_PRODUCER, key)
+        execution_id = durable.lineage.execution_id if durable is not None else peek_active_execution_id()
+        shared.artifacts[key] = SharedArtifactEntry(
+            artifact_id=artifact.artifact_id,
+            kind=durable.type if durable is not None else artifact.kind,
+            size_bytes=artifact.size_bytes,
+            tenant_id=task.tenant_id,
+            task_id=task.task_id,
+            producer_agent_id=producer_agent_id,
+            execution_id=execution_id,
+            goal_revision=goal_revision,
+            content_digest=durable.content_digest if durable is not None else None,
+            artifact_class=durable.artifact_class if durable is not None else None,
+            artifact_version=durable.version if durable is not None else None,
+            label_version=1 if previous is None else previous.label_version + 1,
+        )
         shared.version += 1
         save_shared_task_context(task, shared)
         return shared

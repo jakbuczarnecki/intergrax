@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from intergrax.contracts.agent_execution_result import (
@@ -19,6 +19,7 @@ from intergrax.contracts.agent_execution_validation_engine import (
 )
 from intergrax.contracts.attempt_lifecycle import AttemptLifecycleError
 from intergrax.contracts.decision_flow_gate import DecisionFlowResult
+from intergrax.contracts.decision_identity import DecisionExecutionLineage
 from intergrax.contracts.decision_revision import DecisionRevisionDisposition
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -66,6 +67,11 @@ from intergrax.runtime.nexus.execution.execution_graph import (
 )
 from intergrax.runtime.nexus.execution.graph_executor import (
     GraphExecutor,
+)
+from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GoalCompletionProjection,
+    GoalProjectionRequest,
+    project_goal_completion,
 )
 from intergrax.runtime.nexus.orchestration.graph_trace_callbacks import (
     GraphTraceCallbacks,
@@ -127,6 +133,45 @@ class _GraphFinalVerifying(Protocol):
     verify_graph_final: bool
 
 
+def _partial_completion_state(task: Task) -> TaskState:
+    policy = _resilience_policy_from_task(task)
+    if policy is not None and not policy.allow_partial_result:
+        return TaskState.FAILED
+    return TaskState.PARTIALLY_COMPLETED
+
+
+def _project_goal(
+    task: Task,
+    request: GoalProjectionRequest,
+    execution_state: TaskState,
+) -> GoalCompletionProjection:
+    """Project the goal for the active execution from its recorded verification results."""
+
+    from intergrax.runtime.decision_flow_host import agent_execution_decision_context
+
+    run_id, attempt_id = require_active_execution_identity()
+    context = agent_execution_decision_context(
+        task_id=task.task_id,
+        run_id=run_id,
+        attempt_id=attempt_id,
+        tenant_id=task.tenant_id,
+    )
+    execution = DecisionExecutionLineage(
+        task_id=context.task_id,
+        run_id=context.run_id,
+        attempt_id=context.attempt_id,
+        execution_id=context.execution_id,
+    )
+    return project_goal_completion(
+        goal=request.goal,
+        goal_ref=request.goal_ref,
+        tenant_id=task.tenant_id,
+        execution=execution,
+        execution_state=execution_state,
+        evidence=request.evidence.read(goal_ref=request.goal_ref, execution=execution),
+    )
+
+
 def graph_failure_validation_errors(
     graph: ExecutionGraph,
     failed_nodes: list[str],
@@ -158,6 +203,7 @@ class GraphPhaseOutcome:
     final_validation: ValidationResult | None = None
     deferred_persisted_trace_finalize: DeferredPersistedTraceFinalize | None = None
     graph_final_decision_evaluated: bool = False
+    goal_completion: GoalCompletionProjection | None = None
 
 
 @dataclass
@@ -308,7 +354,10 @@ class NexusGraphRunner:
         trace_emitter: TaskTraceEmitter,
         runtime_event_metric_scope: RuntimeEventMetricScope,
         hold_persisted_trace_finalize: bool = False,
+        goal_request: GoalProjectionRequest | None = None,
     ) -> GraphPhaseOutcome:
+        if goal_request is not None:
+            goal_request.require_bound_to(tenant_id=task.tenant_id)
         callbacks = GraphTraceCallbacks(task=task, trace_emitter=trace_emitter)
         runtime_diagnostic_port = callbacks.runtime_diagnostic_trace_port()
         retry_codes = frozenset({RuntimeErrorCode.VALIDATION_ERROR}) if self.max_run_retries > 0 else frozenset()
@@ -572,17 +621,22 @@ class NexusGraphRunner:
                 )
 
         if not final_validation.valid:
-            lifecycle.transition(task, TaskState.FAILED)
+            final_state = TaskState.FAILED
         elif len(executions) > 1 and not all(e.status == AgentExecutionStatus.COMPLETED for e in executions):
-            policy = _resilience_policy_from_task(task)
-            if policy is not None and not policy.allow_partial_result:
-                lifecycle.transition(task, TaskState.FAILED)
-            else:
-                lifecycle.transition(task, TaskState.PARTIALLY_COMPLETED)
+            final_state = _partial_completion_state(task)
         elif task.runtime.orchestration.needs_more_information:
-            lifecycle.transition(task, TaskState.NEEDS_MORE_INFORMATION)
+            final_state = TaskState.NEEDS_MORE_INFORMATION
         else:
-            lifecycle.transition(task, TaskState.COMPLETED)
+            final_state = TaskState.COMPLETED
+
+        goal_completion: GoalCompletionProjection | None = None
+        if goal_request is not None:
+            goal_completion = _project_goal(task, goal_request, final_state)
+            if final_state is TaskState.COMPLETED and not goal_completion.verified:
+                # An incomplete goal is never reported as a plain success.
+                final_state = _partial_completion_state(task)
+                goal_completion = replace(goal_completion, execution_state=final_state)
+        lifecycle.transition(task, final_state)
 
         deferred_finalize = await self._finalize_or_defer_persisted_trace(
             trace_emitter,
@@ -603,6 +657,7 @@ class NexusGraphRunner:
             final_validation=final_validation,
             deferred_persisted_trace_finalize=deferred_finalize,
             graph_final_decision_evaluated=graph_final_evaluated,
+            goal_completion=goal_completion,
         )
 
     async def _handle_cancellation(

@@ -93,6 +93,7 @@ from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.tools.tool_runtime_effect_crash_injection import (
     NoOpToolRuntimeEffectCrashInjection,
 )
+from intergrax.runtime.nexus.tools.tool_verify_hooks import review_tool_result
 from intergrax.runtime.nexus.tracing.tools.tool_invocation import (
     ToolInvocationEndDiagV1,
     ToolInvocationErrorDiagV1,
@@ -398,7 +399,13 @@ class RuntimeToolInvoker:
         # the (thread-shared) invoker, so a concurrent call can neither reuse nor drop it.
         receipts_token = _autonomy_grant_receipts_var.set(set())
         try:
-            return self._invoke_prepared(state=state, agent_id=agent_id, request=request)
+            return review_tool_result(
+                state=state,
+                registry=self._registry,
+                tool_id=request.tool_id,
+                arguments=request.input,
+                result=self._invoke_prepared(state=state, agent_id=agent_id, request=request),
+            )
         finally:
             _autonomy_grant_receipts_var.reset(receipts_token)
 

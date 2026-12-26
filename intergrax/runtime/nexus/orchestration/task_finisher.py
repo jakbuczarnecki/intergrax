@@ -24,6 +24,11 @@ from intergrax.runtime.human.request_contract import human_request_event_payload
 from intergrax.runtime.nexus.orchestration.application_run_summary_builder import (
     build_application_run_summary,
 )
+from intergrax.runtime.nexus.orchestration.goal_completion import (
+    GOAL_COMPLETION_METADATA_KEY,
+    GoalCompletionProjection,
+    GoalProjectionBindingError,
+)
 from intergrax.runtime.nexus.orchestration.run_artifact_bundle_builder import (
     build_run_artifact_bundle,
 )
@@ -48,6 +53,7 @@ from intergrax.runtime.task.task_contract import (
     TaskRetryRecord,
     TaskValidationSummary,
 )
+from intergrax.runtime.task.task_state import TaskState
 from intergrax.runtime.task.task_trace import TaskTraceEmitter
 from intergrax.runtime.workspace.manager import ShadowWorkspaceManager
 from intergrax.runtime.workspace.shadow_workspace import SHADOW_WORKSPACE_ID_KEY
@@ -74,7 +80,10 @@ def build_nexus_task_result(
     run_id: RunId | None = None,
     authoritative_decision_exposure: AuthoritativeDecisionExposure[AgentExecutionResult] | None = None,
     runtime_events_count: int | None = None,
+    goal_completion: GoalCompletionProjection | None = None,
 ) -> TaskResult:
+    if goal_completion is not None:
+        _require_goal_completion_matches(task, goal_completion)
     primary = executions[-1] if executions else None
     composer_meta = composer.compose_metadata(
         executions,
@@ -195,8 +204,17 @@ def build_nexus_task_result(
     app_summary.metadata[RUN_ARTIFACT_BUNDLE_METADATA_KEY] = bundle_payload
     result.metadata[TaskResultMetadataKey.APPLICATION_RUN_SUMMARY] = app_summary.model_dump(mode="json")
     result.metadata[TaskResultMetadataKey.RUN_ARTIFACT_BUNDLE] = bundle_payload
+    if goal_completion is not None:
+        result.metadata[GOAL_COMPLETION_METADATA_KEY] = goal_completion.to_metadata()
     result.sync_metadata()
     return result
+
+
+def _require_goal_completion_matches(task: Task, goal_completion: GoalCompletionProjection) -> None:
+    if (goal_completion.execution.task_id, goal_completion.tenant_id) != (task.task_id, task.tenant_id):
+        raise GoalProjectionBindingError("goal completion belongs to another task or tenant")
+    if task.state is TaskState.COMPLETED and not goal_completion.verified:
+        raise GoalProjectionBindingError("a task with an incomplete goal cannot be reported as completed")
 
 
 def apply_runtime_events_metric_to_task_result(
