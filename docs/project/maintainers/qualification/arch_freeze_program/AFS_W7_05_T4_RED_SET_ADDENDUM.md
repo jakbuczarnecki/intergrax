@@ -4,11 +4,11 @@ T4 = `277d417a70050850833c078bab1818be92d36145`. The local runs were made on 202
 
 ## Red set of record at T4 (I-8)
 
-By Operator decision OD-AF-81 this addendum, with OD-AF-79, is the classification record of the reds at T4 until CLOSED. `known_red_register.v1.json` lags it: KR-31 reads `FIXED` with `measured_red_count` 0, which is not true for the three nodes of section 1. The register and its gate test are updated after CLOSED. This addendum changes no register class, adds no tolerance beyond OD-AF-79 and claims no PASS of M3 or B6.
+By Operator decision OD-AF-81 this addendum, with OD-AF-79 and OD-AF-83, is the classification record of the reds at T4 until CLOSED. `known_red_register.v1.json` lags it: KR-31 reads `FIXED` with `measured_red_count` 0, which is not true for the three nodes of section 1. The register and its gate test are updated after CLOSED. This addendum changes no register class, adds no tolerance beyond OD-AF-79 and OD-AF-83 and claims no PASS of M3 or B6.
 
-A. Known reds at T4, class `OUT` (OD-AF-79): the 3 nodes of section 1.
+A. Known reds at T4, class `OUT` by Operator decision: the 3 nodes of section 1 (OD-AF-79) and the `prod_q` ext4 probe node of section 3 (OD-AF-83).
 
-B. Not red in the qualification environment, cause `ENV`, proof attached: the 19 `pdc_x/d3` nodes (green with the four provider extras; class of KR-21); the `prod_q` ext4 probe node (green on Windows; fails on Linux by construction, deferred).
+B. Not red in the qualification environment, cause `ENV`, proof attached: the 19 `pdc_x/d3` nodes (green with the four provider extras; class of KR-21).
 
 C. Repaired and green: the 17 `compat_x` nodes, the `prod_q` d7 node, ECS-S3-09.
 
@@ -16,7 +16,7 @@ D. Already classed `OUT` by rows of the register: KR-12 (`dist_scale_x`), KR-48 
 
 Every failed node of the runs named here is in A, B, C or D. Unclassified: 0.
 
-The wording is the M3 delegate's, with two additions that the enumeration in section 7 needs: group D (nodes that existing register rows already class `OUT`), and the ten `ebh_7` nodes as members of group C (section 6).
+The wording is the M3 delegate's, with two additions that the enumeration in section 7 needs: group D (nodes that existing register rows already class `OUT`), and the ten `ebh_7` nodes as members of group C (section 6). The `prod_q` ext4 probe node stands in group A, not in B where the delegate's wording had it (OD-AF-83).
 No pin record may cite KR-31 as current green evidence.
 
 ## 1. Impact-map nodes (KR-31), classed OUT by OD-AF-79, register class not changed
@@ -54,12 +54,13 @@ The register row KR-31 still reads `FIXED` with `measured_red_count` 0. That is 
 Proving run, same tree, `uv run --frozen --extra llm-anthropic --extra llm-mistral --extra llm-gemini --extra llm-cohere-native pytest tests/qualification/pdc_x/d3 -v`:
 285 passed, 0 failed, 0 skipped, log `evidence_t4/pdc_x_d3_with_extras.txt`. CI run 51969581397 failed 16 of these nodes: it installs `anthropic`, so the three `claude/stream_messages` nodes passed there. They are red only where that extra is missing, as in the local run above. An earlier "48 passed, 4 skipped" figure has no stored log and is replaced by the 285-passed run.
 
-## 3. `prod_q` ext4 probe node, cause ENV (asserts a non-Linux host)
+## 3. `prod_q` ext4 probe node, class OUT (test defect)
 
 - `tests/qualification/prod_q/test_prod_q_r1_r7_q_od_r2_03_single_node_production_profile_v1_gate.py::test_od_r2_03_profile_02_ext4_probe_not_target_verified_off_linux`
 
-The test asserts `probe.applicable is False`. `probe_linux_ext4_mount_for_path` (`intergrax/applications/_shared/single_node_production_profile_v1.py`) returns that only when `sys.platform != "linux"`,
-so the node is red on Linux by construction. On Windows: 1 passed, log `evidence_t4/prod_q_ext4_probe_windows.txt`.
+This is a test defect: the test has no Linux skip guard. It asserts `probe.applicable is False`, and `probe_linux_ext4_mount_for_path` (`intergrax/applications/_shared/single_node_production_profile_v1.py`) returns that only when `sys.platform != "linux"`,
+so the node is red on Linux (CI run 51969581397) and green on Windows. The product behaviour is correct. Supporting evidence only, the Windows run: 1 passed, log `evidence_t4/prod_q_ext4_probe_windows.txt`.
+Decision: `operator_decisions/OD-AF-83-PRODQ-EXT4-PROBE-OUT-2026-12-26.md`; deferred repair: DF-239.
 
 ## 4. ECS-S3-09 repaired gate-file record
 
@@ -76,7 +77,7 @@ The ten `ebh_7` nodes failed there because the EBH-7 records still named the pre
 
 ## 7. Enumeration of CI run 51969581397 (head `7c5f48951a`)
 
-42 failed nodes: A 3, B 17, C 12, D 10. Unclassified: 0. Group B also holds the three `claude` nodes of section 2, red only in the local run without extras, which makes 19 `pdc_x/d3` nodes.
+42 failed nodes: A 4, B 16, C 12, D 10. Unclassified: 0. Group B also holds the three `claude` nodes of section 2, red only in the local run without extras, which makes 19 `pdc_x/d3` nodes.
 
 | # | Node | Group | Class | Proof reference |
 | --- | --- | --- | --- | --- |
@@ -92,7 +93,7 @@ The ten `ebh_7` nodes failed there because the EBH-7 records still named the pre
 | 10 | `tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py::test_no_open_row_waits_on_a_roadmap_item_that_is_done` | D | class OUT (register) | KR-50; OD-AF-45 |
 | 11 | `tests/qualification/enterprise_campaign/s6_01/test_ecs_s6_01_joint_qualification_gate.py::test_ecs_s6_01_joint_qualification_revision_allows_metadata_only_follow_up` | D | class OUT (register) | KR-51; OD-AF-45 |
 | 12 | `tests/qualification/prod_q/test_prod_q_p0_integrity.py::test_prod_q_p0_int_d7_timeout_terminates_owned_child_after_parent_exits` | C | repaired, green | section 5; run 51979871987 |
-| 13 | `tests/qualification/prod_q/test_prod_q_r1_r7_q_od_r2_03_single_node_production_profile_v1_gate.py::test_od_r2_03_profile_02_ext4_probe_not_target_verified_off_linux` | B | cause ENV | section 3; `evidence_t4/prod_q_ext4_probe_windows.txt` |
+| 13 | `tests/qualification/prod_q/test_prod_q_r1_r7_q_od_r2_03_single_node_production_profile_v1_gate.py::test_od_r2_03_profile_02_ext4_probe_not_target_verified_off_linux` | A | class OUT | OD-AF-83; section 3 |
 | 14 | `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:normal]` | B | cause ENV | section 2; `evidence_t4/pdc_x_d3_with_extras.txt` |
 | 15 | `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:length]` | B | cause ENV | section 2; `evidence_t4/pdc_x_d3_with_extras.txt` |
 | 16 | `tests/qualification/pdc_x/d3/test_d3_f02_refusal_paths.py::test_provider_stop_signal_reaches_the_response[mistral/stream_messages:content_filter]` | B | cause ENV | section 2; `evidence_t4/pdc_x_d3_with_extras.txt` |
