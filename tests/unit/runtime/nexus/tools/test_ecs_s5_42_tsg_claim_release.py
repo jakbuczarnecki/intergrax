@@ -376,7 +376,8 @@ def test_deliberate_refusal_before_an_attempt_stays_completed(stop: str, monkeyp
     assert result.success is False
     assert result.effect_certainty is ToolEffectCertainty.NOT_STARTED
     assert executor.calls == 0
-    assert _status(ledger) == InvocationStatus.COMPLETED
+    # An overload refusal is not deliberate: with nothing admitted or submitted its claim is released.
+    assert _status(ledger) == (None if stop == "concurrency_refusal" else InvocationStatus.COMPLETED)
     invoker.close()
 
 
@@ -636,10 +637,8 @@ def test_escaping_early_error_in_the_redrive_releases_no_key(monkeypatch: pytest
     with pytest.raises(RuntimeError, match="store down"):
         _redrive(invoker)
 
-    assert _status(ledger) == InvocationStatus.COMPLETED
     monkeypatch.undo()
-    assert _invoke(invoker, _call_request(claimed=True)).success is False
-    assert executor.calls == 0
+    _assert_refused(invoker, ledger, executor)
     invoker.close()
 
 

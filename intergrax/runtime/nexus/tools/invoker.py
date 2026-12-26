@@ -186,7 +186,7 @@ class _ExternalEffectBoundary:
         self.may_have_started = False
         # Set before the durable admission write and before each worker submit, so a failed or partial one counts.
         self.admitted_or_submitted = False
-        # Set where the attempt loop ends on an error, never where it ends on a deliberate refusal.
+        # Set where the attempt loop ends on an error or an overload refusal, never on a deliberate refusal.
         self.failed_on_error = False
         # Set where attempt authorization refuses: a deliberate refusal keeps its claim.
         self.refused = False
@@ -1666,6 +1666,7 @@ class RuntimeToolInvoker:
                 DependencyConcurrencyExceededError,
                 DependencyConcurrencyAdmissionTimeoutError,
             ) as exc:
+                effect_boundary.failed_on_error = True
                 if must_abandon_after_retry_exhaustion(
                     effect_may_have_started=effect_boundary.may_have_started,
                     contract=contract,
@@ -2599,11 +2600,11 @@ class RuntimeToolInvoker:
                 raise
             except Exception:
                 claim_context = renewal.stop()
-                # Not released: an earlier physical attempt of this operation preceded the redrive.
+                # UNCERTAIN whatever this attempt reached: an earlier physical attempt preceded the redrive.
                 coordinator.on_post_claim_exception(
                     claim_context=claim_context,
                     contract=contract,
-                    effect_may_have_started=boundary.admitted_or_submitted,
+                    effect_may_have_started=True,
                 )
                 raise
             except BaseException:
