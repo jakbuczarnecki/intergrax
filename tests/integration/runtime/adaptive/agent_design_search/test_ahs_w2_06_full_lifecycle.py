@@ -421,6 +421,7 @@ def test_published_experience_reaches_a_second_search_whose_winner_is_promoted_a
         **_SCOPE,
     )
     assert verified.refusal is None and verified.result is not None
+    assert verified.result.pending  # no signals of the activated configuration yet
 
     world.rollback(activation)
     assert world.active() == objective.baseline.baseline_version_id

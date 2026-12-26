@@ -8,7 +8,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 from intergrax.runtime.adaptive.adaptation_executor import AdaptationExecutor
-from intergrax.runtime.adaptive.contracts import ProfileVersionStatus
+from intergrax.runtime.adaptive.contracts import (
+    HarnessOutcomeSignal,
+    OutcomeEvalMode,
+    ProfileVersionStatus,
+)
 from intergrax.runtime.adaptive.control_plane_governance import AhiGovernanceBlockedError
 from intergrax.runtime.adaptive.loop_apply_block_store import LoopApplyBlockStore
 from intergrax.runtime.adaptive.profile_pointer_store import (
@@ -28,12 +32,17 @@ from intergrax.runtime.adaptive.verification_checks import (
     split_candidate_baseline_signals,
 )
 from intergrax.runtime.adaptive.verification_models import (
+    VerificationCheckId,
+    VerificationCheckResult,
     VerificationContext,
     VerificationReport,
     VerificationResult,
     VerificationTarget,
 )
 from intergrax.runtime.architecture.runtime_governance_bridge import RuntimeArchitectureGovernanceBridge
+
+_ACTIVATION_SIGNAL_LIMIT = 100_000
+"""The store filters by tenant only, so the bound is applied before workspace and task class."""
 
 
 class VerificationLoop:
@@ -77,7 +86,27 @@ class VerificationLoop:
         scoped = [item for item in signals if item.task_class == target.task_class]
         candidate_signals, baseline_signals = split_candidate_baseline_signals(scoped)
 
-        checks = [
+        checks = self._run_checks(candidate_signals, baseline_signals, context)
+        passed = all(item.passed for item in checks)
+        failure_reasons = [item.detail for item in checks if not item.passed]
+        result = VerificationResult(
+            target=target,
+            passed=passed,
+            checks=checks,
+            failure_reasons=failure_reasons,
+        )
+        if passed or not context.auto_rollback_enabled:
+            return result
+
+        return self._remediate_failure(result, context=context)
+
+    def _run_checks(
+        self,
+        candidate_signals: list[HarnessOutcomeSignal],
+        baseline_signals: list[HarnessOutcomeSignal],
+        context: VerificationContext,
+    ) -> list[VerificationCheckResult]:
+        return [
             check_utility_trend(
                 candidate_signals=candidate_signals,
                 baseline_signals=baseline_signals,
@@ -99,24 +128,13 @@ class VerificationLoop:
             ),
             check_security_adversarial(self._security_checker),
         ]
-        passed = all(item.passed for item in checks)
-        failure_reasons = [item.detail for item in checks if not item.passed]
-        result = VerificationResult(
-            target=target,
-            passed=passed,
-            checks=checks,
-            failure_reasons=failure_reasons,
-        )
-        if passed or not context.auto_rollback_enabled:
-            return result
-
-        return self._remediate_failure(result, context=context)
 
     def verify_activation(
         self,
         target: VerificationTarget,
         *,
         context: VerificationContext,
+        workspace_id: str,
         activated_at: datetime,
         rollback_window: timedelta,
         rollback: Callable[[VerificationResult], None],
@@ -124,18 +142,60 @@ class VerificationLoop:
     ) -> VerificationResult:
         """Verify one activation; a failure inside the declared window calls ``rollback``.
 
+        The candidate is the workspace's non-shadow signals since ``activated_at``, the baseline
+        those of the ``window_days`` before it. Shadow signals and signals without this workspace
+        count for neither. With fewer than ``min_run_count`` utility samples on a side the utility
+        check cannot decide: the result is ``pending`` inside the window and
+        ``insufficient_evidence`` after it. Every other failed check decides at once.
+
         The rollback belongs to the activation owner (AHS-W6-05). No verification state is kept, so
         a restarted verification is simply run again. A failing ``rollback`` propagates: it is
         never reported as done.
         """
-        result = self.verify_target(
-            target,
-            context=context.model_copy(update={"auto_rollback_enabled": False}),
+        signals = self._signal_store.list_signals(
+            tenant_id=target.tenant_id,
+            since=activated_at - timedelta(days=context.window_days),
+            limit=_ACTIVATION_SIGNAL_LIMIT,
         )
-        if result.passed:
+        scoped = [
+            item
+            for item in signals
+            if item.task_class == target.task_class
+            and item.workspace_id == workspace_id
+            and item.eval_mode != OutcomeEvalMode.SHADOW
+        ]
+        candidate = [item for item in scoped if item.timestamp >= activated_at]
+        baseline = [item for item in scoped if item.timestamp < activated_at]
+        enough = all(
+            sum(item.utility is not None for item in side) >= context.min_run_count for side in (candidate, baseline)
+        )
+        checks = self._run_checks(candidate, baseline, context)
+        if not enough:
+            detail = (
+                f"Insufficient evidence: {len(candidate)} signals since activation and {len(baseline)} before it, "
+                f"{context.min_run_count} with utility needed on each side"
+            )
+            checks = [
+                item.model_copy(update={"passed": False, "detail": detail})
+                if item.check_id is VerificationCheckId.UTILITY_TREND
+                else item
+                for item in checks
+            ]
+        failed = [item for item in checks if not item.passed]
+        result = VerificationResult(
+            target=target,
+            passed=not failed,
+            checks=checks,
+            failure_reasons=[item.detail for item in failed],
+        )
+        if not failed:
             return result
-        if (now or datetime.now(UTC)) > activated_at + rollback_window:
-            return result.model_copy(update={"window_expired": True})
+        expired = (now or datetime.now(UTC)) > activated_at + rollback_window
+        undecided = not enough and all(item.check_id is VerificationCheckId.UTILITY_TREND for item in failed)
+        if expired:
+            return result.model_copy(update={"window_expired": True, "insufficient_evidence": undecided})
+        if undecided:
+            return result.model_copy(update={"pending": True})
         rollback(result)
         return result.model_copy(update={"rolled_back": True})
 

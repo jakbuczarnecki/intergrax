@@ -11,10 +11,12 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from intergrax.contracts.utility_weights import UtilityWeights as UtilityWeights
+
 ADAPTIVE_PACKAGE_SCHEMA_VERSION = "1.0.0"
 
 
-class AdaptiveLifecycleMode(str, Enum):
+class AdaptiveLifecycleMode(str, Enum):  # noqa: UP042 — canonical serialized enum values
     """L4 runtime lifecycle modes (AHIA §12.1)."""
 
     OBSERVE = "l4_o"
@@ -25,7 +27,7 @@ class AdaptiveLifecycleMode(str, Enum):
     VERIFY = "l4_v"
 
 
-class ProfileVersionStatus(str, Enum):
+class ProfileVersionStatus(str, Enum):  # noqa: UP042 — canonical serialized enum values
     """Profile version promotion states (AHIA §9.8, §12.2)."""
 
     DRAFT = "draft"
@@ -35,7 +37,7 @@ class ProfileVersionStatus(str, Enum):
     RETIRED = "retired"
 
 
-class ProfileArtifactType(str, Enum):
+class ProfileArtifactType(str, Enum):  # noqa: UP042 — canonical serialized enum values
     """Versioned harness profile artifact kinds (AHIA §9.8)."""
 
     ORCHESTRATION = "orchestration"
@@ -44,7 +46,7 @@ class ProfileArtifactType(str, Enum):
     POLICY_FRAGMENT = "policy_fragment"
 
 
-class OutcomeEvalMode(str, Enum):
+class OutcomeEvalMode(str, Enum):  # noqa: UP042 — canonical serialized enum values
     """Evaluation mode recorded on a harness outcome signal."""
 
     OFFLINE = "offline"
@@ -53,15 +55,12 @@ class OutcomeEvalMode(str, Enum):
     HUMAN = "human"
 
 
-class ProcessPatternAction(str, Enum):
+class ProcessPatternAction(str, Enum):  # noqa: UP042 — canonical serialized enum values
     """Suggested follow-up for a mined process pattern (AHIA §13)."""
 
     CREATE_SKILL_DRAFT = "create_skill_draft"
     TUNE_ROUTING = "tune_routing"
     DOCUMENT_RUNBOOK = "document_runbook"
-
-
-from intergrax.contracts.utility_weights import UtilityWeights
 
 
 class HarnessOutcomeSignal(BaseModel):
@@ -77,6 +76,8 @@ class HarnessOutcomeSignal(BaseModel):
     agent_id: str
     task_class: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    workspace_id: str | None = None
+    """Workspace of the run identity; ``None`` when unknown, also in records written before it."""
 
     quality_score: float = Field(default=0.0, ge=0.0, le=1.0)
     validation_passed: bool = True
