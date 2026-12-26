@@ -91,3 +91,20 @@ async def test_a_restart_finishes_the_decided_rollback_without_new_authority(tmp
     assert record is not None and record.state is PromotionOperationState.COMMITTED
     assert record.rollback_trigger is RollbackTrigger.UTILITY_BELOW_THRESHOLD
     assert activation.request.stage is PromotionStage.PRODUCTION
+
+
+async def test_activation_through_the_verifier_is_verified_at_once() -> None:
+    world = await _world()
+    world.promote(PromotionStage.SHADOW)
+    world.promote(PromotionStage.CANARY)
+    request = world.request(PromotionStage.PRODUCTION)
+    activation, result = _verifier(world).activate_and_verify(
+        _PRINCIPAL,
+        request,
+        context=VerificationContext(),
+        approval_reference=world.grant(request),
+        prior_operations=dict(world.evidence.stages),
+    )
+    assert activation.operation_id == request.operation_id
+    assert result.rolled_back
+    assert world.active() == "baseline-v1"

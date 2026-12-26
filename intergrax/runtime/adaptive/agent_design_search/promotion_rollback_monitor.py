@@ -19,6 +19,7 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_bridge import (
     AgentCandidatePromotionBridge,
 )
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
+    AgentCandidatePromotionRequest,
     PromotionConflictError,
     PromotionOperation,
     PromotionOperationState,
@@ -167,6 +168,36 @@ class AdasActivationVerifier:
     bridge: AgentCandidatePromotionBridge
     loop: VerificationLoop
     rollback_window: timedelta
+
+    def activate_and_verify(
+        self,
+        principal: RequestIdentity,
+        request: AgentCandidatePromotionRequest,
+        *,
+        context: VerificationContext,
+        approval_reference: str = "",
+        prior_operations: dict[PromotionStage, str] | None = None,
+    ) -> tuple[PromotionOperation, VerificationResult]:
+        """Activate a candidate through the bridge and verify it at once.
+
+        After a restart run ``verify`` again with the returned operation id.
+        """
+        if request.stage is not PromotionStage.PRODUCTION:
+            raise PromotionConflictError("only a production activation is verified")
+        activation = self.bridge.promote(
+            principal,
+            request,
+            approval_reference=approval_reference,
+            prior_operations=prior_operations,
+        )
+        result = self.verify(
+            principal,
+            tenant_id=request.tenant_id,
+            workspace_id=request.workspace_id,
+            activation_operation_id=activation.operation_id,
+            context=context,
+        )
+        return activation, result
 
     def verify(
         self,
