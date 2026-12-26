@@ -39,7 +39,7 @@ No stored revision 1 payload is known. The new dataclass field defaults to `None
 | Reference adopters REF-II-01..REF-II-06 (specification A.8), in the test file | written, never run; one echo agent, own criterion and oracle each |
 | SFX, SEF-X | not adopted, not imported; HO-2 is carried by the registration, their gates are unchanged |
 | Autonomous Work (IIS-W8-06) | not connected; it dispatches by AW goal id and has no accepted goal reference |
-| LKW (`app.state.consume_goal`) | calls `consume_goal` directly, without this boundary |
+| LKW (`app.state.submit_goal`) | authenticated human submission through this boundary (`host/goal_submission.py`) |
 
 ## 4. Limits and findings
 

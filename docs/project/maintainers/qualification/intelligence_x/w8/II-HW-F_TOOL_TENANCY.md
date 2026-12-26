@@ -49,6 +49,12 @@ Paths below are under `intergrax/`; `tp/` is `tools/providers/`.
   ingest scheduling or a feature flag, and on every `memory.semantic_search`.
   `agents/local_indexer` passes the run's `user_id` to ingest, so it needs a
   canonical identity.
+  Integration (bundle 10, by reading, not run): registered handlers keep their
+  composition-time context, so the tool invoker now passes the run's
+  `canonical_identity` with each call (`ToolExecutionRequest.run_identity`).
+  The declarative invokers build a request without a canonical identity: a
+  call through them that carries `user_id` is still refused unless the host
+  wires an identity.
 - An explicit idempotency key is stored and returned as
   `<len>:<tenant>:<key>`.
 - `rag.purge_collection` and `rag.search_by_metadata` without a tenant now mean
