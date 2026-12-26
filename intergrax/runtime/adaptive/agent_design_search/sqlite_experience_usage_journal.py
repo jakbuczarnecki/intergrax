@@ -14,6 +14,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
 from intergrax.runtime.adaptive.agent_design_search.experience_effect import ExperienceSearchSetting
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import ExperienceUsageRecord
 
@@ -99,3 +100,35 @@ class SQLiteExperienceUsageJournal:
                 f"SELECT payload FROM adas_experience_search_settings WHERE {_SCOPE_FILTER}", key
             ).fetchone()
         return None if row is None else ExperienceSearchSetting.from_payload(json.loads(row[0]))
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        """Remove usage records and search settings of one scope, held runs excepted."""
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        scope = (tenant_id, workspace_id)
+        removed = 0
+        with self._lock:
+            connection = self._connection
+            connection.execute("PRAGMA secure_delete = ON")
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                for table in ("adas_experience_usage", "adas_experience_search_settings"):
+                    runs = connection.execute(
+                        f"SELECT DISTINCT search_run_id FROM {table} WHERE tenant_id = ? AND workspace_id = ?", scope
+                    ).fetchall()
+                    for (run_id,) in runs:
+                        if purge_selects(run_id, held_search_run_ids, only_search_run_ids):
+                            removed += connection.execute(
+                                f"DELETE FROM {table} WHERE {_SCOPE_FILTER}", (*scope, run_id)
+                            ).rowcount
+                connection.execute("COMMIT")
+            finally:
+                if connection.in_transaction:
+                    connection.execute("ROLLBACK")
+        return removed

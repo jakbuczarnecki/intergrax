@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Protocol
 
@@ -145,6 +145,42 @@ class AdasArchiveRemovalReport:
     held_ids: tuple[str, ...] = ()
     #: Search runs of the held candidates: other stores must not purge their evidence either.
     held_search_run_ids: tuple[str, ...] = ()
+    #: (candidate, search run) of the candidates removed now; the archive keeps them with the tombstone.
+    removed_candidate_runs: tuple[tuple[str, str], ...] = ()
+    #: Search runs that still have a candidate in the archive.
+    retained_search_run_ids: tuple[str, ...] = ()
+    #: Below: derived from the tombstones too, so a repeat after a crash reports the same.
+    #: Every candidate ever removed from this scope.
+    expired_candidate_ids: tuple[str, ...] = ()
+    #: Runs with removed candidates and no retained one.
+    expired_search_run_ids: tuple[str, ...] = ()
+    #: Candidates, removed ones included, of held or protected runs.
+    held_run_candidate_ids: tuple[str, ...] = ()
+
+
+def with_removal_history(
+    report: AdasArchiveRemovalReport,
+    *,
+    removed_ids: Iterable[str],
+    removed_runs: Iterable[tuple[str, str]],
+    protected_search_run_ids: frozenset[str],
+) -> AdasArchiveRemovalReport:
+    """Complete a removal report with everything the tombstones of the scope still know."""
+    history = set(removed_runs)
+    kept_runs = set(report.held_search_run_ids) | protected_search_run_ids
+    return replace(
+        report,
+        expired_candidate_ids=tuple(sorted(set(removed_ids))),
+        expired_search_run_ids=tuple(sorted({run for _, run in history} - set(report.retained_search_run_ids))),
+        held_run_candidate_ids=tuple(
+            sorted(set(report.held_run_candidate_ids) | {item for item, run in history if run in kept_runs})
+        ),
+    )
+
+
+def purge_selects(search_run_id: str, held: frozenset[str], only: frozenset[str] | None) -> bool:
+    """Whether a purge of another ADAS store removes the rows of this run; a held run stays whole."""
+    return search_run_id not in held and (only is None or search_run_id in only)
 
 
 class AgentDesignArchiveRetention(Protocol):
@@ -153,10 +189,18 @@ class AgentDesignArchiveRetention(Protocol):
     def release_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool: ...
 
     def compact(
-        self, *, tenant_id: str, workspace_id: str, policy: AdasRetentionPolicy, now: datetime
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy,
+        now: datetime,
+        protected_search_run_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport: ...
 
-    def purge_scope(self, *, tenant_id: str, workspace_id: str) -> AdasArchiveRemovalReport: ...
+    def purge_scope(
+        self, *, tenant_id: str, workspace_id: str, protected_search_run_ids: frozenset[str] = frozenset()
+    ) -> AdasArchiveRemovalReport: ...
 
 
 @dataclass(slots=True)
@@ -215,11 +259,13 @@ def plan_archive_removal(
     held: Iterable[str],
     policy: AdasRetentionPolicy | None,
     now: datetime | None,
+    protected_search_run_ids: frozenset[str] = frozenset(),
 ) -> AdasArchiveRemovalReport:
     """Which candidates of one scope leave the archive. ``policy`` ``None`` is a purge of all of them.
 
     Entries are the stored JSON of one scope, deployment states in their append order. A candidate
-    that stays keeps every ancestor, so the lineage of retained records is never broken.
+    that stays keeps every ancestor, so the lineage of retained records is never broken. Candidates of
+    a protected run (one in progress) stay without being reported as held.
     """
     candidates: dict[str, _CandidateFacts] = {}
     for record in records:
@@ -253,12 +299,30 @@ def plan_archive_removal(
     else:
         due = {candidate_id for candidate_id, facts in candidates.items() if facts.expired(policy, now)}
     held_closure = closure(held)
-    removed = due - held_closure - closure(set(candidates) - due)
+    running = closure(
+        item for item, facts in candidates.items() if not facts.search_run_ids.isdisjoint(protected_search_run_ids)
+    )
+    removed = due - held_closure - running - closure(set(candidates) - due)
     blocked = due & held_closure
+    held_runs = {run for item in held_closure for run in candidates[item].search_run_ids}
+    kept_runs = held_runs | protected_search_run_ids
     return AdasArchiveRemovalReport(
         removed_ids=tuple(sorted(removed)),
         held_ids=tuple(sorted(blocked)),
-        held_search_run_ids=tuple(sorted({run for item in held_closure for run in candidates[item].search_run_ids})),
+        held_search_run_ids=tuple(sorted(held_runs)),
+        removed_candidate_runs=tuple(
+            sorted((item, run) for item in removed for run in candidates[item].search_run_ids)
+        ),
+        retained_search_run_ids=tuple(
+            sorted({run for item, facts in candidates.items() if item not in removed for run in facts.search_run_ids})
+        ),
+        held_run_candidate_ids=tuple(
+            sorted(
+                held_closure
+                | running
+                | {item for item, facts in candidates.items() if not facts.search_run_ids.isdisjoint(kept_runs)}
+            )
+        ),
     )
 
 
@@ -650,6 +714,7 @@ class InMemoryAgentDesignArchive:
         self._deployments: dict[tuple[str, str, str], list[AgentCandidateDeploymentState]] = {}
         self._holds: set[tuple[str, str, str]] = set()
         self._removed: set[tuple[str, str, str]] = set()
+        self._removed_runs: set[tuple[str, str, str, str]] = set()
 
     def place_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool:
         if not self.get_candidate_history(candidate_id, tenant_id=tenant_id, workspace_id=workspace_id):
@@ -665,15 +730,41 @@ class InMemoryAgentDesignArchive:
         return held
 
     def compact(
-        self, *, tenant_id: str, workspace_id: str, policy: AdasRetentionPolicy, now: datetime
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy,
+        now: datetime,
+        protected_search_run_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
-        return self._remove(tenant_id=tenant_id, workspace_id=workspace_id, policy=policy, now=now)
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=policy,
+            now=now,
+            protected=protected_search_run_ids,
+        )
 
-    def purge_scope(self, *, tenant_id: str, workspace_id: str) -> AdasArchiveRemovalReport:
-        return self._remove(tenant_id=tenant_id, workspace_id=workspace_id, policy=None, now=None)
+    def purge_scope(
+        self, *, tenant_id: str, workspace_id: str, protected_search_run_ids: frozenset[str] = frozenset()
+    ) -> AdasArchiveRemovalReport:
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=None,
+            now=None,
+            protected=protected_search_run_ids,
+        )
 
     def _remove(
-        self, *, tenant_id: str, workspace_id: str, policy: AdasRetentionPolicy | None, now: datetime | None
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy | None,
+        now: datetime | None,
+        protected: frozenset[str],
     ) -> AdasArchiveRemovalReport:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         scope = (tenant_id, workspace_id)
@@ -697,8 +788,10 @@ class InMemoryAgentDesignArchive:
             held={key[2] for key in self._holds if key[:2] == scope},
             policy=policy,
             now=now,
+            protected_search_run_ids=protected,
         )
         removed = set(report.removed_ids)
+        self._removed_runs.update((*scope, item, run) for item, run in report.removed_candidate_runs)
         for candidate_id in removed:
             self._removed.add((*scope, candidate_id))
             self._deployments.pop((*scope, candidate_id), None)
@@ -715,7 +808,12 @@ class InMemoryAgentDesignArchive:
             for key, item in self._bundles.items()
             if (item.tenant_id, item.workspace_id) != scope or item.candidate_id not in removed
         }
-        return report
+        return with_removal_history(
+            report,
+            removed_ids=(key[2] for key in self._removed if key[:2] == scope),
+            removed_runs=((key[2], key[3]) for key in self._removed_runs if key[:2] == scope),
+            protected_search_run_ids=protected,
+        )
 
     def append_deployment_state(self, state: AgentCandidateDeploymentState) -> AgentCandidateDeploymentState:
         require_secret_free(state, "deployment state")

@@ -29,6 +29,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     validate_new_selection,
     validate_parent_link,
     validate_transition,
+    with_removal_history,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
     ADAS_CONTRACT_SCHEMA_VERSION,
@@ -77,6 +78,14 @@ CREATE TABLE IF NOT EXISTS adas_removed_candidates (
     workspace_id TEXT NOT NULL,
     candidate_id TEXT NOT NULL,
     PRIMARY KEY (tenant_id, workspace_id, candidate_id)
+);
+
+CREATE TABLE IF NOT EXISTS adas_removed_candidate_runs (
+    tenant_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    candidate_id TEXT NOT NULL,
+    search_run_id TEXT NOT NULL,
+    PRIMARY KEY (tenant_id, workspace_id, candidate_id, search_run_id)
 );
 
 CREATE TABLE IF NOT EXISTS adas_deployment_states (
@@ -283,15 +292,41 @@ class SQLiteAgentDesignArchive:
         return released.rowcount > 0
 
     def compact(
-        self, *, tenant_id: str, workspace_id: str, policy: AdasRetentionPolicy, now: datetime
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy,
+        now: datetime,
+        protected_search_run_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
-        return self._remove(tenant_id=tenant_id, workspace_id=workspace_id, policy=policy, now=now)
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=policy,
+            now=now,
+            protected=protected_search_run_ids,
+        )
 
-    def purge_scope(self, *, tenant_id: str, workspace_id: str) -> AdasArchiveRemovalReport:
-        return self._remove(tenant_id=tenant_id, workspace_id=workspace_id, policy=None, now=None)
+    def purge_scope(
+        self, *, tenant_id: str, workspace_id: str, protected_search_run_ids: frozenset[str] = frozenset()
+    ) -> AdasArchiveRemovalReport:
+        return self._remove(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            policy=None,
+            now=None,
+            protected=protected_search_run_ids,
+        )
 
     def _remove(
-        self, *, tenant_id: str, workspace_id: str, policy: AdasRetentionPolicy | None, now: datetime | None
+        self,
+        *,
+        tenant_id: str,
+        workspace_id: str,
+        policy: AdasRetentionPolicy | None,
+        now: datetime | None,
+        protected: frozenset[str],
     ) -> AdasArchiveRemovalReport:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         scope = (tenant_id, workspace_id)
@@ -322,8 +357,13 @@ class SQLiteAgentDesignArchive:
                 ],
                 policy=policy,
                 now=now,
+                protected_search_run_ids=protected,
             )
             removed = set(report.removed_ids)
+            conn.executemany(
+                "INSERT OR IGNORE INTO adas_removed_candidate_runs VALUES (?, ?, ?, ?)",
+                [(*scope, item, run) for item, run in report.removed_candidate_runs],
+            )
             for candidate_id in report.removed_ids:
                 key = (*scope, candidate_id)
                 conn.execute("DELETE FROM adas_candidate_snapshots" + where + " AND candidate_id = ?", key)
@@ -334,6 +374,20 @@ class SQLiteAgentDesignArchive:
                     conn.execute(
                         "DELETE FROM adas_evidence_bundles" + where + " AND bundle_id = ?", (*scope, bundle_id)
                     )
+            report = with_removal_history(
+                report,
+                removed_ids=[
+                    row["candidate_id"]
+                    for row in conn.execute("SELECT candidate_id FROM adas_removed_candidates" + where, scope)
+                ],
+                removed_runs=[
+                    (row["candidate_id"], row["search_run_id"])
+                    for row in conn.execute(
+                        "SELECT candidate_id, search_run_id FROM adas_removed_candidate_runs" + where, scope
+                    )
+                ],
+                protected_search_run_ids=protected,
+            )
             conn.execute("COMMIT")
         finally:
             _rollback_if_active(conn)

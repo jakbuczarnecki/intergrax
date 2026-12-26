@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasAccountingRecordsPort,
     AdasAggregateAccountingPort,
@@ -212,3 +213,45 @@ class SQLiteAdasSearchBudgetStore:
             search_run_id=search_run_id,
         )
         return AdasDurableBudgetReport(report, started_at, (now - started_at).total_seconds(), False)
+
+    def unreported_search_runs(self, *, tenant_id: str, workspace_id: str) -> dict[str, datetime]:
+        """Declared runs without a final report, with their deadline."""
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        rows = self._connection.execute(
+            "SELECT search_run_id, declaration FROM adas_search_budgets "
+            "WHERE tenant_id = ? AND workspace_id = ? AND report IS NULL",
+            (tenant_id, workspace_id),
+        ).fetchall()
+        return {run_id: _envelope(_loads(declaration)["envelope"]).deadline_at for run_id, declaration in rows}
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        """Remove ADAS's own budget reports; the accounting owner's records are not touched."""
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        scope = (tenant_id, workspace_id)
+        connection = self._connection
+        connection.execute("PRAGMA secure_delete = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            runs = connection.execute(
+                "SELECT search_run_id FROM adas_search_budgets WHERE tenant_id = ? AND workspace_id = ?", scope
+            ).fetchall()
+            removed = 0
+            for (run_id,) in runs:
+                if purge_selects(run_id, held_search_run_ids, only_search_run_ids):
+                    removed += connection.execute(
+                        "DELETE FROM adas_search_budgets "
+                        "WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                        (*scope, run_id),
+                    ).rowcount
+            connection.execute("COMMIT")
+        finally:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+        return removed

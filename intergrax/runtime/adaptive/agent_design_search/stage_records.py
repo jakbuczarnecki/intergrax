@@ -21,6 +21,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
+from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
 
 SCHEMA_ADAS_STAGE_RECORD_V1 = "adas_stage_record.v1"
 
@@ -125,6 +126,11 @@ def _require_scope(tenant_id: str, workspace_id: str, search_run_id: str) -> Non
         raise AdasStageRecordError("tenant, workspace and search run are required")
 
 
+def _open_runs(keys: Sequence[_Key]) -> frozenset[str]:
+    stages = {key[:6] for key in keys if key[6] == "started"} - {key[:6] for key in keys if key[6] == "terminal"}
+    return frozenset(key[2] for key in stages)
+
+
 def _encode(record: AdasStageRecord) -> str:
     body = {"schema_version": SCHEMA_ADAS_STAGE_RECORD_V1, **record.model_dump(mode="json")}
     return json.dumps(body, sort_keys=True)
@@ -154,6 +160,28 @@ class InMemoryAdasStageRecordStore:
         _require_scope(tenant_id, workspace_id, search_run_id)
         scope = (tenant_id, workspace_id, search_run_id)
         return tuple(_decode(payload) for key, payload in self._rows.items() if key[:3] == scope)
+
+    def open_search_run_ids(self, *, tenant_id: str, workspace_id: str) -> frozenset[str]:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        return _open_runs([key for key in self._rows if key[:2] == (tenant_id, workspace_id)])
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        doomed = [
+            key
+            for key in self._rows
+            if key[:2] == (tenant_id, workspace_id) and purge_selects(key[2], held_search_run_ids, only_search_run_ids)
+        ]
+        for key in doomed:
+            del self._rows[key]
+        return len(doomed)
 
 
 _SCHEMA = """
@@ -214,3 +242,43 @@ class SQLiteAdasStageRecordStore:
             (tenant_id, workspace_id, search_run_id),
         )
         return tuple(_decode(payload) for (payload,) in rows.fetchall())
+
+    def open_search_run_ids(self, *, tenant_id: str, workspace_id: str) -> frozenset[str]:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        rows = self._connect().execute(
+            "SELECT tenant_id, workspace_id, search_run_id, stage, candidate_id, occurrence, phase "
+            "FROM adas_stage_records WHERE tenant_id = ? AND workspace_id = ?",
+            (tenant_id, workspace_id),
+        )
+        return _open_runs(rows.fetchall())
+
+    def purge_scope(
+        self,
+        tenant_id: str,
+        workspace_id: str,
+        *,
+        held_search_run_ids: frozenset[str] = frozenset(),
+        only_search_run_ids: frozenset[str] | None = None,
+    ) -> int:
+        require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        scope = (tenant_id, workspace_id)
+        connection = self._connect()
+        connection.execute("PRAGMA secure_delete = ON")
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            runs = connection.execute(
+                "SELECT DISTINCT search_run_id FROM adas_stage_records WHERE tenant_id = ? AND workspace_id = ?",
+                scope,
+            ).fetchall()
+            removed = 0
+            for (run_id,) in runs:
+                if purge_selects(run_id, held_search_run_ids, only_search_run_ids):
+                    removed += connection.execute(
+                        "DELETE FROM adas_stage_records WHERE tenant_id = ? AND workspace_id = ? AND search_run_id = ?",
+                        (*scope, run_id),
+                    ).rowcount
+            connection.execute("COMMIT")
+        finally:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+        return removed
