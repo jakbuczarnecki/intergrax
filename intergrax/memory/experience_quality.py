@@ -12,7 +12,10 @@ from datetime import datetime
 
 from intergrax.contracts.privacy_redaction import redact_pii_text
 from intergrax.memory.contracts.experience_quality import (
+    AuthorizedExperienceQualityPort,
+    ExperienceCompactionReport,
     ExperienceContradiction,
+    ExperienceDemotion,
     ExperienceProvenanceUnverifiable,
     ExperienceProvenanceVerifier,
     ExperienceQualityEvent,
@@ -27,7 +30,9 @@ from intergrax.memory.contracts.trusted_experience import (
     ExperienceRecordStatus,
     ExperienceReference,
     ExperienceRetrievalQuery,
+    ExperienceScope,
     TrustedExperienceRecord,
+    require_caller,
 )
 
 _REFERENCE = re.compile(r"\S{1,500}")
@@ -74,6 +79,32 @@ def redact_request(request: ExperiencePublicationRequest) -> ExperiencePublicati
         failure_modes=tuple(prose(m) for m in request.failure_modes),
         limitations=tuple(prose(m) for m in request.limitations),
     )
+
+
+class CallerBoundExperienceQuality:
+    """``ExperienceQualityPort`` of one named caller; Memory still checks the grant on every call."""
+
+    def __init__(self, service: AuthorizedExperienceQualityPort, *, caller_id: str) -> None:
+        self._service = service
+        self._caller = require_caller(caller_id)
+
+    def quarantine(self, scope: ExperienceScope, experience_id: str, *, reason_code: str) -> bool:
+        return self._service.quarantine(scope, experience_id, reason_code=reason_code, caller_id=self._caller)
+
+    def demote(self, scope: ExperienceScope, experience_id: str, demotion: ExperienceDemotion) -> bool:
+        return self._service.demote(scope, experience_id, demotion, caller_id=self._caller)
+
+    def quality_of(self, scope: ExperienceScope, experience_id: str) -> ExperienceQualityState:
+        return self._service.quality_of(scope, experience_id, caller_id=self._caller)
+
+    def contradictions(self, scope: ExperienceScope) -> tuple[ExperienceContradiction, ...]:
+        return self._service.contradictions(scope, caller_id=self._caller)
+
+    def compact(self, scope: ExperienceScope) -> ExperienceCompactionReport:
+        return self._service.compact(scope, caller_id=self._caller)
+
+    def purge_scope(self, scope: ExperienceScope) -> ExperienceCompactionReport:
+        return self._service.purge_scope(scope, caller_id=self._caller)
 
 
 class StructuralProvenanceVerifier:

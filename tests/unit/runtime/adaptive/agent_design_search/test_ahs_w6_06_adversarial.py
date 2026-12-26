@@ -25,7 +25,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_port_adapter impo
     ArchiveExperienceProvenanceVerifier,
 )
 from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVersionStore
-from tests.unit.memory.test_trusted_experience_port import _A, _q, _req
+from tests.unit.memory.test_trusted_experience_port import _A, _OPS, _grant_ops, _q, _req
 from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w2_01_static_gate import (
     _controller,
     _lab_objective,
@@ -52,11 +52,12 @@ def _fake_key() -> str:
 
 
 def _service(**kwargs: object) -> InMemoryTrustedExperienceService:
-    return InMemoryTrustedExperienceService(
+    service = InMemoryTrustedExperienceService(
         authorized_publishers={_A: frozenset({"pub"})},
         environment=_lab,
         **kwargs,  # type: ignore[arg-type]
     )
+    return _grant_ops(service, _A)
 
 
 @pytest.mark.parametrize(
@@ -72,20 +73,20 @@ def test_poisoned_experience_is_quarantined_and_never_retrieved(poison: str) -> 
     service = _service()
     authorization = service.publish(replace(_req(), change_summary=poison))
     assert authorization.quarantined
-    assert service.retrieve(_q()) == ()
+    assert service.retrieve(_q(), caller_id=_OPS) == ()
 
 
 def test_experience_with_fabricated_provenance_is_refused() -> None:
     service = _service(provenance_verifier=ArchiveExperienceProvenanceVerifier(archive=InMemoryAgentDesignArchive()))
     with pytest.raises(ExperienceProvenanceUnverifiable):
         service.publish(_req())
-    assert service.retrieve(_q()) == ()
+    assert service.retrieve(_q(), caller_id=_OPS) == ()
 
 
 def test_seeded_secret_is_redacted_from_published_experience() -> None:
     service = _service()
     service.publish(replace(_req(), applicable_conditions=(f"use {_fake_key()}",)))
-    found = service.retrieve(_q())
+    found = service.retrieve(_q(), caller_id=_OPS)
     assert found and _fake_key() not in repr(found)
 
 

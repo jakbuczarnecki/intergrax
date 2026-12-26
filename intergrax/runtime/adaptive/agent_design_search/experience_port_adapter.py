@@ -13,12 +13,14 @@ and a quarantined publication is reported as denied.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from datetime import timedelta
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.memory.contracts.experience_quality import ExperienceWriteFailed
 from intergrax.memory.contracts.trusted_experience import (
+    ExperienceAuthorizationDenied,
     ExperienceMemoryError,
     ExperienceOutcomeKind,
     ExperiencePublicationRequest,
@@ -55,6 +57,14 @@ _BOUND = 200
 # Confidence of a published LAB experience is therefore a configurable default, validated to 0..1 and
 # applied uniformly; it is never a hidden literal and a caller may set it per composition.
 DEFAULT_LAB_EXPERIENCE_CONFIDENCE = 0.8
+
+
+@dataclass(frozen=True, slots=True)
+class RefusedExperienceRecall(ExperienceRecall):
+    """Memory refused the read: nothing supports a proposal, and it is not "no experience"."""
+
+    truncated: bool = True
+    reason_code: str = "experience_read_not_authorized"
 
 
 class PortExperienceMemory:
@@ -147,8 +157,11 @@ class PortExperienceMemory:
                     max_age=query.max_age,
                     min_confidence=query.min_confidence,
                     limit=_BOUND,
-                )
+                ),
+                caller_id=identity.user_id or "",
             )
+        except ExperienceAuthorizationDenied:
+            return RefusedExperienceRecall()  # stated, and never fails the search
         except ExperienceMemoryError:
             return ExperienceRecall(truncated=True)  # fail closed: nothing supports a proposal
         accepted: list[ApplicableExperience] = []

@@ -19,6 +19,7 @@ from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.llm_adapters.base.usage_log import LLMAdapterUsageLog
 from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
+from intergrax.memory.contracts.trusted_experience import ExperiencePermission, ExperienceScope
 from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
@@ -185,8 +186,10 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
         validation_task_input=_HELD_OUT_INPUT,
         repeat_runs=1,
     )
+    experience_port = InMemoryTrustedExperienceService(authorized_publishers={}, environment=_lab_environment)
+    experience_port.grant(ExperienceScope(**_SCOPE), "user-1", ExperiencePermission.READ)
     experience = compose_lab_experience(
-        port=InMemoryTrustedExperienceService(authorized_publishers={}, environment=_lab_environment),
+        port=experience_port,
         archive=archive,
         identity=RequestIdentity(tenant_id="tenant-a", user_id="user-1"),
     )

@@ -11,6 +11,7 @@ import pytest
 from intergrax.contracts.orchestration_enums import MergeStrategy
 from intergrax.memory.contracts.experience_consent import ExperienceEnvironment
 from intergrax.memory.contracts.trusted_experience import ExperienceRetrievalQuery
+from intergrax.memory.experience_quality import CallerBoundExperienceQuality
 from intergrax.memory.trusted_experience_service import InMemoryTrustedExperienceService
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.experience_feedback import (
@@ -22,7 +23,7 @@ from intergrax.runtime.adaptive.agent_design_search.experience_usage import Expe
 from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_usage_journal import (
     SQLiteExperienceUsageJournal,
 )
-from tests.unit.memory.test_trusted_experience_port import _A, _T0, _req
+from tests.unit.memory.test_trusted_experience_port import _A, _OPS, _T0, _grant_ops, _req
 from tests.unit.runtime.adaptive.agent_design_search.test_experience import _search
 
 pytestmark = pytest.mark.unit
@@ -37,12 +38,12 @@ def _service() -> InMemoryTrustedExperienceService:
         environment=lambda: ExperienceEnvironment.LAB,
     )
     service.publish(_req())
-    return service
+    return _grant_ops(service, _A)
 
 
 def _retrieved(service: InMemoryTrustedExperienceService) -> list[str]:
     query = ExperienceRetrievalQuery(scope=_A, task_class="tc", domain="d", reference_time=_NOW)
-    return [r.experience_id for r in service.retrieve(query)]
+    return [r.experience_id for r in service.retrieve(query, caller_id=_OPS)]
 
 
 async def _finished_search(
@@ -76,7 +77,10 @@ def _feedback(
     service: InMemoryTrustedExperienceService,
 ) -> ExperienceFeedback:
     return ExperienceFeedback(
-        journal=journal, outcomes=ArchiveSearchOutcomeReader(archive), quality=service, clock=lambda: _NOW
+        journal=journal,
+        outcomes=ArchiveSearchOutcomeReader(archive),
+        quality=CallerBoundExperienceQuality(service, caller_id=_OPS),
+        clock=lambda: _NOW,
     )
 
 

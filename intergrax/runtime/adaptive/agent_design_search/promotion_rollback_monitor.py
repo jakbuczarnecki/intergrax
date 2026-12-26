@@ -162,7 +162,8 @@ class AdasActivationVerifier:
 
     ``rollback_window`` is declared by the operator and counts from the recorded activation. The
     journal is the only state: after a restart ``verify`` is run again, and a rollback that was
-    already decided is finished with its recorded trigger and evidence.
+    already decided is finished with its recorded trigger and evidence. Every result is recorded in
+    the journal, so ``unverified_activations`` names what a restart still has to verify.
     """
 
     bridge: AgentCandidatePromotionBridge
@@ -240,8 +241,9 @@ class AdasActivationVerifier:
             if decided.state is not PromotionOperationState.COMMITTED:
                 assert decided.rollback_trigger is not None and decided.rollback_evidence_ref is not None
                 restore(decided.rollback_trigger, decided.rollback_evidence_ref)
+            self.bridge.journal.record_verification(activation_operation_id, **scope, passed=False)
             return VerificationResult(target=target, passed=False, rolled_back=True)
-        return self.loop.verify_activation(
+        result = self.loop.verify_activation(
             target,
             context=context,
             activated_at=activation.recorded_at,
@@ -249,3 +251,5 @@ class AdasActivationVerifier:
             rollback=lambda result: restore(_trigger_of(result), f"verification:{activation_operation_id}"),
             now=now,
         )
+        self.bridge.journal.record_verification(activation_operation_id, **scope, passed=result.passed)
+        return result
