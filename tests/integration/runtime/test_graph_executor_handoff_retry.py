@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
-from intergrax.contracts.agent_execution_result import AgentExecutionStatus
 from intergrax.contracts.agent_handoff import AgentHandoff
 from intergrax.contracts.validation import ValidationResult
 from intergrax.runtime.events.event_bus import RuntimeEventBus
@@ -19,16 +17,14 @@ from testing_support.graph_execution_context import bound_graph_execution_contex
 from testing_support.uaep_gate_stubs import UaepPipelineStubAgent
 
 
-class _FailOnceValidation(NexusValidationEngine):
+class _FailingAgentValidation(NexusValidationEngine):
     def __init__(self, *, fail_agent: str) -> None:
         super().__init__()
         self._fail_agent = fail_agent
-        self._failed: set[str] = set()
 
     def validate(self, execution, *, contract, capability=None, plan_criteria=None) -> ValidationResult:
         agent_id = contract.id
-        if agent_id == self._fail_agent and agent_id not in self._failed:
-            self._failed.add(agent_id)
+        if agent_id == self._fail_agent:
             return ValidationResult(valid=False, errors=["simulated validation failure"])
         return super().validate(
             execution,
@@ -121,7 +117,7 @@ async def test_graph_executor_retries_with_alternate_agent() -> None:
         task_id=task.task_id,
         nodes=[ExecutionNode(node_id="n1", agent_id="agent_a", capability="cap.shared")],
     )
-    validation = _FailOnceValidation(fail_agent="agent_a")
+    validation = _FailingAgentValidation(fail_agent="agent_a")
     executor = GraphExecutor(
         registry,
         validation_engine=validation,
@@ -130,7 +126,10 @@ async def test_graph_executor_retries_with_alternate_agent() -> None:
     with bound_graph_execution_context():
         executions, retries, graph_out, _ = await executor.execute(graph, task)
 
-    assert len(retries) == 1
-    assert retries[0].alternate_agent_id == "agent_b"
+    assert [(record.agent_id, record.alternate_agent_id) for record in retries] == [
+        ("agent_a", None),
+        ("agent_a", "agent_b"),
+    ]
+    assert retries[1].reason == "role_replacement"
     assert executions[-1].agent_id == "agent_b"
     assert graph_out.node_by_id("n1").status == ExecutionNodeStatus.COMPLETED
