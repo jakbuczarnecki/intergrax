@@ -306,3 +306,8 @@ At `d39a520dd` the audit counts **63 `VERIFIED_FIXED`, 13 `PARTIALLY_FIXED`, 0 `
 - Line 163: "graceful worker shutdown with host drain is not implemented" and "`DocumentStoreTaskWorker.stop()` can abandon a still-running thread" are stale (drain controller delivered; `stop()` keeps the thread reference and returns False). The remaining part ("the XD-05 proof uses a test-side adapter") is still true.
 - Line 163: "retry budget and dead-lettering are not composed in any host" is still true.
 - Line 129 (no overlap guard) is still true.
+
+## EX-D6-05: OD-AF-82 point 4 (AFS-W7-05-P325, 2026-12-26, append-only)
+
+OD-AF-82 point 4 makes `PDC-D6-R024` (FRZ-DEBT-04, exception EX-D6-05) RESIDUAL with a recorded limitation. Limitation:
+`F-D6-10` (LOW) stays unrated and no PASS is recorded. No line above is changed.

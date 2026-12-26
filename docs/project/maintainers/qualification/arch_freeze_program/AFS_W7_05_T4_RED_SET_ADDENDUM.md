@@ -142,3 +142,8 @@ Later runs relied on: 51976531213 (only the d7 node failed, group C), 5197987198
 ## 8. Rows with no node ids
 
 KR-12 (`dist_scale_x`) keeps no node ids: the sources give a count of 3 and name no nodes, so none are invented.
+
+## Correction note (AFS-W7-05-P325, 2026-12-26, append-only)
+
+CI run 51969581397 tested SHA `d3fd1274c9`. The value `7c5f48951a` in the heading of section 7 is the run's branch head, not the
+tested SHA. Source: `w7_records/rows_m3_277d417a/W7_CARRY_FORWARD_T3_T4.md`, section 6 point 1. No line above is changed.
