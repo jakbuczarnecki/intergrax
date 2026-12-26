@@ -276,7 +276,12 @@ def test_permuting_candidate_order_does_not_change_selection_or_report() -> None
         decision = _select(_baseline(), *order)
         assert decision.tie_broken
         report = build_selection_report(
-            search_run_id="run-1", decision=decision, dataset=TUNING, baseline=_baseline(), candidates=order
+            search_run_id="run-1",
+            workspace_id="ws-a",
+            decision=decision,
+            dataset=TUNING,
+            baseline=_baseline(),
+            candidates=order,
         )
         seen.add((decision.selected_arm_id, decision.decision_digest, report.report_digest))
     assert len(seen) == 1
@@ -301,7 +306,12 @@ def _report() -> tuple[SelectionDecision, SelectionReport]:
     )
     decision = _select(_baseline(), *arms)
     return decision, build_selection_report(
-        search_run_id="run-1", decision=decision, dataset=TUNING, baseline=_baseline(), candidates=arms
+        search_run_id="run-1",
+        workspace_id="ws-a",
+        decision=decision,
+        dataset=TUNING,
+        baseline=_baseline(),
+        candidates=arms,
     )
 
 
@@ -334,7 +344,7 @@ def test_report_round_trips_after_restart(tmp_path: Path) -> None:
     db = tmp_path / "reports.db"
     SQLiteSelectionReportStore(db).put(report)
     restarted = SQLiteSelectionReportStore(db)
-    assert restarted.get(TENANT, "run-1") == report
+    assert restarted.get(TENANT, "ws-a", "run-1") == report
     restarted.put(report)  # idempotent
     assert restarted.get("tenant-b", "run-1") is None
     assert restarted.get(TENANT, "run-2") is None
@@ -356,13 +366,13 @@ def test_stored_report_is_write_once_and_tamper_evident(tmp_path: Path) -> None:
 
     tamper('"decision_reason": "candidate_improves_on_baseline"', '"decision_reason": "tampered"')
     with pytest.raises(ValueError, match="does not match its digest"):
-        store.get(TENANT, "run-1")
+        store.get(TENANT, "ws-a", "run-1")
     tamper('"tampered"', '"candidate_improves_on_baseline"')
-    assert store.get(TENANT, "run-1") == report
+    assert store.get(TENANT, "ws-a", "run-1") == report
     # A renamed key is a schema violation, refused before any digest is looked at.
     tamper('"selected_arm_id"', '"chosen_arm_id"')
     with pytest.raises(ValueError, match="selected_arm_id|chosen_arm_id"):
-        store.get(TENANT, "run-1")
+        store.get(TENANT, "ws-a", "run-1")
 
 
 def test_sink_refuses_a_report_of_another_run(tmp_path: Path) -> None:

@@ -89,6 +89,7 @@ from intergrax.runtime.adaptive.agent_design_search.search_policy import (
     AgentDesignSearchPolicy,
     SearchAdmissionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.secret_rule import find_secret_locations
 from intergrax.runtime.adaptive.agent_design_search.selection_report import (
     SelectionReport,
     SelectionReportStore,
@@ -746,7 +747,12 @@ class AgentDesignSearchController:
         try:
             if in_scope:
                 draft_record = self._record_from_draft(draft, objective, sequence=0, status=AgentCandidateStatus.DRAFT)
-                self._archive.append_candidate_snapshot(draft_record, tenant_id=tenant_id, workspace_id=workspace_id)
+                # A record that would carry a secret is never written; the run result records the rejection.
+                in_scope = not any(find_secret_locations(draft_record.model_dump(mode="json")))
+                if in_scope:
+                    self._archive.append_candidate_snapshot(
+                        draft_record, tenant_id=tenant_id, workspace_id=workspace_id
+                    )
             gate = self._static_gate.validate_candidate(
                 draft,
                 objective=objective,
@@ -1027,6 +1033,7 @@ class AgentDesignSearchController:
                 outcome = _combined_outcome(outcome, decision)
                 report = build_selection_report(
                     search_run_id=search_run_id,
+                    workspace_id=workspace_id,
                     decision=decision,
                     dataset=evaluation.dataset,
                     baseline=base_arm,
@@ -1038,6 +1045,7 @@ class AgentDesignSearchController:
                     report = build_w1_selection_report(
                         search_run_id=search_run_id,
                         tenant_id=tenant_id,
+                        workspace_id=workspace_id,
                         dataset=evaluation.dataset,
                         baseline_id=objective.baseline.baseline_version_id,
                         candidate_id=draft.candidate_id,
