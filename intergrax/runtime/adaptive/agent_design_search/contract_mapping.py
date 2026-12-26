@@ -160,6 +160,8 @@ def from_recall(request: AdasExperienceRequest, recall: ExperienceRecall) -> Ada
                 evidence_bundle_digest=reference.evidence_bundle_digest,
                 confidence=item.confidence,
                 observed_at=reference.observed_at,
+                task_class=reference.task_class,
+                domain=reference.domain,
             )
         )
     return AdasExperienceResult(

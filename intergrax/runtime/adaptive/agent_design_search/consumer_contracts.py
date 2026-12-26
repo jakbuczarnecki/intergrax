@@ -19,7 +19,7 @@ from datetime import timedelta
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from intergrax.contracts.evaluation_contracts import EvalDataset
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import SelectionDecision
@@ -90,6 +90,15 @@ class AdasSearchRequest(_Frozen):
     created_by: str = Field(min_length=1)
     created_at: AwareDatetime
 
+    @field_validator("dataset_content_digest")
+    @classmethod
+    def _bare_dataset_digest(cls, value: str) -> str:
+        """Accept ``sha256:<hex>`` (as ``EvalDataset`` reports it) or bare hex; keep bare hex."""
+        digest = value.removeprefix("sha256:")
+        if len(digest) != 64 or not set(digest) <= set("0123456789abcdef"):
+            raise ValueError("dataset digest must be a lowercase SHA-256, with or without the sha256: prefix")
+        return digest
+
 
 class AdasSelectionOutcome(StrEnum):
     SELECT_CANDIDATE = "select_candidate"
@@ -151,6 +160,8 @@ class AdasExperienceItem(_Frozen):
     evidence_bundle_digest: str
     confidence: float
     observed_at: AwareDatetime
+    task_class: str | None = None
+    domain: str | None = None
 
 
 class AdasExperienceResult(_Frozen):
