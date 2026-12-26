@@ -93,7 +93,7 @@ In scope (all of it is mandatory for `CLOSED` unless section 1.5 excludes it):
 
 `implementation complete -> consolidated qualification (W2-CERT, AHE-G3, AHE-G4, AHE-G5) -> publication -> W7-PIN -> AHE-G6 -> FINAL-AUDIT (AHE-G7) -> CLOSED`
 
-AHE-G0(2.0) and W1-CERT are earlier milestones and are not repeated. W2-CERT, AHE-G3, AHE-G4 and AHE-G5 are separate verdicts given as sections of one independent qualification report at one qualification SHA; they do not depend on one another and none of them is a condition for implementing anything.
+AHE-G0(2.0) and W1-CERT are earlier milestones and are not repeated. W2-CERT, AHE-G3, AHE-G4 and AHE-G5 are separate verdicts given as sections of one independent qualification report at one qualification SHA; their evidence is reviewed together and the verdicts are recorded in the order W2-CERT, AHE-G3, AHE-G4, because each needs the acceptances named in RM §10; AHE-G5 needs only its own packages and AHS-XP-04..07. None of them is a condition for implementing anything.
 
 | Milestone | Definition | Decided by | Task |
 |---|---|---|---|
@@ -250,19 +250,19 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 | W0 | Canonical frame for revision 2.0 | AHS-W0-01..03 | spec baseline | AHE-G0 accepted for revision 2.0 | AHE-G0 |
 | XP | Cross-program foundations | AHS-XP-01..07 | AHS-W0-02 (AHS-XP-06 also needs AHS-XP-04) | each foundation accepted by its owner | (feeds G3–G6) |
 | W1 | Minimum Adaptive Loop qualification | AHS-W1-01..06 | AHS-W0-03 (AHS-W1-01, AHS-W1-02) | W1-CERT; formal acceptance of AHE-W1-01..05 | AHE-G1 evidence, AHE-G2 |
-| W2 | Propose–Probe–Compose and controller integration | AHS-W2-01..09 | AHS-W1-06 (AHS-W2-01); otherwise none for implementation; own tasks (AHS-W2-09) | W2-CERT (AHS-W2-09); controller integration (AHS-W2-06) | AHE-G3 (with W3) |
-| W3 | Evaluation and candidate selection | AHS-W3-01..05 | none for implementation; own tasks (AHS-W3-05) | AHE-G3 accepted | AHE-G3 |
+| W2 | Propose–Probe–Compose and controller integration | AHS-W2-01..09 | AHS-W1-06 (AHS-W2-01); otherwise none for implementation; AHS-W1-05, own tasks (AHS-W2-09) | W2-CERT (AHS-W2-09); controller integration (AHS-W2-06) | AHE-G3 (with W3) |
+| W3 | Evaluation and candidate selection | AHS-W3-01..05 | none for implementation; AHS-W2-09, AHS-XP-01, own tasks (AHS-W3-05) | AHE-G3 accepted | AHE-G3 |
 | W4 | Experience and continual improvement | AHS-W4-01..05 | none for implementation | W4 exit criterion holds | AHE-G4 (with W5) |
-| W5 | Adaptive resource optimization | AHS-W5-01..06 | none for implementation; W4 and W5 tasks (AHS-W5-06) | AHE-G4 accepted | AHE-G4 |
+| W5 | Adaptive resource optimization | AHS-W5-01..06 | none for implementation; AHS-W3-05, AHS-XP-02, AHS-XP-03, W4 and W5 tasks (AHS-W5-06) | AHE-G4 accepted | AHE-G4 |
 | W6 | Enterprise governed evolution | AHS-W6-01..08 | none for implementation; own tasks, AHS-XP-04..07 (AHS-W6-07) | AHE-G5 accepted; activation position recorded | AHE-G5 |
 | W7 | Behavioral qualification | AHS-W7-01..07 | AHS-W0-02 (AHS-W7-01); AHS-XP-01, AHS-XP-02, AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06 (AHS-W7-02..04); AHS-XP-03 (AHS-W7-04) | AHE-G6 accepted | AHE-G6 |
 | W8 | Consumer adoption and closure | AHS-W8-01..06 | none for implementation (AHS-W8-01..03); AHS-W7-07, AHS-W6-07, AHS-W6-08 (AHS-W8-04 onward) | AHE-G7 accepted; closure decision | AHE-G7 |
 
 **Task accounting:** 62 active tasks (W0 3, XP 7, W1 6, W2 9, W3 5, W4 5, W5 6, W6 8, W7 7, W8 6); 0 withdrawn. Every active task has an Acceptance field. The Entry column lists the hard prerequisites, with the task that needs them in brackets; a task may start as soon as its own hard Depends hold, whatever the state of its stage.
 
-**Critical path:** the longest hard chain has 15 tasks: AHS-W0-01 → AHS-W0-02 → AHS-W0-03 → AHS-W1-01 → AHS-W1-04 → AHS-W1-06 → AHS-W2-01 → AHS-W2-09 → AHS-W7-02 → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 (AHS-W7-03 and AHS-W7-04 are equally long alternatives to AHS-W7-02). After the AHE-0004 decision implementation has no hard chain; its order follows code interfaces and the soft edges. AHS-XP-01..07 stay with their owners, and nothing on the ADAS side substitutes for them (X-4).
+**Critical path:** the longest hard chain has 17 tasks: AHS-W0-01 → AHS-W0-02 → AHS-W0-03 → AHS-W1-01 → AHS-W1-04 → AHS-W1-06 → AHS-W2-01 → AHS-W2-09 → AHS-W3-05 → AHS-W5-06 → AHS-W7-02 → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 (AHS-W7-03 and AHS-W7-04 are equally long alternatives to AHS-W7-02). After the AHE-0004 decision implementation has no hard chain; its order follows code interfaces and the soft edges. AHS-XP-01..07 stay with their owners, and nothing on the ADAS side substitutes for them (X-4).
 
-**Parallelism (follows from Depends):** in phase A all implementation tasks of W2, W3, W4, W5, W6 and AHS-W8-01..03 may run in parallel, limited only by shared files (one writer per file set) and by interfaces they build on. In phase B the sections AHS-W2-09, AHS-W3-05, AHS-W5-06 and AHS-W6-07 may be reviewed in parallel at the qualification SHA. In phase D the order of section 1.8b applies.
+**Parallelism (follows from Depends):** in phase A all implementation tasks of W2, W3, W4, W5, W6 and AHS-W8-01..03 may run in parallel, limited only by shared files (one writer per file set) and by interfaces they build on. In phase B the sections AHS-W2-09, AHS-W3-05, AHS-W5-06 and AHS-W6-07 may be reviewed in parallel at the qualification SHA; the first three verdicts are recorded in that order. In phase D the order of section 1.8b applies.
 
 ### Stage W0 – Canonical frame for revision 2.0
 
@@ -581,7 +581,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** certification of the evidence of AHS-W2-01..05 and AHS-W2-08, including the positive witness (AHS-W2-05), tenant-isolation negatives and W6-control negatives (foreign scope, poisoned draft, gate bypass) without claiming AHI-ADAS-90; a CI run collecting the ADAS tests (AHS-W1-02).
 - **Requirements:** RM §12 W2, §14.2; TR §7.2.
 - **Contracts:** C-AUD; C-RUN; H7.
-- **Depends:** AHS-W2-01; AHS-W2-02; AHS-W2-03; AHS-W2-04; AHS-W2-05; AHS-W2-08.
+- **Depends:** AHS-W1-05; AHS-W2-01; AHS-W2-02; AHS-W2-03; AHS-W2-04; AHS-W2-05; AHS-W2-08.
 - **Results:** W2-CERT SHA; certification report; formal acceptance of AHE-W2-01..05.
 - **Acceptance:** an independent certification report at W2-CERT gives a per-package verdict for AHE-W2-01..05; the authority records formal acceptance; no ADAS phase is recorded closed by W2 alone; the execution-budget regression set is not narrowed and is collected by CI (or replay evidence formally accepted, OQ-08).
 - **Evidence:** V-AUD; V-RUN; V-DEC.
@@ -649,8 +649,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** independent review of W2-CERT and AHS-W3-01..04 evidence at one SHA; G3 decision.
 - **Requirements:** RM §12 W3, §13 AHE-G3.
 - **Contracts:** C-AUD; C-DEC; C-RUN; H7.
-- **Depends:** AHS-W3-01; AHS-W3-02; AHS-W3-03; AHS-W3-04; soft: AHS-W2-09.
-- **Evidence inputs:** AHS-W2-09.
+- **Depends:** AHS-W2-09; AHS-XP-01; AHS-W3-01; AHS-W3-02; AHS-W3-03; AHS-W3-04.
 - **Results:** G3 review report; G3 decision; formal acceptance of AHE-W3-01..04.
 - **Acceptance:** an independent review at one SHA gives per-criterion verdicts for the W2 and W3 exit criteria of RM §12 bound to AHE-G3; the authority records AHE-G3 and formal acceptance of AHE-W3-01..04.
 - **Evidence:** V-AUD; V-DEC; V-RUN.
@@ -800,7 +799,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** independent review of AHS-W4-01..05 and AHS-W5-01..05 at one SHA; G4 decision.
 - **Requirements:** RM §12 W4–W5, §13 AHE-G4.
 - **Contracts:** C-AUD; C-DEC; C-RUN.
-- **Depends:** AHS-W4-01; AHS-W4-02; AHS-W4-03; AHS-W4-04; AHS-W4-05; AHS-W5-01; AHS-W5-02; AHS-W5-03; AHS-W5-04; AHS-W5-05.
+- **Depends:** AHS-W3-05; AHS-XP-02; AHS-XP-03; AHS-W4-01; AHS-W4-02; AHS-W4-03; AHS-W4-04; AHS-W4-05; AHS-W5-01; AHS-W5-02; AHS-W5-03; AHS-W5-04; AHS-W5-05.
 - **Results:** G4 review report; G4 decision; formal acceptance of AHE-W4-01..05 and AHE-W5-01..05.
 - **Acceptance:** an independent review at one SHA gives per-criterion verdicts for the W4 and W5 exit criteria of RM §12 bound to AHE-G4; the authority records AHE-G4 and formal acceptance of the ten packages.
 - **Evidence:** V-AUD; V-DEC; V-RUN.
@@ -1025,7 +1024,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Scope:** consumer integration owned by the Intelligence owner; integration test.
 - **Requirements:** RM §9 W8, §10.
 - **Contracts:** C-XP (Intelligence owner).
-- **Depends:** none; soft: AHS-W8-01; AHS-W7-07.
+- **Depends:** none; soft: AHS-W8-01; AHS-W7-07; AHS-W7-06.
 - **Evidence inputs:** AHS-W8-01; AHS-W7-07; AHS-W7-06.
 - **Results:** integration; owner acceptance.
 - **Acceptance:** an integration test runs an Intelligence scenario through the public contract; each II-W7-01..06 mapping row cites its W7 evidence (AHE-A §5.13); the owner records acceptance at an exact SHA.
@@ -1092,9 +1091,9 @@ W0-01 -> W0-02 -> XP-01..05, XP-07, W7-01 ;  XP-04 -> XP-06
 W0-02 -> W0-03 -> W1-01 -> W1-04 -> W1-05, W1-06 ;  W0-03 -> W1-02 -> W1-03 -> W1-05
 W1-06 -> W2-01   (AHE-0004 recorded as ACCEPTED)
 phase A   W2-01..08, W3-01..04, W4-01..05, W5-01..05, W6-01..06, W8-01..03   (no other hard edge)
-phase B   W2-01..05 + W2-08               -> W2-09 (W2-CERT)
-          W3-01..04                       -> W3-05 (G3)
-          W4-01..05 + W5-01..05           -> W5-06 (G4)
+phase B   W1-05 + W2-01..05 + W2-08       -> W2-09 (W2-CERT)
+          W2-09 + XP-01 + W3-01..04       -> W3-05 (G3)
+          W3-05 + XP-02 + XP-03 + W4-01..05 + W5-01..05 -> W5-06 (G4)
           W6-01..06 + XP-04..07           -> W6-07 (G5) -> W6-08 (activation position)
 phase C   publication of the qualified candidate
 phase D   W7-01 + XP-01 + XP-02 + W2-06 + W2-09 + W3-05 + W5-06 -> W7-02, W7-03, W7-04 (+XP-03)
@@ -1111,6 +1110,7 @@ The authoritative dependencies are the **Depends** fields of Part II; this drawi
 | W0, XP, W1 | owners named, frame and foundations accepted before they are relied on |
 | AHS-W1-06 → AHS-W2-01 | the AHE-0004 acceptance is a substantive recorded decision (RM §10), not a certification |
 | packages → AHS-W2-09, AHS-W3-05, AHS-W5-06, AHS-W6-07 | a verdict needs the evidence it judges |
+| AHS-W1-05 → AHS-W2-09; AHS-W2-09, AHS-XP-01 → AHS-W3-05; AHS-W3-05, AHS-XP-02, AHS-XP-03 → AHS-W5-06 | RM §10 names these acceptances as needs of the dependent wave; they order verdicts of one report, not implementation |
 | AHS-W7-01, foundations, AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06 → measured runs | protocol fixed before measurement; capabilities under test accepted at the pin (RM §10 W7; protocol section 6.1) |
 | arms → AHS-W7-05 → AHS-W7-06 → AHS-W7-07 | evaluation, dossier and review need complete runs |
 | AHS-W7-07, AHS-W8-01..03, AHS-W6-07, AHS-W6-08 → AHS-W8-04 → AHS-W8-05 → AHS-W8-06 | W7 evidence (RM §10 W8), the position in force, one final audit, then the decision |
