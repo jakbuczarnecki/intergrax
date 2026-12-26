@@ -373,6 +373,8 @@ Binding detail: Intelligence evidence mapping II-W7-01–II-W7-06 (architecture 
 
 A dependency states what the product needs. It authorizes nothing and starts nothing.
 
+These needs are conditions for accepting the dependent wave and, for W7, for measuring it; they are not an order of implementation. Implementation may precede the acceptance of a needed wave, and the acceptances of §12 and §13 may be given as separate verdicts of one independent qualification at one SHA. The recorded AHE-0004 acceptance stays the entry condition of the first W2 stage. For execution order only, this replaces the condition of OD-AHE-W2 (§14.1) that later W2 stages wait for formal W1 acceptance; the acceptance requirements, independence and reserved decisions are unchanged. The [delivery specification](../../delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md) defines the order.
+
 ## 11. Test, qualification and evidence requirements
 
 Every package provides:
