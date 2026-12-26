@@ -17,6 +17,7 @@ from intergrax.runtime.cancellation.coordinator import CancellationCoordinator
 from intergrax.runtime.execution.retry.service import classify_retry_failure, select_execution_recovery
 from intergrax.runtime.hooks.governance_hooks import hook_context_for_task, run_hook_pair
 from intergrax.runtime.hooks.hook_point import HookPoint
+from intergrax.runtime.interrupts.handler import is_safe_stop, recorded_stop_reason
 from intergrax.runtime.middleware.pipeline import MiddlewarePipeline
 from intergrax.runtime.nexus.retry.retry_types import RetryDecision, RetryRecord
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
@@ -136,7 +137,7 @@ class RetryEngine:
                     ValidationResult(valid=False, errors=["awaiting_human_input"]),
                 )
             validation = validate_fn(execution, agent)
-            if validation.valid:
+            if validation.valid or is_safe_stop(recorded_stop_reason(execution)):
                 return execution, records, validation
 
             failure = (execution.summary, tuple(execution.errors), tuple(validation.errors))

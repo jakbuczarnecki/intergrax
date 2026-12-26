@@ -71,6 +71,7 @@ from intergrax.runtime.human.request_contract import (
 from intergrax.runtime.interrupts.handler import (
     DEFAULT_HUMAN_WAIT_SECONDS,
     bounded_human_wait,
+    is_safe_stop,
     recorded_stop_reason,
 )
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
@@ -224,10 +225,6 @@ _FAILURE_REASON_PRECEDENCE = (
     ControlledStopReason.NON_PROGRESS,
     ControlledStopReason.IMPOSSIBLE,
 )
-
-
-# A denial or a spent interrupt budget is a safe stop: running the graph again would repeat what was refused.
-_SAFE_STOP_REASONS = frozenset({ControlledStopReason.DENIED, ControlledStopReason.BUDGET_EXHAUSTED})
 
 
 def _failed_run_stop_reason(
@@ -609,7 +606,7 @@ class NexusGraphRunner:
             if (
                 RuntimeErrorCode.VALIDATION_ERROR not in retry_codes
                 or selection.chosen is not RecoveryStrategy.RETRY
-                or node_reason in _SAFE_STOP_REASONS
+                or is_safe_stop(node_reason)
             ):
                 obstacle_reason = None if selection.obstacle is None else stop_reason_for_obstacle(selection.obstacle)
                 _record_controlled_stop(

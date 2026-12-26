@@ -140,6 +140,11 @@ def recorded_stop_reason(execution: AgentExecutionResult) -> ControlledStopReaso
         return None
 
 
+def is_safe_stop(reason: ControlledStopReason | None) -> bool:
+    """A denial or a spent interrupt budget: running the same work again would repeat what was refused."""
+    return reason in (ControlledStopReason.DENIED, ControlledStopReason.BUDGET_EXHAUSTED)
+
+
 def admitted_plan_revision(execution: AgentExecutionResult) -> PlanDelta | None:
     """
     The plan revision request of ``execution`` that governance allowed, if any.
