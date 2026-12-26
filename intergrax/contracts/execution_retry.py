@@ -11,6 +11,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from intergrax.contracts.autonomous_work.obstacle_recovery import RecoveryStrategy
 from intergrax.contracts.execution_terminal import ExecutionTerminalOutcome
 from intergrax.contracts.resilience_policy import FailureClass
 
@@ -177,3 +178,14 @@ class BackoffPolicyConfig(BaseModel):
     multiplier: float = Field(default=2.0, ge=1.0)
     max_delay_seconds: float = Field(default=30.0, gt=0.0)
     jitter_ratio: float = Field(default=0.2, ge=0.0, le=1.0)
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionRecoverySelection:
+    """Why one recovery strategy was chosen (IIS-W6-02). A record, never an authorization."""
+
+    obstacle: ObstacleDisposition | None
+    classification: ExecutionFailureClassification
+    chosen: RecoveryStrategy
+    refused: tuple[tuple[RecoveryStrategy, str], ...]
+    evidence: tuple[str, ...]
