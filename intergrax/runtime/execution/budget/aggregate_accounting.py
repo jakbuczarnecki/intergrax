@@ -320,6 +320,18 @@ class AggregateAccountingPort(Protocol):
     def verify(self, scope: AccountingScope) -> AggregateVerification: ...
 
 
+@dataclass(frozen=True, slots=True)
+class ReservationView:
+    """One arm reservation as recorded, including arms still in flight or left unknown."""
+
+    reservation_id: str
+    tokens: float
+    monetary: float
+    reconciled: bool
+    unknown: bool
+    candidate: bool
+
+
 @dataclass(slots=True)
 class _Reservation:
     tokens: float
@@ -805,6 +817,30 @@ class ExecutionAggregateAccounting:
         with self._lock:
             book = self._books.get(scope)
             return () if book is None else tuple(book.records)
+
+    def reservations(self, scope: AccountingScope) -> tuple[ReservationView, ...]:
+        """Every reservation of the scope in admission order; empty for an unknown scope."""
+        with self._lock:
+            book = self._books.get(scope)
+            if book is None:
+                return ()
+            return tuple(
+                ReservationView(
+                    key,
+                    item.tokens,
+                    item.monetary,
+                    item.reconciled,
+                    item.unknown,
+                    key in book.candidate_reservations,
+                )
+                for key, item in book.reservations.items()
+            )
+
+    def limits(self, scope: AccountingScope) -> AccountingLimits | None:
+        """The limits bound to the scope, replayed from the event log; None when never opened."""
+        with self._lock:
+            book = self._books.get(scope)
+            return None if book is None else book.limits
 
     def aggregate(self, scope: AccountingScope) -> AggregateConsumption:
         with self._lock:

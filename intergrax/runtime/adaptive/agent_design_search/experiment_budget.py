@@ -89,6 +89,8 @@ class AdasReservationRecord:
     actual_monetary: float | None
     # Whether the reservation was charged against the candidate limit.
     candidate: bool = False
+    # False: a proposal, diagnosis or assessment model call; consumption that is not an execution.
+    arm: bool = True
 
 
 @runtime_checkable

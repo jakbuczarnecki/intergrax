@@ -33,6 +33,8 @@ class AdasStopReason(str, Enum):  # noqa: UP042
     OBJECTIVE_REACHED = "objective_reached"
     INVALID_CANDIDATES = "invalid_candidates"
     INSUFFICIENT_EXPECTED_IMPROVEMENT = "insufficient_expected_improvement"
+    # No remaining candidate (untried, undominated, affordable) can be expected to beat the baseline.
+    NO_CANDIDATE_CAN_BEAT_BASELINE = "no_candidate_can_beat_baseline"
 
 
 _ACCOUNTING_REFUSALS = frozenset(
@@ -113,8 +115,10 @@ class AdasContinuationDecision:
         return self.stop_reason is None
 
 
-def expected_improvement(history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions) -> float:
-    """Prior-smoothed chance that a trial improves, times the observed (or prior) gain."""
+def improvement_estimate(
+    history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions
+) -> tuple[float, float]:
+    """Prior-smoothed chance that a trial improves, and the observed (or prior) gain."""
     gains = [
         item.utility_delta
         for item in history
@@ -125,6 +129,12 @@ def expected_improvement(history: Sequence[AdasTrialObservation], assumptions: A
     weight = assumptions.prior_weight
     probability = (len(gains) + assumptions.prior_success_probability * weight) / (len(history) + weight)
     gain = sum(gains) / len(gains) if gains else assumptions.prior_gain
+    return probability, gain
+
+
+def expected_improvement(history: Sequence[AdasTrialObservation], assumptions: AdasValueAssumptions) -> float:
+    """Prior-smoothed chance that a trial improves, times the observed (or prior) gain."""
+    probability, gain = improvement_estimate(history, assumptions)
     return probability * gain
 
 
