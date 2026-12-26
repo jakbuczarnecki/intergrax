@@ -17,7 +17,12 @@ from intergrax.contracts.execution_phase import ExecutionPhase
 from intergrax.contracts.tier2_agent import Tier2Agent
 from intergrax.runtime.events.event_bus import RuntimeEventBus
 from intergrax.runtime.events.payload_registry import runtime_event_with_payload
-from intergrax.runtime.events.payloads import AgentSelectionPayloadV1
+from intergrax.runtime.events.payloads import AgentSelectionPayloadV1, DecisionPayloadV1
+from intergrax.runtime.events.payloads.canonical import (
+    AGENT_SELECTION_MAX_CANDIDATES,
+    AGENT_SELECTION_MAX_TEXT,
+    AgentCandidateRecordV1,
+)
 from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.registry.agent_routing_policy import AgentRoutingDecision
@@ -38,6 +43,25 @@ class AgentRouteSelection:
     selection_reason: str = ""
     fallback_used: bool = False
     candidate_decisions: tuple[tuple[CapabilityMatchResult, AgentRoutingDecision | None], ...] = ()
+
+
+def _candidate_records(
+    decisions: tuple[tuple[CapabilityMatchResult, AgentRoutingDecision | None], ...],
+    selected_agent_id: str,
+) -> tuple[AgentCandidateRecordV1, ...]:
+    """Bounded durable form of the candidate decisions; the selected agent is never truncated away."""
+    ordered = sorted(decisions, key=lambda entry: entry[0].agent_id != selected_agent_id)
+    return tuple(
+        AgentCandidateRecordV1(
+            agent_id=(match.agent_id or "")[:AGENT_SELECTION_MAX_TEXT],
+            matched=match.matched,
+            score=match.score,
+            rationale=match.rationale[:AGENT_SELECTION_MAX_TEXT],
+            routable=None if decision is None else decision.routable,
+            rejection_reason=("" if decision is None else decision.reason or "")[:AGENT_SELECTION_MAX_TEXT],
+        )
+        for match, decision in ordered[:AGENT_SELECTION_MAX_CANDIDATES]
+    )
 
 
 class AgentRoutingError(RuntimeError):
@@ -97,7 +121,11 @@ class AgentRouter:
         run_id: str | None = None,
         node_id: str | None = None,
     ) -> Tier2Agent:
-        agent, selection = self.route_with_selection(task)
+        try:
+            agent, selection = self.route_with_selection(task)
+        except AgentRoutingError as refusal:
+            self._emit_selection_refused(task, refusal, run_id=run_id, node_id=node_id)
+            raise
         self._emit_agent_selected(
             task,
             selection,
@@ -244,6 +272,69 @@ class AgentRouter:
             fallback_used=True,
         )
 
+    def _selection_event(
+        self,
+        task: Task,
+        *,
+        event_type: RuntimeEventType,
+        severity: EventSeverity,
+        agent_id: str,
+        run_id: str | None,
+        node_id: str | None,
+    ) -> RuntimeEvent:
+        active_run_id, attempt_id = require_active_execution_identity()
+        execution_id = require_active_execution_id()
+        resolved_run_id = validate_run_id(run_id) if run_id else active_run_id
+        if resolved_run_id != active_run_id:
+            raise RuntimeError("run_id conflicts with active execution identity")
+        return RuntimeEvent(
+            tenant_id=task.tenant_id,
+            task_id=task.task_id,
+            run_id=resolved_run_id,
+            attempt_id=attempt_id,
+            execution_id=execution_id,
+            agent_id=agent_id,
+            node_id=node_id,
+            event_type=event_type,
+            phase=ExecutionPhase.AGENT_SELECTION,
+            severity=severity,
+            correlation_id=task.task_id,
+        )
+
+    def _emit_selection_refused(
+        self,
+        task: Task,
+        refusal: AgentRoutingError,
+        *,
+        run_id: str | None,
+        node_id: str | None,
+    ) -> None:
+        if self._event_bus is None:
+            return
+        base = self._selection_event(
+            task,
+            event_type=RuntimeEventType.DECISION_EMITTED,
+            severity=EventSeverity.WARNING,
+            agent_id="",
+            run_id=run_id,
+            node_id=node_id,
+        )
+        records = _candidate_records(refusal.candidate_decisions, "")
+        event = runtime_event_with_payload(
+            base,
+            DecisionPayloadV1(
+                decision_type="agent_selection_refused",
+                reason=refusal.reason_code,
+                severity=EventSeverity.WARNING.value,
+            ),
+            promote_fields={
+                "capability": refusal.capability[:AGENT_SELECTION_MAX_TEXT],
+                "candidate_decisions": [record.model_dump(mode="json") for record in records],
+                "candidate_count": len(refusal.candidate_decisions),
+            },
+        )
+        self._event_bus.record(event, tenant_id=task.tenant_id)
+
     def _emit_agent_selected(
         self,
         task: Task,
@@ -254,23 +345,13 @@ class AgentRouter:
     ) -> None:
         if self._event_bus is None:
             return
-        active_run_id, attempt_id = require_active_execution_identity()
-        execution_id = require_active_execution_id()
-        resolved_run_id = validate_run_id(run_id) if run_id else active_run_id
-        if resolved_run_id != active_run_id:
-            raise RuntimeError("run_id conflicts with active execution identity")
-        base = RuntimeEvent(
-            tenant_id=task.tenant_id,
-            task_id=task.task_id,
-            run_id=resolved_run_id,
-            attempt_id=attempt_id,
-            execution_id=execution_id,
-            agent_id=selection.selected_agent_id,
-            node_id=node_id,
+        base = self._selection_event(
+            task,
             event_type=RuntimeEventType.AGENT_SELECTED,
-            phase=ExecutionPhase.AGENT_SELECTION,
             severity=EventSeverity.INFO,
-            correlation_id=task.task_id,
+            agent_id=selection.selected_agent_id,
+            run_id=run_id,
+            node_id=node_id,
         )
         typed = AgentSelectionPayloadV1(
             requested_agent_id=selection.requested_agent_id,
@@ -279,6 +360,8 @@ class AgentRouter:
             match_score=selection.match_score,
             selection_reason=selection.selection_reason,
             fallback_used=selection.fallback_used,
+            candidate_decisions=_candidate_records(selection.candidate_decisions, selection.selected_agent_id),
+            candidate_count=len(selection.candidate_decisions),
         )
         event = runtime_event_with_payload(
             base,

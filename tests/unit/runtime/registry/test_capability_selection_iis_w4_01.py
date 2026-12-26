@@ -9,8 +9,18 @@ from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState
 from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
 from intergrax.contracts.capability import CapabilityMatchResult
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    mint_run_id,
+    reset_active_execution_identity,
+)
 from intergrax.contracts.task_envelope import TaskEnvelope
 from intergrax.contracts.task_routing import TaskRoutingViolationError
+from intergrax.runtime.events.payloads import AgentSelectionPayloadV1, DecisionPayloadV1
+from intergrax.runtime.events.payloads.canonical import AGENT_SELECTION_MAX_CANDIDATES
+from intergrax.runtime.events.runtime_event import RuntimeEvent, RuntimeEventType
 from intergrax.runtime.nexus.agent_router import AgentRouter, AgentRoutingError
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.capability_routing import select_best_capability_match
@@ -171,3 +181,66 @@ def test_uncovered_role_returns_no_partial_team() -> None:
         router.route_roles(_task(), [_RESEARCH, _SUMMARY])
 
     assert caught.value.capability == _SUMMARY
+
+
+class _RecordingBus:
+    def __init__(self) -> None:
+        self.events: list[RuntimeEvent] = []
+
+    def record(self, event: RuntimeEvent, *, tenant_id: str | None = None) -> None:
+        self.events.append(event)
+
+
+def _route_recorded(router: AgentRouter, task: Task) -> None:
+    token = bind_active_execution_identity(
+        run_id=mint_run_id(),
+        attempt_id=mint_attempt_id(),
+        execution_id=mint_execution_id(),
+    )
+    try:
+        router.route(task)
+    finally:
+        reset_active_execution_identity(token)
+
+
+def test_selection_event_carries_bounded_candidate_decisions() -> None:
+    bus = _RecordingBus()
+    agents = [_Agent(f"a{index:02d}", _RESEARCH) for index in range(AGENT_SELECTION_MAX_CANDIDATES + 2)]
+    agents.append(_Agent("z_best", _RESEARCH, score=2.0))
+
+    _route_recorded(AgentRouter(_registry(*agents), production_mode=False, event_bus=bus), _task(_RESEARCH))
+
+    typed = AgentSelectionPayloadV1.from_envelope(bus.events[0].payload)
+    assert typed.candidate_count == len(agents)
+    assert len(typed.candidate_decisions) == AGENT_SELECTION_MAX_CANDIDATES
+    assert typed.candidate_decisions[0].agent_id == "z_best"
+
+
+def test_refusal_leaves_a_decision_record() -> None:
+    bus = _RecordingBus()
+    router = AgentRouter(
+        _registry(_Agent("declines", _RESEARCH, matched=False)),
+        production_mode=True,
+        event_bus=bus,
+    )
+
+    with pytest.raises(AgentRoutingError):
+        _route_recorded(router, _task(_RESEARCH))
+
+    [event] = bus.events
+    assert event.event_type == RuntimeEventType.DECISION_EMITTED
+    assert event.payload["candidate_decisions"][0]["agent_id"] == "declines"
+    assert DecisionPayloadV1.from_envelope(event.payload).reason == "no_qualified_candidate"
+
+
+def test_selection_payload_without_candidate_decisions_still_decodes() -> None:
+    typed = AgentSelectionPayloadV1.from_envelope(
+        {
+            "payload_schema_id": "agent_selection.v1",
+            "payload_schema_version": 1,
+            "data": {"selected_agent_id": "a"},
+        },
+    )
+
+    assert typed.candidate_decisions == ()
+    assert typed.candidate_count == 0
