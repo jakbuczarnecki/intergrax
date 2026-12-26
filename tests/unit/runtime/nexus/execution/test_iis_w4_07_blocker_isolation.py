@@ -637,3 +637,53 @@ async def test_stop_keeps_completed_results_and_a_retry_runs_nothing(monkeypatch
         AgentExecutionStatus.FAILED,
     ]
     assert executions[-1].errors == ["non_progress:repeated_plan"]
+
+
+def _stop_every_batch(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _stop(metadata, graph, **facts):  # type: ignore[no-untyped-def]
+        verdict = _verdict(ProgressAction.STOP)
+        metadata[PROGRESS_VERDICT_METADATA_KEY] = verdict.to_metadata()
+        return verdict
+
+    monkeypatch.setattr(graph_executor_module, "observe_graph_progress", _stop)
+
+
+@pytest.mark.asyncio
+async def test_stop_with_nothing_left_to_start_changes_no_node(monkeypatch: pytest.MonkeyPatch) -> None:
+    _stub_nodes(monkeypatch)
+    _stop_every_batch(monkeypatch)
+    graph = _graph(_node("a"))
+    task = _task()
+
+    executions = (await _run(graph, task))[0]
+
+    assert graph.node_by_id("a").status is ExecutionNodeStatus.COMPLETED
+    assert [result.status for result in executions] == [AgentExecutionStatus.COMPLETED]
+    assert task.metadata[PROGRESS_VERDICT_METADATA_KEY]["action"] == ProgressAction.STOP.value
+    assert graph.stopped_reason is None
+
+
+@pytest.mark.asyncio
+async def test_stop_leaves_a_paused_graph_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    _stub_nodes(monkeypatch, {"b": AgentExecutionStatus.NEEDS_INPUT})
+    _stop_every_batch(monkeypatch)
+    graph = _graph(_node("a"), _node("b"), _node("c", "b"))
+
+    executions = (await _run(graph, _task()))[0]
+
+    assert graph.node_by_id("b").status is ExecutionNodeStatus.PENDING
+    assert graph.node_by_id("c").status is ExecutionNodeStatus.PENDING
+    assert executions[-1].status is AgentExecutionStatus.NEEDS_INPUT
+    assert graph.stopped_reason is None
+
+
+@pytest.mark.asyncio
+async def test_a_stored_stop_does_not_block_the_resume(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran = _stub_nodes(monkeypatch)
+    task = _task()
+    task.metadata[PROGRESS_VERDICT_METADATA_KEY] = _verdict(ProgressAction.STOP).to_metadata()
+
+    await _run(_graph(_node("a")), task)
+
+    assert ran == ["a"]
+    assert PROGRESS_VERDICT_METADATA_KEY not in task.metadata
