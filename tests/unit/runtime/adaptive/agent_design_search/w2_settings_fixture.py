@@ -44,6 +44,7 @@ def lab_w2_settings(tmp_path: Path, *, retrieval: bool = False, **overrides: Any
         "actor": "actor-1",
         "selection": None,
         "validation_evaluator": None,
+        "validation_task_input": None,
         "repeat_runs": 0,
         "value_assumptions": AdasValueAssumptions(
             prior_success_probability=0.5,

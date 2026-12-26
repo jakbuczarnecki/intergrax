@@ -142,7 +142,7 @@ class W2TrialRunner:
     canonical_settlement: bool = False
     _blocked: bool = False
     _binding: tuple[object, ...] | None = None
-    _partitions: dict[str, tuple[object, ...]] = field(default_factory=dict)
+    _partitions: dict[str, tuple[str, tuple[object, ...]]] = field(default_factory=dict)
     _labels: frozenset[str] = frozenset()
     _search_run_id: str = ""
 
@@ -278,9 +278,9 @@ class W2TrialRunner:
     def _check_comparability(self, batch: Sequence[AdasRootExecutionRequest]) -> None:
         """Fail closed before any reservation or dispatch when an arm is not comparable.
 
-        The first arm of the search (the baseline) fixes the binding: scope, task input, model settings
-        and the search identity; the first arm of each partition fixes its scenario inputs (the dataset
-        the arms run). The per-arm envelope is issued here, so an arm that arrives with its own budget
+        The first arm of the search (the baseline) fixes the binding: scope, model settings and the
+        search identity; the first arm of each partition fixes its task input and scenario inputs (the
+        dataset the arms run). The per-arm envelope is issued here, so an arm that arrives with its own budget
         is refused.
         """
         labels: set[str] = set()
@@ -288,7 +288,6 @@ class W2TrialRunner:
             key: tuple[object, ...] = (
                 request.tenant_id,
                 request.workspace_id,
-                request.task_input,
                 request.model_settings_digest,
                 request.search_run_id,
                 request.objective_id,
@@ -297,10 +296,14 @@ class W2TrialRunner:
                 self._binding = key
                 self._search_run_id = request.search_run_id
             elif key != self._binding:
-                names = ("scope", "scope", "task_input", "model_settings", "search", "objective")
+                names = ("scope", "scope", "model_settings", "search", "objective")
                 field = next(name for name, a, b in zip(names, key, self._binding, strict=True) if a != b)
                 raise AdasTrialStopped("comparability_mismatch", field)
-            scenarios = self._partitions.setdefault(request.partition, request.scenario_inputs)
+            task_input, scenarios = self._partitions.setdefault(
+                request.partition, (request.task_input, request.scenario_inputs)
+            )
+            if task_input != request.task_input:
+                raise AdasTrialStopped("comparability_mismatch", "task_input")
             if scenarios != request.scenario_inputs:
                 raise AdasTrialStopped("comparability_mismatch", "dataset")
             if request.admitted_run_budget != RunBudget():

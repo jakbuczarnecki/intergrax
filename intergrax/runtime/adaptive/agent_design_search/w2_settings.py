@@ -71,6 +71,8 @@ class W2SearchSettings:
     selection: AdasSelectionSettings | None
     #: Evaluator of the validation partition; ``None`` (LAB only) runs no validation arm.
     validation_evaluator: AgentCandidateEvaluator | None
+    #: Held-out task input of the validation runs; set exactly when ``validation_evaluator`` is.
+    validation_task_input: str | None
     #: Extra tuning runs per arm, for measured variance.
     repeat_runs: int
     value_assumptions: AdasValueAssumptions
@@ -83,6 +85,11 @@ class W2SearchSettings:
     def __post_init__(self) -> None:
         if type(self.repeat_runs) is not int or self.repeat_runs < 0:
             raise W2SearchCompositionError("repeat_runs must be a non-negative integer")
+        held_input = self.validation_task_input
+        if (held_input is None) != (self.validation_evaluator is None) or (
+            held_input is not None and not held_input.strip()
+        ):
+            raise W2SearchCompositionError("a validation evaluator needs its own task input, and only it has one")
         robustness = None if self.selection is None else self.selection.robustness
         if (
             robustness is not None
@@ -110,9 +117,12 @@ class W2SearchSettings:
         accounting: AdasReservingAccountingPort,
         experiment_bridge: AdasExperimentBridge | None,
         production_execution: AdasProductionExecution | None,
+        evaluator: AgentCandidateEvaluator,
+        task_input: str,
     ) -> None:
         if not self.production_mode:
             return
+        self._require_held_out_inputs(evaluator, task_input)
         if experiment_bridge is not None or production_execution is None:
             raise W2SearchCompositionError("production mode dispatches on the Execution-owned port only")
         _require_durable("archive", archive)
@@ -124,3 +134,26 @@ class W2SearchSettings:
             raise W2SearchCompositionError("production mode settles through the Execution-owned accounting")
         _require_durable("aggregate accounting", accounting)
         ensure_report_store_durable(self.report_store, production_mode=True)
+
+    def _require_held_out_inputs(self, evaluator: AgentCandidateEvaluator, task_input: str) -> None:
+        """Compare what is really dispatched: the arm task input, else the scenario inputs.
+
+        A dataset whose inputs cannot run is rejected by BASELINE_RESOLUTION before any dispatch.
+        """
+        robustness = None if self.selection is None else self.selection.robustness
+        if robustness is None or self.validation_evaluator is None or self.validation_task_input is None:
+            raise W2SearchCompositionError("production mode needs validation and repeat runs")
+        tuning = evaluator.scenario_dispatches(task_input)
+        held = self.validation_evaluator.scenario_dispatches(self.validation_task_input)
+        if tuning is None or held is None:
+            return
+        tuning_inputs = {item.task_input for item in tuning} or {task_input}
+        held_inputs = {item.task_input for item in held} or {self.validation_task_input}
+        if {_folded(item) for item in tuning_inputs} & {_folded(item) for item in held_inputs}:
+            raise W2SearchCompositionError("validation_input_not_held_out: validation runs a tuning input")
+        if not all(robustness.covers_held_out_text(item) for item in held_inputs):
+            raise W2SearchCompositionError("validation_input_not_checkable_for_leakage")
+
+
+def _folded(text: str) -> str:
+    return " ".join(text.split()).casefold()

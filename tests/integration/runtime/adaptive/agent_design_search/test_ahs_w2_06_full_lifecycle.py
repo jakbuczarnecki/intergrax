@@ -73,14 +73,14 @@ pytestmark = pytest.mark.integration
 
 _PRICE_TABLE = Path(__file__).resolve().parents[4] / "fixtures" / "ahs_xp_02" / "example_price_table.json"
 _SCOPE = {"tenant_id": "tenant-a", "workspace_id": "ws-a"}
-# The production adapter dispatches one task input, so the held-out partition differs by scenarios only.
+_HELD_OUT_INPUT = "held out question about merging branch results"
 _HELD_OUT = EvalDataset(
     dataset_id="ds-held-out",
     version="1",
     scenarios=tuple(
         EvalScenario(
             scenario_id=f"held-out-merge-scenario-{index}",
-            input_payload={"task_input": LAB_TASK_INPUT},
+            input_payload={"task_input": _HELD_OUT_INPUT},
             expected={"marker": marker},
         )
         for index, marker in enumerate(LAB_MARKERS)
@@ -94,9 +94,11 @@ class _Host:
     def __init__(self, log: LLMAdapterUsageLog) -> None:
         self.log = log
         self.executions = 0
+        self.inputs: list[str] = []
 
     async def answer(self, task: Task, configuration: dict[str, Any], run_id: Any) -> TaskResult:
         self.executions += 1
+        self.inputs.append(str(task.message))
         call = self.log.begin_call(run_id=str(run_id))
         call.model = "lab-model-arm"
         self.log.end_call(call, input_tokens=1000, output_tokens=500)
@@ -180,6 +182,7 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
             robustness=RobustnessPolicy(validation_dataset=_HELD_OUT),
         ),
         validation_evaluator=lab_evaluator(dataset=_HELD_OUT),
+        validation_task_input=_HELD_OUT_INPUT,
         repeat_runs=1,
     )
     experience = compose_lab_experience(
@@ -219,6 +222,8 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(
     assert result.selected_candidate_id is not None
     # Every arm, validation and repeat run was a real execution on the port.
     assert host.executions == 12
+    # Four arms, each with two tuning runs and one run of the held-out input.
+    assert sorted(host.inputs) == sorted([LAB_TASK_INPUT] * 8 + [_HELD_OUT_INPUT] * 4)
     assert len(set(result.execution_ids)) == 12
     assert result.resource_accounting.tokens_consumed == 12 * 1500.0
 

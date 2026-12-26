@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,11 @@ import pytest
 from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
 from intergrax.runtime.adaptive.agent_design_search.archive import InMemoryAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.canonical_execution_adapter import AdasProductionExecution
-from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import AdasExperimentBridge
+from intergrax.runtime.adaptive.agent_design_search.experiment_bridge import (
+    AdasExperimentBridge,
+    AdasRootExecutionOutcome,
+    AdasRootExecutionRequest,
+)
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import (
     CriterionPreference,
@@ -50,7 +55,7 @@ from intergrax.runtime.adaptive.profile_version_store import InMemoryProfileVers
 from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
 
 from .cost_bound import fixture_cost_bound
-from .lab_eval import LAB_TASK_INPUT, lab_admission, lab_evaluator
+from .lab_eval import LAB_MARKERS, LAB_TASK_INPUT, lab_admission, lab_evaluator
 from .root_port_seam import accept_seam_ports, seam_root_execution_port
 from .test_ahs_w6_06_static_gate_secrets import _access_key
 from .test_search_controller import AdasLabBudgetLedger
@@ -60,11 +65,25 @@ from .w2_settings_fixture import lab_w2_settings
 pytestmark = pytest.mark.unit
 
 _SCOPE = {"tenant_id": "tenant-a", "workspace_id": "ws-a"}
-_HELD_OUT = EvalDataset(
-    dataset_id="ds-held-out",
-    version="1",
-    scenarios=(EvalScenario(scenario_id="held-out-merge-scenario", input_payload={"task_input": LAB_TASK_INPUT}),),
-)
+_HELD_OUT_INPUT = "held out question about merging branch results"
+
+
+def _held_out(task_input: str) -> EvalDataset:
+    return EvalDataset(
+        dataset_id="ds-held-out",
+        version="1",
+        scenarios=tuple(
+            EvalScenario(
+                scenario_id=f"held-out-merge-scenario-{index}",
+                input_payload={"task_input": task_input},
+                expected={"marker": marker},
+            )
+            for index, marker in enumerate(LAB_MARKERS)
+        ),
+    )
+
+
+_HELD_OUT = _held_out(_HELD_OUT_INPUT)
 
 
 def _robust_selection() -> AdasSelectionSettings:
@@ -90,6 +109,7 @@ def _production_parts(tmp_path: Path) -> dict[str, Any]:
             production_mode=True,
             selection=_robust_selection(),
             validation_evaluator=lab_evaluator(dataset=_HELD_OUT),
+            validation_task_input=_HELD_OUT_INPUT,
             repeat_runs=1,
         ),
         "archive": SQLiteAgentDesignArchive(tmp_path / "archive.db"),
@@ -143,6 +163,8 @@ def test_production_refuses_a_volatile_or_test_owned_part(
         {"report_store": InMemorySelectionReportStore()},
         {"selection": None},
         {"validation_evaluator": None},
+        {"validation_task_input": None},
+        {"validation_task_input": " "},
         {"repeat_runs": 0},
     ],
 )
@@ -158,6 +180,7 @@ def test_production_refuses_a_missing_or_volatile_setting(
                 "production_mode": True,
                 "selection": _robust_selection(),
                 "validation_evaluator": lab_evaluator(dataset=_HELD_OUT),
+                "validation_task_input": _HELD_OUT_INPUT,
                 "repeat_runs": 1,
                 **override,
             },
@@ -251,3 +274,81 @@ def test_incomplete_evidence_gives_no_promotable_bundle(tmp_path: Path) -> None:
     for item in result.candidates:
         with pytest.raises(PromotionEvidenceError):
             load_promotable_bundle(lab.archive, candidate_id=item.candidate_id, **_SCOPE)
+
+
+def test_production_refuses_a_validation_input_equal_to_tuning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    accept_seam_ports(monkeypatch)
+    parts = _production_parts(tmp_path)  # its factory fails the test on any dispatch
+    same = _held_out(LAB_TASK_INPUT)
+    parts["settings"] = lab_w2_settings(
+        tmp_path,
+        production_mode=True,
+        selection=AdasSelectionSettings(
+            policy=_robust_selection().policy,
+            blinding_salt=b"0123456789abcdef",
+            robustness=RobustnessPolicy(validation_dataset=same),
+        ),
+        validation_evaluator=lab_evaluator(dataset=same),
+        validation_task_input=LAB_TASK_INPUT,
+        repeat_runs=1,
+    )
+    with pytest.raises(W2SearchCompositionError, match="validation_input_not_held_out"):
+        W2DesignSearchController(**parts)
+
+
+class _TuningOnlyPort(_Port):
+    """The changes help on the tuning input only: an overfitted candidate."""
+
+    async def execute_root(self, request: AdasRootExecutionRequest) -> AdasRootExecutionOutcome:
+        outcome = await super().execute_root(request)
+        if request.task_input == LAB_TASK_INPUT:
+            return outcome
+        return replace(outcome, final_response=LAB_MARKERS[0])
+
+
+def _validated_lab(tmp_path: Path, port: _Port) -> Any:
+    lab = _lab(tmp_path, port, limits={"max_root_executions": 12})
+    lab.controller._settings = lab_w2_settings(
+        tmp_path,
+        selection=_robust_selection(),
+        validation_evaluator=lab_evaluator(dataset=_HELD_OUT),
+        validation_task_input=_HELD_OUT_INPUT,
+        repeat_runs=1,
+    )
+    return lab
+
+
+@pytest.mark.parametrize(("port_type", "selected"), [(_Port, True), (_TuningOnlyPort, False)])
+def test_an_improvement_on_the_tuning_input_alone_is_not_selected(
+    tmp_path: Path, port_type: type[_Port], selected: bool
+) -> None:
+    port = port_type()
+    lab = _validated_lab(tmp_path, port)
+
+    result = _run(lab)
+
+    assert (result.selected_candidate_id is not None) is selected
+    for request in port.requests:
+        expected = _HELD_OUT_INPUT if request.label.endswith(".validation") else LAB_TASK_INPUT
+        assert request.task_input == expected
+    assert any(request.label.endswith(".validation") for request in port.requests)
+
+
+class _LeakingStrategy(RuleBasedW2VariantStrategy):
+    def propose(self, **request: Any):  # noqa: ANN201
+        return tuple(
+            draft.model_copy(update={"design_rationale": "tune for: " + _HELD_OUT_INPUT})
+            for draft in super().propose(**request)
+        )
+
+
+def test_a_proposal_carrying_the_validation_input_is_leakage(tmp_path: Path) -> None:
+    lab = _validated_lab(tmp_path, _Port())
+    lab.controller._strategy = _LeakingStrategy()
+
+    result = _run(lab)
+
+    assert result.selected_candidate_id is None
+    report = SQLiteSelectionReportStore(tmp_path / "reports.db").get_run("tenant-a", "ws-a", result.search_run_id)
+    assert report is not None
+    assert "references_held_out_data" in report.model_dump_json()

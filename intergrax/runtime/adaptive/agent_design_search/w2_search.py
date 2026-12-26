@@ -225,6 +225,8 @@ class W2DesignSearchController:
             accounting=accounting,
             experiment_bridge=experiment_bridge,
             production_execution=production_execution,
+            evaluator=evaluator,
+            task_input=task_input,
         )
         if settings.protocol.experience_retrieval_enabled and not isinstance(strategy, W2RecallingStrategy):
             raise W2SearchCompositionError("the protocol has retrieval on and the strategy recalls no experience")
@@ -432,7 +434,8 @@ class W2DesignSearchController:
                 rejection.append(("evaluation_dataset_rejected", "eval_dataset_mismatch"))
                 return StageWorkResult(False)
             scenarios = self._evaluator.scenario_dispatches(self._task_input)
-            held = () if validation is None else validation.scenario_dispatches(self._task_input)
+            held_input = self._settings.validation_task_input
+            held = () if validation is None or held_input is None else validation.scenario_dispatches(held_input)
             if scenarios is None or held is None or ((scenarios or held) and not self._bridge.dispatches_scenarios):
                 rejection.append(("evaluation_dataset_rejected", "eval_scenario_input_unbound"))
                 return StageWorkResult(False)
@@ -619,10 +622,11 @@ class W2DesignSearchController:
         model_settings = self._gate.w2_baseline_model_settings_digest(search.objective)
         if model_settings is None:
             raise AdasTrialStopped("comparability_mismatch", "model_settings")
+        held_input = self._settings.validation_task_input
         return AdasRootExecutionRequest(
             tenant_id=self._context.tenant_id,
             workspace_id=self._context.workspace_id,
-            task_input=self._task_input,
+            task_input=held_input if partition == "validation" and held_input is not None else self._task_input,
             merge_strategy=merge,
             max_parallel_nodes=width,
             search_run_id=search.search_run_id,
