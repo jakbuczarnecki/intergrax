@@ -262,3 +262,58 @@ and no independent TRANSLATION_ONLY confirmation exists for this path.
 Records: `accepted_shim_delta_replay_x_05549f9.json` (`added_paths`, `repin_additions_p126`), `COMPAT_EXACT_DELTA.json`
 (`later_membership`, `AFS-W7-05-P126`), `repin_pdc_x_p7_delta.json` (`shim_heuristic_hits` 32); the p7 test counts
 +30 and 32 hits. `compat.shim` candidates 527 to 528.
+
+## ECS-S2-01-RP8: counter re-pin after the alias removals (producer record)
+
+This is a producer record, not an acceptance. The classifier, discovery, tolerances, negative controls and the shim
+membership lists are unchanged; `document_parser.py` stays PENDING OPERATOR DECISION.
+
+Measured at `b17684c8a6` (integration branch) and compared id by id with a fresh measurement at
+`fca028eaa196ae85e531a765109afaaebdbe738c`, which reproduced the previous pins exactly.
+
+| Counter | Previous pin | New pin |
+|---|---|---|
+| raw candidates | 7643 | 7640 |
+| remainder raw candidates | 7642 | 7639 |
+| semantic surfaces | 2133 | 2133 |
+| legacy-projected surfaces | 2036 | 2036 |
+| exclusions | 5510 | 5507 |
+| remainder fingerprint | `d8c5c8a55664eb3ea72283440c60acf8680223b3da19dff4bb4805ed2bf4d8d4` | `9f3d067b38085bfa37d48e3706012b3d13d1325b9e3a3f7c98970942b4b7a5b6` |
+
+### Public export ids
+
+Each is one raw candidate (`public.export`) and one exclusion (`export_list_requires_semantic_classification`).
+
+| Change | Id | Commit |
+|---|---|---|
+| removed | `export.intergrax.agent_distribution.__init__.py::FanOutExecutorContractError` | `8d5b8a6c83` |
+| removed | `export.intergrax.marketplace.__init__.py::hard_marketplace_tenant_isolation` | `9d0e184a1d` |
+| removed | `export.intergrax.runtime.integrations.__init__.py::build_contract_registry` | `8d5b8a6c83` |
+| removed | `export.intergrax.runtime.vendor_knowledge.__init__.py::LiveCapabilityHandlerProtocolV1` | `8d5b8a6c83` |
+| added (rename of `build_contract_registry`) | `export.intergrax.runtime.integrations.__init__.py::build_contract_registry_snapshot` | `8d5b8a6c83` |
+
+### Wire exclusion ids moved by line
+
+Same call by syntax tree (16). The pinned ids were re-keyed in the fixture; the others are baseline ids.
+
+| Old id (module::scope:line:ordinal) | New line | Pinned | Commit |
+|---|---|---|---|
+| `intergrax.contracts.context_assembly.py::module_level.model_dump:95:1` | 87 | no | `8d5b8a6c83` |
+| `intergrax.contracts.context_assembly.py::module_level.model_validate:67:2` | 59 | no | `8d5b8a6c83` |
+| `intergrax.contracts.context_assembly.py::module_level.model_validate:81:3` | 73 | no | `8d5b8a6c83` |
+| `intergrax.contracts.external_operation_redrive_effect_binding.py::module_level.model_dump:59:1` | 53 | no | `c7a7fffc04` |
+| `intergrax.integrations.registry.factory.py::module_level.model_validate:30:1` | 29 | no | `088c969ddf` |
+| `intergrax.runtime.long_running.partial_results.py::module_level.model_validate:105:1` | 115 | no | `ea7018d1f7` |
+| `intergrax.runtime.nexus.agents.runtime_request_bridge.py::module_level.model_validate:67:1` | 70 | no | `088c969ddf` |
+| `intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:119:3` | 118 | yes | `088c969ddf` |
+| `intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:121:4` | 120 | yes | `088c969ddf` |
+| `intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:229:2` | 228 | yes | `088c969ddf` |
+| `intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_validate:82:1` | 81 | no | `088c969ddf` |
+| `intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:295:3` | 289 | yes | `8d5b8a6c83` |
+| `intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:309:1` | 303 | yes | `8d5b8a6c83` |
+| `intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:287:2` | 281 | yes | `8d5b8a6c83` |
+| `intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:300:1` | 297 | yes | `8d5b8a6c83` |
+| `intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:432:2` | 429 | yes | `8d5b8a6c83` |
+
+Commits: `088c969ddf`, `8d5b8a6c83`, `9d0e184a1d` (AFS-W7-05 FRZ-DEBT-03), `c7a7fffc04` (AFS-W7-05-P230),
+`ea7018d1f7` (integration branch only, not in development `ef79ae447d`).
