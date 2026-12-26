@@ -1431,6 +1431,85 @@ C4_RULES: Final[tuple[C4Rule, ...]] = (
         (ChangeClass.QUALIFICATION_INFRASTRUCTURE,),
         "scenario-local boundary test (exact path)",
     ),
+    # AFS-W7-05-P265: exact-path entries for paths changed since the previous M3 candidate.
+    C4Rule(
+        "applications/TIER3_READINESS.md",
+        (ChangeClass.DOCUMENTATION_ONLY,),
+        "applications readiness note (exact path)",
+    ),
+    C4Rule(
+        "intergrax/capability_catalog/__init__.py",
+        (ChangeClass.CONTRACT,),
+        "public exports of the capability catalog (exact path)",
+    ),
+    C4Rule(
+        "intergrax/capability_catalog/federation.py",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "federated catalog read model (exact path)",
+    ),
+    C4Rule(
+        "intergrax/capability_catalog/snapshot.py",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "federated catalog snapshot (exact path)",
+    ),
+    C4Rule(
+        "intergrax/capability_catalog/snapshot_cache.py",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "catalog snapshot cache plugins (exact path)",
+    ),
+    C4Rule(
+        "intergrax/codecraft/__init__.py",
+        (ChangeClass.CONTRACT,),
+        "codecraft exports; compatibility re-export moved to the contracts module (exact path)",
+    ),
+    C4Rule(
+        "intergrax/codecraft/profile.py",
+        (ChangeClass.CONTRACT,),
+        "removed module; compatibility re-export moved to the contracts module (exact path)",
+    ),
+    C4Rule(
+        "intergrax/codecraft/static_gate.py",
+        (ChangeClass.SECURITY_GOVERNANCE_TENANT,),
+        "static code gate before sandbox execution (exact path)",
+    ),
+    C4Rule(
+        "intergrax/codecraft/test_runner.py",
+        (ChangeClass.RUNTIME_BEHAVIOR,),
+        "craft test command run in the sandbox (exact path)",
+    ),
+    C4Rule(
+        "intergrax/core/memory_bootstrap.py",
+        (
+            ChangeClass.RUNTIME_BEHAVIOR,
+            ChangeClass.SECURITY_GOVERNANCE_TENANT,
+        ),
+        "memory store plugin bootstrap; admits plugin provenance (exact path)",
+    ),
+    C4Rule(
+        "intergrax/integrations/core/__init__.py",
+        (ChangeClass.CONTRACT,),
+        "integration core exports; compatibility re-export moved to the contracts module (exact path)",
+    ),
+    C4Rule(
+        "intergrax/integrations/core/binding.py",
+        (ChangeClass.CONTRACT,),
+        "removed module; compatibility re-export moved to the contracts module (exact path)",
+    ),
+    C4Rule(
+        "intergrax/integrations/core/defaults.py",
+        (ChangeClass.CONTRACT,),
+        "removed module; compatibility re-export moved to the contracts module (exact path)",
+    ),
+    C4Rule(
+        "intergrax/integrations/core/slug.py",
+        (ChangeClass.COMPOSITION_CONFIGURATION,),
+        "integration slug resolution for the open catalog (exact path)",
+    ),
+    C4Rule(
+        "intergrax/integrations/credentials/scope_validation.py",
+        (ChangeClass.SECURITY_GOVERNANCE_TENANT,),
+        "scoped credential grant validation (exact path)",
+    ),
 )
 
 _TOOLS = "tests/unit/runtime/nexus/tools"
