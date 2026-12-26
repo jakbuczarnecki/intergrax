@@ -72,7 +72,10 @@ def test_findings_blocker_is_not_a_disposition_and_literal_clause_not_met() -> N
         assert f["matrix_status_after_record"] == "PLANNED"
     row = next(r for r in d["acceptance_table"] if r["clause"] == "2/2 findings dispositioned")
     assert row["status"] == "NOT MET"
-    assert d["current_state_probes"]["pin_unchanged_since_a6_record"] is True
+    probes = d["current_state_probes"]
+    # The pin was promoted again on 2026-12-17 (AFS-W5-11); the A6-004 record still quotes the earlier one.
+    assert probes["ent_baseline_check_manifest_digest"] != probes["a6_record_pin"]
+    assert probes["pin_unchanged_since_a6_record"] is False
 
 
 def test_red_replay_recorded_as_red_with_real_exit_code() -> None:

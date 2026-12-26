@@ -56,6 +56,7 @@ P = {
     "ladder": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
     "ent_baseline": "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json",
 }
+OPD = f"{EC}/OPERATOR_DECISIONS_2026-12-14.md"
 FULL = "FULL_REQUAL_REQUIRED"
 CLASSES = ("NO_PRODUCT_DELTA", "TARGETED_REPLAY", FULL)
 BLOCKER_KEYS = ("missing_input", "owner", "revision", "unblocking_input")
@@ -558,7 +559,7 @@ def assemble(root: Path = ROOT) -> dict:
         {
             "clause": "bindings complete (every FULL surface: owner task or exact blocker)",
             "status": "MET WITH RESIDUE" if n_blocked else "MET",
-            "detail": f"{surfaces['class_counts'].get(FULL, 0)} of {surfaces['class_counts'].get(FULL, 0)} FULL surfaces carry an owner task ({n_bound}) or an exact blocker ({n_blocked}; some carry both). Residue: every owner task is planned or open (ladder G2/R/FCS/M3 {', '.join(sorted(set(probes['ladder_rungs'].values())))}); no surface is requalified.",
+            "detail": f"{surfaces['class_counts'].get(FULL, 0)} of {surfaces['class_counts'].get(FULL, 0)} FULL surfaces carry an owner task ({n_bound}) or an exact blocker ({n_blocked}; some carry both). Residue: every owner task is planned or open (ladder {', '.join(f'{k} {v}' for k, v in probes['ladder_rungs'].items())}); this dossier requalifies no surface.",
             "path": F["bind_json"],
             "command": f"uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py; {cmd_build}",
         },
@@ -669,12 +670,17 @@ def render(d: dict) -> str:
         '- Related later work found by `git grep` over the ECS-S3 records (not a satisfaction of the blocker): `ECS-S3-05` (EQOA-A3-028, FRZ-BND-01 downgrade stale, `DELIVERED_EARLIER`), `ECS-S3-06` and `ECS-S3-09` (EQOA-A3-026, FRZ-BND-05: construction gate `test_rw_gates_construction_ownership.py` exists and passes, covers RuntimeContext and NexusLoop construction only, FRZ-BND-05 "stays OPEN"). No record promotes any of the three rows and no replay on an integrated revision exists.'
     )
     w(
-        f"- A6-004 waits for decision D-5. Baseline pin `{p['ent_baseline_check_manifest_digest'][:16]}...` equals the pin the record quotes: **{p['pin_unchanged_since_a6_record']}**. `git grep -l D5_PIN` finds only the request (ECS-S3-03), its evidence and test, and the ECS-S5-29 record; no record of a D-5 decision on the pin exists."
+        f"- A6-004: decision D-5 is recorded as OPD-14 (`{OPD}`): first requalify, then promote again. Baseline pin `{p['ent_baseline_check_manifest_digest'][:16]}...` equals the pin the A6-004 record quotes: **{p['pin_unchanged_since_a6_record']}**."
+        + (
+            " The pin was not promoted again since that record."
+            if p["pin_unchanged_since_a6_record"]
+            else " The pin was promoted again after that record; whether the requalification OPD-14 requires came first is for the independent verifier, not for this dossier."
+        )
     )
     w(
-        "- Finding: **neither blocker is lifted by merged work at the producer revision.** Reproduce: `grep -nE 'FRZ-(BND-05|PRD-07|BND-01) ' "
+        "- Finding: **this dossier lifts neither blocker; both keep the state their records give them until an independent verdict says otherwise.** Reproduce: `grep -nE 'FRZ-(BND-05|PRD-07|BND-01) ' "
         + P["frz_matrix"]
-        + "`, `grep -n 'NOT SET' "
+        + "`, `grep -nE '^\\| (G2|R|FCS|M3) ' "
         + P["ladder"]
         + "`, `grep check_manifest_digest "
         + P["ent_baseline"]

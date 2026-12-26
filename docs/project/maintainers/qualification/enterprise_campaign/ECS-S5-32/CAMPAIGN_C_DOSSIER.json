@@ -31,7 +31,7 @@
     {
       "clause": "bindings complete (every FULL surface: owner task or exact blocker)",
       "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py; uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
-      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: every owner task is planned or open (ladder G2/R/FCS/M3 NOT SET); no surface is requalified.",
+      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: every owner task is planned or open (ladder G2 75879377930b61c29c420ae3ab7aad2db47abc4e, R e1e44ad2f24916e84a1274033b0e51b6302b3744, FCS 913a48767b831106ba84594455a070e24cbcb7ce, M3 026479a835588a281517cf302e390e6770b725bc); this dossier requalifies no surface.",
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
       "status": "MET WITH RESIDUE"
     },
@@ -53,19 +53,19 @@
   "campaign_closure_vs_requalification": "Campaign C closure is an accounting of dispositions, classifications, replays and bindings. It requalifies nothing: FULL_REQUAL_REQUIRED surfaces stay un-requalified until their ARCH-FREEZE owner acts, and PT-Q gates are never rerun by this dossier.",
   "current_state_probes": {
     "a6_record_pin": "0fe966e43a10a561c38222b6cff30269e906633e61862d76aa29c1775e691b8b",
-    "ent_baseline_check_manifest_digest": "0fe966e43a10a561c38222b6cff30269e906633e61862d76aa29c1775e691b8b",
+    "ent_baseline_check_manifest_digest": "81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab",
     "files": {
       "ent_baseline": {
         "path": "tests/qualification/ent_audit_x/ENTERPRISE_AUDIT_BASELINE.json",
-        "sha256": "8999035269318d4bbd0a6ac611c6718da9c1c6795e8fa5f47476ceb12e7eeadb"
+        "sha256": "3214b7e159883f35999045709ae0777930183938cdc702f55b74a90bda9bc232"
       },
       "frz_matrix": {
         "path": "docs/project/maintainers/qualification/ARCH_FREEZE_FRZ_ACCEPTANCE_MATRIX.md",
-        "sha256": "175d6ac582f25b6f4897eb8b90c945269fc708451d881e5bbaed75afa749ec72"
+        "sha256": "a43f8c41497dca690a10e526f353720cee17bb6ee3746a1295adbd2e6c852ea0"
       },
       "ladder": {
         "path": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
-        "sha256": "2d8edee01ba21b220cdad4476871638c07137a7ad4c45ba7cbb4299635526ffd"
+        "sha256": "f46104cb437f3553aea4751dd19d66a656734b66637beb9305cb4be9882627e0"
       }
     },
     "frz_rows_status": {
@@ -74,12 +74,12 @@
       "FRZ-PRD-07": "OPEN"
     },
     "ladder_rungs": {
-      "FCS": "NOT SET",
-      "G2": "NOT SET",
-      "M3": "NOT SET",
-      "R": "NOT SET"
+      "FCS": "913a48767b831106ba84594455a070e24cbcb7ce",
+      "G2": "75879377930b61c29c420ae3ab7aad2db47abc4e",
+      "M3": "026479a835588a281517cf302e390e6770b725bc",
+      "R": "e1e44ad2f24916e84a1274033b0e51b6302b3744"
     },
-    "pin_unchanged_since_a6_record": true
+    "pin_unchanged_since_a6_record": false
   },
   "does_not_prove": [
     "That any FULL surface is requalified: none was; the 17 stay un-requalified until their ARCH-FREEZE owner acts, and no PT-Q gate was rerun here.",
