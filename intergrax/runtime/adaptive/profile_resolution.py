@@ -34,7 +34,10 @@ def resolve_profile_versions_for_request(
     profile_store: ProfileVersionStore,
     pointer_store: ProfileActivePointerStore,
 ) -> ResolvedProfileVersions:
-    """Resolve active pointers and latest shadow/canary candidates for a request."""
+    """Resolve active pointers and the latest canary candidate for a request.
+
+    A shadow version is never a traffic candidate: shadow has no effects (AHS-W6-03).
+    """
     active: dict[str, ProfileVersionRecord] = {}
     candidate: dict[str, ProfileVersionRecord] = {}
 
@@ -56,7 +59,7 @@ def resolve_profile_versions_for_request(
             limit=20,
         )
         for record in reversed(versions):
-            if record.status in {ProfileVersionStatus.SHADOW, ProfileVersionStatus.CANARY}:
+            if record.status == ProfileVersionStatus.CANARY:
                 candidate[artifact_type.value] = record
                 break
 

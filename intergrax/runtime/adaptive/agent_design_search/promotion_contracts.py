@@ -3,8 +3,8 @@
 """ADAS governed promotion contracts (AHE-W6-01..05) and the consumed owner ports.
 
 ADAS builds the request from sealed evidence and records what it did. Approval belongs to
-Governance, evaluation attestations to Evaluation and Execution, and the pointer compare-and-set
-to the AHI profile mutation store. The default ports grant nothing.
+Governance, evaluation attestations to Evaluation and Execution, and every status transition and
+pointer compare-and-set to the AHI promotion authority. The default ports grant nothing.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.runtime.adaptive.contracts import ProfileArtifactType
@@ -89,22 +89,18 @@ class AgentCandidatePromotionRequest(_Frozen):
     target_version_id: str
     requested_by: str = Field(min_length=1)
     canary_traffic_percent: float = Field(default=0.0, ge=0.0, le=50.0)
+    canary_tenant_allowlist: tuple[str, ...] = ()
+    change_ticket_ref: str = ""
 
     @property
     def operation_id(self) -> str:
-        digest = hashlib.sha256(canonical_json_bytes(self.model_dump(mode="json"))).hexdigest()
+        body = self.model_dump(mode="json")
+        # Empty additive fields are left out, so requests recorded before them keep their identity.
+        for name in ("canary_tenant_allowlist", "change_ticket_ref"):
+            if not body[name]:
+                del body[name]
+        digest = hashlib.sha256(canonical_json_bytes(body)).hexdigest()
         return f"adas_promotion_{digest}"
-
-
-class PromotionApproval(_Frozen):
-    """A Governance decision bound to one request identity."""
-
-    approval_id: str = Field(min_length=1)
-    operation_id: str
-    tenant_id: str
-    workspace_id: str
-    approver_id: str = Field(min_length=1)
-    expires_at: AwareDatetime
 
 
 class PromotionEvidenceAttestation(_Frozen):
@@ -134,23 +130,15 @@ class PromotionOperation(_Frozen):
     rollback_of: str | None = None
     rollback_trigger: RollbackTrigger | None = None
     rollback_evidence_ref: str | None = None
-
-
-class PromotionAuthorityPort(Protocol):
-    """Governance-owned approval. Re-read on every mutation, so revocation takes effect."""
-
-    def approval_for(self, request: AgentCandidatePromotionRequest) -> PromotionApproval | None: ...
+    approval_reference: str = Field(default="", repr=False)
+    """Opaque Governance reference; empty in records written before durable stage approvals."""
+    approval_artifact_id: str = ""
 
 
 class PromotionEvidencePort(Protocol):
     """Evaluation and Execution owned attestations for a promotion request."""
 
     def attestations_for(self, request: AgentCandidatePromotionRequest) -> Sequence[PromotionEvidenceAttestation]: ...
-
-
-class DenyingPromotionAuthority:
-    def approval_for(self, request: AgentCandidatePromotionRequest) -> PromotionApproval | None:
-        return None
 
 
 class NoPromotionEvidence:

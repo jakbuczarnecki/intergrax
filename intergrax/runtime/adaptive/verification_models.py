@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,7 +18,7 @@ from intergrax.runtime.architecture.evaluation_registry_trends import (
 )
 
 
-class VerificationCheckId(str, Enum):
+class VerificationCheckId(StrEnum):
     """Individual verification gate identifiers (AHIA §9.6)."""
 
     UTILITY_TREND = "utility_trend"
@@ -80,6 +80,8 @@ class VerificationResult(BaseModel):
     passed: bool
     checks: list[VerificationCheckResult] = Field(default_factory=list)
     rolled_back: bool = False
+    window_expired: bool = False
+    """The check failed after the declared rollback window; no automatic rollback was run."""
     blocked_loop_kind: AdaptiveLoopKind | None = None
     failure_reasons: list[str] = Field(default_factory=list)
 

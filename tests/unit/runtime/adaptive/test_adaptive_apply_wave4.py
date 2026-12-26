@@ -161,14 +161,22 @@ def test_canary_traffic_allowlist_and_percent() -> None:
         tenant_id="tenant_a",
         routing_key="run-1",
         canary_tenant_allowlist=["tenant_a"],
-        canary_traffic_percent=0.0,
-    )
-    assert should_route_canary_traffic(
-        tenant_id="tenant_b",
-        routing_key="run-1",
-        canary_tenant_allowlist=[],
         canary_traffic_percent=100.0,
     )
+    # AHS-W6-03: the percentage applies only inside the allow-list.
+    assert not should_route_canary_traffic(
+        tenant_id="tenant_a",
+        routing_key="run-1",
+        canary_tenant_allowlist=["tenant_a"],
+        canary_traffic_percent=0.0,
+    )
+    for allowlist in ([], ["tenant_a"]):
+        assert not should_route_canary_traffic(
+            tenant_id="tenant_b",
+            routing_key="run-1",
+            canary_tenant_allowlist=allowlist,
+            canary_traffic_percent=100.0,
+        )
 
 
 def test_adaptation_executor_apply_and_rollback_roundtrip() -> None:
