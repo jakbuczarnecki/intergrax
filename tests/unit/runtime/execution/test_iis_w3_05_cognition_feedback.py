@@ -4,17 +4,25 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
+from intergrax.agents.authoring.cognitive_step_runtime import decide_after_cognitive_step
+from intergrax.agents.authoring.step_outcome import StepOutcome
+from intergrax.contracts.acp_metadata_keys import AcpRunContextKey
 from intergrax.contracts.agent_decision import AgentDecision, AgentDecisionType, PlanDelta
 from intergrax.contracts.delegation import DelegationSpec
 from intergrax.contracts.tracing.events import TraceComponent, TraceEvent, TraceLevel
 from intergrax.runtime.execution.reasoning_tool_planning_composition import (
     COGNITION_FEEDBACK_KEY,
     REASON_TOOL_REJECTED,
+    AcceptedPlanRef,
+    accepted_plan_ref,
     bind_strategy_feedback,
     mark_tool_evidence,
     step_tool_evidence,
 )
+from intergrax.runtime.nexus.agents.acp_uaep_shim import decide_after_cognitive_step as shim_decide
 from intergrax.runtime.nexus.agents.uaep_step_bridge import agent_decision_to_step_outcome
 from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionGraph,
@@ -22,7 +30,9 @@ from intergrax.runtime.nexus.execution.execution_graph import (
     ExecutionNodeStatus,
 )
 from intergrax.runtime.nexus.planning.plan_revision import (
+    PLAN_REVISION_CONTEXT_METADATA_KEY,
     REFUSAL_PERMISSION_WIDENING,
+    REFUSAL_STALE_REVISION,
     PlanRevisionContext,
     apply_plan_revision,
 )
@@ -102,10 +112,11 @@ def _bind(decision: AgentDecision) -> AgentDecision:
     return bind_strategy_feedback(decision, metadata=_step_metadata(), run_id="run1", step_id="s1", agent_id="echo")
 
 
-def _apply(graph: ExecutionGraph, delta: PlanDelta):
+def _apply(graph: ExecutionGraph, delta: PlanDelta, *, accepted_revision: int = 0):
     registry = AgentRegistry()
     registry.register(EchoAgent())
-    return apply_plan_revision(graph, PlanRevisionContext(plan=_plan()), delta, registry=registry, requested_by="echo")
+    context = PlanRevisionContext(plan=_plan().model_copy(update={"revision": accepted_revision}))
+    return apply_plan_revision(graph, context, delta, registry=registry, requested_by="echo")
 
 
 def test_step_sees_only_its_own_tool_evidence_and_no_tool_text() -> None:
@@ -169,3 +180,57 @@ def test_a_suggestion_without_an_accepted_parent_is_left_as_it_is() -> None:
     )
 
     assert _bind(decision) is decision
+
+
+def _context_metadata(revision: int) -> dict[str, object]:
+    plan = _plan().model_copy(update={"revision": revision})
+    return {PLAN_REVISION_CONTEXT_METADATA_KEY: PlanRevisionContext(plan=plan).to_metadata()}
+
+
+def _acp_decisions(outcome: StepOutcome) -> list[AgentDecision]:
+    exec_ctx = SimpleNamespace(metadata={AcpRunContextKey.LAST_OUTCOME: outcome.model_dump(mode="json")})
+    return [decide_after_cognitive_step(exec_ctx), shim_decide(exec_ctx)]
+
+
+def test_accessor_reads_the_recorded_plan_and_never_guesses_one() -> None:
+    assert accepted_plan_ref(_context_metadata(3)) == AcceptedPlanRef(plan_id="plan1", revision=3)
+    assert accepted_plan_ref({}) is None
+
+
+def test_acp_paths_carry_the_same_delta_as_the_native_decision() -> None:
+    native = _revision(_step("b", depends_on=["a"]))
+    outcome = StepOutcome.replan(plan_delta=native.suggested_plan_delta)
+
+    for decision in _acp_decisions(outcome):
+        assert decision.type is AgentDecisionType.MODIFY_PLAN
+        assert decision.suggested_plan_delta == native.suggested_plan_delta
+
+
+def test_an_outcome_without_a_delta_or_with_a_handoff_requests_no_revision() -> None:
+    delta = _revision(_step("b")).suggested_plan_delta
+    handoff = StepOutcome.replan(diagnostics={"handoff": {"to_agent_id": "admin"}}, plan_delta=delta)
+
+    for outcome in (StepOutcome.replan(), handoff):
+        for decision in _acp_decisions(outcome):
+            assert decision.suggested_plan_delta is None
+            assert decision.reason == "replanned"
+
+
+def test_a_stale_revision_is_carried_and_refused_by_the_plan_owner() -> None:
+    accepted = accepted_plan_ref(_context_metadata(0))
+    assert accepted is not None
+    delta = PlanDelta(
+        add_nodes=[_step("b", depends_on=["a"]).model_dump(mode="json")],
+        parent_plan_id=accepted.plan_id,
+        parent_revision=accepted.revision,
+    )
+    carried = _acp_decisions(StepOutcome.replan(plan_delta=delta))[0].suggested_plan_delta
+    assert carried == delta
+
+    graph = _graph()
+    graph.plan_revision = 1
+    application, revised = _apply(graph, carried, accepted_revision=1)
+
+    assert revised is None
+    assert application.record.refusals == [REFUSAL_STALE_REVISION]
+    assert graph.plan_revision == 1

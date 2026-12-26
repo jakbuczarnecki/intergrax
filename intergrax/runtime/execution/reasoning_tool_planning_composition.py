@@ -21,6 +21,10 @@ from intergrax.runtime.execution.tool_planning_service_bridge import (
     ToolPlanningService,
     build_tool_planning_schema,
 )
+from intergrax.runtime.nexus.planning.plan_revision import (
+    PLAN_REVISION_CONTEXT_METADATA_KEY,
+    PlanRevisionContext,
+)
 from intergrax.runtime.nexus.tools.catalog_tool_planner import CatalogToolPlanner
 from intergrax.runtime.nexus.tools.tool_planning_config import ToolPlanningConfig
 from intergrax.runtime.nexus.tools.tool_verify_hooks import ToolResultVerificationDiagV1
@@ -69,6 +73,26 @@ class CognitionFeedback:
 
     def to_wire(self) -> dict[str, object]:
         return {**asdict(self), "evidence_refs": list(self.evidence_refs)}
+
+
+@dataclass(frozen=True)
+class AcceptedPlanRef:
+    """The accepted plan a revision request names as its parent."""
+
+    plan_id: str
+    revision: int
+
+
+def accepted_plan_ref(metadata: Mapping[str, object]) -> AcceptedPlanRef | None:
+    """
+    The accepted plan recorded on the task, read from a step's request metadata.
+
+    None when no plan context was recorded: there is then no parent to revise.
+    """
+    context = PlanRevisionContext.from_metadata(metadata.get(PLAN_REVISION_CONTEXT_METADATA_KEY))
+    if context is None:
+        return None
+    return AcceptedPlanRef(plan_id=context.plan.plan_id, revision=context.plan.revision)
 
 
 def mark_tool_evidence(metadata: MutableMapping[str, object]) -> None:
