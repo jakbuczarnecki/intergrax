@@ -12,6 +12,9 @@ from intergrax.agent_distribution.delegated_subtasks import (
     DelegatedChildExecutionOptions,
     DelegatedSubtaskDelegate,
 )
+from intergrax.contracts.child_execution_context_inheritance import (
+    ChildExecutionContextInheritancePort,
+)
 from intergrax.runtime.execution.authority.policy import (
     DefaultStrictAuthorityPolicy,
     ExecutionAuthorityPolicy,
@@ -25,9 +28,6 @@ from intergrax.runtime.execution.budget.policy import (
     DefaultSharedPoolBudgetPolicy,
     ExecutionBudgetAllocationPolicy,
 )
-from intergrax.contracts.child_execution_context_inheritance import (
-    ChildExecutionContextInheritancePort,
-)
 from intergrax.runtime.execution.child import ChildExecutionRunner
 from intergrax.runtime.execution.request import ExecutionRequest
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
@@ -40,9 +40,7 @@ DelegatedResultT = TypeVar("DelegatedResultT")
 
 
 @dataclass(frozen=True, slots=True)
-class DelegatedSpecialistChildWorkEnvelope(
-    Generic[DelegatedRequestT, DelegatedResultT]
-):
+class DelegatedSpecialistChildWorkEnvelope(Generic[DelegatedRequestT, DelegatedResultT]):  # noqa: UP046
     """Typed child-work payload for delegated specialist execution (AC-4 / U4)."""
 
     domain_request: DelegatedRequestT
@@ -59,7 +57,7 @@ class ExecutionWorkPort(Protocol[InputT, OutputT, ResultT]):
     ) -> ResultT: ...
 
 
-class ChildExecutionWorkPort(Generic[InputT, OutputT, ResultT]):
+class ChildExecutionWorkPort(Generic[InputT, OutputT, ResultT]):  # noqa: UP046
     """
     Submit canonical Execution work as a child Execution under the active parent.
 
@@ -75,11 +73,13 @@ class ChildExecutionWorkPort(Generic[InputT, OutputT, ResultT]):
         *,
         ledger: ExecutionBudgetLedger | None = None,
         child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+        authority_policy: ExecutionAuthorityPolicy | None = None,
     ) -> None:
         self._child_runner = ChildExecutionRunner[
             ExecutionRequest[InputT, OutputT],
             ResultT,
         ](
+            authority_policy=authority_policy,
             ledger=ledger,
             child_context_inheritance=child_context_inheritance,
         )
@@ -95,23 +95,23 @@ class ChildExecutionWorkPort(Generic[InputT, OutputT, ResultT]):
         )
 
 
-def child_execution_work_port(
+def child_execution_work_port(  # noqa: UP047
     delegate: ExecutionDelegate[ExecutionRequest[InputT, OutputT], ResultT],
     *,
     ledger: ExecutionBudgetLedger | None = None,
     child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+    authority_policy: ExecutionAuthorityPolicy | None = None,
 ) -> ChildExecutionWorkPort[InputT, OutputT, ResultT]:
     """Build a child-work port backed by canonical child execution lineage."""
     return ChildExecutionWorkPort(
         delegate,
         ledger=ledger,
         child_context_inheritance=child_context_inheritance,
+        authority_policy=authority_policy,
     )
 
 
-class _DelegatedSpecialistEnvelopeDelegate(
-    Generic[DelegatedRequestT, DelegatedResultT]
-):
+class _DelegatedSpecialistEnvelopeDelegate(Generic[DelegatedRequestT, DelegatedResultT]):  # noqa: UP046
     """Routes envelope-bearing execution requests to the per-invocation specialist."""
 
     async def execute(
@@ -125,9 +125,7 @@ class _DelegatedSpecialistEnvelopeDelegate(
         return await envelope.specialist.execute(envelope.domain_request)
 
 
-class DelegatedSubtaskChildExecutionWorkPort(
-    Generic[DelegatedRequestT, DelegatedResultT]
-):
+class DelegatedSubtaskChildExecutionWorkPort(Generic[DelegatedRequestT, DelegatedResultT]):  # noqa: UP046
     """
     Canonical child work owner for delegated specialist invocations (U4 / EP-15).
 
@@ -142,6 +140,7 @@ class DelegatedSubtaskChildExecutionWorkPort(
         *,
         ledger: ExecutionBudgetLedger | None = None,
         child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+        authority_policy: ExecutionAuthorityPolicy | None = None,
     ) -> None:
         self._delegate = _DelegatedSpecialistEnvelopeDelegate[
             DelegatedRequestT,
@@ -149,13 +148,12 @@ class DelegatedSubtaskChildExecutionWorkPort(
         ]()
         self._child_runner = ChildExecutionRunner[
             ExecutionRequest[
-                DelegatedSpecialistChildWorkEnvelope[
-                    DelegatedRequestT, DelegatedResultT
-                ],
+                DelegatedSpecialistChildWorkEnvelope[DelegatedRequestT, DelegatedResultT],
                 DelegatedResultT,
             ],
             DelegatedResultT,
         ](
+            authority_policy=authority_policy,
             ledger=ledger,
             child_context_inheritance=child_context_inheritance,
         )
@@ -169,9 +167,7 @@ class DelegatedSubtaskChildExecutionWorkPort(
     ) -> DelegatedResultT:
         envelope = request.input
         options = envelope.options
-        requested_permission_scopes = (
-            None if options is None else options.requested_permission_scopes
-        )
+        requested_permission_scopes = None if options is None else options.requested_permission_scopes
         requested_budget: RunBudget | None = None
         if options is not None and options.requested_budget is not None:
             budget = options.requested_budget
@@ -192,11 +188,13 @@ def delegated_subtask_child_execution_work_port(
     *,
     ledger: ExecutionBudgetLedger | None = None,
     child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
+    authority_policy: ExecutionAuthorityPolicy | None = None,
 ) -> DelegatedSubtaskChildExecutionWorkPort[DelegatedRequestT, DelegatedResultT]:
     """Build canonical delegated-subtask child work port at composition root."""
     return DelegatedSubtaskChildExecutionWorkPort(
         ledger=ledger,
         child_context_inheritance=child_context_inheritance,
+        authority_policy=authority_policy,
     )
 
 
@@ -204,7 +202,7 @@ WorkT = TypeVar("WorkT")
 ChildResultT = TypeVar("ChildResultT")
 
 
-class DelegatedProviderChildExecutionEngine(Generic[WorkT, ChildResultT]):
+class DelegatedProviderChildExecutionEngine(Generic[WorkT, ChildResultT]):  # noqa: UP046
     """
     Canonical child execution owner for delegated provider adoption (P2.1 / U5).
 
@@ -222,16 +220,8 @@ class DelegatedProviderChildExecutionEngine(Generic[WorkT, ChildResultT]):
         child_context_inheritance: ChildExecutionContextInheritancePort | None = None,
     ) -> None:
         self._child_runner = ChildExecutionRunner[WorkT, ChildResultT](
-            authority_policy=(
-                authority_policy
-                if authority_policy is not None
-                else DefaultStrictAuthorityPolicy()
-            ),
-            budget_policy=(
-                budget_policy
-                if budget_policy is not None
-                else DefaultSharedPoolBudgetPolicy()
-            ),
+            authority_policy=(authority_policy if authority_policy is not None else DefaultStrictAuthorityPolicy()),
+            budget_policy=(budget_policy if budget_policy is not None else DefaultSharedPoolBudgetPolicy()),
             ledger=ledger,
             child_context_inheritance=child_context_inheritance,
         )
