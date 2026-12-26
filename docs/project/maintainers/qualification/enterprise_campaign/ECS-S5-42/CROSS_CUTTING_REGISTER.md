@@ -292,7 +292,7 @@ Input revision: `45171b1349fe75577765b3a70c0ed0825111558b`. Rows: 315.
 | TLXV3-NV-6 | UNRATED | DISPOSITIONED | ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_V3.md:55 | No igx_goal test-claim or test-record in the V3 review session |
 | TLXV3-NV-7 | UNRATED | OPEN_EC | ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_V3.md:55 | G-A07 production activation and the qualification replay are outside the V3 review |
 | PDC-D3-F02-EXTRAS | UNRATED | EXACT_BLOCKED | ../AFS_W3_04_STRICT_WIRING_RECORD.md:110 | pdc_x d3 f02 refusal paths: 19 red for the claude, mistral, gemini and cohere adapters, ModuleNotFoundError for anthropic, mistralai, cohere |
-| PDC-XD12-REGRESSION | UNRATED | FIXED | ../arch_freeze_program/known_red_register.v1.json:789 | test_xd_12_evol_ent_audit red again at ce21ef3d1 although the known-red register lists it as resolved (KR-31, PR 1433) |
+| PDC-XD12-REGRESSION | UNRATED | FIXED | ../arch_freeze_program/known_red_register.v1.json:792 | test_xd_12_evol_ent_audit red again at ce21ef3d1 although the known-red register lists it as resolved (KR-31, PR 1433) |
 | R-LEDGER-CLAIM-RENEWAL | UNRATED | FIXED | ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md:160 | Idempotency ledger claim was not renewed while a logical task handler runs: a handler outliving the ledger lease succeeded, complete_with_cl |
 | R-WAKE-ROW-CLAIM-RENEWAL | UNRATED | FIXED | ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md:161 | Task row claim was not renewed while a durable Celery wake handler runs (_execute_document_store_wake): a handler outliving the lease lost i |
 | R-TOOL-CLAIM-RENEWAL | UNRATED | FIXED | ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md:162 | Pre-effect tool claim was not renewed while a side-effect tool runs: an invocation longer than the 300 s lease could not settle (StaleClaimE |
@@ -390,7 +390,7 @@ Input revision: `45171b1349fe75577765b3a70c0ed0825111558b`. Rows: 315.
 | B:EQOA-A4-047 | UNRATED | EXACT_BLOCKED | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:62 | 15 scenario-named modules; no scenario-contract owner is declared. |
 | B:EQOA-A5-010 | UNRATED | EXACT_BLOCKED | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:63 | Three candidate names (GraphEdge, GraphNode, PromotionStage), candidates not duplicates. |
 | B:EQOA-A8-020 | UNRATED | EXACT_BLOCKED | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:64 | LCI trusted tenant is implemented; the receipt tenant count is withdrawn; whether tenant_id is required on CompressionReceipt is open. |
-| B:CAND:ECS-S5-19-C01 | UNRATED | EXACT_BLOCKED | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:77 | intergrax/runtime/execution/context_engine_resolver.py:29 importlib.import_module without a guard; routed blocked. |
+| B:CAND:ECS-S5-19-C01 | UNRATED | EXACT_BLOCKED | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:77 | intergrax/runtime/execution/context_engine_resolver.py:42 importlib.import_module without a guard; routed blocked. |
 | B:CF-NEXUSLOOP-POSTURE | UNRATED | DISPOSITIONED | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:78 | Product defect candidate, confirmed by the DW1 verdict: NexusLoop built the planner and the retry engine without the production posture its  |
 | B:CF-DSN-IN-ARGV | UNRATED | DISPOSITIONED | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:79 | Secret exposure candidate (a PostgreSQL DSN with a password in the worker process arguments): fixed by PR 1709 (4a143eb83). The workers read |
 | B:CF-S5-36-BLOCKERS | UNRATED | OPEN_EC | ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl:80 | ECS-S5-36 blockers B1 to B6 (A5_007_EXACT_BLOCKERS.md). Owner items named by the record: B1 ECS-S5-30 (classification) and ECS-S5-31 (replay |

@@ -4186,7 +4186,7 @@
       "refs": [],
       "severity": "UNRATED",
       "source": {
-        "line": 789,
+        "line": 792,
         "path": "../arch_freeze_program/known_red_register.v1.json",
         "quote": "test_xd12_every_pdc_touched_product_module_maps_to_a_domain_check"
       },
@@ -6041,7 +6041,7 @@
         "quote": "\"ECS-S5-19-C01\""
       },
       "status": "EXACT_BLOCKED",
-      "title": "intergrax/runtime/execution/context_engine_resolver.py:29 importlib.import_module without a guard; routed blocked.",
+      "title": "intergrax/runtime/execution/context_engine_resolver.py:42 importlib.import_module without a guard; routed blocked.",
       "unblock": "The independent read of PR 1994 is recorded. EC then re-labels this row DISPOSITIONED (delivered_fix) citing that record; until then it stays blocked and nothing here says the guard is verified."
     },
     {
@@ -6241,6 +6241,7 @@
       "ECS-S2-01/EVIDENCE.md",
       "ECS-S2-01/GATE_R1.md",
       "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md",
+      "ECS-S2-01/GATE_V2_JOINT_QUAL_ALIGNMENT.md",
       "ECS-S2-01/GATE_VERDICT.md",
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
@@ -6322,6 +6323,13 @@
           "S2-F1"
         ],
         "statement": "Read. Independent verdict NOT ACCEPTED at e8d278577: clauses 1 to 3 hold, clause 4 (COMPAT-X gates exit 0) does not (23 tests in 6 gate files red, none caused by a member of the 24 added / 2 removed delta). Carried by S2-F1, which stays EXACT_BLOCKED; P39 did not change that row."
+      },
+      "ECS-S2-01/GATE_V2_JOINT_QUAL_ALIGNMENT.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "S2-F1"
+        ],
+        "statement": "Read. Producer record (2026-12-15) of the alignment of the GATE-V2 verdict with development; it accepts nothing. Its one open point, that clause 4 (COMPAT-X gates exit 0) is confirmed again at the joint qualification revision, is carried by S2-F1."
       },
       "ECS-S2-01/REPIN_2.md": {
         "disposition": "covered_by_rows",
