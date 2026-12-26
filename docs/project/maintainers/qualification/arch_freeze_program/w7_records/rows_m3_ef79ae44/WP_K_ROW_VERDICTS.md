@@ -17,7 +17,7 @@ Item: AFS-W7-05-P291 (AFS-W7-12, AFS-W7-16). Specification: `docs/project/mainta
 | P1 | WP-H run, 11 `compat_x` files with two other files (branch `afs-w7-rows-wph-m3-ef79ae44` at `ca4c05a7be`) | M3 | 281 passed |
 | P2 | own run, the other 16 `compat_x` files (27 of 27 with P1) | M3 | **17 failed**, 160 passed, exit 1 |
 | T1 | own run, 3 `tenant_x` counter pinning files | M3 | 41 passed, exit 0 |
-| K1 | own runs for section 4, separate environment with `--extra dev-ci --extra dev-unit-cert --extra dev` | M3 | see section 4 |
+| K1 | own runs for section 4, separate environments: `--extra dev-ci --extra dev-unit-cert --extra dev`; for the `pdc_x` cases also `--extra llm-all --extra llm-langchain-ollama` | M3 | see section 4 |
 
 Own runs: `python -m pytest <files or nodes> -q -p no:randomly -rfEs --junitxml=<file>`, environment `uv sync --extra dev-ci --frozen`, `uv.lock` sha256 `9a266804689b3bafe5ce16cab4184bb48dc5f6b7663539097135883d95877541`, clean checkout before the runs, Windows 11. They were made because no usable named-node run at M3 exists for these files (`AFS_W7_05_M3_RUN_INDEX.md` sections 1 to 9 are bound to `026479a835`; the M3 pin record states the lanes were not re-run at T3). JUnit files are kept outside the repository.
 
@@ -93,7 +93,7 @@ The register's M3 rule is labelled proposed. It matters for a row that is counte
 | KR-01 | holds | C1 installs the dependency group and the unit shards collect `tests/unit` without a collection error |
 | KR-02 | holds | as KR-01, `psycopg` |
 | KR-05 | holds | `gate-governance-wiring` succeeded in C1 |
-| KR-21 | owed | optional provider extras are not part of C1; run the registered cases at M3 with those extras (the row registers skips, not reds) |
+| KR-21 | holds (run at M3) | the register does not enumerate the cases; I ran the 29 test files that import-skip `duckdb`, `anthropic`, `langchain_core`, `fastmcp` or `celery`, name `duckdb`, or use the MCP subprocess fixtures, one area per run: 916 passed, 0 failed, 0 skipped. `pdc_x` needed the provider extras: without them 30 failed and 8 were skipped on `cohere`, `mistralai`, `langchain_ollama` and `google.genai`, which the row name does not list (the register already notes this for `google.genai`) |
 | KR-22 | holds | `git diff --stat b7b6dce70 ef79ae447d` over the launcher test and `scripts/enterprise_audit` is empty; `pyproject.toml` only registers a `cuda` marker, `uv.lock` unchanged. Modules the launcher calls outside that directory were not traced |
 | KR-25 | holds (run at M3) | both materialization files with a short `--basetemp`: 57 passed |
 | KR-29 | holds (run at M3) | `test_redis.py` with the `dev` extra in the K1 environment: 6 passed |
