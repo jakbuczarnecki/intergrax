@@ -29,6 +29,7 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionOperation,
     PromotionStage,
 )
+from intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters import OwnerPromotionEvidence
 from intergrax.runtime.adaptive.agent_design_search.promotion_rollback_monitor import (
     ActivationHealthSignal,
     AdasRollbackMonitor,
@@ -187,8 +188,14 @@ class _Health:
     def __init__(self, operation_id: str) -> None:
         self.operation_id = operation_id
 
-    def signal_for(self, **scope: str) -> ActivationHealthSignal:
-        return ActivationHealthSignal(evidence_ref="guardrail-1", adversarial_failure=True, **scope)
+    def signal_for(self, *, tenant_id: str, workspace_id: str, activation_operation_id: str) -> ActivationHealthSignal:
+        return ActivationHealthSignal(
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            activation_operation_id=activation_operation_id,
+            evidence_ref="guardrail-1",
+            adversarial_failure=True,
+        )
 
 
 async def test_approval_shadow_run_canary_abort_without_a_hand_made_attestation(tmp_path: Path) -> None:
@@ -210,14 +217,19 @@ async def test_approval_shadow_run_canary_abort_without_a_hand_made_attestation(
     assert record.candidate_execution_id != record.baseline_execution_id
     assert world.active() == "baseline-v1"
     assert await _shadow(composition, shadow) == record  # one shadow run per stage operation
-    assert AgentDesignEventType.PROMOTION_SHADOW_EVALUATED in [event.event_type for event in world.events.emitted]
+    assert [
+        event.reason_code
+        for event in world.events.emitted
+        if event.event_type is AgentDesignEventType.CANDIDATE_EVALUATION_COMPLETED
+    ] == ["shadow_passed"]
 
     # The canary needs its own approval; the shadow approval does not carry over.
     canary_request = _request(composition, world, PromotionStage.CANARY)
-    shadow_reference = composition.bridge.journal.get(shadow.operation_id, **_SCOPE).approval_reference
+    committed = composition.bridge.journal.get(shadow.operation_id, **_SCOPE)
+    assert committed is not None
     with pytest.raises(PromotionApprovalError):
         composition.bridge.promote(
-            _PRINCIPAL, canary_request, approval_reference=shadow_reference, prior_operations=prior
+            _PRINCIPAL, canary_request, approval_reference=committed.approval_reference, prior_operations=prior
         )
     canary = _promote(composition, world, PromotionStage.CANARY, prior)
 
@@ -281,6 +293,7 @@ async def test_foreign_and_replayed_observations_are_refused(tmp_path: Path) -> 
     shadow = _promote(composition, world, PromotionStage.SHADOW, {})
     record = await _shadow(composition, shadow)
     evidence = composition.bridge.evidence
+    assert isinstance(evidence, OwnerPromotionEvidence)
     request = shadow.request.model_copy(update={"stage": PromotionStage.CANARY})
     observed = evidence.execution.effects_for(request, stage_operation_id=shadow.operation_id)
     assert observed is not None and observed.external_effects_observed == 0

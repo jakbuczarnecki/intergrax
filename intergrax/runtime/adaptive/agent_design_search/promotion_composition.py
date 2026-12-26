@@ -28,8 +28,14 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import (
     PromotionOperation,
 )
 from intergrax.runtime.adaptive.agent_design_search.promotion_journal import SQLitePromotionOperationJournal
+from intergrax.runtime.adaptive.agent_design_search.promotion_owner_adapters import OwnerPromotionEvidence
 from intergrax.runtime.adaptive.agent_design_search.promotion_registration import SQLiteAgentRegistrationStore
 from intergrax.runtime.adaptive.agent_design_search.promotion_rollback_monitor import AdasActivationVerifier
+from intergrax.runtime.adaptive.agent_design_search.promotion_shadow import (
+    AdasShadowEvidence,
+    AdasShadowHarness,
+    AdasShadowSettings,
+)
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import AdasStageEventSink
 from intergrax.runtime.adaptive.control_plane_governance import AhiTenantScopeResolver
@@ -93,6 +99,8 @@ class AdasPromotionComposition:
     verifier: AdasActivationVerifier
     stage_approvals: SQLiteStageApprovalStore
     """The Governance store approvals are recorded in; pass it to the host as ``stage_approvals``."""
+    shadow: AdasShadowHarness | None = None
+    """Runs committed SHADOW allocations; present when the composition was given shadow settings."""
 
     def resume_verifications(
         self,
@@ -142,24 +150,35 @@ def compose_lab_adas_promotion(
     control_plane: ControlPlaneMutationAuthorizationBoundary,
     tenant_resolver: AhiTenantScopeResolver,
     events: AdasStageEventSink,
-    evidence: PromotionEvidencePort,
+    evidence: PromotionEvidencePort | None = None,
+    shadow: AdasShadowSettings | None = None,
     rollback_window: timedelta,
     application_id: str = "adas",
     clock: Callable[[], datetime] = _utc_now,
     environment: Callable[[], ExperienceEnvironment] = experience_environment_from_env,
 ) -> AdasPromotionComposition:
-    """Build the promotion path for the isolated LAB; refused anywhere else."""
+    """Build the promotion path for the isolated LAB; refused anywhere else.
+
+    Evidence comes from exactly one source: the given port, or the shadow harness built from ``shadow``.
+    """
     if environment() is not ExperienceEnvironment.LAB:
         raise AdasPromotionCompositionError("ADAS promotion is composed only in the isolated LAB environment")
     if rollback_window <= timedelta(0):
         raise AdasPromotionCompositionError("rollback_window must be positive")
+    if (evidence is None) == (shadow is None):
+        raise AdasPromotionCompositionError("pass exactly one of evidence or shadow")
+    journal = SQLitePromotionOperationJournal(stores.journal_path)
+    if shadow is not None:
+        owned = AdasShadowEvidence(archive=stores.archive, journal=journal)
+        evidence = OwnerPromotionEvidence(evaluation=owned, execution=owned)
+    assert evidence is not None  # exactly one source was given
     approvals = SQLiteStageApprovalStore(str(stores.stage_approvals_path))
     bridge = AgentCandidatePromotionBridge(
         archive=stores.archive,
         profile_store=stores.profile_versions,
         pointer_store=stores.active_pointers,
         mutation_store=stores.profile_mutations,
-        journal=SQLitePromotionOperationJournal(stores.journal_path),
+        journal=journal,
         control_plane=control_plane,
         tenant_resolver=tenant_resolver,
         registrations=SQLiteAgentRegistrationStore(stores.registrations_path),
@@ -174,7 +193,8 @@ def compose_lab_adas_promotion(
         loop=VerificationLoop(signal_store=stores.signals, profile_store=stores.profile_versions),
         rollback_window=rollback_window,
     )
-    return AdasPromotionComposition(bridge=bridge, verifier=verifier, stage_approvals=approvals)
+    harness = None if shadow is None else AdasShadowHarness(bridge=bridge, settings=shadow, environment=environment)
+    return AdasPromotionComposition(bridge=bridge, verifier=verifier, stage_approvals=approvals, shadow=harness)
 
 
 __all__ = [

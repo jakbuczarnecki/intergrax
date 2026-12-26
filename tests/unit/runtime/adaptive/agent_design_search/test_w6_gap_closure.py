@@ -156,12 +156,14 @@ class _Evaluation:
 class _Execution:
     workspace_id: str = "ws-a"
     effects: int | None = 0
+    bundle_digest: str | None = None
 
     def effects_for(self, request, *, stage_operation_id):  # type: ignore[no-untyped-def]
         return ExecutionEffectObservation(
             tenant_id=request.tenant_id,
             workspace_id=self.workspace_id,
             candidate_id=request.candidate_id,
+            evidence_bundle_digest=self.bundle_digest or request.evidence_bundle_digest,
             stage_operation_id=stage_operation_id,
             external_effects_observed=self.effects,
             execution_ref="run-1",
@@ -170,7 +172,12 @@ class _Execution:
 
 @pytest.mark.parametrize(
     ("execution", "expected"),
-    [(_Execution(), 0), (_Execution(effects=None), None), (_Execution(workspace_id="ws-b"), None)],
+    [
+        (_Execution(), 0),
+        (_Execution(effects=None), None),
+        (_Execution(workspace_id="ws-b"), None),
+        (_Execution(bundle_digest="other"), None),
+    ],
 )
 async def test_owner_adapter_keeps_unknown_effects_unknown(execution: _Execution, expected: int | None) -> None:
     world = await _world()

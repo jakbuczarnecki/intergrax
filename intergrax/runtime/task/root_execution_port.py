@@ -258,6 +258,16 @@ class CanonicalRootExecutionPort:
         self._runner_factory = runner_factory
         self._admission = admission or DefaultRootExecutionAdmission()
 
+    @property
+    def observes_external_effects(self) -> bool:
+        """True only when the runner factory declares that its runs' external effects are observable."""
+        return getattr(self._runner_factory, "observes_external_effects", False) is True
+
+    @property
+    def runs_production_mode(self) -> bool:
+        """True unless the runner factory declares that it builds non-production engines."""
+        return getattr(self._runner_factory, "production_mode", True) is not False
+
     async def execute(self, request: RootExecutionRequest) -> RootExecutionOutcome:
         digest = effective_configuration_digest(request.effective_configuration)
         nonce = uuid4().hex

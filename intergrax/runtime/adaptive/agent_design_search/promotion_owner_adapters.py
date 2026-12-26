@@ -39,6 +39,7 @@ class EvaluationVerdict(_Bound):
 
 
 class ExecutionEffectObservation(_Bound):
+    evidence_bundle_digest: str = Field(min_length=1)
     stage_operation_id: str = Field(min_length=1)
     external_effects_observed: int | None = Field(default=None, ge=0)
     execution_ref: str = Field(min_length=1)
@@ -82,12 +83,14 @@ class OwnerPromotionEvidence:
             observed.tenant_id,
             observed.workspace_id,
             observed.candidate_id,
+            observed.evidence_bundle_digest,
             observed.stage_operation_id,
         )
         expected = (
             request.tenant_id,
             request.workspace_id,
             request.candidate_id,
+            request.evidence_bundle_digest,
             stage_operation_id,
         )
         return observed.external_effects_observed if bound == expected else None

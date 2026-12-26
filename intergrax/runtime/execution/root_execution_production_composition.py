@@ -79,6 +79,8 @@ class NexusRootRunnerFactory:
     """Owner runner factory: one engine per run, configured from the effective configuration."""
 
     supported_configuration_fields = ENGINE_SUPPORTED_FIELDS
+    # Tools run through the canonical tool boundary, which refuses and records effects in shadow.
+    observes_external_effects = True
 
     def __init__(
         self,
@@ -91,6 +93,10 @@ class NexusRootRunnerFactory:
         self._production_mode = production_mode
         # Fixed by the composition: not part of the effective configuration. None: the engine default.
         self._planner = planner
+
+    @property
+    def production_mode(self) -> bool:
+        return self._production_mode
 
     def __call__(self, budget: RunBudget, configuration: Mapping[str, object]) -> _AttestingRunner:
         merge = (
