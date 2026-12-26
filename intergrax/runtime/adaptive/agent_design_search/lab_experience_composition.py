@@ -49,6 +49,10 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     W2AgentCandidateDraft,
     W2AgentDesignObjective,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_lifecycle import (
+    AdasDataLifecycleEventSink,
+    AdasDataOperationAuthorizer,
+)
 from intergrax.runtime.adaptive.agent_design_search.experience_completion import ExperienceFollowUpResult
 from intergrax.runtime.adaptive.agent_design_search.experience_effect import ExperienceSearchSetting
 from intergrax.runtime.adaptive.agent_design_search.experience_feedback import (
@@ -83,6 +87,9 @@ from intergrax.runtime.adaptive.agent_design_search.trials import AdasReservingA
 from intergrax.runtime.adaptive.agent_design_search.w2_search import W2DesignSearchController
 from intergrax.runtime.adaptive.agent_design_search.w2_settings import W2SearchSettings
 from intergrax.runtime.adaptive.agent_design_search.w2_store import InMemoryW2Store
+from intergrax.runtime.governance.control_plane_mutation_authorization import (
+    ControlPlaneMutationAuthorizationBoundary,
+)
 
 __all__ = [
     "LabExperienceComposition",
@@ -365,8 +372,19 @@ def compose_lab_w2_search_controller(
     cost_bound: AdasArmCostBound | None = None,
     experiment_bridge: AdasExperimentBridge | None = None,
     production_execution: AdasProductionExecution | None = None,
+    control_plane: ControlPlaneMutationAuthorizationBoundary | None = None,
+    events: AdasDataLifecycleEventSink | None = None,
 ) -> W2DesignSearchController:
-    """W2 search whose proposals are guided by Memory-port recall."""
+    """W2 search whose proposals are guided by Memory-port recall.
+
+    ``control_plane`` and ``events`` authorize and audit evidence export, as in
+    ``compose_lab_adas_data_lifecycle``. With neither, the controller refuses every export.
+    """
+    export_authorizer: AdasDataOperationAuthorizer | None = None
+    if control_plane is not None and events is not None:
+        export_authorizer = AdasDataOperationAuthorizer(control_plane=control_plane, events=events)
+    elif control_plane is not None or events is not None:
+        raise ValueError("evidence export needs both the control-plane boundary and the event sink")
     return W2DesignSearchController(
         settings=settings,
         archive=archive,
@@ -383,4 +401,5 @@ def compose_lab_w2_search_controller(
         admission_context=admission_context,
         publication=experience.publication,
         experience=experience.follow_up,
+        export_authorizer=export_authorizer,
     )
