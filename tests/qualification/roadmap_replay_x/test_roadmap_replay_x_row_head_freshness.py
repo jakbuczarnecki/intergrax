@@ -74,14 +74,19 @@ def _violations(repo: Path, base: str, *rows: ProdDeltaDisposition) -> tuple[str
 
 
 def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str]) -> tuple[ProdDeltaDisposition, ...]:
-    """Drop the P27 and AFS-W7 rows that re-pin a path of the batch under test (a later row would cover it)."""
+    """Drop the P27, AFS-W7 and RP11 rows that re-pin a path of the batch under test (a later row would cover it)."""
     from tests.qualification.roadmap_replay_x._afs_w3_22_p27_prod_delta import AFS_W3_22_P27_PROD_DELTA_ROWS
     from tests.qualification.roadmap_replay_x._afs_w7_prod_delta import AFS_W7_PROD_DELTA_ROWS
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp11_prod_delta import (
+        ECS_S2_01_RP11_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP11_QUALIFICATION_HEAD,
+    )
 
     p27_keys = {
         (head, path) for head, path, _, _ in (*AFS_W3_22_P27_PROD_DELTA_ROWS, *AFS_W7_PROD_DELTA_ROWS) if path in paths
     }
-    return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in p27_keys)
+    rp11_keys = {(ECS_S2_01_RP11_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP11_PROD_DELTA_BATCHES if p in paths}
+    return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in p27_keys | rp11_keys)
 
 
 def test_row_at_the_latest_commit_is_green(repo: Path) -> None:

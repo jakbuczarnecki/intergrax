@@ -8,8 +8,6 @@ import asyncio
 from enum import Enum
 from typing import Protocol, runtime_checkable
 
-from pydantic import BaseModel, Field
-
 from intergrax.contracts.host_orchestration_wiring_capabilities import (
     HostOrchestrationMiddlewareHookContext,
     HostOrchestrationRuntimeEventPort,
@@ -19,13 +17,13 @@ from intergrax.runtime.hooks.hook_context import HookAction, HookResult
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.middleware.base import RuntimeMiddleware
 from intergrax.runtime.security.security_events import emit_defense_blocked
-from intergrax.runtime.security.tenant_scope import tenant_scope_is_valid
-
+from intergrax.runtime.security.tenant_scope import tenant_scope_denial_reason
+from pydantic import BaseModel, Field
 
 DEFAULT_DEFENSE_INSPECTION_TIMEOUT_MS = 100
 
 
-class SecurityFailMode(str, Enum):
+class SecurityFailMode(str, Enum):  # noqa: UP042 - str() of a member must stay unchanged
     """How a defense plugin should fail when inspection blocks."""
 
     FAIL_CLOSED = "fail_closed"
@@ -95,12 +93,14 @@ class PluginSecurityDefenseMiddleware(RuntimeMiddleware):
                 reason=reason,
             )
             return HookResult(action=HookAction.BLOCK, reason=reason)
-        if self._enforce_tenant_scope and not tenant_scope_is_valid(
+        scope_denial = tenant_scope_denial_reason(
             ctx.subject.tenant_id,
             ctx.subject.resource_tenant_id,
             allow_unscoped=True,
-        ):
-            reason = "defense plugin blocked: tenant scope mismatch"
+            resource_is_global=ctx.subject.resource_is_global,
+        )
+        if self._enforce_tenant_scope and scope_denial is not None:
+            reason = f"defense plugin blocked: tenant scope: {scope_denial}"
             await emit_defense_blocked(
                 self._event_bus,
                 ctx=ctx,

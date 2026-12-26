@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.security.tenant_scope import (
     normalize_tenant_scope_id,
     tenant_scope_is_valid,
@@ -33,7 +32,10 @@ def test_tenant_scope_adversarial_matrix() -> None:
         (None, None, False, False),
         ("", None, True, True),
         ("   ", None, True, True),
-        ("A", None, False, True),
+        ("A", None, False, False),
+        ("A", None, True, False),
+        ("A", "", False, False),
+        ("A", "   ", False, False),
         ("A", "A", False, True),
         ("A", "B", False, False),
         (None, "B", True, False),
@@ -43,7 +45,8 @@ def test_tenant_scope_adversarial_matrix() -> None:
         ("A", " B ", False, False),
     )
     for request, resource, allow_unscoped, expected_allow in cases:
-        assert (
-            tenant_scope_is_valid(request, resource, allow_unscoped=allow_unscoped)
-            is expected_allow
-        ), (request, resource, allow_unscoped)
+        assert tenant_scope_is_valid(request, resource, allow_unscoped=allow_unscoped) is expected_allow, (
+            request,
+            resource,
+            allow_unscoped,
+        )

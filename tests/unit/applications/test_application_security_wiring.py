@@ -116,3 +116,67 @@ def test_register_application_security_hooks_wires_all_enabled_defenses() -> Non
     assert "PromptDefenseMiddleware" in names
     assert "ToolInjectionDefenseMiddleware" in names
     assert "TenantSecurityMiddleware" in names
+
+
+async def _intake(monkeypatch: pytest.MonkeyPatch, **kwargs: object):
+    """Run task intake and capture the isolation check the middleware records."""
+    from intergrax.applications._shared import application_security_wiring as wiring
+    from tests.support.middleware_hook_test_context import tenant_intake_hook_context_for_test
+
+    recorded = []
+    real_verify = wiring.verify_tenant_security
+
+    def _verify(*, checks, audit_events):
+        recorded.extend(checks)
+        return real_verify(checks=checks, audit_events=audit_events)
+
+    monkeypatch.setattr(wiring, "verify_tenant_security", _verify)
+    ctx = tenant_intake_hook_context_for_test(phase=ExecutionPhase.INTAKE, **kwargs)
+    result = await TenantSecurityMiddleware().before(HookPoint.BEFORE_TASK_INTAKE, ctx)
+    return result, recorded
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("resource", [None, "", "   "])
+async def test_tenant_intake_denies_resource_without_tenant(
+    monkeypatch: pytest.MonkeyPatch, resource: str | None
+) -> None:
+    result, checks = await _intake(monkeypatch, tenant_id="tenant-a", resource_tenant_id=resource)
+    assert result.action == HookAction.BLOCK
+    assert "not declared global" in (result.reason or "")
+    assert "mismatch" not in (result.reason or "")
+    [check] = checks
+    assert check.passed is False
+    assert check.resource_tenant_id == ""  # the request tenant is not recorded as the resource's own
+
+
+@pytest.mark.asyncio
+async def test_tenant_intake_allows_declared_global_resource(monkeypatch: pytest.MonkeyPatch) -> None:
+    result, checks = await _intake(monkeypatch, tenant_id="tenant-a", resource_is_global=True)
+    assert result.action != HookAction.BLOCK
+    [check] = checks
+    assert check.passed is True
+    assert check.resource_tenant_id == ""
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("resource", ["tenant-a", "tenant-b"])
+async def test_tenant_intake_denies_global_declaration_on_a_tenant_resource(
+    monkeypatch: pytest.MonkeyPatch, resource: str
+) -> None:
+    result, checks = await _intake(
+        monkeypatch, tenant_id="tenant-a", resource_tenant_id=resource, resource_is_global=True
+    )
+    assert result.action == HookAction.BLOCK
+    assert "declared global carries a tenant" in (result.reason or "")
+    assert checks[0].passed is False
+    assert checks[0].resource_tenant_id == resource
+
+
+@pytest.mark.asyncio
+async def test_tenant_intake_global_declaration_does_not_help_a_request_without_tenant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result, checks = await _intake(monkeypatch, tenant_id=None, resource_is_global=True)
+    assert result.action == HookAction.BLOCK
+    assert checks == []

@@ -125,6 +125,7 @@ from intergrax.runtime.nexus.orchestration.swarm_policy import (
     validate_swarm_parallel_batch,
 )
 from intergrax.runtime.nexus.retry.retry_engine import RetryEngine, RetryPolicy, RetryRecord
+from intergrax.runtime.nexus.uaep import UAEPBlockedError
 from intergrax.runtime.nexus.validation.validation_engine import NexusValidationEngine
 from intergrax.runtime.observability.qualification_runtime_trace import (
     RuntimeDiagnosticTracePort,
@@ -844,7 +845,15 @@ class GraphExecutor:
                 on_node_complete(node)
             return failed, [], True, False, []
 
-        bundle = await self._context_manager.build_agent_context_async(task, node, prior_outputs)
+        try:
+            bundle = await self._context_manager.build_agent_context_async(task, node, prior_outputs)
+        except UAEPBlockedError as exc:
+            blocked = self._blocked_node_result(node, exc)
+            node.execution_result = blocked
+            node.status = ExecutionNodeStatus.FAILED
+            if on_node_complete is not None:
+                on_node_complete(node)
+            return blocked, [], True, False, []
         node_task = self._context_manager.apply_to_task(task, bundle)
         if node.agent_id:
             node_task = node_task.model_copy(update={"agent_id": node.agent_id})
@@ -944,6 +953,16 @@ class GraphExecutor:
             child_result.failed,
             child_result.cancelled,
             child_result.handoff_extras,
+        )
+
+    def _blocked_node_result(self, node: ExecutionNode, exc: UAEPBlockedError) -> AgentExecutionResult:
+        """The truthful result of a node whose context build was blocked by a hook."""
+        return AgentExecutionResult(
+            agent_id=node.agent_id or "",
+            run_id=self._require_run_id(),
+            status=AgentExecutionStatus.FAILED,
+            summary="",
+            errors=[str(exc)],
         )
 
     async def _execute_node_in_child(
@@ -1242,11 +1261,15 @@ class GraphExecutor:
             set_evaluator_loop_iteration(node, attempt + 1)
             node.metadata["critic_feedback"] = list(validation.errors)
             prior_outputs[node.node_id] = execution
-            context_bundle = await self._context_manager.build_agent_context_async(
-                task,
-                node,
-                prior_outputs,
-            )
+            try:
+                context_bundle = await self._context_manager.build_agent_context_async(task, node, prior_outputs)
+            except UAEPBlockedError as exc:
+                execution = self._blocked_node_result(node, exc)
+                node.execution_result = execution
+                node.status = ExecutionNodeStatus.FAILED
+                handoff_extras = []
+                failed = True
+                break
             active_node_task = self._context_manager.apply_to_task(task, context_bundle)
             if node.agent_id:
                 active_node_task = active_node_task.model_copy(update={"agent_id": node.agent_id})

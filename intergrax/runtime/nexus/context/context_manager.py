@@ -38,7 +38,7 @@ from intergrax.runtime.nexus.context.shared_task_context import (
 )
 from intergrax.contracts.execution_identity import ActiveExecutionIdentity
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.runtime.hooks.hook_context import HookContext
+from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
 from intergrax.runtime.nexus.execution.execution_graph import ExecutionNode
 from intergrax.runtime.events.context_skill_recording import record_context_assembly
@@ -177,20 +177,16 @@ class ContextManager:
             engine = ExploreChildContextEngine(registry=engine.registry)
 
         use_engine = engine is not None and self._llm_adapter is not None
-        bundle = self._build_agent_context_core(
-            task,
-            node,
-            prior_outputs,
-            policy=policy,
-            emit_events=not use_engine,
-        )
         if not use_engine:
-            return bundle
+            return self._build_agent_context_core(task, node, prior_outputs, policy=policy)
 
+        # This context is the task's own: the hook subject names its resource tenant (OPD-101).
         from intergrax.contracts.middleware_hook_semantics import (
             LlmInferenceHookPayload,
             MiddlewareExecutionSubjectFacet,
         )
+        from intergrax.runtime.nexus.uaep.uaep_executor import guard_hook_result
+        from intergrax.runtime.security.task_security_context import resource_tenant_id_for_task
 
         hook_base = HookContext(
             task_id=task.task_id,
@@ -199,19 +195,23 @@ class ContextManager:
             agent_id=node.agent_id,
             phase=ExecutionPhase.CONTEXT_BUILDING,
             subject=MiddlewareExecutionSubjectFacet(
-                tenant_id=task.tenant_id or None,
+                tenant_id=task.tenant_id or None, resource_tenant_id=resource_tenant_id_for_task(task)
             ),
-            payload=LlmInferenceHookPayload(
-                prompt=task.message or None,
-            ),
+            payload=LlmInferenceHookPayload(prompt=task.message or None),
             runtime_state={
                 "message": task.message,
                 "capability": node.capability or "",
                 "prompt": task.message,
             },
         )
+        # A blocking result stops assembly before the core build writes the shared context.
+        # MODIFY is not applied on this path and does not stop it.
         if self._middleware is not None:
-            await self._middleware.run_before(HookPoint.BEFORE_CONTEXT_BUILD, hook_base)
+            before = await self._middleware.run_before(HookPoint.BEFORE_CONTEXT_BUILD, hook_base)
+            if before.action != HookAction.MODIFY:
+                await guard_hook_result(before)
+
+        bundle = self._build_agent_context_core(task, node, prior_outputs, policy=policy, emit_events=False)
 
         from intergrax.context.contracts import ContextProviderContext
         from intergrax.runtime.nexus.config import RuntimeConfig
@@ -299,10 +299,10 @@ class ContextManager:
                 emit_assembled=False,
             )
         if self._middleware is not None:
-            await self._middleware.run_after(
-                HookPoint.AFTER_CONTEXT_BUILD,
-                hook_base.model_copy(update={"phase": ExecutionPhase.CONTEXT_BUILDING}),
-            )
+            after_ctx = hook_base.model_copy(update={"phase": ExecutionPhase.CONTEXT_BUILDING})
+            after = await self._middleware.run_after(HookPoint.AFTER_CONTEXT_BUILD, after_ctx)
+            if after.action != HookAction.MODIFY:
+                await guard_hook_result(after)
         return bundle.model_copy(
             update={
                 "message": trim.message,
