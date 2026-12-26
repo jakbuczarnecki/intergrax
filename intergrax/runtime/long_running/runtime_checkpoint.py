@@ -66,6 +66,12 @@ class RuntimeCheckpoint(BaseModel):
     pending_human_request: dict[str, object] | None = None
     last_step_output: UaepStepOutput | None = None
     topology_recovery: TopologyRecoverySnapshot | None = None
+    # Versioned accepted-goal record (IIS-W2-05); ``None`` means no goal. See ``goal_checkpoint``.
+    goal_state: dict[str, object] | None = None
+    # Accepted plan revision (IIS-W2-05); ``None`` means the writer recorded none.
+    plan_revision: int | None = None
+    # Node id -> completed execution a plan revision invalidated ("" when the tree holds none).
+    invalidated_nodes: dict[str, str] = Field(default_factory=dict)
 
     @field_validator("run_id", mode="before")
     @classmethod
