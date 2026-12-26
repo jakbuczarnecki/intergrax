@@ -460,9 +460,25 @@ async def _run_acp_session_bound(
         )
     resolve_shared_access = session_hooks.resolve_shared_context_access or neutral_shared_context_access_for_run
     shared_context_access = resolve_shared_access(request)
-    shared_context = shared_context_access.load() or shared_context_access.project(
-        task_id=task_id,
-    )
+    shared_context = shared_context_access.load()
+    if shared_context is None:
+        shared_context = shared_context_access.project(task_id=task_id)
+    elif shared_context.task_id != task_id:
+        # The message names no other task; the stored context stays unchanged.
+        return _failed_result(
+            run_id=run_id,
+            trace_id=trace_id,
+            merged=merged,
+            kernel_ctx=kernel_ctx_holder[0],
+            errors=[
+                AgentRunError(
+                    code=AgentRunErrorCode.VALIDATION_FAILED,
+                    message="shared context refused (foreign_task): shared_task_context",
+                ),
+            ],
+            duration_ms=int((time.perf_counter() - started) * 1000),
+            terminal_reason=TerminalReason.VALIDATION_FAILED,
+        )
 
     step_metadata = {
         **merged.merged_metadata,

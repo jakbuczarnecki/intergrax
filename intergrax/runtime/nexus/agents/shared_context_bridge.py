@@ -58,10 +58,12 @@ def view_from_task_metadata(task_or_metadata: Any, *, task_id: str) -> SharedCon
     return view_from_backing(backing)
 
 
-def load_view(task_or_metadata: Any) -> SharedContextView | None:
+def load_view(task_or_metadata: Any, *, task_id: str) -> SharedContextView | None:
+    """The stored context of ``task_id``; a context stored for another task is refused."""
     backing = load_shared_task_context(task_or_metadata)
     if backing is None:
         return None
+    _require_bound_to(backing, task_id)
     return view_from_backing(backing)
 
 

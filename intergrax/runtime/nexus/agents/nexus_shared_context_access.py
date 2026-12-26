@@ -23,7 +23,8 @@ class NexusSharedContextAccess:
         self._request = request
 
     def load(self) -> SharedContextView | None:
-        return load_view(self._request.metadata)
+        # A request without a task id owns no stored context.
+        return load_view(self._request.metadata, task_id=str(self._request.metadata.get("task_id") or ""))
 
     def persist(self, view: SharedContextView) -> None:
         persist_view(self._request.metadata, view)
