@@ -1,5 +1,7 @@
 # PDC-X — Proposed roadmap closure text (PDC-P9-04) — Variant A chosen in chat, awaiting final confirmation
 
+> **Status refreshed 2026-12-26 (OPD-122, EQOA-A2-017).** This file is a historical proposal. The Operator confirmed the final text in chat on 2026-11-16 ([`OD-PDC-X-CLOSE.md`](./operator_decisions/OD-PDC-X-CLOSE.md), signature line); P9 is merged (`FINAL_CLOSURE_PUBLICATION_SHA` `feaa2a87d41c3c8ae95724590291f360d0232016`, PR #603) and the roadmap row carries `PDC-X` = `CLOSED` (IIAC SCOPED, declared exceptions; the P8 verdict at `969cbd964` is `PASS_SCOPED`, not a PASS). The "awaiting final confirmation" and "DRAFT" wording below describes the state before that signature and is kept as history.
+
 > **Operator's answers recorded (chosen by the Operator in chat (2026-11-16), awaiting final confirmation).** Transcription: [`operator_decisions/OD-PDC-X-CLOSE.md`](./operator_decisions/OD-PDC-X-CLOSE.md) (English rendering of the Operator's chat answer of 2026-11-16; unsigned: `Signed: <pending — the Operator confirms the final text in chat>`). Outcome A; all 18 "Operator decision" exceptions declared; the 13 rows open with no exception are documented debt (rows stay `PARTIAL`, no new tickets); FRZ option N; debt register accepted; limitations acknowledged; ARCH-FREEZE handoff published, ARCH-FREEZE not entered.
 
 The Variant A edits of section 3 are applied, as the exact text of section 3, in the **last commit** of the draft closure pull request, which can be dropped if the Operator does not confirm.
