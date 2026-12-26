@@ -11,7 +11,7 @@ M3 = `ef79ae447d20f71099aea0a045c25c93f777cbe8` (OD-AF-78), G2 = `75879377930b61
 | Key | Source | Tested SHA | Carry-forward proof |
 | --- | --- | --- | --- |
 | CI | `ci full` run 51918289595, success, 16 of 16 non-skipped jobs (FCS T3 record). No JUnit artifact: a node is shown only through the job that ran its directory with `-m "gate and not no_ci"`. Every CI-cited file below carries the `gate` mark; `tests/unit/architecture` runs in shard `governance-quality`, `tests/unit/runtime/architecture` in shard `runtime`. | `b7606d2721b5095e81065c438832e1b0c5aab532` | `git diff --stat b7606d2721 ef79ae447d -- . ':!docs'` gives one file, `tests/qualification/ebh_7/_constants.py`; no gate cited here reads it. Changed documents: equivalence confirmation of `AFS_W4_04_FCS_T3_RECORD.md`. |
-| R1 | Own run: 11 files of `tests/qualification/compat_x`, `pdc_x/d8/test_d8_versioning_and_durable_store.py`, `ebh_6/test_ebh_6_q2d2_dual_path.py`, one process. 281 passed, 0 failed, 0 skipped. | M3 | none needed. No usable run existed: these directories are not in any CI workflow and the earlier local runs are bound to older SHAs. |
+| R1 | Own run: 11 files of `tests/qualification/compat_x`, `pdc_x/d8/test_d8_versioning_and_durable_store.py`, `ebh_6/test_ebh_6_q2d2_dual_path.py`, one process. 281 passed, 0 failed, 0 skipped. | M3 | none needed. No usable run existed at M3: no CI workflow runs `compat_x` or `pdc_x`, `ci full` does not run `ebh_6` (the dispatch-only EBH-7 L3 profile runs selected `ebh_6` nodes), and the earlier local runs are bound to older SHAs. |
 | R2 | Own run: `pdc_x/d4/test_d4_public_api_manifest.py`, `pdc_x/d3/test_d3_r022_capability_flags.py`, `test_d3_r006_r015_fail_closed.py`, `test_d3_r009_refusal.py`. 113 passed, 5 skipped (optional extras `llm-anthropic`, `llm-langchain-ollama`; the source gate in the same files covers those adapters). | M3 | none needed |
 | RD | Reading of the repaired paths. The rulings of the confirm read at `14db7353cbb8aa74cf25cd76210d3f368e660809` were re-checked against the M3 diff. | M3 | `git diff --stat 14db7353 ef79ae447d` over the 140 product paths named for FRZ-CTR in OD-AF-57 K1 and K2 and OD-AF-66 gives 11 files, 11 insertions, 54 deletions: import path changes, `jql` renamed to `query` on the issue tracker port and its clients, removal of compatibility aliases and shims. No new binding. The `contracts` packages changed in the same range add only `SearchHit.domain()` and the same neutral renames. |
 
@@ -73,8 +73,12 @@ Paths: `ua/` = `tests/unit/architecture/`, `ura/` = `tests/unit/runtime/architec
 - What is not shown: one single-process run of the whole of `compat_x` together with `tests/contract/core` at M3. It was
   not made (`AFS_G2_01_CANDIDATE_GATES_RECORD.md`: not done; DF-208: open). This audit did not make it: it covers two test
   areas and more than the row-cited files.
-- Single closing action (Operator heavy mode or a CI dispatch), at M3:
-  `uv run pytest tests/qualification/compat_x tests/contract/core`, then record the run identifier beside KR-15.
+- Existing evidence checked, none found. `ci full` 51918289595 at `b7606d2721`: no job runs `compat_x`;
+  `tests/contract/core` runs only in job `platform-plugin-windows-e2e`, without `compat_x`. No `workflow_dispatch` profile
+  or other workflow runs both directories (EBH-7 L3 and the `pt_*` profiles do not run either one).
+- Single closing action (Operator heavy mode), at M3:
+  `IGX_OPERATOR_HEAVY_TESTS=1 uv run pytest tests/qualification/compat_x tests/contract/core`, then record the run
+  identifier beside KR-15.
 
 ## Owed by the Operator
 
