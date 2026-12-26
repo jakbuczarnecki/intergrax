@@ -23,6 +23,8 @@ class MiddlewareExecutionSubjectFacet(BaseModel):
 
     tenant_id: str | None = None
     resource_tenant_id: str | None = None
+    # Set only by trusted runtime or host code, never from request, task or tool data.
+    resource_is_global: bool = Field(default=False, strict=True)
     user_id: str | None = None
 
 

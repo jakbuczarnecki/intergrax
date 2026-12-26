@@ -69,7 +69,7 @@ _SUBJECT_PRODUCER_INVENTORY: tuple[_SubjectProducerClassification, ...] = (
     _SubjectProducerClassification(
         "llm_hooks.llm_hook_context",
         "tenant_id arg strip-only at build",
-        "absent unless extended by caller",
+        "absent unless extended by caller (no production caller); denied when request has a tenant",
         "Security middleware normalizes at enforcement",
         "yes when tenant omitted",
     ),
@@ -83,9 +83,16 @@ _SUBJECT_PRODUCER_INVENTORY: tuple[_SubjectProducerClassification, ...] = (
     _SubjectProducerClassification(
         "context_manager context build hook",
         "task.tenant_id",
-        "absent on subject facet",
+        "resource_tenant_id_for_task(task)",
         "Security middleware normalizes at enforcement",
         "when task.tenant_id absent",
+    ),
+    _SubjectProducerClassification(
+        "uaep_executor hook_base",
+        "canonical_runtime_request_tenant_id(request)",
+        "same as request (the run's own context, steps and output)",
+        "Security middleware normalizes at enforcement",
+        "no - the canonical request tenant is required",
     ),
     _SubjectProducerClassification(
         "tests.support.middleware_hook_test_context",
@@ -127,10 +134,26 @@ async def test_r3_r2_task_intake_request_resource_allow_and_deny() -> None:
     middleware = TenantSecurityMiddleware()
     allow_ctx = tenant_intake_hook_context_for_test(
         tenant_id="A",
-        resource_tenant_id=None,
+        resource_tenant_id="A",
     )
     allow = await middleware.before(HookPoint.BEFORE_TASK_INTAKE, allow_ctx)
     assert allow.action != HookAction.BLOCK
+
+    # D6-11: a resource without a tenant is denied unless it is declared global.
+    tenantless_ctx = tenant_intake_hook_context_for_test(
+        tenant_id="A",
+        resource_tenant_id=None,
+    )
+    tenantless = await middleware.before(HookPoint.BEFORE_TASK_INTAKE, tenantless_ctx)
+    assert tenantless.action == HookAction.BLOCK
+
+    global_ctx = tenant_intake_hook_context_for_test(
+        tenant_id="A",
+        resource_tenant_id=None,
+        resource_is_global=True,
+    )
+    declared = await middleware.before(HookPoint.BEFORE_TASK_INTAKE, global_ctx)
+    assert declared.action != HookAction.BLOCK
 
     deny_ctx = tenant_intake_hook_context_for_test(
         tenant_id="A",

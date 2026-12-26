@@ -63,6 +63,7 @@ def tenant_intake_hook_context_for_test(
     tenant_id: str | None,
     resource_tenant_id: str | None = None,
     user_id: str | None = None,
+    resource_is_global: bool = False,
     **kwargs: object,
 ) -> HookContext:
     runtime_state = {
@@ -79,6 +80,8 @@ def tenant_intake_hook_context_for_test(
             tenant_id=tenant_id,
             resource_tenant_id=resource_tenant_id,
             user_id=user_id or "user-1",
+            # passed only when declared, so the field's own default is what the other cases use
+            **({"resource_is_global": True} if resource_is_global else {}),
         ),
         runtime_state=runtime_state,
     )

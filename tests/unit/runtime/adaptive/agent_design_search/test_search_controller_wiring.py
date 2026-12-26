@@ -25,10 +25,23 @@ from intergrax.runtime.adaptive.agent_design_search.search_controller import (
     AgentDesignSearchController,
     _combined_outcome,
 )
+from intergrax.runtime.execution.budget.aggregate_accounting import AccountingScope
 from tests.unit.runtime.adaptive.agent_design_search.test_search_controller import (
+    AdasExperimentBridge,
+    AdasLabBudgetLedger,
+    AgentDesignSearchPolicy,
+    AgentStaticGate,
     AppendRecordingArchive,
     FinalResponseLabRootPort,
+    InMemoryAgentDesignArchive,
+    InMemoryProfileVersionStore,
+    MergeStrategy,
+    RuleBasedVariantStrategy,
     _lab_search,
+    lab_admission,
+    lab_evaluator,
+    sample_w1_objective,
+    seed_baseline_profile,
 )
 from tests.unit.runtime.adaptive.agent_design_search.test_w5_experiment_budget import _gated
 
@@ -323,3 +336,56 @@ async def test_w3_rejected_arms_verify_nothing() -> None:
     result = await controller.run(objective)
     assert result.status == "completed"
     assert reports[0].verified_successful_tasks == 0
+
+
+@pytest.mark.asyncio
+async def test_controller_without_owner_accounting_reserves_and_settles_through_the_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """OPD-103: owner accounting is on by default; the controller composes it and uses it."""
+    real_build = search_controller.build_owner_accounting_from_environment
+    composed: list = []
+    operations: list[str] = []
+
+    def _build(**kwargs: object):
+        owner = real_build(**kwargs)
+        for name in ("reserve", "reconcile_reported"):
+            real = getattr(owner, name)
+
+            def _spy(*args: object, _name: str = name, _real=real, **kw: object):
+                operations.append(_name)
+                return _real(*args, **kw)
+
+            monkeypatch.setattr(owner, name, _spy)
+        composed.append(owner)
+        return owner
+
+    monkeypatch.setattr(search_controller, "build_owner_accounting_from_environment", _build)
+    port = FinalResponseLabRootPort()
+    store = InMemoryProfileVersionStore()
+    baseline = seed_baseline_profile(store, merge=MergeStrategy.LAST_WINS)
+    objective = sample_w1_objective(baseline=baseline)
+    controller = AgentDesignSearchController(  # no owner_accounting, no accounting settings
+        production_mode=False,
+        archive=InMemoryAgentDesignArchive(),
+        static_gate=AgentStaticGate(store),
+        strategy=RuleBasedVariantStrategy(),
+        experiment_bridge=AdasExperimentBridge(port),
+        evaluator=lab_evaluator(),
+        policy=AgentDesignSearchPolicy(objective=objective, ledger=AdasLabBudgetLedger()),
+        task_input="lab-task",
+        baseline_merge_strategy=MergeStrategy.LAST_WINS,
+        admission_context=lab_admission(),
+    )
+
+    result = await controller.run(objective)
+
+    assert result.status == "completed"
+    assert len(composed) == 1
+    assert operations.count("reserve") == 2 == len(port.execution_ids)
+    assert operations.count("reconcile_reported") == 2
+    scope = AccountingScope(
+        objective.envelope.tenant_id, objective.envelope.workspace_id, objective.envelope.accepted_scope_ref
+    )
+    assert len(composed[0].records(scope)) == 2
+    assert composed[0].read_usage(scope).executions == 2

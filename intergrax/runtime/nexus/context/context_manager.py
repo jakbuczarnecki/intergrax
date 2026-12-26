@@ -187,10 +187,12 @@ class ContextManager:
         if not use_engine:
             return bundle
 
+        # This context is the task's own: the hook subject names its resource tenant (OPD-101).
         from intergrax.contracts.middleware_hook_semantics import (
             LlmInferenceHookPayload,
             MiddlewareExecutionSubjectFacet,
         )
+        from intergrax.runtime.security.task_security_context import resource_tenant_id_for_task
 
         hook_base = HookContext(
             task_id=task.task_id,
@@ -199,11 +201,9 @@ class ContextManager:
             agent_id=node.agent_id,
             phase=ExecutionPhase.CONTEXT_BUILDING,
             subject=MiddlewareExecutionSubjectFacet(
-                tenant_id=task.tenant_id or None,
+                tenant_id=task.tenant_id or None, resource_tenant_id=resource_tenant_id_for_task(task)
             ),
-            payload=LlmInferenceHookPayload(
-                prompt=task.message or None,
-            ),
+            payload=LlmInferenceHookPayload(prompt=task.message or None),
             runtime_state={
                 "message": task.message,
                 "capability": node.capability or "",

@@ -332,10 +332,10 @@ class UAEPExecutor:
             phase=ExecutionPhase.CONTEXT_BUILDING,
             subject=MiddlewareExecutionSubjectFacet(
                 tenant_id=canonical_runtime_request_tenant_id(request) or None,
+                # The run's own context, steps and output belong to the request tenant (OPD-101).
+                resource_tenant_id=canonical_runtime_request_tenant_id(request),
             ),
-            payload=LlmInferenceHookPayload(
-                prompt=request.message or None,
-            ),
+            payload=LlmInferenceHookPayload(prompt=request.message or None),
             runtime_state={
                 "prompt": request.message or "",
                 "tenant_id": request.tenant_id or "",

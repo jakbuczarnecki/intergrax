@@ -51,7 +51,7 @@ from intergrax.runtime.security.encryption_middleware import EncryptionEnforceme
 from intergrax.runtime.security.json_security_projection import json_object_to_string_argument_map
 from intergrax.runtime.security.tenant_scope import (
     normalize_tenant_scope_id,
-    tenant_scope_is_valid,
+    tenant_scope_denial_reason,
 )
 from intergrax.runtime.security.tool_injection_guard import (
     ToolInjectionError,
@@ -185,18 +185,20 @@ class TenantSecurityMiddleware(RuntimeMiddleware):
                 action=HookAction.BLOCK,
                 reason="Missing tenant_id on task intake",
             )
-        scope_ok = tenant_scope_is_valid(
+        scope_denial = tenant_scope_denial_reason(
             ctx.subject.tenant_id,
             ctx.subject.resource_tenant_id,
             allow_unscoped=False,
+            resource_is_global=ctx.subject.resource_is_global,
         )
-        resource_tenant_id = normalize_tenant_scope_id(ctx.subject.resource_tenant_id) or request_tenant_id
+        # A resource without a tenant is recorded as such, never as the request tenant's own.
+        resource_tenant_id = normalize_tenant_scope_id(ctx.subject.resource_tenant_id) or ""
         actor_id = ctx.subject.user_id or "unknown"
         check = TenantIsolationCheck(
             request_tenant_id=request_tenant_id,
             resource_tenant_id=resource_tenant_id,
-            passed=scope_ok,
-            reason="" if scope_ok else "tenant mismatch",
+            passed=scope_denial is None,
+            reason=scope_denial or "",
         )
         audit_event = SecurityAuditEvent(
             event_id=f"{ctx.run_id}:intake",
@@ -209,7 +211,12 @@ class TenantSecurityMiddleware(RuntimeMiddleware):
         if not report.passed:
             return HookResult(
                 action=HookAction.BLOCK,
-                reason="; ".join(report.reasons) or "tenant security verification failed",
+                reason=(
+                    f"Tenant isolation check failed: {request_tenant_id} -> "
+                    f"{resource_tenant_id or 'no tenant'} ({scope_denial})"
+                    if scope_denial is not None
+                    else "; ".join(report.reasons) or "tenant security verification failed"
+                ),
             )
         return HookResult()
 
