@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""CLI: ``check``, ``build-manifests``, and the custodian's ``seal``, ``verify-seal``, ``log``."""
+"""CLI: ``check``, ``build-manifests``, the custodian's ``seal``, ``verify-seal``, ``log``, and ``baseline-*``."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 from benchmarks.intelligence_x.custody import CustodyAction, CustodyError, append_log, seal, verify_seal
+from benchmarks.intelligence_x.harness.cli import COMMANDS as BASELINE_COMMANDS
+from benchmarks.intelligence_x.harness.cli import add_commands, run_command
 from benchmarks.intelligence_x.loader import load_open_population
 from benchmarks.intelligence_x.manifest import load_manifest, manifest_path, open_manifest
 from benchmarks.intelligence_x.suite import check_open_suite
@@ -39,6 +41,7 @@ def _parser() -> argparse.ArgumentParser:
     logging.add_argument("--manifest-hash", required=True)
     logging.add_argument("--purpose", required=True)
     logging.add_argument("--authority", required=True)
+    add_commands(commands)
     return parser
 
 
@@ -46,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         match args.command:
+            case command if command in BASELINE_COMMANDS:
+                run_command(args)
             case "check":
                 problems = check_open_suite()
                 print("\n".join(problems) if problems else "no problems found")
