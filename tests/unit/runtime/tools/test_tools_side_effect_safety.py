@@ -1113,7 +1113,7 @@ def test_submit_boundary_set_only_after_successful_submit() -> None:
     assert executor.calls == 1
 
 
-def test_defensive_pre_submit_failure_finalizes_not_started() -> None:
+def test_defensive_pre_submit_failure_releases_the_claim() -> None:
     executor = CountingExecutor()
     store = InMemoryIdempotencyStore()
     registry = ToolRegistry()
@@ -1131,11 +1131,15 @@ def test_defensive_pre_submit_failure_finalizes_not_started() -> None:
         invoker.invoke(state=state, agent_id="agent", request=request)
 
     assert executor.calls == 0
-    assert store.get_status("tenant_test", "r6-defensive-pre-submit") == InvocationStatus.COMPLETED
-    cached = store.get_completed_result("tenant_test", "r6-defensive-pre-submit")
-    assert cached is not None
-    assert cached.success is False
-    assert cached.effect_certainty == ToolEffectCertainty.NOT_STARTED
+    assert store.get_status("tenant_test", "r6-defensive-pre-submit") is None
+
+    normal = RuntimeToolInvoker(registry=registry, executor=executor, pre_effect_coordinator=coordinator)
+    first = normal.invoke(state=state, agent_id="agent", request=request)
+    second = normal.invoke(state=state, agent_id="agent", request=request)
+
+    assert first.success is True
+    assert second.success is True
+    assert executor.calls == 1
 
 
 def test_independent_keys_execute_concurrently() -> None:

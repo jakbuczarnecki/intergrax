@@ -211,8 +211,8 @@ def test_failure_before_admission_and_submit_is_not_started(
     assert executor.calls == 0
     assert result.effect_certainty is ToolEffectCertainty.NOT_STARTED
     if claimed:
-        # A safe terminal: the same key is not refused; the ledger replays the stored failure.
-        assert ledger.get_status(_TENANT, _KEY) == InvocationStatus.COMPLETED
+        # The claim is released: nothing is stored and the same key is not refused.
+        assert ledger.get_status(_TENANT, _KEY) is None
         assert _invoke(invoker, request) == result
         assert executor.calls == 0
     invoker.close()

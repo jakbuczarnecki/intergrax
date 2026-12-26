@@ -886,10 +886,11 @@ def test_policy_missing_post_claim_not_started() -> None:
     registry = ToolRegistry()
     _register(registry, "tool-a", side_effects=True)
     store = InMemoryIdempotencyStore()
+    executor = _CountingExecutor()
     coordinator = IdempotencyPreEffectCoordinator(idempotency_store=store)
     harness = _harness(
         registry=registry,
-        executor=_CountingExecutor(),
+        executor=executor,
         policies={_identity("other"): _reject(1)},
         pre_effect=coordinator,
     )
@@ -909,7 +910,8 @@ def test_policy_missing_post_claim_not_started() -> None:
                 ),
             )
     harness.close()
-    assert store.get_status(state.tenant_id, "pm-key") == InvocationStatus.COMPLETED
+    assert executor.calls == 0
+    assert store.get_status(state.tenant_id, "pm-key") is None
 
 
 def test_governance_denial_skips_admission() -> None:

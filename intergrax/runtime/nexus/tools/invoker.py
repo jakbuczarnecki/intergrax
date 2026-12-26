@@ -180,12 +180,23 @@ class TraceEmitter(Protocol):
 class _ExternalEffectBoundary:
     """Tracks whether ToolExecutor may have been entered for post-claim safety."""
 
-    __slots__ = ("admitted_or_submitted", "may_have_started")
+    __slots__ = ("admitted_or_submitted", "failed_on_error", "may_have_started", "refused")
 
     def __init__(self) -> None:
         self.may_have_started = False
         # Set before the durable admission write and before each worker submit, so a failed or partial one counts.
         self.admitted_or_submitted = False
+        # Set where the attempt loop ends on an error, never where it ends on a deliberate refusal.
+        self.failed_on_error = False
+        # Set where attempt authorization refuses: a deliberate refusal keeps its claim.
+        self.refused = False
+
+    def effect_possible(self) -> bool:
+        return self.admitted_or_submitted or self.may_have_started
+
+    def releases_claim(self) -> bool:
+        """True when nothing was admitted or submitted and no refusal was deliberate."""
+        return not (self.effect_possible() or self.refused)
 
     def certainty_without_effect(self) -> ToolEffectCertainty:
         """NOT_STARTED only when no attempt of this invocation was durably admitted or submitted to a worker."""
@@ -493,11 +504,15 @@ class RuntimeToolInvoker:
                 raise
             except Exception:
                 claim_context = renewal.stop()
-                coordinator.on_post_claim_exception(
-                    claim_context=claim_context,
-                    contract=contract,
-                    effect_may_have_started=boundary.may_have_started,
-                )
+                # A failing settlement propagates with the original error as its context.
+                if boundary.releases_claim():
+                    coordinator.abandon_pre_effect_with_claim(claim_context=claim_context)
+                else:
+                    coordinator.on_post_claim_exception(
+                        claim_context=claim_context,
+                        contract=contract,
+                        effect_may_have_started=boundary.effect_possible(),
+                    )
                 raise
             except BaseException:
                 renewal.stop()
@@ -514,6 +529,14 @@ class RuntimeToolInvoker:
                     effect_may_have_started=True,
                 )
                 raise
+            if boundary.failed_on_error and boundary.releases_claim():
+                try:
+                    coordinator.abandon_pre_effect_with_claim(claim_context=claim_context)
+                except Exception as release_error:
+                    if result.error is not None:
+                        release_error.add_note(f"Claim not released after: {result.error.error_message}")
+                    raise
+                return result
             coordinator.after_external_effect(
                 claim_context=claim_context,
                 contract=contract,
@@ -680,6 +703,47 @@ class RuntimeToolInvoker:
                 reason=exc.reason,
                 policy_results=(),
             )
+
+    def _authorize_attempt(
+        self,
+        effect_boundary: _ExternalEffectBoundary | None,
+        *,
+        state: RuntimeState,
+        agent_id: str,
+        contract: ToolContract,
+        request: ToolExecutionRequest[BaseModel],
+    ) -> None:
+        """Authorize one attempt and record a deliberate refusal where it is raised."""
+        from intergrax.runtime.agent_governance.errors import (
+            ToolGovernanceApprovalRequiredError,
+            ToolGovernanceDeniedError,
+        )
+        from intergrax.runtime.nexus.errors.tool_scope_violation_error import (
+            ToolScopeViolationError,
+        )
+        from intergrax.runtime.sandbox.isolation_errors import (
+            SandboxIsolationRequiredError,
+        )
+
+        try:
+            self._require_current_attempt_authorization(
+                state=state,
+                agent_id=agent_id,
+                contract=contract,
+                request=request,
+            )
+        except (
+            DeclarativePolicyHitlRequiredError,
+            DeclarativePolicyViolationError,
+            MeaningfulSideEffectAuthorizationRequiredError,
+            SandboxIsolationRequiredError,
+            ToolGovernanceApprovalRequiredError,
+            ToolGovernanceDeniedError,
+            ToolScopeViolationError,
+        ):
+            if effect_boundary is not None:
+                effect_boundary.refused = True
+            raise
 
     def _require_current_attempt_authorization(
         self,
@@ -1495,7 +1559,8 @@ class RuntimeToolInvoker:
                             agent_id=agent_id,
                             effect_certainty=effect_boundary.certainty_without_effect(),
                         )
-                self._require_current_attempt_authorization(
+                self._authorize_attempt(
+                    effect_boundary,
                     state=state,
                     agent_id=agent_id,
                     contract=contract,
@@ -1566,6 +1631,7 @@ class RuntimeToolInvoker:
                 )
 
             except ToolWiringResolutionError as exc:
+                effect_boundary.failed_on_error = True
                 msg = exc.message
                 state.trace_event(
                     component=TraceComponent.TOOLS,
@@ -1644,6 +1710,7 @@ class RuntimeToolInvoker:
                 return result
 
             except FuturesTimeoutError:
+                effect_boundary.failed_on_error = True
                 duration_ms = max(0, int((time.perf_counter() - start_perf) * 1000))
                 effective_timeout_s = self._physical_attempt_timeout_seconds(contract)
                 effective_timeout_ms = max(1, int(round(effective_timeout_s * 1000)))
@@ -1660,9 +1727,7 @@ class RuntimeToolInvoker:
                         error_message=msg,
                     ),
                 )
-                timeout_certainty = ToolEffectCertainty.UNCERTAIN
-                if boundary is not None and not boundary.may_have_started:
-                    timeout_certainty = ToolEffectCertainty.NOT_STARTED
+                timeout_certainty = effect_boundary.certainty_without_effect()
                 if must_abandon_uncertain_outcome(
                     effect_certainty=timeout_certainty,
                     contract=contract,
@@ -1681,7 +1746,7 @@ class RuntimeToolInvoker:
                 result = ToolExecutionResult.fail(
                     RuntimeErrorCode.TIMEOUT,
                     msg,
-                    effect_certainty=effect_boundary.certainty_without_effect(),
+                    effect_certainty=timeout_certainty,
                 )
                 self._emit_boundary_event(
                     state=state,
@@ -1709,6 +1774,7 @@ class RuntimeToolInvoker:
                     )
                     continue
 
+                effect_boundary.failed_on_error = True
                 code = self._map_error(contract, exc)
                 msg = f"{type(exc).__name__}: {exc}"
                 duration_ms = max(0, int((time.perf_counter() - start_perf) * 1000))
@@ -2326,7 +2392,8 @@ class RuntimeToolInvoker:
             dep_boundary.release_after_submit_failure(attempt_handle)
             raise _ToolPhysicalAttemptParentDeadlineExceeded()
         try:
-            self._require_current_attempt_authorization(
+            self._authorize_attempt(
+                effect_boundary,
                 state=state,
                 agent_id=agent_id,
                 contract=contract,
@@ -2532,10 +2599,11 @@ class RuntimeToolInvoker:
                 raise
             except Exception:
                 claim_context = renewal.stop()
+                # Not released: an earlier physical attempt of this operation preceded the redrive.
                 coordinator.on_post_claim_exception(
                     claim_context=claim_context,
                     contract=contract,
-                    effect_may_have_started=boundary.may_have_started,
+                    effect_may_have_started=boundary.admitted_or_submitted,
                 )
                 raise
             except BaseException:
