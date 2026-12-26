@@ -108,7 +108,16 @@ E5 row (D6-11) is open, within the limits below. Decisions: OPD-101, OPD-103.
 - Line pins (third change commit `2b9088e2b6`): the second commit moved three line-pinned wire calls of
   `context_manager.py` by two lines and `test_compat_x_rp4_pin_negatives.py` failed (4 failed, 218 passed in that run
   at `e4fbb6e62f`). The AFTER hook call was shortened; the pins and the pin file are unchanged.
-RESULT_LINES
+- Runs at the final test commit `54eb56599a`, all exit 0:
+  - security, hooks, application security and harness wiring, CTRL-X r1 to r3_r2, PDC-X `test_xd06_provider_boundary`,
+    nexus loop security wiring, `tests/unit/agents/test_uaep_executor.py`: 319 passed;
+  - `tests/unit/runtime/nexus/context`, `nexus/execution`, `test_graph_executor_*`, `test_ue_11e_*`,
+    `test_decision_orchestration_recovery.py`: 311 passed;
+  - the three `search_controller` test files, `test_compat_x_inventory_gates.py`,
+    `test_compat_x_rp4_pin_negatives.py`, TRACE-X `test_trace_x_p4_*`: 222 passed;
+  - `test_compat_x_deprecation_r5_p0_gates.py`, `test_compat_x_deprecation_r5_shim_reconciliation_pure.py`,
+    `test_compat_x_pdc_x_p7_repin_delta.py`, `test_ec04_compat_exact_delta_negative_controls.py`: 80 passed;
+  - `tests/qualification/roadmap_replay_x`, one run per file: 397 passed (`ECS-S2-01/REPIN_11.md`).
 - Ledger rows and their runs: `ECS-S2-01/REPIN_11.md`.
 
 Residual limits: a hook with neither tenant keeps each caller's old behaviour; the inventory is a static search. Not

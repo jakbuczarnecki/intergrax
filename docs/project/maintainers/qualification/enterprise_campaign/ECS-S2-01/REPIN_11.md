@@ -29,7 +29,15 @@ All with `uv run --no-sync python -m pytest ... -q`, without xdist. Logs under `
 
 | Run | Files | Head | Result |
 |---|---|---|---|
-RESULT_ROWS
+| Replay, before the RP11 rows | `tests/qualification/roadmap_replay_x` (whole directory) | `ff56e98fb3` | exit 1, 13 failed, 384 passed |
+| Freshness, before the helper change | `test_roadmap_replay_x_row_head_freshness.py` | `34bf34138f` | exit 1, 2 failed, 14 passed (RP6 and RP7 negatives) |
+| Replay | `test_ec03_prod_delta_disposition.py` | `54eb56599a` | exit 0, 331 passed |
+| Replay | `test_roadmap_replay_x_b6_r2_reconciliation.py` | `54eb56599a` | exit 0, 8 passed |
+| Replay | `test_roadmap_replay_x_closure_counter_integrity.py` | `54eb56599a` | exit 0, 8 passed |
+| Replay | `test_roadmap_replay_x_mechanical_exit_gates.py` | `54eb56599a` | exit 0, 16 passed |
+| Replay | `test_roadmap_replay_x_repin_window.py` | `54eb56599a` | exit 0, 10 passed |
+| Replay | `test_roadmap_replay_x_row_head_freshness.py` | `54eb56599a` | exit 0, 16 passed |
+| Replay | `test_roadmap_replay_x_scoped_path_net_zero.py` | `54eb56599a` | exit 0, 8 passed |
 
 ## Publication condition
 
