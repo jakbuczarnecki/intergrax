@@ -345,9 +345,34 @@ Not mutated: "all runs LAB, no production traffic" (W6-03). Open: B-3 (no candid
 | F-5 | W5-01, in-flight envelope test | stays green without the precheck and the atomic token guard | find which guard it asserts, or make it cross the envelope |
 | F-6 | W5-02, `elif given >= max_trials` (experiment budget) | the trial cap is untested | a test where only the cap stops allocation |
 
+### Closure of the findings
+
+The findings above are closed by tests; the text above records the state before them. `U` is
+`tests/unit/runtime/adaptive/agent_design_search`. Each mutation removed the named guard, the test failed, the
+guard was restored from `HEAD` and the four files passed again (45 passed). No mutation is committed and no
+product file changed.
+
+| Id | Test | Mutation result |
+|----|------|-----------------|
+| F-1 | `U/test_ahs_clause_gaps_evidence.py::test_a_known_score_without_execution_references_is_refused` | validator condition to `False`: red (did not raise) |
+| F-2 | same file, `::test_the_shared_path_reports_the_baseline_and_its_scenario_results` | baseline `scenario_results=()`: red |
+| F-3 | same file, `::test_an_incomplete_search_is_not_published` | outcome check to `False`: red (published) |
+| F-4 | `tests/unit/memory/test_ahs_w4_05_quality.py::test_deletion_alone_removes_from_retrieval` | record removal disabled: red for `memory` and, separately, for `sqlite` |
+| F-5 | `U/test_ahs_clause_gaps_budget.py::test_a_batch_that_would_cross_the_envelope_while_tokens_are_in_flight_reserves_nothing` | batch precheck call removed: red (an arm of the refused batch was reserved) |
+| F-5 | same file, `::test_a_reservation_that_no_longer_fits_is_refused_atomically` | atomic token guard to `False`: red (the batch was dispatched) |
+| F-6 | same file, `::test_the_allocation_dispatches_no_more_trials_than_the_open_cap` | cap branch to `False`: red for caps 0, 1 and 2 |
+
+Direct tests for clauses that had none (`U/test_ahs_clause_gaps_boundaries.py`):
+
+| Clause | Test | Mutation result |
+|--------|------|-----------------|
+| W2-06, W3 not bypassed | `::test_production_refuses_a_selection_with_one_robustness_gate_switched_off` | gate check removed: red for all three gates |
+| W2-06, W5 not bypassed | `::test_production_refuses_a_volatile_budget_store_or_trial_journal` | both durability checks removed: red for both |
+| W5-03, a stop keeps completed evidence | `::test_a_budget_stop_keeps_the_evidence_of_the_completed_trials` | trial journal write removed: red |
+| W6-05, no new authority | `::test_a_restart_does_not_apply_an_activation_that_never_took_effect` | reconcile completes without the effect check: red |
+
 ## Clauses without a red run
 
 - W4-04 measured effect over real searches: NOT MEASURED (B-2).
-- F-1 to F-3, F-5, F-6 above.
-- W2-06 (one controller call, per-stage records, W3/W5 bypass), W5-03 (evidence kept on stop), W6-03 (LAB only),
-  W6-05 (no new authority): only the absent or interface red of the package, or none.
+- W2-06 (one controller call, per-stage records) and W6-03 (LAB only): only the absent or interface red of the
+  package, or none. The W3/W5 bypass clauses of W2-06, the W5-03 and the W6-05 clauses have the guard mutations above.
