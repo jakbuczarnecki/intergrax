@@ -51,6 +51,7 @@ from intergrax.contracts.execution_identity import (
     require_active_execution_id,
     require_active_execution_identity,
 )
+from intergrax.contracts.execution_intake import CanonicalExecutionInvocationFailed
 from intergrax.contracts.execution_lineage import ExecutionLineagePersistence
 from intergrax.contracts.recovery_admission import RecoveryAdmissionPort
 from intergrax.contracts.root_execution_child_work_ingress import (
@@ -59,6 +60,7 @@ from intergrax.contracts.root_execution_child_work_ingress import (
 from intergrax.contracts.root_execution_launch import (
     RootExecutionLaunchDisposition,
     RootExecutionLaunchRequest,
+    RootExecutionLaunchResult,
 )
 from intergrax.contracts.run_trace_store import RunTraceWriter
 from intergrax.contracts.runtime_cost import aggregate_execution_metrics
@@ -609,6 +611,85 @@ class HostTaskExecution:
             execution_intake=intake,
             goal_ref=goal_ref,
         )
+
+    async def launch_root_execution(
+        self,
+        task: Task,
+        launch: RootExecutionLaunchRequest[ExecutionRequest[TaskExecutionInput, TaskResult]],
+    ) -> RootExecutionLaunchResult[TaskResult]:
+        """Launch a new root for ``task`` with the caller's admitted identity and authority.
+
+        The launcher and runtime are the ones :meth:`execute` builds. It creates new roots
+        only: checkpoint resume and recovery handoff stay with :meth:`execute`.
+        """
+        if launch.segment_predecessor_root_execution_id is not None:
+            raise ValueError("launch_root_execution starts new roots only")
+        if launch.task_id not in (None, task.task_id):
+            raise ValueError("launch names another task")
+        if launch.admitted_governance_identity.tenant_id != task.tenant_id:
+            return RootExecutionLaunchResult(disposition=RootExecutionLaunchDisposition.DENIED)
+        goal_ref = task.accepted_goal_ref
+        if root_goal_admission_refusal(task, source=self._accepted_goal_source, resume_checkpoint=None) is not None:
+            return RootExecutionLaunchResult(disposition=RootExecutionLaunchDisposition.DENIED)
+        identity = resolve_root_execution_context(
+            RootExecutionOptions(
+                authority=resolve_root_parent_execution_authority(task.execution_authority),
+                tenant_id=task.tenant_id,
+                task_id=task.task_id,
+                run_id=launch.run_id,
+                attempt_id=launch.attempt_id,
+                execution_id=launch.execution_id,
+            ),
+        )
+        if self._revision_admission is not None:
+            task = self._revision_admission.admit_root_execution(
+                tenant_id=task.tenant_id,
+                execution_id=identity.execution_id,
+                task=task,
+                resume_checkpoint=None,
+                restore_existing_execution=False,
+            )
+        await ActiveTaskRegistry.register(task, identity.run_id)
+        if self._root_child_work_ingress is not None:
+            self._root_child_work_ingress.bind_supervised_task(task.task_id)
+        try:
+            launcher = self._launcher_for_task(
+                task,
+                execution_capacity_admission=self._execution_capacity_admission,
+                goal_ref=goal_ref,
+            )
+            return await launcher.launch(
+                replace(
+                    launch,
+                    payload=HostRootExecutionIntakePayload(
+                        execution_request=launch.payload,
+                        authority_ceiling=root_authority_ceiling(
+                            task,
+                            resume_checkpoint=None,
+                            restore_existing_execution=False,
+                        ),
+                    ),
+                    run_id=identity.run_id,
+                    attempt_id=identity.attempt_id,
+                    execution_id=identity.execution_id,
+                    task_id=task.task_id,
+                ),
+            )
+        except RootAuthorityRefusedError:
+            return RootExecutionLaunchResult(disposition=RootExecutionLaunchDisposition.DENIED)
+        except CanonicalExecutionInvocationFailed:
+            raise
+        except Exception as exc:
+            raise CanonicalExecutionInvocationFailed(
+                run_id=identity.run_id,
+                attempt_id=identity.attempt_id,
+                execution_id=identity.execution_id,
+                cause=exc,
+            ) from exc
+        finally:
+            if self._root_child_work_ingress is not None:
+                self._root_child_work_ingress.unbind_supervised_task(task.task_id)
+            await ActiveTaskRegistry.unregister(task.task_id, identity.run_id)
 
     def _execution_runtime_for_task(
         self,

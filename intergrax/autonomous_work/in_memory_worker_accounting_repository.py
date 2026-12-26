@@ -16,8 +16,8 @@ from datetime import datetime
 
 from intergrax.autonomous_work.repository import AutonomousWorkRepositoryCapabilities
 from intergrax.autonomous_work.worker_accounting_windows import (
-    worker_accounting_window,
     window_identity_key,
+    worker_accounting_window,
 )
 from intergrax.autonomous_work.worker_budget_ports import (
     WorkerAccountingConflict,
@@ -146,17 +146,13 @@ class InMemoryWorkerAccountingRepository:
             key = _logical_dispatch_key(logical_dispatch)
             reservation = self._reservations.get(key)
             if reservation is None:
-                raise WorkerAccountingNotFound(
-                    f"reservation not found for {logical_dispatch.source_ref}"
-                )
+                raise WorkerAccountingNotFound(f"reservation not found for {logical_dispatch.source_ref}")
             if reservation.state is WorkerExecutionReservationState.RELEASED:
                 raise WorkerAccountingConflict("cannot bind released reservation")
             if reservation.state is WorkerExecutionReservationState.BOUND_TO_EXECUTION:
                 if reservation.execution_id == execution_id:
                     return reservation
-                raise WorkerAccountingConflict(
-                    "reservation already bound to different execution"
-                )
+                raise WorkerAccountingConflict("reservation already bound to different execution")
             updated = replace(
                 reservation,
                 state=WorkerExecutionReservationState.BOUND_TO_EXECUTION,
@@ -181,15 +177,11 @@ class InMemoryWorkerAccountingRepository:
             key = _logical_dispatch_key(logical_dispatch)
             reservation = self._reservations.get(key)
             if reservation is None:
-                raise WorkerAccountingNotFound(
-                    f"reservation not found for {logical_dispatch.source_ref}"
-                )
+                raise WorkerAccountingNotFound(f"reservation not found for {logical_dispatch.source_ref}")
             if reservation.state is WorkerExecutionReservationState.RELEASED:
                 return reservation
             if reservation.state is WorkerExecutionReservationState.BOUND_TO_EXECUTION:
-                raise WorkerAccountingConflict(
-                    "cannot release reservation already bound to execution"
-                )
+                raise WorkerAccountingConflict("cannot release reservation already bound to execution")
             self._decrement_reserved_dispatch_locked(reservation)
             updated = replace(
                 reservation,
@@ -209,16 +201,10 @@ class InMemoryWorkerAccountingRepository:
         with self._lock:
             key = self._execution_bindings.get(execution_id.strip())
             if key is None:
-                raise WorkerAccountingNotFound(
-                    f"execution binding not found for {execution_id}"
-                )
+                raise WorkerAccountingNotFound(f"execution binding not found for {execution_id}")
             reservation = self._reservations[key]
-            if reservation.logical_dispatch.worker_instance_id.strip() != (
-                worker_instance_id.strip()
-            ):
-                raise WorkerAccountingConflict(
-                    "execution binding belongs to a different worker"
-                )
+            if reservation.logical_dispatch.worker_instance_id.strip() != (worker_instance_id.strip()):
+                raise WorkerAccountingConflict("execution binding belongs to a different worker")
             if reservation.state is WorkerExecutionReservationState.RELEASED:
                 return reservation
             updated = replace(
@@ -241,23 +227,15 @@ class InMemoryWorkerAccountingRepository:
         with self._lock:
             key = self._execution_bindings.get(execution_id.strip())
             if key is None:
-                raise WorkerAccountingNotFound(
-                    f"execution binding not found for {execution_id}"
-                )
+                raise WorkerAccountingNotFound(f"execution binding not found for {execution_id}")
             reservation = self._reservations[key]
-            if reservation.logical_dispatch.worker_instance_id.strip() != (
-                worker_instance_id.strip()
-            ):
-                raise WorkerAccountingConflict(
-                    "execution binding belongs to a different worker"
-                )
+            if reservation.logical_dispatch.worker_instance_id.strip() != (worker_instance_id.strip()):
+                raise WorkerAccountingConflict("execution binding belongs to a different worker")
             usage_json = _usage_to_json(usage)
             existing = self._recorded_usage.get(execution_id.strip())
             if existing is not None:
                 if existing != usage_json:
-                    raise WorkerAccountingConflict(
-                        "conflicting usage payload for execution"
-                    )
+                    raise WorkerAccountingConflict("conflicting usage payload for execution")
                 return
             self._recorded_usage[execution_id.strip()] = usage_json
             for window in (reservation.daily_window, reservation.monthly_window):
@@ -332,9 +310,7 @@ class InMemoryWorkerAccountingRepository:
                         daily_state=daily_state,
                         monthly_state=self._get_or_create_window_locked(monthly_window),
                     )
-            self._proactive_evaluations[evaluation_key] = (
-                request.budget_profile_ref.profile_id
-            )
+            self._proactive_evaluations[evaluation_key] = request.budget_profile_ref.profile_id
             daily_state = self._increment_proactive_locked(daily_state)
             return WorkerBudgetAdmissionResult(
                 disposition=WorkerBudgetAdmissionDisposition.ALLOWED,
@@ -344,9 +320,7 @@ class InMemoryWorkerAccountingRepository:
                     monthly_window=monthly_window,
                     daily_state=daily_state,
                     monthly_state=self._get_or_create_window_locked(monthly_window),
-                    active_reservation_count=self._active_reservation_count_locked(
-                        request.worker_instance_id.strip()
-                    ),
+                    active_reservation_count=self._active_reservation_count_locked(request.worker_instance_id.strip()),
                 ),
                 reservation=None,
             )
@@ -377,6 +351,7 @@ class InMemoryWorkerAccountingRepository:
                     ),
                 ),
                 reservation=existing,
+                replayed=True,
             )
 
         daily_window = worker_accounting_window(
@@ -391,9 +366,7 @@ class InMemoryWorkerAccountingRepository:
         )
         daily_state = self._get_or_create_window_locked(daily_window)
         monthly_state = self._get_or_create_window_locked(monthly_window)
-        active_count = self._active_reservation_count_locked(
-            request.logical_dispatch.worker_instance_id.strip()
-        )
+        active_count = self._active_reservation_count_locked(request.logical_dispatch.worker_instance_id.strip())
 
         denial = self._check_limits_locked(
             request=request,
@@ -444,9 +417,7 @@ class InMemoryWorkerAccountingRepository:
         monthly_window: WorkerAccountingWindow,
     ) -> WorkerBudgetAdmissionResult | None:
         policy = request.policy
-        projected_daily = (
-            daily_state.execution_count + daily_state.reserved_dispatch_count + 1
-        )
+        projected_daily = daily_state.execution_count + daily_state.reserved_dispatch_count + 1
         if policy.daily_execution_limit is not None:
             if projected_daily > policy.daily_execution_limit:
                 return self._denied_result(
@@ -457,9 +428,7 @@ class InMemoryWorkerAccountingRepository:
                     daily_state=daily_state,
                     monthly_state=monthly_state,
                 )
-        projected_monthly = (
-            monthly_state.execution_count + monthly_state.reserved_dispatch_count + 1
-        )
+        projected_monthly = monthly_state.execution_count + monthly_state.reserved_dispatch_count + 1
         if policy.monthly_execution_limit is not None:
             if projected_monthly > policy.monthly_execution_limit:
                 return self._denied_result(
@@ -691,20 +660,14 @@ class InMemoryWorkerAccountingRepository:
     def to_snapshot(self) -> dict[str, object]:
         with self._lock:
             return {
-                "windows": {
-                    "|".join(key): self._serialize_state(state)
-                    for key, state in self._windows.items()
-                },
+                "windows": {"|".join(key): self._serialize_state(state) for key, state in self._windows.items()},
                 "reservations": {
                     "|".join(key): self._serialize_reservation(reservation)
                     for key, reservation in self._reservations.items()
                 },
                 "execution_bindings": dict(self._execution_bindings),
                 "recorded_usage": dict(self._recorded_usage),
-                "proactive_evaluations": {
-                    "|".join(key): value
-                    for key, value in self._proactive_evaluations.items()
-                },
+                "proactive_evaluations": {"|".join(key): value for key, value in self._proactive_evaluations.items()},
             }
 
     @classmethod
@@ -714,21 +677,18 @@ class InMemoryWorkerAccountingRepository:
         if isinstance(windows, dict):
             for key_text, state_payload in windows.items():
                 if isinstance(state_payload, dict):
-                    repo._windows[tuple(key_text.split("|", 2))] = cls._deserialize_state(
-                        state_payload
-                    )
+                    repo._windows[tuple(key_text.split("|", 2))] = cls._deserialize_state(state_payload)
         reservations = payload.get("reservations", {})
         if isinstance(reservations, dict):
             for key_text, reservation_payload in reservations.items():
                 if isinstance(reservation_payload, dict):
-                    repo._reservations[tuple(key_text.split("|", 2))] = (
-                        cls._deserialize_reservation(reservation_payload)
+                    repo._reservations[tuple(key_text.split("|", 2))] = cls._deserialize_reservation(
+                        reservation_payload
                     )
         bindings = payload.get("execution_bindings", {})
         if isinstance(bindings, dict):
             repo._execution_bindings = {
-                str(execution_id): tuple(str(part) for part in key)
-                for execution_id, key in bindings.items()
+                str(execution_id): tuple(str(part) for part in key) for execution_id, key in bindings.items()
             }
         recorded = payload.get("recorded_usage", {})
         if isinstance(recorded, dict):
@@ -736,8 +696,7 @@ class InMemoryWorkerAccountingRepository:
         proactive = payload.get("proactive_evaluations", {})
         if isinstance(proactive, dict):
             repo._proactive_evaluations = {
-                tuple(str(part) for part in key.split("|", 1)): str(value)
-                for key, value in proactive.items()
+                tuple(str(part) for part in key.split("|", 1)): str(value) for key, value in proactive.items()
             }
         return repo
 
@@ -820,17 +779,9 @@ class InMemoryWorkerAccountingRepository:
             )["window"],
             "reserved_at": reservation.reserved_at.isoformat(),
             "state": reservation.state.value,
-            "execution_id": (
-                reservation.execution_id.strip() if reservation.execution_id is not None else None
-            ),
-            "bound_at": (
-                reservation.bound_at.isoformat() if reservation.bound_at is not None else None
-            ),
-            "released_at": (
-                reservation.released_at.isoformat()
-                if reservation.released_at is not None
-                else None
-            ),
+            "execution_id": (reservation.execution_id.strip() if reservation.execution_id is not None else None),
+            "bound_at": (reservation.bound_at.isoformat() if reservation.bound_at is not None else None),
+            "released_at": (reservation.released_at.isoformat() if reservation.released_at is not None else None),
         }
 
     @staticmethod
@@ -876,19 +827,7 @@ class InMemoryWorkerAccountingRepository:
             monthly_window=_window_from_payload(monthly_payload),
             reserved_at=datetime.fromisoformat(str(payload["reserved_at"])),
             state=WorkerExecutionReservationState(str(payload["state"])),
-            execution_id=(
-                ExecutionId(str(execution_id_raw))
-                if execution_id_raw is not None
-                else None
-            ),
-            bound_at=(
-                datetime.fromisoformat(str(bound_at_raw))
-                if bound_at_raw is not None
-                else None
-            ),
-            released_at=(
-                datetime.fromisoformat(str(released_at_raw))
-                if released_at_raw is not None
-                else None
-            ),
+            execution_id=(ExecutionId(str(execution_id_raw)) if execution_id_raw is not None else None),
+            bound_at=(datetime.fromisoformat(str(bound_at_raw)) if bound_at_raw is not None else None),
+            released_at=(datetime.fromisoformat(str(released_at_raw)) if released_at_raw is not None else None),
         )
