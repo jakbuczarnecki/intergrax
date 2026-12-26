@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "fca028eaa196ae85e531a765109afaaebdbe738c",
+  "measured_at_sha": "b17684c8a6fbae5ee7573b5412637fd3f1e13431",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,12 +40,12 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7643,
-    "remainder_raw_candidates": 7642,
-    "remainder_fingerprint_sha256": "d8c5c8a55664eb3ea72283440c60acf8680223b3da19dff4bb4805ed2bf4d8d4",
+    "raw_candidates": 7640,
+    "remainder_raw_candidates": 7639,
+    "remainder_fingerprint_sha256": "9f3d067b38085bfa37d48e3706012b3d13d1325b9e3a3f7c98970942b4b7a5b6",
     "semantic_surfaces": 2133,
     "legacy_projected_semantic_surfaces": 2036,
-    "exclusions": 5510,
+    "exclusions": 5507,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
       "intergrax/agent_distribution/admin_service.py",
@@ -185,7 +185,9 @@
     "G-008513a0e": "008513a0e AFS-W3-22-P23: LKW write approval through the canonical HITL gate, checkpoint and resume route (#1999)",
     "G-57a4b66a2": "57a4b66a2 refactor(autonomous-work): move recovery fulfillment composition to the execution runtime",
     "G-88d3b8981": "88d3b8981 AFS-W7-10: refuse a sandbox session to a run of another tenant (EX-D4-04)",
-    "G-725e71e12": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract"
+    "G-725e71e12": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract",
+    "G-8d5b8a6c8": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases",
+    "G-9d0e184a1": "9d0e184a1d AFS-W7-05: FRZ-DEBT-03 remove the marketplace tenant isolation facade"
   },
   "added_candidate_ids": [
     {
@@ -2146,6 +2148,12 @@
       "kind": "compat.shim",
       "group": "G-725e71e12",
       "owning_change": "725e71e123 AFS-W7-05-P108: resolve media download and transcription through an integration contract"
+    },
+    {
+      "id": "export.intergrax.runtime.integrations.__init__.py::build_contract_registry_snapshot",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
     }
   ],
   "removed_candidate_ids": [
@@ -2154,6 +2162,30 @@
       "kind": "class.field.version",
       "group": "D8",
       "owning_change": "B-D8 92ee26bf3 (T-IGX-036-Q); 97a5187b2 (T-IGX-036-T); repair 03844eda9 (T-IGX-041-H, PR #572)"
+    },
+    {
+      "id": "export.intergrax.agent_distribution.__init__.py::FanOutExecutorContractError",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
+    },
+    {
+      "id": "export.intergrax.marketplace.__init__.py::hard_marketplace_tenant_isolation",
+      "kind": "public.export",
+      "group": "G-9d0e184a1",
+      "owning_change": "9d0e184a1d AFS-W7-05: FRZ-DEBT-03 remove the marketplace tenant isolation facade"
+    },
+    {
+      "id": "export.intergrax.runtime.integrations.__init__.py::build_contract_registry",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
+    },
+    {
+      "id": "export.intergrax.runtime.vendor_knowledge.__init__.py::LiveCapabilityHandlerProtocolV1",
+      "kind": "public.export",
+      "group": "G-8d5b8a6c8",
+      "owning_change": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases"
     },
     {
       "id": "migration.intergrax.applications._shared.harness_auth.py",
@@ -3579,15 +3611,15 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:119:3",
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:118:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:121:4",
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:120:4",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:229:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_dump:228:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3743,23 +3775,23 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:295:3",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:289:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:309:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump:303:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:287:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_loop.py::module_level.model_dump_json:281:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:300:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:297:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:432:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.tool_planning_service.py::module_level.model_validate:429:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3845,6 +3877,10 @@
     {
       "id": "exclusion.wire.intergrax.applications._shared.policy_wiring.py::module_level.model_validate:276:1",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.export.intergrax.runtime.integrations.__init__.py::build_contract_registry_snapshot",
+      "reason": "export_list_requires_semantic_classification"
     }
   ],
   "removed_exclusion_ids": [
@@ -4523,6 +4559,22 @@
     {
       "id": "exclusion.wire.intergrax.applications._shared.policy_wiring.py::module_level.model_validate:275:1",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.export.intergrax.agent_distribution.__init__.py::FanOutExecutorContractError",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.marketplace.__init__.py::hard_marketplace_tenant_isolation",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.runtime.integrations.__init__.py::build_contract_registry",
+      "reason": "export_list_requires_semantic_classification"
+    },
+    {
+      "id": "exclusion.export.intergrax.runtime.vendor_knowledge.__init__.py::LiveCapabilityHandlerProtocolV1",
+      "reason": "export_list_requires_semantic_classification"
     }
   ],
   "shim_heuristic_hits": [
