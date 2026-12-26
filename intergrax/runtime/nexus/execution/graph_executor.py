@@ -56,7 +56,7 @@ from intergrax.contracts.execution_identity import (
     validate_task_id,
 )
 from intergrax.contracts.execution_phase import ExecutionPhase
-from intergrax.contracts.idempotency_store import IdempotencyStore
+from intergrax.contracts.idempotency_store import IdempotencyStore, InvocationUncertaintyError
 from intergrax.contracts.orchestration_topology import (
     OrchestrationResult,
     OrchestrationSchedulingPolicy,
@@ -93,6 +93,9 @@ from intergrax.runtime.governance.active_execution_authority import (
 )
 from intergrax.runtime.governance.active_governed_execution_task import (
     ActiveGovernedExecutionTask,
+)
+from intergrax.runtime.governance.orchestration_consequential_effect_reliability_boundary import (
+    OrchestrationConsequentialEffectUncertaintyError,
 )
 from intergrax.runtime.hooks.hook_context import HookAction, HookContext
 from intergrax.runtime.hooks.hook_point import HookPoint
@@ -186,6 +189,14 @@ ROLE_REPLACEMENT_METADATA_KEY = "role_replacement.v1"
 # Node metadata: the typed reason a failed role was not handed to another agent.
 ROLE_REPLACEMENT_REFUSAL_NODE_KEY = "role_replacement_refusal"
 _ATTEMPT_TOOLS_NODE_KEY = "role_attempt_tools"
+# Errors of one node's own work. Independent nodes still run; the error leaves the pass afterwards.
+# Every other error (governance, budget, tenant, admission, unknown) stops the pass at once.
+_NODE_LOCAL_ERRORS = (
+    AgentRoutingError,
+    InvocationUncertaintyError,
+    OrchestrationConsequentialEffectUncertaintyError,
+    TimeoutError,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -728,6 +739,8 @@ class GraphExecutor:
         # Nodes that paused in this pass stay paused; everything independent of them continues.
         paused: set[str] = set()
         pending_only = False
+        # Node-local errors held back until no independent work is left to run.
+        deferred: list[BaseException] = []
         while position < len(batches):
             batch = batches[position]
             position += 1
@@ -782,20 +795,26 @@ class GraphExecutor:
                     continue
 
             if len(ready) == 1:
-                results = [
-                    await self._execute_admitted_node(
-                        graph,
-                        task,
-                        ready[0],
-                        prior_outputs,
-                        runtime_ckpt=runtime_ckpt,
-                        plan_criteria=plan_criteria,
-                        on_retry=on_retry,
-                        on_node_start=on_node_start,
-                        on_node_complete=on_node_complete,
-                        root_execution_authority=root_execution_authority,
-                    )
-                ]
+                try:
+                    results = [
+                        await self._execute_admitted_node(
+                            graph,
+                            task,
+                            ready[0],
+                            prior_outputs,
+                            runtime_ckpt=runtime_ckpt,
+                            plan_criteria=plan_criteria,
+                            on_retry=on_retry,
+                            on_node_start=on_node_start,
+                            on_node_complete=on_node_complete,
+                            root_execution_authority=root_execution_authority,
+                        )
+                    ]
+                except _NODE_LOCAL_ERRORS as exc:
+                    # A completed node whose follow-up failed keeps its result.
+                    if ready[0].status is ExecutionNodeStatus.COMPLETED:
+                        raise
+                    results = [self._set_aside(ready[0], exc, deferred, on_node_complete)]
             elif ready:
                 results = await self._execute_parallel_batch(
                     ready,
@@ -808,6 +827,7 @@ class GraphExecutor:
                     on_node_start=on_node_start,
                     on_node_complete=on_node_complete,
                     root_execution_authority=root_execution_authority,
+                    deferred=deferred,
                 )
 
             cancelled_batch = False
@@ -850,12 +870,16 @@ class GraphExecutor:
             if stop_reason is not None and self._stop_for_non_progress(
                 graph, stop_reason, all_executions=all_executions
             ):
+                if deferred:
+                    raise deferred[0]
                 return all_executions, all_retries, graph, False
             if revised:
                 batches = graph.batches()
                 position = 0
                 pending_only = True
 
+        if deferred:
+            raise deferred[0]
         # The caller reads the last execution to detect a pause: independent work must not hide it.
         all_executions.sort(key=lambda result: result.status is AgentExecutionStatus.NEEDS_INPUT)
         return all_executions, all_retries, graph, False
@@ -1067,6 +1091,7 @@ class GraphExecutor:
         on_node_start: Callable[[ExecutionNode], None] | None,
         on_node_complete: Callable[[ExecutionNode], None] | None,
         root_execution_authority: ParentExecutionAuthority,
+        deferred: list[BaseException],
     ) -> list[
         tuple[
             AgentExecutionResult,
@@ -1105,10 +1130,40 @@ class GraphExecutor:
 
         # Every sibling settles (and releases its reservation) before an error leaves the batch.
         settled = await asyncio.gather(*[_run_node(node) for node in batch], return_exceptions=True)
-        for outcome in settled:
-            if isinstance(outcome, BaseException):
+        for node, outcome in zip(batch, settled, strict=True):
+            if isinstance(outcome, BaseException) and (
+                not isinstance(outcome, _NODE_LOCAL_ERRORS) or node.status is ExecutionNodeStatus.COMPLETED
+            ):
                 raise outcome
-        return list(settled)
+        return [
+            self._set_aside(node, outcome, deferred, on_node_complete)
+            if isinstance(outcome, BaseException)
+            else outcome
+            for node, outcome in zip(batch, settled, strict=True)
+        ]
+
+    def _set_aside(
+        self,
+        node: ExecutionNode,
+        error: BaseException,
+        deferred: list[BaseException],
+        on_node_complete: Callable[[ExecutionNode], None] | None,
+    ) -> tuple[AgentExecutionResult, list[RetryRecord], bool, bool, list[HandoffExtra]]:
+        """Fail ``node`` for its own error, so its dependents block and the rest of the graph runs."""
+        deferred.append(error)
+        failed = AgentExecutionResult(
+            agent_id=node.agent_id or "",
+            run_id=self._require_run_id(),
+            status=AgentExecutionStatus.FAILED,
+            summary="",
+            errors=[str(error)],
+        )
+        node.execution_result = failed
+        node.status = ExecutionNodeStatus.FAILED
+        node.metadata["node_validation_errors"] = [str(error)]
+        if on_node_complete is not None:
+            on_node_complete(node)
+        return failed, [], True, False, []
 
     async def _execute_admitted_node(
         self,
