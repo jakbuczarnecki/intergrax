@@ -4,7 +4,7 @@
 
 Each task has one search with retrieval and one without it; which is which comes from the setting
 recorded for the search, cross-checked against its usage records. The effect is the paired mean
-difference of the achieved utility gain, with the interval of the ADAS search evaluator. Anything
+difference of the achieved utility gain, with the shared paired Student t interval. Anything
 missing or ambiguous gives ``NOT_MEASURED`` and no number.
 """
 
@@ -19,7 +19,7 @@ from typing import Any, Protocol
 from intergrax.runtime.adaptive.agent_design_search.contracts import AgentDesignObjective, W2AgentDesignObjective
 from intergrax.runtime.adaptive.agent_design_search.experience_feedback import SearchOutcomeReader
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import ExperienceUsageJournal
-from intergrax.runtime.adaptive.agent_design_search.search_evaluator import mean_interval
+from intergrax.runtime.adaptive.agent_design_search.paired_statistics import paired_t_interval
 
 SCHEMA_ADAS_EXPERIENCE_SEARCH_SETTING_V1 = "adas_experience_search_setting.v1"
 DEFAULT_MIN_TASKS = 10
@@ -135,15 +135,6 @@ class _NotMeasured(Exception):
     pass
 
 
-def _difference_interval(differences: Sequence[float]) -> tuple[float, float]:
-    """``mean_interval`` floors at zero, so signed differences are shifted up and back."""
-    offset = 4.0 * max(abs(d) for d in differences) + 1.0
-    bounds = mean_interval([d + offset for d in differences])
-    if bounds is None:
-        raise _NotMeasured("too_few_tasks")
-    return bounds[0] - offset, bounds[1] - offset
-
-
 class ExperienceEffectMeter:
     def __init__(
         self,
@@ -203,11 +194,14 @@ class ExperienceEffectMeter:
                 if value < without_arm.observed[name]
             )
         differences = [task.difference for task in tasks]
+        interval = paired_t_interval(differences)
+        if interval is None:
+            raise _NotMeasured("too_few_tasks")
         return ExperienceEffectResult(
             status=EffectStatus.MEASURED,
             task_class=next(iter(classes)),
-            effect=sum(differences) / len(differences),
-            interval=_difference_interval(differences),
+            effect=interval[0],
+            interval=interval[1:],
             tasks=tuple(tasks),
             regressions=tuple(regressions),
         )

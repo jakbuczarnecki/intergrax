@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasReservationRecord,
 )
+from intergrax.runtime.adaptive.agent_design_search.paired_statistics import paired_t_interval
 from intergrax.runtime.adaptive.agent_design_search.resource_economics import (
     AdasEconomicReport,
     AdasTaskTrial,
@@ -29,40 +30,6 @@ DEMONSTRATED_BENEFIT = "demonstrated benefit"
 DEMONSTRATED_LOSS = "demonstrated loss"
 
 _Z = 1.959963984540054
-# Two-sided 95 percent Student t critical values for 1..30 degrees of freedom; beyond, the last
-# value is kept, which only widens the interval.
-_T = (
-    12.706,
-    4.303,
-    3.182,
-    2.776,
-    2.571,
-    2.447,
-    2.365,
-    2.306,
-    2.262,
-    2.228,
-    2.201,
-    2.179,
-    2.160,
-    2.145,
-    2.131,
-    2.120,
-    2.110,
-    2.101,
-    2.093,
-    2.086,
-    2.080,
-    2.074,
-    2.069,
-    2.064,
-    2.060,
-    2.056,
-    2.052,
-    2.048,
-    2.045,
-    2.042,
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,13 +121,8 @@ def _saving(baseline: Sequence[AdasTaskTrial], selected: Sequence[AdasTaskTrial]
     if base is None or chosen is None:
         return None
     savings = [base[task] - chosen[task] for task in sorted(base.keys() & chosen.keys())]
-    count = len(savings)
-    if count < 2:
-        return None
-    mean = math.fsum(savings) / count
-    variance = math.fsum((value - mean) ** 2 for value in savings) / (count - 1)
-    half = _T[min(count - 1, len(_T)) - 1] * math.sqrt(variance / count)
-    return AdasBenefitInterval(mean, mean - half, mean + half)
+    interval = paired_t_interval(savings)
+    return None if interval is None else AdasBenefitInterval(*interval)
 
 
 def evaluate_search_economics(
