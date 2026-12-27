@@ -24,6 +24,7 @@ _H_2FF335EAB4: Final[str] = "2ff335eab4734237d8bc883d5701109ea9330e99"  # worker
 _H_899F4EC6B6: Final[str] = "899f4ec6b674b5e5d7e9b837d43856b75747d966"  # keyless strict contractor
 _H_4998E71681: Final[str] = "4998e71681028fe25dd832d0fe09fdda88f1f625"  # same-instance cloud owner
 _H_770A679A04: Final[str] = "770a679a041a1b38879a211e7be4e8c338b3227a"  # fail-closed vector store gate, churn removed
+_H_FC9A64F51B: Final[str] = "fc9a64f51bcc9dd8ddb1b2bded3ce0d4b04c5b95"  # vector store health, collections gated
 
 _T_CORE: Final[str] = "tests/unit/tools/core/test_run_tenant_bound_tools.py"
 _T_GATES: Final[str] = "tests/unit/tools/core/test_tool_tenant_isolation_gates.py"
@@ -174,7 +175,7 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/tools/providers/vector_store/handlers.py",
-        _H_770A679A04,
+        _H_FC9A64F51B,
         "the wired store serves the run tenant only",
         _HANDLERS,
         _T_GATES,
