@@ -12,10 +12,13 @@ from intergrax.applications._shared.harness_host_orchestration_topology_wiring i
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
+from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from starlette.testclient import TestClient
 from tests.qualification.prod_q import _prod_q_strict_http_invocation_identity_support as support
 
 from governed_contractor_application.host import factory
+from governed_contractor_application.host.factory import _host_run_tenant
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 
 pytestmark = [pytest.mark.unit]
 
@@ -148,3 +151,25 @@ def test_strict_factory_gates_tools_and_execution_on_the_bound_run_tenant(
     assert wiring_tenant == binding.authoritative_execution_tenant_id
     assert wiring_tenant != captured[-1]["tenant_id"]
     assert captured[-1]["gate_execution_tenant"] is True
+
+
+@pytest.mark.parametrize(
+    "tenants,production_mode,expected",
+    [(("tenant-a", "tenant-a"), True, "tenant-a"), (("tenant-a",), False, "tenant-a"), ((), False, None)],
+)
+def test_host_run_tenant_without_a_strict_binding(
+    tenants: tuple[str, ...], production_mode: bool, expected: str | None
+) -> None:
+    keys = {f"key-{i}": ApiKeyIdentity(tenant_id=t, user_id="u", scopes=("*",)) for i, t in enumerate(tenants)}
+    settings = GovernedContractorBackendSettings(api_keys_map=keys)
+
+    assert _host_run_tenant(None, settings, production_mode=production_mode) == expected
+
+
+@pytest.mark.parametrize("tenants,production_mode", [(("tenant-a", "tenant-b"), False), ((), True)])
+def test_host_without_one_run_tenant_fails_closed(tenants: tuple[str, ...], production_mode: bool) -> None:
+    keys = {f"key-{i}": ApiKeyIdentity(tenant_id=t, user_id="u", scopes=("*",)) for i, t in enumerate(tenants)}
+    settings = GovernedContractorBackendSettings(api_keys_map=keys)
+
+    with pytest.raises(HarnessHostOrchestrationTopologyReliabilityCompositionError):
+        _host_run_tenant(None, settings, production_mode=production_mode)

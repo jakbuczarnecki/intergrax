@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
-from intergrax.applications._shared.host_tenant_gate import HostTenantRefused
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.http_auth.harness_auth import (
     HarnessAuthenticatedPrincipal,
@@ -18,6 +17,7 @@ from intergrax.http_auth.harness_principal import (
     reject_identity_assertion_conflicts,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.task.host_tenant_gate import HostTenantRefused
 from intergrax.runtime.task.task import Task, TaskContext
 
 from research_application.serving.schemas import ResearchRunRequestV1, ResearchRunResponseV1

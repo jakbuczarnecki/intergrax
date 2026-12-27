@@ -22,7 +22,10 @@ from intergrax.applications._shared.host_queue_execution_wiring import (
     apply_queue_worker_environment_profile,
     resolve_host_queue_execution_dependencies,
 )
-from intergrax.applications._shared.host_tenant_refusal import register_host_tenant_refusal
+from intergrax.applications._shared.host_tenant_refusal import (
+    TenantBoundRunService,
+    register_host_tenant_refusal,
+)
 from intergrax.applications._shared.identity_wiring import wire_application_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
@@ -56,7 +59,6 @@ from intergrax.debug.store import open_default_task_checkpoint_persistence
 from intergrax.fastapi_core.app_factory import create_app
 from intergrax.fastapi_core.auth.api_key import ApiKeyConfig
 from intergrax.fastapi_core.config import ApiConfig, ApiEnvironment
-from intergrax.fastapi_core.runs.default_service import DefaultRunService
 from intergrax.fastapi_core.runs.store_memory import InMemoryRunStore
 from intergrax.integrations.contracts.document_store_process_durability import (
     document_store_survives_process_restart,
@@ -220,7 +222,7 @@ def create_legal_backend_app(
 
     run_store = InMemoryRunStore()
     inline_adapter = HostTaskExecutionRunAdapter(host_execution, task_enricher=task_enricher)
-    run_service = DefaultRunService(run_store, inline_adapter)
+    run_service = TenantBoundRunService(run_store, inline_adapter, host_tenant_id=settings.host_tenant_id)
     inline_adapter.bind_run_service(run_service)
     wiring_context = runtime.env_wiring.composition.tool_wiring_context
     queue_document_store = wiring_context.document_store if wiring_context is not None else None

@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
+import builtins
 from dataclasses import dataclass
-from typing import Dict, List
 
 from pydantic import BaseModel
 
@@ -23,6 +23,8 @@ class RegisteredTool:
     contract: ToolContract
     handler: ToolHandler[BaseModel, BaseModel]
     activation: ToolRuntimeActivationMetadata | None = None
+    # Tenant of a handler that holds no wiring context of its own (application-owned tools).
+    wiring_tenant_id: str | None = None
 
 
 class ToolRegistry:
@@ -35,7 +37,7 @@ class ToolRegistry:
     """
 
     def __init__(self) -> None:
-        self._tools: Dict[str, RegisteredTool] = {}
+        self._tools: dict[str, RegisteredTool] = {}
 
     def register(
         self,
@@ -43,6 +45,7 @@ class ToolRegistry:
         handler: ToolHandler[BaseModel, BaseModel],
         *,
         activation: ToolRuntimeActivationMetadata | None = None,
+        wiring_tenant_id: str | None = None,
     ) -> None:
         if contract.tool_id in self._tools:
             raise ValueError(f"Tool already registered: {contract.tool_id}")
@@ -50,6 +53,7 @@ class ToolRegistry:
             contract=contract,
             handler=handler,
             activation=activation,
+            wiring_tenant_id=wiring_tenant_id,
         )
 
     def get(self, tool_id: str) -> RegisteredTool:
@@ -67,10 +71,10 @@ class ToolRegistry:
             return None
         return registered.activation
 
-    def list(self) -> List[RegisteredTool]:
+    def list(self) -> builtins.list[RegisteredTool]:
         return list(self._tools.values())
 
-    def tool_ids(self) -> List[str]:
+    def tool_ids(self) -> builtins.list[str]:
         return sorted(self._tools)
 
     def unregister(self, tool_id: str) -> None:

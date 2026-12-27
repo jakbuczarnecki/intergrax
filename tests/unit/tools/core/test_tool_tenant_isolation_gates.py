@@ -11,6 +11,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.applications._shared.application_owned_tool_conformance import (
+    merge_application_owned_tool_registry,
+)
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -79,9 +82,14 @@ def _request(params: BaseModel, run_tenant: str | None) -> ToolExecutionRequest:
     )
 
 
-def _invoke_records_get(*, wired_tenant: str, run_tenant: str, store: MagicMock):
+def _records_registry(*, wired_tenant: str, store: MagicMock) -> ToolRegistry:
     registry = ToolRegistry()
     register_records_tools(registry, ToolWiringContext(document_store=store, tenant_id=wired_tenant))
+    return registry
+
+
+def _invoke_records_get(*, wired_tenant: str, run_tenant: str, store: MagicMock, registry: ToolRegistry | None = None):
+    registry = registry or _records_registry(wired_tenant=wired_tenant, store=store)
     invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="tenant-gate-test").model_copy(
         update={
@@ -137,6 +145,25 @@ def test_invoker_admits_a_run_of_the_wiring_tenant() -> None:
 
     assert result.success is True
     store.get.assert_called_once()
+
+
+def test_invoker_refuses_a_foreign_run_of_an_application_owned_tool_without_wiring_context() -> None:
+    contract = _records_registry(wired_tenant="tenant-a", store=MagicMock()).get("records.get").contract
+    handler = MagicMock()
+    application_registry = ToolRegistry()
+    application_registry.register(contract, handler)
+    merged = merge_application_owned_tool_registry(
+        catalog_registry=ToolRegistry(),
+        application_registry=application_registry,
+        declared_tool_ids=frozenset({"records.get"}),
+        wiring_tenant_id="tenant-a",
+    )
+
+    with pytest.raises(ToolHostTenantViolationError) as refused:
+        _invoke_records_get(wired_tenant="tenant-a", run_tenant="tenant-b", store=MagicMock(), registry=merged)
+
+    assert refused.value.reason == TOOL_HOST_TENANT_MISMATCH
+    handler.execute.assert_not_called()
 
 
 def test_records_are_partitioned_by_run_tenant_on_a_tenantless_host() -> None:

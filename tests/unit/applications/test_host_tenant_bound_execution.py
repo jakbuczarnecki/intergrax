@@ -7,8 +7,8 @@ from __future__ import annotations
 from dataclasses import fields
 
 import pytest
-from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.runtime.execution.host_task import HostTaskExecution
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 
 pytestmark = pytest.mark.unit
 

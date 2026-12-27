@@ -55,6 +55,7 @@ from intergrax.applications._shared.serving_runtime_handoff import (
 )
 from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.strict_production_serving_execution_tenant_authority import (
+    StrictProductionServingExecutionTenantBinding,
     resolve_strict_production_serving_execution_tenant_binding,
 )
 from intergrax.applications._shared.strict_production_serving_http_ingress import (
@@ -129,6 +130,33 @@ from governed_contractor_application.host.strict_sanctioned_follow_on_http_execu
 )
 from governed_contractor_application.manifest import build_governed_contractor_manifest
 from governed_contractor_application.serving.fastapi_router import mount_governed_contractor_routes
+
+
+def _host_run_tenant(
+    binding: StrictProductionServingExecutionTenantBinding | None,
+    settings: GovernedContractorBackendSettings,
+    *,
+    production_mode: bool,
+) -> str | None:
+    """The one tenant this host serves: the strict serving binding, else the tenant of its API keys.
+
+    ``None`` only for the unauthenticated non-strict local mode, where the request body names the tenant.
+    """
+    if binding is not None:
+        return binding.authoritative_execution_tenant_id
+    key_tenants = {identity.tenant_id for identity in (settings.api_keys_map or {}).values()}
+    if len(key_tenants) > 1:
+        raise HarnessHostOrchestrationTopologyReliabilityCompositionError(
+            "governed contractor host serves one tenant; its API keys name several",
+        )
+    if key_tenants:
+        return key_tenants.pop()
+    if production_mode:
+        raise HarnessHostOrchestrationTopologyReliabilityCompositionError(
+            "strict governed contractor host requires a run tenant: a serving_runtime_handoff binding "
+            "or API keys of one tenant",
+        )
+    return None
 
 
 @releases_resources_on_startup_failure
@@ -380,19 +408,15 @@ def create_governed_contractor_backend_app(
         integration_profile=env.integration_profile,
     )
     checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
+    host_run_tenant = _host_run_tenant(strict_serving_tenant_binding, settings, production_mode=production_mode)
     runtime = build_harness_host_runtime(
         manifest_for_runtime,
         env,
         settings=settings,
         tenant_id=resolved_tenant_id,
-        # ``app_id`` is not a run tenant: strict serving runs execute under the bound environment
-        # tenant; without that binding the host names no run tenant to gate on.
-        execution_tenant_id=(
-            strict_serving_tenant_binding.authoritative_execution_tenant_id
-            if strict_serving_tenant_binding is not None
-            else None
-        ),
-        gate_execution_tenant=strict_serving_tenant_binding is not None,
+        # ``app_id`` is not a run tenant, so the gate uses the tenant the host authenticates.
+        execution_tenant_id=host_run_tenant,
+        gate_execution_tenant=host_run_tenant is not None,
         trace_db_path=trace_db_path,
         trace_store=post_run_trace_store,
         runtime_events_db_path=runtime_events_db_path or settings.runtime_events_db_path,

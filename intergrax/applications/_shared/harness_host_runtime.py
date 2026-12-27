@@ -99,7 +99,6 @@ from intergrax.applications._shared.harness_registry_authority import (
 from intergrax.applications._shared.host_orchestration_backend_spec_builder import (
     build_host_orchestration_loop_init_spec_from_environment,
 )
-from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.applications._shared.observability_assembly_resolver import (
     assert_observability_assembly_valid,
 )
@@ -249,6 +248,7 @@ from intergrax.runtime.long_running.persistence_contract import (
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
 from intergrax.skills.registry.runtime import SkillRegistry
 from intergrax.tools.providers.hitl.bundle import HITL_BUNDLE_ID, HITL_TOOL_IDS

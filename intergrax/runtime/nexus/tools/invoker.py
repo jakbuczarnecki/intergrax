@@ -680,11 +680,9 @@ class RuntimeToolInvoker:
         request: ToolExecutionRequest[BaseModel],
     ) -> None:
         """Refuse a run of a tenant other than the one the tool wiring is bound to."""
-        wiring = effective_wiring_for_request(
-            request,
-            registration_wiring_for_handler(self._registry.get(request.tool_id).handler),
-        )
-        wired = (wiring.tenant_id or "").strip()
+        registered = self._registry.get(request.tool_id)
+        wiring = effective_wiring_for_request(request, registration_wiring_for_handler(registered.handler))
+        wired = (wiring.tenant_id or registered.wiring_tenant_id or "").strip()
         if not wired:
             return
         active = (_run_tenant_id(state) or "").strip()

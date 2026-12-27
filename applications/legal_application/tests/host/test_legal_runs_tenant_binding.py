@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.fastapi_core.config import ApiEnvironment
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_run_bridge import task_to_execution_payload
 from testing_support.host_fixture_wiring import (
@@ -78,14 +78,13 @@ def test_runs_are_bound_to_the_authenticated_tenant(monkeypatch: pytest.MonkeyPa
         read = client("key-a").get(f"/runs/{run_id}")
         assert read.json()["status"] == "completed"
         foreign = client("key-b").post("/runs", json=_body("tenant-b", "ub"))
-        assert foreign.status_code == 201
-        refused_run = client("key-b").get(f"/runs/{foreign.json()['run_id']}").json()
-        assert refused_run["status"] == "failed"
-        assert executed == [("tenant-a", "ua"), ("tenant-b", "ub")]
+        assert foreign.status_code == 403
+        assert foreign.json() == {"detail": "host_tenant_mismatch"}
+        assert executed == [("tenant-a", "ua")]
 
         assert client("key-b").post("/runs", json=_body("tenant-a", "ua")).status_code == 403
         assert client("key-a").post("/runs", json=_body("tenant-a", "other")).status_code == 403
-        assert len(executed) == 2
+        assert len(executed) == 1
 
         assert client("key-b").get(f"/runs/{run_id}").status_code == 404
         assert client("key-b").post(f"/runs/{run_id}/cancel").status_code == 404
