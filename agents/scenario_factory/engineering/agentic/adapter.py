@@ -11,10 +11,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from intergrax.contracts.agent_run_enums import PrincipalType
-from intergrax.contracts.collaborative_work import CollaborativePrincipal, PrincipalKind
-from intergrax.contracts.human_approver import HumanApproverAuthMode, HumanApproverEvidence
+from intergrax.contracts.collaborative_work import CollaborativePrincipal
+from intergrax.contracts.human_approver import HumanApproverEvidence
 
+from agents.scenario_factory.blueprint.approval import require_covering_approval, require_human_approver
+from agents.scenario_factory.blueprint.errors import ApprovalError
 from agents.scenario_factory.canonical import CanonicalizationError, canonical_digest
 from agents.scenario_factory.contracts import (
     BusinessScenarioSpecification,
@@ -247,18 +248,12 @@ class AgenticEngineeringAdapter:
         if approval is None:
             raise ApprovalRefused("no recorded approval for this reference")
         _require_tenant(tenant_id, approval.tenant_id)
+        if approval.binding_id != approval_ref:
+            raise ApprovalRefused("the approval is not the one referenced")
         try:
-            approval.verify_digest()
-        except CanonicalizationError as exc:
-            raise ApprovalRefused("the approval does not match its canonical digest") from exc
-        if (
-            approval.binding_id != approval_ref
-            or approval.approval_kind != "BLUEPRINT_APPROVAL"
-            or approval.workspace_id != blueprint.workspace_id
-            or approval.work_item_id != blueprint.work_item_id
-            or approval.approved_artifact_digest != blueprint.canonical_digest
-        ):
-            raise ApprovalRefused("the approval does not cover this exact blueprint")
+            require_covering_approval(approval, blueprint, approval_kind="BLUEPRINT_APPROVAL")
+        except (ApprovalError, CanonicalizationError) as exc:
+            raise ApprovalRefused("the approval does not cover this exact blueprint") from exc
         return approval
 
 
@@ -274,16 +269,14 @@ def _require_human(tenant_id: str, evidence: SubmitEvidence) -> str:
         authorize(context, operation_level="L2")
     except SfxPolicyError as exc:
         raise SubmitRefused("this door, credential or actor may not submit") from exc
-    if (
-        approver.auth_mode is not HumanApproverAuthMode.IDENTITY_PROVIDER
-        or approver.principal_type is not PrincipalType.USER
-        or principal.principal_kind is not PrincipalKind.HUMAN
-    ):
-        raise SubmitRefused("only a human authenticated by the identity provider submits")
-    if not context.tenant_id == approver.tenant_id == principal.tenant_id == tenant_id:
+    if context.tenant_id != tenant_id:
         raise TenantMismatch("the submitter belongs to another tenant")
-    if principal.principal_id != approver.auth_subject:
-        raise SubmitRefused("the principal does not match the authenticated subject")
+    try:
+        require_human_approver(approver, principal, tenant_id)
+    except ApprovalError as exc:
+        if exc.code == "sfx.approval.tenant":
+            raise TenantMismatch("the submitter belongs to another tenant") from exc
+        raise SubmitRefused("only the identity-provider authenticated human submits") from exc
     return principal.principal_id
 
 

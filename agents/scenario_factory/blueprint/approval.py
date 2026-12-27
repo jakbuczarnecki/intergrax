@@ -81,7 +81,8 @@ def _require_kind(kind: str, artifact: SfxArtifactRecord) -> None:
         raise ApprovalError("approval kind does not fit the approved record", code="sfx.approval.kind")
 
 
-def _require_human(evidence: HumanApproverEvidence, principal: CollaborativePrincipal, tenant_id: str) -> None:
+def require_human_approver(evidence: HumanApproverEvidence, principal: CollaborativePrincipal, tenant_id: str) -> None:
+    """Refuse unless ``principal`` is the identity-provider authenticated human of this tenant (OD-SFX-17)."""
     if evidence.auth_mode is not HumanApproverAuthMode.IDENTITY_PROVIDER:
         raise ApprovalError("only an identity-provider principal approves", code="sfx.approval.not_attributable")
     if evidence.principal_type is not PrincipalType.USER or principal.principal_kind is not PrincipalKind.HUMAN:
@@ -93,6 +94,24 @@ def _require_human(evidence: HumanApproverEvidence, principal: CollaborativePrin
             "principal does not match the authenticated subject",
             code="sfx.approval.principal_mismatch",
         )
+
+
+def require_covering_approval(
+    approval: ScenarioApprovalRef, artifact: SfxArtifactRecord, *, approval_kind: ApprovalKind
+) -> None:
+    """Refuse unless the view covers this exact artifact: digests, scope, kind and approved digest.
+
+    This checks the view only; that a decision binding backs it is ``require_valid``.
+    """
+    approval.verify_digest()
+    artifact.verify_digest()
+    scope = (approval.tenant_id, approval.workspace_id, approval.work_item_id)
+    if scope != (artifact.tenant_id, artifact.workspace_id, artifact.work_item_id):
+        raise ApprovalError("approval of another scope", code="sfx.approval.tenant")
+    if approval.approval_kind != approval_kind:
+        raise ApprovalError("approval of another kind", code="sfx.approval.kind")
+    if approval.approved_artifact_digest != artifact.canonical_digest:
+        raise ApprovalError("the content changed after approval", code="sfx.approval.stale_digest")
 
 
 def _require_not_author(
@@ -135,7 +154,7 @@ class ScenarioApprovalService:
         artifact.verify_digest()
         if reviewed_digest != artifact.canonical_digest:
             raise ApprovalError("the reviewed digest is not the current one", code="sfx.approval.stale_digest")
-        _require_human(approver, principal, artifact.tenant_id)
+        require_human_approver(approver, principal, artifact.tenant_id)
         _require_not_author(
             {principal.principal_id, approver.user_id, approver.auth_subject},
             artifact,
@@ -206,15 +225,7 @@ class ScenarioApprovalService:
     ) -> None:
         """Refuse unless the approval covers this exact digest and its binding exists."""
         _require_kind(approval_kind, artifact)
-        approval.verify_digest()
-        artifact.verify_digest()
-        scope = (approval.tenant_id, approval.workspace_id, approval.work_item_id)
-        if scope != (artifact.tenant_id, artifact.workspace_id, artifact.work_item_id):
-            raise ApprovalError("approval of another scope", code="sfx.approval.tenant")
-        if approval.approval_kind != approval_kind:
-            raise ApprovalError("approval of another kind", code="sfx.approval.kind")
-        if approval.approved_artifact_digest != artifact.canonical_digest:
-            raise ApprovalError("the content changed after approval", code="sfx.approval.stale_digest")
+        require_covering_approval(approval, artifact, approval_kind=approval_kind)
         _require_not_author({approval.approver.principal_id}, artifact, contributors)
         binding = self._bindings.get_binding(
             tenant_id=approval.tenant_id,
