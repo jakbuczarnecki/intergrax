@@ -10,7 +10,7 @@ Stop rule: if a change outside `docs/` is needed after this G2, the pin moves (1
 
 | # | Step | Command or act | Who | Weight |
 |---|---|---|---|---|
-| 1 | Confirm the pin still holds | `uv run python scripts/governance/verify_held_path_freeze.py --head HEAD`; `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .`; `git diff --name-only 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 origin/development` shows `docs/` only (I-3) | orchestrator | light |
+| 1 | Confirm the pin still holds | `uv run python scripts/governance/verify_held_path_freeze.py --repo-root . --head HEAD`; `uv run python scripts/maintenance/check_arch_freeze_manifest_drift.py check --root .`; `git diff --name-only 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 origin/development` shows `docs/` only (I-3) | orchestrator | light |
 | 2 | Choose the run SHA `S`: `development` head with held paths equal to G2; collect the existing run inventory first | `git rev-parse origin/development` | orchestrator | light |
 | 3 | The one full CI run | `uv run python -m scripts.governance.igx_gov ci-run --profile full --sha <S> --ref development` | orchestrator; dispatch within the Operator's consent rule in force | heavy (CI) |
 | 4 | `pt_b01`, `pt_b02`, `pt_v03`, only where step 3 does not already cover the obligation | same command with `--profile pt_b01`, `pt_b02`, `pt_v03` and `--sha <S>` | orchestrator | heavy (CI) |
