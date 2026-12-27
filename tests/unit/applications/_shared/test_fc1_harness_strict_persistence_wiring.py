@@ -70,6 +70,7 @@ from intergrax.runtime.execution.environment_orchestration_materialization impor
 )
 from intergrax.runtime.execution.host_orchestration_loop_init_spec import HostOrchestrationLoopInitSpec
 from intergrax.runtime.execution.host_runtime_config import RuntimeConfig
+from intergrax.runtime.execution.host_task import HostTaskExecution
 from intergrax.runtime.execution.in_memory_decision_finalization_persistence import (
     InMemoryDecisionFinalizationPersistence,
 )
@@ -308,8 +309,10 @@ def test_strict_worker_refuses_missing_context_manager(
 
 
 def _record_worker_composition(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    recorder = MagicMock()
+    recorder = MagicMock(return_value=MagicMock(spec=HostTaskExecution))
     monkeypatch.setattr(nexus_worker_execution, "build_worker_host_task_execution_from_registry", recorder)
+    # The recorded execution is a stand-in, so there is nothing to bind to the host tenant.
+    monkeypatch.setattr(nexus_worker_execution, "TenantBoundHostTaskExecution", MagicMock())
     return recorder
 
 
@@ -329,6 +332,7 @@ def test_worker_composition_forwards_context_manager_and_finalization_store(
         AgentRegistry(),
         production_mode=False,
         context_manager=context_manager,
+        host_tenant_id="t1",
         decision_finalization_persistence=store,
         admit_root_governance_identity=bind_certified_internal_harness_workspace(CERTIFIED_INTERNAL_TEST_WORKSPACE_ID),
         root_authority_admission=build_reference_allowing_root_execution_authority_admission(),

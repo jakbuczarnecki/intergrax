@@ -135,12 +135,11 @@ from governed_contractor_application.serving.fastapi_router import mount_governe
 def _host_run_tenant(
     binding: StrictProductionServingExecutionTenantBinding | None,
     settings: GovernedContractorBackendSettings,
-    *,
-    production_mode: bool,
 ) -> str | None:
     """The one tenant this host serves: the strict serving binding, else the tenant of its API keys.
 
-    ``None`` only for the unauthenticated non-strict local mode, where the request body names the tenant.
+    ``None`` when neither names one. A strict host then runs only tasks of its composed host tenant; the
+    unauthenticated non-strict local mode stays ungated, because there the request body names the tenant.
     """
     if binding is not None:
         return binding.authoritative_execution_tenant_id
@@ -149,14 +148,7 @@ def _host_run_tenant(
         raise HarnessHostOrchestrationTopologyReliabilityCompositionError(
             "governed contractor host serves one tenant; its API keys name several",
         )
-    if key_tenants:
-        return key_tenants.pop()
-    if production_mode:
-        raise HarnessHostOrchestrationTopologyReliabilityCompositionError(
-            "strict governed contractor host requires a run tenant: a serving_runtime_handoff binding "
-            "or API keys of one tenant",
-        )
-    return None
+    return key_tenants.pop() if key_tenants else None
 
 
 @releases_resources_on_startup_failure
@@ -408,7 +400,7 @@ def create_governed_contractor_backend_app(
         integration_profile=env.integration_profile,
     )
     checkpoint_store = open_default_task_checkpoint_persistence(db_path=checkpoints_db_path)
-    host_run_tenant = _host_run_tenant(strict_serving_tenant_binding, settings, production_mode=production_mode)
+    host_run_tenant = _host_run_tenant(strict_serving_tenant_binding, settings)
     runtime = build_harness_host_runtime(
         manifest_for_runtime,
         env,
@@ -416,7 +408,7 @@ def create_governed_contractor_backend_app(
         tenant_id=resolved_tenant_id,
         # ``app_id`` is not a run tenant, so the gate uses the tenant the host authenticates.
         execution_tenant_id=host_run_tenant,
-        gate_execution_tenant=host_run_tenant is not None,
+        gate_execution_tenant=production_mode or host_run_tenant is not None,
         trace_db_path=trace_db_path,
         trace_store=post_run_trace_store,
         runtime_events_db_path=runtime_events_db_path or settings.runtime_events_db_path,
