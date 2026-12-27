@@ -48,9 +48,11 @@ from agents.scenario_factory.contracts import (
     ArtifactVersionRef,
     EngineeringHandoffRequest,
     EngineeringJobFailure,
+    EngineeringJobOutput,
     EngineeringJobRecord,
     PrincipalRef,
     ScenarioBlueprint,
+    SefJobRef,
     TaskCheckpointRef,
 )
 from agents.scenario_factory.engineering import (
@@ -128,7 +130,7 @@ class EngineeringJobService:
     ) -> EngineeringJobRecord:
         """Assign a persisted handoff request to its one job; a repeated call returns that job."""
         request = self._load_request(scope, scenario_id, handoff_request_ref)
-        job_id = f"job-{handoff_request_ref.canonical_digest.removeprefix('sha256:')}"
+        job_id = self._request_job_id(handoff_request_ref)
         existing = self._head(scope, scenario_id, job_id)
         if existing is not None:
             if existing.handoff_request_ref != handoff_request_ref:
@@ -165,6 +167,70 @@ class EngineeringJobService:
             record = self._require(scope, scenario_id, job_id)
         self._enqueue(scope, record)
         return record
+
+    def find(
+        self, scope: SfxScope, scenario_id: str, handoff_request_ref: ArtifactVersionRef
+    ) -> EngineeringJobRecord | None:
+        """The one job of this handoff request, if it has one."""
+        return self._head(scope, scenario_id, self._request_job_id(handoff_request_ref))
+
+    def record_delivery(
+        self,
+        scope: SfxScope,
+        *,
+        scenario_id: str,
+        handoff_request_ref: ArtifactVersionRef,
+        sef_job_ref: SefJobRef,
+        output: EngineeringJobOutput | None,
+        recorded_by: PrincipalRef,
+        assignee_principal_id: str,
+    ) -> EngineeringJobRecord:
+        """Record the finished job of an external build; ``output`` is ``None`` for a failed delivery.
+
+        Nothing is queued or executed. A recorded result is final and is returned unchanged.
+        """
+        request = self._load_request(scope, scenario_id, handoff_request_ref)
+        job_id = self._request_job_id(handoff_request_ref)
+        existing = self._head(scope, scenario_id, job_id)
+        if existing is not None:
+            if existing.handoff_request_ref != handoff_request_ref or existing.job_state not in _TERMINAL_JOB_STATES:
+                raise SfxConflict("another job is open for this handoff request")
+            return existing
+        assignment_id = f"sfx:{job_id}"
+        self._assign(scope, request, assignment_id, recorded_by, assignee_principal_id)
+        failure = None
+        if output is None:
+            failure = EngineeringJobFailure(code="sfx.job.delivery_failed", message="SEF-X reports a failed delivery")
+        record = EngineeringJobRecord.sealed(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_item_id=request.work_item_id,
+            scenario_id=scenario_id,
+            artifact_id=sfx_artifact_id(scenario_id, JOB_KIND, job_id),
+            version=1,
+            created_at=self._clock(),
+            created_by=recorded_by,
+            handoff_request_ref=handoff_request_ref,
+            mode=request.mode,
+            job_state="FAILED" if output is None else "SUCCEEDED",
+            assignment_id=assignment_id,
+            execution_link_id=None,
+            task_checkpoint_ref=None,
+            sef_job_ref=sef_job_ref,
+            attempt=1,
+            max_attempts=1,
+            output=output,
+            failure=failure,
+        )
+        try:
+            self._records.append_envelope(scope, record)
+        except SfxConflict:
+            return self._require(scope, scenario_id, job_id)
+        return record
+
+    @staticmethod
+    def _request_job_id(handoff_request_ref: ArtifactVersionRef) -> str:
+        return f"job-{handoff_request_ref.canonical_digest.removeprefix('sha256:')}"
 
     def job(self, scope: SfxScope, scenario_id: str, job_id: str) -> EngineeringJobRecord:
         """Current record; ``SfxNotFound`` for a job of another tenant or workspace."""

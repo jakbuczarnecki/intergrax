@@ -11,13 +11,14 @@ from __future__ import annotations
 import base64
 import binascii
 
-from ..blueprint import compose_blueprint
+from ..blueprint import compose_blueprint, compose_integration_plan
 from ..canonical import canonical_digest
 from ..catalog.reuse import PROBLEM_KIND
 from ..contracts import (
     BusinessProblemStatement,
     BusinessScenarioSpecification,
     DiscoveryRecord,
+    IntegrationSetupPlan,
     ScenarioBlueprint,
     ScenarioLifecycleRecord,
     SfxContractModel,
@@ -46,16 +47,19 @@ from .ports import SfxPorts, bound
 from .support import (
     actor_of,
     command_operation,
+    current_blueprint_ref,
     human_approver,
     principal_of,
     record_result,
     scope_of,
+    stored_record,
     view_result,
 )
 
 LIFECYCLE_KIND = "lifecycle"
 DISCOVERY_KIND = "discovery"
 SPECIFICATION_KIND = "specification"
+INTEGRATION_PLAN_KIND = "integration-plan"
 RESOLUTION_KIND = "capability-resolution"
 BLUEPRINT_KIND = "blueprint"
 INTAKE_KIND = "source-intake"
@@ -386,6 +390,35 @@ def _store_mission(ports: SfxPorts, command: c.StoreMissionCommand, context: Sfx
     return record_result("sfx.store_mission", mission)
 
 
+def _store_integration_plan(
+    ports: SfxPorts, command: c.StoreIntegrationPlanCommand, context: SfxRequestContext
+) -> SfxResult:
+    """The integration setup of the current blueprint; repeating the same setup returns the stored plan."""
+    scope = scope_of(context, command.workspace_id)
+    records = bound(ports.records, "records")
+    blueprint = stored_record(records, scope, command.scenario_id, command.blueprint_ref, ScenarioBlueprint)
+    if current_blueprint_ref(records, scope, command.scenario_id) != command.blueprint_ref:
+        raise SfxError("sfx.persistence.conflict", "the plan is not of the current blueprint version")
+    specification = stored_record(
+        records, scope, command.scenario_id, blueprint.specification_ref, BusinessScenarioSpecification
+    )
+    plan_id = sfx_artifact_id(command.scenario_id, INTEGRATION_PLAN_KIND)
+    stored = records.current(scope, plan_id, IntegrationSetupPlan)
+    plan = compose_integration_plan(
+        specification,
+        blueprint,
+        command.integrations,
+        artifact_id=plan_id,
+        version=1 if stored is None else stored.version + 1,
+        created_at=ports.clock(),
+        created_by=actor_of(context),
+    )
+    if stored is not None and (stored.blueprint_ref, stored.integrations) == (plan.blueprint_ref, plan.integrations):
+        return record_result("sfx.store_integration_plan", stored)
+    records.append(scope, plan)
+    return record_result("sfx.store_integration_plan", plan)
+
+
 def _approve_dossier_export(
     ports: SfxPorts, command: c.ApproveDossierExportCommand, context: SfxRequestContext
 ) -> SfxResult:
@@ -423,4 +456,5 @@ PRODUCT_OPERATIONS = (
     command_operation("sfx.store_specification", "L1", c.StoreSpecificationCommand, _store_specification),
     command_operation("sfx.store_blueprint", "L1", c.StoreBlueprintCommand, _store_blueprint),
     command_operation("sfx.store_mission", "L2", c.StoreMissionCommand, _store_mission),
+    command_operation("sfx.store_integration_plan", "L1", c.StoreIntegrationPlanCommand, _store_integration_plan),
 )

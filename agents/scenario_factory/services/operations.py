@@ -53,9 +53,10 @@ from ..specification.validator import SpecificationInvalidError
 from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
 from .access import require_member
-from .approvals import RecordedBlueprintApprovals, blueprint_contributors
+from .approvals import blueprint_contributors
 from .catalog import CORE_CATALOG, OperationCatalog
 from .certification import CERTIFICATION_OPERATIONS
+from .delivery import DELIVERY_OPERATIONS, BuildRecords
 from .errors import SfxError, SfxPolicyError
 from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
 from .lifecycle import ScenarioProgress
@@ -67,8 +68,10 @@ from .registration import PACKAGE_OPERATIONS
 from .support import (
     Operation,
     actor_of,
+    blueprint_approval,
     command_operation,
     human_approver,
+    job_workspace,
     principal_of,
     record_result,
     scope_of,
@@ -95,21 +98,6 @@ _OWNER_REFUSALS = (
 )
 
 
-def _approval(ports: SfxPorts, scope: SfxScope, approval_ref: str, blueprint: ScenarioBlueprint) -> Any:
-    source = RecordedBlueprintApprovals(bound(ports.records, "records"), bound(ports.approvals, "approvals"))
-    approval = source.resolve_approval(
-        tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, approval_ref=approval_ref
-    )
-    if approval is None or approval.approved_artifact_digest != blueprint.canonical_digest:
-        raise SfxPolicyError("sfx.approval.missing", "no valid human approval covers this blueprint")
-    return approval
-
-
-def _workspace(ports: SfxPorts, scope: SfxScope, job_id: str) -> Path:
-    key = canonical_digest([scope.tenant_id, scope.workspace_id, job_id]).partition(":")[2]
-    return bound(ports.workspace_root, "workspace root") / key
-
-
 @dataclass(frozen=True)
 class _JobContext:
     records: SfxArtifactStore
@@ -124,7 +112,7 @@ def _job_context(ports: SfxPorts, scope: SfxScope, command: c.JobCommand) -> _Jo
     job = bound(ports.jobs, "engineering jobs").job(scope, command.scenario_id, command.job_id)
     request = stored_record(records, scope, command.scenario_id, job.handoff_request_ref, EngineeringHandoffRequest)
     blueprint = stored_record(records, scope, command.scenario_id, request.blueprint_ref, ScenarioBlueprint)
-    return _JobContext(records, job, request, blueprint, _workspace(ports, scope, command.job_id))
+    return _JobContext(records, job, request, blueprint, job_workspace(ports, scope, command.job_id))
 
 
 # Sessions.
@@ -230,7 +218,7 @@ def _plan_tests(ports: SfxPorts, command: c.PlanTestsCommand, context: SfxReques
     blueprint = command.planning.blueprint
     c.require_own_authorship(command.planning.created_by, principal_of(context))
     stored_record(records, scope, blueprint.scenario_id, blueprint.artifact_ref(), ScenarioBlueprint)
-    _approval(ports, scope, command.approval_ref, blueprint)
+    blueprint_approval(ports, scope, command.approval_ref, blueprint)
     plan = plan_scenario_tests(Scope(scope.tenant_id, scope.workspace_id), command.planning)
     records.append(scope, plan)
     return record_result("sfx.plan_tests", plan)
@@ -275,7 +263,7 @@ def _run_job(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext)
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
     # An acceptance that was interrupted is recorded before the job moves on.
     progress.follow_job(jobs.job(scope, command.scenario_id, command.job_id))
-    root = _workspace(ports, scope, command.job_id)
+    root = job_workspace(ports, scope, command.job_id)
     root.mkdir(parents=True, exist_ok=True)
     job = jobs.run(
         scope,
@@ -332,7 +320,7 @@ def _run_sandbox(ports: SfxPorts, command: c.RunSandboxCommand, context: SfxRequ
         run_id=command.run_id,
         blueprint=job.blueprint,
         test_plan=plan,
-        approval=_approval(ports, scope, job.request.approval_ref, job.blueprint),
+        approval=blueprint_approval(ports, scope, job.request.approval_ref, job.blueprint),
         contributors=blueprint_contributors(job.records, scope, job.blueprint),
         sandbox_profile=compose_sandbox_profile(
             job.blueprint,
@@ -430,7 +418,7 @@ def _submit_agentic(ports: SfxPorts, command: c.SubmitAgenticCommand, context: S
     c.require_own_authorship(request.created_by, principal_of(context))
     scenario_id = request.scenario_id
     progress = ScenarioProgress(ports, scope, scenario_id, actor_of(context))
-    head = progress.require_submittable(request.artifact_ref())
+    progress.require_submittable(request.artifact_ref())
     stored = records.get(scope, request.artifact_id, request.version, EngineeringHandoffRequest)
     if stored is not None and stored != request:
         raise SfxError("sfx.persistence.conflict", "another handoff request is stored under this version")
@@ -444,16 +432,9 @@ def _submit_agentic(ports: SfxPorts, command: c.SubmitAgenticCommand, context: S
         test_plan=stored_record(records, scope, scenario_id, command.test_plan_ref, ScenarioTestPlan),
         evidence=SubmitEvidence(context=context, approver=evidence, principal=principal),
     )
-    if head is not None and stored is None:
-        records.append(scope, request)
-    if head is not None and head.to == "APPROVED":
-        progress.advance(
-            head,
-            "BUILDING",
-            subject=request.artifact_ref(),
-            evidence=(job_ref.job_id,),
-            reason="agentic engineering submission accepted",
-        )
+    BuildRecords(ports).submitted(
+        scope, request, job_ref, actor_of(context), reason="agentic engineering submission accepted"
+    )
     return view_result("sfx.submit_agentic_handoff", "sfx.sef_job_ref.v1", job_ref)
 
 
@@ -480,6 +461,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *PACKAGE_OPERATIONS,
     *PRODUCT_OPERATIONS,
     *CERTIFICATION_OPERATIONS,
+    *DELIVERY_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

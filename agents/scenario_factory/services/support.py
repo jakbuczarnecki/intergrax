@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 from typing import Any
 
 from intergrax.contracts.agent_run_enums import PrincipalType
@@ -15,15 +16,16 @@ from intergrax.contracts.human_approver import HumanApproverAuthMode, HumanAppro
 from pydantic import BaseModel
 
 from ..canonical import canonical_digest
-from ..contracts import PrincipalRef
+from ..contracts import PrincipalRef, ScenarioApprovalRef, ScenarioBlueprint
 from ..contracts.base import ArtifactVersionRef, AuthorityLevel, SfxRecord
-from ..persistence import SfxArtifactStore, SfxScope
+from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
+from .approvals import RecordedBlueprintApprovals
 from .catalog import SfxOperation
 from .commands import Command, load_command
 from .errors import SfxError, SfxPolicyError
 from .layer import SfxResult
 from .policy import SfxRequestContext
-from .ports import SfxPorts
+from .ports import SfxPorts, bound
 
 
 @dataclass(frozen=True)
@@ -103,6 +105,29 @@ def record_result(operation_id: str, record: SfxRecord) -> SfxResult:
 
 def view_result(operation_id: str, schema_id: str, value: BaseModel) -> SfxResult:
     return SfxResult(operation_id, schema_id, canonical_digest(value), value.model_dump(mode="json"), None)
+
+
+def blueprint_approval(
+    ports: SfxPorts, scope: SfxScope, approval_ref: str, blueprint: ScenarioBlueprint
+) -> ScenarioApprovalRef:
+    source = RecordedBlueprintApprovals(bound(ports.records, "records"), bound(ports.approvals, "approvals"))
+    approval = source.resolve_approval(
+        tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, approval_ref=approval_ref
+    )
+    if approval is None or approval.approved_artifact_digest != blueprint.canonical_digest:
+        raise SfxPolicyError("sfx.approval.missing", "no valid human approval covers this blueprint")
+    return approval
+
+
+def job_workspace(ports: SfxPorts, scope: SfxScope, job_id: str) -> Path:
+    """The server-configured directory of one job; a caller never names a path."""
+    key = canonical_digest([scope.tenant_id, scope.workspace_id, job_id]).partition(":")[2]
+    return bound(ports.workspace_root, "workspace root") / key
+
+
+def current_blueprint_ref(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> ArtifactVersionRef | None:
+    blueprint = records.current(scope, sfx_artifact_id(scenario_id, "blueprint"), ScenarioBlueprint)
+    return None if blueprint is None else blueprint.artifact_ref()
 
 
 def stored_record[RecordT: SfxRecord](

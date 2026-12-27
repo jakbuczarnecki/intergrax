@@ -5,8 +5,8 @@
 Test doubles, each standing for an owner outside SFX: the sandbox runtime (``execute`` only),
 the external scanners (semgrep, pip-audit),
 the SEF-X delivery evidence,
-the SEF-X handoff port where a test names it, the decision ledger's read side and the
-mission driver that records a candidate iteration. Everything else is the composed product.
+the SEF-X handoff port where a test names it and the decision ledger's read side.
+Everything else is the composed product.
 """
 
 from __future__ import annotations
@@ -16,17 +16,14 @@ from pathlib import Path
 from typing import Any, cast
 
 from agents.scenario_factory import contracts as c
-from agents.scenario_factory.blueprint.integration import compose_integration_plan
 from agents.scenario_factory.dossier.assembler import DossierRequest
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
 from agents.scenario_factory.jobs import EngineeringJobService
 from agents.scenario_factory.persistence import (
     LifecycleStore,
-    MissionStore,
     ScenarioCheckpointStore,
     SfxScope,
 )
-from agents.scenario_factory.persistence.contracts import CandidateIteration
 from agents.scenario_factory.safety import SafetyGateService
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
 from agents.scenario_factory.services.ports import SfxPorts
@@ -549,37 +546,20 @@ class Studio:
         self.assemble()
         self.export()
 
-    def seed_candidate(self, candidate_id: str = "candidate-1") -> None:
-        """The mission driver's part; no product operation records a candidate iteration."""
-        missions = MissionStore(self.records)
-        mission = missions.mission(SCOPE, SCENARIO, MISSION_ID)
-        assert mission is not None and mission.goal_digest is not None
-        missions.append_iteration(
-            SCOPE,
-            CandidateIteration.sealed(
-                mission_id=MISSION_ID,
-                candidate_id=candidate_id,
-                candidate_revision=1,
-                phase="PLAN",
-                goal_digest=mission.goal_digest,
-            ),
-            scenario_id=SCENARIO,
-            work_item_id=WORK_ITEM,
-            principal_id=OPERATOR,
-            at=_at(),
-        )
+    def iteration_body(self, candidate_id: str = "candidate-1") -> dict[str, Any]:
+        return {"job_id": self.job_id(), "mission_id": MISSION_ID, "candidate_id": candidate_id}
 
-    def seed_integration_plan(self) -> c.IntegrationSetupPlan:
-        """The plan has a composer and no product operation that stores it."""
+    def seed_candidate(self, candidate_id: str = "candidate-1") -> dict[str, Any]:
+        return self.on("sfx.record_iteration", **self.iteration_body(candidate_id))
+
+    def integration_body(self) -> dict[str, Any]:
         specification = self.records.get(
             SCOPE, self.specification["artifact_id"], self.specification["version"], c.BusinessScenarioSpecification
         )
-        blueprint = self.records.get(
-            SCOPE, self.blueprint["artifact_id"], self.blueprint["version"], c.ScenarioBlueprint
-        )
-        assert specification is not None and blueprint is not None
-        integrations = tuple(
-            c.IntegrationSetup.model_validate(
+        assert specification is not None
+        return {
+            "blueprint_ref": _ref(self.blueprint, "sfx.scenario_blueprint.v1"),
+            "integrations": [
                 {
                     "integration_id": item.integration_id,
                     "kind": "FIXTURE_ADAPTER",
@@ -589,19 +569,14 @@ class Studio:
                     "network_egress": {"mode": "DENY_ALL", "allowlist": []},
                     "prod_q_required": False,
                 }
-            )
-            for item in specification.integrations_required
-        )
-        plan = compose_integration_plan(
-            specification,
-            blueprint,
-            integrations,
-            artifact_id=f"sfx:{SCENARIO}:integration-plan",
-            version=1,
-            created_at=_at(),
-            created_by=c.PrincipalRef(principal_id=OPERATOR, actor_kind="HUMAN"),
-        )
-        self.records.append(SCOPE, plan)
+                for item in specification.integrations_required
+            ],
+        }
+
+    def seed_integration_plan(self) -> c.IntegrationSetupPlan:
+        stored = self.on("sfx.store_integration_plan", **self.integration_body())
+        plan = self.records.get(SCOPE, stored["artifact_id"], stored["version"], c.IntegrationSetupPlan)
+        assert plan is not None
         return plan
 
 

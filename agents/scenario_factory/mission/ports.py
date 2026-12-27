@@ -14,7 +14,13 @@ from pathlib import Path
 from typing import Final, Literal, Protocol
 
 from ..blueprint.profile import SandboxL2Profile
-from ..contracts import ArtifactVersionRef, EngineeringJobOutput, PrincipalRef
+from ..contracts import (
+    ArtifactVersionRef,
+    EngineeringHandoffRequest,
+    EngineeringJobOutput,
+    PrincipalRef,
+    SefJobRef,
+)
 from ..execution.models import SandboxRunResult
 from ..persistence import SfxScope
 from ..testplan import AcceptanceTruth
@@ -86,6 +92,23 @@ class CandidateEngineering(Protocol):
     def outcome(self, scope: SfxScope, work: CandidateWork) -> EngineeringOutcome | None:
         """Read the job without any effect."""
         ...
+
+
+class CandidateBuildRecords(Protocol):
+    """The records an external build leaves; composed from the service layer."""
+
+    def submitted(
+        self, scope: SfxScope, request: EngineeringHandoffRequest, job: SefJobRef, actor: PrincipalRef
+    ) -> None: ...
+
+    def settled(
+        self,
+        scope: SfxScope,
+        request: EngineeringHandoffRequest,
+        job: SefJobRef,
+        output: EngineeringJobOutput | None,
+        actor: PrincipalRef,
+    ) -> object: ...
 
 
 class CandidateGates(Protocol):

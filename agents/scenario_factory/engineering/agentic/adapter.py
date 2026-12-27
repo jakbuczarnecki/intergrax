@@ -51,7 +51,7 @@ from .errors import (
     SubmitRefused,
 )
 from .sef import SefEngineeringClient
-from .verification import BundleVerification, verify_delivery_bundle
+from .verification import BundleVerification, job_state_for_sef_state, verify_delivery_bundle
 
 
 class AgenticEngineeringSettings(SfxContractModel):
@@ -210,6 +210,25 @@ class AgenticEngineeringAdapter:
         return AgenticHandoffResult(
             handoff_request_ref=request.artifact_ref(), mode="AGENTIC_ENGINEERING", output=None, sef_job_ref=job
         )
+
+    def submission(
+        self, *, tenant_id: str, request: EngineeringHandoffRequest, blueprint: ScenarioBlueprint
+    ) -> tuple[SubmissionRecord, SefJobRef]:
+        """The recorded submission of this request; nothing is sent."""
+        client = self._require_enabled()
+        return self._recorded_job(client, tenant_id, self._check_request(tenant_id, request, blueprint))
+
+    def delivery_state(self, *, tenant_id: str, job: SefJobRef) -> Literal["WAITING", "FAILED", "DELIVERED"]:
+        """What SEF-X says about the job; an absent or paused execution is ``WAITING``."""
+        view = self._require_enabled().read_delivery(tenant_id=tenant_id, job_id=job.job_id)
+        if view is None or view.execution is None:
+            return "WAITING"
+        if (view.execution.job_id, view.execution.intent_id) != (job.job_id, job.intent_id):
+            raise SubmissionConflict("SEF-X answered with another job")
+        mapped = job_state_for_sef_state(view.execution.state)
+        if mapped is None:
+            return "DELIVERED"
+        return "FAILED" if mapped == "FAILED" else "WAITING"
 
     def verify_delivery(
         self,

@@ -28,7 +28,7 @@ from ..engineering.delegated import DelegatedEngineeringAdapter, DelegatedUse
 from ..persistence import SfxArtifactStore, SfxConflict, SfxScope, sfx_artifact_id
 from .errors import MissionRefused
 from .pinned import read_pinned
-from .ports import BASELINE_HYPOTHESIS, CandidateTrees, CandidateWork, EngineeringOutcome
+from .ports import BASELINE_HYPOTHESIS, CandidateBuildRecords, CandidateTrees, CandidateWork, EngineeringOutcome
 
 _HANDOFF_KIND = "mission_handoff"
 
@@ -44,6 +44,7 @@ class DelegatedCandidateEngineering:
         adapter: DelegatedEngineeringAdapter,
         ledger: SubmissionLedger,
         currency: str,
+        builds: CandidateBuildRecords,
         client: SefEngineeringClient | None = None,
         trees: CandidateTrees | None = None,
         cost_bound_minor: int | None = None,
@@ -54,6 +55,7 @@ class DelegatedCandidateEngineering:
         self._adapter = adapter
         self._ledger = ledger
         self._currency = currency
+        self._builds = builds
         self._client = client
         self._trees = trees
         self._cost_bound = cost_bound_minor
@@ -172,6 +174,8 @@ class DelegatedCandidateEngineering:
         self, scope: SfxScope, work: CandidateWork, request: EngineeringHandoffRequest, job: SefJobRef
     ) -> EngineeringOutcome:
         def outcome(state: str, output: EngineeringJobOutput | None = None) -> EngineeringOutcome:
+            if state != "PENDING":
+                self._builds.settled(scope, request, job, output, work.order.actor)
             return EngineeringOutcome(
                 state=state,  # type: ignore[arg-type]
                 job_id=job.job_id,
@@ -180,6 +184,7 @@ class DelegatedCandidateEngineering:
                 cost_minor=None,
             )
 
+        self._builds.submitted(scope, request, job, work.order.actor)
         if self._client is None:
             return outcome("PENDING")
         view = self._client.read_delivery(tenant_id=scope.tenant_id, job_id=job.job_id)

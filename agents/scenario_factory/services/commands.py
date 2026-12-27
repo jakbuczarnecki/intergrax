@@ -22,6 +22,7 @@ from ..contracts import (
     Digest,
     EngineeringHandoffRequest,
     Identifier,
+    IntegrationSetup,
     PrincipalRef,
     QualificationCheck,
     SfxContractModel,
@@ -217,6 +218,26 @@ class StoreMissionCommand(ScenarioCommand):
     #: A bounded autonomous mission is not stored: OD-SFX-R2-01 is not signed.
     execution_mode: Literal["MANUAL", "ASSISTED"]
     acceptance_truth: AcceptanceTruth
+
+
+class StoreIntegrationPlanCommand(ScenarioCommand):
+    #: The plan is of this exact blueprint version, which must be the current one.
+    blueprint_ref: ArtifactVersionRef
+    integrations: ArrayOf[IntegrationSetup]
+
+
+class RecordIterationCommand(JobCommand):
+    """Names the candidate and the job; digests and references come from the stored records."""
+
+    mission_id: Identifier
+    candidate_id: Identifier
+    improvement_hypothesis: Annotated[str, bounded(2000)] | None = None
+
+
+class VerifyDeliveryCommand(ScenarioCommand):
+    handoff_request_ref: ArtifactVersionRef
+    #: Required for a job submitted under a delegation grant.
+    mission_id: Identifier | None = None
 
 
 def require_own_authorship(created_by: PrincipalRef, principal_id: str) -> None:

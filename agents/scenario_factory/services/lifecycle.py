@@ -67,7 +67,9 @@ class ScenarioProgress:
         if head is None and self._records.current_version_number(
             self._scope, sfx_artifact_id(self._scenario_id, PROBLEM_KIND)
         ):
-            raise SfxTransitionRejected("the scenario has no lifecycle record; repeat sfx.open_scenario")
+            raise SfxTransitionRejected(
+                "the scenario has no lifecycle record; repeat sfx.open_scenario or sfx.scenario_clone"
+            )
         return head
 
     def require(self, *states: LifecycleState) -> ScenarioLifecycleRecord | None:
@@ -155,7 +157,13 @@ class ScenarioProgress:
                 reason="engineering submission accepted",
             )
         current = head.engineering_job_ref
-        if head.to != "BUILDING" or current is None or current.artifact_id != job.artifact_id:
+        if head.to != "BUILDING":
+            return
+        if current is None:
+            # An external build is submitted before it has a job record; a recorded job is over.
+            if recorded:
+                return
+        elif current.artifact_id != job.artifact_id:
             return
         if job.job_state == "SUCCEEDED" and job.output is not None:
             self.advance(

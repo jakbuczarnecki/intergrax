@@ -226,3 +226,61 @@ def test_an_improvement_returns_a_tested_scenario_to_a_new_blueprint(studio: Stu
 
     assert studio.states() == [*WALK[:8], "BLUEPRINTED", "APPROVED"]
     assert studio.blueprint["version"] == 2
+
+
+def test_a_candidate_iteration_is_recorded_from_the_stored_records_once(studio: Studio) -> None:
+    studio.walk_to("BUILT")
+
+    first = studio.seed_candidate()
+    second = studio.seed_candidate()
+
+    assert first == second
+    assert first["candidate_revision"] == 1
+    assert first["goal_digest"] == studio.blueprint["specification_ref"]["canonical_digest"]
+
+
+@pytest.mark.parametrize(
+    ("user", "extra", "code"),
+    [
+        (OPERATOR, {"workspace_id": f"{WORKSPACE}-b"}, "sfx.policy.not_a_workspace_member"),
+        ("user-observer", {}, "sfx.policy.read_only_member"),
+        (OPERATOR, {"scenario_id": "scn-other"}, "sfx.persistence.not_found"),
+    ],
+)
+def test_a_foreign_caller_and_another_scenario_record_no_iteration(
+    studio: Studio, user: str, extra: dict[str, str], code: str
+) -> None:
+    studio.walk_to("BUILT")
+
+    refused = studio.refused(
+        "sfx.record_iteration", user, **{"scenario_id": SCENARIO, **studio.iteration_body(), **extra}
+    )
+
+    assert refused == code
+
+
+def test_a_superseded_blueprint_takes_no_integration_plan(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+    stale = studio.integration_body()
+    studio.design()
+
+    code = studio.refused("sfx.store_integration_plan", scenario_id=SCENARIO, **stale)
+
+    assert code == "sfx.persistence.conflict"
+
+
+def test_a_repeated_integration_plan_adds_no_version(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+
+    assert studio.seed_integration_plan() == studio.seed_integration_plan()
+
+
+def test_a_refused_integration_plan_never_echoes_the_value(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+    body = studio.integration_body()
+    body["integrations"][0]["settings"] = {"password": "hunter2-value"}
+
+    status, result = studio.post("sfx.store_integration_plan", scenario_id=SCENARIO, **body)
+
+    assert status >= 400
+    assert "hunter2-value" not in str(result)

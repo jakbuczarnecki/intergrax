@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -50,6 +51,7 @@ def _engineering(world: World) -> tuple[DelegatedCandidateEngineering, MagicMock
         records=world.records,
         grants=world.grants,
         adapter=adapter,
+        builds=MagicMock(),
         ledger=ledger,
         client=client,
         currency="PLN",
@@ -99,6 +101,8 @@ def test_an_unread_job_stays_pending_without_cost_or_output(world: World) -> Non
         outcome = engineering.advance(SCOPE, _work(world))
     assert (outcome.state, outcome.output, outcome.cost_minor) == ("PENDING", None, None)
     assert adapter.submit_delegated.call_count == 1
+    cast(MagicMock, engineering._builds).submitted.assert_called_once()
+    cast(MagicMock, engineering._builds).settled.assert_not_called()
 
 
 def test_a_reserved_use_without_a_job_is_never_submitted_again(world: World) -> None:

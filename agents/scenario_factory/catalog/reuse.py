@@ -97,40 +97,54 @@ class ScenarioReuse:
         discovery = load_ref(self._records, scope, source, specification.discovery_record_ref, DiscoveryRecord)
         original = load_ref(self._records, scope, source, discovery.problem_statement_ref, BusinessProblemStatement)
 
-        # Refuses an existing work item, so a clone never writes into a running scenario.
-        self._records.open_scenario(scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at)
+        problem_id = sfx_artifact_id(scenario_id, PROBLEM_KIND)
+        stored = self._records.current(scope, problem_id, BusinessProblemStatement)
+        if stored is None:
+            # Refuses an existing work item, so a clone never writes into a running scenario.
+            self._records.open_scenario(scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at)
+        elif (stored.work_item_id, stored.created_by) != (work_item_id, actor):
+            raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
         envelope = {
             "tenant_id": scope.tenant_id,
             "workspace_id": scope.workspace_id,
             "work_item_id": work_item_id,
             "scenario_id": scenario_id,
             "version": 1,
-            "created_at": at,
+            "created_at": at if stored is None else stored.created_at,
             "created_by": actor,
         }
         content = {
             name: value for name, value in dict(original).items() if name not in _ENVELOPE and name != "schema_version"
         }
-        content["source_door"] = door
-        problem = BusinessProblemStatement.sealed(
-            **envelope, **content, artifact_id=sfx_artifact_id(scenario_id, PROBLEM_KIND)
+        content["source_door"] = door if stored is None else stored.source_door
+        problem = BusinessProblemStatement.sealed(**envelope, **content, artifact_id=problem_id)
+        if stored is None:
+            self._records.append(scope, problem)
+        elif stored.canonical_digest != problem.canonical_digest:
+            raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
+        package = PackageIdentity(
+            package_id=entry.package_id,
+            package_version=entry.package_version,
+            package_checksum=entry.package_checksum,
         )
-        self._records.append(scope, problem)
-        lineage = ScenarioCloneLineage.sealed(
+        recorded = self.lineage(scope, scenario_id)
+        if recorded is not None and (recorded.source_package, recorded.problem_ref) != (
+            package,
+            problem.artifact_ref(),
+        ):
+            raise CatalogError("another clone uses this scenario", code="sfx.catalog.not_new")
+        lineage = recorded or ScenarioCloneLineage.sealed(
             **envelope,
             artifact_id=sfx_artifact_id(scenario_id, LINEAGE_KIND),
             source_scenario_id=source,
-            source_package=PackageIdentity(
-                package_id=entry.package_id,
-                package_version=entry.package_version,
-                package_checksum=entry.package_checksum,
-            ),
+            source_package=package,
             source_catalog_entry_ref=entry.artifact_ref(),
             source_blueprint_ref=entry.blueprint_ref,
             source_problem_ref=original.artifact_ref(),
             problem_ref=problem.artifact_ref(),
         )
-        self._records.append_envelope(scope, lineage)
+        if recorded is None:
+            self._records.append_envelope(scope, lineage)
         draft = ScenarioLifecycleRecord.sealed(
             **envelope,
             artifact_id=lifecycle_id,

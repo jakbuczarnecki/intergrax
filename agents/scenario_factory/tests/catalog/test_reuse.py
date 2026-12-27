@@ -74,3 +74,24 @@ def test_a_clone_needs_a_new_scenario(overrides: dict[str, object]) -> None:
 def test_a_clone_does_not_write_into_an_existing_work_item() -> None:
     with pytest.raises(SfxConflict):
         clone(listed_world(), work_item_id="wi-1")
+
+
+def test_a_repeated_clone_finishes_the_interrupted_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    world = listed_world()
+    append = LifecycleStore.append
+    pending = [True]
+
+    def interrupted(self: LifecycleStore, *arguments: object) -> None:
+        if pending:
+            pending.clear()
+            raise ConnectionError("the process dies before the lifecycle record")
+        append(self, *arguments)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(LifecycleStore, "append", interrupted)
+    with pytest.raises(ConnectionError):
+        clone(world)
+
+    cloned = clone(world)
+
+    assert LifecycleStore(world.records).history(SCOPE, "ref1-copy") == (cloned.lifecycle,)
+    assert cloned.lineage.problem_ref == cloned.problem.artifact_ref()
