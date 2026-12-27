@@ -93,7 +93,7 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "2ff335eab4734237d8bc883d5701109ea9330e99"
 # AFS-W7-05-P353 re-pin at d1c64c4336 (from 524805e7c): base drift of 120b41a11f (#2357: 1 compat.shim
 # heuristic hit, 1 wire call) and b3eacb8fcc (4 compat.shim heuristic hits, 2 wire calls); raw 7648,
 # surfaces 2138, exclusions 5510; 3 wire exclusion ids moved by line (same statement).
-# AFS-W7-05-P359: +1 compat.shim heuristic hit (host_tenant_refusal.py), PENDING OPERATOR DECISION;
+# AFS-W7-05-P359: +1 compat.shim heuristic hit (host_tenant_refusal.py), accepted by OD-AF-93;
 # raw 7649, surfaces 2139; 2 wire exclusion ids moved by line in the tool invoker.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7648
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456"

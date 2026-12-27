@@ -5017,7 +5017,7 @@
       "class": "TRANSLATION_ONLY",
       "evidence_line": 11,
       "evidence_text": "from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter",
-      "classification": "heuristic hit; PENDING OPERATOR DECISION (not accepted)"
+      "classification": "heuristic hit, not a compatibility shim"
     }
   ],
   "repin_tickets": [
