@@ -19,6 +19,7 @@ from intergrax.rag.vectorstore.vectorstore_manager import VectorstoreManager
 from intergrax.runtime.nexus.tools.invoker import RuntimeToolInvoker
 from intergrax.runtime.nexus.tools.registry_tool_executor import RegistryToolExecutor
 from intergrax.tools.execution_models import ToolExecutionRequest
+from intergrax.tools.providers.rag.bundle import register_rag_tools
 from intergrax.tools.providers.rag.contracts import RagRetrieveInput
 from intergrax.tools.providers.rag.graph_maintenance_contracts import RagScheduleGraphMaintenanceJobInput
 from intergrax.tools.providers.rag.graph_maintenance_handler import RagScheduleGraphMaintenanceJobHandler
@@ -35,7 +36,6 @@ from intergrax.tools.providers.rag.ingest_contracts import RagIngestInput, RagSc
 from intergrax.tools.providers.rag.ingest_handler import RagIngestHandler
 from intergrax.tools.providers.rag.ingest_job_handler import RagScheduleIngestJobHandler
 from intergrax.tools.providers.rag.preview_handler import RagPreviewRetrievalHandler
-from intergrax.tools.providers.rag.register import register_rag_tools
 from intergrax.tools.providers.rag.run_tenant import (
     RAG_RUN_TENANT_MISMATCH,
     RAG_RUN_TENANT_MISSING,
