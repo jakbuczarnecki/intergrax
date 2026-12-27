@@ -39,6 +39,8 @@ packages = [
   "scenario_factory.evaluation",
   "scenario_factory.jobs",
   "scenario_factory.execution",
+  "scenario_factory.catalog",
+  "scenario_factory.dossier",
   "scenario_factory.reporting",
   "scenario_factory.candidates",
   "scenario_factory.autonomy",

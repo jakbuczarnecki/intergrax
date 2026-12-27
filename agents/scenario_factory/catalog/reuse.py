@@ -1,0 +1,154 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Reuse by clone: a new scenario draft with recorded lineage (SFX-P11-03).
+
+Only the business problem statement is copied. Approval, verdict, qualification, champion,
+grant and secret records are never read for copying, so the draft holds none of them. Source
+and target are the one caller scope, so a clone cannot cross a tenant or workspace.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from typing import ClassVar, Final, Literal
+
+from ..contracts import (
+    ArtifactVersionRef,
+    BusinessProblemStatement,
+    BusinessScenarioSpecification,
+    DiscoveryRecord,
+    Door,
+    Identifier,
+    PackageIdentity,
+    PrincipalRef,
+    ScenarioBlueprint,
+    ScenarioLifecycleRecord,
+    SfxArtifactRecord,
+)
+from ..persistence import LifecycleStore, SfxArtifactStore, SfxScope, sfx_artifact_id
+from .errors import CatalogError
+from .loading import load_ref
+from .service import CATALOG_WORK_ITEM, ScenarioCatalog
+
+LINEAGE_KIND: Final = "clone-lineage"
+PROBLEM_KIND: Final = "problem-statement"
+_ENVELOPE: Final = frozenset(SfxArtifactRecord.model_fields)
+
+
+class ScenarioCloneLineage(SfxArtifactRecord):
+    """Where a cloned draft comes from; a reference grants nothing."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.scenario_clone_lineage.v1"
+
+    schema_version: Literal["sfx.scenario_clone_lineage.v1"]
+    source_scenario_id: Identifier
+    source_package: PackageIdentity
+    source_catalog_entry_ref: ArtifactVersionRef
+    source_blueprint_ref: ArtifactVersionRef
+    source_problem_ref: ArtifactVersionRef
+    problem_ref: ArtifactVersionRef
+
+
+@dataclass(frozen=True, slots=True)
+class ClonedScenario:
+    problem: BusinessProblemStatement
+    lineage: ScenarioCloneLineage
+    lifecycle: ScenarioLifecycleRecord
+
+
+class ScenarioReuse:
+    def __init__(self, records: SfxArtifactStore, catalog: ScenarioCatalog) -> None:
+        self._records = records
+        self._catalog = catalog
+
+    def clone(
+        self,
+        scope: SfxScope,
+        *,
+        package_id: str,
+        package_version: str,
+        scenario_id: str,
+        work_item_id: str,
+        door: Door,
+        actor: PrincipalRef,
+        at: datetime,
+    ) -> ClonedScenario:
+        """Open ``scenario_id`` as a new ``DRAFT`` from a listed package of this scope."""
+        entry = self._catalog.lookup(scope, package_id, package_version)
+        if entry is None:
+            raise CatalogError("no such catalog entry", code="sfx.catalog.not_found")
+        if entry.listing_state == "retired":
+            raise CatalogError("a retired entry is not reused", code="sfx.catalog.retired")
+        lifecycle_id = sfx_artifact_id(scenario_id, "lifecycle")
+        if (
+            scenario_id == entry.scenario_id
+            or work_item_id == CATALOG_WORK_ITEM
+            or self._records.current_version_number(scope, lifecycle_id) != 0
+        ):
+            raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
+
+        source = entry.scenario_id
+        blueprint = load_ref(self._records, scope, source, entry.blueprint_ref, ScenarioBlueprint)
+        specification = load_ref(
+            self._records, scope, source, blueprint.specification_ref, BusinessScenarioSpecification
+        )
+        discovery = load_ref(self._records, scope, source, specification.discovery_record_ref, DiscoveryRecord)
+        original = load_ref(self._records, scope, source, discovery.problem_statement_ref, BusinessProblemStatement)
+
+        # Refuses an existing work item, so a clone never writes into a running scenario.
+        self._records.open_scenario(scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at)
+        envelope = {
+            "tenant_id": scope.tenant_id,
+            "workspace_id": scope.workspace_id,
+            "work_item_id": work_item_id,
+            "scenario_id": scenario_id,
+            "version": 1,
+            "created_at": at,
+            "created_by": actor,
+        }
+        content = {
+            name: value for name, value in dict(original).items() if name not in _ENVELOPE and name != "schema_version"
+        }
+        content["source_door"] = door
+        problem = BusinessProblemStatement.sealed(
+            **envelope, **content, artifact_id=sfx_artifact_id(scenario_id, PROBLEM_KIND)
+        )
+        self._records.append(scope, problem)
+        lineage = ScenarioCloneLineage.sealed(
+            **envelope,
+            artifact_id=sfx_artifact_id(scenario_id, LINEAGE_KIND),
+            source_scenario_id=source,
+            source_package=PackageIdentity(
+                package_id=entry.package_id,
+                package_version=entry.package_version,
+                package_checksum=entry.package_checksum,
+            ),
+            source_catalog_entry_ref=entry.artifact_ref(),
+            source_blueprint_ref=entry.blueprint_ref,
+            source_problem_ref=original.artifact_ref(),
+            problem_ref=problem.artifact_ref(),
+        )
+        self._records.append_envelope(scope, lineage)
+        draft = ScenarioLifecycleRecord.sealed(
+            **envelope,
+            artifact_id=lifecycle_id,
+            event_kind="TRANSITION",
+            sequence=1,
+            previous_record_digest=None,
+            from_state=None,
+            to="DRAFT",
+            actor=actor,
+            intervention_class="AUTOMATED",
+            subject_artifact_ref=problem.artifact_ref(),
+            evidence_refs=(lineage.canonical_digest,),
+            decision_binding_ref=None,
+            engineering_job_ref=None,
+            legacy_lifecycle_projection="DESIGN",
+            reason=f"cloned from {entry.package_id} {entry.package_version}",
+        )
+        LifecycleStore(self._records).append(scope, draft)
+        return ClonedScenario(problem, lineage, draft)
+
+    def lineage(self, scope: SfxScope, scenario_id: str) -> ScenarioCloneLineage | None:
+        return self._records.current(scope, sfx_artifact_id(scenario_id, LINEAGE_KIND), ScenarioCloneLineage)

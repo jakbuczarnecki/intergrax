@@ -1,0 +1,167 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Tenant-scoped catalog sidecar of scenario packages (ADR-SFX-005).
+
+Metadata only: CON-11 records in the SFX artifact store, kept under one Collaborative Work
+work item per tenant and workspace so that listing needs no index and no second registry.
+Package identity comes from the recorded engineering job, never from the caller. Nothing
+here resolves, installs or authorizes, and ``ApplicationManifest`` is not touched.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Final, Literal
+
+from ..canonical import canonical_digest
+from ..contracts import (
+    ArtifactVersionRef,
+    Deprecation,
+    EngineeringHandoffRequest,
+    EngineeringJobRecord,
+    PrincipalRef,
+    ScenarioBlueprint,
+    ScenarioCatalogEntry,
+    ScenarioQualificationRecord,
+)
+from ..persistence import SfxArtifactStore, SfxConflict, SfxScope, sfx_artifact_id
+from .errors import CatalogError
+from .loading import load_ref
+
+CATALOG_WORK_ITEM: Final = "sfx-catalog"
+ENTRY_KIND: Final = "catalog-entry"
+ListingState = Literal["listed", "deprecated", "retired"]
+
+
+def entry_artifact_id(scenario_id: str, package_id: str, package_version: str) -> str:
+    key = canonical_digest([package_id, package_version]).removeprefix("sha256:")
+    return sfx_artifact_id(scenario_id, ENTRY_KIND, key)
+
+
+class ScenarioCatalog:
+    def __init__(self, records: SfxArtifactStore) -> None:
+        self._records = records
+
+    def list_package(
+        self,
+        scope: SfxScope,
+        *,
+        scenario_id: str,
+        engineering_job_ref: ArtifactVersionRef,
+        blueprint_ref: ArtifactVersionRef,
+        qualification_record_ref: ArtifactVersionRef | None,
+        title: str,
+        summary: str,
+        tags: tuple[str, ...],
+        actor: PrincipalRef,
+        at: datetime,
+    ) -> ScenarioCatalogEntry:
+        """List the package one recorded, succeeded job built from ``blueprint_ref``."""
+        job = load_ref(self._records, scope, scenario_id, engineering_job_ref, EngineeringJobRecord)
+        if job.job_state != "SUCCEEDED" or job.output is None:
+            raise CatalogError("the job produced no package", code="sfx.catalog.no_package")
+        request = load_ref(self._records, scope, scenario_id, job.handoff_request_ref, EngineeringHandoffRequest)
+        if request.blueprint_ref != blueprint_ref:
+            raise CatalogError("the package was built from another blueprint", code="sfx.catalog.blueprint_mismatch")
+        blueprint = load_ref(self._records, scope, scenario_id, blueprint_ref, ScenarioBlueprint)
+        package = job.output.package
+        if qualification_record_ref is not None:
+            qualification = load_ref(
+                self._records, scope, scenario_id, qualification_record_ref, ScenarioQualificationRecord
+            )
+            if (
+                qualification.package != package
+                or qualification.blueprint_digest != blueprint.canonical_digest
+                or qualification.verdict != "PASS"
+            ):
+                raise CatalogError(
+                    "the qualification record does not qualify this package",
+                    code="sfx.catalog.qualification_mismatch",
+                )
+        if self.lookup(scope, package.package_id, package.package_version) is not None:
+            raise CatalogError("this package version is already listed", code="sfx.catalog.already_listed")
+        self._open_container(scope, actor, at)
+        entry = ScenarioCatalogEntry.sealed(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_item_id=CATALOG_WORK_ITEM,
+            scenario_id=scenario_id,
+            artifact_id=entry_artifact_id(scenario_id, package.package_id, package.package_version),
+            version=1,
+            created_at=at,
+            created_by=actor,
+            package_id=package.package_id,
+            package_version=package.package_version,
+            package_checksum=package.package_checksum,
+            listing_state="listed",
+            title=title,
+            summary=summary,
+            tags=tags,
+            blueprint_ref=blueprint_ref,
+            qualification_record_ref=qualification_record_ref,
+            max_authority_level=blueprint.authority_level,
+            certification_scope="SANDBOX_ONLY",
+            deprecation=None,
+        )
+        self._records.append_envelope(scope, entry)
+        return entry
+
+    def set_listing_state(
+        self,
+        scope: SfxScope,
+        *,
+        package_id: str,
+        package_version: str,
+        state: ListingState,
+        reason: str,
+        replacement_package_id: str | None,
+        actor: PrincipalRef,
+        at: datetime,
+    ) -> ScenarioCatalogEntry:
+        """Deprecate or retire as a new version; ``retired`` is final."""
+        head = self.lookup(scope, package_id, package_version)
+        if head is None:
+            raise CatalogError("no such catalog entry", code="sfx.catalog.not_found")
+        if head.listing_state == "retired" or state == "listed":
+            raise CatalogError("this listing state change is not allowed", code="sfx.catalog.state")
+        fields = dict(head)
+        del fields["canonical_digest"]
+        fields.update(
+            version=head.version + 1,
+            created_at=at,
+            created_by=actor,
+            listing_state=state,
+            deprecation=Deprecation(reason=reason, replacement_package_id=replacement_package_id),
+        )
+        entry = ScenarioCatalogEntry.sealed(**fields)
+        self._records.append_envelope(scope, entry)
+        return entry
+
+    def entries(
+        self, scope: SfxScope, *, tag: str | None = None, include_retired: bool = False
+    ) -> tuple[ScenarioCatalogEntry, ...]:
+        """Current entries of the caller's tenant and workspace only."""
+        found: list[ScenarioCatalogEntry] = []
+        for artifact_id in self._records.artifact_ids(scope, CATALOG_WORK_ITEM):
+            entry = self._records.current(scope, artifact_id, ScenarioCatalogEntry)
+            if entry is None:
+                continue
+            if (tag is None or tag in entry.tags) and (include_retired or entry.listing_state != "retired"):
+                found.append(entry)
+        return tuple(sorted(found, key=lambda item: (item.package_id, item.package_version)))
+
+    def lookup(self, scope: SfxScope, package_id: str, package_version: str) -> ScenarioCatalogEntry | None:
+        return next(
+            (
+                entry
+                for entry in self.entries(scope, include_retired=True)
+                if (entry.package_id, entry.package_version) == (package_id, package_version)
+            ),
+            None,
+        )
+
+    def _open_container(self, scope: SfxScope, actor: PrincipalRef, at: datetime) -> None:
+        try:
+            self._records.open_scenario(scope, work_item_id=CATALOG_WORK_ITEM, principal_id=actor.principal_id, at=at)
+        except SfxConflict:
+            self._records.require_work_item(scope, CATALOG_WORK_ITEM)
