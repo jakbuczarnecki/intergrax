@@ -16,6 +16,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_application_plugins,
     bootstrap_harness_host_platform,
 )
+from intergrax.applications._shared.host_tenant_refusal import register_host_tenant_refusal
 from intergrax.applications._shared.identity_wiring import resolve_mcp_composition_harness_auth
 from intergrax.applications._shared.interaction_wiring import (
     wire_interaction_intake_service,
@@ -301,6 +302,7 @@ def create_local_workspace_backend_app(
         api_key_config=api_key_config,
     )
     app = create_app(api_cfg)
+    register_host_tenant_refusal(app)
     bind_lkw_tenant_authority(app, tenant_authority)
     app.router.dependencies.append(
         Depends(
