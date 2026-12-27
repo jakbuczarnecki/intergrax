@@ -41,13 +41,13 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 |---|---|---|---|---|
 | W0 | P0-01..03 | Published (PR #482, `0140bc6b5`) | none | Five known `roadmap_replay_x` group C failures recorded by the dossier |
 | W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs, Accepted as amended on 2026-12-13 | none | none |
-| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0 (PF-3); human usability round 0 `NOT_RUN` (SFX-U38); GEN restricted custody (PF-4) |
+| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0 (PF-3); human usability round 0 `NOT_RUN` (SFX-U38) |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
 | W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY (P4-B01..02 superseded by D1) |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: GATE-SFX-ENTRY; additionally GATE-SEF-CONSUME for SFX-U13 and U22, OD-SEF-R2 for SFX-U22 |
 | W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY; OD-SEF-R2 for SFX-U23 |
 | W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY and unit inputs |
-| W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08; GEN custody (PF-4) |
+| W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08 |
 | W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; OD-SFX-11 |
 
 ## 3. Milestones
