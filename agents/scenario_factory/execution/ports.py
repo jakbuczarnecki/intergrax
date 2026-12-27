@@ -4,14 +4,18 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from intergrax.contracts.execution_identity import TaskId
 from intergrax.contracts.run_budget import RunBudget
-from intergrax.runtime.task.task import TaskResult
+from intergrax.runtime.task.task import TaskState
 
+from agents.scenario_factory.blueprint import SandboxBudgets
 from agents.scenario_factory.contracts import (
     ApprovalKind,
+    EngineeringMode,
     PrincipalRef,
     ScenarioApprovalRef,
     SfxArtifactRecord,
@@ -52,11 +56,21 @@ class SafetyGateSource(Protocol):
     ) -> SafetyVerdict | None: ...
 
 
+class TaskOutcome(Protocol):
+    """What a run reads of a ``TaskResult``."""
+
+    @property
+    def state(self) -> TaskState: ...
+
+    @property
+    def answer(self) -> str: ...
+
+
 class RuntimeExecution(Protocol):
     """Satisfied by the platform ``ScenarioRuntimeExecutionResult``."""
 
     @property
-    def task_result(self) -> TaskResult: ...
+    def task_result(self) -> TaskOutcome: ...
 
     @property
     def task_id(self) -> TaskId: ...
@@ -65,13 +79,24 @@ class RuntimeExecution(Protocol):
     def run_id(self) -> str: ...
 
 
+@dataclass(frozen=True, slots=True)
+class DeliveredPackage:
+    """What the host's own engineering job record states about the package of one run."""
+
+    package_id: str
+    package_root: Path
+    mode: EngineeringMode
+    generated_tree_digest: str
+    budgets: SandboxBudgets
+
+
 class SandboxRuntime(Protocol):
     """The composed scenario runtime of one tenant.
 
     Tier-2 cannot import ``intergrax.applications``, so the Tier-3 composition root implements
     this over one ``ScenarioRuntimeComposition``, and only so: ``execute`` is
-    ``execute_scenario_task``, the other members are read from that composition and its cost
-    wiring. No other implementation is a run path.
+    ``execute_scenario_task``, the other members state what that composition and its cost wiring
+    enforce. The composition may live in another process. No other implementation is a run path.
     """
 
     @property

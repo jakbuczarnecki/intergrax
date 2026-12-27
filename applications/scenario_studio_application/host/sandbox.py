@@ -1,48 +1,319 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""``execution.SandboxRuntime`` over one platform scenario composition."""
+"""``execution.SandboxRuntime`` over one child process per case, for scaffold packages only.
+
+The host never imports generated code. It verifies that its own job record states
+``DETERMINISTIC_SCAFFOLD`` and that the tree about to run has the digest of that record, and
+starts ``sandbox_child.py``, which composes the platform scenario runtime there. The child
+gets a minimal environment and no path to a host store: the host validates its answer and
+writes the runtime events and the replay run record itself. The wall time of a case is the
+runner's: cancelling ``execute`` ends the process tree.
+"""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import asyncio
+import logging
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
 
+from agents.scenario_factory.engineering import generated_tree_digest
+from agents.scenario_factory.engineering.tree_digest import tree_files
+from agents.scenario_factory.execution import DeliveredPackage, DigestRefused, PackageRefused
 from intergrax.applications._shared.cost_wiring import wire_application_cost
-from intergrax.applications._shared.scenario_runtime_baseline import (
-    ScenarioExecutionRequest,
-    ScenarioRuntimeComposition,
-    ScenarioRuntimeExecutionResult,
-    execute_scenario_task,
+from intergrax.contracts.execution_identity import RunId, TaskId, validate_run_id
+from intergrax.contracts.persisted_run_trace import (
+    PersistedRun,
+    RunMetadata,
+    RunStats,
+    decode_persisted_trace_event,
 )
-from intergrax.contracts.execution_identity import TaskId
 from intergrax.contracts.run_budget import RunBudget
+from intergrax.contracts.run_trace_store import RunTraceReader
+from intergrax.contracts.runtime_event import RuntimeEvent
+from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
+from intergrax.runtime.replay.contracts.artifact_dto import ArtifactDTO
+from intergrax.runtime.replay.contracts.artifact_store import ReplayArtifactStore
+from intergrax.runtime.replay.contracts.run_record_dto import RunRecordDTO
+from intergrax.runtime.replay.contracts.run_record_store import RunRecordStore
+from intergrax.runtime.replay.persisted_trace_event_store import PersistedRunTraceEventStore
+from intergrax.runtime.replay.replay_engine import ReplayEngine
+from intergrax.runtime.replay.sqlite_replay_store import SQLiteReplayArtifactStore, SQLiteRunRecordStore
+from intergrax.runtime.task.task import TaskState
+from pydantic import ValidationError
+
+from scenario_studio_application.host import sandbox_wire as wire
+
+_LOGGER = logging.getLogger(__name__)
+
+CHILD_SCRIPT = Path(__file__).resolve().with_name("sandbox_child.py")
+_POLL_SECONDS = 0.05
+_END_SECONDS = 10
+
+
+class SandboxChildError(RuntimeError):
+    """The child process gave no usable answer; the case is a failed one, never a pass."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+class _ReplayRuns(RunRecordStore):
+    """The platform's tenant-bound run record store, bound per call to the asked tenant."""
+
+    def __init__(self, db_path: Path) -> None:
+        self._db_path = str(db_path)
+
+    def save(self, tenant_id: str, record: RunRecordDTO) -> None:
+        SQLiteRunRecordStore(self._db_path, tenant_id=tenant_id).save(tenant_id, record)
+
+    def get(self, tenant_id: str, run_id: str) -> RunRecordDTO:
+        return SQLiteRunRecordStore(self._db_path, tenant_id=tenant_id).get(tenant_id, run_id)
+
+
+class _ReplayArtifacts(ReplayArtifactStore):
+    def __init__(self, db_path: Path) -> None:
+        self._db_path = str(db_path)
+
+    def list_for_run(self, tenant_id: str, run_id: str) -> list[ArtifactDTO]:
+        return SQLiteReplayArtifactStore(self._db_path, tenant_id=tenant_id).list_for_run(tenant_id, run_id)
+
+
+class _ChildTraces(RunTraceReader):
+    """The trace of runs of this process, for their replay only.
+
+    It is not durable: the platform's trace writer takes typed ``TraceEvent`` objects and has
+    no way to import the serialized events of another process.
+    """
+
+    def __init__(self) -> None:
+        self._runs: dict[tuple[str, str], PersistedRun] = {}
+
+    def keep(self, run: PersistedRun) -> None:
+        self._runs[(run.metadata.tenant_id, run.metadata.run_id)] = run
+
+    def read_run(self, run_id: str, tenant_id: str) -> PersistedRun:
+        return self._runs[(tenant_id, run_id)]
+
+
+class SandboxEvidence:
+    """The host's stores of what a child reports, and the replay that reads them."""
+
+    def __init__(self, *, events: RuntimeEventPersistence, replay_db: Path) -> None:
+        self.events = events
+        self.runs = _ReplayRuns(replay_db)
+        self.traces = _ChildTraces()
+        self.replay = ReplayEngine(self.runs, PersistedRunTraceEventStore(self.traces), _ReplayArtifacts(replay_db))
+
+
+@dataclass(frozen=True, slots=True)
+class ChildOutcome:
+    """What the run reads of the child's task result; the result itself stays in the child."""
+
+    state: TaskState
+    answer: str
+
+
+@dataclass(frozen=True, slots=True)
+class ChildExecution:
+    task_result: ChildOutcome
+    task_id: TaskId
+    run_id: str
 
 
 @dataclass(frozen=True)
-class SandboxRuntimeBinding:
-    """Tenant, mode and enforced budget are read from the composition, never declared here."""
+class ScaffoldSandboxRuntime:
+    """One tenant's runtime of one delivered scaffold package."""
 
-    composition: ScenarioRuntimeComposition
+    tenant_id: str
+    delivered: DeliveredPackage
+    evidence: SandboxEvidence
+    #: Replaced only by tests of the process limits.
+    child: Path = field(default=CHILD_SCRIPT)
+
+    def __post_init__(self) -> None:
+        if self.delivered.mode != "DETERMINISTIC_SCAFFOLD":
+            raise PackageRefused(
+                "sfx.execution.package_not_scaffold",
+                "only a package the job record states as a deterministic scaffold runs in this host",
+            )
 
     @property
-    def tenant_id(self) -> str:
-        return self.composition.tenant_id
-
-    @property
-    def runtime_mode(self) -> str | None:
-        mode = self.composition.runtime_mode
-        return None if mode is None else mode.value
+    def runtime_mode(self) -> str:
+        return wire.RUNTIME_MODE
 
     @property
     def enforced_budget(self) -> RunBudget | None:
-        return wire_application_cost(self.composition.environment).run_budget
+        environment = wire.scenario_environment(self.delivered.package_id, self._budget())
+        return wire_application_cost(environment).run_budget
 
     @property
     def aborts_on_budget(self) -> bool:
-        cost = wire_application_cost(self.composition.environment)
-        return cost.budget_policy is not None and cost.profile.enforcement_mode == "abort"
+        return self._posture().aborts_on_budget
 
-    async def execute(self, *, message: str, user_id: str, task_id: TaskId) -> ScenarioRuntimeExecutionResult:
-        return await execute_scenario_task(
-            self.composition,
-            ScenarioExecutionRequest(tenant_id=self.tenant_id, message=message, user_id=user_id, task_id=task_id),
+    async def execute(self, *, message: str, user_id: str, task_id: TaskId) -> ChildExecution:
+        """``PermissionError`` and ``OSError`` keep the meaning they have for an in-process run."""
+        with tempfile.TemporaryDirectory(prefix="sfx-sbx-", ignore_cleanup_errors=True) as directory:
+            run_dir = Path(directory)
+            tree = self._verified_copy(run_dir / "tree")
+            request = wire.ChildRequest(
+                tenant_id=self.tenant_id,
+                package_root=str(tree),
+                package_id=self.delivered.package_id,
+                budget=self._budget(),
+                expected=self._posture(),
+                user_id=user_id,
+                message=message,
+                task_id=str(task_id),
+            )
+            payload = request.model_dump_json().encode("utf-8")
+            if len(payload) > wire.MAX_REQUEST_BYTES:
+                raise SandboxChildError("sfx.sandbox.request_oversized")
+            response = await run_child(self.child, payload, run_dir)
+        return self._accept(response, str(task_id))
+
+    def _budget(self) -> wire.ChildBudget:
+        budgets = self.delivered.budgets
+        return wire.ChildBudget(
+            max_llm_calls=budgets.max_llm_calls,
+            max_tool_calls=budgets.max_tool_calls,
+            max_total_tokens=budgets.max_total_tokens,
         )
+
+    def _posture(self) -> wire.RuntimePosture:
+        environment = wire.scenario_environment(self.delivered.package_id, self._budget())
+        return wire.posture_of(environment, tenant_id=self.tenant_id, runtime_mode=wire.RUNTIME_MODE)
+
+    def _verified_copy(self, target: Path) -> Path:
+        """What runs is this copy, so a later change of the delivered tree does not reach the child."""
+        for relative, source in tree_files(self.delivered.package_root).items():
+            destination = target / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, destination)
+        if generated_tree_digest(target) != self.delivered.generated_tree_digest:
+            raise DigestRefused("sfx.execution.tree_digest", "the package tree differs from the job record")
+        return target
+
+    def _accept(self, response: bytes, task_id: str) -> ChildExecution:
+        """Validate the whole answer before anything of it is stored."""
+        try:
+            answer = wire.CHILD_RESPONSE.validate_json(response)
+        except ValidationError:
+            raise SandboxChildError("sfx.sandbox.answer_malformed") from None
+        if not {name.upper() for name in answer.environment_names} <= wire.CHILD_ENVIRONMENT_NAMES:
+            raise SandboxChildError("sfx.sandbox.environment_not_minimal")
+        if isinstance(answer, wire.ChildFailure):
+            _LOGGER.warning("sandbox child did not finish a case: %s %s", answer.reason, answer.error_type)
+            if answer.reason == "POLICY":
+                raise PermissionError("the sandbox child stopped on a policy refusal")
+            if answer.reason == "ENVIRONMENT":
+                raise OSError("the sandbox child could not use its environment")
+            raise SandboxChildError(f"sfx.sandbox.child_{answer.reason.lower()}")
+        if answer.posture != self._posture() or answer.task_id != task_id:
+            raise SandboxChildError("sfx.sandbox.answer_foreign")
+        try:
+            run_id: RunId = validate_run_id(answer.run_id)
+            state = TaskState(answer.state)
+            events = [RuntimeEvent.model_validate(item) for item in answer.events]
+            trace = [decode_persisted_trace_event(item) for item in answer.trace_events]
+        except (TypeError, ValueError):
+            raise SandboxChildError("sfx.sandbox.answer_malformed") from None
+        if any(str(event.task_id) != task_id or event.tenant_id not in (None, self.tenant_id) for event in events):
+            raise SandboxChildError("sfx.sandbox.answer_foreign")
+        for event in events:
+            self.evidence.events.append(event, tenant_id=self.tenant_id)
+        self.evidence.runs.save(
+            self.tenant_id,
+            RunRecordDTO(
+                run_id=str(run_id),
+                started_at=answer.started_at,
+                finished_at=answer.finished_at,
+                status=state.value,
+                final_answer=answer.answer,
+            ),
+        )
+        self.evidence.traces.keep(_persisted_run(self.tenant_id, str(run_id), answer, trace))
+        return ChildExecution(
+            task_result=ChildOutcome(state, answer.answer), task_id=TaskId(task_id), run_id=str(run_id)
+        )
+
+
+def _persisted_run(tenant_id: str, run_id: str, answer: wire.ChildAnswer, events: Iterable[object]) -> PersistedRun:
+    duration_ms = max(0, round((answer.finished_at - answer.started_at) * 1000))
+    metadata = RunMetadata(
+        run_id=run_id,
+        session_id="",
+        user_id="",
+        tenant_id=tenant_id,
+        started_at_utc="",
+        stats=RunStats(duration_ms=duration_ms, llm_usage={}),
+    )
+    return PersistedRun(metadata=metadata, events=list(events))  # type: ignore[arg-type]
+
+
+def _interpreter(run_dir: Path) -> tuple[str, dict[str, str]]:
+    """The interpreter and the whole environment of a child; nothing of the host's is copied."""
+    environment = {name: str(run_dir) for name in ("TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE")}
+    python = sys.executable
+    if os.name == "nt":
+        # Required by the Windows socket and system libraries.
+        environment["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
+        base = getattr(sys, "_base_executable", python)
+        if base != python:
+            # The venv launcher would add a second process; this is how ``multiprocessing`` avoids it.
+            environment["__PYVENV_LAUNCHER__"] = python
+            python = base
+    return python, environment
+
+
+def _end_tree(process: subprocess.Popen[bytes]) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True, check=False)
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.kill()
+    process.wait(timeout=_END_SECONDS)
+
+
+def _oversized(answer_file: Path, log_file: Path) -> bool:
+    return answer_file.stat().st_size > wire.MAX_RESPONSE_BYTES or log_file.stat().st_size > wire.MAX_LOG_BYTES
+
+
+async def run_child(child: Path, payload: bytes, run_dir: Path) -> bytes:
+    """One process: the request on stdin, at most ``MAX_RESPONSE_BYTES`` back, ended with its tree."""
+    request_file, answer_file, log_file = run_dir / "request", run_dir / "answer", run_dir / "log"
+    request_file.write_bytes(payload)
+    python, environment = _interpreter(run_dir)
+    with request_file.open("rb") as stdin, answer_file.open("wb") as stdout, log_file.open("wb") as stderr:
+        process = subprocess.Popen(
+            [python, "-I", "-B", "-X", "utf8", str(child)],
+            stdin=stdin,
+            stdout=stdout,
+            stderr=stderr,
+            cwd=run_dir,
+            env=environment,
+            start_new_session=os.name != "nt",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        try:
+            while process.poll() is None and not _oversized(answer_file, log_file):
+                await asyncio.sleep(_POLL_SECONDS)
+        finally:
+            if process.poll() is None:
+                _end_tree(process)
+    if _oversized(answer_file, log_file):
+        raise SandboxChildError("sfx.sandbox.answer_oversized")
+    if process.returncode != 0:
+        raise SandboxChildError("sfx.sandbox.child_crashed")
+    return answer_file.read_bytes()

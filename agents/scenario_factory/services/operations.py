@@ -36,7 +36,7 @@ from ..engineering import EngineeringHandoffError, generated_tree_digest
 from ..engineering.agentic.adapter import SubmitEvidence
 from ..engineering.tree_digest import tree_files
 from ..evaluation import EvaluationError, EvaluationRequest
-from ..execution import ApprovedPackageRun, ExecutionRefused, RecordedSandboxRuns
+from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, RecordedSandboxRuns
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
 from ..persistence import (
@@ -308,9 +308,24 @@ def _check_safety(ports: SfxPorts, command: c.JobCommand, context: SfxRequestCon
 def _run_sandbox(ports: SfxPorts, command: c.RunSandboxCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     runner = bound(ports.sandbox, "sandbox runner")
-    runtime = bound(ports.sandbox_runtime, "sandbox runtime")(scope.tenant_id)
+    runtimes = bound(ports.sandbox_runtime, "sandbox runtime")
     job = _job_context(ports, scope, command)
     output = bound(job.job.output, "a delivered engineering output")
+    profile = compose_sandbox_profile(
+        job.blueprint,
+        bound(ports.sandbox_budgets, "sandbox budgets"),
+        authority_level=ports.sandbox_authority_level,
+    )
+    runtime = runtimes(
+        scope.tenant_id,
+        DeliveredPackage(
+            package_id=output.package.package_id,
+            package_root=job.root,
+            mode=job.job.mode,
+            generated_tree_digest=output.generated_tree_digest,
+            budgets=profile.budgets,
+        ),
+    )
     plan = stored_record(job.records, scope, command.scenario_id, command.test_plan_ref, ScenarioTestPlan)
     order = ApprovedPackageRun(
         run_id=command.run_id,
@@ -318,11 +333,7 @@ def _run_sandbox(ports: SfxPorts, command: c.RunSandboxCommand, context: SfxRequ
         test_plan=plan,
         approval=blueprint_approval(ports, scope, job.request.approval_ref, job.blueprint),
         contributors=blueprint_contributors(job.records, scope, job.blueprint),
-        sandbox_profile=compose_sandbox_profile(
-            job.blueprint,
-            bound(ports.sandbox_budgets, "sandbox budgets"),
-            authority_level=ports.sandbox_authority_level,
-        ),
+        sandbox_profile=profile,
         package=output,
         package_root=job.root,
         result_label="SCAFFOLD_NOT_A_POC" if job.job.mode == "DETERMINISTIC_SCAFFOLD" else None,

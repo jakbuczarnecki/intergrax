@@ -18,6 +18,7 @@ from .errors import (
 from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
 from .ports import (
     BlueprintApprovalCheck,
+    DeliveredPackage,
     RuntimeExecution,
     SafetyGateSource,
     SafetyVerdict,
@@ -39,6 +40,7 @@ __all__ = [
     "CaseObservation",
     "CaseStatus",
     "CodeVerdict",
+    "DeliveredPackage",
     "DigestRefused",
     "ExecutionRefused",
     "PackageProof",

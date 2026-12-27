@@ -3,8 +3,8 @@
 """REF-1 run order on a real scaffold tree.
 
 Test doubles: approval authority, safety gates, platform execution, replay and metrics.
-``SandboxRuntimeBinding`` is the binding the Tier-3 composition root owes; it lives here only
-because no host provides it yet.
+``SandboxRuntimeBinding`` is the test double of the runtime the Tier-3 composition root
+provides; Tier-2 cannot import it.
 Workspaces come from ``tempfile``: the scaffold refuses a directory inside the repository.
 """
 

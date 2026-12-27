@@ -234,7 +234,7 @@ class Studio:
                 ),
             ),
             sandbox=SandboxResources(
-                compositions=_composition,
+                runtimes=lambda tenant, _delivered: SandboxRuntimeDouble(_composition(tenant)),
                 requests=execution.Requests(TENANT),
                 replay=cast(Any, execution.Replay()),
                 metrics=cast(Any, execution.Metrics()),
@@ -270,7 +270,7 @@ class Studio:
             jobs=jobs,
             # semgrep and pip-audit are external tools: canned answers, real ruff.
             safety=SafetyGateService(runner=FakeScanners()),
-            sandbox_runtime=lambda tenant: SandboxRuntimeDouble(
+            sandbox_runtime=lambda tenant, _delivered: SandboxRuntimeDouble(
                 _composition(tenant),
                 answer=self.answer,
             ),

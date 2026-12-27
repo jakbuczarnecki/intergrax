@@ -42,8 +42,8 @@ Scenario records are kept in the platform filesystem object storage rooted at
 Start-up logs one warning per capability that stays unbound. Today:
 
 - Engineering jobs: unbound until a PostgreSQL server is configured (below).
-- Sandbox runs, replay, metrics: a scenario composition takes in-process `Agent` objects, and the
-  host never imports generated code.
+- Sandbox runs, replay, metrics: unbound until `SCENARIO_STUDIO_MEASUREMENT_REPO_ROOT` is set
+  ("Sandbox runs" below).
 - Business measurements (no source); SEF-X submission, delegated engineering, the mission
   driver and grants (off); malware scanner (no vendor, sources stay quarantined).
 
@@ -72,6 +72,33 @@ when missing. The driver is the extra `integrations-postgresql`
 With neither `_DSN` nor `_HOST` set, engineering jobs stay unbound and the start-up line says so.
 A configured server that cannot be used stops the start; neither the message nor the log carries
 the connection string.
+
+## Sandbox runs
+
+The host never imports generated code. `sfx.run_sandbox` starts one child process per test case;
+the child composes the platform scenario runtime with the generated agents and calls
+`execute_scenario_task`. All admission checks, the safety gates included, run in the host first
+(`semgrep` and `pip-audit` must be installed for those gates to pass).
+
+**Only deterministic scaffold packages run.** The host takes the mode and the tree digest from its
+own engineering job record and recomputes the digest of a private copy of the tree before each
+start. A child process is **not a security boundary for model-written code**: every other package
+is refused (`sfx.execution.package_not_scaffold`).
+
+- The child gets a new minimal environment (temporary directories; on Windows also `SYSTEMROOT` and
+  the venv launcher variable), no store path, connection string, token or identity setting. It
+  has no model: the platform offline stub answers, as in the generated agents.
+- Egress: the platform egress guard covers the platform's outbound HTTP seams, and a Python audit
+  hook refuses socket connections, name resolution and new processes. Neither stops native code,
+  `ctypes`, or file reads and writes with the rights of the host's operating system user.
+- Wall time, budgets and size limits: the whole process tree is ended at the profile's wall time;
+  a crash, a timeout, an oversized or malformed answer is a failed or blocked run.
+- The host stores the run events (`runtime_events.sqlite`) and the replay run record
+  (`replay.sqlite`). Not durable: the run trace (the platform trace store cannot import the
+  serialized events of another process), so replay steps and metrics of a run exist only until
+  the host restarts, and LLM token usage is not recorded. A killed or crashed child leaves no
+  events.
+- Business measurements have no source and stay unbound.
 
 ## Who may approve
 

@@ -19,7 +19,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from agents.scenario_factory.contracts import ScenarioTestPlan, TestCase
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions, approval_payload_codecs
+from agents.scenario_factory.testplan import TenantRuntimeRequests
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.capability_catalog.adapters.skill import SkillBundleCatalogSource
 from intergrax.capability_catalog.adapters.tool import ToolBundleCatalogSource
@@ -51,6 +53,7 @@ from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.events.evidence_persistence_adapter import RuntimeEventPersistenceEvidenceAdapter
 from intergrax.runtime.events.stores.sqlite_runtime_event_store import SQLiteRuntimeEventStore
+from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.decision_finalization_composition import (
     require_strict_decision_finalization_persistence,
     resolve_decision_finalization_db_path,
@@ -63,10 +66,18 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
+from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
 from intergrax.skills.registry.bootstrap import register_default_skills
 from intergrax.tools.registry.bootstrap import register_default_tools
 
-from scenario_studio_application.host.composition import CollaborativeWorkResources, JobResources, StudioResources
+from scenario_studio_application.host.composition import (
+    RUN_RECORDER_PRINCIPAL_ID,
+    CollaborativeWorkResources,
+    JobResources,
+    SandboxResources,
+    StudioResources,
+)
+from scenario_studio_application.host.sandbox import SandboxEvidence, ScaffoldSandboxRuntime
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 
 COLLABORATIVE_WORK_DB = "collaborative_work.sqlite"
@@ -105,10 +116,10 @@ def build_host_resources(
     data = Path(settings.data_dir).resolve()
     data.mkdir(parents=True, exist_ok=True)
     profile = _with_object_storage(environment.integration_profile, data)
-    unbound = [
-        "sandbox runs, replay and metrics: the platform cannot load a generated package outside the host process",
-        "business measurements: no source",
-    ]
+    unbound = ["business measurements: no source"]
+    if settings.measurement_repo_root is None:
+        unbound.append("sandbox runs: SCENARIO_STUDIO_MEASUREMENT_REPO_ROOT is not set")
+    runtime_events = SQLiteRuntimeEventStore(db_path=data / "runtime_events.sqlite")
     repositories = open_sqlite_collaborative_work_repositories(str(collaborative_work_db(str(data))))
     content = object_storage or _conditional_object_storage(profile)
     work = None
@@ -155,13 +166,33 @@ def build_host_resources(
         # The SQLite session storage is bound to its creating thread, so each operation opens its own.
         session_manager=lambda: SessionManager(SQLiteSessionStorage(str(data / "sessions.sqlite"))),
         jobs=jobs,
-        run_events=RuntimeEventPersistenceEvidenceAdapter(
-            SQLiteRuntimeEventStore(db_path=data / "runtime_events.sqlite")
-        ),
+        run_events=RuntimeEventPersistenceEvidenceAdapter(runtime_events),
+        sandbox=_sandbox_resources(runtime_events, data),
         capability_catalog=FederatedCapabilityCatalog((ToolBundleCatalogSource(), SkillBundleCatalogSource())),
         decisions=_approval_decisions(data),
     )
     return HostResources(resources, tuple(unbound), repositories.close)
+
+
+def _sandbox_resources(events: SQLiteRuntimeEventStore, data: Path) -> SandboxResources:
+    """Scaffold packages run in a child process; composed only with a measurement source."""
+    evidence = SandboxEvidence(events=events, replay_db=data / "replay.sqlite")
+    return SandboxResources(
+        runtimes=lambda tenant_id, delivered: ScaffoldSandboxRuntime(tenant_id, delivered, evidence),
+        requests=_HostRequests(),
+        replay=evidence.replay,
+        metrics=ExecutionMetricsEngine(),
+    )
+
+
+class _HostRequests:
+    """One platform request per case of the plan's tenant; the runner has checked the scope."""
+
+    def build(self, plan: ScenarioTestPlan, case: TestCase) -> RuntimeRequest:
+        requests = TenantRuntimeRequests(
+            tenant_id=plan.tenant_id, agent_id=RUN_RECORDER_PRINCIPAL_ID, user_id=RUN_RECORDER_PRINCIPAL_ID
+        )
+        return requests.build(plan, case)
 
 
 def _approval_decisions(data: Path) -> PlatformApprovalDecisions:

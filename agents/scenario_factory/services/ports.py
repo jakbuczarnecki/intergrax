@@ -18,7 +18,7 @@ from ..contracts import PrincipalRef
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
-from ..execution import SandboxRuntime, SandboxScenarioRunner
+from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
 from ..intake import MalwareScanner
 from ..jobs import EngineeringJobService
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
@@ -49,7 +49,7 @@ class SfxPorts:
     recorded_safety: RecordedSafetyGates | None = None
     sandbox: SandboxScenarioRunner | None = None
     #: The sandbox runtime of one tenant.
-    sandbox_runtime: Callable[[str], SandboxRuntime] | None = None
+    sandbox_runtime: Callable[[str, DeliveredPackage], SandboxRuntime] | None = None
     evaluation: ScenarioEvaluationService | None = None
     agentic: AgenticEngineeringAdapter | None = None
     discovery_records: StoredDiscoveryRecords | None = None

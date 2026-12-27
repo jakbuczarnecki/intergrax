@@ -27,6 +27,7 @@ from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubm
 from agents.scenario_factory.engineering.delegated import DelegatedEngineeringAdapter, DelegatedSubmitSettings
 from agents.scenario_factory.evaluation import ScenarioEvaluationService
 from agents.scenario_factory.execution import (
+    DeliveredPackage,
     MeasurementShaSource,
     SandboxRunRecorder,
     SandboxRuntime,
@@ -54,7 +55,6 @@ from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.testplan import RuntimeRequestFactory
 from agents.scenario_factory.value.service import BusinessMeasurementReader
-from intergrax.applications._shared.scenario_runtime_baseline import ScenarioRuntimeComposition
 from intergrax.collaborative_work.content_storage import ArtifactContentStore
 from intergrax.collaborative_work.decision_binding_composition import build_collaborative_decision_binding_service
 from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
@@ -77,8 +77,6 @@ from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPe
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
 from intergrax.runtime.replay.replay_engine import ReplayEngine
-
-from scenario_studio_application.host.sandbox import SandboxRuntimeBinding
 
 #: The host writes the run record itself; no caller is its author.
 RUN_RECORDER_PRINCIPAL_ID = "scenario-studio-sandbox-runner"
@@ -108,8 +106,8 @@ class JobResources:
 
 @dataclass(frozen=True)
 class SandboxResources:
-    #: The scenario composition of one tenant.
-    compositions: Callable[[str], ScenarioRuntimeComposition]
+    #: The runtime of one tenant for one delivered package.
+    runtimes: Callable[[str, DeliveredPackage], SandboxRuntime]
     requests: RuntimeRequestFactory
     replay: ReplayEngine
     metrics: ExecutionMetricsEngine
@@ -238,12 +236,11 @@ def compose_ports(
 
         delegated = delegate
     sandbox = None
-    sandbox_runtime: Callable[[str], SandboxRuntime] | None = None
+    sandbox_runtime: Callable[[str, DeliveredPackage], SandboxRuntime] | None = None
     measurement = None if resources.sandbox is None else resources.sandbox.measurement
     if measurement is None and measurement_repo_root is not None:
         measurement = CheckoutMeasurementSha(Path(measurement_repo_root).resolve())
     if resources.sandbox is not None and measurement is not None:
-        compositions = resources.sandbox.compositions
         sandbox = SandboxScenarioRunner(
             approvals=approvals,
             safety_gates=recorded_safety,
@@ -257,11 +254,7 @@ def compose_ports(
                 recorded_by=PrincipalRef(principal_id=RUN_RECORDER_PRINCIPAL_ID, actor_kind="SYSTEM"),
             ),
         )
-
-        def bind(tenant_id: str) -> SandboxRuntime:
-            return SandboxRuntimeBinding(compositions(tenant_id))
-
-        sandbox_runtime = bind
+        sandbox_runtime = resources.sandbox.runtimes
 
     return replace(
         base,
