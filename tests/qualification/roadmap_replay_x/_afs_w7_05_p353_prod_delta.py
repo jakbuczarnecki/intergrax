@@ -20,6 +20,7 @@ _H_B3EACB8FCC: Final[str] = "b3eacb8fcc6d480b66cd6ca1d035b12bf987d770"  # store,
 _H_F7CB7CC146: Final[str] = "f7cb7cc14691d2e2adef385241325a515ede9083"  # cloud task owner
 _H_AF309F5FE4: Final[str] = "af309f5fe43ca063da42a8c4c72222385ea517fe"  # Celery by-id
 _H_1D22698FF1: Final[str] = "1d22698ff1b845a6ffa7b18d5c2f5c1f3f4e0969"  # one host, one tenant
+_H_A1C5CB6D0F: Final[str] = "a1c5cb6d0fe8db467b99e087bb88359035dee6f0"  # gate in the host layer
 
 _T_CORE: Final[str] = "tests/unit/tools/core/test_run_tenant_bound_tools.py"
 _T_GATES: Final[str] = "tests/unit/tools/core/test_tool_tenant_isolation_gates.py"
@@ -198,36 +199,43 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
         "tests/unit/applications/test_queue_worker_active_work_wiring.py",
     ),
     (
-        "intergrax/runtime/execution/host_tenant_gate.py",
-        _H_1D22698FF1,
-        "added the refusal of a task of another tenant",
+        "intergrax/applications/_shared/host_tenant_gate.py",
+        _H_A1C5CB6D0F,
+        "added the refusal of a task of another tenant and the host execution bound to a tenant",
         _DIRECT,
         _T_LKW,
     ),
     (
         "intergrax/runtime/execution/host_task.py",
-        _H_1D22698FF1,
-        "host execution can be bound to one tenant",
-        "the evidence file exercises the bound host execution",
+        _H_A1C5CB6D0F,
+        "removed the tenant binding from the execution core; the module equals its revalidated state",
+        "the evidence file exercises the host execution subclass outside the module",
         _T_LKW,
     ),
     (
         "intergrax/applications/_shared/harness_host_runtime.py",
-        _H_1D22698FF1,
+        _H_A1C5CB6D0F,
         "host runtime names and gates the run tenant",
         "the evidence file exercises it through the governed contractor factory",
         _T_GOVERNED,
     ),
     (
+        "applications/research_application/serving/fastapi_router.py",
+        _H_A1C5CB6D0F,
+        "lets the host tenant refusal through to its 403 mapping",
+        _APP,
+        _T_RESEARCH,
+    ),
+    (
         "intergrax/applications/_shared/host_tenant_refusal.py",
-        _H_1D22698FF1,
+        _H_A1C5CB6D0F,
         "added the HTTP mapping of the host tenant refusal",
         "the legal host registers it; whether a node of the evidence file reaches it was not established",
         _T_LEGAL,
     ),
     (
         "applications/lab_application/host/run_tenant_gate.py",
-        _H_1D22698FF1,
+        _H_A1C5CB6D0F,
         "lab refusal now uses the shared host tenant gate",
         "the evidence file exercises the lab run tenant gate",
         "tests/unit/applications/test_afs_w7_10_lab_run_tenant.py",
@@ -241,7 +249,7 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "applications/dispute_sim_application/serving/fastapi_router.py",
-        _H_1D22698FF1,
+        _H_A1C5CB6D0F,
         "maps the host tenant refusal",
         _APP,
         _T_DISPUTE,
@@ -269,7 +277,20 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
         _APP,
         _T_LEGAL,
     ),
-    (_T_LEGAL, _H_1D22698FF1, "now asserts one host serves one tenant", "the row is the test itself", _T_LEGAL),
+    (
+        _T_LEGAL,
+        _H_A1C5CB6D0F,
+        "records at the host execution subclass that carries the tenant gate",
+        "the row is the test itself",
+        _T_LEGAL,
+    ),
+    (
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+        _H_A1C5CB6D0F,
+        "the test key and request name the host tenant",
+        "the row is the test itself",
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+    ),
     (
         "applications/local_workspace_application/host/factory.py",
         _H_1D22698FF1,
@@ -284,7 +305,13 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
         _APP,
         _T_LKW,
     ),
-    (_T_LKW, _H_1D22698FF1, "added the LKW host tenant gate test", "the row is the test itself", _T_LKW),
+    (
+        _T_LKW,
+        _H_A1C5CB6D0F,
+        "imports the refusal from the host layer",
+        "the row is the test itself",
+        _T_LKW,
+    ),
     (
         "applications/research_application/host/factory.py",
         _H_1D22698FF1,

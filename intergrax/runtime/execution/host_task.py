@@ -103,7 +103,6 @@ from intergrax.runtime.execution.host_root_launch_evidence import (
 from intergrax.runtime.execution.host_task_terminal_publisher import (
     HostTaskTerminalPublisher,
 )
-from intergrax.runtime.execution.host_tenant_gate import refuse_foreign_host_tenant
 from intergrax.runtime.execution.orchestration import (
     OrchestrationExecutor,
     TaskBoundOrchestrationDelegate,
@@ -542,11 +541,6 @@ class HostTaskExecution:
     _governance_evidence_recorder: GovernanceEvidenceRecorder | None = None
     _trace_store: RunTraceWriter | None = None
     _decision_finalization_persistence: DecisionFinalizationPersistence | None = None
-    _host_tenant_id: str = ""
-
-    def bound_to_host_tenant(self, tenant_id: str) -> HostTaskExecution:
-        """Return this execution serving only ``tenant_id``; blank leaves it unbound."""
-        return replace(self, _host_tenant_id=tenant_id.strip())
 
     def with_skill_pinning_store(self, pinning_store: SkillExecutionPinningStore) -> HostTaskExecution:
         """Return this execution bound to ``pinning_store`` for skill-bound runs.
@@ -642,11 +636,6 @@ class HostTaskExecution:
         resume_checkpoint: TaskCheckpoint | None = None,
         restore_existing_execution: bool = False,
     ) -> TaskResult:
-        refuse_foreign_host_tenant(
-            task_tenant_id=task.tenant_id,
-            host_tenant_id=self._host_tenant_id,
-            task_id=task.task_id,
-        )
         capabilities = resolve_task_execution_capabilities(
             task,
             orchestration_triggers=self._orchestration_triggers,

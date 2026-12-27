@@ -156,7 +156,11 @@ def test_celery_cancel():
     ],
     ids=["no_tenant", "foreign_tenant", "unindexed_id", "no_kv_store"],
 )
-@pytest.mark.parametrize("operation", ["get_status", "get_result", "cancel"])
+@pytest.mark.parametrize(
+    "operation",
+    [CeleryTaskQueue.get_status, CeleryTaskQueue.get_result, CeleryTaskQueue.cancel],
+    ids=["get_status", "get_result", "cancel"],
+)
 def test_by_id_operations_refuse_unowned_task(operation, tenant_id, task_id, has_store):
     mock_app = Mock()
     owned_queue, _ = _owned_queue(mock_app)
@@ -164,7 +168,7 @@ def test_by_id_operations_refuse_unowned_task(operation, tenant_id, task_id, has
     handle = TaskHandle(task_id=task_id, provider="celery", tenant_id=tenant_id)
 
     with pytest.raises(PermissionError, match="celery_task_tenant_mismatch"):
-        getattr(queue, operation)(handle)
+        operation(queue, handle)
 
     mock_app.AsyncResult.assert_not_called()
     mock_app.control.revoke.assert_not_called()

@@ -99,6 +99,7 @@ from intergrax.applications._shared.harness_registry_authority import (
 from intergrax.applications._shared.host_orchestration_backend_spec_builder import (
     build_host_orchestration_loop_init_spec_from_environment,
 )
+from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.applications._shared.observability_assembly_resolver import (
     assert_observability_assembly_valid,
 )
@@ -854,7 +855,10 @@ def build_harness_host_runtime(
             decision_finalization_persistence=resolved_decision_finalization_persistence,
         )
         if gate_execution_tenant:
-            execution = execution.bound_to_host_tenant(run_tenant_id or resolved_tenant_id)
+            execution = TenantBoundHostTaskExecution.bind(
+                execution,
+                tenant_id=run_tenant_id or resolved_tenant_id,
+            )
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
         if require_strict_orchestration_topology_reliability:
             orchestration_topology_wiring = build_harness_host_orchestration_topology_wiring(

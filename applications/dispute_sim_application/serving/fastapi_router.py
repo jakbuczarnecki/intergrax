@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, status
+from intergrax.applications._shared.host_tenant_gate import HostTenantRefused
 from intergrax.fastapi_core.context import get_request_context
 from intergrax.fastapi_core.errors.untrusted_task_state import is_untrusted_task_state
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
-from intergrax.runtime.execution.host_tenant_gate import HostTenantRefused
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_metadata_bridge import refuse_untrusted_caller_metadata

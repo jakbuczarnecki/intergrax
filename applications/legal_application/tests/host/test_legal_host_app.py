@@ -58,7 +58,9 @@ def dev_settings(tmp_path: Path) -> LegalBackendSettings:
         openapi_enabled_override=True,
         session_sqlite_path=None,
         # The STRICT host takes identity from the request context only.
-        api_keys_map={"gate-test-harness-key": ApiKeyIdentity(tenant_id="ten-host", user_id="user-host", scopes=())},
+        api_keys_map={
+            "gate-test-harness-key": ApiKeyIdentity(tenant_id="legal-test-tenant", user_id="user-host", scopes=())
+        },
         enable_rag=True,
         enable_websearch=True,
     )
@@ -124,7 +126,7 @@ def test_legal_backend_chat_with_host_execution(
             json={
                 "message": "ping",
                 "session_id": "s-host",
-                "tenant_id": "ten-host",
+                "tenant_id": "legal-test-tenant",
                 "user_id": "user-host",
             },
         )

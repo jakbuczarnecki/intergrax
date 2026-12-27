@@ -7,7 +7,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from intergrax.runtime.execution.host_tenant_gate import HOST_TENANT_MISMATCH, HostTenantRefused
+from intergrax.applications._shared.host_tenant_gate import HOST_TENANT_MISMATCH, HostTenantRefused
 
 
 async def _answer_refusal(_request: Request, _exc: Exception) -> JSONResponse:
