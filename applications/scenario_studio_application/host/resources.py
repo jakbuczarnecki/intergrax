@@ -80,8 +80,6 @@ def build_host_resources(
     unbound = [
         "sandbox runs, replay and metrics: the platform cannot load a generated package outside the host process",
         "business measurements: no source",
-        "approvals: the platform provisioning requires a runtime side-effect request that the "
-        "decision-binding operation never sends",
     ]
     repositories = open_sqlite_collaborative_work_repositories(str(collaborative_work_db(str(data))))
     content = object_storage or _conditional_object_storage(profile)

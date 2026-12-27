@@ -64,9 +64,9 @@ def _ports(built: HostResources) -> SfxPorts:
 
 
 def test_a_membership_survives_a_restart_and_other_tenants_are_not_members(tmp_path: Path) -> None:
-    add_membership(str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="MEMBER")
+    add_membership(str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="member")
     again = add_membership(
-        str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="OWNER"
+        str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="admin"
     )
     assert again.startswith("unchanged")
 
@@ -106,7 +106,7 @@ def test_a_stored_scenario_is_read_again_by_a_rebuilt_host(tmp_path: Path) -> No
     # Object storage is the one seam the platform has no implementation for.
     storage = DictObjectStorage()
     scope = SfxScope("tenant-a", "ws-1")
-    add_membership(str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="MEMBER")
+    add_membership(str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="member")
     with _host(tmp_path, storage) as built:
         assert _open_scenario(built, "tenant-b", "user-1") != 200
         assert _open_scenario(built, "tenant-a", "user-2") != 200
@@ -121,7 +121,7 @@ def test_a_stored_scenario_is_read_again_by_a_rebuilt_host(tmp_path: Path) -> No
 
 
 def test_without_records_a_member_meets_the_unbound_port_and_a_stranger_the_refusal(tmp_path: Path) -> None:
-    add_membership(str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="MEMBER")
+    add_membership(str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="member")
 
     with _host(tmp_path) as built:
         member = _open_scenario(built, "tenant-a", "user-1")
