@@ -3,7 +3,8 @@
 Working draft. Rows marked **DECIDED** record a decision whose authoritative record is in
 `AHS_W7_01_MEASUREMENT_PROTOCOL.md` (section "Approval and freeze"); this file grants no approval itself. On
 2026-12-27 the model, the price table pin, the surfaces question, the run-order and bootstrap seeds, the
-tokens-per-execution ceiling and the agent under test were decided. Every other row stays open
+tokens-per-execution ceiling, the agent under test and the holders of the evaluator and custodian roles were
+decided. Every other row stays open
 unless it cites the 2026-12-14 approval. An open value takes effect only when it is written into the protocol
 body and approved. The protocol is not frozen and no run is authorized.
 
@@ -24,8 +25,8 @@ body and approved. The protocol is not frozen and no run is authorized.
 
 | Role | Who decides | Recommended | Reason | Cost of leaving it open |
 |---|---|---|---|---|
-| Independent evaluator | Architect | A named person who wrote no AHE code, candidate, record or rubric and does not operate the campaign; not an agent session | Requirements 1 to 3 | Evidence cannot be accepted (H7) |
-| Holdout custodian | Architect | A second such person, different from the evaluator; authors or accepts the tasks and keeps the access log | Requirement 2 | Holdout digest cannot be published; no run |
+| Independent evaluator (**DECIDED** 2026-12-27 as to who holds it; protocol section 7 and "Approval and freeze") | Architect | Chosen: a separate agent session, started by the campaign orchestrator at the freeze. Recommendation not followed: a named person who wrote no AHE code, candidate, record or rubric and does not operate the campaign; not an agent session | Reason of the recommendation not followed: requirements 1 to 3. Limits of the choice: protocol section 7 | Session id and independence statement are still owed; evidence cannot be accepted without them (H7) |
+| Holdout custodian (**DECIDED** 2026-12-27 as to who holds it; protocol sections 6 and 7 and "Approval and freeze") | Architect | Chosen: a separate agent session, `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"). Recommendation not followed: a second such person, different from the evaluator; authors or accepts the tasks and keeps the access log | Reason of the recommendation not followed: requirement 2. The two roles remain two different principals; limits: protocol section 7 | Independence statement and holdout digest are still owed; no run without them |
 
 ## Also needed before a measured run
 
