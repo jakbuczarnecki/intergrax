@@ -185,6 +185,10 @@ def _human_submit(
     draft = request.sef_intent_draft
     if draft is None or draft.intent_id != job.intent_id or canonical_digest(draft) != record.draft_digest:
         return "the job does not belong to the submitted draft"
+    if record.path == "DELEGATED":
+        return "the draft was submitted under a delegation grant, not by a human"
+    if record.path != "HUMAN":
+        return "how the draft was submitted is not recorded"
     if not record.submitted_by == draft.operator_id == approver_id:
         return "the draft was not submitted by its human approver"
     return None

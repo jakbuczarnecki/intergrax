@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import Literal
 
@@ -33,7 +34,12 @@ from agents.scenario_factory.services.policy import SfxRequestContext, authorize
 
 from ..errors import ApprovalRefused, BlueprintRefused, EngineeringModeNotSupported, TenantMismatch
 from ..port import BlueprintApprovalSource
-from .boundaries import EngineeringGates, SubmissionLedger, SubmissionRecord
+from .boundaries import (
+    EngineeringGates,
+    SubmissionLedger,
+    SubmissionPath,
+    SubmissionRecord,
+)
 from .draft import build_intent_draft
 from .errors import (
     AgenticEngineeringDisabled,
@@ -129,7 +135,7 @@ class AgenticEngineeringAdapter:
         if principal_id != draft.operator_id:
             raise SubmitRefused("only the approver named in the draft submits it")
 
-        return self._send_once(client, tenant_id, draft, principal_id)
+        return self._send_once(client, tenant_id, draft, principal_id, path="HUMAN", blueprint=blueprint)
 
     def _send_once(
         self,
@@ -138,15 +144,28 @@ class AgenticEngineeringAdapter:
         draft: SefIntentDraft,
         submitted_by: str,
         *,
+        path: SubmissionPath,
+        blueprint: ScenarioBlueprint,
+        grant_ref: str | None = None,
+        envelope_digest: str | None = None,
         before_send: Callable[[], None] | None = None,
     ) -> SefJobRef:
         """The only send to SEF-X, shared by both submit paths; the caller has authorized ``draft``.
 
-        ``before_send`` runs only when a send is about to happen, and raises to stop it.
+        ``before_send`` runs only when a send is about to happen, and raises to stop it. A
+        refusal or failure before the send gives the claim back.
         """
         digest = canonical_digest(draft)
+        build_key = canonical_digest([blueprint.workspace_id, blueprint.scenario_id, blueprint.canonical_digest])
         claim = self._ledger.claim(
-            tenant_id=tenant_id, intent_id=draft.intent_id, draft_digest=digest, submitted_by=submitted_by
+            tenant_id=tenant_id,
+            intent_id=draft.intent_id,
+            draft_digest=digest,
+            submitted_by=submitted_by,
+            path=path,
+            build_key=build_key,
+            grant_ref=grant_ref,
+            envelope_digest=envelope_digest,
         )
         record = claim.record
         _require_own_record(record, tenant_id, draft)
@@ -156,11 +175,22 @@ class AgenticEngineeringAdapter:
             return _require_job(record.job, draft.intent_id)
         if not claim.acquired:
             raise SubmissionInFlight("another submit of this draft is running")
-        # A crash after an earlier send left no record here: ask before sending again.
-        job = client.find_job(tenant_id=tenant_id, intent_id=draft.intent_id)
-        if job is None:
-            if before_send is not None:
+        try:
+            # A crash after an earlier send left no record here: ask before sending again.
+            job = client.find_job(tenant_id=tenant_id, intent_id=draft.intent_id)
+            if job is None and before_send is not None:
                 before_send()
+        except Exception:
+            # A claim that cannot be given back expires; the refusal itself is what matters.
+            with suppress(Exception):
+                self._ledger.release(
+                    tenant_id=tenant_id,
+                    intent_id=draft.intent_id,
+                    claim_epoch=claim.claim_epoch,
+                    build_key=build_key,
+                )
+            raise
+        if job is None:
             job = client.submit_intent(tenant_id=tenant_id, intent=draft)
         return self._record(tenant_id, draft.intent_id, job)
 
@@ -221,7 +251,7 @@ class AgenticEngineeringAdapter:
             raise HumanSubmitRequired("this draft was not submitted")
         _require_own_record(record, tenant_id, draft)
         if record.job is None:
-            # A human did submit; recover the job SEF-X created, without sending anything.
+            # A submit happened; recover the job SEF-X created, without sending anything.
             job = client.find_job(tenant_id=tenant_id, intent_id=draft.intent_id)
             if job is None:
                 raise HumanSubmitRequired("SEF-X holds no job for this draft; submit it again")

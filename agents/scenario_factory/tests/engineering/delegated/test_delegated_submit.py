@@ -16,6 +16,7 @@ from agents.scenario_factory.engineering.agentic import (
     DelegatedSubmitRefused,
     DraftRefused,
     HumanSubmitRequired,
+    SubmissionConflict,
     SubmissionInFlight,
 )
 from agents.scenario_factory.engineering.delegated import (
@@ -236,3 +237,73 @@ def test_another_tenant_gets_nothing(tmp_path: Path) -> None:
     with pytest.raises(TenantMismatch):
         world.submit(draft, tenant_id="tenant-other")
     _nothing_sent(world)
+
+
+def _human_draft(world: d.World) -> Any:
+    return world.adapter.prepare_draft(
+        tenant_id=s.TENANT,
+        approval_ref="approval-1",
+        blueprint=d.blueprint(),
+        specification=s.specification(),
+        test_plan=d.test_plan(),
+    )
+
+
+def _human_submit(world: d.World) -> Any:
+    return world.adapter.submit(
+        tenant_id=s.TENANT,
+        request=d.request(_human_draft(world)),
+        blueprint=d.blueprint(),
+        specification=s.specification(),
+        test_plan=d.test_plan(),
+        evidence=s.evidence(),
+    )
+
+
+def test_the_record_names_the_actor_and_the_grant(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    world.submit(draft)
+    record = world.ledger.get(tenant_id=s.TENANT, intent_id=draft.intent_id)
+    assert record is not None
+    assert (record.path, record.submitted_by, record.grant_ref) == ("DELEGATED", d.AGENT.principal_id, "grant-1")
+    assert record.envelope_digest is not None and record.envelope_digest in draft.text_untrusted
+
+
+def test_ho2_never_passes_for_a_delegated_submit(tmp_path: Path) -> None:
+    world = d.World(tmp_path / "store")
+    draft = world.draft()
+    world.submit(draft)
+    report = world.adapter.verify_delivery(
+        tenant_id=s.TENANT, request=d.request(draft), blueprint=d.blueprint(), delivered_root=tmp_path
+    )
+    assert not report.check("HO2_HUMAN_SUBMIT").passed
+    assert "delegation grant" in (report.check("HO2_HUMAN_SUBMIT").reason or "")
+
+
+def test_a_human_submission_blocks_the_delegated_path(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    _human_submit(world)
+    with pytest.raises(SubmissionConflict):
+        world.submit(draft)
+    assert len(world.client.submits) == 1 and not world.uses()
+
+
+def test_a_delegated_submission_blocks_the_human_path(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    world.submit(world.draft())
+    with pytest.raises(SubmissionConflict):
+        _human_submit(world)
+    assert len(world.client.submits) == 1
+
+
+def test_a_refusal_before_the_send_gives_the_claim_back(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    world.capability.accepts = False
+    with pytest.raises(SefGrantValidationMissing):
+        world.submit(draft)
+    world.capability.accepts = True
+    world.submit(draft)
+    assert world.client.submits == [(s.TENANT, draft.intent_id)]
