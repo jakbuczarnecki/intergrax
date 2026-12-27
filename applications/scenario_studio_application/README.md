@@ -44,9 +44,6 @@ Start-up logs one warning per capability that stays unbound. Today:
 - Engineering jobs: no local durable `ConditionalDocumentStore`; bound when the profile selects one.
 - Sandbox runs, replay, metrics: a scenario composition takes in-process `Agent` objects, and the
   host never imports generated code.
-- Approvals: the enforcement gate denies. `provision_operation_governance` writes a profile that
-  requires a runtime side-effect request, which the decision-binding operation never sends, so the
-  host offers no provisioning command.
 - Business measurements (no source); SEF-X submission, delegated engineering, the mission
   driver and grants (off); malware scanner (no vendor, sources stay quarantined).
 
@@ -55,3 +52,20 @@ therefore told that records are unbound and a non-member is refused. Sessions ne
 
 Durable under the data directory: collaborative work and memberships, sessions, run events,
 decision records.
+
+## Who may approve
+
+Nobody, until an operator says so on the host machine (the data directory must be set and the
+person must already be an active member):
+
+`python -m scenario_studio_application.host.approval_rights --tenant T --workspace W --principal P`
+
+It writes the authority grant of scope `sfx.decision_binding.approve`, the workspace ALLOW rule of
+that scope and the profile of the decision-binding operation, with no runtime policy layer. The
+scope opens only that operation; the operation is shared by all three approval kinds (blueprint,
+sandbox certification, dossier export). A human identity-provider principal and no self-approval
+are still required.
+
+Add `--revoke` to revoke the grant. Revocation is kept: the command never overwrites a row, so it
+does not re-grant a revoked principal. There is no API, MCP or CLI door for either.
+
