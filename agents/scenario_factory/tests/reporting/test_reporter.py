@@ -9,17 +9,22 @@ from pathlib import Path
 import pytest
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.execution import RecordedSandboxRuns
 from agents.scenario_factory.persistence import SfxScopeViolation
 from agents.scenario_factory.reporting import (
+    RecordedRunEvidence,
     ReportInputRefused,
+    ScenarioRunReporter,
     UntraceableFact,
     record_source,
     render_markdown,
+    run_record_ref,
 )
 from agents.scenario_factory.tests.ref1_fixtures import NOW, PACKAGE, SHA
 from agents.scenario_factory.tests.reporting.support import (
     OTHER_TENANT,
     RUN_ID,
+    SCOPE,
     SHA_REF,
     TIMING_REF,
     WRONG_CASE,
@@ -121,3 +126,21 @@ def test_other_tenant_cannot_report_the_run(ref1: World) -> None:
 def test_run_without_a_recorded_evaluation_is_refused(ref1: World) -> None:
     with pytest.raises(ReportInputRefused):
         ref1.report(candidate_id="candidate-2")
+
+
+@pytest.mark.parametrize("changes", [{"run_id": "sfx-run-other"}, {"code_verdict": "FAILED"}])
+def test_a_run_that_is_not_the_recorded_one_is_refused(ref1: World, changes: dict[str, str]) -> None:
+    fields = ref1.run.model_dump(exclude={"canonical_digest"})
+    other = type(ref1.run).sealed(**{**fields, **changes})
+    with pytest.raises(ReportInputRefused):
+        ref1.report(run=other)
+
+
+def test_run_facts_and_their_evidence_come_from_the_run_record(ref1: World) -> None:
+    reader = RecordedRunEvidence(ref1.records, ref1.evidence)
+    built = ScenarioRunReporter(records=ref1.records, evidence=reader).report(SCOPE, ref1.report_request())
+    record = RecordedSandboxRuns(ref1.records).get(SCOPE, ref1.run.scenario_id, RUN_ID)
+    assert record is not None
+    assert (built.run_report.started_at, built.run_report.measurement_sha) == (record.started_at, SHA)
+    assert run_record_ref(record) in built.run_report.evidence_refs
+    assert all(value is None for value in built.run_report.measurements.model_dump().values())

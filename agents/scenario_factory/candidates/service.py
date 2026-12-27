@@ -18,6 +18,11 @@ from agents.scenario_factory.persistence import (
     SfxScope,
     sfx_artifact_id,
 )
+from agents.scenario_factory.persistence.scope import (
+    CANDIDATE_COMPARISON_KIND,
+    CANDIDATE_COMPARISON_REPORT_KIND,
+    METRIC_DECLARATION_KIND,
+)
 
 from .contracts import (
     CandidateComparison,
@@ -30,9 +35,6 @@ from .errors import CandidateDeclarationError, CandidateInputError
 from .evidence import read_mission_evidence, require_locked
 from .selection import AssessedCandidate, assess, select_champion
 
-DECLARATION_KIND = "metric-declaration"
-COMPARISON_KIND = "candidate-comparison"
-COMPARISON_REPORT_KIND = "candidate-comparison-report"
 _BEFORE_RUN_PHASES = frozenset({"PLAN", "HANDOFF_PENDING"})
 
 
@@ -84,7 +86,7 @@ class CandidateComparisonService:
             workspace_id=scope.workspace_id,
             work_item_id=work_item_id,
             scenario_id=scenario_id,
-            artifact_id=_artifact_id(scenario_id, DECLARATION_KIND, mission_id),
+            artifact_id=_artifact_id(scenario_id, METRIC_DECLARATION_KIND, mission_id),
             version=1,
             created_at=declared_at,
             created_by=declared_by,
@@ -101,7 +103,7 @@ class CandidateComparisonService:
         for view in views.iterations(scope, scenario_id, mission_id, work_item_id=work_item_id):
             if any(item.phase not in _BEFORE_RUN_PHASES or item.verdict_ref for item in view.revisions):
                 raise CandidateDeclarationError("sfx.candidates.declaration_late", "a candidate already ran")
-        self._records.append(scope, declaration)
+        self._records.append_envelope(scope, declaration)
         return declaration
 
     def compare(self, scope: SfxScope, request: ComparisonRequest) -> ComparisonOutcome:
@@ -138,8 +140,8 @@ class CandidateComparisonService:
         champion = mission.champion_candidate_id
         selection = select_champion(assessed, champion, declaration.rules)
         comparison_key = (request.mission_id, request.comparison_id)
-        comparison_id = _artifact_id(request.scenario_id, COMPARISON_KIND, *comparison_key)
-        report_id = _artifact_id(request.scenario_id, COMPARISON_REPORT_KIND, *comparison_key)
+        comparison_id = _artifact_id(request.scenario_id, CANDIDATE_COMPARISON_KIND, *comparison_key)
+        report_id = _artifact_id(request.scenario_id, CANDIDATE_COMPARISON_REPORT_KIND, *comparison_key)
         compared = []
         for candidate_id, item in assessed.items():
             sources = (item.finding.evaluation_report_ref, item.finding.safety_report_ref)
@@ -182,7 +184,7 @@ class CandidateComparisonService:
         )
         # Report and comparison first: a champion never changes without its explanation.
         # A reused comparison id is a conflict here, before the mission is touched.
-        self._records.append(scope, report)
+        self._records.append_envelope(scope, report)
         self._records.publish(
             scope,
             comparison,
@@ -204,16 +206,18 @@ class CandidateComparisonService:
         comparison_id: str,
     ) -> ComparisonOutcome | None:
         key = (mission_id, comparison_id)
-        comparison = self._records.current(scope, _artifact_id(scenario_id, COMPARISON_KIND, *key), CandidateComparison)
+        comparison = self._records.current(
+            scope, _artifact_id(scenario_id, CANDIDATE_COMPARISON_KIND, *key), CandidateComparison
+        )
         report = self._records.current(
-            scope, _artifact_id(scenario_id, COMPARISON_REPORT_KIND, *key), CandidateComparisonReport
+            scope, _artifact_id(scenario_id, CANDIDATE_COMPARISON_REPORT_KIND, *key), CandidateComparisonReport
         )
         if comparison is None or report is None:
             return None
         return ComparisonOutcome(comparison=comparison, report=report)
 
     def _declaration(self, scope: SfxScope, request: ComparisonRequest) -> MetricDeclaration:
-        artifact_id = _artifact_id(request.scenario_id, DECLARATION_KIND, request.mission_id)
+        artifact_id = _artifact_id(request.scenario_id, METRIC_DECLARATION_KIND, request.mission_id)
         versions = self._records.current_version_number(scope, artifact_id)
         if versions == 0:
             raise CandidateDeclarationError("sfx.candidates.declaration_missing", "no metrics were declared")

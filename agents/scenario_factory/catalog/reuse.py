@@ -27,11 +27,12 @@ from ..contracts import (
     SfxArtifactRecord,
 )
 from ..persistence import LifecycleStore, SfxArtifactStore, SfxScope, sfx_artifact_id
+from ..persistence.scope import CLONE_LINEAGE_KIND
 from .errors import CatalogError
 from .loading import load_ref
 from .service import CATALOG_WORK_ITEM, ScenarioCatalog
 
-LINEAGE_KIND: Final = "clone-lineage"
+LINEAGE_KIND: Final = CLONE_LINEAGE_KIND
 PROBLEM_KIND: Final = "problem-statement"
 _ENVELOPE: Final = frozenset(SfxArtifactRecord.model_fields)
 

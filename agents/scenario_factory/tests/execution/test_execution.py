@@ -21,14 +21,17 @@ from agents.scenario_factory.execution import (
     DigestRefused,
     ExecutionRefused,
     PackageRefused,
+    RecordedSandboxRuns,
     RunApprovalRefused,
+    RunRecordRefused,
     SafetyGateRefused,
     SandboxProfileRefused,
     TenantScopeRefused,
 )
+from agents.scenario_factory.persistence import SfxScope
 
 from . import support
-from .support import Composition, Requests, Runtime, Verdict, World, build_world, environment
+from .support import SCOPE, Composition, Requests, Runtime, Verdict, World, build_world, environment
 
 
 @pytest.fixture()
@@ -198,3 +201,20 @@ async def test_scaffold_runs_only_as_scaffold(world: World, runtime: Runtime) ->
         await world.run()
     assert isinstance(refused.value, ExecutionRefused) and refused.value.code == "sfx.execution.label"
     assert not runtime.requests
+
+
+async def test_the_run_is_recorded_once_and_only_as_it_ran(world: World, runtime: Runtime) -> None:
+    result = await world.run()
+    scope = SfxScope(SCOPE.tenant_id, SCOPE.workspace_id)
+    runs = RecordedSandboxRuns(world.records)
+    record = runs.get(scope, result.scenario_id, result.run_id)
+    assert record is not None and record.run == result
+    assert all(value is None for value in record.measurements.model_dump().values())
+    runs.require_recorded(scope, result)
+    fields = result.model_dump(exclude={"canonical_digest"})
+    with pytest.raises(RunRecordRefused):
+        runs.require_recorded(scope, type(result).sealed(**{**fields, "package_tree_digest": "sha256:" + "0" * 64}))
+    runtime.requests.clear()
+    with pytest.raises(RunRecordRefused):
+        await world.run()
+    assert runtime.requests == []

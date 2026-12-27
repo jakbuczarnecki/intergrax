@@ -127,7 +127,7 @@ async def test_an_approval_replayed_for_a_changed_blueprint_runs_nothing(
 
 
 async def test_compiled_code_planted_in_the_approved_tree_is_refused(world: World, runtime: Runtime) -> None:
-    # EXPECTED FAILURE (finding F1): the tree digest skips __pycache__, so admission does not see it.
+    # Finding F1: the tree digest skips __pycache__, so admission refuses any compiled code.
     package_id = world.order.package.package.package_id
     cache = world.order.package_root / "applications" / package_id / "__pycache__"
     cache.mkdir()

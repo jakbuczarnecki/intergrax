@@ -11,6 +11,7 @@ Workspaces come from ``tempfile``: the scaffold refuses a directory inside the r
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -35,9 +36,15 @@ from agents.scenario_factory import contracts as c
 from agents.scenario_factory.blueprint import SandboxBudgets, compose_sandbox_profile
 from agents.scenario_factory.discovery.errors import Scope
 from agents.scenario_factory.engineering import SCAFFOLD_LABEL, DeterministicScaffoldAdapter
-from agents.scenario_factory.execution import ApprovedPackageRun, SandboxScenarioRunner
+from agents.scenario_factory.execution import (
+    ApprovedPackageRun,
+    SandboxRunRecorder,
+    SandboxScenarioRunner,
+)
+from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope
 from agents.scenario_factory.testplan import parse_planning_request, plan_scenario_tests
-from agents.scenario_factory.tests.ref1_fixtures import payloads
+from agents.scenario_factory.tests.persistence.support import Platform
+from agents.scenario_factory.tests.ref1_fixtures import HUMAN, SHA, payloads
 from agents.scenario_factory.tests.testplan.support import payload
 
 SCOPE = Scope(tenant_id="tenant-lab", workspace_id="ws-1")
@@ -203,9 +210,28 @@ class SandboxRuntimeBinding:
         )
 
 
+class Source:
+    """Test double of the trusted measurement SHA source."""
+
+    def measurement_sha(self) -> str:
+        return SHA
+
+
+def run_store(workspace: Path, work_item_id: str) -> SfxArtifactStore:
+    records = Platform("in_memory", workspace).open().records
+    records.open_scenario(
+        SfxScope(SCOPE.tenant_id, SCOPE.workspace_id),
+        work_item_id=work_item_id,
+        principal_id="user-operator",
+        at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    return records
+
+
 @dataclass
 class World:
     order: ApprovedPackageRun
+    records: SfxArtifactStore
     approvals: Approvals = field(default_factory=Approvals)
     gates: Gates = field(default_factory=Gates)
     requests: Requests = field(default_factory=Requests)
@@ -219,6 +245,12 @@ class World:
             requests=self.requests,
             replay=self.replay,  # type: ignore[arg-type]
             metrics=Metrics(),  # type: ignore[arg-type]
+            recorder=SandboxRunRecorder(
+                records=self.records,
+                clock=lambda: datetime.now(UTC),
+                source=Source(),
+                recorded_by=c.PrincipalRef.model_validate(HUMAN),
+            ),
         )
 
     async def run(self, scope: Scope = SCOPE) -> Any:
@@ -272,4 +304,5 @@ def build_world(workspace: Path) -> World:
         package_root=workspace,
         result_label=SCAFFOLD_LABEL,
     )
-    return World(order=order, approvals=approvals)
+    records = run_store(workspace, blueprint.work_item_id)
+    return World(order=order, records=records, approvals=approvals)

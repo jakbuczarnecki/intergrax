@@ -25,12 +25,15 @@ from intergrax.runtime.task.task_state import TaskState
 
 from agents.scenario_factory.canonical import canonical_json_bytes, parse_json_strict
 from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.testplan import RuntimeRequestFactory, to_eval_cases
 
 from .admission import ApprovedPackageRun, PackageProof, admit, application_root, require_unchanged_tree
+from .bytecode import no_bytecode
 from .errors import PackageRefused, TenantScopeRefused
 from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
 from .ports import BlueprintApprovalCheck, RuntimeExecution, SafetyGateSource, SandboxRuntime
+from .recorded import SandboxRunRecorder
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,12 +120,14 @@ class SandboxScenarioRunner:
         requests: RuntimeRequestFactory,
         replay: ReplayEngine,
         metrics: ExecutionMetricsEngine,
+        recorder: SandboxRunRecorder,
     ) -> None:
         self._approvals = approvals
         self._safety_gates = safety_gates
         self._requests = requests
         self._replay = replay
         self._metrics = metrics
+        self._recorder = recorder
 
     async def run(
         self,
@@ -130,34 +135,40 @@ class SandboxScenarioRunner:
         order: ApprovedPackageRun,
         runtime: SandboxRuntime,
     ) -> SandboxRunResult:
-        """Admit the order (``ExecutionRefused`` otherwise), then run its test plan once."""
+        """Admit the order (``ExecutionRefused`` otherwise), run its test plan once and record the run."""
         admit(scope, order, runtime, approvals=self._approvals, safety_gates=self._safety_gates)
         plan = order.test_plan
         try:
             cases = {case.case_id: case for case in to_eval_cases(plan, self._requests)}
         except ScopeMismatchError as exc:
             raise TenantScopeRefused("sfx.execution.case_tenant", str(exc)) from exc
+        records_scope = SfxScope(scope.tenant_id, scope.workspace_id)
+        work_item_id = order.blueprint.work_item_id
+        start = self._recorder.start(
+            records_scope, scenario_id=plan.scenario_id, run_id=order.run_id, work_item_id=work_item_id
+        )
 
         observations: dict[str, CaseObservation] = {test.test_id: _not_run(test.test_id) for test in plan.test_cases}
         outcomes = [_PASSED]
         evidence: list[str] = []
-        conformance = self._check_conformance(order)
-        outcomes.append(conformance)
-        if conformance is _PASSED:
-            for case_id, case in cases.items():
-                observations[case_id], outcome = await self._run_case(order, runtime, case)
-                outcomes.append(outcome)
-            if order.proof is not None:
-                outcome, reference = await self._run_proof(order.proof)
-                outcomes.append(outcome)
-                evidence.extend(reference)
+        with no_bytecode():
+            conformance = self._check_conformance(order)
+            outcomes.append(conformance)
+            if conformance is _PASSED:
+                for case_id, case in cases.items():
+                    observations[case_id], outcome = await self._run_case(order, runtime, case)
+                    outcomes.append(outcome)
+                if order.proof is not None:
+                    outcome, reference = await self._run_proof(order.proof)
+                    outcomes.append(outcome)
+                    evidence.extend(reference)
         if any(item.status == "NOT_RUN" for item in observations.values()):
             # PERFORMANCE cases are measured, not matched, and no platform runner measures them.
             outcomes.append(_ENVIRONMENT)
         require_unchanged_tree(order)
 
         final = min(outcomes, key=_PRECEDENCE.index)
-        return SandboxRunResult.sealed(
+        result = SandboxRunResult.sealed(
             run_id=order.run_id,
             tenant_id=plan.tenant_id,
             workspace_id=plan.workspace_id,
@@ -173,6 +184,8 @@ class SandboxScenarioRunner:
             observations=tuple(observations.values()),
             evidence_refs=tuple(evidence),
         )
+        self._recorder.record(records_scope, start, result, work_item_id=work_item_id)
+        return result
 
     @staticmethod
     def _check_conformance(order: ApprovedPackageRun) -> _Outcome:

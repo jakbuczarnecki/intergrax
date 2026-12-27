@@ -45,6 +45,6 @@ class EvidenceResolver(Protocol):
 
 
 class RunEvidenceReader(EvidenceResolver, Protocol):
-    def run_facts(self, *, tenant_id: str, workspace_id: str, run_id: str) -> RecordedRunFacts | None:
+    def run_facts(self, *, tenant_id: str, workspace_id: str, scenario_id: str, run_id: str) -> RecordedRunFacts | None:
         """Recorded facts of one sandbox run, or ``None``."""
         ...
