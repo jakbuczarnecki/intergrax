@@ -17,6 +17,8 @@ from .errors import (
 from .evaluator import EvaluationInputs, evaluate_run, overall_result
 from .ports import RunObservation, RunUnderEvaluation
 from .service import (
+    REPORT_KIND,
+    VERDICT_KIND,
     EvaluationRequest,
     PersistedEvaluation,
     ScenarioEvaluationService,
@@ -24,6 +26,8 @@ from .service import (
 )
 
 __all__ = [
+    "REPORT_KIND",
+    "VERDICT_KIND",
     "CaseEvaluation",
     "CriterionVerdict",
     "EvaluationError",

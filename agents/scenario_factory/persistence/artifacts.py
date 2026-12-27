@@ -127,7 +127,8 @@ class SfxArtifactStore:
     def append(self, scope: SfxScope, record: SfxArtifactRecord) -> None:
         """Publish ``record`` as the next version of its artifact.
 
-        Lifecycle and session records have their own adapters, which enforce their rules.
+        Reserved kinds are refused: their owners enforce their own rules and write them
+        through :meth:`append_envelope` or :meth:`publish`.
         """
         if isinstance(record, (ScenarioLifecycleRecord, SfxSessionState)):
             raise SfxScopeViolation("this record kind has its own adapter")

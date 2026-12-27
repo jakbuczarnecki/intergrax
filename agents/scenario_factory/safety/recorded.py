@@ -16,9 +16,8 @@ from pydantic import model_validator
 
 from ..contracts import Digest, PrincipalRef, SfxArtifactRecord
 from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, sfx_artifact_id
+from ..persistence.scope import SAFETY_REPORT_KIND
 from .results import SafetyReport
-
-SAFETY_REPORT_KIND = "safety-report"
 
 
 class SafetyReportRecord(SfxArtifactRecord):
@@ -85,7 +84,7 @@ class RecordedSafetyGates:
             package_tree_digest=package_tree_digest,
             report=report,
         )
-        self._records.append(scope, record)
+        self._records.append_envelope(scope, record)
         return record
 
     def verdict(
