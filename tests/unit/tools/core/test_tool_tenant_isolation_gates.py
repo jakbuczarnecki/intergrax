@@ -61,6 +61,7 @@ from intergrax.tools.providers.graph.handlers import (
 from intergrax.tools.providers.rag.run_tenant import (
     RAG_RUN_TENANT_MISMATCH,
     RAG_RUN_TENANT_MISSING,
+    RAG_STORE_TENANT_UNBOUND,
     RagRunTenantRefusedError,
 )
 from intergrax.tools.providers.records.bundle import register_records_tools
@@ -200,6 +201,23 @@ def test_vector_store_tools_refuse_another_tenant(handler_type: type, params: Ba
     assert own_store.mock_calls == []
 
     assert handler.execute(_request(params, "tenant-a")).used is True
+
+
+@pytest.mark.parametrize(
+    "handler_type,params",
+    [
+        (VectorStoreCountHandler, VectorStoreCountInput(tenant_id="tenant-a")),
+        (VectorStoreDeleteHandler, VectorStoreDeleteInput(tenant_id="tenant-a", document_ids=["d"])),
+    ],
+)
+def test_vector_store_tools_refuse_an_unbound_or_missing_wired_store(handler_type: type, params: BaseModel) -> None:
+    unbound_store = MagicMock(spec=["count", "delete"])
+    for store in (None, unbound_store):
+        handler = handler_type(ToolWiringContext(vectorstore_manager=store))
+        with pytest.raises(RagRunTenantRefusedError, match=RAG_STORE_TENANT_UNBOUND):
+            handler.execute(_request(params, "tenant-a"))
+
+    assert unbound_store.mock_calls == []
 
 
 @pytest.mark.parametrize(

@@ -2,7 +2,10 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
+from intergrax.utils import attribute_access
+
+from typing import List, Optional  # noqa: UP035
 
 from celery import Celery
 
@@ -22,7 +25,6 @@ from intergrax.queueing.task_index import (
     record_task_index,
     update_task_index_status,
 )
-from intergrax.utils import attribute_access
 
 
 class CeleryTaskQueue(TaskQueue):
@@ -117,7 +119,7 @@ class CeleryTaskQueue(TaskQueue):
     def get_result(
         self,
         handle: TaskHandle,
-    ) -> TaskResult | None:
+    ) -> Optional[TaskResult]:  # noqa: UP045
         kv_store, tenant_id = self._require_owned(handle)
         async_result = self._app.AsyncResult(handle.task_id)
 
@@ -173,8 +175,8 @@ class CeleryTaskQueue(TaskQueue):
         tenant_id: str,
         *,
         limit: int = 50,
-        status_filter: TaskStatus | None = None,
-    ) -> list[TaskSummary]:
+        status_filter: Optional[TaskStatus] = None,  # noqa: UP045
+    ) -> List[TaskSummary]:  # noqa: UP006
         inspect = self._app.control.inspect()
         if inspect is None:
             return []

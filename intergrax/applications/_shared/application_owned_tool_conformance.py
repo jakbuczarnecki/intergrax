@@ -2,13 +2,13 @@
 
 """Conformance checks for application-owned tool declarations (PLATFORM-5B)."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from intergrax.applications._shared.registry_snapshot import HarnessRegistrySnapshot
 from intergrax.applications.contracts.application_owned_tools import ApplicationOwnedToolDeclaration
-from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.errors import ApplicationManifestConformanceError
 from intergrax.applications.contracts.manifest import ApplicationManifest
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.tools.registry.catalog import list_catalog_tool_ids
 from intergrax.tools.registry.factory import enabled_tool_ids_for_profile
 from intergrax.tools.registry.runtime import ToolRegistry

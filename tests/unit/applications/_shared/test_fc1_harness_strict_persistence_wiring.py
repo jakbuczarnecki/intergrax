@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from dataclasses import fields
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -309,10 +310,10 @@ def test_strict_worker_refuses_missing_context_manager(
 
 
 def _record_worker_composition(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
-    recorder = MagicMock(return_value=MagicMock(spec=HostTaskExecution))
+    # A real execution over placeholder dependencies, so the real host tenant binding runs.
+    execution = HostTaskExecution(**{field.name: object() for field in fields(HostTaskExecution)})
+    recorder = MagicMock(return_value=execution)
     monkeypatch.setattr(nexus_worker_execution, "build_worker_host_task_execution_from_registry", recorder)
-    # The recorded execution is a stand-in, so there is nothing to bind to the host tenant.
-    monkeypatch.setattr(nexus_worker_execution, "TenantBoundHostTaskExecution", MagicMock())
     return recorder
 
 

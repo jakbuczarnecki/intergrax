@@ -3988,7 +3988,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.tools.providers.vector_store.handlers.py::module_level.model_dump:37:1",
+      "id": "exclusion.wire.intergrax.tools.providers.vector_store.handlers.py::module_level.model_dump:47:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],

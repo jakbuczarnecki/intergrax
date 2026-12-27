@@ -2,12 +2,14 @@
 
 """Queue worker governance admission — explicit trusted boundary (P2C-R0A-R1-R2)."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 import asyncio
 import inspect
 
 import pytest
+from echo.echo_agent import EchoAgent
+
 from intergrax.contracts.admitted_root_governance_identity import (
     AdmittedRootGovernanceIdentity,
 )
@@ -22,8 +24,6 @@ from testing_support.admitted_root_governance_identity import (
 from testing_support.reference_root_execution_authority_admission import (
     REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
 )
-
-from echo.echo_agent import EchoAgent
 
 pytestmark = [pytest.mark.unit, pytest.mark.gate]
 

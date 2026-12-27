@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-import builtins
 from dataclasses import dataclass
+from typing import Dict, List  # noqa: UP035
 
 from pydantic import BaseModel
 
@@ -37,7 +37,7 @@ class ToolRegistry:
     """
 
     def __init__(self) -> None:
-        self._tools: dict[str, RegisteredTool] = {}
+        self._tools: Dict[str, RegisteredTool] = {}  # noqa: UP006
 
     def register(
         self,
@@ -71,10 +71,10 @@ class ToolRegistry:
             return None
         return registered.activation
 
-    def list(self) -> builtins.list[RegisteredTool]:
+    def list(self) -> List[RegisteredTool]:  # noqa: UP006
         return list(self._tools.values())
 
-    def tool_ids(self) -> builtins.list[str]:
+    def tool_ids(self) -> List[str]:  # noqa: UP006
         return sorted(self._tools)
 
     def unregister(self, tool_id: str) -> None:

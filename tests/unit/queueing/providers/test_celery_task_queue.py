@@ -2,9 +2,10 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-from unittest.mock import Mock
+from unittest.mock import Mock  # noqa: I001
 
 import pytest
+
 from intergrax.queueing.contracts.task_queue import (
     TaskHandle,
     TaskRequest,
