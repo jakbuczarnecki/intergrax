@@ -5,15 +5,12 @@
 from __future__ import annotations
 
 import ast
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
-from intergrax.contracts.execution_deadline.admission import (
-    ExecutionProtectedWorkAdmissionResult,
-)
+from intergrax.contracts.delegation_authority import ParentExecutionAuthority
 from intergrax.contracts.execution_deadline.projection import ExecutionDeadlineProjection
 from intergrax.contracts.execution_identity import (
     bind_active_execution_identity,
@@ -22,13 +19,13 @@ from intergrax.contracts.execution_identity import (
     mint_run_id,
     reset_active_execution_identity,
 )
-from intergrax.contracts.delegation_authority import ParentExecutionAuthority
-from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
+from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.runtime.execution.active_execution_budget import (
     ActiveExecutionBudgetState,
     bind_active_execution_budget,
     reset_active_execution_budget,
 )
+from intergrax.runtime.execution.boundary import ExecutionBoundary, ExecutionIdentityBinding
 from intergrax.runtime.execution.budget.ledger import create_execution_budget_ledger
 from intergrax.runtime.execution.budget.models import ExecutionBudgetAllocationMode
 from intergrax.runtime.execution.child import ChildExecutionRunner
@@ -36,13 +33,13 @@ from intergrax.runtime.execution.deadline_authority import (
     ExecutionDeadlineAuthorityResolver,
     InMemoryExecutionDeadlinePersistence,
 )
+from intergrax.runtime.execution.deadline_provider_guard import (
+    ExecutionProtectedWorkDeniedError,
+)
 from intergrax.runtime.execution.deadline_scope import (
     bind_active_execution_deadline_scope,
     peek_active_execution_deadline_projection,
     reset_active_execution_deadline_scope,
-)
-from intergrax.runtime.execution.deadline_provider_guard import (
-    ExecutionProtectedWorkDeniedError,
 )
 from intergrax.runtime.execution.durable_execution_wiring import (
     wire_durable_execution_runtime_dependencies,
@@ -52,15 +49,13 @@ from intergrax.runtime.execution.protected_work_admission import (
     ExecutionProtectedWorkAdmissionDeniedError,
     StaticCancellationView,
 )
+from intergrax.runtime.execution.runtime import ExecutionRuntime
 from intergrax.runtime.governance.active_execution_authority import (
     bind_active_execution_authority,
     reset_active_execution_authority,
 )
-from intergrax.runtime.execution.runtime import ExecutionRuntime
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
 from intergrax.runtime.task.nexus_worker_execution import NexusWorkerRuntime
-from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
-from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from testing_support.reference_root_execution_authority_admission import (
     REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
 )
@@ -96,7 +91,7 @@ def _bind_parent_projection(
     monotonic: _FakeMonotonicClock,
     now_utc: datetime | None = None,
 ) -> tuple:
-    now = now_utc or datetime(2026, 1, 1, tzinfo=timezone.utc)
+    now = now_utc or datetime(2026, 1, 1, tzinfo=UTC)
     remaining = max(0.0, (deadline_at_utc - now).total_seconds())
     projection = ExecutionDeadlineProjection(
         deadline_at_utc=deadline_at_utc,
@@ -128,7 +123,7 @@ async def test_q05_child_effective_deadline_capped_by_parent() -> None:
     class Pong:
         deadline: datetime | None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     parent_deadline = now + timedelta(seconds=120.0)
     monotonic = _FakeMonotonicClock(200.0)
     tokens = _bind_parent_projection(
@@ -201,7 +196,7 @@ async def test_q06_grandchild_observes_narrowed_projection() -> None:
     class Pong:
         deadline: datetime | None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     root_deadline = now + timedelta(seconds=120.0)
     monotonic = _FakeMonotonicClock(300.0)
     tokens = _bind_parent_projection(root_deadline, monotonic=monotonic, now_utc=now)
@@ -269,7 +264,7 @@ async def test_q06_grandchild_observes_narrowed_projection() -> None:
 async def test_q07_expired_parent_blocks_child_before_delegate() -> None:
     monotonic = _FakeMonotonicClock(1.0)
     expired = ExecutionDeadlineProjection(
-        deadline_at_utc=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2020, 1, 1, tzinfo=UTC),
         remaining_seconds=0.0,
         is_expired=True,
         global_deadline_monotonic=1.0,
@@ -354,6 +349,7 @@ def test_q19_from_registry_requires_deadline_resolver_with_durable_budget() -> N
             production_mode=False,
             admit_root_governance_identity=_admit,
             root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+            host_tenant_id="t1",
         )
 
 
@@ -382,7 +378,7 @@ def test_q21_contracts_execution_deadline_have_no_runtime_imports() -> None:
 
 def test_q22_resolver_accepts_clock_ports() -> None:
     persistence = InMemoryExecutionDeadlinePersistence()
-    utc = _FakeUtcClock(datetime(2026, 1, 1, tzinfo=timezone.utc))
+    utc = _FakeUtcClock(datetime(2026, 1, 1, tzinfo=UTC))
     monotonic = _FakeMonotonicClock()
     resolver = ExecutionDeadlineAuthorityResolver(
         persistence,
@@ -401,7 +397,7 @@ def test_q22_resolver_accepts_clock_ports() -> None:
 def test_q11_llm_execute_passes_bounded_timeout_to_resilience() -> None:
     monotonic = _FakeMonotonicClock(100.0)
     projection = ExecutionDeadlineProjection(
-        deadline_at_utc=datetime(2026, 1, 1, 0, 0, 4, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2026, 1, 1, 0, 0, 4, tzinfo=UTC),
         remaining_seconds=4.0,
         is_expired=False,
         global_deadline_monotonic=104.0,
@@ -453,7 +449,7 @@ def test_q11_llm_execute_passes_bounded_timeout_to_resilience() -> None:
 def test_q18_streaming_expired_blocks_factory() -> None:
     monotonic = _FakeMonotonicClock(1.0)
     projection = ExecutionDeadlineProjection(
-        deadline_at_utc=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        deadline_at_utc=datetime(2020, 1, 1, tzinfo=UTC),
         remaining_seconds=0.0,
         is_expired=True,
         global_deadline_monotonic=1.0,

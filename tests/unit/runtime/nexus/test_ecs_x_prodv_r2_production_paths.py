@@ -167,6 +167,7 @@ def test_worker_path_builds_a_production_kernel_session_with_identity(
         execution_continuation_state_store=execution_continuation_state_store_from_durable_export(
             export_durable_continuation_state(ExecutionContinuationDurableBacking()),
         ),
+        host_tenant_id="t1",
     )
     identity = BackgroundExecutionIdentity(
         tenant_id="t1",
