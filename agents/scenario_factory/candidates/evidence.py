@@ -6,12 +6,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from intergrax.collaborative_work.content_storage import ArtifactContentStorageError
+
 from agents.scenario_factory.evaluation import (
+    REPORT_KIND,
+    VERDICT_KIND,
     ScenarioEvaluationReport,
     ScenarioEvaluationVerdict,
     evaluation_artifact_id,
 )
-from agents.scenario_factory.evaluation.service import REPORT_KIND, VERDICT_KIND
 from agents.scenario_factory.persistence import (
     CandidateIteration,
     IterationView,
@@ -20,9 +23,11 @@ from agents.scenario_factory.persistence import (
     MissionViews,
     SfxArtifactStore,
     SfxNotFound,
+    SfxPersistenceError,
     SfxScope,
 )
 from agents.scenario_factory.persistence.scope import require_scenario_artifact
+from agents.scenario_factory.safety import SafetyReportRecord, safety_report_artifact_id
 
 from .errors import CandidateInputError, CandidateMismatchError
 
@@ -35,6 +40,9 @@ class CandidateEvidence:
     evaluated: CandidateIteration | None
     verdict: ScenarioEvaluationVerdict | None
     report: ScenarioEvaluationReport | None
+    safety: SafetyReportRecord | None
+    # Why there is no usable safety record; ``None`` exactly when ``safety`` is set.
+    safety_gap: str | None
 
     @property
     def candidate_id(self) -> str:
@@ -83,7 +91,17 @@ def read_mission_evidence(
             if evaluated is None
             else _evaluation(records, scope, mission, view.candidate_id, evaluated.verdict_ref or "")
         )
-        candidates.append(CandidateEvidence(view=view, evaluated=evaluated, verdict=verdict, report=report))
+        safety, safety_gap = _safety(records, scope, scenario_id, report)
+        candidates.append(
+            CandidateEvidence(
+                view=view,
+                evaluated=evaluated,
+                verdict=verdict,
+                report=report,
+                safety=safety,
+                safety_gap=safety_gap,
+            )
+        )
     return MissionEvidence(mission=mission, mission_version=len(mission_view.history), candidates=tuple(candidates))
 
 
@@ -116,3 +134,31 @@ def _evaluation(
     if report.acceptance_truth_digest != mission.acceptance_suite_digest:
         raise CandidateMismatchError("sfx.candidates.suite_mismatch", "a verdict used another suite")
     return verdict, report
+
+
+def _safety(
+    records: SfxArtifactStore,
+    scope: SfxScope,
+    scenario_id: str,
+    report: ScenarioEvaluationReport | None,
+) -> tuple[SafetyReportRecord | None, str | None]:
+    """Latest recorded gate report of the package tree that the evaluation is bound to."""
+    if report is None:
+        return None, "safety_missing"
+    tree = report.package_tree_digest
+    artifact_id = safety_report_artifact_id(scenario_id, tree)
+    try:
+        record = records.current(scope, artifact_id, SafetyReportRecord)
+    except (SfxPersistenceError, ArtifactContentStorageError, TypeError, ValueError):
+        return None, "safety_unreadable"
+    if record is None:
+        return None, "safety_missing"
+    if (record.tenant_id, record.workspace_id, record.scenario_id, record.artifact_id, record.package_tree_digest) != (
+        scope.tenant_id,
+        scope.workspace_id,
+        scenario_id,
+        artifact_id,
+        tree,
+    ):
+        return None, "safety_foreign"
+    return record, None
