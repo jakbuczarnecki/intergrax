@@ -15,12 +15,17 @@ import pytest
 
 from agents.scenario_factory.candidates import (
     CandidateDeclarationError,
-    CandidateInputError,
     CandidateMismatchError,
     MetricRule,
 )
-from agents.scenario_factory.persistence import SfxConflict, SfxNotFound
-from agents.scenario_factory.safety import SafetyGate
+from agents.scenario_factory.contracts.base import SfxRecord
+from agents.scenario_factory.persistence import (
+    SfxConflict,
+    SfxIntegrityError,
+    SfxNotFound,
+    SfxScope,
+)
+from agents.scenario_factory.safety import SafetyGate, SafetyReport, safety_report_artifact_id
 from agents.scenario_factory.tests.candidates import support as s
 
 SECURITY_CASE = "REF1-O-04:oracle"
@@ -31,7 +36,8 @@ def _with_champion(tmp_path: Path) -> s.Candidates:
     world = s.candidates(tmp_path)
     world.declare()
     world.evaluate("candidate-1", counters=s.counters(300, 1000))
-    world.compare("cmp-1", {"candidate-1": s.safety()})
+    world.judged(s.safety("candidate-1"))
+    world.compare("cmp-1")
     return world
 
 
@@ -43,7 +49,9 @@ def test_golden_comparison_report(tmp_path: Path) -> None:
     world.evaluate("candidate-3", failing=("REF1-O-02:oracle",), counters=s.counters(1, 1))
     world.add("candidate-4", 1, phase="PLAN")
 
-    outcome = world.compare("cmp-2", {name: s.safety() for name in ("candidate-1", "candidate-2", "candidate-3")})
+    world.judged(s.safety("candidate-2"), s.safety("candidate-3"))
+
+    outcome = world.compare("cmp-2")
 
     rows = {item.candidate_id: item for item in outcome.comparison.candidates}
     assert [
@@ -73,7 +81,9 @@ def test_security_regression_never_replaces_the_champion(tmp_path: Path) -> None
     world = _with_champion(tmp_path)
     world.evaluate("candidate-2", failing=(SECURITY_CASE,), counters=s.counters(1, 1))
 
-    outcome = world.compare("cmp-2", {"candidate-1": s.safety(), "candidate-2": s.safety()})
+    world.judged(s.safety("candidate-2"))
+
+    outcome = world.compare("cmp-2")
 
     finding = outcome.report.findings[1]
     assert finding.status == "DISQUALIFIED"
@@ -83,31 +93,76 @@ def test_security_regression_never_replaces_the_champion(tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize(
-    "gates, status",
+    "reports, status, reason",
     [
-        (s.safety(SafetyGate.EGRESS_DENY), "DISQUALIFIED"),
-        (s.safety(tree_digest="sha256:" + "9" * 64), "INSUFFICIENT_EVIDENCE"),
-        (None, "INSUFFICIENT_EVIDENCE"),
+        ((s.safety("candidate-2", SafetyGate.EGRESS_DENY),), "DISQUALIFIED", "safety_gates_rejected"),
+        # A later rejection supersedes the earlier pass of the same tree.
+        (
+            (s.safety("candidate-2"), s.safety("candidate-2", SafetyGate.SAST_RUFF)),
+            "DISQUALIFIED",
+            "safety_gates_rejected",
+        ),
+        # A pass of another tree says nothing about this one.
+        ((s.safety("candidate-other"),), "INSUFFICIENT_EVIDENCE", "safety_missing"),
+        ((), "INSUFFICIENT_EVIDENCE", "safety_missing"),
     ],
 )
-def test_without_passed_safety_gates_a_candidate_never_wins(tmp_path: Path, gates: object, status: str) -> None:
+def test_without_passed_safety_gates_a_candidate_never_wins(
+    tmp_path: Path, reports: tuple[SafetyReport, ...], status: str, reason: str
+) -> None:
     world = _with_champion(tmp_path)
     world.evaluate("candidate-2", counters=s.counters(1, 1))
-    supplied = {"candidate-1": s.safety()}
-    if gates is not None:
-        supplied["candidate-2"] = gates  # type: ignore[assignment]
+    world.judged(*reports)
 
-    outcome = world.compare("cmp-2", supplied)
+    outcome = world.compare("cmp-2")
 
-    assert outcome.report.findings[1].status == status
+    finding = outcome.report.findings[1]
+    assert (finding.status, finding.reasons) == (status, (reason,))
     assert outcome.report.champion_after == "candidate-1"
+
+
+def test_unreadable_safety_record_never_wins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    world = _with_champion(tmp_path)
+    world.evaluate("candidate-2", counters=s.counters(1, 1))
+    world.judged(s.safety("candidate-2"))
+    records = world.service._records  # pyright: ignore[reportPrivateUsage]
+    unreadable = safety_report_artifact_id(s.SCENARIO, s.tree_of("candidate-2"))
+    read = records.current
+
+    def _current(scope: SfxScope, artifact_id: str, record_type: type[SfxRecord]) -> SfxRecord | None:
+        if artifact_id == unreadable:
+            raise SfxIntegrityError("artifact content is missing")
+        return read(scope, artifact_id, record_type)
+
+    monkeypatch.setattr(records, "current", _current)
+
+    outcome = world.compare("cmp-2")
+
+    assert outcome.report.findings[1].reasons == ("safety_unreadable",)
+    assert outcome.report.findings[1].safety_report_ref is None
+    assert outcome.report.champion_after == "candidate-1"
+
+
+def test_report_references_the_recorded_safety_report(tmp_path: Path) -> None:
+    world = _with_champion(tmp_path)
+    first = world.service.comparison(s.SCOPE, s.SCENARIO, s.MISSION_ID, "cmp-1")
+    assert first is not None
+    ref = first.report.findings[0].safety_report_ref
+    assert ref is not None
+    assert (ref.schema_id, ref.artifact_id, ref.version) == (
+        "sfx.safety_report.v1",
+        safety_report_artifact_id(s.SCENARIO, s.tree_of("candidate-1")),
+        1,
+    )
 
 
 def test_missing_declared_metric_never_wins(tmp_path: Path) -> None:
     world = _with_champion(tmp_path)
     world.evaluate("candidate-2", counters={"cost_total_minor": 1})
 
-    outcome = world.compare("cmp-2", {"candidate-1": s.safety(), "candidate-2": s.safety()})
+    world.judged(s.safety("candidate-2"))
+
+    outcome = world.compare("cmp-2")
 
     assert outcome.report.findings[1].reasons == ("metric_missing:runtime_ms_p50",)
     assert outcome.report.champion_after == "candidate-1"
@@ -116,10 +171,13 @@ def test_missing_declared_metric_never_wins(tmp_path: Path) -> None:
 def test_tie_keeps_the_champion_and_champion_without_evidence_is_kept(tmp_path: Path) -> None:
     world = _with_champion(tmp_path)
     world.evaluate("candidate-2", counters=s.counters(300, 1000))
-    tie = world.compare("cmp-2", {"candidate-1": s.safety(), "candidate-2": s.safety()})
+    world.judged(s.safety("candidate-2"))
+    tie = world.compare("cmp-2")
     assert tie.report.decision == "CHAMPION_KEPT"
 
-    unknown = world.compare("cmp-3", {"candidate-2": s.safety()})
+    # The champion is rebuilt and the new tree has no recorded safety report yet.
+    world.evaluate("candidate-1", counters=s.counters(300, 1000), tree=s.tree_of("candidate-1-rebuilt"))
+    unknown = world.compare("cmp-3")
     assert (unknown.report.decision, unknown.report.champion_after) == ("CHAMPION_KEPT", "candidate-1")
 
 
@@ -127,7 +185,8 @@ def test_previous_champion_and_failures_stay_readable(tmp_path: Path) -> None:
     world = _with_champion(tmp_path)
     world.evaluate("candidate-2", counters=s.counters(200, 1000))
     world.evaluate("candidate-3", failing=(SECURITY_CASE,), counters=s.counters(1, 1))
-    world.compare("cmp-2", {name: s.safety() for name in ("candidate-1", "candidate-2", "candidate-3")})
+    world.judged(s.safety("candidate-2"), s.safety("candidate-3"))
+    world.compare("cmp-2")
 
     history = world.missions.mission_history(s.SCOPE, s.SCENARIO, s.MISSION_ID)
     assert [item.champion_candidate_id for item in history] == [None, "candidate-1", "candidate-2"]
@@ -144,9 +203,9 @@ def test_only_predeclared_metrics_are_compared(tmp_path: Path) -> None:
     with pytest.raises(CandidateDeclarationError):
         world.declare(changed)
     with pytest.raises(CandidateDeclarationError):
-        world.service.compare(s.SCOPE, world.request("cmp-2", {}, declaration_digest="sha256:" + "0" * 64))
+        world.service.compare(s.SCOPE, world.request("cmp-2", declaration_digest="sha256:" + "0" * 64))
     with pytest.raises(SfxConflict):
-        world.compare("cmp-1", {"candidate-1": s.safety()})
+        world.compare("cmp-1")
 
 
 def test_declaration_is_required_and_cannot_follow_a_run(tmp_path: Path) -> None:
@@ -156,17 +215,11 @@ def test_declaration_is_required_and_cannot_follow_a_run(tmp_path: Path) -> None
         world.declare()
 
 
-def test_safety_evidence_of_an_unknown_candidate_is_refused(tmp_path: Path) -> None:
-    world = _with_champion(tmp_path)
-    with pytest.raises(CandidateInputError):
-        world.compare("cmp-2", {"candidate-of-another-mission": s.safety()})
-
-
 def test_candidate_evaluated_on_another_suite_is_refused(tmp_path: Path) -> None:
     world = _with_champion(tmp_path)
     world.add("candidate-2", 1, phase="PLAN", evaluation_suite_digest="sha256:" + "9" * 64)
     with pytest.raises(CandidateMismatchError):
-        world.compare("cmp-2", {})
+        world.compare("cmp-2")
 
 
 def test_verdict_of_another_candidate_is_refused(tmp_path: Path) -> None:
@@ -174,13 +227,13 @@ def test_verdict_of_another_candidate_is_refused(tmp_path: Path) -> None:
     revisions = world.missions.candidate_history(s.SCOPE, s.SCENARIO, s.MISSION_ID, "candidate-1")
     world.add("candidate-2", 1, phase="PLAN", verdict_ref=revisions[-1].verdict_ref)
     with pytest.raises(CandidateMismatchError):
-        world.compare("cmp-2", {})
+        world.compare("cmp-2")
 
 
 def test_another_tenant_sees_nothing(tmp_path: Path) -> None:
     world = _with_champion(tmp_path)
     with pytest.raises(CandidateDeclarationError):
-        world.service.compare(s.OTHER_TENANT, world.request("cmp-2", {}))
+        world.service.compare(s.OTHER_TENANT, world.request("cmp-2"))
     with pytest.raises(SfxNotFound):
         world.planner.plan(s.OTHER_TENANT, s.SCENARIO, s.MISSION_ID, work_item_id=world.work_item_id, limit=1)
     assert world.service.comparison(s.OTHER_TENANT, s.SCENARIO, s.MISSION_ID, "cmp-1") is None
