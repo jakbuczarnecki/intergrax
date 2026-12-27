@@ -24,6 +24,7 @@ from intergrax.integrations.contracts.identity_provider import IdentityProviderB
 
 from scenario_studio_application.host.composition import StudioResources, compose_ports
 from scenario_studio_application.host.identity import IdentityProviderJwtVerifier, build_harness_auth
+from scenario_studio_application.host.mcp_address import McpMountPathMiddleware
 from scenario_studio_application.host.resources import build_host_resources
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.manifest import build_scenario_studio_manifest
@@ -108,7 +109,7 @@ def create_scenario_studio_application(
     mcp = build_sfx_mcp_server(
         layer=layer, harness_auth=harness_auth, host_execution=runtime.execution, registry=runtime.registry
     )
-    return couple_mcp_fastmcp_on_harness_host(
+    host = couple_mcp_fastmcp_on_harness_host(
         app,
         mcp,
         runtime=runtime,
@@ -116,3 +117,5 @@ def create_scenario_studio_application(
         mount_path=settings.mcp_mount_path,
         extra_lifespans=list(lifespans),
     )
+    host.add_middleware(McpMountPathMiddleware, mount_path=settings.mcp_mount_path)
+    return host

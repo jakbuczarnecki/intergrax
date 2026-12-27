@@ -24,11 +24,18 @@ from agents.scenario_factory.tests.persistence.support import (
 )
 from fastapi.testclient import TestClient
 from intergrax.collaborative_work.repository import CreateWorkItemCommand
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.providers.object_storage.filesystem.manifest import (
     MANIFEST as FILESYSTEM_OBJECT_STORAGE,
 )
+from intergrax.integrations.providers.relational_store.postgresql.config import (
+    ENV_POSTGRESQL_DSN,
+    ENV_POSTGRESQL_HOST,
+    ENV_POSTGRESQL_TENANT_SCHEMA,
+)
 
+from scenario_studio_application.host import resources as host_resources
 from scenario_studio_application.host.composition import compose_ports
 from scenario_studio_application.host.factory import create_scenario_studio_application
 from scenario_studio_application.host.membership import add_membership
@@ -55,6 +62,61 @@ def _host(data_dir: Path | None, storage: DictObjectStorage | None = None) -> It
         yield built
     finally:
         built.close()
+
+
+@pytest.fixture(autouse=True)
+def _no_postgresql(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test of this module reaches a server named by the developer's environment."""
+    for name in (ENV_POSTGRESQL_DSN, ENV_POSTGRESQL_HOST, ENV_POSTGRESQL_TENANT_SCHEMA):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_without_a_named_postgresql_server_jobs_stay_unbound(tmp_path: Path) -> None:
+    with _host(tmp_path) as built:
+        assert built.resources.jobs is None
+        assert any(ENV_POSTGRESQL_DSN in line for line in built.unbound)
+
+
+@pytest.mark.parametrize(("schema", "expected"), [(None, "scenario_studio"), ("tenant_jobs", "tenant_jobs")])
+def test_a_configured_postgresql_server_binds_engineering_jobs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, schema: str | None, expected: str
+) -> None:
+    store = InMemoryDocumentStore()
+    asked: list[str] = []
+
+    def _create(*, tenant_schema: str) -> InMemoryDocumentStore:
+        asked.append(tenant_schema)
+        return store
+
+    monkeypatch.setattr(host_resources, "create_postgresql_document_store", _create)
+    monkeypatch.setenv(ENV_POSTGRESQL_HOST, "127.0.0.1")
+    if schema is not None:
+        monkeypatch.setenv(ENV_POSTGRESQL_TENANT_SCHEMA, schema)
+
+    with _host(tmp_path) as built:
+        jobs = built.resources.jobs
+        assert jobs is not None and jobs.documents is store
+        assert not any(line.startswith("engineering jobs") for line in built.unbound)
+
+    assert asked == [expected]
+
+
+def test_an_unusable_postgresql_server_stops_the_start_without_quoting_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dsn = "postgresql://walk:not-to-be-logged@127.0.0.1:1/walk"
+
+    def _create(*, tenant_schema: str) -> InMemoryDocumentStore:
+        raise ConnectionError(f"cannot connect to {dsn}")
+
+    monkeypatch.setattr(host_resources, "create_postgresql_document_store", _create)
+    monkeypatch.setenv(ENV_POSTGRESQL_DSN, dsn)
+
+    with pytest.raises(RuntimeError, match="cannot be used") as refused, _host(tmp_path):
+        pass
+
+    assert "not-to-be-logged" not in str(refused.value)
+    assert refused.value.__cause__ is None and refused.value.__suppress_context__
 
 
 def test_a_missing_data_directory_binds_nothing_and_says_so() -> None:

@@ -4,12 +4,16 @@
 
 One data directory holds the durable local stores; the integration profile selects object
 and document storage, and a profile without object storage gets the platform filesystem
-provider rooted in that directory. What has no platform implementation here stays unbound
-and is named in ``HostResources.unbound``. There is no in-memory fallback.
+provider rooted in that directory. A profile without document storage gets the platform
+PostgreSQL document store when the environment names a server; the platform registers no
+integration provider for it, so its own composition function is called. What has no platform
+implementation here stays unbound and is named in ``HostResources.unbound``. There is no
+in-memory fallback.
 """
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -33,8 +37,14 @@ from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
 from intergrax.integrations.contracts.object_storage import ConditionalObjectStorage
+from intergrax.integrations.providers.document_store.postgresql import create_postgresql_document_store
 from intergrax.integrations.providers.object_storage.filesystem.manifest import (
     MANIFEST as FILESYSTEM_OBJECT_STORAGE,
+)
+from intergrax.integrations.providers.relational_store.postgresql.config import (
+    ENV_POSTGRESQL_DSN,
+    ENV_POSTGRESQL_HOST,
+    PostgreSQLIntegrationConfig,
 )
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
@@ -63,6 +73,8 @@ COLLABORATIVE_WORK_DB = "collaborative_work.sqlite"
 HUMAN_DECISIONS_DB = "human_decisions.sqlite"
 #: Root of the filesystem object storage, below the data directory.
 OBJECT_STORAGE_DIR = "objects"
+#: PostgreSQL schema of the job records, unless ``INTERGRAX_POSTGRESQL_SCHEMA`` names another.
+POSTGRESQL_SCHEMA = "scenario_studio"
 
 
 @dataclass(frozen=True)
@@ -108,9 +120,15 @@ def build_host_resources(
     else:
         work = _collaborative_work(repositories, ObjectStorageArtifactContentStore(content))
     jobs = None
-    documents = _conditional_document_store(profile)
+    if profile.document_store is None:
+        documents = _postgresql_document_store()
+    else:
+        documents = _conditional_document_store(profile)
     if documents is None:
-        unbound.append("engineering jobs: the integration profile has no durable ConditionalDocumentStore")
+        unbound.append(
+            "engineering jobs: no durable ConditionalDocumentStore; the integration profile names none and "
+            f"neither {ENV_POSTGRESQL_DSN} nor {ENV_POSTGRESQL_HOST} is set"
+        )
     else:
         jobs = JobResources(
             documents=documents,
@@ -217,8 +235,25 @@ def _conditional_object_storage(profile: IntegrationProfile) -> ConditionalObjec
     return provider if isinstance(provider, ConditionalObjectStorage) else None
 
 
-def _conditional_document_store(profile: IntegrationProfile | None) -> ConditionalDocumentStore | None:
-    if profile is None or profile.document_store is None:
+def _postgresql_document_store() -> ConditionalDocumentStore | None:
+    """``None`` without a named server: the platform default address is never assumed.
+
+    A configured server that cannot be used stops the start. The driver's message and the
+    validation error can quote the connection string, so neither is passed on.
+    """
+    if not any(os.environ.get(name, "").strip() for name in (ENV_POSTGRESQL_DSN, ENV_POSTGRESQL_HOST)):
+        return None
+    try:
+        schema = PostgreSQLIntegrationConfig.from_env().tenant_schema or POSTGRESQL_SCHEMA
+        return create_postgresql_document_store(tenant_schema=schema)
+    except Exception as error:
+        raise RuntimeError(
+            f"the configured PostgreSQL document store cannot be used ({type(error).__name__})"
+        ) from None
+
+
+def _conditional_document_store(profile: IntegrationProfile) -> ConditionalDocumentStore | None:
+    if profile.document_store is None:
         return None
     provider = resolve(IntegrationCategory.DOCUMENT_STORE, profile=profile)
     return provider if isinstance(provider, ConditionalDocumentStore) else None

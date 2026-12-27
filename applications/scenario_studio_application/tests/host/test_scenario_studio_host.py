@@ -48,6 +48,20 @@ def test_host_boots_with_mcp_mounted() -> None:
         assert client.get("/health").status_code == 200
 
 
+@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
+def test_the_mcp_endpoint_answers_with_and_without_the_trailing_slash(path: str) -> None:
+    pytest.importorskip("fastmcp")
+    initialize = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}},
+    }
+    headers = bearer() | {"Accept": "application/json, text/event-stream"}
+    with TestClient(_app(include_mcp=True), follow_redirects=False) as client:
+        assert client.post(path, json=initialize, headers=headers).status_code == 200
+
+
 @pytest.mark.parametrize("environment", [ApiEnvironment.STAGE, ApiEnvironment.PROD])
 def test_host_refuses_non_lab_environment(environment: ApiEnvironment) -> None:
     with pytest.raises(RuntimeError, match="LAB only"):
