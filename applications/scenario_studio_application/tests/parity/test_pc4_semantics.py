@@ -80,7 +80,7 @@ def test_an_artifact_operation_answers_alike_on_three_doors(operation_id: str, t
     assert comparable(over_api, over_cli) == over_cli
 
 
-def _run(door: str, operation_id: str, root: Path) -> tuple[dict[str, Any], Any]:
+def _run(door: str, operation_id: str, root: Path) -> tuple[dict[str, Any], Any, list[worlds.Transition]]:
     root.mkdir()
     world = worlds.WORLDS[operation_id](root)
     caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
@@ -91,8 +91,11 @@ def _run(door: str, operation_id: str, root: Path) -> tuple[dict[str, Any], Any]
         return body
 
     try:
-        body = invoke(operation_id, world.prepare(invoke, door))
-        return body, world.stored()
+        command = world.prepare(invoke, door)
+        before = set(world.transitions())
+        body = invoke(operation_id, command)
+        added = [item for item in world.transitions() if item not in before]
+        return body, world.stored(), added
     finally:
         world.close()
 
@@ -108,11 +111,14 @@ def test_an_operation_has_the_same_effects_through_both_doors(operation_id: str,
     if operation_id in worlds.NO_WORLD:
         pytest.skip(f"NOT RUN: stored-effect parity of {operation_id}: {worlds.NO_WORLD[operation_id]}")
 
-    studio_body, studio_stored = _run("STUDIO", operation_id, tmp_path / "studio")
-    mcp_body, mcp_stored = _run("MCP", operation_id, tmp_path / "mcp")
+    studio_body, studio_stored, studio_moves = _run("STUDIO", operation_id, tmp_path / "studio")
+    mcp_body, mcp_stored, mcp_moves = _run("MCP", operation_id, tmp_path / "mcp")
 
     if operation_id in worlds.DOOR_STAMPED:
         assert worlds.without_door(studio_body) == worlds.without_door(mcp_body)
     else:
         assert studio_body == mcp_body
     assert studio_stored == mcp_stored
+    assert studio_moves == mcp_moves
+    expected = [worlds.MOVES[operation_id]] if operation_id in worlds.MOVES else []
+    assert [(item.scenario_id, item.to) for item in studio_moves] == expected

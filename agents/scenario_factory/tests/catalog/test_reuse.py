@@ -8,7 +8,7 @@ import pytest
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.catalog import CatalogError, ScenarioCatalog, ScenarioReuse
-from agents.scenario_factory.persistence import LifecycleStore, SfxConflict
+from agents.scenario_factory.persistence import LifecycleStore, SfxArtifactStore, SfxConflict
 from agents.scenario_factory.persistence.scope import require_scenario_artifact
 from agents.scenario_factory.tests.catalog.support import ACTOR, FOREIGN, SCOPE, World, later
 from agents.scenario_factory.tests.catalog.test_catalog import list_ref1
@@ -95,3 +95,60 @@ def test_a_repeated_clone_finishes_the_interrupted_one(monkeypatch: pytest.Monke
 
     assert LifecycleStore(world.records).history(SCOPE, "ref1-copy") == (cloned.lifecycle,)
     assert cloned.lineage.problem_ref == cloned.problem.artifact_ref()
+
+
+def interrupted_before_the_problem(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test double of a process that dies after the work item is created."""
+    append = SfxArtifactStore.append
+    pending = [True]
+
+    def interrupted(self: SfxArtifactStore, *arguments: object) -> None:
+        if pending:
+            pending.clear()
+            raise ConnectionError("the process dies before the problem statement")
+        append(self, *arguments)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(SfxArtifactStore, "append", interrupted)
+    with pytest.raises(ConnectionError):
+        clone(world)
+    assert world.records.artifact_ids(SCOPE, "wi-copy") == ()
+
+
+def test_the_same_actor_finishes_a_clone_interrupted_after_the_work_item(monkeypatch: pytest.MonkeyPatch) -> None:
+    world = listed_world()
+    interrupted_before_the_problem(world, monkeypatch)
+
+    cloned = clone(world)
+
+    assert LifecycleStore(world.records).history(SCOPE, "ref1-copy") == (cloned.lifecycle,)
+    assert cloned.problem.work_item_id == "wi-copy"
+
+
+def test_another_actor_does_not_take_over_an_interrupted_clone(monkeypatch: pytest.MonkeyPatch) -> None:
+    world = listed_world()
+    interrupted_before_the_problem(world, monkeypatch)
+    other = c.PrincipalRef(principal_id="user-other", actor_kind="HUMAN")
+
+    with pytest.raises(SfxConflict):
+        clone(world, actor=other)
+    assert world.records.artifact_ids(SCOPE, "wi-copy") == ()
+
+
+def test_a_work_item_that_holds_records_takes_no_second_clone() -> None:
+    world = listed_world()
+    clone(world)
+    held = world.records.artifact_ids(SCOPE, "wi-copy")
+
+    with pytest.raises(SfxConflict):
+        clone(world, scenario_id="ref1-other")
+    assert world.records.artifact_ids(SCOPE, "wi-copy") == held
+
+
+def test_a_named_work_item_of_the_same_actor_is_not_an_interrupted_clone() -> None:
+    world = listed_world()
+    world.records.open_scenario(
+        SCOPE, work_item_id="wi-copy", principal_id=ACTOR.principal_id, at=later(1), title="opened by hand"
+    )
+
+    with pytest.raises(SfxConflict):
+        clone(world)

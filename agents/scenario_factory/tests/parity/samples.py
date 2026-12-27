@@ -316,6 +316,36 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         mission_id="mission-1", candidate_id="candidate-1", blueprint_ref=_BLUEPRINT, run_id="run-1"
     ),
     "sfx.submit_delegated": _submit_delegated,
+    "sfx.record_qualification": lambda _: _scenario(
+        job_id="job-1",
+        checks=[{"check_id": "HO-1", "status": "PASS", "evidence_ref": "evidence-review"}],
+        verdict="PASS",
+        limitations=[],
+        **_RUN,
+    ),
+    "sfx.certify_sandbox": lambda _: _scenario(
+        qualification_ref=_ref("sfx.scenario_qualification_record.v1", "sfx:ref1:qualification"),
+        reviewed_digest=_DIGEST,
+        decision_proposal=TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
+    ),
+    "sfx.store_integration_plan": lambda _: _scenario(
+        blueprint_ref=_BLUEPRINT,
+        integrations=[
+            {
+                "integration_id": "erp",
+                "kind": "FIXTURE_ADAPTER",
+                "adapter_ref": "erp.adapter",
+                "settings": {},
+                "secret_refs": [],
+                "network_egress": {"mode": "DENY_ALL", "allowlist": []},
+                "prod_q_required": False,
+            }
+        ],
+    ),
+    "sfx.record_iteration": lambda _: _scenario(job_id="job-1", mission_id="mission-1", candidate_id="candidate-1"),
+    "sfx.verify_delivery": lambda _: _scenario(
+        handoff_request_ref=_ref("sfx.engineering_handoff_request.v1", "sfx:ref1:engineering-handoff")
+    ),
 }
 
 

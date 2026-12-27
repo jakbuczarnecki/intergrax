@@ -19,6 +19,7 @@ from intergrax.collaborative_work.content_storage import (
     StoreArtifactContentRequest,
 )
 from intergrax.collaborative_work.repository import (
+    INITIAL_RECORD_REVISION,
     ArtifactPublicationRepository,
     CollaborativeDecisionBindingRepository,
     CreateArtifactWithInitialVersionCommand,
@@ -35,7 +36,7 @@ from intergrax.collaborative_work.repository import (
     WorkItemRepository,
 )
 from intergrax.contracts.collaborative_decision_binding import CollaborativeDecisionBinding
-from intergrax.contracts.collaborative_work import WorkArtifactVersion, WorkItem
+from intergrax.contracts.collaborative_work import WorkArtifactVersion, WorkItem, WorkItemState
 
 from agents.scenario_factory.canonical import canonical_digest, canonical_json_bytes, parse_json_strict
 from agents.scenario_factory.contracts import ScenarioLifecycleRecord, SfxSessionState
@@ -105,6 +106,23 @@ class SfxArtifactStore:
             )
         except WorkItemAlreadyExists as exc:
             raise SfxConflict("work item already exists") from exc
+
+    def is_unused_work_item(self, scope: SfxScope, work_item_id: str, *, principal_id: str) -> bool:
+        """Whether ``work_item_id`` is as :meth:`open_scenario` of this principal left it, still empty."""
+        found = self._work_items.get(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_item_id=work_item_id,
+        )
+        return (
+            found is not None
+            and found.created_by_principal_id == principal_id
+            and found.state is WorkItemState.OPEN
+            and found.revision == INITIAL_RECORD_REVISION
+            and found.title is None
+            and found.description is None
+            and not self.artifact_ids(scope, work_item_id)
+        )
 
     def require_work_item(self, scope: SfxScope, work_item_id: str) -> None:
         found = self._work_items.get(

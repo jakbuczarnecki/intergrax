@@ -374,8 +374,11 @@ class Studio:
     def mission(self) -> None:
         self.on("sfx.store_mission", mission_id=MISSION_ID, execution_mode="MANUAL", acceptance_truth=self.truth())
 
+    def design_body(self) -> dict[str, Any]:
+        return {"claims": _claims(), "agents": _agents(), "tools": _tools()}
+
     def design(self) -> dict[str, Any]:
-        self.blueprint = self.on("sfx.store_blueprint", claims=_claims(), agents=_agents(), tools=_tools())
+        self.blueprint = self.on("sfx.store_blueprint", **self.design_body())
         self.blueprint_ref = _ref(self.blueprint, "sfx.scenario_blueprint.v1")
         return self.blueprint
 
@@ -475,6 +478,11 @@ class Studio:
         return self.certified
 
     def assemble(self) -> dict[str, Any]:
+        self.assembly = self.ok("sfx.dossier_assemble", **self.dossier_body())
+        return self.assembly
+
+    def dossier_body(self) -> dict[str, Any]:
+        """Stores the integration plan the dossier names."""
         plan = self.seed_integration_plan()
         request = DossierRequest.sealed(
             tenant_id=TENANT,
@@ -489,8 +497,7 @@ class Studio:
             report_refs=(),
             adversarial_result_refs=(),
         )
-        self.assembly = self.ok("sfx.dossier_assemble", **request.model_dump(mode="json"))
-        return self.assembly
+        return request.model_dump(mode="json")
 
     def export_body(self) -> dict[str, Any]:
         dossier = self.assembly["dossier"]

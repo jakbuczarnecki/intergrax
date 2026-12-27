@@ -100,8 +100,10 @@ class ScenarioReuse:
         problem_id = sfx_artifact_id(scenario_id, PROBLEM_KIND)
         stored = self._records.current(scope, problem_id, BusinessProblemStatement)
         if stored is None:
-            # Refuses an existing work item, so a clone never writes into a running scenario.
-            self._records.open_scenario(scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at)
+            # An interrupted clone of this actor leaves an empty work item; any other existing one is
+            # refused, so a clone never writes into a running scenario.
+            if not self._records.is_unused_work_item(scope, work_item_id, principal_id=actor.principal_id):
+                self._records.open_scenario(scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at)
         elif (stored.work_item_id, stored.created_by) != (work_item_id, actor):
             raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
         envelope = {
