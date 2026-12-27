@@ -1,16 +1,16 @@
 # ECS-S2-01 re-pin RP13 - ledger rows for the run-tenant tool binding delta
 
 Made by the implementer of ECS-S5-42-REC. This is not an independent verification and not an acceptance.
-No gate assertion, tolerance, known-pending set, window base, comparison logic, classifier source or
-`COMPAT_EXACT_DELTA.json` changed. One test helper changed: `_without_p27_rows_for` in
+No gate assertion, tolerance, known-pending set, window base, comparison logic or classifier source changed. The
+COMPAT-X inventory pins were re-pinned by scope extension (section "COMPAT-X inventory re-pin"). One test helper changed: `_without_p27_rows_for` in
 `test_roadmap_replay_x_row_head_freshness.py` now also drops RP13 rows that re-pin a batch path, as it already does for
 RP11 and RP12 rows (no assertion changed).
 
 ## Rows
 
 Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp13_prod_delta.py`.
-Row head: `7ef26c3072889f451f265037e30be9e0e720f1a9`.
-Paths: `git diff --name-only 10a57c75e7 7ef26c3072 -- intergrax agents applications` (49; the ledger counts
+Row head: `b6e8c0931ca81d6b3720e01240f9d4bcc2617b43`.
+Paths: `git diff --name-only 10a57c75e7 b6e8c0931c -- intergrax agents applications` (54; the ledger counts
 application test files). `120b41a11f` is the
 development commit of PR 2357, merged in by `0c66c7aa1d`; no ledger here had rows for its paths.
 
@@ -20,7 +20,12 @@ development commit of PR 2357, merged in by `0c66c7aa1d`; no ledger here had row
 | `applications/local_workspace_application/model_runtime_proof/stages.py` | `7ef26c3072` |
 | `applications/local_workspace_application/serving/tenant_authority.py` | `957008431c`, `7ef26c3072` |
 | `applications/local_workspace_application/serving/workspace_routes.py` | `7ef26c3072` |
+| `applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py` | `b6e8c0931c` |
 | `applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py` | `957008431c`, `7ef26c3072` |
+| `applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py` | `b6e8c0931c` |
+| `applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py` | `b6e8c0931c` |
+| `applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py` | `b6e8c0931c` |
+| `applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py` | `b6e8c0931c` |
 | `applications/local_workspace_application/workspaces/ask_service.py` | `7ef26c3072` |
 | `applications/local_workspace_application/workspaces/document_indexing.py` | `7ef26c3072` |
 | `applications/local_workspace_application/workspaces/hybrid_ask_execution.py` | `7ef26c3072` |
@@ -77,6 +82,34 @@ The pinned text is unchanged; only its line moved.
 | `120b41a11f` | `repin_pdc_x_p7_delta.json`: `run_tenant_handler.py` evidence line 12 to 13 |
 | `957008431c` | `repin_pdc_x_p7_delta.json`: `acp_uaep_shim.py` `model_dump` 297 to 302 |
 | `957008431c` | `repin_pdc_x_p7_delta.json`: `acp_uaep_shim.py` `model_validate` 319 to 324 |
+| `3d1ab6d167` | `repin_pdc_x_p7_delta.json`: `execution_models.py` `model_dump_json` 79 to 82 |
+
+## COMPAT-X inventory re-pin
+
+PR 2357 (`120b41a11f`, merged in by `0c66c7aa1d`) adds two candidates. Measured in a fresh process with the unchanged
+classifier at `c5ebb39363` and `94d271afc2`; both are attributed to group `G-120b41a11` in `repin_pdc_x_p7_delta.json`.
+
+| Candidate | Kind |
+|---|---|
+| `shim.intergrax.tools.providers.rag.run_tenant.py` | `compat.shim` heuristic hit, `TRANSLATION_ONLY` |
+| `wire:intergrax/tools/core/run_tenant_handler.py:module_level:model_dump:1` (line 65) | `wire.persistence` |
+
+| Counter | Before | After |
+|---|---|---|
+| raw candidates | 7640 | 7642 |
+| remainder | 7639 | 7641 |
+| semantic surfaces | 2133 | 2134 |
+| legacy-projected surfaces | 2036 | 2037 |
+| exclusions | 5507 | 5508 |
+| `compat.shim` | 528 | 529 |
+| remainder fingerprint | `9f3d067b...b7a5b6` | `51b00914...fb4f` |
+
+**The shim hit is PENDING OPERATOR DECISION (not accepted by the Operator).** The signal is the word `adapter` on
+line 11 of `run_tenant.py` (import of `effective_wiring_for_request` from `invocation_wiring_adapter`); the module is
+new code and keeps no old name or path alive. Files changed: the delta fixture,
+`accepted_shim_delta_replay_x_05549f9.json`, `COMPAT_EXACT_DELTA.json` (`later_membership`), `EVIDENCE.md`, the
+reconciliation constants, and the id-exact test literals (group list, 32 to 33 hits, +30 to +31 shim candidates,
+`_REVIEWED_LATER_ADDED` and its count 28 to 29). The `counts` block of `COMPAT_EXACT_DELTA.json` is left as the P126 re-pin left it.
 
 ## Runs
 
@@ -88,7 +121,18 @@ The pinned text is unchanged; only its line moved.
   and `intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py`. Both are old names of renamed
   modules, not changed by this package, and are in the pending set of the freshness test.
 
+## Failures not caused by this package
+
+- `applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py`:
+  `test_cross_provider_three_mode_e2e` and
+  `test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifecycles`
+  (`connected_source_sync_vendor_failed`). The same two fail on the code of `4facb14c9a`.
+
 ## Open, not changed by this package
+
+- `model_runtime_proof/stages.py` passes `new_run_id()` as `task_id`, which `Task` refuses, so
+  `run_tool_call_and_execution` fails at `Task` construction. It predates this package; the new call-site test replaces
+  `new_run_id` in the module to reach the identity assertion.
 
 - `applications/local_workspace_application/serving/fastapi_router.py:131-132`: on a host without authentication the
   run identity is built from the unverified `body.user_id`. An API-key service principal also becomes a user
