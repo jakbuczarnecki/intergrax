@@ -23,6 +23,8 @@ from agents.scenario_factory.tests.persistence.support import (
     blueprint,
     lifecycle,
 )
+from intergrax.collaborative_work.repository import CreateCollaborativeDecisionBindingCommand
+from intergrax.contracts.collaborative_work import WorkArtifactVersionRef
 from intergrax.contracts.decision_identity import (
     DecisionExecutionLineage,
     DecisionIdentity,
@@ -71,6 +73,28 @@ def _proposal() -> DecisionProposalRef:
     )
     lineage = decision_lineage_ref(identity.version, validate_decision_branch_id("main"))
     return decision_proposal_ref(identity=identity, lineage_ref=lineage)
+
+
+def _seed_binding(backend: Backend, artifact_id: str) -> None:
+    """Fixture data only; the product writes bindings through ``ScenarioApprovalService``."""
+    backend.bindings.create(
+        CreateCollaborativeDecisionBindingCommand(
+            tenant_id=SCOPE.tenant_id,
+            workspace_id=SCOPE.workspace_id,
+            binding_id="binding-1",
+            work_item_id=WORK_ITEM,
+            work_artifact_version=WorkArtifactVersionRef(
+                tenant_id=SCOPE.tenant_id,
+                workspace_id=SCOPE.workspace_id,
+                work_item_id=WORK_ITEM,
+                work_artifact_id=artifact_id,
+                work_artifact_version_id=f"{artifact_id}:v1",
+            ),
+            decision_proposal=_proposal(),
+            created_by_principal_id="user-1",
+            created_at=at(10),
+        )
+    )
 
 
 def _to_blueprinted(store: LifecycleStore) -> ScenarioLifecycleRecord:
@@ -122,16 +146,7 @@ def test_approval_needs_a_binding_of_the_exact_version(backend: Backend, approve
     head = _to_blueprinted(store)
     subject = blueprint(1)
     backend.records.append(SCOPE, subject)
-    backend.records.bind_decision(
-        SCOPE,
-        work_item_id=WORK_ITEM,
-        binding_id="binding-1",
-        artifact_id=subject.artifact_id,
-        version=1,
-        decision_proposal=_proposal(),
-        principal_id="user-1",
-        at=at(10),
-    )
+    _seed_binding(backend, subject.artifact_id)
     event = lifecycle(head, "APPROVED", subject_artifact_ref=subject.artifact_ref(), decision_binding_ref="binding-1")
 
     if approved:
@@ -147,16 +162,7 @@ def test_binding_of_another_version_is_refused(backend: Backend) -> None:
     store = LifecycleStore(backend.records, approvals=_Approvals(True))
     head = _to_blueprinted(store)
     backend.records.append(SCOPE, blueprint(1))
-    backend.records.bind_decision(
-        SCOPE,
-        work_item_id=WORK_ITEM,
-        binding_id="binding-1",
-        artifact_id="sfx:ref1:blueprint",
-        version=1,
-        decision_proposal=_proposal(),
-        principal_id="user-1",
-        at=at(10),
-    )
+    _seed_binding(backend, "sfx:ref1:blueprint")
     newer = blueprint(2)
     backend.records.append(SCOPE, newer)
 

@@ -22,7 +22,6 @@ from intergrax.collaborative_work.repository import (
     ArtifactPublicationRepository,
     CollaborativeDecisionBindingRepository,
     CreateArtifactWithInitialVersionCommand,
-    CreateCollaborativeDecisionBindingCommand,
     CreateWorkItemCommand,
     PublishWorkArtifactVersionCommand,
     WorkArtifactAlreadyExists,
@@ -36,8 +35,7 @@ from intergrax.collaborative_work.repository import (
     WorkItemRepository,
 )
 from intergrax.contracts.collaborative_decision_binding import CollaborativeDecisionBinding
-from intergrax.contracts.collaborative_work import WorkArtifactVersion, WorkArtifactVersionRef, WorkItem
-from intergrax.contracts.decision_record import DecisionProposalRef
+from intergrax.contracts.collaborative_work import WorkArtifactVersion, WorkItem
 
 from agents.scenario_factory.canonical import canonical_digest, canonical_json_bytes, parse_json_strict
 from agents.scenario_factory.contracts import ScenarioLifecycleRecord, SfxSessionState
@@ -82,7 +80,7 @@ class SfxArtifactStore:
         self._content = content
         self._bindings = decision_bindings
 
-    # Scenario container and decision bindings.
+    # Scenario container and decision bindings (written only by ``ScenarioApprovalService``).
 
     def open_scenario(
         self,
@@ -116,41 +114,6 @@ class SfxArtifactStore:
         )
         if found is None:
             raise SfxNotFound("work item does not exist in the caller scope")
-
-    def bind_decision(
-        self,
-        scope: SfxScope,
-        *,
-        work_item_id: str,
-        binding_id: str,
-        artifact_id: str,
-        version: int,
-        decision_proposal: DecisionProposalRef,
-        principal_id: str,
-        at: datetime,
-    ) -> CollaborativeDecisionBinding:
-        """Associate one exact version with a decision proposal; this approves nothing."""
-        stored = self._version(scope, artifact_id, version)
-        if stored is None or stored.work_item_id != work_item_id:
-            raise SfxNotFound("artifact version does not exist for the work item")
-        return self._bindings.create(
-            CreateCollaborativeDecisionBindingCommand(
-                tenant_id=scope.tenant_id,
-                workspace_id=scope.workspace_id,
-                binding_id=binding_id,
-                work_item_id=work_item_id,
-                work_artifact_version=WorkArtifactVersionRef(
-                    tenant_id=scope.tenant_id,
-                    workspace_id=scope.workspace_id,
-                    work_item_id=work_item_id,
-                    work_artifact_id=artifact_id,
-                    work_artifact_version_id=stored.work_artifact_version_id,
-                ),
-                decision_proposal=decision_proposal,
-                created_by_principal_id=principal_id,
-                created_at=at,
-            )
-        )
 
     def get_decision_binding(self, scope: SfxScope, binding_id: str) -> CollaborativeDecisionBinding | None:
         return self._bindings.get(

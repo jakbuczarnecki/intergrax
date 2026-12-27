@@ -104,6 +104,7 @@ class Backend:
     records: SfxArtifactStore
     sessions: SessionManager
     content: DictObjectStorage
+    bindings: Any
 
 
 class Platform:
@@ -146,7 +147,12 @@ class Platform:
             content=ObjectStorageArtifactContentStore(self._objects),
             decision_bindings=bindings,
         )
-        return Backend(records=records, sessions=SessionManager(sessions), content=self._objects)
+        return Backend(
+            records=records,
+            sessions=SessionManager(sessions),
+            content=self._objects,
+            bindings=bindings,
+        )
 
     def close(self) -> None:
         for store in self._stores:
