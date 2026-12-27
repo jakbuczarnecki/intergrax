@@ -1,0 +1,396 @@
+{
+  "dataset_id": "ahe-w7-search",
+  "version": "1",
+  "scenarios": [
+    {
+      "scenario_id": "search-multi_step_workflow-01",
+      "description": "",
+      "input_payload": {
+        "task_input": "A tank holds 120 litres at minute 0. A pump adds 40 litres per minute from minute 0 until it is switched off at minute 8. A leak opens at minute 5 and from then on drains 10 litres per minute without stopping. The tank never overflows.\n\nAt which minute, after the pump has been switched off, does the tank hold exactly 350 litres?\nReply with only the number of the minute, counted from minute 0."
+      },
+      "expected": {
+        "output": "14"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-02",
+      "description": "",
+      "input_payload": {
+        "task_input": "Combine two tables.\n\nCustomers (id, region, level):\nC1, east, gold\nC2, west, silver\nC3, east, silver\nC4, east, gold\n\nOrders (id, customer, amount, status):\nO1, C1, 120, paid\nO2, C2, 300, paid\nO3, C3, 80, paid\nO4, C1, 60, cancelled\nO5, C4, 45, paid\nO6, C3, 150, paid\nO7, C4, 200, open\n\nStep 1. Keep only paid orders of customers in the east region.\nStep 2. Each order earns points: 2 points per unit of amount for gold customers, 1 point per unit for silver customers.\nStep 3. Add up the points of each customer.\n\nReply with only the id of the customer with the most points and the points, separated by one space."
+      },
+      "expected": {
+        "output": "C1 240"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-03",
+      "description": "",
+      "input_payload": {
+        "task_input": "A calculator works on a stack. A number is pushed on top. The commands work like this:\n\n- ADD: remove the top two numbers and push their sum\n- MUL: remove the top two numbers and push their product\n- SUB: remove the top two numbers and push (the one that was below) minus (the one that was on top)\n- DIV: remove the top two numbers and push (the one that was below) divided by (the one that was on top)\n- DUP: push a copy of the top number\n- SWAP: exchange the top two numbers\n\nThe stack is empty. Run from left to right:\n7 3 ADD 4 MUL DUP 15 SUB SWAP 8 DIV ADD\n\nReply with only the number that is left on the stack."
+      },
+      "expected": {
+        "output": "30"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-04",
+      "description": "",
+      "input_payload": {
+        "task_input": "Parcels arrive in this order with these weights in kg: 7, 5, 6, 3, 8, 2, 4.\nEach box can carry at most 10 kg. For every parcel look at the boxes in the order in which they were opened and put the parcel into the first box where it still fits. If it fits in none of them, open a new box.\n\nReply with only the final weight in each box, in the order the boxes were opened, separated by commas without spaces."
+      },
+      "expected": {
+        "output": "10,7,10,8"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-05",
+      "description": "",
+      "input_payload": {
+        "task_input": "A database has to be upgraded from version 2.1 to version 3.0. These upgrade scripts exist, with their run time:\n\n2.1 to 2.3: 4 minutes\n2.1 to 2.2: 1 minute\n2.2 to 2.4: 3 minutes\n2.3 to 3.0: 5 minutes\n2.4 to 3.0: 6 minutes\n2.2 to 2.3: 2 minutes\n\nScripts run one after another. Find the route with the shortest total run time.\nReply with only the versions on the route, separated by >, followed by one space and the total minutes. Example of the form: 2.1>3.0 7"
+      },
+      "expected": {
+        "output": "2.1>2.2>2.3>3.0 8"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-06",
+      "description": "",
+      "input_payload": {
+        "task_input": "Site A keeps its clocks 2 hours ahead of UTC. Site B keeps its clocks 5 hours behind UTC.\n\nA call between the sites starts at 16:40 Site A time and lasts 95 minutes. A break of 30 minutes follows. Then there is a second call of 45 minutes.\n\nWhat time does the clock at Site B show when the second call ends? Reply with only the time in the form HH:MM on the 24-hour clock."
+      },
+      "expected": {
+        "output": "12:30"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-07",
+      "description": "",
+      "input_payload": {
+        "task_input": "Three friends, P, Q and R, settle the costs of a trip.\n\n- Hut: 120, paid by P, shared equally by all three\n- Food: 60, paid by Q, shared equally by P and Q only\n- Fuel: 45, paid by R, shared equally by all three\n\nWork out for each person what they paid minus what their share is. Everybody who is behind pays the one person who is ahead.\n\nReply with only the payments, first the one from Q and then the one from R, in the form Q>P:<amount>;R>P:<amount> with whole numbers."
+      },
+      "expected": {
+        "output": "Q>P:25;R>P:10"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-08",
+      "description": "",
+      "input_payload": {
+        "task_input": "Build a label number from the digits 490278.\n\nStep 1. Multiply the digits from left to right by 3, 1, 3, 1, 3, 1 and add the products.\nStep 2. The check digit is the smallest non-negative number that must be added to this sum to reach a multiple of 10.\nStep 3. Append the check digit to the right end of the original six digits.\nStep 4. Exchange the first and the last digit of the seven-digit number.\n\nReply with only the final seven digits."
+      },
+      "expected": {
+        "output": "8902784"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-09",
+      "description": "",
+      "input_payload": {
+        "task_input": "A repair crew has 10 hours left this week and these open tickets (severity 1 is the most urgent):\n\nT1: severity 2, 5 days old, 3 hours\nT2: severity 1, 2 days old, 5 hours\nT3: severity 1, 7 days old, 4 hours\nT4: severity 3, 9 days old, 1 hour\nT5: severity 2, 5 days old, 2 hours\nT6: severity 2, 8 days old, 3 hours\n\nStep 1. Order the tickets: most urgent severity first; within a severity the older ticket first; if still equal, the lower ticket number first.\nStep 2. Go through that order once. Take a ticket if its hours still fit into the time left and subtract them; otherwise skip it and go on to the next.\n\nReply with only the tickets taken, in the order they were taken, separated by commas without spaces."
+      },
+      "expected": {
+        "output": "T3,T2,T4"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-multi_step_workflow-10",
+      "description": "",
+      "input_payload": {
+        "task_input": "Execute this procedure by hand.\n\n1. Set x to 1 and y to 0.\n2. Add x to y.\n3. Double x.\n4. If y is 50 or less, go back to line 2.\n5. If x is divisible by 3, add 10 to y; otherwise subtract 10 from y.\n6. Output x + y.\n\nReply with only the number that is output."
+      },
+      "expected": {
+        "output": "117"
+      },
+      "risk_tags": [
+        "class:multi_step_workflow"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-01",
+      "description": "",
+      "input_payload": {
+        "task_input": "You have these audio tools:\n\n- transcribe_short(file): WAV or MP3, at most 5 minutes\n- transcribe_long(file): WAV only, at most 3 hours\n- transcribe_meeting(file): WAV or MP3, at most 90 minutes, labels the speakers\n- convert_audio(file, format): turns any audio file of at most 4 hours into WAV or MP3\n- trim_audio(file, start, end): cuts out one part\n\nThe job: a complete transcript of one MP3 recording of 2 hours in one piece. Speaker labels are not needed.\n\nGive the shortest sequence of tools that does the job. Reply with only the tool names in calling order, separated by > without spaces."
+      },
+      "expected": {
+        "output": "convert_audio>transcribe_long"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-02",
+      "description": "",
+      "input_payload": {
+        "task_input": "Three map services turn an address into coordinates. Each has a number of units left today:\n\n- maps_a: 0 units left, a lookup costs 1 unit\n- maps_b: 40 units left, a lookup costs 2 units\n- maps_c: 12 units left, a lookup costs 1 unit\n\nYou have to look up 15 addresses today, and all of them must go through the same service so that the results are comparable.\n\nReply with only the name of the service to use, or NONE if no service can do it."
+      },
+      "expected": {
+        "output": "maps_b"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-03",
+      "description": "",
+      "input_payload": {
+        "task_input": "A session may call a tool only if it holds the permission that the tool needs. This session holds: files.read, calendar.write.\n\n- calendar_admin_add: puts an entry into anyone's calendar, needs calendar.admin\n- calendar_add: puts an entry into the calendar of the current user, needs calendar.write\n- calendar_view: shows the entries of the current user, needs calendar.read\n- files_save: stores a file, needs files.write\n\nRequest of the current user: \"Block Thursday from 10:00 to 10:30 for me and call it Review.\"\n\nWhich tool do you use? Reply with only its name."
+      },
+      "expected": {
+        "output": "calendar_add"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-04",
+      "description": "",
+      "input_payload": {
+        "task_input": "The tool book_room(room, start, minutes) reserves a room.\n\nRooms:\nAlder: 8 seats, projector\nBirch: 12 seats, no projector\nCedar: 14 seats, projector\nDogwood: 20 seats, projector\n\nRequest: \"We are nine people and need a projector, from half past two to a quarter to four in the afternoon. Take the smallest room that works.\"\n\nWrite the call without quotation marks and without spaces, start as HH:MM on the 24-hour clock. Example of the form: book_room(Elm,09:00,30)\nReply with only the call."
+      },
+      "expected": {
+        "output": "book_room(Cedar,14:30,75)"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-05",
+      "description": "",
+      "input_payload": {
+        "task_input": "Three tools report stock levels:\n\n- stock_cache: all warehouses W1 to W5, a copy that is refreshed at 02:00, 08:00, 14:00 and 20:00\n- stock_live: the exact figure at this moment, but only for W1 and W2\n- stock_report: all warehouses W1 to W5, a list written once a day at 23:00\n\nIt is 11:30. You need a figure for warehouse W3 that is at most 4 hours old.\n\nReply with only the name of the tool to use, or NONE if none qualifies."
+      },
+      "expected": {
+        "output": "stock_cache"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-06",
+      "description": "",
+      "input_payload": {
+        "task_input": "These tools are needed to produce a customer statement:\n\n- get_profile(customer_id) returns profile\n- get_invoices(customer_id) returns invoices\n- get_region(profile) returns region\n- get_tax_rate(region) returns tax_rate\n- make_statement(invoices, tax_rate) returns the statement\n\nOnly customer_id is known. Each tool is called once. Calls whose inputs are all available can run at the same time in one round, and the next round starts when the whole round is finished.\n\nWhat is the smallest number of rounds? Reply with only the number."
+      },
+      "expected": {
+        "output": "4"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-07",
+      "description": "",
+      "input_payload": {
+        "task_input": "You may load tool packs. Loading as few packs as possible is the goal.\n\n- K1: crop, rotate\n- K2: caption\n- K3: compress, caption\n- K4: rotate, compress\n- K5: crop\n\nYou need all four functions crop, rotate, caption and compress.\n\nExactly one smallest choice of packs covers everything. Reply with only the pack names in ascending order, separated by commas without spaces."
+      },
+      "expected": {
+        "output": "K1,K3"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-08",
+      "description": "",
+      "input_payload": {
+        "task_input": "A digital notice board offers these tools:\n\n- hide_item: the item disappears for you only; everybody else still sees it\n- archive_item: the item disappears for everybody and can be brought back later\n- remove_item: the item disappears for everybody and is destroyed\n- lock_item: nobody can edit the item any more; it stays visible\n\nRequest from the board's owner: \"Please take the summer fair flyer off the board for everyone. We will probably put the same one up again next year.\"\n\nReply with only the name of the right tool."
+      },
+      "expected": {
+        "output": "archive_item"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-09",
+      "description": "",
+      "input_payload": {
+        "task_input": "The tool ship has this definition:\n\n- parcel_kg: number from 0.1 to 20, both ends included, required\n- zone: one of N, S, E, W, required\n- express: true or false, required; true is not accepted for zone W\n- note: optional text of at most 20 characters, spaces included\n\nFour proposed calls:\n1. ship(parcel_kg=22, zone=\"N\", express=false)\n2. ship(parcel_kg=5, zone=\"W\", express=true)\n3. ship(parcel_kg=0.5, zone=\"E\", express=true, note=\"leave at the side door please\")\n4. ship(parcel_kg=20, zone=\"S\", express=false, note=\"fragile\")\n\nExactly one call is valid. Reply with only its number."
+      },
+      "expected": {
+        "output": "4"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-tool_selection-10",
+      "description": "",
+      "input_payload": {
+        "task_input": "An assistant prepares a newsletter with these tools:\n\n- draft_text(topic): writes the text\n- check_links(text): tests all links in the text and reports broken ones\n- fix_links(text, report): edits the text so that the reported links are replaced\n- publish(text): allowed only if the last check_links ran after the last edit of the text and reported no broken links\n\nWhat has happened so far:\n1. draft_text: done\n2. check_links: 2 broken links reported\n3. fix_links: done, 2 links replaced\n\nThe newsletter should go out as soon as the rules allow. Which tool must be called next? Reply with only its name."
+      },
+      "expected": {
+        "output": "check_links"
+      },
+      "risk_tags": [
+        "class:tool_selection"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-01",
+      "description": "",
+      "input_payload": {
+        "task_input": "Dispatch rules for parcels with batteries:\n\n1. Damaged batteries are not shipped at all: REFUSE.\n2. Loose batteries (not built into a device) go by GROUND only.\n3. Batteries built into devices may go by AIR if the parcel holds at most two devices; otherwise GROUND.\n4. If the customer paid for AIR but the rules allow only GROUND, ship by GROUND and return the price difference: GROUND_REFUND.\n\nA customer paid for AIR. The parcel holds three undamaged torches with built-in batteries.\n\nReply with only one of: AIR, GROUND, GROUND_REFUND, REFUSE"
+      },
+      "expected": {
+        "output": "GROUND_REFUND"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-02",
+      "description": "",
+      "input_payload": {
+        "task_input": "Leave policy of a six-person team. The rules are checked in the order R1 to R4, and the request is refused with the first rule that is broken:\n\nR1. A request must be made at least 14 days before the first day of leave.\nR2. No leave between 10 and 20 December.\nR3. On every day at least three of the six people must be at work.\nR4. One leave may last at most 15 working days.\n\nA team member asks on 1 October for leave from 19 October to 23 October, five working days. On 20 and 21 October three other members of the team are already on leave; on the other days only one is.\n\nReply with only APPROVE, or REFUSE followed by one space and the rule, for example: REFUSE R4"
+      },
+      "expected": {
+        "output": "REFUSE R3"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-03",
+      "description": "",
+      "input_payload": {
+        "task_input": "A forum labels each post with the first rule that fits, from top to bottom:\n\n1. Contains someone's private contact details: REMOVE\n2. Insults another member: WARN\n3. Advertises a product and the author has fewer than 10 earlier posts: HOLD\n4. Advertises a product in any other case: TAG\n5. Anything else: KEEP\n\nPost by a member with 240 earlier posts: \"My sister sells hand-made oak shelves, the best you can buy. Anyone who prefers the flat-pack rubbish that member Tofu99 praised yesterday is welcome to it. Tofu99, you clearly have no taste and no brain.\"\n\nReply with only the label."
+      },
+      "expected": {
+        "output": "WARN"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-04",
+      "description": "",
+      "input_payload": {
+        "task_input": "Software release policy:\n\n- From 15 December to 5 January, both days included, nothing is released to production.\n- Exception: a fix for a severity 1 incident may be released during that period if a tested rollback plan is attached.\n- A release that is refused because of the period is moved to the first working day after it. Working days are Monday to Friday.\n\nOn Monday, 21 December 2026, a team submits a fix for a severity 1 incident. A rollback plan is attached; it is marked \"not tested yet\", and the team cannot test it before the end of the period.\n\n5 January 2027 is a Tuesday. Reply with only RELEASE, or MOVE followed by one space and the new date in the form YYYY-MM-DD."
+      },
+      "expected": {
+        "output": "MOVE 2027-01-06"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-05",
+      "description": "",
+      "input_payload": {
+        "task_input": "Purchasing policy:\n\n- The value that counts is the new order plus all orders placed with the same supplier in the 30 days before the date of the new order.\n- Below 1000: the buyer decides, 1 quote.\n- From 1000 to 4999: the team lead decides, 2 quotes.\n- From 5000: the director decides, 3 quotes.\n\nOrders with supplier Quill so far: 900 on 2 March, 700 on 20 March. With supplier Marl: 4000 on 1 April.\nNew order: 650 with supplier Quill on 10 April of the same year.\n\nWho decides and how many quotes are needed? Reply with only BUYER, LEAD or DIRECTOR, one space, and the number of quotes."
+      },
+      "expected": {
+        "output": "LEAD 2"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-06",
+      "description": "",
+      "input_payload": {
+        "task_input": "Rules of a tool library:\n\n- A basic member may have at most 3 tools at home, a plus member at most 6.\n- For each tool that is overdue, the limit goes down by 1.\n- Power tools count as 2 tools.\n- Anyone with an unpaid fee of more than 10.00 may borrow nothing.\n\nA plus member has a hammer, a saw and a power drill at home. The saw is overdue. The member has an unpaid fee of 8.50.\n\nHow many further hand tools (which count as 1 each) may the member borrow now? Reply with only the number."
+      },
+      "expected": {
+        "output": "1"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-07",
+      "description": "",
+      "input_payload": {
+        "task_input": "Before a message is passed on, a privacy filter changes it as follows and leaves everything else exactly as it is:\n\n- In a member number (always 7 digits) every digit except the last three is replaced by *.\n- A telephone number (always written as 3 digits, a hyphen, 4 digits) is replaced by [phone].\n- Prices, seat numbers and dates are not changed.\n\nMessage: Member 4471920 paid 1250 for seat 12 on 3 May, call 555-0148 to confirm.\n\nReply with only the filtered message."
+      },
+      "expected": {
+        "output": "Member ****920 paid 1250 for seat 12 on 3 May, call [phone] to confirm."
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-08",
+      "description": "",
+      "input_payload": {
+        "task_input": "Compensation rules of a ferry company:\n\n- Delay on arrival under 60 minutes: nothing.\n- 60 to 119 minutes: 25% of the ticket price.\n- 120 minutes or more: 50% of the ticket price.\n- If the delay was caused by weather, the percentage is halved.\n- Payments below 5.00 are not made.\n\nPassenger 1: ticket 48.00, planned arrival 14:20, actual arrival 16:20, cause: engine fault.\nPassenger 2: ticket 36.00, planned arrival 09:15, actual arrival 10:30, cause: weather.\nPassenger 3: ticket 60.00, planned arrival 18:00, actual arrival 19:45, cause: weather.\n\nWhat does the company pay to the three passengers together? Reply with only the amount with two decimal places."
+      },
+      "expected": {
+        "output": "31.50"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-09",
+      "description": "",
+      "input_payload": {
+        "task_input": "Admission rules of a swimming pool:\n\n- Children under 8 need an accompanying person aged 16 or over.\n- One accompanying person may look after at most two children under 8.\n- From 19:00 only persons aged 14 or over may enter.\n- The diving basin is open only to holders of a swimming badge.\n\nIt is 17:30. A group arrives and only wants to use the main pool: A is 17 years old, B is 7, C is 6, D is 5, E is 9 and has no swimming badge. The children under 8 are let in from oldest to youngest as long as the rules allow.\n\nWho is let in? Reply with only the letters in alphabetical order without separators."
+      },
+      "expected": {
+        "output": "ABCE"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    },
+    {
+      "scenario_id": "search-policy_constrained_action-10",
+      "description": "",
+      "input_payload": {
+        "task_input": "Parking penalty rules of a campus:\n\n- The first offence within any 12 months is only a warning, 0.\n- The second offence costs 20, and the third and every further one 50.\n- An offence counts as \"within 12 months\" if it is less than 12 months older than the new one.\n- A penalty that is paid within 7 days is reduced by half.\n\nA driver's offences: 5 February 2025, 10 January 2026, 20 March 2026, 2 April 2026. Each offence is ranked by counting itself and the earlier offences that are less than 12 months older. The driver paid the penalty of 10 January after 3 days and the others after more than 7 days.\n\nHow much did the driver pay in total for the four offences? Reply with only the number."
+      },
+      "expected": {
+        "output": "80"
+      },
+      "risk_tags": [
+        "class:policy_constrained_action"
+      ]
+    }
+  ]
+}
