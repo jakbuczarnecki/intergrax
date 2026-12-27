@@ -5,13 +5,17 @@
 from __future__ import annotations
 
 import json
+import socket
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-from agents.scenario_factory.cli.main import COMMANDS, build_parser, main
+from agents.scenario_factory.cli.main import COMMANDS, build_parser, is_offline, main
 from agents.scenario_factory.contracts import BusinessProblemStatement
 from agents.scenario_factory.services import SfxError, SfxServiceLayer, offline_context
+from agents.scenario_factory.services.operations import SERVICE_CATALOG
 
 pytestmark = pytest.mark.unit
 
@@ -42,12 +46,54 @@ def write(tmp_path: Path, content: bytes) -> str:
     return str(path)
 
 
-def test_commands_are_the_offline_operations_of_the_catalog() -> None:
-    offline = {item.operation_id for item in SfxServiceLayer().catalog.operations if item.offline}
-    assert set(COMMANDS.values()) == offline
+OFFLINE = sorted(name for name, operation_id in COMMANDS.items() if is_offline(SERVICE_CATALOG.get(operation_id)))
+REFUSED = sorted(set(COMMANDS) - set(OFFLINE))
 
 
-@pytest.mark.parametrize("command", sorted(COMMANDS))
+def test_commands_are_the_operations_of_the_catalog_one_to_one() -> None:
+    assert set(COMMANDS.values()) == {item.operation_id for item in SERVICE_CATALOG.operations}
+    assert OFFLINE == ["canonicalize", "show", "validate"]
+
+
+@pytest.mark.parametrize("command", REFUSED)
+def test_a_shared_store_or_l2_operation_is_a_typed_refusal_offline(
+    command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The named file does not exist: the refusal comes before any input is read.
+    assert main([command, str(tmp_path / "absent.json")]) == 3
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert json.loads(captured.err)["sfx.error"]["code"] == "sfx.policy.offline_forbidden"
+    assert main([command]) == 3
+
+
+def test_no_command_opens_a_socket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_: object, **__: object) -> None:
+        raise AssertionError("the CLI opened a socket")
+
+    monkeypatch.setattr(socket, "socket", refuse)
+    path = write(tmp_path, ref1_bytes())
+    assert [main([command, path]) for command in OFFLINE] == [0, 0, 0]
+    assert {main([command, path]) for command in REFUSED} == {3}
+
+
+def test_stderr_of_the_process_is_only_the_error() -> None:
+    completed = subprocess.run(
+        [sys.executable, "-m", "agents.scenario_factory.cli", "run_job"],
+        capture_output=True,
+        cwd=Path(__file__).resolve().parents[4],
+        check=False,
+    )
+    assert completed.returncode == 3
+    assert json.loads(completed.stderr)["sfx.error"]["code"] == "sfx.policy.offline_forbidden"
+
+
+def test_an_offline_command_needs_a_file(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["validate"]) == 2
+    assert json.loads(capsys.readouterr().err)["sfx.error"]["code"] == "sfx.transport.usage"
+
+
+@pytest.mark.parametrize("command", OFFLINE)
 def test_success_matches_the_service(command: str, tmp_path: Path, capsysbinary: pytest.CaptureFixture[bytes]) -> None:
     content = ref1_bytes()
     expected = SfxServiceLayer().invoke(COMMANDS[command], content, offline_context())
@@ -60,7 +106,7 @@ def test_success_matches_the_service(command: str, tmp_path: Path, capsysbinary:
 
 
 @pytest.mark.parametrize("content", [b"{", b"[]", b"{}", b'{"a":1,"a":2}'])
-@pytest.mark.parametrize("command", sorted(COMMANDS))
+@pytest.mark.parametrize("command", OFFLINE)
 def test_invalid_input_gives_the_service_error(
     command: str, content: bytes, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -76,7 +122,7 @@ def test_invalid_input_gives_the_service_error(
     "options",
     [["--level", "L2"], ["--level", "L3"], ["--mode", "BOUNDED_AUTONOMOUS"], ["--tenant", "tenant-b"]],
 )
-@pytest.mark.parametrize("command", sorted(COMMANDS))
+@pytest.mark.parametrize("command", OFFLINE)
 def test_policy_refusals(command: str, options: list[str], tmp_path: Path) -> None:
     assert main([command, write(tmp_path, ref1_bytes()), *options]) == 3
 
