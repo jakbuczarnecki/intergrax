@@ -44,7 +44,24 @@ No further pin was changed by this record.
 
 ## Runs
 
-The runs are recorded below in a later commit that changes only this file.
+Run on `42792f5a4c`, one pytest process, 24 files: **5 failed, 740 passed**, 1 warning, 856.90 s.
+
+The files: the replay files other than freshness (with `test_ec03_prod_delta_disposition.py`), the two NPSC-5E
+qualification files, `test_partial_results.py`, `test_g6_api.py`, the other row witnesses, eight COMPAT-X files that
+read the line pins and two TRACE-X P4 files.
+
+All 5 failures have one cause, `scoped_path_not_in_prod_diff:intergrax/runtime/long_running/partial_results.py`
+(once for the RP10 row and once for the RP12 row): `9b0301131e` restored the bytes of the DUP-X pin
+`a7d83925b3`, so the path has no net product diff and the scoped-delta gate accepts no row for it. An in-memory
+evaluation with both rows left out reports no violation. No committed row was removed and no gate was changed.
+
+- `test_roadmap_replay_x_b6_r2_reconciliation.py`: `test_r2_reconciliation_clean_at_head`,
+  `test_r2_ecap_counter_matches_mechanical_counters`
+- `test_roadmap_replay_x_closure_counter_integrity.py`: `test_b6_03_scoped_disposition_valid_at_head`
+- `test_roadmap_replay_x_mechanical_exit_gates.py`: `test_replay_x_closure_counters_computed`,
+  `test_replay_x_b6_r2_reconciliation_zero`
+
+Not run: `test_roadmap_replay_x_row_head_freshness.py`.
 
 ## Publication condition
 
