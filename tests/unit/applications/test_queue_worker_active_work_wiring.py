@@ -150,7 +150,9 @@ def test_wire_optional_queue_execution_registers_source_in_every_mode(monkeypatc
     celery_stub.Celery = MagicMock()
     monkeypatch.setitem(sys.modules, "celery", celery_stub)
     monkeypatch.setattr("intergrax.runtime.task.worker_bootstrap.create_nexus_celery_worker_app", lambda **_k: object())
-    monkeypatch.setattr("intergrax.queueing.providers.celery.celery_task_queue.CeleryTaskQueue", lambda app: object())
+    monkeypatch.setattr(
+        "intergrax.queueing.providers.celery.celery_task_queue.CeleryTaskQueue", lambda app, **_kw: object()
+    )
     monkeypatch.setattr(mod, "QueuedHostTaskExecutionAdapter", lambda queue, run_service, **_kw: _BlockingAdapter())
 
     kv = MagicMock()

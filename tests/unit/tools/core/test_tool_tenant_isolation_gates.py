@@ -191,7 +191,7 @@ def test_raw_sql_refuses_the_profile_store(handler_type: type, params: BaseModel
     assert store.mock_calls == []
 
     port = MagicMock()
-    port.query.return_value = SimpleNamespace(rows=[], row_count=0, truncated=False, limit_reason=None)
+    port.query.return_value = SimpleNamespace(rows=[], row_count=0, truncated=False, limit_reason="")
     handler_type(ToolWiringContext(relational_store_execution=port)).execute(_request(params, "tenant-a"))
     assert len(port.mock_calls) == 1
 
@@ -211,7 +211,7 @@ def test_graph_node_of_another_tenant_is_refused() -> None:
 
 def test_raw_cypher_is_refused_on_the_graph_rag_store() -> None:
     graph = MagicMock()
-    graph.run_query.return_value = SimpleNamespace(records=[], summary={})
+    graph.run_query.return_value = SimpleNamespace(records=[], summary="")
     params = GraphRunQueryInput(statement="MATCH (n) RETURN n")
     shared = ToolWiringContext(graph_store=graph, rag_profile=SimpleNamespace(graph_rag_enabled=True))
 

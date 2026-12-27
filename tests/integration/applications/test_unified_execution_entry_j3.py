@@ -42,6 +42,7 @@ pytestmark = [pytest.mark.integration, pytest.mark.gate]
 def _echo_celery_stack(kv_db_path: Path, *, wait_for_result: bool = True):
     registry = AgentRegistry()
     registry.register(EchoAgent())
+    kv_store = SqliteDistributedKVStore(kv_db_path)
     app = create_nexus_celery_worker_app(
         app_name="test_nexus_worker_j3",
         broker_url="memory://",
@@ -50,12 +51,12 @@ def _echo_celery_stack(kv_db_path: Path, *, wait_for_result: bool = True):
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         task_always_eager=True,
-        kv_store=SqliteDistributedKVStore(kv_db_path),
+        kv_store=kv_store,
         causal_evidence_persistence=InMemoryCausalEvidencePersistence(),
         idempotency_store=InMemoryIdempotencyStore(),
         production_mode=False,
     )
-    queue = CeleryTaskQueue(app)
+    queue = CeleryTaskQueue(app, kv_store=kv_store)
     store = DummyRunStore()
     service = DefaultRunService(store, execution_adapter=None)
     adapter = QueuedHostTaskExecutionAdapter(
