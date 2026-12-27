@@ -25,3 +25,28 @@ uv run uvicorn scenario_studio_application.host.main:app --host 127.0.0.1 --port
 
 Run it with `applications/` on `PYTHONPATH`. `package.json` in this folder is the platform
 `ApplicationPackage`; the npm manifest belongs under `web/` only.
+
+## Started LAB host
+
+Set in `.env` (see `.env.example`): `SCENARIO_STUDIO_BACKEND_ENV=dev`,
+`SCENARIO_STUDIO_IDENTITY_PROVIDER`, `SCENARIO_STUDIO_DATA_DIR`, then
+`uvicorn scenario_studio_application.host.main:app`. Loading settings from the environment needs
+the repository `mcp` extra (`uv sync --extra mcp`).
+
+First membership of an installation (explicit, never granted to a caller):
+`python -m scenario_studio_application.host.membership --tenant T --workspace W --principal P`.
+
+Start-up logs one warning per capability that stays unbound. Today:
+
+- Scenario records, and therefore every scenario operation (`sfx.port.unbound`): no platform
+  object storage implements `ConditionalObjectStorage`, which collaborative work content needs.
+  A provider selected by the integration profile that implements it is bound automatically.
+- Engineering jobs: no local durable `ConditionalDocumentStore`; bound when the profile selects one.
+- Sandbox runs, replay, metrics: nothing loads a generated package into a sandbox composition.
+- Approvals: no operation policy profile is provisioned, so the enforcement gate denies.
+- Business measurements (no source); SEF-X submission, delegated engineering, the mission
+  driver and grants (off); malware scanner (no vendor, sources stay quarantined).
+
+Durable under the data directory: collaborative work and memberships, sessions, run events,
+decision records.
+

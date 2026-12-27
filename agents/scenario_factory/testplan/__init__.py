@@ -11,6 +11,7 @@ from .errors import (
 )
 from .models import AcceptanceTruth, CriterionTruth, PlanningRequest, TruthCase
 from .planner import parse_planning_request, plan_scenario_tests
+from .requests import TenantRuntimeRequests
 from .runners import (
     CONFORMANCE_ENTRY_POINT,
     PROOF_SUITE_ENTRY_POINT,
@@ -30,6 +31,7 @@ __all__ = [
     "PlanningRequest",
     "RuntimeRequestFactory",
     "ScenarioPlanError",
+    "TenantRuntimeRequests",
     "TruthCase",
     "parse_planning_request",
     "plan_scenario_tests",

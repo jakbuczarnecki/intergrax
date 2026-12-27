@@ -8,6 +8,8 @@ the host holds no SFX semantics. No agent or harness run route is mounted.
 
 from __future__ import annotations
 
+import logging
+
 from agents.scenario_factory.services.operations import build_service_layer
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -22,9 +24,12 @@ from intergrax.integrations.contracts.identity_provider import IdentityProviderB
 
 from scenario_studio_application.host.composition import StudioResources, compose_ports
 from scenario_studio_application.host.identity import IdentityProviderJwtVerifier, build_harness_auth
+from scenario_studio_application.host.resources import build_host_resources
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.manifest import build_scenario_studio_manifest
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
+
+_LOGGER = logging.getLogger(__name__)
 
 
 @releases_resources_on_startup_failure
@@ -70,8 +75,13 @@ def create_scenario_studio_application(
             allow_methods=["GET", "POST"],
             allow_headers=["Authorization", "Content-Type", "X-Api-Key"],
         )
+    if resources is None:
+        built = build_host_resources(settings, environment)
+        resources = built.resources
+        for gap in built.unbound:
+            _LOGGER.warning("scenario studio not configured: %s", gap)
     ports = compose_ports(
-        resources or StudioResources(),
+        resources,
         workspace_root=settings.workspace_root,
         job_worker_principal_id=settings.job_worker_principal_id,
         sandbox_budgets=settings.sandbox_budgets,

@@ -24,6 +24,8 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
     identity_provider: str | None = None
     #: Exact browser origins; empty means no cross-origin access. ``*`` is refused.
     cors_allow_origins: frozenset[str] = field(default_factory=frozenset)
+    #: Directory of the durable local stores; unset leaves every stored operation unbound.
+    data_dir: str | None = None
     #: Directory of generated trees; unset leaves engineering, safety and sandbox unbound.
     workspace_root: str | None = None
     #: Principal that engineering jobs are assigned to and run as.
@@ -40,6 +42,7 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
         return {
             "identity_provider": env.optional_str("IDENTITY_PROVIDER"),
             "cors_allow_origins": env.csv_set("CORS_ALLOW_ORIGINS"),
+            "data_dir": env.optional_str("DATA_DIR"),
             "workspace_root": env.optional_str("WORKSPACE_ROOT"),
             "job_worker_principal_id": env.optional_str("JOB_WORKER_PRINCIPAL_ID"),
             "sandbox_budgets": env.optional_str("SANDBOX_BUDGETS"),

@@ -1,0 +1,176 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""``StudioResources`` of a started LAB host, built from existing platform implementations.
+
+One data directory holds the durable local stores; the integration profile selects object
+and document storage. What has no platform implementation here stays unbound and is named
+in ``HostResources.unbound``. There is no in-memory fallback.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+
+from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
+from intergrax.capability_catalog.adapters.skill import SkillBundleCatalogSource
+from intergrax.capability_catalog.adapters.tool import ToolBundleCatalogSource
+from intergrax.capability_catalog.federation import FederatedCapabilityCatalog
+from intergrax.collaborative_work.authority import CollaborativeWorkAuthorityResolver
+from intergrax.collaborative_work.content_storage import ObjectStorageArtifactContentStore
+from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
+from intergrax.collaborative_work.persistence import (
+    CollaborativeWorkRepositoriesWithArtifacts,
+    open_sqlite_collaborative_work_repositories,
+)
+from intergrax.collaborative_work.policy_source import CollaborativePolicyEvaluator
+from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.integrations.contracts.object_storage import ConditionalObjectStorage
+from intergrax.integrations.registry.factory import resolve
+from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.queueing.worker.retry_policy import RetryPolicy
+from intergrax.runtime.events.evidence_persistence_adapter import RuntimeEventPersistenceEvidenceAdapter
+from intergrax.runtime.events.stores.sqlite_runtime_event_store import SQLiteRuntimeEventStore
+from intergrax.runtime.execution.decision_finalization_composition import (
+    require_strict_decision_finalization_persistence,
+)
+from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.nexus.session.session_manager import SessionManager
+from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
+from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
+
+from scenario_studio_application.host.composition import CollaborativeWorkResources, JobResources, StudioResources
+from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
+
+COLLABORATIVE_WORK_DB = "collaborative_work.sqlite"
+
+
+@dataclass(frozen=True)
+class HostResources:
+    resources: StudioResources
+    #: One line per capability this host cannot serve, with the reason.
+    unbound: tuple[str, ...]
+    close: Callable[[], None]
+
+
+def collaborative_work_db(data_dir: str) -> Path:
+    return Path(data_dir).resolve() / COLLABORATIVE_WORK_DB
+
+
+def build_host_resources(
+    settings: ScenarioStudioApplicationSettings,
+    environment: ApplicationEnvironmentProfile,
+    *,
+    object_storage: ConditionalObjectStorage | None = None,
+) -> HostResources:
+    """``object_storage`` overrides the profile's provider (composition seam)."""
+    if settings.data_dir is None:
+        return HostResources(
+            StudioResources(),
+            ("every stored operation: SCENARIO_STUDIO_DATA_DIR is not set",),
+            lambda: None,
+        )
+    data = Path(settings.data_dir).resolve()
+    data.mkdir(parents=True, exist_ok=True)
+    profile = environment.integration_profile
+    unbound = [
+        "sandbox runs, replay and metrics: nothing loads a generated package into a sandbox composition",
+        "business measurements: no source",
+    ]
+    repositories = open_sqlite_collaborative_work_repositories(str(collaborative_work_db(str(data))))
+    content = object_storage or _conditional_object_storage(profile)
+    work = None
+    if content is None:
+        unbound.append(
+            "scenario records and every operation on them: the integration profile has no object storage "
+            "implementing ConditionalObjectStorage"
+        )
+    else:
+        work = _collaborative_work(repositories, ObjectStorageArtifactContentStore(content))
+    jobs = None
+    documents = _conditional_document_store(profile)
+    if documents is None:
+        unbound.append("engineering jobs: the integration profile has no durable ConditionalDocumentStore")
+    else:
+        jobs = JobResources(
+            documents=documents,
+            checkpoints=SQLiteTaskCheckpointStore(db_path=data / "checkpoints.sqlite"),
+            assignments=repositories.shared_work.assignment,
+            execution_links=repositories.shared_work.execution_link,
+            retry_policy=RetryPolicy(
+                max_retries=0,
+                initial_backoff_seconds=0.0,
+                backoff_multiplier=1.0,
+                max_backoff_seconds=None,
+                jitter=False,
+                retry_on_lock_conflict=False,
+                retry_on_handler_exception=False,
+            ),
+        )
+    resources = StudioResources(
+        collaborative_work=work,
+        session_manager=SessionManager(SQLiteSessionStorage(str(data / "sessions.sqlite"))),
+        jobs=jobs,
+        run_events=RuntimeEventPersistenceEvidenceAdapter(
+            SQLiteRuntimeEventStore(db_path=data / "runtime_events.sqlite")
+        ),
+        capability_catalog=FederatedCapabilityCatalog((ToolBundleCatalogSource(), SkillBundleCatalogSource())),
+        decisions=require_strict_decision_finalization_persistence(
+            production_mode=True,
+            explicit=None,
+            checkpoints_db_path=data / "checkpoints.sqlite",
+        ),
+    )
+    return HostResources(resources, tuple(unbound), repositories.close)
+
+
+def _collaborative_work(
+    repositories: CollaborativeWorkRepositoriesWithArtifacts,
+    content: ObjectStorageArtifactContentStore,
+) -> CollaborativeWorkResources:
+    core = repositories.core
+    gate = CollaborativeWorkEnforcementGate(
+        profile_repository=core.operation_profile,
+        authority_resolver=CollaborativeWorkAuthorityResolver(
+            membership_repository=core.membership,
+            delegation_repository=core.delegation,
+            principal_authority_repository=core.principal_authority,
+        ),
+        policy_evaluator=CollaborativePolicyEvaluator(core.policy),
+        # A bundle without rules allows nothing: no runtime policy is authored for this host.
+        runtime_policy_evaluator=RuntimePolicyBundleEvaluator(
+            ImmutableRuntimePolicyBundle(
+                bundle_id="scenario_studio.lab.no_rules",
+                version="1",
+                issued_at=datetime(2026, 1, 1, tzinfo=UTC),
+            )
+        ),
+    )
+    return CollaborativeWorkResources(
+        work_items=repositories.shared_work.work_item,
+        artifacts=repositories.artifacts.artifact,
+        versions=repositories.artifacts.version,
+        publication=repositories.artifacts.publication,
+        content=content,
+        decision_bindings=repositories.shared_work.decision_binding,
+        enforcement_gate=gate,
+        memberships=core.membership,
+    )
+
+
+def _conditional_object_storage(profile: IntegrationProfile | None) -> ConditionalObjectStorage | None:
+    if profile is None or profile.object_storage is None:
+        return None
+    provider = resolve(IntegrationCategory.OBJECT_STORAGE, profile=profile)
+    return provider if isinstance(provider, ConditionalObjectStorage) else None
+
+
+def _conditional_document_store(profile: IntegrationProfile | None) -> ConditionalDocumentStore | None:
+    if profile is None or profile.document_store is None:
+        return None
+    provider = resolve(IntegrationCategory.DOCUMENT_STORE, profile=profile)
+    return provider if isinstance(provider, ConditionalDocumentStore) else None

@@ -15,8 +15,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from agents.scenario_factory.blueprint import SandboxBudgets, ScenarioApprovalService
-from agents.scenario_factory.contracts import PrincipalRef
+from agents.scenario_factory.blueprint import (
+    SandboxBudgets,
+    SandboxL2Profile,
+    ScenarioApprovalService,
+    compose_sandbox_profile,
+)
+from agents.scenario_factory.contracts import PrincipalRef, ScenarioBlueprint
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
@@ -37,7 +42,12 @@ from agents.scenario_factory.persistence import (
 )
 from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
-from agents.scenario_factory.safety import RecordedSafetyGates, SafetyEngineeringGates, SafetyGateService
+from agents.scenario_factory.safety import (
+    RecordedSafetyGates,
+    SafetyEngineeringGates,
+    SafetyGateService,
+    SandboxProfileSource,
+)
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals, RecordedDecisionApprovals
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.errors import SfxError
@@ -188,11 +198,12 @@ def compose_ports(
             port=DeterministicScaffoldAdapter(approval_source),
             retry_policy=resources.jobs.retry_policy,
         )
-        # Settings default to disabled; no profile source is composed, so its gates reject.
+        profiles = _sandbox_profiles(budgets, sandbox_authority_level)
+        # Settings default to disabled; without configured budgets the gates reject.
         agentic = AgenticEngineeringAdapter(
             approvals=approval_source,
             ledger=DocumentStoreSubmissionLedger(resources.jobs.documents),
-            gates=SafetyEngineeringGates(safety, lambda *_: None),
+            gates=SafetyEngineeringGates(safety, profiles),
         )
         ledger = DocumentStoreSubmissionLedger(resources.jobs.documents)
         missions = MissionStore(records)
@@ -205,7 +216,7 @@ def compose_ports(
                 missions=missions,
                 actor=actor,
                 delegation=DelegatedSubmitSettings(enabled=False),
-                gates=SafetyEngineeringGates(safety, lambda *_: None),
+                gates=SafetyEngineeringGates(safety, profiles),
             )
 
         delegated = delegate
@@ -261,3 +272,14 @@ def compose_ports(
         sandbox_authority_level=sandbox_authority_level,
         decision_approvals=None if resources.decisions is None else RecordedDecisionApprovals(resources.decisions),
     )
+
+
+def _sandbox_profiles(budgets: SandboxBudgets | None, authority_level: str) -> SandboxProfileSource:
+    """The profile ``sfx.check_safety`` derives from an approved blueprint; none without budgets."""
+
+    def profile(_tenant_id: str, blueprint: ScenarioBlueprint) -> SandboxL2Profile | None:
+        if budgets is None:
+            return None
+        return compose_sandbox_profile(blueprint, budgets, authority_level=authority_level)
+
+    return profile
