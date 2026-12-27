@@ -1,0 +1,273 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Human approval as a Collaborative Work decision binding (CON-13).
+
+OD-SFX-17: any door records an approval, only with a human-attributable principal.
+OD-SFX-18: no self-approval; dossier export takes its own decision.
+The binding is the record and Collaborative Work authorizes its creation; SFX stores nothing.
+``ScenarioApprovalRef`` is a view bound to one exact artifact digest.
+"""
+
+from __future__ import annotations
+
+from typing import Protocol
+
+from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.collaborative_decision_binding import (
+    CollaborativeDecisionBinding,
+    CreateCollaborativeDecisionBindingRequest,
+    mint_collaborative_decision_binding_id,
+)
+from intergrax.contracts.collaborative_work import (
+    CollaborativePrincipal,
+    MembershipResolutionMode,
+    PrincipalKind,
+    WorkArtifactVersion,
+    WorkArtifactVersionRef,
+)
+from intergrax.contracts.decision_record import DecisionProposalRef
+from intergrax.contracts.human_approver import HumanApproverAuthMode, HumanApproverEvidence
+
+from ..contracts import (
+    ApprovalKind,
+    DecisionProposalLocator,
+    HumanApprover,
+    PrincipalRef,
+    ScenarioAdmissionDossier,
+    ScenarioApprovalRef,
+    ScenarioBlueprint,
+    ScenarioQualificationRecord,
+    SfxArtifactRecord,
+    WorkArtifactVersionLocator,
+)
+from .errors import ApprovalError
+
+_APPROVABLE: dict[str, type[SfxArtifactRecord]] = {
+    "BLUEPRINT_APPROVAL": ScenarioBlueprint,
+    "SANDBOX_CERTIFICATION": ScenarioQualificationRecord,
+    "DOSSIER_EXPORT": ScenarioAdmissionDossier,
+}
+
+
+class DecisionBindingPort(Protocol):
+    """Satisfied by ``CollaborativeDecisionBindingService``."""
+
+    def create_binding(self, request: CreateCollaborativeDecisionBindingRequest) -> CollaborativeDecisionBinding: ...
+
+    def get_binding(
+        self, *, tenant_id: str, workspace_id: str, binding_id: str
+    ) -> CollaborativeDecisionBinding | None: ...
+
+    def list_bindings_for_work_item(
+        self, *, tenant_id: str, workspace_id: str, work_item_id: str
+    ) -> tuple[CollaborativeDecisionBinding, ...]: ...
+
+
+class ArtifactVersionReader(Protocol):
+    """Satisfied by ``WorkArtifactVersionRepository``."""
+
+    def get(
+        self, *, tenant_id: str, workspace_id: str, work_artifact_version_id: str
+    ) -> WorkArtifactVersion | None: ...
+
+
+def _approval_key(*, kind: str, tenant_id: str, work_item_id: str, digest: str, decision_id: str, approver: str) -> str:
+    return "|".join(("sfx-approval", kind, tenant_id, work_item_id, digest, decision_id, approver))
+
+
+def _require_kind(kind: str, artifact: SfxArtifactRecord) -> None:
+    expected = _APPROVABLE.get(kind)
+    if expected is None or type(artifact) is not expected:
+        raise ApprovalError("approval kind does not fit the approved record", code="sfx.approval.kind")
+
+
+def _require_human(evidence: HumanApproverEvidence, principal: CollaborativePrincipal, tenant_id: str) -> None:
+    if evidence.auth_mode is not HumanApproverAuthMode.IDENTITY_PROVIDER:
+        raise ApprovalError("only an identity-provider principal approves", code="sfx.approval.not_attributable")
+    if evidence.principal_type is not PrincipalType.USER or principal.principal_kind is not PrincipalKind.HUMAN:
+        raise ApprovalError("only a human approves", code="sfx.approval.not_human")
+    if evidence.tenant_id != tenant_id or principal.tenant_id != tenant_id:
+        raise ApprovalError("approver of another tenant", code="sfx.approval.tenant")
+    if principal.principal_id != evidence.auth_subject:
+        raise ApprovalError(
+            "principal does not match the authenticated subject",
+            code="sfx.approval.principal_mismatch",
+        )
+
+
+def _require_not_author(
+    identities: set[str], artifact: SfxArtifactRecord, contributors: tuple[PrincipalRef, ...]
+) -> None:
+    authors = {artifact.created_by.principal_id, *(item.principal_id for item in contributors)}
+    if identities & authors:
+        raise ApprovalError("self-approval is forbidden", code="sfx.approval.self_approval")
+
+
+class ScenarioApprovalService:
+    def __init__(
+        self,
+        *,
+        bindings: DecisionBindingPort,
+        artifact_versions: ArtifactVersionReader,
+    ) -> None:
+        self._bindings = bindings
+        self._artifact_versions = artifact_versions
+
+    def approve(
+        self,
+        *,
+        approval_kind: ApprovalKind,
+        artifact: SfxArtifactRecord,
+        reviewed_digest: str,
+        version_ref: WorkArtifactVersionRef,
+        decision_proposal: DecisionProposalRef,
+        approver: HumanApproverEvidence,
+        principal: CollaborativePrincipal,
+        contributors: tuple[PrincipalRef, ...],
+    ) -> ScenarioApprovalRef:
+        """Record the approval of exactly the digest the human reviewed.
+
+        ``approver`` and ``principal`` come from the door's authenticated request, never
+        from its payload. ``contributors`` are further authors (for a blueprint: the
+        specification author); none of them, nor the record's creator, may approve.
+        """
+        _require_kind(approval_kind, artifact)
+        artifact.verify_digest()
+        if reviewed_digest != artifact.canonical_digest:
+            raise ApprovalError("the reviewed digest is not the current one", code="sfx.approval.stale_digest")
+        _require_human(approver, principal, artifact.tenant_id)
+        _require_not_author(
+            {principal.principal_id, approver.user_id, approver.auth_subject},
+            artifact,
+            contributors,
+        )
+        self._require_version(artifact, version_ref)
+        if decision_proposal.identity.tenant_id != artifact.tenant_id:
+            raise ApprovalError("decision of another tenant", code="sfx.approval.tenant")
+
+        decision_id = str(decision_proposal.identity.decision_id)
+        key = _approval_key(
+            kind=approval_kind,
+            tenant_id=artifact.tenant_id,
+            work_item_id=artifact.work_item_id,
+            digest=artifact.canonical_digest,
+            decision_id=decision_id,
+            approver=principal.principal_id,
+        )
+        self._require_own_decision(artifact, decision_id, key)
+        binding = self._bindings.create_binding(
+            CreateCollaborativeDecisionBindingRequest(
+                tenant_id=artifact.tenant_id,
+                workspace_id=artifact.workspace_id,
+                work_item_id=artifact.work_item_id,
+                work_artifact_version=version_ref,
+                decision_proposal=decision_proposal,
+                acting_principal_id=principal.principal_id,
+                idempotency_key=key,
+                membership_resolution_mode=MembershipResolutionMode.CANONICAL_PRINCIPAL,
+            )
+        )
+        if (
+            binding.binding_id != mint_collaborative_decision_binding_id(idempotency_key=key)
+            or binding.created_by_principal_id != principal.principal_id
+        ):
+            raise ApprovalError(
+                "this decision already backs another approval",
+                code="sfx.approval.decision_reused",
+            )
+        lineage = decision_proposal.lineage_ref
+        return ScenarioApprovalRef.sealed(
+            tenant_id=artifact.tenant_id,
+            workspace_id=artifact.workspace_id,
+            work_item_id=artifact.work_item_id,
+            binding_id=binding.binding_id,
+            approval_kind=approval_kind,
+            work_artifact_version_ref=WorkArtifactVersionLocator(
+                work_artifact_id=version_ref.work_artifact_id,
+                work_artifact_version_id=version_ref.work_artifact_version_id,
+            ),
+            approved_artifact_digest=artifact.canonical_digest,
+            decision_proposal_ref=DecisionProposalLocator(
+                decision_id=decision_id,
+                lineage_version=str(lineage.version.value),
+                branch_id=str(lineage.branch_id),
+            ),
+            approver=HumanApprover(principal_id=principal.principal_id, actor_kind="HUMAN"),
+            created_at=binding.created_at,
+        )
+
+    def require_valid(
+        self,
+        approval: ScenarioApprovalRef,
+        artifact: SfxArtifactRecord,
+        *,
+        approval_kind: ApprovalKind,
+        contributors: tuple[PrincipalRef, ...],
+    ) -> None:
+        """Refuse unless the approval covers this exact digest and its binding exists."""
+        _require_kind(approval_kind, artifact)
+        approval.verify_digest()
+        artifact.verify_digest()
+        scope = (approval.tenant_id, approval.workspace_id, approval.work_item_id)
+        if scope != (artifact.tenant_id, artifact.workspace_id, artifact.work_item_id):
+            raise ApprovalError("approval of another scope", code="sfx.approval.tenant")
+        if approval.approval_kind != approval_kind:
+            raise ApprovalError("approval of another kind", code="sfx.approval.kind")
+        if approval.approved_artifact_digest != artifact.canonical_digest:
+            raise ApprovalError("the content changed after approval", code="sfx.approval.stale_digest")
+        _require_not_author({approval.approver.principal_id}, artifact, contributors)
+        binding = self._bindings.get_binding(
+            tenant_id=approval.tenant_id,
+            workspace_id=approval.workspace_id,
+            binding_id=approval.binding_id,
+        )
+        key = _approval_key(
+            kind=approval_kind,
+            tenant_id=approval.tenant_id,
+            work_item_id=approval.work_item_id,
+            digest=approval.approved_artifact_digest,
+            decision_id=approval.decision_proposal_ref.decision_id,
+            approver=approval.approver.principal_id,
+        )
+        if (
+            binding is None
+            or binding.binding_id != mint_collaborative_decision_binding_id(idempotency_key=key)
+            or binding.created_by_principal_id != approval.approver.principal_id
+            or binding.work_item_id != approval.work_item_id
+        ):
+            raise ApprovalError("no decision binding backs this", code="sfx.approval.no_binding")
+
+    def _require_version(self, artifact: SfxArtifactRecord, version_ref: WorkArtifactVersionRef) -> None:
+        scope = (artifact.tenant_id, artifact.workspace_id, artifact.work_item_id)
+        if (version_ref.tenant_id, version_ref.workspace_id, version_ref.work_item_id) != scope:
+            raise ApprovalError("artifact version of another scope", code="sfx.approval.tenant")
+        version = self._artifact_versions.get(
+            tenant_id=version_ref.tenant_id,
+            workspace_id=version_ref.workspace_id,
+            work_artifact_version_id=version_ref.work_artifact_version_id,
+        )
+        if (
+            version is None
+            or version.work_artifact_id != artifact.artifact_id
+            or version.work_artifact_id != version_ref.work_artifact_id
+            or version.work_item_id != artifact.work_item_id
+            or version.content_ref.integrity_digest != artifact.canonical_digest
+        ):
+            raise ApprovalError(
+                "the stored version does not hold this content",
+                code="sfx.approval.version_mismatch",
+            )
+
+    def _require_own_decision(self, artifact: SfxArtifactRecord, decision_id: str, key: str) -> None:
+        """One decision approves one thing; an exact replay is allowed."""
+        own = mint_collaborative_decision_binding_id(idempotency_key=key)
+        for binding in self._bindings.list_bindings_for_work_item(
+            tenant_id=artifact.tenant_id,
+            workspace_id=artifact.workspace_id,
+            work_item_id=artifact.work_item_id,
+        ):
+            if str(binding.decision_proposal.identity.decision_id) == decision_id and binding.binding_id != own:
+                raise ApprovalError(
+                    "this decision already backs another approval",
+                    code="sfx.approval.decision_reused",
+                )
