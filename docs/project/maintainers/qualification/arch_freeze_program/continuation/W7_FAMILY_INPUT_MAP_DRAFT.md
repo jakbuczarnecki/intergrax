@@ -1,5 +1,7 @@
 # W7 per-family input map (AFS-W7-05 .. AFS-W7-20)
 
+**Header note (prepared before the final pin; claims no outcome):** superseded for verdict state by the T4 row verdict index [`AFS_W7_T4_ROW_VERDICT_INDEX.md`](../w7_records/AFS_W7_T4_ROW_VERDICT_INDEX.md). The rest of this file is kept as written.
+
 **DRAFT — no outcome claimed.** An input map for the independent auditors (one scoped verdict per family). It states no verdict, promotes no row and confirms no carry-over.
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, stage W7 and section 1.8a rule 2.

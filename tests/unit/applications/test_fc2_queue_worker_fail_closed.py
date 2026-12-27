@@ -123,7 +123,9 @@ def test_enabled_false_with_celery_backend_in_production_mode_raises(worker_spy:
 
 
 def test_non_production_eager_worker_is_labelled(worker_spy: _WorkerSpy, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("intergrax.queueing.providers.celery.celery_task_queue.CeleryTaskQueue", lambda app: object())
+    monkeypatch.setattr(
+        "intergrax.queueing.providers.celery.celery_task_queue.CeleryTaskQueue", lambda app, **_kw: object()
+    )
     monkeypatch.setattr(wiring_module, "QueuedHostTaskExecutionAdapter", lambda queue, run_service, **_kw: object())
     wiring = _wire(enabled=True, production_mode=False, backend=ProductionQueueBackend.CELERY)
     assert wiring.worker_kind == "eager_in_process_lab"

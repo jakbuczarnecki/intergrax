@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
-from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
+from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
 from intergrax.tools.core.run_tenant_handler import (
     RUN_TENANT_MISMATCH,
     RUN_TENANT_MISSING,
@@ -197,19 +199,48 @@ def test_matching_run_tenant_reads_its_run_trace() -> None:
     reader.read_run.assert_called_once_with("run-a", "tenant-a")
 
 
-def test_cloud_queue_refuses_another_tenants_handle() -> None:
+def test_cloud_queue_refuses_another_tenants_handle(tmp_path: Path) -> None:
     client = MagicMock()
     client.send_message.return_value = "m-1"
-    queue = CloudTaskQueue(client, provider="fake")
-    owned = queue.enqueue(TaskRequest(tenant_id="tenant-a", run_id="r", task_name="t", payload=b"x"))
+    store = SqliteDistributedKVStore(tmp_path / "owners.sqlite")
+    owned = CloudTaskQueue(client, provider="fake", kv_store=store).enqueue(
+        TaskRequest(tenant_id="tenant-a", run_id="r", task_name="t", payload=b"x")
+    )
+    # A new instance: the owner record outlives the process that enqueued.
+    queue = CloudTaskQueue(client, provider="fake", kv_store=store)
     foreign = TaskHandle(task_id=owned.task_id, provider="fake", tenant_id="tenant-b")
+    unknown = TaskHandle(task_id="m-2", provider="fake", tenant_id="tenant-a")
     client.reset_mock()
 
+    for handle in (foreign, unknown):
+        with pytest.raises(PermissionError):
+            queue.get_status(handle)
+        with pytest.raises(PermissionError):
+            queue.get_result(handle)
     with pytest.raises(PermissionError):
-        queue.get_status(foreign)
-    with pytest.raises(PermissionError):
-        queue.get_result(foreign)
+        CloudTaskQueue(client, provider="fake").get_status(owned)
     assert client.mock_calls == []
 
     client.get_message_result.return_value = b"out"
+    assert queue.get_result(owned).output == b"out"
+
+
+def test_cloud_queue_without_a_store_serves_only_its_own_tasks_of_the_same_tenant() -> None:
+    client = MagicMock()
+    client.send_message.return_value = "m-1"
+    client.get_message_status.return_value = "running"
+    client.get_message_result.return_value = b"out"
+    queue = CloudTaskQueue(client, provider="fake")
+    owned = queue.enqueue(TaskRequest(tenant_id="tenant-a", run_id="r", task_name="t", payload=b"x"))
+    client.reset_mock()
+
+    for task_id, tenant_id in ((owned.task_id, "tenant-b"), ("m-2", "tenant-a"), (owned.task_id, "")):
+        handle = TaskHandle(task_id=task_id, provider="fake", tenant_id=tenant_id)
+        with pytest.raises(PermissionError):
+            queue.get_status(handle)
+        with pytest.raises(PermissionError):
+            queue.get_result(handle)
+    assert client.mock_calls == []
+
+    assert queue.get_status(owned) is TaskStatus.RUNNING
     assert queue.get_result(owned).output == b"out"
