@@ -8,6 +8,7 @@ import json
 from typing import Any, Literal
 
 from fastapi.testclient import TestClient
+from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.llm_adapters.contracts.llm_provider import LLMProvider
@@ -15,7 +16,6 @@ from intergrax.runtime.execution.agent_catalog_tool_dispatch import (
     materialize_canonical_tool_definitions_for_llm_dispatch,
 )
 from intergrax.runtime.task.task import Task, TaskContext
-from intergrax.runtime.task.task_run_bridge import new_run_id
 
 from local_workspace_application.conversation.interaction_models import (
     ConversationPlanningRequest,
@@ -272,9 +272,8 @@ async def run_tool_call_and_execution(
             detail or "args_missing",
         )
 
-    run_id = new_run_id()
     task = Task(
-        task_id=run_id,
+        task_id=mint_task_id(),
         tenant_id=tenant_id,
         user_id=MANAGED_WORKSPACE_USER_ID,
         message=str(args["query"]),
