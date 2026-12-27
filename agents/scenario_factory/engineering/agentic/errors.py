@@ -45,3 +45,9 @@ class SubmissionConflict(EngineeringHandoffError):
     """The ledger or SEF-X answered with a record that does not belong to this draft."""
 
     code = "sfx.engineering.submission_conflict"
+
+
+class LedgerRefused(EngineeringHandoffError):
+    """The submission ledger cannot give its guarantee for this store, input or row."""
+
+    code = "sfx.engineering.ledger_refused"

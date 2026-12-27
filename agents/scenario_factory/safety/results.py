@@ -5,6 +5,9 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Annotated
+
+from pydantic import Field
 
 from ..contracts import ArrayOf, Digest, SfxContractModel
 
@@ -35,8 +38,9 @@ class Finding(SfxContractModel):
 
 
 class GateResult(SfxContractModel):
-    gate: SafetyGate
-    status: GateStatus
+    # Not strict: a recorded report is read back from JSON text values.
+    gate: Annotated[SafetyGate, Field(strict=False)]
+    status: Annotated[GateStatus, Field(strict=False)]
     tree_digest: Digest | None
     findings: ArrayOf[Finding]
     notes: ArrayOf[str]

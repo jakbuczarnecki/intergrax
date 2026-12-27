@@ -17,10 +17,12 @@ from .errors import (
     DelegatedSubmitRefused,
     DraftRefused,
     HumanSubmitRequired,
+    LedgerRefused,
     SubmissionConflict,
     SubmissionInFlight,
     SubmitRefused,
 )
+from .ledger import DocumentStoreSubmissionLedger
 from .sef import (
     SefArtifactDigest,
     SefDeliveryView,
@@ -51,9 +53,11 @@ __all__ = [
     "CheckId",
     "CheckResult",
     "DelegatedSubmitRefused",
+    "DocumentStoreSubmissionLedger",
     "DraftRefused",
     "EngineeringGates",
     "HumanSubmitRequired",
+    "LedgerRefused",
     "SefArtifactDigest",
     "SefDeliveryView",
     "SefEgressView",
