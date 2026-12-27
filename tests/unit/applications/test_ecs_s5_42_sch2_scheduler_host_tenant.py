@@ -14,10 +14,10 @@ from unittest.mock import MagicMock
 import pytest
 from fastapi.testclient import TestClient
 from intergrax.applications._shared import harness_host_auxiliary_wiring as auxiliary
-from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 from tests.qualification.prod_q import _prod_q_strict_http_invocation_identity_support as support
 from tests.qualification.sched_01.test_sched_01_gates import _paused_checkpoint
 

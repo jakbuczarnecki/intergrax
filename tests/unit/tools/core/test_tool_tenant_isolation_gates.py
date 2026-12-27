@@ -11,6 +11,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.applications._shared.application_owned_tool_conformance import (
+    merge_application_owned_tool_registry,
+)
 from intergrax.applications._shared.policy_wiring import wire_policy_bundle
 from intergrax.applications.contracts.environment_profile import (
     ApplicationEnvironmentProfile,
@@ -58,13 +61,24 @@ from intergrax.tools.providers.graph.handlers import (
 from intergrax.tools.providers.rag.run_tenant import (
     RAG_RUN_TENANT_MISMATCH,
     RAG_RUN_TENANT_MISSING,
+    RAG_STORE_TENANT_UNBOUND,
     RagRunTenantRefusedError,
 )
 from intergrax.tools.providers.records.bundle import register_records_tools
 from intergrax.tools.providers.records.contracts import RecordsGetInput, RecordsPutInput
 from intergrax.tools.providers.records.handlers import RecordsGetHandler, RecordsPutHandler
-from intergrax.tools.providers.vector_store.contracts import VectorStoreCountInput, VectorStoreDeleteInput
-from intergrax.tools.providers.vector_store.handlers import VectorStoreCountHandler, VectorStoreDeleteHandler
+from intergrax.tools.providers.vector_store.contracts import (
+    VectorStoreCountInput,
+    VectorStoreDeleteInput,
+    VectorStoreHealthInput,
+    VectorStoreListCollectionsInput,
+)
+from intergrax.tools.providers.vector_store.handlers import (
+    VectorStoreCountHandler,
+    VectorStoreDeleteHandler,
+    VectorStoreHealthHandler,
+    VectorStoreListCollectionsHandler,
+)
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
 from pydantic import BaseModel
@@ -79,9 +93,14 @@ def _request(params: BaseModel, run_tenant: str | None) -> ToolExecutionRequest:
     )
 
 
-def _invoke_records_get(*, wired_tenant: str, run_tenant: str, store: MagicMock):
+def _records_registry(*, wired_tenant: str, store: MagicMock) -> ToolRegistry:
     registry = ToolRegistry()
     register_records_tools(registry, ToolWiringContext(document_store=store, tenant_id=wired_tenant))
+    return registry
+
+
+def _invoke_records_get(*, wired_tenant: str, run_tenant: str, store: MagicMock, registry: ToolRegistry | None = None):
+    registry = registry or _records_registry(wired_tenant=wired_tenant, store=store)
     invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
     environment = ApplicationEnvironmentProfile.lab_defaults(profile_id="tenant-gate-test").model_copy(
         update={
@@ -139,6 +158,25 @@ def test_invoker_admits_a_run_of_the_wiring_tenant() -> None:
     store.get.assert_called_once()
 
 
+def test_invoker_refuses_a_foreign_run_of_an_application_owned_tool_without_wiring_context() -> None:
+    contract = _records_registry(wired_tenant="tenant-a", store=MagicMock()).get("records.get").contract
+    handler = MagicMock()
+    application_registry = ToolRegistry()
+    application_registry.register(contract, handler)
+    merged = merge_application_owned_tool_registry(
+        catalog_registry=ToolRegistry(),
+        application_registry=application_registry,
+        declared_tool_ids=frozenset({"records.get"}),
+        wiring_tenant_id="tenant-a",
+    )
+
+    with pytest.raises(ToolHostTenantViolationError) as refused:
+        _invoke_records_get(wired_tenant="tenant-a", run_tenant="tenant-b", store=MagicMock(), registry=merged)
+
+    assert refused.value.reason == TOOL_HOST_TENANT_MISMATCH
+    handler.execute.assert_not_called()
+
+
 def test_records_are_partitioned_by_run_tenant_on_a_tenantless_host() -> None:
     ctx = ToolWiringContext(document_store=create_reference_in_memory_document_store())
     put = RecordsPutInput(partition_key="p", row_key="r", data={"owner": "a"})
@@ -157,6 +195,8 @@ def test_records_are_partitioned_by_run_tenant_on_a_tenantless_host() -> None:
     [
         (VectorStoreCountHandler, VectorStoreCountInput(tenant_id="tenant-a")),
         (VectorStoreDeleteHandler, VectorStoreDeleteInput(tenant_id="tenant-a", document_ids=["d"])),
+        (VectorStoreListCollectionsHandler, VectorStoreListCollectionsInput(tenant_id="tenant-a")),
+        (VectorStoreHealthHandler, VectorStoreHealthInput(tenant_id="tenant-a")),
     ],
 )
 def test_vector_store_tools_refuse_another_tenant(handler_type: type, params: BaseModel) -> None:
@@ -173,6 +213,25 @@ def test_vector_store_tools_refuse_another_tenant(handler_type: type, params: Ba
     assert own_store.mock_calls == []
 
     assert handler.execute(_request(params, "tenant-a")).used is True
+
+
+@pytest.mark.parametrize(
+    "handler_type,params",
+    [
+        (VectorStoreCountHandler, VectorStoreCountInput(tenant_id="tenant-a")),
+        (VectorStoreDeleteHandler, VectorStoreDeleteInput(tenant_id="tenant-a", document_ids=["d"])),
+        (VectorStoreListCollectionsHandler, VectorStoreListCollectionsInput(tenant_id="tenant-a")),
+        (VectorStoreHealthHandler, VectorStoreHealthInput(tenant_id="tenant-a")),
+    ],
+)
+def test_vector_store_tools_refuse_an_unbound_or_missing_wired_store(handler_type: type, params: BaseModel) -> None:
+    unbound_store = MagicMock(spec=["count", "delete"])
+    for store in (None, unbound_store):
+        handler = handler_type(ToolWiringContext(vectorstore_manager=store))
+        with pytest.raises(RagRunTenantRefusedError, match=RAG_STORE_TENANT_UNBOUND):
+            handler.execute(_request(params, "tenant-a"))
+
+    assert unbound_store.mock_calls == []
 
 
 @pytest.mark.parametrize(

@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pytest
 from fastapi import HTTPException, Request
-from intergrax.applications._shared.host_tenant_gate import HostTenantRefused
 from intergrax.runtime.execution import host_task
+from intergrax.runtime.task.host_tenant_gate import HostTenantRefused
 from intergrax.runtime.task.task import Task
 
 from local_workspace_application.host.host_runtime_composition import (

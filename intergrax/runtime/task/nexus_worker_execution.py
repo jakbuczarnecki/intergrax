@@ -43,7 +43,7 @@ from intergrax.runtime.execution.decision_finalization_persistence import (
     DecisionFinalizationPersistence,
 )
 from intergrax.runtime.execution.execution_terminal import ExecutionTerminalService
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.execution.host_task import HostTaskExecution, HostTaskExecutionPort
 from intergrax.runtime.execution.worker_host_task_execution_composition import (
     build_worker_host_task_execution_from_registry,
 )
@@ -57,6 +57,7 @@ from intergrax.runtime.long_running.resume_planner import (
     execution_identity_from_checkpoint,
 )
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.runtime.task.task import Task
 from intergrax.runtime.task.task_run_bridge import (
     task_from_execution_request,
@@ -140,7 +141,10 @@ class NexusWorkerRuntime:
         retry_policy: HostOrchestrationRunRetrySpec | None = None,
         decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
         context_manager: ContextManager | None = None,
+        host_tenant_id: str,
     ) -> NexusWorkerRuntime:
+        if not host_tenant_id.strip():
+            raise ValueError("worker host execution requires host_tenant_id: one host serves one tenant")
         host_execution = build_worker_host_task_execution_from_registry(
             registry,
             checkpoint_store=checkpoint_store,
@@ -163,8 +167,10 @@ class NexusWorkerRuntime:
             decision_finalization_persistence=decision_finalization_persistence,
             context_manager=context_manager,
         )
+        if not isinstance(host_execution, HostTaskExecution):
+            raise TypeError("worker host execution cannot be bound to a host tenant")
         return cls(
-            host_execution,
+            TenantBoundHostTaskExecution.bind(host_execution, tenant_id=host_tenant_id),
             checkpoint_store=checkpoint_store,
             lifecycle=lifecycle,
             task_enricher=task_enricher,

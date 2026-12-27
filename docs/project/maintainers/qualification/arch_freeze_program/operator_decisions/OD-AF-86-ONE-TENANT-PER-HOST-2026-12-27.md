@@ -31,3 +31,5 @@ The Operator delegated the choice and did not name option A. Option A (one host 
 
 - Not a PASS for any TEN row and no change of any row verdict.
 - Not decided: any SHA, pin, ENTRY, admission, CLOSED, RESIDUAL, qualification statuses, specification text.
+
+**Added 2026-12-27:** the Operator later confirmed option A (one host serves one tenant) in his own answer to a question naming it, at 2026-12-27T18:12:53Z: see [OD-AF-94](./OD-AF-94-ONE-TENANT-ONE-CI-SAME-PR-2026-12-27.md) point 1. The text above is unchanged.

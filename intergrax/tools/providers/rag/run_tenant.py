@@ -51,7 +51,10 @@ class RagWiredStoreToolHandler(ServiceToolHandler[InModelT, OutModelT]):
 
     The wired store's tenant is its manager's ``bound_scope.tenant_id``; it must be the
     run tenant. A store without a bound scope cannot prove its tenant and is refused.
+    With ``_requires_wired_store`` a call without any wired store is refused as well.
     """
+
+    _requires_wired_store = False
 
     def execute(self, request: ToolExecutionRequest[InModelT]) -> OutModelT:
         run_tenant = _required_run_tenant(request)
@@ -63,4 +66,6 @@ class RagWiredStoreToolHandler(ServiceToolHandler[InModelT, OutModelT]):
                 raise RagRunTenantRefusedError(RAG_STORE_TENANT_UNBOUND)
             if store_tenant != run_tenant:
                 raise RagRunTenantRefusedError(RAG_RUN_TENANT_MISMATCH)
+        elif self._requires_wired_store:
+            raise RagRunTenantRefusedError(RAG_STORE_TENANT_UNBOUND)
         return service(ctx, request.input)

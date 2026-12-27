@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "d79cf0743e02bba61b4200f612a3153a35b2be5d",
+  "measured_at_sha": "2ff335eab4734237d8bc883d5701109ea9330e99",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,11 +40,11 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7648,
-    "remainder_raw_candidates": 7647,
-    "remainder_fingerprint_sha256": "5ff0890fe2168e499f948e2fa62a9b551a9a17175884c66e5e3faa4c367acb00",
-    "semantic_surfaces": 2138,
-    "legacy_projected_semantic_surfaces": 2041,
+    "raw_candidates": 7649,
+    "remainder_raw_candidates": 7648,
+    "remainder_fingerprint_sha256": "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456",
+    "semantic_surfaces": 2139,
+    "legacy_projected_semantic_surfaces": 2042,
     "exclusions": 5510,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
@@ -57,6 +57,7 @@
       "intergrax/applications/_shared/colocated_unit_physical_execution_gate.py",
       "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
       "intergrax/applications/_shared/host_orchestration_environment_resolution.py",
+      "intergrax/applications/_shared/host_tenant_refusal.py",
       "intergrax/applications/_shared/hosted_asgi_serving.py",
       "intergrax/applications/_shared/mcp_host_mount.py",
       "intergrax/applications/_shared/production_lifecycle.py",
@@ -119,7 +120,7 @@
   "evidence_guards": {
     "unclassified_candidate_ids": 0,
     "defect_persisted_without_version_candidates": 20,
-    "compat_shim_candidates": 533
+    "compat_shim_candidates": 534
   },
   "groups": {
     "D1": "B-D1 bc7739c07 (T-IGX-036-J); B-P6-M 4dbe68452 (T-IGX-036-U); repair f38a91f14 (T-IGX-041-A, PR #574)",
@@ -194,7 +195,8 @@
     "G-8d5b8a6c8": "8d5b8a6c83 AFS-W7-05: FRZ-DEBT-03 remove remaining unused and wrapper aliases",
     "G-9d0e184a1": "9d0e184a1d AFS-W7-05: FRZ-DEBT-03 remove the marketplace tenant isolation facade",
     "G-120b41a11": "120b41a11f fix(rag-tools): bind RAG tool tenant to the run tenant (fail-closed) (#2357)",
-    "G-b3eacb8fc": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    "G-b3eacb8fc": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools",
+    "G-2ff335eab": "2ff335eab4 fix(tenant): gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant"
   },
   "added_candidate_ids": [
     {
@@ -2209,6 +2211,12 @@
       "kind": "wire.persistence",
       "group": "G-b3eacb8fc",
       "owning_change": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools"
+    },
+    {
+      "id": "shim.intergrax.applications._shared.host_tenant_refusal.py",
+      "kind": "compat.shim",
+      "group": "G-2ff335eab",
+      "owning_change": "2ff335eab4 fix(tenant): gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant"
     }
   ],
   "removed_candidate_ids": [
@@ -2513,7 +2521,8 @@
     "semantic.shim:intergrax/tools/providers/document/handlers.py",
     "semantic.shim:intergrax/tools/providers/graph/handlers.py",
     "semantic.shim:intergrax/tools/providers/rag/run_tenant.py",
-    "semantic.shim:intergrax/tools/providers/records/handlers.py"
+    "semantic.shim:intergrax/tools/providers/records/handlers.py",
+    "semantic.shim:intergrax/applications/_shared/host_tenant_refusal.py"
   ],
   "removed_surface_ids": [
     "semantic.class.field:intergrax/applications/contracts/application_artifacts.py:RunArtifactBundle:schema_version",
@@ -3783,11 +3792,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1501:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1418:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2733:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2616:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3975,7 +3984,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.tools.providers.vector_store.handlers.py::module_level.model_dump:37:1",
+      "id": "exclusion.wire.intergrax.tools.providers.vector_store.handlers.py::module_level.model_dump:46:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -5001,6 +5010,14 @@
       "evidence_line": 11,
       "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
       "classification": "heuristic hit, not a compatibility shim"
+    },
+    {
+      "path": "intergrax/applications/_shared/host_tenant_refusal.py",
+      "signal": "source.contains:adapter",
+      "class": "TRANSLATION_ONLY",
+      "evidence_line": 11,
+      "evidence_text": "from intergrax.fastapi_core.execution.adapters.adapter import ExecutionAdapter",
+      "classification": "heuristic hit, not a compatibility shim"
     }
   ],
   "repin_tickets": [
@@ -5014,7 +5031,8 @@
     "ECS-S2-01 RP7",
     "AFS-W7-05-P353",
     "ECS-S2-01 RP13",
-    "ECS-S2-01 RP14"
+    "ECS-S2-01 RP14",
+    "AFS-W7-05-P359"
   ],
   "compat_preserved": [
     {
