@@ -1,0 +1,123 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Golden REF-1 run report, traceability refusals and scope (SFS-W2-11)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from agents.scenario_factory import contracts as c
+from agents.scenario_factory.persistence import SfxScopeViolation
+from agents.scenario_factory.reporting import (
+    ReportInputRefused,
+    UntraceableFact,
+    record_source,
+    render_markdown,
+)
+from agents.scenario_factory.tests.ref1_fixtures import NOW, PACKAGE, SHA
+from agents.scenario_factory.tests.reporting.support import (
+    OTHER_TENANT,
+    RUN_ID,
+    SHA_REF,
+    TIMING_REF,
+    WRONG_CASE,
+    World,
+    case_ref,
+    run_facts,
+    world,
+)
+from agents.scenario_factory.tests.testplan.support import REF1_ORACLES
+
+# Derived by hand from the support module: nine planned cases (eight oracles and one
+# adversarial case of REF1-O-01), sorted by test id.
+CASES = sorted([f"{key}:oracle" for key in REF1_ORACLES] + [WRONG_CASE])
+
+
+@pytest.fixture
+def ref1(tmp_path: Path) -> World:
+    return world(tmp_path)
+
+
+def test_golden_run_report(ref1: World) -> None:
+    built = ref1.report()
+    record = built.run_report.verify_digest()
+
+    # Technical: the code verdict is PASSED, so the run outcome is SUCCEEDED.
+    assert record.outcome == "SUCCEEDED"
+    # Business: one wrong output gives one FAIL, its criterion FAIL and overall FAIL.
+    assert built.verdict.overall == "FAIL"
+    assert [(item.test_id, item.status) for item in record.test_results] == [
+        (test_id, "FAIL" if test_id == WRONG_CASE else "PASS") for test_id in CASES
+    ]
+    assert [item.evidence_ref for item in record.test_results] == [case_ref(test_id) for test_id in CASES]
+    assert record.package.model_dump(mode="json") == PACKAGE
+    assert (record.run_id, record.measurement_sha) == (RUN_ID, SHA)
+    assert (record.started_at, record.finished_at) == (NOW, "2026-01-15T09:31:00.000000Z")
+    assert record.measurements == run_facts().measurements
+    assert record.proof_artifact_path == ".tmp/proof/sfx/sfx-run-1/"
+    # Nine case references, timing, measurement SHA, and the five records the facts rest on.
+    records = {
+        record_source(item)
+        for item in (built.blueprint, built.test_plan, built.run_result, built.evaluation_report, built.verdict)
+    }
+    assert set(record.evidence_refs) == records | {case_ref(test_id) for test_id in CASES} | {TIMING_REF, SHA_REF}
+    assert built.result_label == "SCAFFOLD_NOT_A_POC"
+
+
+def test_every_fact_names_its_sources(ref1: World) -> None:
+    built = ref1.report()
+    assert all(fact.sources and set(fact.sources) <= set(built.run_report.evidence_refs) for fact in built.facts)
+
+
+def test_rendering_keeps_labels_and_separates_results(ref1: World) -> None:
+    text = render_markdown(ref1.report())
+    assert text.startswith("# NOT PRODUCTION\n")
+    assert "SCAFFOLD_NOT_A_POC" in text
+    assert "Overall: **FAIL**" in text
+    assert "Code verdict: **PASSED**" in text
+    assert "latency_p50_ms: not measured" in text
+
+
+@pytest.mark.parametrize("ref", [case_ref(WRONG_CASE), TIMING_REF, SHA_REF])
+def test_unresolved_evidence_refuses_the_report(ref1: World, ref: str) -> None:
+    ref1.evidence.missing.add(ref)
+    with pytest.raises(UntraceableFact):
+        ref1.report()
+
+
+def test_missing_run_facts_are_never_filled_in(ref1: World) -> None:
+    ref1.evidence.facts = None
+    with pytest.raises(UntraceableFact):
+        ref1.report()
+
+
+def test_measurement_without_evidence_is_refused(ref1: World) -> None:
+    measured = c.RunMeasurements(
+        latency_p50_ms=5,
+        latency_p95_ms=None,
+        throughput_per_minute=None,
+        tokens_total=None,
+        cost_minor_units=None,
+        currency=None,
+    )
+    ref1.evidence.facts = run_facts(measurements=measured)
+    with pytest.raises(UntraceableFact):
+        ref1.report()
+
+
+def test_foreign_evidence_is_refused(ref1: World) -> None:
+    ref1.evidence.tenant_id = OTHER_TENANT.tenant_id
+    with pytest.raises(UntraceableFact):
+        ref1.report()
+
+
+def test_other_tenant_cannot_report_the_run(ref1: World) -> None:
+    with pytest.raises(SfxScopeViolation):
+        ref1.report(OTHER_TENANT)
+
+
+def test_run_without_a_recorded_evaluation_is_refused(ref1: World) -> None:
+    with pytest.raises(ReportInputRefused):
+        ref1.report(candidate_id="candidate-2")

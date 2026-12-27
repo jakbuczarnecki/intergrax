@@ -1,0 +1,284 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Offline verifier and replay check of a portable SFX package.
+
+Standard library only: the exporter copies this file into the package as ``verify.py``.
+Run it as ``python -I verify.py <directory> --tenant <id> --digest <sha256:...>``, with the
+tenant and the package digest received from the sender outside the package.
+
+Record files are canonical JSON without ``canonical_digest``, so the SHA-256 of a record
+file is the digest of the record.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import stat
+import sys
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+LABEL = "NOT PRODUCTION"
+BUNDLE_SCHEMA = "sfx.poc_bundle.v1"
+MANIFEST = "manifest.json"
+NOTICE = "NOTICE.txt"
+REPORT_TEXT = "report/business_report.md"
+EVIDENCE_INDEX = "evidence/index.json"
+VERIFIER = "verify.py"
+PURPOSES = ("REPRODUCTION", "INTERNAL_DEMONSTRATION")
+RECORDS = (
+    "approval",
+    "blueprint",
+    "evaluation_report",
+    "evaluation_verdict",
+    "run_report",
+    "run_result",
+    "test_plan",
+)
+# Records that carry their own tenant; the verdict contract (CON-R2-05) has none.
+_TENANT_RECORDS = ("approval", "blueprint", "evaluation_report", "run_report", "run_result", "test_plan")
+
+_SECRETS = tuple(
+    re.compile(pattern, re.IGNORECASE)
+    for pattern in (
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+        r"\bsk-[A-Za-z0-9_-]{20,}",
+        r"\bgh[pousr]_[A-Za-z0-9]{20,}",
+        r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
+        r"\bAKIA[0-9A-Z]{16}\b",
+        r"\bbearer\s+[A-Za-z0-9._\-]{20,}",
+        r"\b(password|passwd|client_secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*[\"']?[^\s\"',}]{4,}",
+    )
+)
+_ABSOLUTE_PATHS = tuple(
+    re.compile(pattern)
+    for pattern in (
+        r"(?<![A-Za-z0-9])[A-Za-z]:(?:\\{1,2}|/)(?=[^\\/\s\"'])",
+        r"(?<![A-Za-z0-9\\])\\\\(?:\\\\)?[A-Za-z0-9._-]+\\{1,2}[A-Za-z0-9._$-]",
+        r"(?<![A-Za-z0-9_.\-/])/(?:home|Users|root|tmp|var|etc|opt|srv|mnt|private|workspace)/",
+    )
+)
+_URL = re.compile(r"\b[A-Za-z][A-Za-z0-9+.\-]*://([^\s\"'<>\\)\]}`,]*)")
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "json-schema.org", "example.com", "example.org", "example.net")
+_RESERVED_SUFFIXES = (".example", ".invalid", ".test", ".example.com", ".example.org", ".example.net")
+
+
+def sha256(content: bytes) -> str:
+    return "sha256:" + hashlib.sha256(content).hexdigest()
+
+
+def leak_findings(content: bytes) -> list[str]:
+    """Kinds of forbidden material in one file; the matched text is never returned."""
+    text = content.decode("utf-8", errors="replace")
+    findings: list[str] = []
+    if any(pattern.search(text) for pattern in _SECRETS):
+        findings.append("secret")
+    if any(pattern.search(text) for pattern in _ABSOLUTE_PATHS):
+        findings.append("absolute_path")
+    for match in _URL.finditer(text):
+        authority = match.group(1).split("/")[0].split("?")[0].split("#")[0].lower()
+        if "@" in authority:
+            findings.append("url_credential")
+            break
+        host = authority.rsplit(":", 1)[0] if not authority.endswith("]") else authority
+        if host not in _LOCAL_HOSTS and not host.endswith(_RESERVED_SUFFIXES):
+            findings.append("public_url")
+            break
+    return findings
+
+
+def path_allowed(path: str) -> bool:
+    """A relative POSIX path that stays inside the package on every platform."""
+    if not path or path.startswith("/") or "\\" in path or ":" in path or "\x00" in path:
+        return False
+    return all(part not in ("", ".", "..") and not part.endswith((" ", ".")) for part in path.split("/"))
+
+
+def tree_digest(files: dict[str, bytes]) -> str:
+    """``generated_tree_digest`` (CF-8) over in-memory files."""
+    pairs = [[name, sha256(files[name])] for name in sorted(files)]
+    return sha256(json.dumps(pairs, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+
+def _is_link(entry: os.stat_result) -> bool:
+    if sys.platform == "win32" and entry.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        return True
+    return stat.S_ISLNK(entry.st_mode)
+
+
+def _read_directory(root: Path, findings: list[str]) -> tuple[dict[str, bytes], set[str]]:
+    files: dict[str, bytes] = {}
+    directories: set[str] = set()
+    if not root.is_dir() or _is_link(os.lstat(root)):
+        findings.append("root: the package is not a plain directory")
+        return files, directories
+    pending: list[tuple[Path, str]] = [(root, "")]
+    while pending:
+        directory, prefix = pending.pop()
+        with os.scandir(directory) as entries:
+            names = sorted(entry.name for entry in entries)
+        for name in names:
+            path, relative = directory / name, prefix + name
+            status = os.lstat(path)
+            if _is_link(status):
+                findings.append(f"{relative}: link or reparse point")
+            elif stat.S_ISDIR(status.st_mode):
+                directories.add(relative)
+                pending.append((path, relative + "/"))
+            elif stat.S_ISREG(status.st_mode) and status.st_nlink == 1:
+                files[relative] = path.read_bytes()
+            else:
+                findings.append(f"{relative}: not a plain file")
+    return files, directories
+
+
+def _strict_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate object member")
+    return result
+
+
+def _json(content: bytes) -> Any:
+    return json.loads(content.decode("utf-8"), object_pairs_hook=_strict_object)
+
+
+def _check_listing(
+    manifest: dict[str, Any], files: dict[str, bytes], directories: set[str], findings: list[str]
+) -> None:
+    listed: dict[str, dict[str, Any]] = {}
+    for entry in manifest["files"]:
+        path = entry["path"]
+        if not path_allowed(path) or path == MANIFEST:
+            findings.append(f"{path!r}: path leaves the package or is reserved")
+        elif path.casefold() in {item.casefold() for item in listed}:
+            findings.append(f"{path}: listed twice")
+        else:
+            listed[path] = entry
+    for path, entry in listed.items():
+        content = files.get(path)
+        if content is None:
+            findings.append(f"{path}: missing")
+        elif sha256(content) != entry["sha256"] or len(content) != entry["size"]:
+            findings.append(f"{path}: changed")
+    findings.extend(f"{path}: extra file" for path in sorted(set(files) - set(listed) - {MANIFEST}))
+    parents = {"/".join(path.split("/")[:end]) for path in listed for end in range(1, len(path.split("/")))}
+    findings.extend(f"{path}: extra directory" for path in sorted(directories - parents))
+
+
+def _check_binding(
+    manifest: dict[str, Any], files: dict[str, bytes], tenant_id: str, now: datetime, findings: list[str]
+) -> None:
+    if manifest["schema"] != BUNDLE_SCHEMA:
+        findings.append("manifest: unknown schema")
+    if manifest["label"] != LABEL:
+        findings.append(f"manifest: the {LABEL} label is missing")
+    for name in (NOTICE, REPORT_TEXT):
+        if LABEL not in files[name].decode("utf-8").split("\n", 1)[0]:
+            findings.append(f"{name}: the {LABEL} label is missing")
+    if manifest["tenant_id"] != tenant_id:
+        findings.append("manifest: the package is bound to another tenant")
+    if manifest["purpose"] not in PURPOSES:
+        findings.append("manifest: unknown purpose")
+    if manifest["purpose"] == "INTERNAL_DEMONSTRATION":
+        expires = manifest["expires_at"]
+        if not isinstance(expires, str) or datetime.fromisoformat(expires) <= now:
+            findings.append("manifest: the demonstration package has expired or has no expiry")
+    if _json(files[EVIDENCE_INDEX])["tenant_id"] != tenant_id:
+        findings.append(f"{EVIDENCE_INDEX}: another tenant")
+
+
+def _replay(manifest: dict[str, Any], files: dict[str, bytes], findings: list[str]) -> None:
+    """Check that the recorded results follow from the recorded inputs; no new verdict is made."""
+    records: dict[str, Any] = {}
+    for name in RECORDS:
+        content = files[f"records/{name}.json"]
+        records[name] = _json(content)
+        if sha256(content) != manifest["records"][name]:
+            findings.append(f"records/{name}.json: not the recorded digest")
+    for name in _TENANT_RECORDS:
+        if records[name]["tenant_id"] != manifest["tenant_id"]:
+            findings.append(f"records/{name}.json: another tenant")
+
+    digests = manifest["records"]
+    run, evaluation = records["run_result"], records["evaluation_report"]
+    verdict, plan = records["evaluation_verdict"], records["test_plan"]
+    report, approval = records["run_report"], records["approval"]
+    links = {
+        "approval covers the blueprint": approval["approved_artifact_digest"] == digests["blueprint"],
+        "run executed the blueprint": run["blueprint_digest"] == digests["blueprint"],
+        "run executed the plan": run["test_plan_digest"] == digests["test_plan"],
+        "evaluation is of the verdict": evaluation["verdict_digest"] == digests["evaluation_verdict"],
+        "same run": run["run_id"] == evaluation["run_id"] == verdict["run_id"] == report["run_id"],
+        "same code verdict": evaluation["code_verdict"] == run["code_verdict"],
+        "same business verdict": evaluation["business_verdict"] == verdict["overall"],
+        "same result label": run["result_label"] == manifest["result_label"],
+    }
+    findings.extend(f"replay: {name} does not hold" for name, holds in links.items() if not holds)
+
+    package = {path.removeprefix("package/"): body for path, body in files.items() if path.startswith("package/")}
+    if not package or tree_digest(package) != run["package_tree_digest"]:
+        findings.append("replay: the packaged tree is not the tree that ran")
+
+    observed = {item["case_id"]: item for item in run["observations"]}
+    recorded = {item["test_id"]: item for item in evaluation["cases"]}
+    planned = {item["test_id"]: item for item in plan["test_cases"]}
+    if set(recorded) != set(planned) or set(observed) != set(planned):
+        findings.append("replay: plan, run and evaluation name different cases")
+        return
+    for test_id, case in planned.items():
+        output_json = observed[test_id]["output_json"]
+        output = None if output_json is None else _json(output_json.encode("utf-8"))
+        matches = observed[test_id]["status"] == "COMPLETED" and output == case["expected_outcome"]
+        result, source = recorded[test_id]["result"], recorded[test_id]["source"]
+        if result == "PASS" and not matches:
+            findings.append(f"replay: {test_id} is recorded PASS but the output does not match")
+        if result == "FAIL" and source == "ORACLE_COMPARISON" and matches:
+            findings.append(f"replay: {test_id} is recorded FAIL but the output matches")
+    if verdict["overall"] == "PASS" and any(item["result"] != "PASS" for item in recorded.values()):
+        findings.append("replay: overall PASS with a case that did not pass")
+
+
+def verify_package(root: Path, *, tenant_id: str, bundle_digest: str, now: datetime | None = None) -> tuple[str, ...]:
+    """Findings of one package directory; an empty tuple means it verified and replayed."""
+    findings: list[str] = []
+    try:
+        files, directories = _read_directory(root, findings)
+        manifest_bytes = files.get(MANIFEST)
+        if manifest_bytes is None:
+            return (*findings, f"{MANIFEST}: missing")
+        if sha256(manifest_bytes) != bundle_digest:
+            findings.append(f"{MANIFEST}: not the package digest the sender stated")
+        manifest = _json(manifest_bytes)
+        _check_listing(manifest, files, directories, findings)
+        for path, content in sorted(files.items()):
+            if path != VERIFIER:
+                findings.extend(f"{path}: contains {kind}" for kind in leak_findings(content))
+        _check_binding(manifest, files, tenant_id, now or datetime.now(UTC), findings)
+        _replay(manifest, files, findings)
+    except (OSError, KeyError, TypeError, ValueError, AttributeError) as exc:
+        findings.append(f"package: unreadable or malformed ({type(exc).__name__})")
+    return tuple(findings)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=f"Verify and replay an SFX package ({LABEL}).")
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--tenant", required=True)
+    parser.add_argument("--digest", required=True)
+    options = parser.parse_args(argv)
+    findings = verify_package(options.directory, tenant_id=options.tenant, bundle_digest=options.digest)
+    for finding in findings:
+        print(finding)
+    print("VERIFICATION FAILED" if findings else f"VERIFIED ({LABEL})")
+    return 1 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,47 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Deterministic business-readable text of a ``BusinessRunReport``."""
+
+from __future__ import annotations
+
+from .reporter import BusinessRunReport
+from .verify_bundle import LABEL
+
+
+def render_markdown(report: BusinessRunReport) -> str:
+    record = report.run_report
+    lines = [f"# {LABEL}", ""]
+    if report.result_label is not None:
+        lines += [f"**{report.result_label}**", ""]
+    lines += [
+        f"Run `{record.run_id}` of scenario `{record.scenario_id}` (tenant `{record.tenant_id}`).",
+        "",
+        "## Business result (recorded evaluation)",
+        "",
+        f"Overall: **{report.verdict.overall}**",
+        "",
+        *(f"- criterion `{item.criterion_id}`: {item.result}" for item in report.verdict.criteria),
+        "",
+        "## Technical result (recorded run)",
+        "",
+        f"Code verdict: **{report.run_result.code_verdict}** (run outcome {record.outcome})",
+        "",
+        *(f"- case `{item.case_id}`: {item.status}" for item in report.run_result.observations),
+        "",
+        "## Measurements",
+        "",
+        *(
+            f"- {name}: {'not measured' if value is None else value}"
+            for name, value in record.measurements.model_dump().items()
+        ),
+        "",
+        "## Limitations",
+        "",
+        *(f"- {note}" for note in report.limitations),
+        "",
+        "## Facts and their evidence",
+        "",
+        *(f"- {fact.name} = {fact.value} [{'; '.join(fact.sources)}]" for fact in report.facts),
+        "",
+    ]
+    return "\n".join(lines)
