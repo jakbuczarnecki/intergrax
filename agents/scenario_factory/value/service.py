@@ -15,6 +15,7 @@ from ..canonical import canonical_json_bytes, parse_json_strict
 from ..contracts import Assumption, PrincipalRef, ScenarioRunReport, ScenarioValueReport
 from ..evaluation import VERDICT_KIND, ScenarioEvaluationVerdict, evaluation_artifact_id
 from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
+from ..persistence.scope import VALUE_REPORT_KIND
 from ..reporting.reporter import record_source
 from ..services.errors import SfxError
 from .contracts import (
@@ -44,7 +45,6 @@ from .model import (
     sourced_numbers,
 )
 
-VALUE_REPORT_KIND = "value-report"
 _RUN_REFS = "run_report_refs"
 
 

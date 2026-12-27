@@ -15,6 +15,7 @@ from .platform_evidence import PlatformEventEvidence
 from .ports import EvidenceResolver, RecordedRunFacts, ResolvedEvidence, RunEvidenceReader
 from .render import render_markdown
 from .reporter import BusinessRunReport, Fact, RunReportRequest, ScenarioRunReporter, record_source
+from .run_records import RecordedRunEvidence, run_record_ref
 from .verify_bundle import LABEL, leak_findings, verify_package
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "PackageSource",
     "PlatformEventEvidence",
     "PocPackage",
+    "RecordedRunEvidence",
     "RecordedRunFacts",
     "ReportInputRefused",
     "ReportingError",
@@ -41,5 +43,6 @@ __all__ = [
     "leak_findings",
     "record_source",
     "render_markdown",
+    "run_record_ref",
     "verify_package",
 ]

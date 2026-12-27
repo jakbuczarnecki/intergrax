@@ -36,9 +36,9 @@ from ..engineering import EngineeringHandoffError, generated_tree_digest
 from ..engineering.agentic.adapter import SubmitEvidence
 from ..engineering.tree_digest import tree_files
 from ..evaluation import EvaluationError, EvaluationRequest
-from ..execution import ApprovedPackageRun, ExecutionRefused, SandboxRunResult
+from ..execution import ApprovedPackageRun, ExecutionRefused, RecordedSandboxRuns
 from ..jobs import SfxJobConfigurationError
-from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, sfx_artifact_id
+from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope
 from ..safety import GateRequest
 from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
@@ -49,7 +49,6 @@ from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 
-_SANDBOX_RUN_KIND = "sandbox-run"
 #: Refusals of the owning services; each carries a stable ``sfx.*`` ``code``.
 _OWNER_REFUSALS = (
     BlueprintError,
@@ -306,11 +305,6 @@ def _run_sandbox(ports: SfxPorts, command: c.RunSandboxCommand, context: SfxRequ
     runtime = bound(ports.sandbox_runtime, "sandbox runtime")(scope.tenant_id)
     job = _job_context(ports, scope, command)
     output = bound(job.job.output, "a delivered engineering output")
-    artifact_id = sfx_artifact_id(
-        command.scenario_id, _SANDBOX_RUN_KIND, canonical_digest(command.run_id).partition(":")[2]
-    )
-    if job.records.current_version_number(scope, artifact_id):
-        raise SfxError("sfx.persistence.conflict", "this run id already has a result")
     plan = _stored(job.records, scope, command.scenario_id, command.test_plan_ref, ScenarioTestPlan)
     order = ApprovedPackageRun(
         run_id=command.run_id,
@@ -324,15 +318,6 @@ def _run_sandbox(ports: SfxPorts, command: c.RunSandboxCommand, context: SfxRequ
         result_label="SCAFFOLD_NOT_A_POC" if job.job.mode == "DETERMINISTIC_SCAFFOLD" else None,
     )
     result = asyncio.run(runner.run(Scope(scope.tenant_id, scope.workspace_id), order, runtime))
-    job.records.publish(
-        scope,
-        result,
-        work_item_id=job.blueprint.work_item_id,
-        artifact_id=artifact_id,
-        version=1,
-        at=ports.clock(),
-        principal_id=_principal(context),
-    )
     return _record("sfx.run_sandbox", result)
 
 
@@ -341,11 +326,8 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
     records = bound(ports.records, "records")
     evaluation = bound(ports.evaluation, "evaluation")
     job = bound(ports.jobs, "engineering jobs").job(scope, command.scenario_id, command.job_id)
-    artifact_id = sfx_artifact_id(
-        command.scenario_id, _SANDBOX_RUN_KIND, canonical_digest(command.run_id).partition(":")[2]
-    )
-    run = records.current(scope, artifact_id, SandboxRunResult)
-    if run is None:
+    recorded = RecordedSandboxRuns(records).get(scope, command.scenario_id, command.run_id)
+    if recorded is None:
         raise SfxError("sfx.persistence.not_found", "no sandbox run of this id in the caller scope")
     persisted = evaluation.evaluate(
         scope,
@@ -357,7 +339,7 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
             evaluated_at=ports.clock().isoformat(),
             evaluated_by=_actor(context),
         ),
-        run,
+        recorded.run,
     )
     return _record("sfx.evaluate_run", persisted.verdict)
 

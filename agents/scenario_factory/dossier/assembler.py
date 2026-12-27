@@ -52,12 +52,13 @@ from ..persistence import (
     SfxScope,
     sfx_artifact_id,
 )
+from ..persistence.scope import ADMISSION_DOSSIER_KIND
 from ..safety.recorded import SafetyReportRecord, safety_report_artifact_id
 from ..safety.results import GateStatus, SafetyGate
 from .errors import DossierError
 from .models import DossierAssembly, DossierRequest, MissingPart
 
-DOSSIER_KIND: Final = "admission-dossier"
+DOSSIER_KIND: Final = ADMISSION_DOSSIER_KIND
 NOT_ADMISSION_STATEMENT: Final = (
     "This dossier is not an admission. It grants no production authority and certifies nothing beyond the LAB sandbox."
 )

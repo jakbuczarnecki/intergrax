@@ -18,6 +18,15 @@ SAFETY_REPORT_KIND = "safety-report"
 EVALUATION_REPORT_KIND = "evaluation-report"
 EVALUATION_VERDICT_KIND = "evaluation-verdict"
 ENGINEERING_JOB_KIND = "engineering-job"
+METRIC_DECLARATION_KIND = "metric-declaration"
+CANDIDATE_COMPARISON_KIND = "candidate-comparison"
+CANDIDATE_COMPARISON_REPORT_KIND = "candidate-comparison-report"
+SANDBOX_RUN_KIND = "sandbox-run"
+CATALOG_ENTRY_KIND = "catalog-entry"
+CLONE_LINEAGE_KIND = "clone-lineage"
+ADMISSION_DOSSIER_KIND = "admission-dossier"
+RUN_REPORT_KIND = "run-report"
+VALUE_REPORT_KIND = "value-report"
 RESERVED_KINDS = frozenset(
     {
         LIFECYCLE_KIND,
@@ -29,6 +38,15 @@ RESERVED_KINDS = frozenset(
         EVALUATION_REPORT_KIND,
         EVALUATION_VERDICT_KIND,
         ENGINEERING_JOB_KIND,
+        METRIC_DECLARATION_KIND,
+        CANDIDATE_COMPARISON_KIND,
+        CANDIDATE_COMPARISON_REPORT_KIND,
+        SANDBOX_RUN_KIND,
+        CATALOG_ENTRY_KIND,
+        CLONE_LINEAGE_KIND,
+        ADMISSION_DOSSIER_KIND,
+        RUN_REPORT_KIND,
+        VALUE_REPORT_KIND,
     }
 )
 

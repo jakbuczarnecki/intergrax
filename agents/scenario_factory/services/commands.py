@@ -24,8 +24,9 @@ from ..contracts import (
     SfxSessionState,
 )
 from ..contracts.base import ArtifactVersionRef
+from ..error_location import schema_message, schema_pointer
 from ..testplan import AcceptanceTruth, PlanningRequest
-from .artifacts import _parse_object, _pointer
+from .artifacts import _parse_object
 from .errors import SfxError
 
 
@@ -116,8 +117,12 @@ def load_command[CommandT: Command](command_type: type[CommandT], content: bytes
         command = command_type.model_validate_json(content)
         canonical_json_bytes(command)
     except ValidationError as error:
-        first = min(error.errors(include_url=False), key=lambda item: (_pointer(item["loc"]), item["type"]))
-        raise SfxError("sfx.validation.failed", first["msg"], pointer=_pointer(first["loc"])) from error
+        pointer, _, message = min(
+            (schema_pointer(command_type, item["loc"]), item["type"], schema_message(item))
+            for item in error.errors(include_url=False)
+        )
+        # ``from None``: the validation error holds the input.
+        raise SfxError("sfx.validation.failed", message, pointer=pointer) from None
     except (RecursionError, TypeError, ValueError) as error:
         raise SfxError("sfx.canonical.invalid_value", "input has no canonical form") from error
     return command

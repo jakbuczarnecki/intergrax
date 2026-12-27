@@ -17,10 +17,12 @@ from agents.scenario_factory.evaluation import (
     EvaluationInputError,
     EvaluationInputs,
     EvaluationMismatchError,
+    ScenarioEvaluationService,
     ScenarioEvaluationVerdict,
     evaluate_run,
     overall_result,
 )
+from agents.scenario_factory.execution import RunRecordRefused
 from agents.scenario_factory.persistence import SfxConflict, SfxNotFound, SfxScopeViolation
 from agents.scenario_factory.tests.evaluation.support import (
     CANDIDATE_ID,
@@ -211,3 +213,10 @@ def test_one_run_keeps_one_verdict(ref1: World) -> None:
     stored = ref1.service.verdict(SCOPE, "ref1", MISSION_ID, CANDIDATE_ID, "run-1")
     assert isinstance(stored, ScenarioEvaluationVerdict)
     assert stored == first.verdict
+
+
+def test_an_unrecorded_run_is_refused(ref1: World) -> None:
+    records = ref1.service._records  # pyright: ignore[reportPrivateUsage]
+    with pytest.raises(RunRecordRefused):
+        ScenarioEvaluationService(records).evaluate(SCOPE, ref1.request(), ref1.run())
+    assert ref1.service.verdict(SCOPE, "ref1", MISSION_ID, CANDIDATE_ID, "run-1") is None

@@ -9,6 +9,7 @@ from datetime import datetime
 
 from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import EngineeringJobOutput, PrincipalRef, ScenarioTestPlan
+from agents.scenario_factory.execution.recorded import RecordedSandboxRuns, RunRecordCheck
 from agents.scenario_factory.persistence import (
     MissionStore,
     SfxArtifactStore,
@@ -55,13 +56,15 @@ class PersistedEvaluation:
 
 
 class ScenarioEvaluationService:
-    def __init__(self, records: SfxArtifactStore) -> None:
+    def __init__(self, records: SfxArtifactStore, runs: RunRecordCheck | None = None) -> None:
         self._records = records
+        self._runs = runs or RecordedSandboxRuns(records)
         self._missions = MissionStore(records)
 
     def evaluate(self, scope: SfxScope, request: EvaluationRequest, run: RunUnderEvaluation) -> PersistedEvaluation:
         """Judge ``run`` once; a second, different result for the same run is a conflict."""
         scope.require(tenant_id=run.tenant_id, workspace_id=run.workspace_id)
+        self._runs.require_recorded(scope, run)
         mission = self._missions.mission(scope, run.scenario_id, request.mission_id)
         if mission is None:
             raise SfxNotFound("mission does not exist in the caller scope")

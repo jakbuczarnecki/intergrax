@@ -10,14 +10,21 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from agents.scenario_factory.blueprint import ScenarioApprovalService
+from agents.scenario_factory.contracts import PrincipalRef
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
 from agents.scenario_factory.evaluation import ScenarioEvaluationService
-from agents.scenario_factory.execution import SandboxRuntime, SandboxScenarioRunner
+from agents.scenario_factory.execution import (
+    MeasurementShaSource,
+    SandboxRunRecorder,
+    SandboxRuntime,
+    SandboxScenarioRunner,
+)
 from agents.scenario_factory.jobs import EngineeringJobService
 from agents.scenario_factory.persistence import ScenarioCheckpointStore, ScenarioSessionStore, SfxArtifactStore
 from agents.scenario_factory.safety import RecordedSafetyGates, SafetyEngineeringGates, SafetyGateService
@@ -48,6 +55,9 @@ from intergrax.runtime.replay.replay_engine import ReplayEngine
 
 from scenario_studio_application.host.sandbox import SandboxRuntimeBinding
 
+#: The host writes the run record itself; no caller is its author.
+RUN_RECORDER_PRINCIPAL_ID = "scenario-studio-sandbox-runner"
+
 
 @dataclass(frozen=True)
 class CollaborativeWorkResources:
@@ -76,6 +86,8 @@ class SandboxResources:
     requests: RuntimeRequestFactory
     replay: ReplayEngine
     metrics: ExecutionMetricsEngine
+    #: Trusted statement of the measured source revision; the deployment supplies it.
+    measurement: MeasurementShaSource
 
 
 @dataclass(frozen=True)
@@ -144,6 +156,12 @@ def compose_ports(
             requests=resources.sandbox.requests,
             replay=resources.sandbox.replay,
             metrics=resources.sandbox.metrics,
+            recorder=SandboxRunRecorder(
+                records=records,
+                clock=lambda: datetime.now(UTC),
+                source=resources.sandbox.measurement,
+                recorded_by=PrincipalRef(principal_id=RUN_RECORDER_PRINCIPAL_ID, actor_kind="SYSTEM"),
+            ),
         )
 
         def bind(tenant_id: str) -> SandboxRuntime:

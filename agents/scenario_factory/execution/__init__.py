@@ -10,6 +10,7 @@ from .errors import (
     ExecutionRefused,
     PackageRefused,
     RunApprovalRefused,
+    RunRecordRefused,
     SafetyGateRefused,
     SandboxProfileRefused,
     TenantScopeRefused,
@@ -21,6 +22,13 @@ from .ports import (
     SafetyGateSource,
     SafetyVerdict,
     SandboxRuntime,
+)
+from .recorded import (
+    MeasurementShaSource,
+    RecordedSandboxRuns,
+    RunRecordCheck,
+    SandboxRunRecord,
+    SandboxRunRecorder,
 )
 from .runner import SandboxScenarioRunner
 
@@ -34,13 +42,19 @@ __all__ = [
     "DigestRefused",
     "ExecutionRefused",
     "PackageProof",
+    "MeasurementShaSource",
     "PackageRefused",
+    "RecordedSandboxRuns",
     "RunApprovalRefused",
+    "RunRecordCheck",
+    "RunRecordRefused",
     "RuntimeExecution",
     "SafetyGateRefused",
     "SafetyGateSource",
     "SafetyVerdict",
     "SandboxProfileRefused",
+    "SandboxRunRecord",
+    "SandboxRunRecorder",
     "SandboxRuntime",
     "SandboxRunResult",
     "SandboxScenarioRunner",

@@ -33,13 +33,13 @@ from agents.scenario_factory.evaluation import (
     evaluation_artifact_id,
 )
 from agents.scenario_factory.evaluation.service import REPORT_KIND, VERDICT_KIND
-from agents.scenario_factory.execution import SandboxRunResult
+from agents.scenario_factory.execution import RecordedSandboxRuns, RunRecordRefused, SandboxRunResult
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
+from agents.scenario_factory.persistence.scope import RUN_REPORT_KIND
 
 from .errors import ReportInputRefused, UntraceableFact
 from .ports import RecordedRunFacts, ResolvedEvidence, RunEvidenceReader
 
-RUN_REPORT_KIND = "run-report"
 _SAFE_SEGMENT = re.compile(r"[A-Za-z0-9._-]{1,100}")
 _STATUS: dict[str, Literal["PASS", "FAIL", "SKIPPED", "ERROR"]] = {
     "PASS": "PASS",
@@ -119,6 +119,10 @@ class ScenarioRunReporter:
         run = request.run
         scope.require(tenant_id=run.tenant_id, workspace_id=run.workspace_id)
         run.verify_digest()
+        try:
+            RecordedSandboxRuns(self._records).require_recorded(scope, run)
+        except RunRecordRefused as exc:
+            raise ReportInputRefused(exc.code, "the run is not the recorded one") from exc
         blueprint, plan = self._design(scope, request)
         evaluation, verdict = self._evaluation(scope, request, plan)
         facts = self._run_facts(scope, run)
@@ -259,7 +263,12 @@ class ScenarioRunReporter:
         return report, verdict
 
     def _run_facts(self, scope: SfxScope, run: SandboxRunResult) -> RecordedRunFacts:
-        facts = self._evidence.run_facts(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, run_id=run.run_id)
+        facts = self._evidence.run_facts(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            scenario_id=run.scenario_id,
+            run_id=run.run_id,
+        )
         if facts is None:
             raise UntraceableFact("sfx.reporting.no_run_facts", "no recorded timing and measurement facts")
         if facts.tenant_id != scope.tenant_id or facts.run_id != run.run_id:

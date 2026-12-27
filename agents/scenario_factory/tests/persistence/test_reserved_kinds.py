@@ -22,6 +22,15 @@ _TRUSTED = (
     "evaluation-report",
     "evaluation-verdict",
     "engineering-job",
+    "metric-declaration",
+    "candidate-comparison",
+    "candidate-comparison-report",
+    "sandbox-run",
+    "catalog-entry",
+    "clone-lineage",
+    "admission-dossier",
+    "run-report",
+    "value-report",
 )
 
 

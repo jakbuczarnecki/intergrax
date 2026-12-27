@@ -22,6 +22,7 @@ from agents.scenario_factory.autonomy import (
 )
 from agents.scenario_factory.candidates import CandidateComparisonService, MetricRule
 from agents.scenario_factory.canonical import canonical_digest, canonical_json_bytes
+from agents.scenario_factory.execution import SandboxRunRecorder
 from agents.scenario_factory.execution.models import CaseObservation, SandboxRunResult
 from agents.scenario_factory.mission import (
     CandidateWork,
@@ -201,6 +202,13 @@ class FakeGates:
         )
 
 
+class Source:
+    """Test double of the trusted measurement SHA source."""
+
+    def measurement_sha(self) -> str:
+        return "a" * 40
+
+
 class FakeRunner:
     """Answers every oracle; ``failing`` test ids answer wrongly."""
 
@@ -252,6 +260,13 @@ class FakeRunner:
             observations=observations,
             evidence_refs=("evidence-1",),
         )
+        # The real runner records every run; the evaluation accepts only a recorded one.
+        recorder = SandboxRunRecorder(
+            records=self.world.records, clock=self.world.clock, source=Source(), recorded_by=work.order.actor
+        )
+        work_item_id = work.order.work_item_id
+        start = recorder.start(scope, scenario_id=result.scenario_id, run_id=result.run_id, work_item_id=work_item_id)
+        recorder.record(scope, start, result, work_item_id=work_item_id)
         return RunMeasurement(result=result, runtime_ms_p50=100, cost_minor=self.cost)
 
 

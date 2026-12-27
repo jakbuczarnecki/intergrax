@@ -38,3 +38,7 @@ class SafetyGateRefused(ExecutionRefused):
 
 class PackageRefused(ExecutionRefused):
     """The package tree or its result label is not admissible."""
+
+
+class RunRecordRefused(ExecutionRefused):
+    """A run is not the recorded one, or cannot be recorded once."""

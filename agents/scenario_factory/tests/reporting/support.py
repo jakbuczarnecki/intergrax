@@ -19,7 +19,11 @@ from agents.scenario_factory import contracts as c
 from agents.scenario_factory.canonical import canonical_digest, canonical_json_bytes
 from agents.scenario_factory.engineering.tree_digest import generated_tree_digest
 from agents.scenario_factory.evaluation import EvaluationRequest, ScenarioEvaluationService
-from agents.scenario_factory.execution import CaseObservation, SandboxRunResult
+from agents.scenario_factory.execution import (
+    CaseObservation,
+    SandboxRunRecorder,
+    SandboxRunResult,
+)
 from agents.scenario_factory.persistence import (
     CandidateIteration,
     MissionRecord,
@@ -74,7 +78,7 @@ class FakeEvidence:
             return None
         return ResolvedEvidence(evidence_ref, self.tenant_id, canonical_digest(evidence_ref))
 
-    def run_facts(self, *, tenant_id: str, workspace_id: str, run_id: str) -> RecordedRunFacts | None:
+    def run_facts(self, *, tenant_id: str, workspace_id: str, scenario_id: str, run_id: str) -> RecordedRunFacts | None:
         return self.facts
 
 
@@ -107,6 +111,13 @@ def run_facts(**overrides: Any) -> RecordedRunFacts:
         measurements_evidence_ref=None,
     )
     return replace(facts, **overrides)
+
+
+class Source:
+    """Test double of the trusted measurement SHA source."""
+
+    def measurement_sha(self) -> str:
+        return SHA
 
 
 @dataclass
@@ -219,6 +230,14 @@ def world(tmp_path: Path) -> World:
         observations=observations,
         evidence_refs=(),
     )
+    recorder = SandboxRunRecorder(
+        records=records,
+        clock=lambda: datetime.fromisoformat(NOW),
+        source=Source(),
+        recorded_by=c.PrincipalRef.model_validate(HUMAN),
+    )
+    start = recorder.start(SCOPE, scenario_id=run.scenario_id, run_id=run.run_id, work_item_id=plan.work_item_id)
+    recorder.record(SCOPE, start, run, work_item_id=plan.work_item_id)
     ScenarioEvaluationService(records).evaluate(
         SCOPE,
         EvaluationRequest(

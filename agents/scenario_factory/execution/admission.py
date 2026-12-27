@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -37,6 +38,8 @@ from .errors import (
 from .ports import BlueprintApprovalCheck, SafetyGateSource, SandboxRuntime
 
 _LAB_MODE = "lab"  # ``ScenarioRuntimeMode.LAB``
+_INTERPRETER_CACHE = "__pycache__"
+_COMPILED_SUFFIXES = (".pyc", ".pyo", ".pyd", ".so", ".dll", ".dylib")
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +74,15 @@ def application_root(order: ApprovedPackageRun) -> Path:
     return order.package_root / order.blueprint.workspace_path
 
 
+def _require_no_compiled_code(root: Path) -> None:
+    """The tree digest ignores interpreter caches, so none may exist: they are unverified code."""
+    for _, directories, files in os.walk(root):
+        if _INTERPRETER_CACHE in (name.lower() for name in directories) or any(
+            name.lower().endswith(_COMPILED_SUFFIXES) for name in files
+        ):
+            raise PackageRefused("sfx.execution.compiled_code", "the tree holds an interpreter cache or compiled file")
+
+
 def require_unchanged_tree(order: ApprovedPackageRun) -> None:
     """The tree and the application package in it are the ones engineering delivered."""
     try:
@@ -78,6 +90,7 @@ def require_unchanged_tree(order: ApprovedPackageRun) -> None:
         application = generated_tree_digest(application_root(order))
     except WorkspaceRefused as exc:
         raise PackageRefused("sfx.execution.package_tree", str(exc)) from exc
+    _require_no_compiled_code(order.package_root)
     if tree != order.package.generated_tree_digest:
         raise DigestRefused("sfx.execution.tree_digest", "the package tree differs from the delivered digest")
     if application != order.package.package.package_checksum:

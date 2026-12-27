@@ -67,6 +67,13 @@ def engineering_output(tree_digest: str = DIGEST) -> c.EngineeringJobOutput:
     )
 
 
+class AsRecorded:
+    """Test double of the run record check: a ``FakeRun`` stands for a recorded run."""
+
+    def require_recorded(self, scope: SfxScope, run: object) -> None:
+        return None
+
+
 @dataclass
 class World:
     """Persisted REF-1 mission, candidate and test plan with a run that passes every oracle."""
@@ -142,4 +149,4 @@ def world(tmp_path: Path, backend: str = "in_memory") -> World:
         principal_id="user-operator",
         at=datetime.fromisoformat(NOW),
     )
-    return World(ScenarioEvaluationService(records), plan, planning.acceptance_truth, mission)
+    return World(ScenarioEvaluationService(records, AsRecorded()), plan, planning.acceptance_truth, mission)

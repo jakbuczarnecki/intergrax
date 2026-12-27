@@ -109,7 +109,7 @@ def delivery(tmp_path: Path, *, passing: bool = True, cost: int | None = None, c
             measurements_evidence_ref="test-evidence:cost",
         )
     report = world.report().run_report
-    world.records.append(SCOPE, report)
+    world.records.append_envelope(SCOPE, report)
     run = RunInput(
         run_report_ref=report.artifact_ref(),
         mission_id=reporting.MISSION_ID,
