@@ -457,11 +457,15 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         owner_id: str,
         lease_seconds: int,
         limit: int = 100,
+        tenant_id: str | None = None,
     ) -> list[ScheduledResumeClaim]:
         before_utc_iso = normalize_utc_iso(before_utc_iso, label="before_utc_iso")
         now = datetime.now(UTC)
         lease_expires_at = now + timedelta(seconds=lease_seconds)
         claims: list[ScheduledResumeClaim] = []
+        # A host bound to a tenant neither claims nor expires rows of another one.
+        tenant_clause = "" if tenant_id is None else " AND TRIM(tenant_id) = %s"
+        tenant_params: tuple[str, ...] = () if tenant_id is None else (tenant_id.strip(),)
         with self._provider.transaction() as session:
             session.execute(
                 """
@@ -470,21 +474,23 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                 WHERE status = %s
                   AND lease_expires_at_utc IS NOT NULL
                   AND lease_expires_at_utc < %s
-                """,
+                """
+                + tenant_clause,
                 (
                     ScheduledResumeStatus.UNCERTAIN.value,
                     ScheduledResumeStatus.RUNNING.value,
                     now.isoformat(),
+                    *tenant_params,
                 ),
             )
             rows = session.execute(
-                """
+                f"""
                 SELECT * FROM scheduled_resumes
-                WHERE status = %s AND run_at_utc <= %s
+                WHERE status = %s AND run_at_utc <= %s{tenant_clause}
                 ORDER BY run_at_utc ASC, schedule_id ASC
                 LIMIT %s
                 """,
-                (ScheduledResumeStatus.PENDING.value, before_utc_iso, limit),
+                (ScheduledResumeStatus.PENDING.value, before_utc_iso, *tenant_params, limit),
             ).fetchall()
             for row in rows:
                 schedule_id = row["schedule_id"]

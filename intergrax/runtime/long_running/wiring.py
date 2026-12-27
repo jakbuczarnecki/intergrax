@@ -83,6 +83,7 @@ def wire_long_running_scheduler_with_host_execution(
     enabled: bool = True,
     recurrence_rules: Sequence[RecurrenceRule] = (),
     attempt_counter: Callable[[str, str], int | None] | None = None,
+    host_tenant_id: str | None = None,
 ) -> LongRunningSchedulerWiring | None:
     """Build scheduler wired to canonical host task execution.
 
@@ -94,12 +95,20 @@ def wire_long_running_scheduler_with_host_execution(
     an ``UncertainReconciler`` over ``ExecutionTerminalEvidence`` is composed. Without ``attempt_counter``
     attempts are read from the store's durable started marker when it has one; otherwise they are not observable
     and every UNCERTAIN row stays UNPROVEN (fail closed, never redriven).
+
+    ``host_tenant_id`` is the tenant the host execution is bound to: the scheduler and the reconciler then act
+    only on rows of that tenant, and a recurrence rule of another tenant fails closed. Unset: no restriction.
     """
     rules = tuple(recurrence_rules)
     if not enabled:
         if rules:
             raise RecurrenceError("recurrence rules are configured but the long-running scheduler is disabled")
         return None
+    tenant_id = (host_tenant_id or "").strip() or None
+    if tenant_id is not None:
+        foreign = [rule.rule_id for rule in rules if rule.tenant_id.strip() != tenant_id]
+        if foreign:
+            raise RecurrenceError(f"recurrence rules name a tenant this host does not serve: {', '.join(foreign)}")
     recurrence = RecurrenceMaterializer(checkpoint_store) if rules else None
     schedule_counter = (
         started_marker_attempt_counter(checkpoint_store)
@@ -114,6 +123,7 @@ def wire_long_running_scheduler_with_host_execution(
                 attempt_counter=attempt_counter,
                 schedule_attempt_counter=schedule_counter,
             ),
+            tenant_id=tenant_id,
         )
         if execution_terminal is not None and isinstance(checkpoint_store, UncertainScheduleSource)
         else None
@@ -128,6 +138,7 @@ def wire_long_running_scheduler_with_host_execution(
         execution_terminal=execution_terminal,
         recurrence=recurrence,
         uncertain_reconciler=reconciler,
+        host_tenant_id=tenant_id,
     )
     starts: list[tuple[str, str, RecurrenceStartResult]] = []
     if recurrence is not None:

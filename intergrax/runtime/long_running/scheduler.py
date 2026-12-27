@@ -96,9 +96,12 @@ class LongRunningScheduler:
         recurrence: RecurrenceMaterializer | None = None,
         uncertain_reconciler: UncertainReconciler | None = None,
         max_claim_release_attempts: int = DEFAULT_MAX_CLAIM_RELEASE_ATTEMPTS,
+        host_tenant_id: str | None = None,
     ) -> None:
         if max_claim_release_attempts < 1:
             raise ValueError("max_claim_release_attempts must be at least 1")
+        # One host serves one tenant: when set, rows of another tenant are left to their owner.
+        self._host_tenant_id = (host_tenant_id or "").strip() or None
         self._recurrence = recurrence
         self._uncertain_reconciler = uncertain_reconciler
         # Consecutive releases per schedule_id (G-20). Process-local: the count is lost on restart.
@@ -123,6 +126,13 @@ class LongRunningScheduler:
     @property
     def owner_id(self) -> str:
         return self._owner_id
+
+    @property
+    def host_tenant_id(self) -> str | None:
+        return self._host_tenant_id
+
+    def _is_foreign(self, tenant_id: str) -> bool:
+        return self._host_tenant_id is not None and tenant_id.strip() != self._host_tenant_id
 
     async def start(self) -> None:
         if self._running:
@@ -201,10 +211,13 @@ class LongRunningScheduler:
             return 0
 
         processed = 0
+        # Passed only when set, so a store without the filter keeps working for an unbound host.
+        tenant_filter = {} if self._host_tenant_id is None else {"tenant_id": self._host_tenant_id}
         claims = self._schedule_store.claim_due(
             before_utc_iso=now.isoformat(),
             owner_id=self._owner_id,
             lease_seconds=self._lease_seconds,
+            **tenant_filter,
         )
         failures: list[Exception] = []
         for claim in claims:
@@ -230,6 +243,11 @@ class LongRunningScheduler:
 
     async def _process_claimed_schedule(self, claim: ScheduledResumeClaim, now: datetime) -> int:
         entry = claim.entry
+        if self._is_foreign(entry.tenant_id):
+            # The store ignored the filter: hand the claim back before any effect (not counted against the cap).
+            logger.warning("scheduled resume %s belongs to another host; claim handed back", claim.schedule_id)
+            self._hand_back_unstarted_claim(claim)
+            return 0
         recurring = RECURRENCE_RULE_METADATA_KEY in entry.resume_metadata
         if recurring and self._recurrence is not None:
             # A failing eligibility read must not end the chain (G-02): hand the claim back, retry next tick.
@@ -449,6 +467,8 @@ class LongRunningScheduler:
         processed = 0
         failures: list[Exception] = []
         for checkpoint in self._checkpoint_store.list_paused():
+            if self._is_foreign(checkpoint.tenant_id):
+                continue
             # Same isolation as the schedule batch: one failing timeout resume must not stop the rest.
             try:
                 processed += await self._process_expired_timeout(checkpoint, now)

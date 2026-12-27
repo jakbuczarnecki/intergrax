@@ -83,11 +83,18 @@ class DoubleExecutionCheck(StrEnum):
 class UncertainScheduleSource(Protocol):
     """Schedule rows in ``UNCERTAIN`` and their fenced resolution."""
 
-    def list_uncertain(self, limit: int) -> Sequence[ScheduledResume]:
+    def list_uncertain(self, limit: int, *, tenant_id: str | None = None) -> Sequence[ScheduledResume]:
         """At most ``limit`` rows whose status is ``UNCERTAIN``, in a stable order (oldest first)."""
         ...
 
-    def resolve_uncertain(self, schedule_id: str, *, expected_fence: int, outcome: UncertainOutcome) -> bool:
+    def resolve_uncertain(
+        self,
+        schedule_id: str,
+        *,
+        expected_fence: int,
+        outcome: UncertainOutcome,
+        tenant_id: str | None = None,
+    ) -> bool:
         """Fenced transition out of ``UNCERTAIN``; False when the race was lost and nothing changed.
 
         ``EXECUTION_PROVEN`` closes the row as completed; ``NOT_STARTED_PROVEN`` returns it to
@@ -230,17 +237,22 @@ class UncertainReconciler:
         evidence: UncertainExecutionEvidence,
         *,
         batch_limit: int = DEFAULT_RECONCILE_BATCH_LIMIT,
+        tenant_id: str | None = None,
     ) -> None:
         if batch_limit < 1:
             raise ValueError("batch_limit must be at least 1")
         self._source = source
         self._evidence = evidence
         self._batch_limit = batch_limit
+        # A host bound to a tenant judges only that tenant's rows: its evidence says nothing about others.
+        self._tenant_id = (tenant_id or "").strip() or None
         # schedule_id -> fence of entries already recorded UNPROVEN (process-local, pruned per pass).
         self._recorded_unproven: dict[str, int] = {}
 
     def reconcile_once(self, now: datetime) -> tuple[ReconciliationRecord, ...]:
-        listed = self._source.list_uncertain(self._batch_limit + len(self._recorded_unproven))
+        listed = self._source.list_uncertain(self._batch_limit + len(self._recorded_unproven), **self._tenant_filter())
+        if self._tenant_id is not None:
+            listed = [entry for entry in listed if entry.tenant_id.strip() == self._tenant_id]
         listed_ids = {entry.schedule_id for entry in listed}
         self._recorded_unproven = {
             schedule_id: fence for schedule_id, fence in self._recorded_unproven.items() if schedule_id in listed_ids
@@ -267,6 +279,9 @@ class UncertainReconciler:
                 record.failed,
             )
         return tuple(records)
+
+    def _tenant_filter(self) -> dict[str, str]:
+        return {} if self._tenant_id is None else {"tenant_id": self._tenant_id}
 
     def _reconcile_isolated(self, entry: ScheduledResume, now: datetime) -> ReconciliationRecord:
         """One entry; a failure is recorded (fail closed: UNPROVEN, nothing resolved) instead of raised."""
@@ -303,6 +318,7 @@ class UncertainReconciler:
                 entry.schedule_id,
                 expected_fence=entry.fence,
                 outcome=outcome,
+                **self._tenant_filter(),
             )
         return ReconciliationRecord(
             schedule_id=entry.schedule_id,

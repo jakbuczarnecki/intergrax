@@ -73,6 +73,10 @@ class TenantBoundHostTaskExecution(HostTaskExecution):
             _host_tenant_id=tenant_id.strip(),
         )
 
+    @property
+    def host_tenant_id(self) -> str:
+        return self._host_tenant_id
+
     async def execute(
         self,
         task: Task,

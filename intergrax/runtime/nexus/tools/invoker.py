@@ -2366,7 +2366,7 @@ class RuntimeToolInvoker:
     ) -> BaseModel:
         request = self._apply_invocation_wiring(contract=contract, request=request)
         request = replace(request, run_tenant_id=_run_tenant_id(state), run_identity=_run_identity(state))
-        # Also here: redrive paths execute without the attempt authorization above.
+        # Again on the resolved wiring before submit; redrive also ran it in _prepare_invocation.
         self._require_run_tenant_matches_wiring(state=state, agent_id=agent_id, request=request)
         dep_boundary = self._dependency_attempt_boundary
         ext_op = self._build_tool_external_operation_attempt(

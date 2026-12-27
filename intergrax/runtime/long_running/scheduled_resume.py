@@ -116,8 +116,12 @@ class ScheduledResumePersistence:
         owner_id: str,
         lease_seconds: int,
         limit: int = 100,
+        tenant_id: str | None = None,
     ) -> list[ScheduledResumeClaim]:
-        """Atomically claim due PENDING entries for one scheduler owner."""
+        """Atomically claim due PENDING entries for one scheduler owner.
+
+        With ``tenant_id`` only rows of that tenant are claimed or changed in any way.
+        """
         raise NotImplementedError
 
     def complete_claim(self, claim: ScheduledResumeClaim) -> None:
