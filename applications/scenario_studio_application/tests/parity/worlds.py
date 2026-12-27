@@ -63,7 +63,7 @@ def without_door(value: Any) -> Any:
 
 
 def session_world(root: Path) -> World:
-    platform = Platform("sqlite", root)
+    platform = Platform("memory", root)
     backend = platform.open()
     open_scenario(backend.records)
     layer = build_service_layer(SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records)))
@@ -76,7 +76,7 @@ def session_world(root: Path) -> World:
 
 
 def job_world(root: Path) -> World:
-    platform = Platform("sqlite", root)
+    platform = Platform("memory", root)
     backend = platform.open()
     open_scenario(backend.records)
     backend.records.append(SCOPE, blueprint())

@@ -42,6 +42,7 @@ def test_the_committed_document_types_a_command_body_from_its_model(operation_id
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="GAP SFS-W2-09: serving/api_v1.py declares {'type': 'object'} for artifact operations",
 )
 @pytest.mark.parametrize("operation_id", _ARTIFACT_OPERATIONS)
@@ -51,6 +52,7 @@ def test_an_artifact_body_is_typed_by_the_contracts(operation_id: str) -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="GAP SFS-W2-09: mcp/server.py tools take one untyped 'content' string, not the contract schema",
 )
 @pytest.mark.parametrize("operation_id", sorted(COMMAND_TYPES))

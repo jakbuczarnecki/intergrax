@@ -58,7 +58,9 @@ def test_catalog_and_api_carry_the_one_version_constant() -> None:
     assert API_PREFIX.split("/")[1] == f"v{SFX_API_VERSION.split('.')[0]}"
 
 
-@pytest.mark.xfail(strict=True, reason="GAP SFS-W2-09: the MCP tool set carries no SFX version (mcp/server.py)")
+@pytest.mark.xfail(
+    strict=True, raises=AssertionError, reason="GAP SFS-W2-09: the MCP tool set carries no SFX version (mcp/server.py)"
+)
 def test_the_mcp_tool_set_carries_the_version_constant() -> None:
     definition = build_sfx_mcp_definition(SERVICE_CATALOG)
 

@@ -38,6 +38,7 @@ async def _call(operation_id: str, content: bytes) -> dict[str, Any]:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="GAP platform MCP: mcp_server_engine gates custom tools and answers MCP_PRINCIPAL_REQUIRED, not sfx.error",
 )
 async def test_an_unauthenticated_call_gets_the_sfx_error() -> None:
@@ -46,11 +47,13 @@ async def test_an_unauthenticated_call_gets_the_sfx_error() -> None:
 
     body = await _call("sfx.validate", content)
 
+    assert "sfx.error" in body, body
     assert body["sfx.error"]["code"] == "sfx.policy.principal_required"
 
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason="GAP SFS-W2-09: MCP results are bounded at 1 MiB, SFX accepts 5 MiB (mcp_wire_errors.py:84)",
 )
 def test_a_large_result_is_returned_as_on_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
