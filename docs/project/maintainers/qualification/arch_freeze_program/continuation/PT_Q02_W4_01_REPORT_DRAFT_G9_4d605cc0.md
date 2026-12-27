@@ -32,6 +32,9 @@ All product and IIAC changes in the range, and G2 determinism (E-14). Specificat
 | SHA ladder G2 row | G2, `LOCKED`, OD-AF-99, not ratified; R, FCS and M3 to be re-pinned |
 | `.github`, `scripts`, `pyproject.toml`, `uv.lock` between the two G2 | no difference |
 | Previous report on `development` | sha256 `e705fe9e8b6c672cd4266cd6684235794f04d439a36028aa66aab9b29d2f7778` |
+| `verify_held_path_freeze --repo-root . --head HEAD` at `9e3589c300` | exit 0, 0 held paths changed since G2 |
+| `check_arch_freeze_manifest_drift.py check --root .` at `9e3589c300` | exit 0, the final manifests of G2 match the HEAD tree |
+| `verify_iiac_policy_activation` at `9e3589c300` | exit 0; `IN_FORCE` from `70e2f27fbc` (bound to the previous G2); product qualification at HEAD `IN_FORCE_PRODUCT_NOT_CERTIFIED` (55 product paths since `7587937793`) |
 
 Carry-forward candidate (section 1.8a rule 2; needs the auditor's own equivalence statement): the verdict for `a73d15ab3..7587937793`, and through it the FRZ-SEC-06 analysis, for inputs unchanged between the two pins.
 
