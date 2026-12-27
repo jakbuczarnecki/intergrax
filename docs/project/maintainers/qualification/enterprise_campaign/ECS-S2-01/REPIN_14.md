@@ -80,6 +80,18 @@ service was contacted (their addresses were set to a closed port).
 | Run | Result | Time |
 |---|---|---|
 | Product tests of the tenant gates and earlier missing-package files, at `a1e90e91b2` | 139 passed | 237.49 s |
+| COMPAT-X group 1, at `61fbc1c0c7` | 150 passed | 1083.29 s |
+| COMPAT-X group 2, at `61fbc1c0c7` | 159 passed | 90.19 s |
+| COMPAT-X group 3, at `61fbc1c0c7` | 127 passed | 1381.74 s |
+| Replay ledger without the freshness file, at `61fbc1c0c7` | 400 passed | 173.97 s |
+| Row head freshness file, at `61fbc1c0c7` | 16 passed | 2438.12 s |
+| TRACE-X pin files (7), before the inventory entry, at `61fbc1c0c7` | 3 failed, 162 passed | 152.99 s |
+| TRACE-X pin files (7), rerun, at `7e76a9691f` | 165 passed | 145.22 s |
+| COMPAT-X files reading the files changed by the last merge (10), at `7e76a9691f` | 170 passed | 1041.44 s |
+| Replay ledger without the freshness file, rerun, at `7e76a9691f` | 400 passed | 155.39 s |
+
+The whole COMPAT-X group and the freshness file were not repeated at `7e76a9691f`; no product file and no ledger row
+changed after `61fbc1c0c7`. The three failures of the first TRACE-X run were the unclassified gate module.
 
 ## Known limits
 
