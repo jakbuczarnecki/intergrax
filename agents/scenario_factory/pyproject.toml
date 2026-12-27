@@ -39,6 +39,7 @@ packages = [
   "scenario_factory.jobs",
   "scenario_factory.execution",
   "scenario_factory.candidates",
+  "scenario_factory.autonomy",
 ]
 
 [tool.setuptools.package-dir]
