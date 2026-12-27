@@ -1,4 +1,4 @@
-# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-136)
+# Operator decisions accepted on 2026-12-26 (OPD-101 to OPD-138)
 
 This record states what the Operator accepted on 2026-12-26, so that campaign items can cite it by id. It continues `OPERATOR_DECISIONS_2026-12-14.md`. It sets no qualification status and closes no finding by itself: each item still has to meet its own criteria.
 
@@ -106,3 +106,22 @@ English translation: "Do you confirm D01, D02 and D07 as recommended?" / "I conf
 | OPD-136 | AF-PKG2-D07 (A2-049): known miss of the restart/resume detector | Confirmed: accepted limitation; the detector scope is not widened. | Owner Operator. Reopen when the gap lets a real defect through. |
 
 The ARCH-FREEZE register is not edited here; it belongs to that campaign.
+
+## 8. Later decisions (OPD-137, OPD-138)
+
+**OPD-137, one-time skip of two local lint gates (2026-12-27).** The freeze guard `test_npsc5e_final_recovery_plane_qualification_and_freeze.py` requires `intergrax/runtime/long_running/partial_results.py` to stay byte-identical to its frozen baseline; the lint rules reject those bytes. The orchestrator presented three options (one-time skip, permanent lint exception, keep the changed file) and recommended the first. The Operator ran the command personally: commit `9b0301131ea2100701a66a23053a22f5b57c2f96` and its push, with `INTERGRAX_SKIP_PRE_COMMIT_GATE` and `INTERGRAX_SKIP_PUSH_GATE` set for that command only. The commit contains only this file, and its bytes equal `277d417a70`. No agent set a skip variable. The skip is no precedent and is stated wherever bypassed gates are assessed (R19).
+
+**OPD-138, sanctioned physical redrive, findings F1 (MEDIUM) and F2 (LOW) of `ECS-S5-42/INDEPENDENT_DELTA_TSH.md` (2026-12-27).** Question (Polish, verbatim):
+
+> "Czy przyjmujesz F1 i F2 jako ograniczenie z obowiązkową naprawą przed pierwszym użyciem tej funkcji?"
+
+The Operator's answer in chat, verbatim:
+
+> "Przyjmuję ograniczenie"
+
+English translation: "Do you accept F1 and F2 as a limitation with a mandatory repair before the first use of this function?" / "I accept the limitation."
+
+| Id | Subject | Decision | Owner and reopening condition |
+|---|---|---|---|
+| OPD-137 | `partial_results.py` restored to its frozen bytes | One-time skip of the local pre-commit and pre-push lint gates, run by the Operator. | Not a limitation. |
+| OPD-138 | An interrupted sanctioned redrive can lose the trace of the first attempt, so the operation may run a second time | Accepted limitation. A text search of `intergrax`, `agents`, `applications` and `scripts` found no caller of `invoke_sanctioned_physical_redrive`. | Owner Operator. Reopen, and repair F1 and F2, before the first product use of that function. |
