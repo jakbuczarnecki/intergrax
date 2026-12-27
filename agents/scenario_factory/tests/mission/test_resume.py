@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -13,10 +13,6 @@ from agents.scenario_factory.candidates import CandidateComparisonService
 from agents.scenario_factory.evaluation import ScenarioEvaluationService
 from agents.scenario_factory.persistence import MissionStore
 from agents.scenario_factory.tests.mission.support import Crash, World
-
-
-def _crash(*args: Any, **kwargs: Any) -> Any:
-    raise Crash
 
 
 @pytest.mark.parametrize("completed", range(7))
@@ -38,10 +34,8 @@ def test_restart_between_steps(world: World, completed: int) -> None:
     ],
 )
 def test_crash_before_a_write(world: World, write: tuple[type, str]) -> None:
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(write[0], write[1], _crash)
-        with pytest.raises(Crash):
-            world.drive()
+    with patch.object(write[0], write[1], side_effect=Crash), pytest.raises(Crash):
+        world.drive()
     world.driver = world.new_driver()
     assert world.drive().state == "ACCEPTANCE_MET"
     assert len(world.engineering.submitted) == len(world.runner.runs) == 1
