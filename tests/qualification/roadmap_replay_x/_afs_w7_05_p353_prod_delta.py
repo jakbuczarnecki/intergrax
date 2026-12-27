@@ -23,6 +23,7 @@ _H_A1C5CB6D0F: Final[str] = "a1c5cb6d0fe8db467b99e087bb88359035dee6f0"  # gate i
 _H_2FF335EAB4: Final[str] = "2ff335eab4734237d8bc883d5701109ea9330e99"  # worker, app-owned tools, /runs
 _H_899F4EC6B6: Final[str] = "899f4ec6b674b5e5d7e9b837d43856b75747d966"  # keyless strict contractor
 _H_4998E71681: Final[str] = "4998e71681028fe25dd832d0fe09fdda88f1f625"  # same-instance cloud owner
+_H_770A679A04: Final[str] = "770a679a041a1b38879a211e7be4e8c338b3227a"  # fail-closed vector store gate, churn removed
 
 _T_CORE: Final[str] = "tests/unit/tools/core/test_run_tenant_bound_tools.py"
 _T_GATES: Final[str] = "tests/unit/tools/core/test_tool_tenant_isolation_gates.py"
@@ -82,7 +83,7 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/tools/providers/rag/run_tenant.py",
-        _H_AB2B225B47,
+        _H_770A679A04,
         "moved the run-tenant check to the shared core handler",
         _DIRECT,
         _T_RAG,
@@ -166,14 +167,14 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/tools/providers/records/handlers.py",
-        _H_B3EACB8FCC,
+        _H_770A679A04,
         "record partitions reached are those of the run tenant",
         _HANDLERS,
         _T_GATES,
     ),
     (
         "intergrax/tools/providers/vector_store/handlers.py",
-        _H_B3EACB8FCC,
+        _H_770A679A04,
         "the wired store serves the run tenant only",
         _HANDLERS,
         _T_GATES,
@@ -187,7 +188,7 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/queueing/providers/celery/celery_task_queue.py",
-        _H_AF309F5FE4,
+        _H_770A679A04,
         "bound by-id status, result and cancel to the tenant task index",
         _DIRECT,
         _T_CELERY,
@@ -330,7 +331,7 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     (_T_RESEARCH, _H_1D22698FF1, "added the Research host tenant gate test", "the row is the test itself", _T_RESEARCH),
     (
         "intergrax/applications/_shared/application_owned_tool_conformance.py",
-        _H_2FF335EAB4,
+        _H_770A679A04,
         "carries the wiring tenant into registrations",
         _DIRECT,
         "tests/unit/applications/test_application_owned_tool_conformance.py",
@@ -365,7 +366,7 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/tools/registry/runtime.py",
-        _H_2FF335EAB4,
+        _H_770A679A04,
         "added the registration wiring tenant",
         "the evidence file exercises the registry through the invoker",
         "tests/unit/tools/core/test_tool_tenant_isolation_gates.py",
