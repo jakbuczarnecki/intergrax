@@ -17,6 +17,10 @@ from tests.qualification.roadmap_replay_x._afs_w7_05_p233_prod_delta import (
     AFS_W7_P233_PROD_DELTA_ROWS,
     AFS_W7_P233_QUALIFICATION_HEADS,
 )
+from tests.qualification.roadmap_replay_x._afs_w7_05_p353_prod_delta import (
+    AFS_W7_P353_PROD_DELTA_ROWS,
+    AFS_W7_P353_QUALIFICATION_HEADS,
+)
 
 _H_72FB8C7666: Final[str] = "72fb8c7666d3e7400fc4b80f7dad95646856b04a"  # AFS-W7-05-P117: forward the composed pl...
 _H_7E9F21103A: Final[str] = "7e9f21103ae329e3174bc08ddf0c301232e4496a"  # AFS-W7-05-P116: enforce plugin provena...
@@ -53,6 +57,7 @@ AFS_W7_FINAL_PKG_QUALIFICATION_HEADS: Final[frozenset[str]] = (
         }
     )
     | AFS_W7_P233_QUALIFICATION_HEADS
+    | AFS_W7_P353_QUALIFICATION_HEADS
 )
 
 _T_ROOTS: Final[str] = "tests/unit/applications/test_sec_06_root_provenance_forwarding.py"
@@ -531,4 +536,5 @@ AFS_W7_FINAL_PKG_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] =
         "tests/unit/platform_plugins/test_reference_enterprise_plugin.py",
     ),
     *AFS_W7_P233_PROD_DELTA_ROWS,
+    *AFS_W7_P353_PROD_DELTA_ROWS,
 )
