@@ -1,7 +1,7 @@
 # SFS-W2-10 adversarial threat matrix
 
 Tests are written, not run. This file claims no qualification result.
-Findings F2 to F6 and F8 are addressed in code; their tests have not been run.
+Findings F1 to F10 are addressed in code; their tests have not been run.
 `adv/` is this folder; `../x` is the component suite already holding the case.
 
 | Threat family | Test | Requirement / threat |
@@ -30,7 +30,7 @@ Findings F2 to F6 and F8 are addressed in code; their tests have not been run.
 | Forged records and stripped label in a PoC package | adv/test_reporting_attacks.py; ../reporting | REQ-SFX-031 |
 | Secrets and foreign records leaving in a PoC package | adv/test_reporting_attacks.py (F9, F10) | REQ-SFX-030, T-R2-04 |
 
-`(Fn)` marks a case written as it should hold and expected to fail on the product as read.
+`(Fn)` marks the case written for finding n.
 
 ## Open
 
