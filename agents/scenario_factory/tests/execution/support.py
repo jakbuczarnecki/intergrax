@@ -10,6 +10,8 @@ Workspaces come from ``tempfile``: the scaffold refuses a directory inside the r
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -237,12 +239,14 @@ class World:
     requests: Requests = field(default_factory=Requests)
     replay: Replay = field(default_factory=Replay)
     composition: Composition = field(default_factory=lambda: Composition(environment()))
+    monotonic: Callable[[], float] = time.monotonic
 
     def runner(self) -> SandboxScenarioRunner:
         return SandboxScenarioRunner(
             approvals=self.approvals,
             safety_gates=self.gates,
             requests=self.requests,
+            monotonic=self.monotonic,
             replay=self.replay,  # type: ignore[arg-type]
             metrics=Metrics(),  # type: ignore[arg-type]
             recorder=SandboxRunRecorder(

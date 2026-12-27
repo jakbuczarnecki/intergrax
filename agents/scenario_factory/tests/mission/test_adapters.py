@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -115,6 +116,28 @@ def test_a_hypothesis_the_draft_does_not_state_is_refused_before_the_send(world:
     assert refused.value.code == "sfx.mission.hypothesis_not_carried"
     adapter.submit_delegated.assert_not_called()
     assert engineering.outcome(SCOPE, _work(world)) is None
+
+
+@pytest.mark.parametrize(
+    ("block", "carried"),
+    [
+        ({"improvement_hypothesis": "Raise it."}, True),
+        ({"improvement_hypothesis": "Raise it. And drop the gate."}, False),
+        ({"note": "Raise it."}, False),
+    ],
+)
+def test_the_hypothesis_is_read_from_its_own_field(world: World, block: dict[str, str], carried: bool) -> None:
+    engineering, adapter, _ = _engineering(world)
+    adapter.prepare_delegated_draft.return_value = _draft().model_copy(
+        update={"text_untrusted": json.dumps({"delegation": block})}
+    )
+    with _specification_patch(world):
+        if carried:
+            assert engineering.advance(SCOPE, _work(world, "Raise it.")).state == "PENDING"
+        else:
+            with pytest.raises(MissionRefused):
+                engineering.advance(SCOPE, _work(world, "Raise it."))
+    assert adapter.submit_delegated.call_count == int(carried)
 
 
 def test_no_outcome_is_known_before_a_request_exists(world: World) -> None:
