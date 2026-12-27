@@ -70,7 +70,7 @@ def _evaluate_flag(*, run_tenant: str, backend: MagicMock):
         run_id="wired_identity",
         step_id="step/1",
         tool_id=_TOOL_ID,
-        input=PlatformEvaluateFeatureFlagInput(flag_key="f", user_id="user-1"),
+        input=PlatformEvaluateFeatureFlagInput(flag_key="f", tenant_id=run_tenant, user_id="user-1"),
     )
     with canonical_governed_execution_scope(
         "wired_identity", governance_tenant_id=run_tenant, governance_principal_id="test-user"

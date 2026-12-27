@@ -161,7 +161,7 @@ def test_get_through_the_runtime_invoker_reads_the_run_tenant_partition() -> Non
     store.put(DocumentRecord(partition_key=partition, row_key="r1", data={"owner": "run"}))
     store.put(DocumentRecord(partition_key="shared", row_key="r1", data={"owner": "unscoped"}))
     registry = ToolRegistry()
-    register_records_tools(registry, ToolWiringContext(document_store=store, tenant_id="tenant-host"))
+    register_records_tools(registry, ToolWiringContext(document_store=store, tenant_id=state.tenant_id))
     invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
     request = ToolExecutionRequest(
         run_id=str(state.run_id),
