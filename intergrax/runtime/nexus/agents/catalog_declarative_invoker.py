@@ -10,11 +10,13 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from typing import Protocol, runtime_checkable
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.declarative_hitl import DeclarativeHitlApprovalGrant
 from intergrax.contracts.declarative_tool_invoke_result import DeclarativeToolInvokeResult
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
+from intergrax.contracts.request_identity_spine import require_identity_of_request
 from intergrax.contracts.tool_request import ToolRequest, ToolResponseStatus
 from intergrax.knowledge.contracts.validation import JsonObject
 from intergrax.llm.messages import ChatMessage
@@ -64,6 +66,7 @@ class CatalogDeclarativeRunBinding:
 
     user_id: str = ""
     declarative_hitl_grant: DeclarativeHitlApprovalGrant | None = None
+    canonical_identity: RequestIdentity | None = None
 
 
 @dataclass
@@ -96,10 +99,11 @@ class CatalogDeclarativeToolInvoker:
         agent_id: str = "",
         tenant_id: str = "",
         user_id: str = "",
+        canonical_identity: RequestIdentity | None = None,
     ) -> None:
         """Bind session metadata only (execution identity is per-call on ``invoke``)."""
         _ = run_id, task_id, agent_id, tenant_id
-        self._run_binding.set(replace(self.binding, user_id=user_id))
+        self._run_binding.set(replace(self.binding, user_id=user_id, canonical_identity=canonical_identity))
 
     def _runtime_state(
         self,
@@ -159,6 +163,9 @@ class CatalogDeclarativeToolInvoker:
                 message="acp.declarative",
                 task_id=resolved_task_id,
                 run_id=resolved_run_id,
+                canonical_identity=require_identity_of_request(
+                    self.run_binding().canonical_identity, tenant_id=tenant_id, user_id=user_id
+                ),
             ),
             run_id=resolved_run_id,
             tool_traces=[],

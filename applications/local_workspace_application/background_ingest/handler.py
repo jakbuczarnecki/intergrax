@@ -18,7 +18,7 @@ from local_workspace_application.background_ingest.contracts import (
     LkwBackgroundIngestJob,
     decode_background_ingest_job,
 )
-from local_workspace_application.serving.tenant_authority import lkw_request_identity
+from local_workspace_application.serving.tenant_authority import lkw_host_identity
 from local_workspace_application.workspaces.document_indexing import extract_ingest_summary
 
 LKW_BACKGROUND_INGEST_CAPABILITY = "local.workspace.index"
@@ -79,7 +79,7 @@ def build_background_ingest_runtime_task(
         message=f"Background ingest for workspace {job.workspace_id}",
         context=TaskContext(capability=LKW_BACKGROUND_INGEST_CAPABILITY),
         metadata=metadata,
-        canonical_identity=lkw_request_identity(job.tenant_id, job.requested_by or "background_ingest"),
+        canonical_identity=lkw_host_identity(job.tenant_id, job.requested_by or "background_ingest"),
     )
 
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_bound_declarative_tool_invocation import (
     ExecutionBoundDeclarativeToolInvoker,
 )
@@ -23,4 +24,5 @@ class DeclarativeToolInvokerWithRunBinding(ExecutionBoundDeclarativeToolInvoker,
         agent_id: str = "",
         tenant_id: str = "",
         user_id: str = "",
+        canonical_identity: RequestIdentity | None = None,
     ) -> None: ...

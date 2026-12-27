@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_environment_isolation import (
     ProfileSandboxIsolationSource,
 )
@@ -173,6 +174,8 @@ class ToolWiringContext:
     sandbox_session: Any | None = None
     # Tenant of the current run (not the host's ``tenant_id``); sandbox sessions refuse without it.
     run_tenant_id: str | None = None
+    # Canonical identity of the current run; wins over the host-wired ``extras`` identity.
+    run_identity: RequestIdentity | None = None
     sandbox_isolation_authority: ProfileSandboxIsolationSource | None = None
     security_scanner: SecurityScannerBackend | None = None
     sandbox_host: SandboxHostBackend | None = None

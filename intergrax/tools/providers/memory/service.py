@@ -4,14 +4,16 @@
 from __future__ import annotations
 
 from intergrax.memory.contracts.memory_control import (
+    MemoryControlAccessDenied,
+    MemoryControlPlane,
     MemoryControlRecallRequest,
     user_memory_scope,
 )
 from intergrax.runtime.task_memory.models import TaskMemoryRecord
 from intergrax.tools._shared.async_dispatch import run_async
+from intergrax.tools.core.run_tenant_handler import RUN_TENANT_MISMATCH, RunTenantRefusedError
 from intergrax.tools.providers.ltm.service import (
     _assert_tool_user_matches_identity,
-    _require_memory_control_context,
 )
 from intergrax.tools.providers.memory.contracts import (
     MemoryDeleteKeyInput,
@@ -39,7 +41,7 @@ from intergrax.tools.providers.memory.tool_ids import (
     MEMORY_WRITE_TOOL_ID,  # noqa: F401
 )
 from intergrax.tools.registry.runtime_bindings import TaskMemoryViewBinding
-from intergrax.tools.registry.tenant_binding import bound_tenant_id
+from intergrax.tools.registry.tenant_binding import run_bound_tenant_id, trusted_request_identity
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 
@@ -160,6 +162,13 @@ def memory_delete_key(ctx: ToolWiringContext, params: MemoryDeleteKeyInput) -> M
     )
 
 
+def _require_memory_control_plane(ctx: ToolWiringContext) -> MemoryControlPlane:
+    plane = ctx.extras.get("memory_control_plane")
+    if not isinstance(plane, MemoryControlPlane):
+        raise MemoryControlAccessDenied("memory_control_plane_not_configured")
+    return plane
+
+
 def _session_manager_from_context(ctx: ToolWiringContext):
     manager = ctx.extras.get("session_manager")
     if manager is None:
@@ -180,10 +189,16 @@ def memory_semantic_search(
     hits: list[MemorySemanticHit] = []
     episodic_requested = params.include_episodic and bool(params.session_id.strip())
     if params.include_ltm or episodic_requested:
-        plane, identity = _require_memory_control_context(ctx)
+        run_tenant = run_bound_tenant_id(ctx, params.tenant_id)
+        identity = trusted_request_identity(ctx)
+        if identity is None or not (identity.user_id or "").strip():
+            raise MemoryControlAccessDenied("trusted request identity required")
+        if identity.tenant_id != run_tenant:
+            raise RunTenantRefusedError(RUN_TENANT_MISMATCH)
         _assert_tool_user_matches_identity(user_id, identity)
 
     if params.include_ltm:
+        plane = _require_memory_control_plane(ctx)
         scope = user_memory_scope(identity)
         recall = run_async(
             plane.recall(
@@ -207,7 +222,7 @@ def memory_semantic_search(
         session_manager = _session_manager_from_context(ctx)
         episodic = run_async(
             session_manager.search_session_semantic_recall(
-                tenant_id=bound_tenant_id(ctx, params.tenant_id),
+                tenant_id=run_tenant,
                 session_id=params.session_id.strip(),
                 user_id=(identity.user_id or "").strip(),
                 query=query,

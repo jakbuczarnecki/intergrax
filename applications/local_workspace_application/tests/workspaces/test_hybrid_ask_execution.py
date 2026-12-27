@@ -10,6 +10,10 @@ from hashlib import sha256
 from typing import Any
 
 import pytest
+from intergrax.contracts.agent_run import PrincipalType
+from intergrax.integrations.contracts.base import IntegrationCategory
+from pydantic import BaseModel, ConfigDict, ValidationError
+
 from local_workspace_application.workspaces.hybrid_ask_execution import (
     KnowledgeQueryExecutionResultV1,
     KnowledgeQueryOrchestratorV1,
@@ -49,9 +53,6 @@ from local_workspace_application.workspaces.models import (
     WorkspaceDocumentReference,
     WorkspaceSource,
 )
-from pydantic import BaseModel, ConfigDict, ValidationError
-
-from intergrax.integrations.contracts.base import IntegrationCategory
 
 pytestmark = pytest.mark.unit
 
@@ -101,8 +102,8 @@ def _call(
         provider_id=_PROVIDER,
         integration_kind=_KIND,
         capability_id=capability_id,
-            contract_version="1",
-            source_kind="issues",
+        contract_version="1",
+        source_kind="issues",
         validated_request=_Request(query="validated"),
         remote_resource_id="resource-1",
         resolved_resource_scope=ResolvedLiveResourceScopeV1(
@@ -132,9 +133,7 @@ def _plan(
             indexed_retrieval_directive=directive,
             ordered_live_call_proposals=(),
             budget_snapshot=effective_budget,
-            audience_context=AudienceContextV1(
-                audience=audience
-            ),
+            audience_context=AudienceContextV1(audience=audience),
         ),
         executable_live_calls=calls,
         effective_budget=effective_budget,
@@ -169,9 +168,7 @@ def _live_result(
         normalized_outcome=LiveExecutionOutcomeV1.COMPLETED,
         items=items,
         item_count=item_count if item_count is not None else len(items),
-        byte_count=byte_count
-        if byte_count is not None
-        else sum(len(item.content.encode()) for item in items),
+        byte_count=byte_count if byte_count is not None else sum(len(item.content.encode()) for item in items),
         started_at=_NOW,
         completed_at=_NOW,
     )
@@ -235,12 +232,8 @@ class _NeutralRetriever:
 
 def _indexed_binding(
     *,
-    audience_eligibility: KnowledgeAudienceEligibilityV1 = (
-        KnowledgeAudienceEligibilityV1.PERSONAL_ONLY
-    ),
-    status: WorkspaceIndexedSourceBindingStatusV1 = (
-        WorkspaceIndexedSourceBindingStatusV1.ACTIVE
-    ),
+    audience_eligibility: KnowledgeAudienceEligibilityV1 = (KnowledgeAudienceEligibilityV1.PERSONAL_ONLY),
+    status: WorkspaceIndexedSourceBindingStatusV1 = (WorkspaceIndexedSourceBindingStatusV1.ACTIVE),
     binding_id: str = "binding-1",
     source_id: str = "source-1",
 ) -> WorkspaceIndexedSourceBinding:
@@ -299,9 +292,7 @@ class _AuthoritativeRepository:
     def get_workspace(self, **kwargs: object) -> Workspace | None:
         return self.workspace
 
-    def get_knowledge_configuration_head(
-        self, **kwargs: object
-    ) -> WorkspaceKnowledgeConfigurationHead:
+    def get_knowledge_configuration_head(self, **kwargs: object) -> WorkspaceKnowledgeConfigurationHead:
         return WorkspaceKnowledgeConfigurationHead(
             tenant_id=_TENANT,
             workspace_id=_WORKSPACE,
@@ -309,14 +300,10 @@ class _AuthoritativeRepository:
             updated_at=_NOW,
         )
 
-    def list_knowledge_connection_attachment_versions(
-        self, **kwargs: object
-    ) -> list[object]:
+    def list_knowledge_connection_attachment_versions(self, **kwargs: object) -> list[object]:
         return []
 
-    def list_knowledge_indexed_source_versions(
-        self, **kwargs: object
-    ) -> list[WorkspaceIndexedSourceBinding]:
+    def list_knowledge_indexed_source_versions(self, **kwargs: object) -> list[WorkspaceIndexedSourceBinding]:
         return [self.binding]
 
     def list_knowledge_live_access_versions(self, **kwargs: object) -> list[object]:
@@ -418,7 +405,8 @@ def test_indexed_retriever_uses_managed_workspace_service_identity_for_search() 
     task = executor.last_task
     assert isinstance(task, Task)
     assert task.user_id == "lkw.managed_workspace"
-    assert task.user_id.strip() != ""
+    assert task.canonical_identity is not None
+    assert task.canonical_identity.principal_type is PrincipalType.SERVICE
 
 
 def _authoritative_retriever(
@@ -498,9 +486,7 @@ def test_indexed_retriever_accepts_personal_eligible_source() -> None:
 
 
 def test_indexed_retriever_accepts_shared_eligible_source_for_shared_request() -> None:
-    binding = _indexed_binding(
-        audience_eligibility=KnowledgeAudienceEligibilityV1.SHARED_ALLOWED
-    )
+    binding = _indexed_binding(audience_eligibility=KnowledgeAudienceEligibilityV1.SHARED_ALLOWED)
 
     evidence = _retrieve_authoritative(
         _authoritative_retriever(binding),
@@ -571,9 +557,7 @@ def test_indexed_retriever_fails_closed_on_tenant_or_workspace_mismatch(
     repository = _AuthoritativeRepository(binding, **repository_kwargs)
 
     with pytest.raises(Exception, match=error_match):
-        _retrieve_authoritative(
-            _authoritative_retriever(binding, repository=repository)
-        )
+        _retrieve_authoritative(_authoritative_retriever(binding, repository=repository))
 
 
 def _executor(
@@ -603,19 +587,18 @@ def test_registry_requires_exact_identity_and_isolates_capability_collisions() -
     class _OtherProvider(_NeutralHandler):
         provider_id = "other_provider"
         capability_id = "vendor.other_provider.issues.read"
-        request_schema_ref = (
-            "schema://vendor-knowledge/live/other_provider/issues/read/request/v1"
-        )
-        result_schema_ref = (
-            "schema://vendor-knowledge/live/other_provider/issues/read/result/v1"
-        )
+        request_schema_ref = "schema://vendor-knowledge/live/other_provider/issues/read/request/v1"
+        result_schema_ref = "schema://vendor-knowledge/live/other_provider/issues/read/result/v1"
 
     registry = LiveCapabilityHandlerRegistryV1((first, _OtherProvider()))
-    assert registry.resolve(
-        provider_id=_PROVIDER,
-        integration_kind=_KIND,
-        capability_id=_CAPABILITY,
-    ) is first
+    assert (
+        registry.resolve(
+            provider_id=_PROVIDER,
+            integration_kind=_KIND,
+            capability_id=_CAPABILITY,
+        )
+        is first
+    )
     with pytest.raises(LookupError, match="live_capability_unavailable"):
         registry.resolve(
             provider_id="missing-provider",
@@ -654,10 +637,7 @@ def test_executor_resolves_exact_tenant_connection_and_forwards_validated_call()
     ]
     assert handler.calls[0][0] is resolver.integration
     assert handler.calls[0][1].validated_request == _Request(query="validated")
-    assert (
-        handler.calls[0][1].resolved_resource_scope.scope_token
-        == "validated-scope"
-    )
+    assert handler.calls[0][1].resolved_resource_scope.scope_token == "validated-scope"
 
 
 def test_unavailable_connection_is_normalized_without_handler_invocation() -> None:
@@ -768,9 +748,7 @@ def test_budget_truncation_recomputes_counts_and_is_explicit() -> None:
             run_id="run-1",
             tenant_id=_TENANT,
             workspace_id=_WORKSPACE,
-            call=_call(
-                budget=_budget(max_result_items=1, max_result_bytes=5)
-            ),
+            call=_call(budget=_budget(max_result_items=1, max_result_bytes=5)),
             audience=KnowledgeQueryAudienceV1.PERSONAL,
             retention=LiveResultRetentionV1.EPHEMERAL,
         )
@@ -943,9 +921,7 @@ def test_hybrid_forwards_audience_and_fails_closed_on_indexed_failure() -> None:
     [
         lambda: (_indexed_evidence().model_copy(update={"tenant_id": "tenant-other"}),),
         lambda: (_indexed_evidence().model_copy(update={"workspace_id": "workspace-other"}),),
-        lambda: (
-            _indexed_evidence().model_copy(update={"audience": AskAudienceV1.SHARED}),
-        ),
+        lambda: (_indexed_evidence().model_copy(update={"audience": AskAudienceV1.SHARED}),),
         lambda: (_indexed_evidence(), _indexed_evidence()),
         lambda: (_indexed_evidence().model_copy(update={"content_hash": "f" * 64}),),
     ],

@@ -15,6 +15,7 @@ from intergrax.tools.tool_executor import InModelT, OutModelT
 
 RUN_TENANT_MISSING = "run_tenant_missing"
 RUN_TENANT_MISMATCH = "run_tenant_mismatch"
+RUN_IDENTITY_MISMATCH = "run_identity_mismatch"
 
 
 class RunTenantRefusedError(PermissionError):
@@ -33,13 +34,14 @@ def _asserted_tenants(fields: dict[str, Any]) -> list[Any]:
 
 
 class RunTenantScopedToolHandler(ServiceToolHandler[InModelT, OutModelT]):
-    """Service handler whose wiring context carries the run's tenant (tenant-bound resources)."""
+    """Service handler whose wiring context carries the run's tenant and identity."""
 
     def execute(self, request: ToolExecutionRequest[InModelT]) -> OutModelT:
         service = type(self)._service
         ctx = replace(
             effective_wiring_for_request(request, self._ctx),
             run_tenant_id=request.run_tenant_id,
+            run_identity=request.run_identity,
         )
         return service(ctx, request.input)
 
@@ -65,5 +67,5 @@ class RunTenantBoundToolHandler(ServiceToolHandler[InModelT, OutModelT]):
                 raise self._refusal(self._mismatch_reason)
 
         service = type(self)._service
-        ctx = effective_wiring_for_request(request, self._ctx)
+        ctx = replace(effective_wiring_for_request(request, self._ctx), run_identity=request.run_identity)
         return service(ctx, request.input.model_copy(update={"tenant_id": run_tenant}))

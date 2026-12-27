@@ -7,8 +7,11 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from intergrax.contracts.agent_run import PrincipalType
 from intergrax.runtime.config.forbidden_generation_model_env import (
     FORBIDDEN_GENERATION_MODEL_ENV_NAMES,
 )
@@ -57,6 +60,7 @@ from local_workspace_application.model_runtime_proof.safety import (
 from local_workspace_application.model_runtime_proof.stages import (
     _resolve_tool_choice,
     run_grounded_ask,
+    run_tool_call_and_execution,
     validate_tool_call,
 )
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
@@ -1474,3 +1478,34 @@ def test_failed_candidate_not_reported_as_qualified() -> None:
         ask_run_persisted=False,
     )
     assert provider_qualification_passes(result) is False
+
+
+@pytest.mark.asyncio
+async def test_proof_tool_call_executes_the_search_as_a_service_principal(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.contracts.execution_identity import mint_task_id
+    from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
+
+    # The stage passes a run id as Task.task_id, which Task refuses; this test is about the identity only.
+    monkeypatch.setattr("local_workspace_application.model_runtime_proof.stages.new_run_id", mint_task_id)
+
+    call = LLMToolCall(
+        id="call-1",
+        name="local.workspace.search",
+        arguments_json='{"workspace_id": "ws-1", "query": "marker"}',
+    )
+    adapter = MagicMock()
+    adapter.supports_tools.return_value = True
+    adapter.generate_with_tools.return_value = SimpleNamespace(tool_calls=[call])
+    executor = MagicMock()
+    executor.execute = AsyncMock(side_effect=RuntimeError("stop after capture"))
+
+    await run_tool_call_and_execution(
+        adapter,
+        tenant_id="tenant-a",
+        workspace_id="ws-1",
+        task_executor=executor,
+        repository=MagicMock(),
+    )
+
+    task = executor.execute.await_args.args[0]
+    assert task.canonical_identity.principal_type is PrincipalType.SERVICE

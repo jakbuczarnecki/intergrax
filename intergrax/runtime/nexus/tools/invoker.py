@@ -37,6 +37,7 @@ if TYPE_CHECKING:
         PreEffectClaimContext,
     )
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.autonomy_human_requirement import AutonomyHumanRequirement
 from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyAdmissionRequest,
@@ -231,6 +232,12 @@ def _run_tenant_id(state: RuntimeState) -> str | None:
         return state.tenant_id
     except RuntimeError:
         return None
+
+
+def _run_identity(state: RuntimeState) -> RequestIdentity | None:
+    """Canonical identity of the run's request, or ``None``: never derived from metadata."""
+    identity = getattr(state.request, "canonical_identity", None)
+    return identity if isinstance(identity, RequestIdentity) else None
 
 
 class RuntimeToolInvoker:
@@ -2310,7 +2317,7 @@ class RuntimeToolInvoker:
         durable_operation_id: str | None = None,
     ) -> BaseModel:
         request = self._apply_invocation_wiring(contract=contract, request=request)
-        request = replace(request, run_tenant_id=_run_tenant_id(state))
+        request = replace(request, run_tenant_id=_run_tenant_id(state), run_identity=_run_identity(state))
         dep_boundary = self._dependency_attempt_boundary
         ext_op = self._build_tool_external_operation_attempt(
             state,

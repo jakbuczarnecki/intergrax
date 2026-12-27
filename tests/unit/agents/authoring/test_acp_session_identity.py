@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from intergrax.agents.authoring.acp_run import run_acp_session
@@ -13,6 +13,7 @@ from intergrax.agents.authoring.step_outcome import StepOutcome
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.org_policy import lab_strict_org_envelope
+from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
 from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunErrorCode, AgentRunStatus, TerminalReason
@@ -29,6 +30,7 @@ from intergrax.contracts.execution_identity import (
 from intergrax.contracts.execution_identity_authority import MintedExecutionIdentity
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.identity_authority import RootTaskIdentity
+from intergrax.runtime.nexus.agents.catalog_declarative_invoker import CatalogDeclarativeToolInvoker
 from intergrax.runtime.nexus.config import RuntimeConfig
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from testing_support.builder import (
@@ -335,3 +337,29 @@ async def test_acp_binds_and_resets_active_execution_identity() -> None:
     assert peek_active_execution_identity() is None
     assert validate_run_id(result.run_id) == supplied_run
     assert validate_task_id(supplied_task)
+
+
+@pytest.mark.asyncio
+async def test_acp_run_binds_the_declarative_invoker_with_the_ingress_identity() -> None:
+    invoker = CatalogDeclarativeToolInvoker(tool_invoker=MagicMock())
+    request = _request(**{AcpMetadataKey.DECLARATIVE_TOOL_INVOKER: invoker})
+    request.carry_canonical_identity(request.identity)
+
+    with _acp_success_path_scope("decl-bind"):
+        result = await run_acp_session(_IdentityProbeAgent(), request)
+
+    assert result.status is AgentRunStatus.SUCCEEDED, result
+    assert invoker.run_binding().canonical_identity == request.identity
+
+
+@pytest.mark.asyncio
+async def test_acp_run_binds_no_canonical_identity_when_none_was_carried() -> None:
+    invoker = CatalogDeclarativeToolInvoker(tool_invoker=MagicMock())
+    request = _request(**{AcpMetadataKey.DECLARATIVE_TOOL_INVOKER: invoker})
+
+    with _acp_success_path_scope("decl-bind-none"):
+        result = await run_acp_session(_IdentityProbeAgent(), request)
+
+    assert result.status is AgentRunStatus.SUCCEEDED, result
+    assert invoker.run_binding().user_id == "user-1"
+    assert invoker.run_binding().canonical_identity is None

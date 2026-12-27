@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.run_budget import RunBudget
 from intergrax.runtime.architecture.cost_budget import BudgetScope, evaluate_budget_envelopes
 from intergrax.runtime.architecture.cost_forecast import CostUsageSnapshot, build_cost_forecast_report
 from intergrax.runtime.architecture.cost_quota import (
@@ -10,7 +11,7 @@ from intergrax.runtime.architecture.cost_quota import (
     QuotaUsageRequest,
     evaluate_quota_enforcement,
 )
-from intergrax.contracts.run_budget import RunBudget
+from intergrax.tools.core.run_tenant_handler import RunTenantRefusedError
 from intergrax.tools.providers.cost.contracts import (
     CostAnomalyOutput,
     CostCheckQuotaInput,
@@ -22,11 +23,37 @@ from intergrax.tools.providers.cost.contracts import (
     CostGetRunBudgetOutput,
 )
 from intergrax.tools.providers.cost.tool_ids import (
-    COST_CHECK_QUOTA_TOOL_ID,
-    COST_FORECAST_SPEND_TOOL_ID,
-    COST_GET_RUN_BUDGET_TOOL_ID,
+    COST_CHECK_QUOTA_TOOL_ID as COST_CHECK_QUOTA_TOOL_ID,
 )
+from intergrax.tools.providers.cost.tool_ids import (
+    COST_FORECAST_SPEND_TOOL_ID as COST_FORECAST_SPEND_TOOL_ID,
+)
+from intergrax.tools.providers.cost.tool_ids import (
+    COST_GET_RUN_BUDGET_TOOL_ID as COST_GET_RUN_BUDGET_TOOL_ID,
+)
+from intergrax.tools.registry.tenant_binding import run_bound_tenant_id
 from intergrax.tools.registry.wiring import ToolWiringContext
+
+
+def names_only_the_run_tenant(scope_id: str, run_tenant: str) -> bool:
+    """
+    A quota ``scope_id`` carries no scope kind of its own, so a bare id is read as a tenant id
+    (tenant fairness quotas use exactly that). Other scopes are named ``<budget scope>:<id>``.
+    """
+    if scope_id == run_tenant:
+        return True
+    kind, _, name = scope_id.partition(":")
+    if not name:
+        return False
+    if kind == BudgetScope.TENANT.value:
+        return name == run_tenant
+    return kind in {scope.value for scope in BudgetScope}
+
+
+def assert_run_tenant_is_not_scope_like(run_tenant: str) -> None:
+    """A tenant id such as ``agent:x`` cannot be told from a quota or envelope of that scope."""
+    if run_tenant.startswith(tuple(f"{scope.value}:" for scope in BudgetScope)):
+        raise RunTenantRefusedError("run_tenant_reads_as_budget_scope")
 
 
 def cost_get_run_budget(ctx: ToolWiringContext, params: CostGetRunBudgetInput) -> CostGetRunBudgetOutput:
@@ -90,11 +117,15 @@ def cost_check_quota(ctx: ToolWiringContext, params: CostCheckQuotaInput) -> Cos
 def cost_forecast_spend(ctx: ToolWiringContext, params: CostForecastSpendInput) -> CostForecastSpendOutput:
     if not ctx.cost_envelopes:
         raise RuntimeError("cost_envelopes_not_configured")
+    run_tenant = run_bound_tenant_id(ctx)
+    assert_run_tenant_is_not_scope_like(run_tenant)
 
     baseline: list[CostUsageSnapshot] = []
     current: list[CostUsageSnapshot] = []
     for envelope in ctx.cost_envelopes:
         scope_id = f"{envelope.scope.value}:{envelope.scope_id}"
+        if not names_only_the_run_tenant(scope_id, run_tenant):
+            continue
         spent_amount = float(envelope.spent_amount)
         current.append(
             CostUsageSnapshot(

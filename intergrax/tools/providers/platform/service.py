@@ -8,6 +8,7 @@ from urllib.parse import quote
 from intergrax.integrations.contracts.ci_cd import CiCdBackend
 from intergrax.integrations.contracts.feature_flag import FeatureFlagBackend
 from intergrax.integrations.contracts.secrets_store import SecretsStore
+from intergrax.tools.core.run_tenant_handler import RunTenantRefusedError
 from intergrax.tools.providers.platform.contracts import (
     PlatformCancelWorkflowRunInput,
     PlatformCheckSuiteOutput,
@@ -26,6 +27,7 @@ from intergrax.tools.providers.platform.contracts import (
     PlatformPutSecretOutput,
     PlatformWorkflowRunOutput,
 )
+from intergrax.tools.registry.tenant_binding import trusted_request_identity
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 PLATFORM_GET_SECRET_TOOL_ID = "platform.get_secret"
@@ -36,6 +38,8 @@ PLATFORM_GET_WORKFLOW_RUN_TOOL_ID = "platform.get_workflow_run"
 PLATFORM_LIST_CHECK_SUITES_TOOL_ID = "platform.list_check_suites"
 PLATFORM_LIST_WORKFLOW_RUNS_TOOL_ID = "platform.list_workflow_runs"
 PLATFORM_CANCEL_WORKFLOW_RUN_TOOL_ID = "platform.cancel_workflow_run"
+
+USER_IDENTITY_MISMATCH = "user_identity_mismatch"
 
 
 SECRET_TENANT_PATH_PREFIX = "tenants/"
@@ -100,10 +104,19 @@ def platform_evaluate_feature_flag(
     backend: FeatureFlagBackend | None = ctx.feature_flag_backend
     if backend is None:
         raise RuntimeError("feature_flag_backend_not_configured")
+    user_id = params.user_id.strip()
+    if user_id:
+        identity = trusted_request_identity(ctx)
+        if (
+            identity is None
+            or (identity.user_id or "").strip() != user_id
+            or identity.tenant_id != params.tenant_id.strip()
+        ):
+            raise RunTenantRefusedError(USER_IDENTITY_MISMATCH)
     evaluation = backend.evaluate(
         params.flag_key.strip(),
         tenant_id=params.tenant_id.strip(),
-        user_id=params.user_id,
+        user_id=user_id,
     )
     return PlatformFeatureFlagOutput(
         key=evaluation.key,
