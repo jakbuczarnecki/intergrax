@@ -13,7 +13,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from ..autonomy import AutonomyGrantService, SfxGrantRecord
-from ..canonical import canonical_digest
+from ..canonical import canonical_digest, parse_json_strict
 from ..contracts import (
     BusinessScenarioSpecification,
     EngineeringHandoffRequest,
@@ -216,5 +216,15 @@ def _job_reserved(grant: SfxGrantRecord, candidate_id: str) -> bool:
 def _require_hypothesis(work: CandidateWork, draft: SefIntentDraft) -> None:
     """A candidate whose improvement the job would not be told about is not built."""
     hypothesis = work.improvement_hypothesis
-    if hypothesis != BASELINE_HYPOTHESIS and hypothesis not in draft.text_untrusted:
+    if hypothesis != BASELINE_HYPOTHESIS and _stated_hypothesis(draft) != hypothesis:
         raise MissionRefused("hypothesis_not_carried", "the derived intent does not state the improvement hypothesis")
+
+
+def _stated_hypothesis(draft: SefIntentDraft) -> object:
+    """The hypothesis field of the delegation block, or ``None`` when the draft states none."""
+    try:
+        body = parse_json_strict(draft.text_untrusted.encode("utf-8"))
+    except ValueError:
+        return None
+    block = body.get("delegation") if isinstance(body, dict) else None
+    return block.get("improvement_hypothesis") if isinstance(block, dict) else None

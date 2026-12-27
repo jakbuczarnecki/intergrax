@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
@@ -307,3 +308,21 @@ def test_a_refusal_before_the_send_gives_the_claim_back(tmp_path: Path) -> None:
     world.capability.accepts = True
     world.submit(draft)
     assert world.client.submits == [(s.TENANT, draft.intent_id)]
+
+
+def test_the_draft_states_the_hypothesis_of_its_iteration(tmp_path: Path) -> None:
+    world = d.World(tmp_path, hypothesis="Match totals before the tax line.")
+    block = json.loads(world.draft().text_untrusted)["delegation"]
+    assert block["improvement_hypothesis"] == "Match totals before the tax line."
+
+
+def test_the_grant_of_another_mission_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    with pytest.raises(GrantRefused):
+        world.draft(mission_id="mission-other")
+
+
+def test_an_unknown_candidate_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    with pytest.raises(DelegationScopeRefused):
+        world.draft(candidate_id="candidate-other")
