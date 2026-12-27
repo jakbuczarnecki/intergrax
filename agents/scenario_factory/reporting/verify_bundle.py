@@ -19,7 +19,7 @@ import os
 import re
 import stat
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -67,15 +67,51 @@ _ABSOLUTE_PATHS = tuple(
 _URL = re.compile(r"\b[A-Za-z][A-Za-z0-9+.\-]*://([^\s\"'<>\\)\]}`,]*)")
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]", "json-schema.org", "example.com", "example.org", "example.net")
 _RESERVED_SUFFIXES = (".example", ".invalid", ".test", ".example.com", ".example.org", ".example.net")
+_JSON_STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 
 
 def sha256(content: bytes) -> str:
     return "sha256:" + hashlib.sha256(content).hexdigest()
 
 
+def _unescaped(text: str, depth: int = 3) -> Iterator[str]:
+    """``text``, then the same with JSON strings and member names decoded, also JSON nested in a string."""
+    yield text
+    if not depth or "\\" not in text:
+        return
+    nested: list[str] = []
+
+    def decode(match: re.Match[str]) -> str:
+        literal = match.group(0)
+        if "\\" not in literal:
+            return literal
+        try:
+            value = json.loads(literal, strict=False)
+        except ValueError:
+            return literal
+        nested.append(value)
+        return f'"{value}"'
+
+    decoded = _JSON_STRING.sub(decode, text)
+    if nested:
+        yield decoded
+    for value in nested:
+        yield from _unescaped(value, depth - 1)
+
+
 def leak_findings(content: bytes) -> list[str]:
-    """Kinds of forbidden material in one file; the matched text is never returned."""
-    text = content.decode("utf-8", errors="replace")
+    """Kinds of forbidden material in one file; the matched text is never returned.
+
+    The bytes are read as UTF-8 and as UTF-16 of either byte order, with or without BOM.
+    """
+    findings: dict[str, None] = {}
+    for encoding in ("utf-8", "utf-16-le", "utf-16-be"):
+        for text in _unescaped(content.decode(encoding, errors="replace")):
+            findings.update(dict.fromkeys(_text_findings(text)))
+    return list(findings)
+
+
+def _text_findings(text: str) -> list[str]:
     findings: list[str] = []
     if any(pattern.search(text) for pattern in _SECRETS):
         findings.append("secret")

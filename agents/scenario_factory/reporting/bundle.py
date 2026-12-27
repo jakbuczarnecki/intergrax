@@ -184,8 +184,16 @@ def _require_bound(
     report = request.report
     for record in records.values():
         record.verify_digest()
-    for record in (request.approval, report.blueprint, report.run_report, report.run_result, report.test_plan):
-        scope.require(tenant_id=record.tenant_id, workspace_id=record.workspace_id)
+    # Every record by the members it has, so a new record type cannot be left out.
+    scenario_id = report.run_result.scenario_id
+    for name, record in records.items():
+        members = record.model_dump()
+        scope.require(
+            tenant_id=members.get("tenant_id", scope.tenant_id),
+            workspace_id=members.get("workspace_id", scope.workspace_id),
+        )
+        if members.get("scenario_id", scenario_id) != scenario_id:
+            raise PackageExportRefused("sfx.reporting.foreign_record", f"{name} is of another scenario")
     blueprint = report.blueprint
     if request.approval.approved_artifact_digest != blueprint.canonical_digest:
         raise PackageExportRefused("sfx.reporting.approval", "the approval covers another blueprint")
