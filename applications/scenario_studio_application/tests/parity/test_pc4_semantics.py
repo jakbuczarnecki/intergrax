@@ -1,0 +1,111 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""PC-4: same result, stored bytes, transitions and side effects through every door."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from agents.scenario_factory.services import SfxRequestContext, SfxResult, SfxServiceLayer
+from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
+from agents.scenario_factory.services.ports import SfxPorts
+from agents.scenario_factory.tests.parity.samples import encode, sample
+
+from scenario_studio_application.tests.parity import worlds
+from scenario_studio_application.tests.parity.doors import (
+    DOORS,
+    cli_command,
+    comparable,
+    via_api,
+    via_cli,
+    via_mcp,
+)
+from scenario_studio_application.tests.support import principal
+
+pytestmark = pytest.mark.unit
+
+_OPERATIONS = [item.operation_id for item in SERVICE_CATALOG.operations]
+
+
+class _Recording(SfxServiceLayer):
+    """The real catalog; records what a door passes to the service and answers one result."""
+
+    def __init__(self) -> None:
+        real = build_service_layer(SfxPorts())
+        super().__init__(real.catalog, real._handlers)
+        self.calls: list[tuple[str, bytes, SfxRequestContext]] = []
+
+    def invoke(self, operation_id: str, content: bytes, context: SfxRequestContext) -> SfxResult:
+        self.calls.append((operation_id, content, context))
+        return SfxResult(operation_id, "sfx.recorded.v1", "sha256:" + "0" * 64, {"recorded": True}, b"{}")
+
+
+@pytest.mark.parametrize("operation_id", _OPERATIONS)
+def test_a_door_only_transports_to_the_one_service(operation_id: str) -> None:
+    """Covers every operation: a door adds no effect of its own and changes no input or result."""
+    layer = _Recording()
+    content = encode(sample(operation_id, "STUDIO"))
+
+    over_api = via_api(layer, operation_id, content, principal())
+    over_mcp = via_mcp(layer, operation_id, content, principal())
+
+    (api_id, api_bytes, api_context), (mcp_id, mcp_bytes, mcp_context) = layer.calls
+    assert (api_id, api_bytes) == (mcp_id, mcp_bytes) == (operation_id, content)
+    assert api_context.model_dump(exclude={"door"}) == mcp_context.model_dump(exclude={"door"})
+    assert (api_context.door, mcp_context.door) == ("STUDIO", "MCP")
+    assert over_api == over_mcp
+
+
+@pytest.mark.parametrize("operation_id", worlds.READ_ONLY)
+def test_an_artifact_operation_answers_alike_on_three_doors(operation_id: str, tmp_path: Path) -> None:
+    content = encode(sample(operation_id, "STUDIO"))
+    layer = build_service_layer(SfxPorts())
+
+    over_api = via_api(layer, operation_id, content, principal())
+    over_mcp = via_mcp(layer, operation_id, content, principal())
+    over_cli = via_cli(operation_id, content, tmp_path)
+
+    assert cli_command(operation_id) is not None
+    assert "sfx.error" not in over_api
+    assert over_api == over_mcp
+    assert comparable(over_api, over_cli) == over_cli
+
+
+def _run(door: str, operation_id: str, root: Path) -> tuple[dict[str, Any], Any]:
+    build, prepare = worlds.WORLDS[operation_id]
+    root.mkdir()
+    world = build(root)
+
+    def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:
+        body = DOORS[door](world.layer, target, encode(command), principal())
+        assert "sfx.error" not in body, body
+        return body
+
+    try:
+        body = invoke(operation_id, prepare(invoke, door))
+        return body, world.stored()
+    finally:
+        world.close()
+
+
+def test_every_operation_has_a_world_or_a_reason() -> None:
+    listed = [*worlds.WORLDS, *worlds.NO_WORLD, *worlds.READ_ONLY]
+
+    assert sorted(listed) == sorted(_OPERATIONS)
+
+
+@pytest.mark.parametrize("operation_id", [item for item in _OPERATIONS if item not in worlds.READ_ONLY])
+def test_an_operation_has_the_same_effects_through_both_doors(operation_id: str, tmp_path: Path) -> None:
+    if operation_id in worlds.NO_WORLD:
+        pytest.skip(f"NOT RUN: stored-effect parity of {operation_id}: {worlds.NO_WORLD[operation_id]}")
+
+    studio_body, studio_stored = _run("STUDIO", operation_id, tmp_path / "studio")
+    mcp_body, mcp_stored = _run("MCP", operation_id, tmp_path / "mcp")
+
+    if operation_id.endswith("_session"):
+        assert worlds.without_door(studio_body) == worlds.without_door(mcp_body)
+    else:
+        assert studio_body == mcp_body
+    assert studio_stored == mcp_stored
