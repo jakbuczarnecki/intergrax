@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario
+from intergrax.contracts.evaluation_contracts import EvalDataset, EvalScenario, EvalThresholds
 from intergrax.contracts.run_budget import RunBudget
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
@@ -245,6 +245,12 @@ def test_a_search_counts_one_execution_per_scenario_and_configuration(tmp_path: 
     assert adapter.calls == outcome.executions * MODEL_CALLS_PER_EXECUTION
     assert outcome.tokens == adapter.calls * 25
     assert outcome.monetary is not None and outcome.monetary > 0
+
+
+def test_the_search_evaluator_tolerates_the_protocol_cost_and_latency_noise(tmp_path: Path) -> None:
+    wiring = _host(_FakeAdapter()).wiring(_search_request(tmp_path, _datasets(), executions=8))
+
+    assert wiring.evaluator.thresholds == EvalThresholds(cost_latency_regression_ratio=0.20)
 
 
 @pytest.mark.parametrize(("tasks", "dispatched"), [(4, 0), (2, 2)])

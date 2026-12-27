@@ -1319,6 +1319,7 @@ class W2DesignSearchController:
             settings=settings,
             run_status="completed",
             search_note=note,
+            thresholds=self._evaluator.thresholds,
         )
 
     def _model_calls(self, search: _Search) -> ModelCallGate:

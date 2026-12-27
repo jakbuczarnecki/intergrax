@@ -1186,6 +1186,7 @@ class AgentDesignSearchController:
                 objective=objective,
                 baseline_scenario_outputs=evaluation.baseline_outputs,
                 candidate_scenario_outputs=evaluation.candidate_outputs,
+                eval_thresholds=evaluation.sealed_thresholds,
             )
             bundle = bundle.model_copy(update={"bundle_digest": compute_evidence_bundle_digest(bundle)})
             validate_evidence_bundle_against_archive(bundle, evaluated)
@@ -1272,6 +1273,7 @@ class AgentDesignSearchController:
             assessor=settings.assessor,
             rubric=settings.rubric,
             robustness=settings.robustness,
+            thresholds=self._evaluator.thresholds,
         )
         return decision, baseline, candidate
 

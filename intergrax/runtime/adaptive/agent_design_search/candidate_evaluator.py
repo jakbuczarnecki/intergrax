@@ -13,6 +13,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvalRun,
     EvalScenario,
     EvalSubjectOutput,
+    EvalThresholds,
 )
 from intergrax.eval.eval_comparison import compare_eval_runs
 from intergrax.eval.evaluators import EvaluatorRegistry
@@ -63,6 +64,12 @@ class ComparativeEvaluation:
     baseline_outputs: tuple[AdasScenarioOutput, ...]
     candidate_outputs: tuple[AdasScenarioOutput, ...]
 
+    @property
+    def sealed_thresholds(self) -> EvalThresholds | None:
+        """The applied thresholds to record in evidence; None when they are the defaults."""
+        applied = self.comparison.thresholds
+        return None if applied == EvalThresholds() else applied
+
 
 @dataclass(frozen=True, slots=True)
 class ComparativeSelection:
@@ -85,6 +92,7 @@ class AgentCandidateEvaluator:
         prompt: EvalRevisionRef,
         code_sha: str,
         seed: int = 0,
+        thresholds: EvalThresholds | None = None,
     ) -> None:
         self._dataset = dataset
         self._registry = registry
@@ -93,10 +101,16 @@ class AgentCandidateEvaluator:
         self._prompt = prompt
         self._code_sha = code_sha
         self._seed = seed
+        self._thresholds = thresholds
 
     @property
     def dataset(self) -> EvalDataset:
         return self._dataset
+
+    @property
+    def thresholds(self) -> EvalThresholds | None:
+        """Comparison thresholds of this evaluator; None means the strict defaults."""
+        return self._thresholds
 
     def matches_objective(self, objective: AgentDesignObjective | W2AgentDesignObjective) -> bool:
         return (
@@ -137,7 +151,7 @@ class AgentCandidateEvaluator:
     ) -> ComparativeEvaluation:
         baseline_run = self._run(tenant_id, baseline)
         candidate_run = self._run(tenant_id, candidate)
-        comparison = compare_eval_runs(baseline_run, candidate_run)
+        comparison = compare_eval_runs(baseline_run, candidate_run, thresholds=self._thresholds)
         comparison_id = adas_eval_comparison_id(comparison)
         return ComparativeEvaluation(
             baseline_result=self._result(

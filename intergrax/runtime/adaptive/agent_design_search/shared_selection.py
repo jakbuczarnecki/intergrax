@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
-from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset, EvalThresholds
 from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     ArmStatus,
     SelectionDecision,
@@ -227,6 +227,7 @@ def _gated(
     baseline: ArmEvidence,
     candidates: tuple[SelectionCandidate, ...],
     settings: SharedSelectionSettings,
+    thresholds: EvalThresholds | None,
 ) -> _Verdict:
     """The W3 gates and ranking over every candidate; only a compared winner may be selected."""
     decision = select_among_candidates(
@@ -241,6 +242,7 @@ def _gated(
         robustness=settings.robustness,
         eligible_arm_ids=frozenset(c.arm.arm_id for c in candidates if _beats_baseline(c)),
         composite_arm_ids=frozenset(c.arm.arm_id for c in candidates if c.composite),
+        thresholds=thresholds,
     )
     selected = decision.selected_arm_id
     if selected is not None:
@@ -314,6 +316,7 @@ def select_search_run(
     settings: SharedSelectionSettings | None = None,
     run_status: str = "completed",
     search_note: str = "",
+    thresholds: EvalThresholds | None = None,
 ) -> SharedSelection:
     """Decide one search run and build its report. Nothing is persisted here."""
     arm_ids = [c.arm.arm_id for c in candidates] + [u.arm_id for u in unevaluated]
@@ -333,7 +336,7 @@ def select_search_run(
     elif settings is None:
         verdict = _compare_only(dataset, baseline, candidates)
     else:
-        verdict = _gated(scope, dataset, baseline, candidates, settings)
+        verdict = _gated(scope, dataset, baseline, candidates, settings, thresholds)
 
     skipped = tuple(
         RunReportEntry(

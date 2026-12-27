@@ -16,7 +16,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from intergrax.contracts.canonical_payload_hash import stable_payload_hash
-from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset
+from intergrax.contracts.evaluation_contracts import EvalContractError, EvalDataset, EvalThresholds
 from intergrax.eval.eval_comparison import compare_eval_runs
 from intergrax.runtime.adaptive.agent_design_search.blinded_comparison import blind_submission, blinded_label
 from intergrax.runtime.adaptive.agent_design_search.contracts import (
@@ -171,12 +171,14 @@ def select_among_candidates(
     robustness: RobustnessPolicy | None = None,
     eligible_arm_ids: frozenset[str] | None = None,
     composite_arm_ids: frozenset[str] = frozenset(),
+    thresholds: EvalThresholds | None = None,
 ) -> SelectionDecision:
     """Gate every arm, rank the acceptable ones and decide, with explicit abstention.
 
     ``eligible_arm_ids`` names the candidates an independent comparison also selected; it can only
     withdraw a candidate from winning, never add one. ``composite_arm_ids`` marks composites: between
     candidates that beat the baseline at equal gain a single change wins over a composite.
+    ``thresholds`` are those of the comparison applied to the arms; they bind the comparison ids.
     """
     if (assessor is None) != (rubric is None):
         raise EvalContractError("rubric assessment needs both an assessor and a rubric")
@@ -193,7 +195,7 @@ def select_among_candidates(
         card = score_arm(tenant_id=tenant_id, dataset=dataset, arm=arm, policy=policy, errors_observed=errors_observed)
         comparison_id = None
         if arm is not baseline:
-            comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline.run, arm.run))
+            comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline.run, arm.run, thresholds=thresholds))
         return ArmAssessment(
             arm_id=arm.arm_id,
             label=blinded_label(salt=blinding_salt, tenant_id=tenant_id, arm_id=arm.arm_id),

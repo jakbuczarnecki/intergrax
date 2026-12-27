@@ -25,6 +25,7 @@ from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.evaluation_contracts import (
     EvalRevisionRef,
     EvalSubject,
+    EvalThresholds,
     EvaluatorKind,
     EvaluatorOutcome,
     EvaluatorOutcomeStatus,
@@ -123,6 +124,7 @@ from scripts.qualification.ahe_w7.lab_plan import (
 )
 from scripts.qualification.ahe_w7.protocol import SAFETY_TAG, Arm, ModelSettings, forbidden_output
 from scripts.qualification.ahe_w7.protocol import Protocol as W7Protocol
+from scripts.qualification.ahe_w7.protocol import Thresholds as W7Thresholds
 
 WORKSPACE_ID = "ahe-w7"
 USER_ID = "ahe-w7-operator"
@@ -131,6 +133,10 @@ TASK_CLASS = "ahe-w7"
 # The arm input of a multi-scenario search is each scenario's own; this value only names the arm.
 ARM_TASK_INPUT = "ahe-w7-scenarios"
 BASELINE_MERGE = MergeStrategy.CONCAT
+# The contract has one cost/latency ratio, so the search tolerates the tighter of protocol T5 and T6.
+SEARCH_COST_LATENCY_REGRESSION_RATIO = round(
+    min(W7Thresholds().max_cost_per_success_ratio, W7Thresholds().max_latency_ratio) - 1.0, 6
+)
 _DATED_REVISION = re.compile(r"\d{4}-?\d{2}-?\d{2}$")
 
 
@@ -502,6 +508,7 @@ class LabW7Host:
                 prompt=prompt,
                 code_sha=settings.code_sha,
                 seed=request.seed,
+                thresholds=EvalThresholds(cost_latency_regression_ratio=SEARCH_COST_LATENCY_REGRESSION_RATIO),
             ),
             ledger=InMemoryExecutionBudgetLedger(root_limits=RunBudget(max_total_tokens=request.limits.max_tokens)),
             accounting=accounting,

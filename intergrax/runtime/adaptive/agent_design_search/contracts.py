@@ -19,12 +19,14 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictBool,
     StrictInt,
     StrictStr,
     ValidationError,
     field_serializer,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -35,6 +37,7 @@ from intergrax.contracts.evaluation_contracts import (
     EvalRevisionRef,
     EvalRun,
     EvalScenario,
+    EvalThresholds,
     text_digest,
 )
 from intergrax.contracts.orchestration_enums import MergeStrategy
@@ -2056,6 +2059,16 @@ class AgentCandidateEvidenceBundle(BaseModel):
     objective: AgentDesignObjective | W2AgentDesignObjective | None = None
     baseline_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
     candidate_scenario_outputs: tuple[AdasScenarioOutput, ...] | None = None
+    #: Comparison thresholds applied to the embedded runs; absent means the defaults.
+    eval_thresholds: EvalThresholds | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_default_thresholds(self, handler: SerializerFunctionWrapHandler):  # type: ignore[no-untyped-def]
+        # Never written when absent, so earlier bundles keep their bytes and digest.
+        data = handler(self)
+        if self.eval_thresholds is None:
+            data.pop("eval_thresholds", None)
+        return data
 
     @model_validator(mode="after")
     def _evaluation_refs_resolve_to_embedded_runs(self) -> Self:
@@ -2065,6 +2078,7 @@ class AgentCandidateEvidenceBundle(BaseModel):
             self.eval_dataset,
             self.baseline_eval_run,
             self.candidate_eval_run,
+            self.eval_thresholds,
         )
         carries_evaluation = self.baseline_evaluation_result is not None or self.evaluation_result is not None
         if all(item is None for item in binding) and not (self.sealed and carries_evaluation):
@@ -2101,7 +2115,9 @@ class AgentCandidateEvidenceBundle(BaseModel):
             ):
                 raise ValueError("eval run does not cover exactly the embedded dataset scenarios")
         compared_run = baseline_run if candidate_run is None else candidate_run
-        comparison_id = adas_eval_comparison_id(compare_eval_runs(baseline_run, compared_run))
+        comparison_id = adas_eval_comparison_id(
+            compare_eval_runs(baseline_run, compared_run, thresholds=self.eval_thresholds)
+        )
         for result, run, configuration_digest in evaluated:
             if run.tenant_id != self.tenant_id or run.dataset_digest != f"sha256:{self.dataset_content_digest}":
                 raise ValueError("eval run scope or dataset digest does not match the bundle")
