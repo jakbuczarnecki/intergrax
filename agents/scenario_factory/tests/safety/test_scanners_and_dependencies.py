@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -114,3 +115,9 @@ def test_real_pip_audit_detects_the_seeded_distribution(tmp_path: Path) -> None:
     tree = snapshot(tmp_path, {"agents/matcher/requirements.txt": _VULNERABLE.encode()})
     findings, _ = dependency_findings(tree, SubprocessToolRunner(), allowlist)
     assert any(finding.code.endswith(".vulnerable") for finding in findings)
+
+
+def test_a_stderr_message_in_another_code_page_does_not_disturb_the_report(tmp_path: Path) -> None:
+    script = "import sys; sys.stderr.buffer.write(b'Odmowa dost\\xeapu'); sys.stderr.flush(); print('{}')"
+    output = SubprocessToolRunner().run([sys.executable, "-c", script], cwd=tmp_path, timeout=60)
+    assert output == ToolOutput(returncode=0, stdout="{}\n")

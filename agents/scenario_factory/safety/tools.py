@@ -38,8 +38,17 @@ class SubprocessToolRunner:
 
     def run(self, argv: Sequence[str], *, cwd: Path, timeout: int) -> ToolOutput:
         try:
+            # Only the exit code and stdout are read. stderr is not: on Windows it can carry operating
+            # system messages in the console code page, which must not be decoded as UTF-8.
             completed = subprocess.run(
-                list(argv), cwd=cwd, timeout=timeout, capture_output=True, text=True, encoding="utf-8", check=False
+                list(argv),
+                cwd=cwd,
+                timeout=timeout,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                encoding="utf-8",
+                check=False,
             )
         except subprocess.TimeoutExpired as exc:
             raise GateError(f"{Path(argv[0]).stem} timed out after {timeout}s") from exc
