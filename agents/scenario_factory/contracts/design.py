@@ -1,0 +1,198 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""SFX-CON-04..07: capability resolution, blueprint, integration and test plans."""
+
+from __future__ import annotations
+
+import re
+from typing import Annotated, ClassVar, Literal
+
+from pydantic import Field, WithJsonSchema, model_validator
+
+from ..canonical import MAX_SAFE_INTEGER
+from .base import (
+    ArrayOf,
+    ArtifactVersionRef,
+    AuthorityLevel,
+    Digest,
+    Identifier,
+    NonEmptyArrayOf,
+    NonNegativeInt,
+    SecretRef,
+    SfxArtifactRecord,
+    SfxContractModel,
+    SignedInt,
+    Slug,
+    bounded,
+    matching,
+    sorted_set,
+)
+
+Resolution = Literal["REUSE_AS_IS", "REUSE_WITH_CONFIGURATION", "EXTEND", "NEW_REQUIRED", "UNRESOLVED"]
+WorkspacePath = Annotated[str, matching(r"^applications/[a-z][a-z0-9_]*_scenario(_application)?/$")]
+
+
+class InventoryRef(SfxContractModel):
+    inventory_version: Annotated[
+        Annotated[str, matching(r"^[A-Za-z0-9][A-Za-z0-9._:+/-]*$")],
+        Field(min_length=1, max_length=256),
+    ]
+    inventory_digest: Digest
+
+
+class CapabilityResolution(SfxContractModel):
+    requirement_id: Identifier
+    capability_id: Identifier | None
+    resolution: Resolution
+    rationale: Annotated[str, bounded(2000)]
+    evidence_ref: Identifier | None
+
+
+class CapabilityResolutionReport(SfxArtifactRecord):
+    """SFX-CON-04. Closed-world resolution of every specification requirement."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.capability_resolution_report.v1"
+
+    schema_version: Literal["sfx.capability_resolution_report.v1"]
+    specification_ref: ArtifactVersionRef
+    inventory_ref: InventoryRef
+    resolutions: Annotated[ArrayOf[CapabilityResolution], sorted_set("requirement_id")]
+    unresolved_count: NonNegativeInt
+
+    @model_validator(mode="after")
+    def _count_matches(self) -> CapabilityResolutionReport:
+        actual = sum(row.resolution == "UNRESOLVED" for row in self.resolutions)
+        if actual != self.unresolved_count:
+            raise ValueError("unresolved_count must equal the number of UNRESOLVED rows")
+        return self
+
+
+class CapabilityBinding(SfxContractModel):
+    binding_id: Identifier
+    requirement_id: Identifier
+    capability_id: Identifier
+    resolution: Literal["REUSE_AS_IS", "REUSE_WITH_CONFIGURATION", "EXTEND", "NEW_REQUIRED"]
+    configuration_ref: Identifier | None
+
+
+class BlueprintAgent(SfxContractModel):
+    agent_id: Identifier
+    role: Annotated[str, bounded(500)]
+    lifecycle_state: Literal["experimental", "development", "candidate", "staging"]
+
+
+class AllowedTool(SfxContractModel):
+    tool_id: Identifier
+    side_effect: Literal["NONE", "READ", "WRITE"]
+
+
+class ScenarioBlueprint(SfxArtifactRecord):
+    """SFX-CON-05. Composition of platform capabilities; its digest is ``D_bp``."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.scenario_blueprint.v1"
+
+    schema_version: Literal["sfx.scenario_blueprint.v1"]
+    specification_ref: ArtifactVersionRef
+    resolution_report_ref: ArtifactVersionRef
+    scenario_slug: Slug
+    workspace_path: WorkspacePath
+    capability_bindings: Annotated[NonEmptyArrayOf[CapabilityBinding], sorted_set("binding_id")]
+    agents: Annotated[ArrayOf[BlueprintAgent], sorted_set("agent_id")]
+    tool_allowlist: Annotated[ArrayOf[AllowedTool], sorted_set("tool_id")]
+    integration_plan_ref: ArtifactVersionRef | None
+    test_plan_ref: ArtifactVersionRef | None
+    authority_level: AuthorityLevel
+    environment_profile: Literal["LAB"]
+
+
+_SETTING_KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
+_SECRET_KEY_PATTERN = r"(password|secret|token|apikey|api_key|credential|private_key)"
+SettingValue = str | SignedInt | bool
+_SETTINGS_SCHEMA = {
+    "type": "object",
+    "propertyNames": {
+        "pattern": _SETTING_KEY_PATTERN,
+        "not": {"pattern": _SECRET_KEY_PATTERN},
+    },
+    "additionalProperties": {
+        "type": ["string", "integer", "boolean"],
+        "minimum": -MAX_SAFE_INTEGER,
+        "maximum": MAX_SAFE_INTEGER,
+    },
+}
+
+
+class SecretBinding(SfxContractModel):
+    name: Annotated[str, matching(_SETTING_KEY_PATTERN)]
+    secret_ref: SecretRef
+
+
+class NetworkEgress(SfxContractModel):
+    mode: Literal["DENY_ALL", "ALLOWLIST"]
+    allowlist: Annotated[ArrayOf[Annotated[str, bounded(253)]], sorted_set()]
+
+    @model_validator(mode="after")
+    def _deny_all_is_empty(self) -> NetworkEgress:
+        if self.mode == "DENY_ALL" and self.allowlist:
+            raise ValueError("DENY_ALL requires an empty allowlist")
+        return self
+
+
+class IntegrationSetup(SfxContractModel):
+    integration_id: Identifier
+    kind: Literal["FIXTURE_ADAPTER", "STUB_HTTP", "LOCAL_VECTOR_STORE", "VENDOR_SANDBOX", "LIVE_VENDOR"]
+    adapter_ref: Identifier
+    settings: Annotated[
+        dict[Annotated[str, matching(_SETTING_KEY_PATTERN)], SettingValue],
+        WithJsonSchema(_SETTINGS_SCHEMA),
+    ]
+    secret_refs: Annotated[ArrayOf[SecretBinding], sorted_set("name")]
+    network_egress: NetworkEgress
+    prod_q_required: bool
+
+    @model_validator(mode="after")
+    def _rules(self) -> IntegrationSetup:
+        if any(re.search(_SECRET_KEY_PATTERN, key) for key in self.settings):
+            raise ValueError("secrets belong in secret_refs, not in settings")
+        if self.kind == "LIVE_VENDOR" and not self.prod_q_required:
+            raise ValueError("LIVE_VENDOR requires prod_q_required")
+        return self
+
+
+class IntegrationSetupPlan(SfxArtifactRecord):
+    """SFX-CON-06. Integration configuration; secrets appear only as references."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.integration_setup_plan.v1"
+
+    schema_version: Literal["sfx.integration_setup_plan.v1"]
+    blueprint_ref: ArtifactVersionRef
+    integrations: Annotated[ArrayOf[IntegrationSetup], sorted_set("integration_id")]
+
+
+class TestCase(SfxContractModel):
+    __test__: ClassVar[bool] = False
+
+    test_id: Identifier
+    kind: Literal["POSITIVE", "NEGATIVE", "SECURITY", "PERFORMANCE", "EVAL"]
+    description: Annotated[str, bounded(2000)]
+    fixture_ref: Identifier | None
+    expected_outcome: Annotated[str, bounded(2000)]
+    acceptance_criterion_ids: Annotated[ArrayOf[Identifier], sorted_set()]
+
+
+class EvalSuite(SfxContractModel):
+    suite_id: Identifier
+    metric: Identifier
+    target_ref: Annotated[str, matching(r"^OD-SFX-07(:[A-Za-z0-9._-]+)?$")]
+
+
+class ScenarioTestPlan(SfxArtifactRecord):
+    """SFX-CON-07. Sandbox test plan with negative and security cases."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.scenario_test_plan.v1"
+
+    schema_version: Literal["sfx.scenario_test_plan.v1"]
+    blueprint_ref: ArtifactVersionRef
+    test_cases: Annotated[NonEmptyArrayOf[TestCase], sorted_set("test_id")]
+    eval_suites: Annotated[ArrayOf[EvalSuite], sorted_set("suite_id")]
+    authority_level: Literal["L1", "L2"]

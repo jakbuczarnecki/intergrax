@@ -1,0 +1,513 @@
+{
+  "$defs": {
+    "AcceptanceCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "measured_by": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Measured By",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "statement",
+        "measured_by"
+      ],
+      "title": "AcceptanceCriterion",
+      "type": "object"
+    },
+    "Actor": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "HUMAN",
+            "SYSTEM",
+            "AGENT"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "role": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor_id",
+        "role",
+        "kind"
+      ],
+      "title": "Actor",
+      "type": "object"
+    },
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "BusinessRule": {
+      "additionalProperties": false,
+      "properties": {
+        "deterministic": {
+          "title": "Deterministic",
+          "type": "boolean"
+        },
+        "rule_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "statement",
+        "deterministic"
+      ],
+      "title": "BusinessRule",
+      "type": "object"
+    },
+    "DecisionPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "decision_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "requires_human_approval": {
+          "title": "Requires Human Approval",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "decision_id",
+        "description",
+        "requires_human_approval"
+      ],
+      "title": "DecisionPoint",
+      "type": "object"
+    },
+    "NonFunctionalTargets": {
+      "additionalProperties": false,
+      "properties": {
+        "latency_p95_target_ms": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Latency P95 Target Ms"
+        },
+        "volume_per_day": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Volume Per Day"
+        }
+      },
+      "required": [
+        "latency_p95_target_ms",
+        "volume_per_day"
+      ],
+      "title": "NonFunctionalTargets",
+      "type": "object"
+    },
+    "PrincipalRef": {
+      "additionalProperties": false,
+      "description": "Harness principal reference.",
+      "properties": {
+        "actor_kind": {
+          "enum": [
+            "HUMAN",
+            "AGENT",
+            "SYSTEM"
+          ],
+          "title": "Actor Kind",
+          "type": "string"
+        },
+        "principal_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Principal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "principal_id",
+        "actor_kind"
+      ],
+      "title": "PrincipalRef",
+      "type": "object"
+    },
+    "RequiredIntegration": {
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "enum": [
+            "INBOUND",
+            "OUTBOUND",
+            "BIDIRECTIONAL"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "integration_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Integration Id",
+          "type": "string"
+        },
+        "purpose": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "integration_id",
+        "purpose",
+        "direction"
+      ],
+      "title": "RequiredIntegration",
+      "type": "object"
+    },
+    "SpecificationInput": {
+      "additionalProperties": false,
+      "properties": {
+        "data_classification": {
+          "enum": [
+            "PUBLIC",
+            "INTERNAL",
+            "CONFIDENTIAL",
+            "RESTRICTED"
+          ],
+          "title": "Data Classification",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "input_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Input Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_id",
+        "description",
+        "data_classification"
+      ],
+      "title": "SpecificationInput",
+      "type": "object"
+    },
+    "SpecificationOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "output_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Output Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "output_id",
+        "description"
+      ],
+      "title": "SpecificationOutput",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.business_scenario_specification.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "SFX-CON-03. Validated business specification with measurable acceptance.",
+  "properties": {
+    "acceptance_criteria": {
+      "items": {
+        "$ref": "#/$defs/AcceptanceCriterion"
+      },
+      "minItems": 1,
+      "title": "Acceptance Criteria",
+      "type": "array"
+    },
+    "actors": {
+      "items": {
+        "$ref": "#/$defs/Actor"
+      },
+      "title": "Actors",
+      "type": "array"
+    },
+    "artifact_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Artifact Id",
+      "type": "string"
+    },
+    "authority_level_requested": {
+      "enum": [
+        "L0",
+        "L1",
+        "L2"
+      ],
+      "title": "Authority Level Requested",
+      "type": "string"
+    },
+    "business_rules": {
+      "items": {
+        "$ref": "#/$defs/BusinessRule"
+      },
+      "title": "Business Rules",
+      "type": "array"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "created_at": {
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+      "title": "Created At",
+      "type": "string"
+    },
+    "created_by": {
+      "$ref": "#/$defs/PrincipalRef"
+    },
+    "decision_points": {
+      "items": {
+        "$ref": "#/$defs/DecisionPoint"
+      },
+      "title": "Decision Points",
+      "type": "array"
+    },
+    "discovery_record_ref": {
+      "$ref": "#/$defs/ArtifactVersionRef"
+    },
+    "field_provenance": {
+      "additionalProperties": {
+        "enum": [
+          "ANSWERED",
+          "INFERRED",
+          "DEFAULT",
+          "MANUAL_EDIT"
+        ]
+      },
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "title": "Field Provenance",
+      "type": "object"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/SpecificationInput"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "integrations_required": {
+      "items": {
+        "$ref": "#/$defs/RequiredIntegration"
+      },
+      "title": "Integrations Required",
+      "type": "array"
+    },
+    "non_functional": {
+      "$ref": "#/$defs/NonFunctionalTargets"
+    },
+    "objective": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/SpecificationOutput"
+      },
+      "title": "Outputs",
+      "type": "array"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "scenario_slug": {
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Scenario Slug",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.business_scenario_specification.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "version": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "work_item_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Work Item Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "tenant_id",
+    "workspace_id",
+    "work_item_id",
+    "scenario_id",
+    "artifact_id",
+    "version",
+    "created_at",
+    "created_by",
+    "schema_version",
+    "discovery_record_ref",
+    "scenario_slug",
+    "title",
+    "objective",
+    "actors",
+    "inputs",
+    "outputs",
+    "business_rules",
+    "decision_points",
+    "integrations_required",
+    "non_functional",
+    "acceptance_criteria",
+    "field_provenance",
+    "authority_level_requested"
+  ],
+  "title": "BusinessScenarioSpecification",
+  "type": "object"
+}
