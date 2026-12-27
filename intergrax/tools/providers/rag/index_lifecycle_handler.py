@@ -23,6 +23,7 @@ from intergrax.tools.providers.rag.index_lifecycle_service import (
     perform_rag_purge_collection,
     perform_rag_search_by_metadata,
 )
+from intergrax.tools.providers.rag.run_tenant import RagRunTenantToolHandler
 
 
 class RagListDocumentsHandler(ServiceToolHandler[RagListDocumentsInput, RagListDocumentsOutput]):
@@ -37,9 +38,9 @@ class RagCheckIndexStatusHandler(ServiceToolHandler[RagCheckIndexStatusInput, Ra
     _service = perform_rag_check_index_status
 
 
-class RagSearchByMetadataHandler(ServiceToolHandler[RagSearchByMetadataInput, RagSearchByMetadataOutput]):
+class RagSearchByMetadataHandler(RagRunTenantToolHandler[RagSearchByMetadataInput, RagSearchByMetadataOutput]):
     _service = perform_rag_search_by_metadata
 
 
-class RagPurgeCollectionHandler(ServiceToolHandler[RagPurgeCollectionInput, RagPurgeCollectionOutput]):
+class RagPurgeCollectionHandler(RagRunTenantToolHandler[RagPurgeCollectionInput, RagPurgeCollectionOutput]):
     _service = perform_rag_purge_collection

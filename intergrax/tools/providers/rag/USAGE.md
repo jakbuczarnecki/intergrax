@@ -87,6 +87,13 @@ Deletes indexed vector chunks by document id via `vectorstore_manager.delete(ids
 
 Returns document count and available collection names from the active vector store.
 
+## Tenant binding
+
+Tools with a `tenant_id` input (`rag.retrieve`, `rag.preview_retrieval`, `rag.ingest_document`, `rag.schedule_ingest_job`,
+`rag.schedule_graph_maintenance_job`, `rag.search_by_metadata`, `rag.purge_collection`) always act for the run tenant
+(`ToolExecutionRequest.run_tenant_id`, set by `RuntimeToolInvoker`). The argument may be omitted or repeat it; another
+value (also in `metadata` / `filters`) or a missing run tenant raises `RagRunTenantRefusedError`.
+
 ## Agent allow-list
 
 ```python
