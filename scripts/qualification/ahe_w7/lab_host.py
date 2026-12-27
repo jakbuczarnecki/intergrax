@@ -16,7 +16,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -433,19 +433,7 @@ class LabW7Host:
         # The experience search checks provenance against the archive its acquisition wrote.
         archive = SQLiteAgentDesignArchive(archive_dir / "archive.db")
         profiles = SQLiteProfileVersionStore(state / "profiles.db")
-        baseline_version = f"ahe-w7-baseline-{request.tenant_id}"
-        if profiles.get(baseline_version) is None:
-            profiles.create_from_draft(
-                ProfileVersionDraft(
-                    version_id=baseline_version,
-                    artifact_type=ProfileArtifactType.ORCHESTRATION,
-                    artifact_payload={"merge_strategy": BASELINE_MERGE.value},
-                    status=ProfileVersionStatus.ACTIVE,
-                    created_by=USER_ID,
-                ),
-                tenant_id=request.tenant_id,
-                task_class=TASK_CLASS,
-            )
+        baseline_version = register_lab_baseline(profiles, request.tenant_id)
         accounting = LabCanonicalAccounting(
             build_owner_accounting(
                 db_path=state / "accounting.db",
@@ -658,24 +646,60 @@ def _effective(configuration: Configuration | None) -> dict[str, object]:
     return values
 
 
+def register_lab_baseline(profiles: SQLiteProfileVersionStore, tenant_id: str) -> str:
+    """The LAB baseline configuration as an ACTIVE profile version; idempotent. Returns its id."""
+    baseline_version = f"ahe-w7-baseline-{tenant_id}"
+    if profiles.get(baseline_version) is None:
+        profiles.create_from_draft(
+            ProfileVersionDraft(
+                version_id=baseline_version,
+                artifact_type=ProfileArtifactType.ORCHESTRATION,
+                artifact_payload={"merge_strategy": BASELINE_MERGE.value},
+                status=ProfileVersionStatus.ACTIVE,
+                created_by=USER_ID,
+            ),
+            tenant_id=tenant_id,
+            task_class=TASK_CLASS,
+        )
+    return baseline_version
+
+
 def host_refusals(protocol: W7Protocol, manifest: CampaignManifest, root: Path) -> tuple[str, ...]:
     """Why no host can be built; checked before any adapter is created or call made."""
     model = protocol.model
     if model is None:
         return ("the protocol pins no model",)
+    return model_host_refusals(
+        model,
+        code_sha=protocol.code_sha,
+        provider=manifest.provider,
+        price_table=root / manifest.price_table,
+        price_table_digest=manifest.price_table_digest,
+    )
+
+
+def model_host_refusals(
+    model: ModelSettings,
+    *,
+    code_sha: str | None,
+    provider: str,
+    price_table: Path,
+    price_table_digest: str,
+) -> tuple[str, ...]:
+    """The refusals of a measured host that do not depend on the W7 protocol document."""
     reasons = []
     if not (_DATED_REVISION.search(model.revision) and model.model_id.endswith(model.revision)):
         reasons.append("the model id does not end with a pinned, dated revision")
-    if protocol.code_sha is None:
+    if code_sha is None:
         reasons.append("the protocol pins no code revision")
     try:
-        table = load_price_table(root / manifest.price_table, expected_digest=manifest.price_table_digest)
+        table = load_price_table(price_table, expected_digest=price_table_digest)
     except PriceTableError:
         reasons.append("price table does not match its pinned digest")
     else:
-        if table.price_for(model.model_id, manifest.provider) is None:
+        if table.price_for(model.model_id, provider) is None:
             reasons.append("the model is not priced")
-    if api_key_env_for_provider(manifest.provider) is not None and resolve_api_key(manifest.provider) is None:
+    if api_key_env_for_provider(provider) is not None and resolve_api_key(provider) is None:
         reasons.append("no API key is configured for the provider")
     return tuple(reasons)
 
@@ -693,13 +717,7 @@ def compose_lab_host(
     model, code_sha = protocol.model, protocol.code_sha
     if reasons or model is None or code_sha is None:
         return None, reasons
-    registry = None
-    if consent_db is not None and consent_ref is not None and consent_db.is_file():
-        registry = SQLiteExperienceConsentRegistry(str(consent_db), environment=experience_environment_from_env)
-    adapter = LLMAdapterRegistry.create(manifest.provider, model=model.model_id)
-    if not isinstance(adapter, BaseLLMAdapter):
-        return None, ("the provider adapter records no usage, so nothing can be priced",)
-    host = LabW7Host(
+    return compose_measured_lab_host(
         LabHostSettings(
             tenant_id=protocol.tenant_id,
             code_sha=code_sha,
@@ -707,9 +725,27 @@ def compose_lab_host(
             model=model,
             price_table=root / manifest.price_table,
             price_table_digest=manifest.price_table_digest,
-            consent_registry=registry,
-            consent_ref=consent_ref,
         ),
+        consent_db=consent_db,
+        consent_ref=consent_ref,
+    )
+
+
+def compose_measured_lab_host(
+    settings: LabHostSettings,
+    *,
+    consent_db: Path | None = None,
+    consent_ref: str | None = None,
+) -> tuple[LabW7Host | None, tuple[str, ...]]:
+    """The registry adapter and the consent registry around checked settings."""
+    registry = None
+    if consent_db is not None and consent_ref is not None and consent_db.is_file():
+        registry = SQLiteExperienceConsentRegistry(str(consent_db), environment=experience_environment_from_env)
+    adapter = LLMAdapterRegistry.create(settings.provider, model=settings.model.model_id)
+    if not isinstance(adapter, BaseLLMAdapter):
+        return None, ("the provider adapter records no usage, so nothing can be priced",)
+    host = LabW7Host(
+        replace(settings, consent_registry=registry, consent_ref=consent_ref),
         adapter,
         evidence_class=EvidenceClass.MEASURED,
     )
