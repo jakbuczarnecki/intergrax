@@ -23,6 +23,7 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     plan_archive_removal,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import AgentCandidateRecord, AgentCandidateStatus
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import AdasDataAction
 from intergrax.runtime.adaptive.agent_design_search.evidence_export import export_search_evidence
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.search_budget_store import SQLiteAdasSearchBudgetStore
@@ -33,6 +34,7 @@ from intergrax.runtime.adaptive.agent_design_search.selection_report import (
 )
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
 from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w3_04_selection_robustness import TENANT, _report
+from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w6_06_data_lifecycle import issued
 from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w6_06_export_authorisation import permitted_export
 from tests.unit.runtime.adaptive.agent_design_search.test_ahs_w6_06_isolation import _BUNDLE_ID, _seed
 from tests.unit.runtime.adaptive.agent_design_search.test_contracts import sample_record
@@ -74,6 +76,24 @@ def archive(request: pytest.FixtureRequest, tmp_path: Path):
     if request.param == "memory":
         return InMemoryAgentDesignArchive()
     return SQLiteAgentDesignArchive(tmp_path / "archive.db")
+
+
+def _compact(archive, now: datetime = _LATER):
+    return archive.compact(authorization=issued(AdasDataAction.COMPACT), policy=_POLICY, now=now, **_OWN)
+
+
+def _purge(archive):
+    return archive.purge_scope(authorization=issued(AdasDataAction.PURGE), **_OWN)
+
+
+def _hold(archive, candidate_id: str, scope: dict[str, str] = _OWN) -> bool:
+    value = issued(AdasDataAction.PLACE_LEGAL_HOLD, candidate_id=candidate_id, **scope)
+    return archive.place_legal_hold(candidate_id, authorization=value, **scope)
+
+
+def _release(archive, candidate_id: str, scope: dict[str, str] = _OWN) -> bool:
+    value = issued(AdasDataAction.RELEASE_LEGAL_HOLD, candidate_id=candidate_id, **scope)
+    return archive.release_legal_hold(candidate_id, authorization=value, **scope)
 
 
 def _ids(archive: AgentDesignArchive, scope: dict[str, str] = _OWN) -> set[str]:
@@ -125,7 +145,7 @@ def test_compaction_removes_only_due_candidates_under_a_known_policy(archive) ->
     ):
         archive.append_candidate_snapshot(record, **_OWN)
 
-    report = archive.compact(policy=_POLICY, now=_LATER, **_OWN)
+    report = _compact(archive)
 
     assert report.removed_ids == ("due",)
     assert _ids(archive) == {"unknown", "young", "parent", "child"}
@@ -133,23 +153,23 @@ def test_compaction_removes_only_due_candidates_under_a_known_policy(archive) ->
 
 def test_compaction_needs_an_aware_time(archive) -> None:
     with pytest.raises(AgentDesignArchiveError):
-        archive.compact(policy=_POLICY, now=datetime(2027, 1, 1), **_OWN)
+        _compact(archive, datetime(2027, 1, 1))
 
 
 def test_legal_hold_blocks_expiry_and_purge_until_released(archive) -> None:
     archive.append_candidate_snapshot(_record("parent"), **_OWN)
     archive.append_candidate_snapshot(_record("held", parent="parent"), **_OWN)
-    assert not archive.place_legal_hold("held", **_OTHER)
-    assert archive.place_legal_hold("held", **_OWN)
+    assert not _hold(archive, "held", _OTHER)
+    assert _hold(archive, "held")
 
-    for report in (archive.compact(policy=_POLICY, now=_LATER, **_OWN), archive.purge_scope(**_OWN)):
+    for report in (_compact(archive), _purge(archive)):
         assert report.removed_ids == ()
         assert report.held_ids == ("held", "parent")
         assert report.held_search_run_ids == ("run-1",)
 
-    assert not archive.release_legal_hold("held", **_OTHER)
-    assert archive.release_legal_hold("held", **_OWN)
-    assert archive.purge_scope(**_OWN).removed_ids == ("held", "parent")
+    assert not _release(archive, "held", _OTHER)
+    assert _release(archive, "held")
+    assert _purge(archive).removed_ids == ("held", "parent")
     assert _ids(archive) == set()
 
 
@@ -158,7 +178,7 @@ def test_purge_removes_bundles_completely_and_refuses_a_rewrite(archive) -> None
     other = _record("cand-other", scope=_OTHER)
     archive.append_candidate_snapshot(other, **_OTHER)
 
-    assert archive.purge_scope(**_OWN).removed_ids == ("cand-1",)
+    assert _purge(archive).removed_ids == ("cand-1",)
 
     assert archive.get_candidate_history("cand-1", **_OWN) == []
     assert archive.get_sealed_evidence_bundle(_BUNDLE_ID, **_OWN) is None
@@ -173,9 +193,9 @@ def test_purge_and_hold_survive_a_restart(tmp_path: Path) -> None:
     with SQLiteAgentDesignArchive(db) as first:
         first.append_candidate_snapshot(_record("held"), **_OWN)
         first.append_candidate_snapshot(_record("gone"), **_OWN)
-        first.place_legal_hold("held", **_OWN)
+        _hold(first, "held")
     with SQLiteAgentDesignArchive(db) as second:
-        assert second.purge_scope(tenant_id="tenant-a", workspace_id="ws-a").removed_ids == ("gone",)
+        assert _purge(second).removed_ids == ("gone",)
         assert _ids(second) == {"held"}
         with pytest.raises(AgentDesignArchiveError):
             second.append_candidate_snapshot(_record("gone"), **_OWN)
@@ -208,14 +228,16 @@ def test_report_purge_is_scoped_and_keeps_held_runs(tmp_path: Path) -> None:
     _, report = _report()
     for store in (InMemorySelectionReportStore(), SQLiteSelectionReportStore(tmp_path / "r.db")):
         store.put(report)
-        assert store.purge_scope(TENANT, "ws-b") == 0
-        assert store.purge_scope(TENANT, "ws-a", held_search_run_ids=frozenset({"run-1"})) == 0
-        assert store.purge_scope(TENANT, "ws-a", only_search_run_ids=frozenset()) == 0
-        assert store.purge_scope(TENANT, "ws-a", only_search_run_ids=frozenset({"run-9"})) == 0
-        assert store.purge_scope(TENANT, "ws-a") == 1
+        own = {"authorization": issued(AdasDataAction.PURGE, TENANT)}
+        other = issued(AdasDataAction.PURGE, TENANT, "ws-b")
+        assert store.purge_scope(TENANT, "ws-b", authorization=other) == 0
+        assert store.purge_scope(TENANT, "ws-a", held_search_run_ids=frozenset({"run-1"}), **own) == 0
+        assert store.purge_scope(TENANT, "ws-a", only_search_run_ids=frozenset(), **own) == 0
+        assert store.purge_scope(TENANT, "ws-a", only_search_run_ids=frozenset({"run-9"}), **own) == 0
+        assert store.purge_scope(TENANT, "ws-a", **own) == 1
         assert store.get(TENANT, "ws-a", "run-1") is None
         with pytest.raises(ValueError, match="needs a tenant and a workspace"):
-            store.purge_scope(TENANT, " ")
+            store.purge_scope(TENANT, " ", **own)
 
 
 def test_report_rows_without_a_workspace_are_migrated_and_never_served(tmp_path: Path) -> None:

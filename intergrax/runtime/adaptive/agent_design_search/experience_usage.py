@@ -14,6 +14,10 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
+)
 
 SCHEMA_ADAS_EXPERIENCE_USAGE_V1 = "adas_experience_usage.v1"
 #: v2 adds ``recall_reason_code``; v1 records are still read.
@@ -91,10 +95,17 @@ class InMemoryExperienceUsageJournal:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         with self._lock:
             kept = [
                 r

@@ -22,6 +22,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from intergrax.contracts.canonical_payload_hash import canonical_json_bytes
 from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
+)
 
 SCHEMA_ADAS_STAGE_RECORD_V1 = "adas_stage_record.v1"
 
@@ -170,10 +174,17 @@ class InMemoryAdasStageRecordStore:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         doomed = [
             key
             for key in self._rows
@@ -257,10 +268,17 @@ class SQLiteAdasStageRecordStore:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         scope = (tenant_id, workspace_id)
         connection = self._connect()
         connection.execute("PRAGMA secure_delete = ON")

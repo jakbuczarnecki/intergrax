@@ -38,6 +38,10 @@ from intergrax.runtime.adaptive.agent_design_search.candidate_selection import (
     SelectionDecisionKind,
 )
 from intergrax.runtime.adaptive.agent_design_search.contracts import SearchSelectionOutcome
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
+)
 from intergrax.runtime.adaptive.agent_design_search.multi_criteria import ArmEvidence
 from intergrax.runtime.adaptive.agent_design_search.pairwise_comparison import PairwiseVerdict
 from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessFinding
@@ -554,11 +558,18 @@ class InMemorySelectionReportStore:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
         """Remove the reports of one scope, held runs excepted; ``only`` limits it to those runs."""
         _require_purge_scope(tenant_id, workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         removed = 0
         for store in (self._reports, self._run_reports):
             selected = [
@@ -661,11 +672,18 @@ class SQLiteSelectionReportStore:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
         """Remove the reports of one scope, held runs excepted; ``only`` limits it to those runs."""
         _require_purge_scope(tenant_id, workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         conn = self._connect()
         removed = 0
         try:

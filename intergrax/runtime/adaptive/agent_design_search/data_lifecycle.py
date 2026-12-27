@@ -10,11 +10,15 @@ here; the report names them.
 Promotion operations and activation verifications are an audit record: a compaction or a purge
 keeps them. The promotion journal is only read, so that a candidate with a pending operation or
 an unverified activation stays; a deployed candidate stays by its deployment state.
+
+Every destructive store operation requires the ``AdasDataAuthorization`` of the control-plane
+decision (see ``data_authorization`` for what this does and does not protect).
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -40,6 +44,13 @@ from intergrax.runtime.adaptive.agent_design_search.archive import (
     AdasRetentionPolicy,
     AgentDesignArchiveRetention,
     require_archive_read_scope,
+)
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAction,
+    AdasDataAuthorization,
+    AdasDataLifecycleRefused,
+    _issue_data_authorization,
+    _revoke_data_authorization,
 )
 from intergrax.runtime.adaptive.agent_design_search.experience_usage import InMemoryExperienceUsageJournal
 from intergrax.runtime.adaptive.agent_design_search.promotion_journal import PromotionOperationJournal
@@ -72,18 +83,6 @@ RETAINED_BY_OTHER_OWNERS = (
     "promotion operation journal, activation verifications and agent registrations (audit record)",
     "Governance approvals",
 )
-
-
-class AdasDataLifecycleRefused(PermissionError):  # noqa: N818 - a decision, not a fault
-    """The caller has no administrator decision for this operation; nothing was changed."""
-
-
-class AdasDataAction(StrEnum):
-    PLACE_LEGAL_HOLD = "place_legal_hold"
-    RELEASE_LEGAL_HOLD = "release_legal_hold"
-    COMPACT = "compact"
-    PURGE = "purge"
-    EXPORT_EVIDENCE = "export_evidence"
 
 
 class AdasDataPhase(StrEnum):
@@ -210,6 +209,7 @@ class _RunPurge(Protocol):
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int: ...
@@ -235,8 +235,8 @@ class AdasDataOperationAuthorizer:
         workspace_id: str,
         operation_id: str,
         candidate_id: str | None = None,
-    ) -> str:
-        """The authorised actor; a refusal and a decision that cannot be audited raise."""
+    ) -> AdasDataAuthorization:
+        """The issued authorization; a refusal and a decision that cannot be audited raise."""
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
         if not operation_id.strip():
             raise ValueError("operation_id is required")
@@ -252,7 +252,14 @@ class AdasDataOperationAuthorizer:
         self.emit(action, phase, actor, tenant_id, workspace_id, operation_id, candidate_id=candidate_id)
         if not permitted:
             raise AdasDataLifecycleRefused(f"{action.value} refused")
-        return actor
+        return _issue_data_authorization(
+            actor=actor,
+            action=action,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            operation_id=operation_id,
+            candidate_id=candidate_id,
+        )
 
     def _decision(
         self,
@@ -319,24 +326,38 @@ class AdasDataLifecycleService:
     def place_legal_hold(
         self, candidate_id: str, *, principal: RequestIdentity, tenant_id: str, workspace_id: str, operation_id: str
     ) -> AdasHoldResult:
-        actor = self._authorize(
+        with self._authorized(
             AdasDataAction.PLACE_LEGAL_HOLD, principal, tenant_id, workspace_id, operation_id, candidate_id
-        )
-        changed = self.stores.archive.place_legal_hold(candidate_id, tenant_id=tenant_id, workspace_id=workspace_id)
+        ) as authorization:
+            changed = self.stores.archive.place_legal_hold(
+                candidate_id, authorization=authorization, tenant_id=tenant_id, workspace_id=workspace_id
+            )
         audited = self._completed(
-            AdasDataAction.PLACE_LEGAL_HOLD, actor, tenant_id, workspace_id, operation_id, candidate_id=candidate_id
+            AdasDataAction.PLACE_LEGAL_HOLD,
+            authorization.actor,
+            tenant_id,
+            workspace_id,
+            operation_id,
+            candidate_id=candidate_id,
         )
         return AdasHoldResult(changed, audited)
 
     def release_legal_hold(
         self, candidate_id: str, *, principal: RequestIdentity, tenant_id: str, workspace_id: str, operation_id: str
     ) -> AdasHoldResult:
-        actor = self._authorize(
+        with self._authorized(
             AdasDataAction.RELEASE_LEGAL_HOLD, principal, tenant_id, workspace_id, operation_id, candidate_id
-        )
-        changed = self.stores.archive.release_legal_hold(candidate_id, tenant_id=tenant_id, workspace_id=workspace_id)
+        ) as authorization:
+            changed = self.stores.archive.release_legal_hold(
+                candidate_id, authorization=authorization, tenant_id=tenant_id, workspace_id=workspace_id
+            )
         audited = self._completed(
-            AdasDataAction.RELEASE_LEGAL_HOLD, actor, tenant_id, workspace_id, operation_id, candidate_id=candidate_id
+            AdasDataAction.RELEASE_LEGAL_HOLD,
+            authorization.actor,
+            tenant_id,
+            workspace_id,
+            operation_id,
+            candidate_id=candidate_id,
         )
         return AdasHoldResult(changed, audited)
 
@@ -371,7 +392,8 @@ class AdasDataLifecycleService:
     def _authorizer(self) -> AdasDataOperationAuthorizer:
         return AdasDataOperationAuthorizer(control_plane=self.control_plane, events=self.events, clock=self.clock)
 
-    def _authorize(
+    @contextmanager
+    def _authorized(
         self,
         action: AdasDataAction,
         principal: RequestIdentity,
@@ -379,8 +401,15 @@ class AdasDataLifecycleService:
         workspace_id: str,
         operation_id: str,
         candidate_id: str | None = None,
-    ) -> str:
-        return self._authorizer().authorize(action, principal, tenant_id, workspace_id, operation_id, candidate_id)
+    ) -> Iterator[AdasDataAuthorization]:
+        """One decision, usable by the stores until this operation ends; a repeat decides again."""
+        authorization = self._authorizer().authorize(
+            action, principal, tenant_id, workspace_id, operation_id, candidate_id
+        )
+        try:
+            yield authorization
+        finally:
+            _revoke_data_authorization(authorization)
 
     def _emit(
         self,
@@ -468,53 +497,55 @@ class AdasDataLifecycleService:
         operation_id: str,
         active_search_run_ids: frozenset[str],
     ) -> AdasDataLifecycleReport:
-        actor = self._authorize(action, principal, tenant_id, workspace_id, operation_id)
-        compaction = action is AdasDataAction.COMPACT
-        running = active_search_run_ids
-        removal: AdasArchiveRemovalReport | None = None
-        try:
-            running = self._running(tenant_id, workspace_id, active_search_run_ids)
-            # An unreadable journal removes nothing: the archive step fails and the others are skipped.
-            unfinished = self._unfinished_promotions(tenant_id, workspace_id)
-            if compaction:
-                removal = self.stores.archive.compact(
-                    tenant_id=tenant_id,
-                    workspace_id=workspace_id,
-                    policy=self.retention_policy,
-                    now=self.clock(),
-                    protected_search_run_ids=running,
-                    unfinished_promotion_candidate_ids=unfinished,
-                )
-            else:
-                removal = self.stores.archive.purge_scope(
-                    tenant_id=tenant_id,
-                    workspace_id=workspace_id,
-                    protected_search_run_ids=running,
-                    unfinished_promotion_candidate_ids=unfinished,
-                )
-            outcomes = [
-                AdasStoreOutcome(store="archive", status=AdasStoreStatus.DONE, removed=len(removal.removed_ids))
-            ]
-        except Exception as error:
-            outcomes = [_failed("archive", error)]
+        with self._authorized(action, principal, tenant_id, workspace_id, operation_id) as authorization:
+            compaction = action is AdasDataAction.COMPACT
+            running = active_search_run_ids
+            removal: AdasArchiveRemovalReport | None = None
+            try:
+                running = self._running(tenant_id, workspace_id, active_search_run_ids)
+                # An unreadable journal removes nothing: the archive step fails and the others are skipped.
+                unfinished = self._unfinished_promotions(tenant_id, workspace_id)
+                if compaction:
+                    removal = self.stores.archive.compact(
+                        authorization=authorization,
+                        tenant_id=tenant_id,
+                        workspace_id=workspace_id,
+                        policy=self.retention_policy,
+                        now=self.clock(),
+                        protected_search_run_ids=running,
+                        unfinished_promotion_candidate_ids=unfinished,
+                    )
+                else:
+                    removal = self.stores.archive.purge_scope(
+                        authorization=authorization,
+                        tenant_id=tenant_id,
+                        workspace_id=workspace_id,
+                        protected_search_run_ids=running,
+                        unfinished_promotion_candidate_ids=unfinished,
+                    )
+                outcomes = [
+                    AdasStoreOutcome(store="archive", status=AdasStoreStatus.DONE, removed=len(removal.removed_ids))
+                ]
+            except Exception as error:
+                outcomes = [_failed("archive", error)]
 
-        for name, store in self._other_stores():
-            if store is None:
-                outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.NOT_CONFIGURED))
-            elif removal is None:
-                # Held runs are unknown, so nothing else may be removed.
-                outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.SKIPPED))
-            else:
-                try:
-                    # Read again per store: a run may have started since the previous one.
-                    running |= self._running(tenant_id, workspace_id, active_search_run_ids)
-                    removed = self._purge_store(name, store, tenant_id, workspace_id, removal, running, compaction)
-                    outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.DONE, removed=removed))
-                except Exception as error:
-                    outcomes.append(_failed(name, error))
+            for name, store in self._other_stores():
+                if store is None:
+                    outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.NOT_CONFIGURED))
+                elif removal is None:
+                    # Held runs are unknown, so nothing else may be removed.
+                    outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.SKIPPED))
+                else:
+                    try:
+                        # Read again per store: a run may have started since the previous one.
+                        running |= self._running(tenant_id, workspace_id, active_search_run_ids)
+                        removed = self._purge_store(name, store, authorization, removal, running)
+                        outcomes.append(AdasStoreOutcome(store=name, status=AdasStoreStatus.DONE, removed=removed))
+                    except Exception as error:
+                        outcomes.append(_failed(name, error))
 
         result = tuple(outcomes)
-        audited = self._completed(action, actor, tenant_id, workspace_id, operation_id, outcomes=result)
+        audited = self._completed(action, authorization.actor, tenant_id, workspace_id, operation_id, outcomes=result)
         return AdasDataLifecycleReport(
             action=action,
             operation_id=operation_id,
@@ -544,12 +575,12 @@ class AdasDataLifecycleService:
         self,
         name: str,
         store: object,
-        tenant_id: str,
-        workspace_id: str,
+        authorization: AdasDataAuthorization,
         removal: AdasArchiveRemovalReport,
         running: frozenset[str],
-        compaction: bool,
     ) -> int:
+        tenant_id, workspace_id = authorization.tenant_id, authorization.workspace_id
+        compaction = authorization.action is AdasDataAction.COMPACT
         held = frozenset(removal.held_search_run_ids) | frozenset(removal.active_deployment_search_run_ids) | running
         only = frozenset(removal.expired_search_run_ids) if compaction else None
         if name == "trial_journal":
@@ -557,6 +588,7 @@ class AdasDataLifecycleService:
             return self.stores.trial_journal.purge_scope(
                 tenant_id,
                 workspace_id,
+                authorization=authorization,
                 held_search_run_ids=held,
                 only_search_run_ids=only,
                 # A running run's candidates may not be archived yet: then no trial can be attributed.
@@ -564,7 +596,9 @@ class AdasDataLifecycleService:
                 only_candidate_ids=frozenset(removal.expired_candidate_ids) if compaction else None,
             )
         purge: _RunPurge = store  # type: ignore[assignment]
-        return purge.purge_scope(tenant_id, workspace_id, held_search_run_ids=held, only_search_run_ids=only)
+        return purge.purge_scope(
+            tenant_id, workspace_id, authorization=authorization, held_search_run_ids=held, only_search_run_ids=only
+        )
 
 
 def _failed(store: str, error: Exception) -> AdasStoreOutcome:

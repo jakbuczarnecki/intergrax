@@ -29,6 +29,10 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateStatus,
     SearchSelectionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
+)
 
 _Key = tuple[str, str, str, str]
 
@@ -143,11 +147,18 @@ class InMemoryW2Store:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
         """Remove composites and results of one scope; a row whose run cannot be read is kept."""
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         doomed: list[_Key] = []
         for key, payload in self._scoped_rows(tenant_id, workspace_id):
             run_id = key[3] if key[0] == "search" else _composite_run(payload)

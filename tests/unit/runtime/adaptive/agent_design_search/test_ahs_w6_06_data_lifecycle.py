@@ -24,10 +24,15 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateStatus,
     SearchSelectionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAction,
+    AdasDataAuthorization,
+)
 from intergrax.runtime.adaptive.agent_design_search.data_lifecycle import (
     AdasDataLifecycleEvent,
     AdasDataLifecycleRefused,
     AdasDataLifecycleService,
+    AdasDataOperationAuthorizer,
     AdasDataPhase,
     AdasDataStores,
     AdasStoreStatus,
@@ -110,6 +115,20 @@ class _Sink:
         if event.phase is self.fail_on:
             raise RuntimeError("audit store is down")
         self.events.append(event)
+
+
+def issued(
+    action: AdasDataAction,
+    tenant_id: str = "tenant-a",
+    workspace_id: str = "ws-a",
+    candidate_id: str | None = None,
+) -> AdasDataAuthorization:
+    """A genuine authorization: a real authorizer over a control plane that allows."""
+    authorizer = AdasDataOperationAuthorizer(
+        control_plane=ControlPlaneMutationAuthorizationBoundary(evaluator=_Policy()), events=_Sink()
+    )
+    principal = RequestIdentity(tenant_id=tenant_id, user_id="admin")
+    return authorizer.authorize(action, principal, tenant_id, workspace_id, "test-op", candidate_id)
 
 
 class _Host:
@@ -580,7 +599,15 @@ def test_in_memory_stores_purge_by_scope_and_held_run() -> None:
         usage.record(ExperienceUsageRecord(tenant, "ws-a", "obj-1", run, None, (), (), (), False, _WRITTEN))
 
     for store in (stages, usage):
-        assert store.purge_scope("tenant-a", "ws-a", held_search_run_ids=frozenset({"run-2"})) == 1
+        assert (
+            store.purge_scope(
+                "tenant-a",
+                "ws-a",
+                authorization=issued(AdasDataAction.PURGE),
+                held_search_run_ids=frozenset({"run-2"}),
+            )
+            == 1
+        )
     assert len(usage.for_search(tenant_id="tenant-a", workspace_id="ws-a", search_run_id="run-2")) == 1
     assert len(usage.for_search(tenant_id="tenant-b", workspace_id="ws-a", search_run_id="run-1")) == 1
     assert len(stages.records(tenant_id="tenant-b", workspace_id="ws-a", search_run_id="run-1")) == 1

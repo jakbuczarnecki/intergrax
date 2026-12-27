@@ -39,6 +39,11 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     compute_evidence_bundle_digest,
     verify_evidence_bundle_digest,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAction,
+    AdasDataAuthorization,
+    require_data_authorization,
+)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS adas_candidate_snapshots (
@@ -273,8 +278,17 @@ class SQLiteAgentDesignArchive:
             return None
         return _record_from_json(row["payload_json"])
 
-    def place_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool:
+    def place_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PLACE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
         conn = self._connect()
         conn.execute("BEGIN IMMEDIATE")
         try:
@@ -291,8 +305,17 @@ class SQLiteAgentDesignArchive:
         finally:
             _rollback_if_active(conn)
 
-    def release_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool:
+    def release_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_data_authorization(
+            authorization,
+            AdasDataAction.RELEASE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
         released = self._connect().execute(
             "DELETE FROM adas_legal_holds WHERE tenant_id = ? AND workspace_id = ? AND candidate_id = ?",
             (tenant_id, workspace_id, candidate_id),
@@ -302,6 +325,7 @@ class SQLiteAgentDesignArchive:
     def compact(
         self,
         *,
+        authorization: AdasDataAuthorization,
         tenant_id: str,
         workspace_id: str,
         policy: AdasRetentionPolicy,
@@ -309,6 +333,12 @@ class SQLiteAgentDesignArchive:
         protected_search_run_ids: frozenset[str] = frozenset(),
         unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.COMPACT,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
         return self._remove(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -321,11 +351,18 @@ class SQLiteAgentDesignArchive:
     def purge_scope(
         self,
         *,
+        authorization: AdasDataAuthorization,
         tenant_id: str,
         workspace_id: str,
         protected_search_run_ids: frozenset[str] = frozenset(),
         unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PURGE,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
         return self._remove(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
