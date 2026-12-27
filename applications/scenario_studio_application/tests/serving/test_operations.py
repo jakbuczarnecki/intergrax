@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from agents.scenario_factory.autonomy.contracts import GrantQuery
 from agents.scenario_factory.catalog.operations import CatalogListRequest
+from agents.scenario_factory.persistence import SfxArtifactStore, SfxConflict
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.autonomy import support as autonomy
@@ -126,6 +127,27 @@ def test_a_problem_statement_reaches_a_stored_specification(tmp_path: Path) -> N
     specification = caller.ok("sfx.store_specification", _scenario(scenario_slug="invoice_validation"))
 
     assert specification["schema_id"] == "sfx.business_scenario_specification.v1"
+
+
+def test_an_opening_interrupted_after_the_work_item_is_finished_by_its_author(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    caller = _product(tmp_path)
+    append = SfxArtifactStore.append
+    pending = [True]
+
+    def interrupted(self: SfxArtifactStore, *arguments: Any) -> None:
+        if pending:
+            pending.clear()
+            raise SfxConflict("the write of the problem statement fails")
+        append(self, *arguments)
+
+    monkeypatch.setattr(SfxArtifactStore, "append", interrupted)
+    caller.refused("sfx.open_scenario", _open_body())
+
+    assert caller.ok("sfx.open_scenario", _open_body())["record"]["work_item_id"] == "work-item-ref1"
+    # The work item now holds records, so it opens no second scenario.
+    caller.refused("sfx.open_scenario", _open_body() | {"scenario_id": "ref2"})
 
 
 def test_metrics_are_declared_and_the_mission_is_read(tmp_path: Path) -> None:

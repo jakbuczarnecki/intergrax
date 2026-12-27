@@ -151,7 +151,10 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
         source_door=context.door if stored is None else stored.source_door,
     )
     if stored is None:
-        records.open_scenario(scope, work_item_id=command.work_item_id, principal_id=principal_of(context), at=at)
+        principal_id = principal_of(context)
+        # An interrupted opening of this principal leaves an empty work item; any other one is refused.
+        if not records.is_unused_work_item(scope, command.work_item_id, principal_id=principal_id):
+            records.open_scenario(scope, work_item_id=command.work_item_id, principal_id=principal_id, at=at)
         records.append(scope, problem)
     elif problem.canonical_digest != stored.canonical_digest or stored.created_by != actor:
         # Only the author finishes an interrupted opening, and only with the same statement.
