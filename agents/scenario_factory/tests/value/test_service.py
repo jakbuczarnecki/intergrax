@@ -1,0 +1,132 @@
+# © Artur Czarnecki. All rights reserved.
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from agents.scenario_factory.canonical import canonical_json_bytes
+from agents.scenario_factory.persistence import SfxPersistenceError, SfxScope
+from agents.scenario_factory.services.errors import SfxError
+from agents.scenario_factory.tests.value.support import (
+    AUTHOR,
+    SCOPE,
+    delivery,
+    money,
+    number,
+)
+from agents.scenario_factory.value import (
+    PRODUCTION_STATEMENT,
+    VALUE_ESTIMATE,
+    ScenarioValueService,
+    render_handoff,
+    value_handlers,
+)
+
+OTHER_TENANT = SfxScope("tenant-other", SCOPE.workspace_id)
+
+
+def test_estimate_is_recorded_and_sourced(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    outcome = ScenarioValueService(records=case.world.records).estimate(SCOPE, case.request(), created_by=AUTHOR)
+    assert outcome.report is not None
+    outcome.report.verify_digest()
+    assert outcome.report.basis == "ESTIMATE"
+    assert outcome.report.estimate.savings_per_month_minor_units == 380_000
+    assert all(item.sources for item in outcome.numbers)
+
+
+def test_business_fail_yields_no_claim(tmp_path: Path) -> None:
+    case = delivery(tmp_path, passing=False)
+    assert case.report.outcome == "SUCCEEDED"
+    outcome = ScenarioValueService(records=case.world.records).estimate(SCOPE, case.request(), created_by=AUTHOR)
+    assert outcome.report is None
+    assert any("not PASS" in reason for reason in outcome.reasons)
+
+
+def test_missing_baseline_states_the_reason(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    request = case.request(cases_per_month=None)
+    outcome = ScenarioValueService(records=case.world.records).estimate(SCOPE, request, created_by=AUTHOR)
+    assert outcome.report is None
+    assert outcome.reasons == ("cases_per_month is not declared or recorded",)
+
+
+def test_recorded_run_cost_is_measured_but_the_estimate_is_not(tmp_path: Path) -> None:
+    case = delivery(tmp_path, cost=1001)
+    request = case.request(run_cost_per_case=None)
+    outcome = ScenarioValueService(records=case.world.records).estimate(SCOPE, request, created_by=AUTHOR)
+    assert outcome.report is not None
+    sources = {item.assumption_id: item.source for item in outcome.report.assumptions}
+    assert sources["run_cost_per_case_minor_units"] == "MEASURED"
+    assert outcome.report.basis == "ESTIMATE"
+    executed = len(case.report.test_results)
+    assert outcome.report.projected.run_cost_per_case_minor_units == -(-1001 // executed)
+
+
+def test_measured_claim_without_a_record_is_refused(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    request = case.request(cases_per_month=number(1000, source="MEASURED"))
+    with pytest.raises(SfxError, match="sfx.value.not_measured"):
+        ScenarioValueService(records=case.world.records).estimate(SCOPE, request, created_by=AUTHOR)
+
+
+def test_currency_mismatch_is_refused(tmp_path: Path) -> None:
+    case = delivery(tmp_path, cost=10, currency="USD")
+    with pytest.raises(SfxError, match="sfx.value.currency"):
+        ScenarioValueService(records=case.world.records).estimate(SCOPE, case.request(), created_by=AUTHOR)
+
+
+def test_tampered_digest_and_foreign_tenant_are_refused(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    service = ScenarioValueService(records=case.world.records)
+    ref = case.run.run_report_ref.model_copy(update={"canonical_digest": "sha256:" + "f" * 64})
+    tampered = case.request(runs=(case.run.model_copy(update={"run_report_ref": ref}),))
+    with pytest.raises(SfxPersistenceError):
+        service.estimate(SCOPE, tampered, created_by=AUTHOR)
+    with pytest.raises(SfxPersistenceError):
+        service.estimate(OTHER_TENANT, case.request(), created_by=AUTHOR)
+    foreign = case.request(tenant_id=OTHER_TENANT.tenant_id)
+    with pytest.raises(SfxPersistenceError):
+        service.estimate(OTHER_TENANT, foreign, created_by=AUTHOR)
+
+
+def test_run_report_of_another_verdict_is_refused(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    other = case.request(runs=(case.run.model_copy(update={"candidate_id": "candidate-9"}),))
+    with pytest.raises(SfxError, match="sfx.value.foreign_run"):
+        ScenarioValueService(records=case.world.records).estimate(SCOPE, other, created_by=AUTHOR)
+
+
+def test_handoff_states_production_as_separate_work(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    service = ScenarioValueService(records=case.world.records)
+    request = case.request(one_off_cost=money(987_654))
+    report = service.estimate(SCOPE, request, created_by=AUTHOR).report
+    assert report is not None
+    briefing = service.handoff(SCOPE, case.handoff_request(value_report_ref=report.artifact_ref()))
+    text = render_handoff(briefing)
+    assert briefing.production_statement == PRODUCTION_STATEMENT
+    assert briefing.is_production_commitment is False
+    assert "Estimated value, not a measured result" in text
+    assert "987654" not in text and "://" not in text
+    for item in (*briefing.value_numbers, *briefing.shown[0].numbers):
+        assert item.sources
+
+
+def test_handoff_without_estimate_says_so(tmp_path: Path) -> None:
+    case = delivery(tmp_path, passing=False)
+    briefing = ScenarioValueService(records=case.world.records).handoff(SCOPE, case.handoff_request())
+    assert briefing.value_numbers == ()
+    assert "No value estimate" in briefing.value_statement
+    assert any("does not pass" in item for item in briefing.open_conditions)
+
+
+def test_handler_refuses_another_tenant(tmp_path: Path) -> None:
+    case = delivery(tmp_path)
+    service = ScenarioValueService(records=case.world.records)
+    handler = value_handlers(service, scope=OTHER_TENANT, principal=AUTHOR)[VALUE_ESTIMATE.operation_id]
+    payload = handler.load(canonical_json_bytes(case.request()))
+    with pytest.raises(SfxError, match="sfx.value.tenant"):
+        handler.run(payload)
