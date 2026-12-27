@@ -17,12 +17,12 @@ _H_7BE44796B8: Final[str] = "7be44796b8647488dabad3e3f72d86a9dae9dbd0"  # RAG wi
 _H_AB2B225B47: Final[str] = "ab2b225b47e8cd47d18f4bd10cbddc17f37f903e"  # bus, interaction, notify, eval
 _H_56FC54FB5C: Final[str] = "56fc54fb5cc91aa0202b7e9ff4344d6507a3d5b1"  # invoker wiring tenant
 _H_B3EACB8FCC: Final[str] = "b3eacb8fcc6d480b66cd6ca1d035b12bf987d770"  # store, SQL, graph, document tools
-_H_F7CB7CC146: Final[str] = "f7cb7cc14691d2e2adef385241325a515ede9083"  # cloud task owner
 _H_AF309F5FE4: Final[str] = "af309f5fe43ca063da42a8c4c72222385ea517fe"  # Celery by-id
 _H_1D22698FF1: Final[str] = "1d22698ff1b845a6ffa7b18d5c2f5c1f3f4e0969"  # one host, one tenant
 _H_A1C5CB6D0F: Final[str] = "a1c5cb6d0fe8db467b99e087bb88359035dee6f0"  # gate in the host layer
 _H_2FF335EAB4: Final[str] = "2ff335eab4734237d8bc883d5701109ea9330e99"  # worker, app-owned tools, /runs
 _H_899F4EC6B6: Final[str] = "899f4ec6b674b5e5d7e9b837d43856b75747d966"  # keyless strict contractor
+_H_4998E71681: Final[str] = "4998e71681028fe25dd832d0fe09fdda88f1f625"  # same-instance cloud owner
 
 _T_CORE: Final[str] = "tests/unit/tools/core/test_run_tenant_bound_tools.py"
 _T_GATES: Final[str] = "tests/unit/tools/core/test_tool_tenant_isolation_gates.py"
@@ -180,8 +180,8 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/integrations/_shared/cloud_task_queue.py",
-        _H_F7CB7CC146,
-        "serves task status and result only for a recorded tenant owner",
+        _H_4998E71681,
+        "serves same-instance tasks from the in-memory owner record when no store is composed",
         _DIRECT,
         _T_CORE,
     ),
