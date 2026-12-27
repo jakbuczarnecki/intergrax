@@ -41,11 +41,6 @@ Scenario records are kept in the platform filesystem object storage rooted at
 
 Start-up logs one warning per capability that stays unbound. Today:
 
-- Blueprint approval and sandbox certification: both require an accepted platform decision for the
-  named proposal, and nothing in this host records one (`sfx.lifecycle.transition_rejected`, "the
-  decision is not approved"). The lifecycle of a started host therefore ends at `BLUEPRINTED`.
-- Sessions over the HTTP door answer 500: the platform `SQLiteSessionStorage` connection is bound to
-  the thread that created it.
 - Engineering jobs: no local durable `ConditionalDocumentStore`; bound when the profile selects one.
 - Sandbox runs, replay, metrics: a scenario composition takes in-process `Agent` objects, and the
   host never imports generated code.
@@ -56,6 +51,12 @@ The capability catalog is the shipped tool and skill bundles of the platform, re
 
 Durable under the data directory: collaborative work and memberships, scenario records, sessions,
 run events, decision records.
+
+Blueprint approval, sandbox certification and dossier export: the approving person's command is the
+review decision. After every check it is recorded in the platform human decision store, the
+platform decision flow is resumed and its outcome made final, then the Collaborative Work binding
+is created. The request needs no `decision_proposal`: it is derived from the approval kind and the
+exact artifact version, and one that is sent must be that one.
 
 ## Who may approve
 

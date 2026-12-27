@@ -23,7 +23,6 @@ from intergrax.collaborative_work.repository import (
 from intergrax.contracts.collaborative_work import (
     ArtifactContentRef,
     AuthorityGrantStatus,
-    CollaborativeWorkAuthorizationDenied,
     WorkArtifactVersionRef,
 )
 from intergrax.contracts.human_approver import HumanApproverAuthMode
@@ -120,7 +119,6 @@ def _approve(
             artifact=blueprint,
             reviewed_digest=blueprint.canonical_digest,
             version_ref=version,
-            decision_proposal=support.proposal(),
             approver=support.evidence(principal_id, auth_mode=auth_mode),
             principal=support.principal(principal_id),
             contributors=(),
@@ -129,7 +127,7 @@ def _approve(
 
 def test_approval_is_refused_before_the_command_and_allowed_after_it(tmp_path: Path) -> None:
     _member(tmp_path / "before", APPROVER)
-    with pytest.raises(CollaborativeWorkAuthorizationDenied):
+    with pytest.raises(ApprovalError, match="no right to approve"):
         _approve(tmp_path / "before", APPROVER)
 
     _member(tmp_path / "after", APPROVER)
@@ -141,7 +139,7 @@ def test_a_second_person_needs_and_gets_an_own_grant(tmp_path: Path) -> None:
     _member(tmp_path, APPROVER)
     _member(tmp_path, SECOND)
     _grant(tmp_path, APPROVER)
-    with pytest.raises(CollaborativeWorkAuthorizationDenied):
+    with pytest.raises(ApprovalError, match="no right to approve"):
         _approve(tmp_path, SECOND)
 
 
@@ -160,7 +158,7 @@ def test_a_grant_elsewhere_opens_nothing_here(tmp_path: Path, tenant_id: str, wo
     _member(tmp_path, APPROVER, tenant_id=tenant_id, workspace_id=workspace_id)
     _grant(tmp_path, APPROVER, tenant_id=tenant_id, workspace_id=workspace_id)
 
-    with pytest.raises(CollaborativeWorkAuthorizationDenied):
+    with pytest.raises(ApprovalError, match="no right to approve"):
         _approve(tmp_path, APPROVER)
 
 
@@ -190,7 +188,7 @@ def test_repeating_is_safe_revocation_holds_and_the_command_grants_again(tmp_pat
     assert _grant(tmp_path / "revoked", APPROVER).startswith("unchanged")
     assert revoke_approval_rights(str(tmp_path / "revoked"), **scope).startswith("revoked")
     assert revoke_approval_rights(str(tmp_path / "revoked"), **scope).startswith("unchanged")
-    with pytest.raises(CollaborativeWorkAuthorizationDenied):
+    with pytest.raises(ApprovalError, match="no right to approve"):
         _approve(tmp_path / "revoked", APPROVER)
 
     _member(tmp_path / "again", APPROVER)

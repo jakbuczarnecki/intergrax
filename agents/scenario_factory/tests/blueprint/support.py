@@ -61,6 +61,10 @@ from intergrax.contracts.execution_identity import (
     mint_task_id,
 )
 from intergrax.contracts.human_approver import HumanApproverAuthMode, HumanApproverEvidence
+from intergrax.runtime.execution.in_memory_decision_finalization_persistence import (
+    InMemoryDecisionFinalizationPersistence,
+)
+from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.blueprint import (
@@ -69,6 +73,7 @@ from agents.scenario_factory.blueprint import (
     compose_blueprint,
 )
 from agents.scenario_factory.canonical import canonical_json_bytes
+from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.tests.resolution.support import NOW, resolve, specification
 
 TENANT = "tenant-lab"
@@ -228,6 +233,9 @@ class Harness:
             policy_evaluator=CollaborativePolicyEvaluator(InMemoryCollaborativePolicyRepository()),
             runtime_policy_evaluator=_UnusedRuntimeEvaluator(),
         )
+        self.human_records = InMemoryHumanDecisionPersistence()
+        self.finalizations = InMemoryDecisionFinalizationPersistence()
+        self.gate = gate
         self.service = ScenarioApprovalService(
             bindings=build_collaborative_decision_binding_service(
                 work_item_repository=work_items,
@@ -237,6 +245,8 @@ class Harness:
                 clock=lambda: NOW,
             ),
             artifact_versions=self.artifacts.version,
+            authority=gate,
+            decisions=PlatformApprovalDecisions(human_records=self.human_records, finalizations=self.finalizations),
         )
 
     def publish(self, record: c.SfxArtifactRecord) -> WorkArtifactVersionRef:

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -13,8 +14,12 @@ from intergrax.contracts.human_approver import HumanApproverAuthMode
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.blueprint import ApprovalError
+from agents.scenario_factory.blueprint.approval import approval_subject
+from agents.scenario_factory.persistence import SfxScope, approval_proposal
+from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.tests.blueprint.support import (
     APPROVER,
+    TENANT,
     Composed,
     Harness,
     composed,
@@ -32,7 +37,6 @@ def _approve(harness: Harness, item: Composed, **overrides: Any) -> c.ScenarioAp
         "approval_kind": "BLUEPRINT_APPROVAL",
         "artifact": item.blueprint,
         "reviewed_digest": item.blueprint.canonical_digest,
-        "decision_proposal": proposal(),
         "approver": evidence(),
         "principal": principal(),
         "contributors": (item.spec.created_by,),
@@ -99,36 +103,92 @@ def test_an_approval_without_a_binding_is_not_valid() -> None:
         _require(Harness(), item, approval)
 
 
-def test_one_decision_cannot_approve_twice() -> None:
+def _records(harness: Harness) -> int:
+    return harness.human_records.summarize_queue(TENANT).get("approve", 0)
+
+
+def test_a_retry_finishes_the_same_decision_and_a_second_person_adds_none() -> None:
     harness, item = Harness((APPROVER, "user-second")), composed()
     version_ref = harness.publish(item.blueprint)
-    decision = proposal()
-    first = _approve(harness, item, version_ref=version_ref, decision_proposal=decision)
-    replay = _approve(harness, item, version_ref=version_ref, decision_proposal=decision)
+    first = _approve(harness, item, version_ref=version_ref)
+    replay = _approve(harness, item, version_ref=version_ref)
     assert replay.canonical_digest == first.canonical_digest
+    assert _records(harness) == 1
     with pytest.raises(ApprovalError, match="another approval"):
         _approve(
             harness,
             item,
             version_ref=version_ref,
-            decision_proposal=decision,
             approver=evidence("user-second"),
             principal=principal("user-second"),
         )
+    assert _records(harness) == 1
 
 
-def test_dossier_export_needs_its_own_human_decision() -> None:
+def test_a_crash_between_the_decision_and_the_binding_is_finished_by_a_retry() -> None:
     harness, item = Harness(), composed()
-    decision = proposal()
-    _approve(harness, item, decision_proposal=decision)
+    version_ref = harness.publish(item.blueprint)
+    bindings = harness.service._bindings
+    create = bindings.create_binding
+
+    def _crash(request: Any) -> Any:
+        raise RuntimeError("crash before the binding")
+
+    bindings.create_binding = _crash  # type: ignore[method-assign]
+    with pytest.raises(RuntimeError):
+        _approve(harness, item, version_ref=version_ref)
+    bindings.create_binding = create  # type: ignore[method-assign]
+
+    _require(harness, item, _approve(harness, item, version_ref=version_ref))
+    assert _records(harness) == 1
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"reviewed_digest": "sha256:" + "0" * 64},
+        {"approver": evidence(auth_mode=HumanApproverAuthMode.API_KEY)},
+        {"approver": evidence("user-composer"), "principal": principal("user-composer")},
+        {"approver": evidence("user-nobody"), "principal": principal("user-nobody")},
+        {"decision_proposal": proposal()},
+    ],
+)
+def test_a_refused_caller_leaves_no_decision_record(overrides: dict[str, Any]) -> None:
+    harness = Harness()
+    with pytest.raises(ApprovalError):
+        _approve(harness, composed(), **overrides)
+    assert _records(harness) == 0
+
+
+def test_a_decision_is_approved_only_for_its_subject_and_approver() -> None:
+    harness, item = Harness(), composed()
+    _approve(harness, item)
+    decisions = PlatformApprovalDecisions(human_records=harness.human_records, finalizations=harness.finalizations)
+    subject = approval_subject("BLUEPRINT_APPROVAL", item.blueprint)
+    scope = SfxScope(subject.tenant_id, subject.workspace_id)
+    proposed = approval_proposal(subject)
+
+    assert decisions.is_approved(scope, proposed, subject=subject, approver_principal_id=APPROVER)
+    assert not decisions.is_approved(scope, proposed, subject=subject, approver_principal_id="user-second")
+    for other in (
+        replace(subject, approval_kind="SANDBOX_CERTIFICATION"),
+        replace(subject, version=2),
+        replace(subject, digest="sha256:" + "0" * 64),
+        replace(subject, scenario_id="ref2"),
+    ):
+        assert not decisions.is_approved(scope, proposed, subject=other, approver_principal_id=APPROVER)
+        assert not decisions.is_approved(scope, approval_proposal(other), subject=other, approver_principal_id=APPROVER)
+
+
+def test_dossier_export_has_its_own_human_decision() -> None:
+    harness, item = Harness(), composed()
+    _approve(harness, item)
     dossier = build(c.ScenarioAdmissionDossier)
-    version_ref = harness.publish(dossier)
     export: dict[str, Any] = {
         "approval_kind": "DOSSIER_EXPORT",
         "artifact": dossier,
         "reviewed_digest": dossier.canonical_digest,
-        "version_ref": version_ref,
+        "version_ref": harness.publish(dossier),
     }
-    with pytest.raises(ApprovalError, match="another approval"):
-        _approve(harness, item, decision_proposal=decision, **export)
     assert _approve(harness, item, **export).approval_kind == "DOSSIER_EXPORT"
+    assert _records(harness) == 2

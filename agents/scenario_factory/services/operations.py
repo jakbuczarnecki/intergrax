@@ -168,13 +168,9 @@ def _approve_blueprint(ports: SfxPorts, command: c.ApproveBlueprintCommand, cont
         "SANDBOX_CERTIFIED",
         "ADMISSION_DOSSIER_READY",
     )
-    if head is not None and head.to == "BLUEPRINTED":
-        current = records.current(scope, blueprint.artifact_id, ScenarioBlueprint)
-        if current is None or current.artifact_ref() != command.blueprint_ref:
-            raise SfxTransitionRejected("only the current blueprint version is approved")
-        approvals = bound(ports.decision_approvals, "decision approvals")
-        if not approvals.is_approved(scope, command.decision_proposal):
-            raise SfxTransitionRejected("the decision is not approved")
+    current = records.current(scope, blueprint.artifact_id, ScenarioBlueprint)
+    if current is None or current.artifact_ref() != command.blueprint_ref:
+        raise SfxTransitionRejected("only the current blueprint version is approved")
     approval = bound(ports.approvals, "approvals").approve(
         approval_kind="BLUEPRINT_APPROVAL",
         artifact=blueprint,

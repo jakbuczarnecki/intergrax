@@ -7,6 +7,7 @@ from __future__ import annotations
 import pytest
 from agents.scenario_factory.contracts import ScenarioLifecycleRecord
 from agents.scenario_factory.persistence import (
+    ApprovalSubject,
     LifecycleStore,
     SfxConflict,
     SfxScope,
@@ -54,7 +55,14 @@ class _Approvals:
     def __init__(self, approved: bool) -> None:
         self.approved = approved
 
-    def is_approved(self, scope: SfxScope, proposal: DecisionProposalRef) -> bool:
+    def is_approved(
+        self,
+        scope: SfxScope,
+        proposal: DecisionProposalRef,
+        *,
+        subject: ApprovalSubject,
+        approver_principal_id: str,
+    ) -> bool:
         return self.approved
 
 

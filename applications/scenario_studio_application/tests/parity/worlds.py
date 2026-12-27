@@ -47,7 +47,7 @@ from agents.scenario_factory.services.operations import build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.testplan.models import PlanningRequest
 from agents.scenario_factory.tests.autonomy import support as autonomy
-from agents.scenario_factory.tests.blueprint.support import APPROVER, proposal
+from agents.scenario_factory.tests.blueprint.support import APPROVER
 from agents.scenario_factory.tests.candidates import support as candidates
 from agents.scenario_factory.tests.catalog import support as catalog
 from agents.scenario_factory.tests.catalog.test_reuse import list_ref1_entry, listed_world
@@ -75,12 +75,11 @@ from intergrax.collaborative_work.in_memory_repository import (
 )
 from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
 from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
-from intergrax.contracts.decision_record import DecisionProposalRef
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel
 
 from scenario_studio_application.host import composition
 from scenario_studio_application.tests.serving import lifecycle_support as studio_support
@@ -504,7 +503,6 @@ def _planning_world(_: Path) -> World:
         "scenario_id": design.scenario_id,
         "blueprint_ref": _data(design.artifact_ref()),
         "reviewed_digest": design.canonical_digest,
-        "decision_proposal": TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
     }
 
     def prepare(invoke: Invoke, _: str) -> dict[str, Any]:

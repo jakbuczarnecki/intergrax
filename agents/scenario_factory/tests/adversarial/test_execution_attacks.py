@@ -55,7 +55,6 @@ def approved(world: World) -> Approved:
         artifact=blueprint,
         reviewed_digest=blueprint.canonical_digest,
         version_ref=harness.publish(blueprint),
-        decision_proposal=proposal(),
         approver=evidence(),
         principal=principal(),
         contributors=(),

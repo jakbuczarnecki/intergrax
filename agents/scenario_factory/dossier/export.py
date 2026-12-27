@@ -52,9 +52,9 @@ class DossierExportService:
         scenario_id: str,
         dossier_ref: ArtifactVersionRef,
         reviewed_digest: str,
-        decision_proposal: DecisionProposalRef,
         approver: HumanApproverEvidence,
         principal: CollaborativePrincipal,
+        decision_proposal: DecisionProposalRef | None = None,
     ) -> ScenarioApprovalRef:
         """Record the export decision. ``approver`` and ``principal`` come from the door."""
         dossier, contributors = self._current(scope, scenario_id, dossier_ref)

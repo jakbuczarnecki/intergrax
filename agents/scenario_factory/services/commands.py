@@ -65,7 +65,8 @@ class ApproveBlueprintCommand(ScenarioCommand):
     blueprint_ref: ArtifactVersionRef
     #: The digest the human reviewed.
     reviewed_digest: Digest
-    decision_proposal: DecisionProposalRef
+    #: Derived by the service; one that is sent must be of this exact artifact version.
+    decision_proposal: DecisionProposalRef | None = None
 
 
 class ApproveDossierExportCommand(ScenarioCommand):
@@ -74,7 +75,8 @@ class ApproveDossierExportCommand(ScenarioCommand):
     dossier_ref: ArtifactVersionRef
     #: The digest the human reviewed.
     reviewed_digest: Digest
-    decision_proposal: DecisionProposalRef
+    #: Derived by the service; one that is sent must be of this exact artifact version.
+    decision_proposal: DecisionProposalRef | None = None
 
 
 class SubmitEngineeringCommand(Command):
@@ -114,7 +116,8 @@ class CertifySandboxCommand(ScenarioCommand):
     qualification_ref: ArtifactVersionRef
     #: The digest the human reviewed.
     reviewed_digest: Digest
-    decision_proposal: DecisionProposalRef
+    #: Derived by the service; one that is sent must be of this exact artifact version.
+    decision_proposal: DecisionProposalRef | None = None
 
 
 class ShowVerdictCommand(ScenarioCommand):

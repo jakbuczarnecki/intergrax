@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from intergrax.memory.contracts.chat_session import ChatSession
@@ -28,9 +29,18 @@ class ResumedSession:
 
 
 class ScenarioSessionStore:
-    def __init__(self, sessions: SessionManager, records: SfxArtifactStore) -> None:
+    def __init__(
+        self,
+        sessions: SessionManager | Callable[[], SessionManager],
+        records: SfxArtifactStore,
+    ) -> None:
+        """A factory serves a storage bound to its creating thread: one manager per operation."""
         self._sessions = sessions
         self._records = records
+
+    def _manager(self) -> SessionManager:
+        sessions = self._sessions
+        return sessions if isinstance(sessions, SessionManager) else sessions()
 
     async def open(
         self,
@@ -44,9 +54,10 @@ class ScenarioSessionStore:
         sfx_artifact_id(scenario_id, SESSION_STATE_KIND)
         self._records.require_work_item(scope, work_item_id)
         # Some storages overwrite on create, so an existing session is refused here.
-        if await self._sessions.get_session(tenant_id=scope.tenant_id, session_id=session_id) is not None:
+        sessions = self._manager()
+        if await sessions.get_session(tenant_id=scope.tenant_id, session_id=session_id) is not None:
             raise SfxConflict("session already exists")
-        return await self._sessions.create_session(
+        return await sessions.create_session(
             tenant_id=scope.tenant_id,
             session_id=session_id,
             user_id=user_id,
@@ -78,7 +89,7 @@ class ScenarioSessionStore:
         return ResumedSession(state=state, session=session)
 
     async def _session_of(self, scope: SfxScope, state: SfxSessionState) -> ChatSession:
-        session = await self._sessions.get_session(tenant_id=scope.tenant_id, session_id=state.chat_session_id)
+        session = await self._manager().get_session(tenant_id=scope.tenant_id, session_id=state.chat_session_id)
         if session is None:
             raise SfxNotFound("chat session does not exist in the caller tenant")
         if (

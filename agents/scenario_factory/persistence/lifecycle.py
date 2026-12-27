@@ -11,18 +11,27 @@ from intergrax.contracts.decision_record import DecisionProposalRef
 from agents.scenario_factory.contracts import ScenarioLifecycleRecord
 from agents.scenario_factory.contracts.base import ArtifactVersionRef
 
+from .approval_subject import ApprovalSubject
 from .artifacts import SfxArtifactStore
 from .errors import SfxConflict, SfxIntegrityError, SfxScopeViolation, SfxTransitionRejected
 from .scope import LIFECYCLE_KIND, SfxScope, sfx_artifact_id
 
-_GATED = ("APPROVED", "SANDBOX_CERTIFIED")
+#: Gated lifecycle state -> kind of the human decision it needs.
+_GATED = {"APPROVED": "BLUEPRINT_APPROVAL", "SANDBOX_CERTIFIED": "SANDBOX_CERTIFICATION"}
 _BLUEPRINT_SCHEMA = "sfx.scenario_blueprint.v1"
 
 
 class DecisionApprovalReader(Protocol):
-    """Read side of the decision owner: is this exact proposal approved by a human decision."""
+    """Read side of the decision owner: did this person approve exactly this subject."""
 
-    def is_approved(self, scope: SfxScope, proposal: DecisionProposalRef) -> bool: ...
+    def is_approved(
+        self,
+        scope: SfxScope,
+        proposal: DecisionProposalRef,
+        *,
+        subject: ApprovalSubject,
+        approver_principal_id: str,
+    ) -> bool: ...
 
 
 class LifecycleStore:
@@ -98,5 +107,19 @@ class LifecycleStore:
             or bound.work_artifact_version_id != approved.work_artifact_version_id
         ):
             raise SfxTransitionRejected("the binding is not for the approved version")
-        if self._approvals is None or not self._approvals.is_approved(scope, binding.decision_proposal):
+        if self._approvals is None or not self._approvals.is_approved(
+            scope,
+            binding.decision_proposal,
+            subject=ApprovalSubject(
+                approval_kind=_GATED[record.to],
+                tenant_id=scope.tenant_id,
+                workspace_id=scope.workspace_id,
+                work_item_id=record.work_item_id,
+                scenario_id=record.scenario_id,
+                artifact_id=subject.artifact_id,
+                version=subject.version,
+                digest=subject.canonical_digest,
+            ),
+            approver_principal_id=binding.created_by_principal_id,
+        ):
             raise SfxTransitionRejected("the bound decision is not known to be approved")

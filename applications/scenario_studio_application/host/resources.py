@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from agents.scenario_factory.services.decisions import PlatformApprovalDecisions, approval_payload_codecs
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.capability_catalog.adapters.skill import SkillBundleCatalogSource
 from intergrax.capability_catalog.adapters.tool import ToolBundleCatalogSource
@@ -42,7 +43,12 @@ from intergrax.runtime.events.evidence_persistence_adapter import RuntimeEventPe
 from intergrax.runtime.events.stores.sqlite_runtime_event_store import SQLiteRuntimeEventStore
 from intergrax.runtime.execution.decision_finalization_composition import (
     require_strict_decision_finalization_persistence,
+    resolve_decision_finalization_db_path,
 )
+from intergrax.runtime.execution.sqlite_decision_finalization_persistence import (
+    SQLiteDecisionFinalizationPersistence,
+)
+from intergrax.runtime.human.store import SQLiteHumanDecisionStore
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
@@ -54,6 +60,7 @@ from scenario_studio_application.host.composition import CollaborativeWorkResour
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 
 COLLABORATIVE_WORK_DB = "collaborative_work.sqlite"
+HUMAN_DECISIONS_DB = "human_decisions.sqlite"
 #: Root of the filesystem object storage, below the data directory.
 OBJECT_STORAGE_DIR = "objects"
 
@@ -89,8 +96,6 @@ def build_host_resources(
     unbound = [
         "sandbox runs, replay and metrics: the platform cannot load a generated package outside the host process",
         "business measurements: no source",
-        "blueprint approval and sandbox certification: nothing in this host records the accepted "
-        "platform decision they require",
     ]
     repositories = open_sqlite_collaborative_work_repositories(str(collaborative_work_db(str(data))))
     content = object_storage or _conditional_object_storage(profile)
@@ -129,19 +134,32 @@ def build_host_resources(
     resources = StudioResources(
         collaborative_work=work,
         memberships=repositories.core.membership,
-        session_manager=SessionManager(SQLiteSessionStorage(str(data / "sessions.sqlite"))),
+        # The SQLite session storage is bound to its creating thread, so each operation opens its own.
+        session_manager=lambda: SessionManager(SQLiteSessionStorage(str(data / "sessions.sqlite"))),
         jobs=jobs,
         run_events=RuntimeEventPersistenceEvidenceAdapter(
             SQLiteRuntimeEventStore(db_path=data / "runtime_events.sqlite")
         ),
         capability_catalog=FederatedCapabilityCatalog((ToolBundleCatalogSource(), SkillBundleCatalogSource())),
-        decisions=require_strict_decision_finalization_persistence(
-            production_mode=True,
-            explicit=None,
-            checkpoints_db_path=data / "checkpoints.sqlite",
-        ),
+        decisions=_approval_decisions(data),
     )
     return HostResources(resources, tuple(unbound), repositories.close)
+
+
+def _approval_decisions(data: Path) -> PlatformApprovalDecisions:
+    """The platform human record and durable finalization, both in the data directory."""
+    finalizations = require_strict_decision_finalization_persistence(
+        production_mode=True,
+        explicit=SQLiteDecisionFinalizationPersistence(
+            db_path=resolve_decision_finalization_db_path(data / "checkpoints.sqlite"),
+            payload_codecs=approval_payload_codecs(),
+        ),
+    )
+    assert finalizations is not None, "an explicit durable store is returned unchanged"
+    return PlatformApprovalDecisions(
+        human_records=SQLiteHumanDecisionStore(db_path=data / HUMAN_DECISIONS_DB),
+        finalizations=finalizations,
+    )
 
 
 def _collaborative_work(

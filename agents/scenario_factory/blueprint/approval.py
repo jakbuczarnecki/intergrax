@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from intergrax.collaborative_work.decision_binding_service import (
+    TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
+)
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.collaborative_decision_binding import (
     CollaborativeDecisionBinding,
@@ -20,13 +23,17 @@ from intergrax.contracts.collaborative_decision_binding import (
 )
 from intergrax.contracts.collaborative_work import (
     CollaborativePrincipal,
+    CollaborativeWorkEnforcementRequest,
+    CollaborativeWorkEnforcementResult,
     MembershipResolutionMode,
     PrincipalKind,
     WorkArtifactVersion,
     WorkArtifactVersionRef,
+    work_item_resource_scope,
 )
 from intergrax.contracts.decision_record import DecisionProposalRef
 from intergrax.contracts.human_approver import HumanApproverAuthMode, HumanApproverEvidence
+from intergrax.contracts.runtime_policy import PolicyAction
 
 from ..contracts import (
     ApprovalKind,
@@ -40,6 +47,7 @@ from ..contracts import (
     SfxArtifactRecord,
     WorkArtifactVersionLocator,
 )
+from ..persistence.approval_subject import ApprovalSubject, approval_proposal
 from .errors import ApprovalError
 
 _APPROVABLE: dict[str, type[SfxArtifactRecord]] = {
@@ -69,6 +77,31 @@ class ArtifactVersionReader(Protocol):
     def get(
         self, *, tenant_id: str, workspace_id: str, work_artifact_version_id: str
     ) -> WorkArtifactVersion | None: ...
+
+
+class ApprovalAuthority(Protocol):
+    """Satisfied by ``CollaborativeWorkEnforcementGate``, which also guards the binding."""
+
+    def evaluate(self, request: CollaborativeWorkEnforcementRequest) -> CollaborativeWorkEnforcementResult: ...
+
+
+class ApprovalDecisionRecorder(Protocol):
+    """Satisfied by ``services.decisions.PlatformApprovalDecisions``."""
+
+    def record(self, subject: ApprovalSubject, approver: HumanApproverEvidence) -> DecisionProposalRef: ...
+
+
+def approval_subject(kind: str, artifact: SfxArtifactRecord) -> ApprovalSubject:
+    return ApprovalSubject(
+        approval_kind=kind,
+        tenant_id=artifact.tenant_id,
+        workspace_id=artifact.workspace_id,
+        work_item_id=artifact.work_item_id,
+        scenario_id=artifact.scenario_id,
+        artifact_id=artifact.artifact_id,
+        version=artifact.version,
+        digest=artifact.canonical_digest,
+    )
 
 
 def _approval_key(*, kind: str, tenant_id: str, work_item_id: str, digest: str, decision_id: str, approver: str) -> str:
@@ -128,9 +161,14 @@ class ScenarioApprovalService:
         *,
         bindings: DecisionBindingPort,
         artifact_versions: ArtifactVersionReader,
+        authority: ApprovalAuthority | None = None,
+        decisions: ApprovalDecisionRecorder | None = None,
     ) -> None:
+        """Without ``authority`` and ``decisions`` approvals are only verified, never made."""
         self._bindings = bindings
         self._artifact_versions = artifact_versions
+        self._authority = authority
+        self._decisions = decisions
 
     def approve(
         self,
@@ -139,16 +177,20 @@ class ScenarioApprovalService:
         artifact: SfxArtifactRecord,
         reviewed_digest: str,
         version_ref: WorkArtifactVersionRef,
-        decision_proposal: DecisionProposalRef,
         approver: HumanApproverEvidence,
         principal: CollaborativePrincipal,
         contributors: tuple[PrincipalRef, ...],
+        decision_proposal: DecisionProposalRef | None = None,
     ) -> ScenarioApprovalRef:
         """Record the approval of exactly the digest the human reviewed.
 
         ``approver`` and ``principal`` come from the door's authenticated request, never
         from its payload. ``contributors`` are further authors (for a blueprint: the
         specification author); none of them, nor the record's creator, may approve.
+
+        This command is the human review: every refusal happens first, then the platform
+        records the decision, then the binding is made. A client need not name the
+        proposal; one that does must name the proposal of exactly this version.
         """
         _require_kind(approval_kind, artifact)
         artifact.verify_digest()
@@ -161,10 +203,18 @@ class ScenarioApprovalService:
             contributors,
         )
         self._require_version(artifact, version_ref)
-        if decision_proposal.identity.tenant_id != artifact.tenant_id:
-            raise ApprovalError("decision of another tenant", code="sfx.approval.tenant")
+        if self._authority is None or self._decisions is None:
+            raise ApprovalError("no decision can be recorded here", code="sfx.approval.decision_unavailable")
+        self._require_right(artifact, principal)
 
-        decision_id = str(decision_proposal.identity.decision_id)
+        subject = approval_subject(approval_kind, artifact)
+        expected = approval_proposal(subject)
+        if decision_proposal is not None and decision_proposal != expected:
+            raise ApprovalError(
+                "the decision is not the one of this artifact version",
+                code="sfx.approval.decision_mismatch",
+            )
+        decision_id = str(expected.identity.decision_id)
         key = _approval_key(
             kind=approval_kind,
             tenant_id=artifact.tenant_id,
@@ -174,6 +224,7 @@ class ScenarioApprovalService:
             approver=principal.principal_id,
         )
         self._require_own_decision(artifact, decision_id, key)
+        decision_proposal = self._decisions.record(subject, approver)
         binding = self._bindings.create_binding(
             CreateCollaborativeDecisionBindingRequest(
                 tenant_id=artifact.tenant_id,
@@ -247,6 +298,22 @@ class ScenarioApprovalService:
             or binding.work_item_id != approval.work_item_id
         ):
             raise ApprovalError("no decision binding backs this", code="sfx.approval.no_binding")
+
+    def _require_right(self, artifact: SfxArtifactRecord, principal: CollaborativePrincipal) -> None:
+        """Ask the gate that will guard the binding, before anything is recorded."""
+        assert self._authority is not None
+        result = self._authority.evaluate(
+            CollaborativeWorkEnforcementRequest(
+                tenant_id=artifact.tenant_id,
+                workspace_id=artifact.workspace_id,
+                operation_id=TRUSTED_OPERATION_COLLABORATIVE_DECISION_BINDING_CREATE,
+                acting_principal_id=principal.principal_id,
+                resource_scope=work_item_resource_scope(work_item_id=artifact.work_item_id),
+                membership_resolution_mode=MembershipResolutionMode.CANONICAL_PRINCIPAL,
+            )
+        )
+        if result.composition.decision.action is not PolicyAction.ALLOW:
+            raise ApprovalError("no right to approve here", code="sfx.approval.not_permitted")
 
     def _require_version(self, artifact: SfxArtifactRecord, version_ref: WorkArtifactVersionRef) -> None:
         scope = (artifact.tenant_id, artifact.workspace_id, artifact.work_item_id)

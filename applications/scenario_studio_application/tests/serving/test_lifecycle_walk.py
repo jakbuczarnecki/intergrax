@@ -12,6 +12,9 @@ from typing import Any
 
 import pytest
 from agents.scenario_factory.persistence import LifecycleStore
+from agents.scenario_factory.tests.blueprint.support import proposal
+from intergrax.contracts.decision_record import DecisionProposalRef
+from pydantic import TypeAdapter
 
 from scenario_studio_application.serving.api_v1 import route_path
 from scenario_studio_application.tests.serving.lifecycle_support import (
@@ -19,6 +22,7 @@ from scenario_studio_application.tests.serving.lifecycle_support import (
     OPERATOR,
     SCENARIO,
     SCOPE,
+    TENANT,
     WORKSPACE,
     Studio,
 )
@@ -103,14 +107,16 @@ def test_the_author_of_the_blueprint_does_not_approve_it(studio: Studio) -> None
     assert studio.state() == "BLUEPRINTED"
 
 
-def test_an_unrecorded_decision_approves_nothing(studio: Studio) -> None:
+def test_the_decision_of_another_blueprint_approves_nothing(studio: Studio) -> None:
     studio.walk_to("BLUEPRINTED")
-    studio.decisions.approved = False
+    foreign = TypeAdapter(DecisionProposalRef).dump_python(proposal(TENANT), mode="json")
+    body = studio.approval_body() | {"decision_proposal": foreign}
 
-    code = studio.refused("sfx.approve_blueprint", APPROVER, scenario_id=SCENARIO, **studio.approval_body())
+    code = studio.refused("sfx.approve_blueprint", APPROVER, scenario_id=SCENARIO, **body)
 
-    assert code == "sfx.lifecycle.transition_rejected"
+    assert code == "sfx.approval.decision_mismatch"
     assert studio.state() == "BLUEPRINTED"
+    assert studio.human_records.summarize_queue(TENANT) == {}
 
 
 def test_the_implementer_does_not_certify_the_build(studio: Studio) -> None:

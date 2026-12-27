@@ -177,8 +177,6 @@ def _certify_sandbox(ports: SfxPorts, command: c.CertifySandboxCommand, context:
         raise SfxPolicyError("sfx.policy.self_certification", "the implementer does not certify their own build")
     if head.to == "SANDBOX_CERTIFIED" and head.subject_artifact_ref != ref:
         raise SfxTransitionRejected("the scenario is already certified on another record")
-    if not bound(ports.decision_approvals, "decision approvals").is_approved(scope, command.decision_proposal):
-        raise SfxTransitionRejected("the decision is not approved")
     request = records.get(
         scope, job.handoff_request_ref.artifact_id, job.handoff_request_ref.version, EngineeringHandoffRequest
     )

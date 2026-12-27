@@ -13,7 +13,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from agents.scenario_factory.blueprint import (
     SandboxBudgets,
@@ -48,7 +47,8 @@ from agents.scenario_factory.safety import (
     SafetyGateService,
     SandboxProfileSource,
 )
-from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals, RecordedDecisionApprovals
+from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
+from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.services.ports import SfxPorts
@@ -73,7 +73,6 @@ from intergrax.integrations.contracts.document_store import ConditionalDocumentS
 from intergrax.platform.enterprise_audit.repo_identity import read_repo_identity
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
-from intergrax.runtime.execution.decision_finalization_persistence import DecisionFinalizationPersistence
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
@@ -121,7 +120,8 @@ class SandboxResources:
 @dataclass(frozen=True)
 class StudioResources:
     collaborative_work: CollaborativeWorkResources | None = None
-    session_manager: SessionManager | None = None
+    #: A factory where the storage is bound to the thread that created it.
+    session_manager: SessionManager | Callable[[], SessionManager] | None = None
     jobs: JobResources | None = None
     sandbox: SandboxResources | None = None
     #: Persisted runtime events; a run report names them as evidence.
@@ -129,8 +129,8 @@ class StudioResources:
     business_measurements: BusinessMeasurementReader | None = None
     #: The capability catalog a blueprint resolves against.
     capability_catalog: CatalogSnapshotSource | None = None
-    #: The platform decision records.
-    decisions: DecisionFinalizationPersistence[Any] | None = None
+    #: The platform decision mechanism; without it no approval is made or honoured.
+    decisions: PlatformApprovalDecisions | None = None
     #: Used when no collaborative work (which carries its own) is composed.
     memberships: WorkspaceMembershipRepository | None = None
 
@@ -176,7 +176,7 @@ def compose_ports(
         memberships=resources.memberships,
         sandbox_budgets=budgets,
         sandbox_authority_level=sandbox_authority_level,
-        decision_approvals=None if resources.decisions is None else RecordedDecisionApprovals(resources.decisions),
+        decision_approvals=resources.decisions,
     )
     work = resources.collaborative_work
     if work is None:
@@ -197,6 +197,8 @@ def compose_ports(
             enforcement_gate=work.enforcement_gate,
         ),
         artifact_versions=work.versions,
+        authority=work.enforcement_gate,
+        decisions=resources.decisions,
     )
     approval_source = RecordedBlueprintApprovals(records, approvals)
     recorded_safety = RecordedSafetyGates(records)

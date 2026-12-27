@@ -26,8 +26,9 @@ from agents.scenario_factory.persistence import (
 )
 from agents.scenario_factory.safety import SafetyGateService
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
+from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.ports import SfxPorts
-from agents.scenario_factory.tests.blueprint.support import _UnusedRuntimeEvaluator, proposal
+from agents.scenario_factory.tests.blueprint.support import _UnusedRuntimeEvaluator
 from agents.scenario_factory.tests.execution import support as execution
 from agents.scenario_factory.tests.persistence.support import DictObjectStorage
 from agents.scenario_factory.tests.resolution import support as resolution
@@ -64,12 +65,14 @@ from intergrax.contracts.collaborative_work import (
     WorkspaceMembershipRole,
     work_item_resource_scope,
 )
-from intergrax.contracts.decision_record import DecisionProposalRef
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
+from intergrax.runtime.execution.in_memory_decision_finalization_persistence import (
+    InMemoryDecisionFinalizationPersistence,
+)
+from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
-from pydantic import TypeAdapter
 
 from scenario_studio_application.host.composition import (
     CollaborativeWorkResources,
@@ -94,16 +97,6 @@ APPROVER = "user-approver"
 #: A third human: authored nothing of the dossier, so releases it.
 RELEASER = "user-releaser"
 NOW = "2026-02-01T00:00:00.000000Z"
-
-
-class DecisionLedgerDouble:
-    """Test double of the decision owner's read side."""
-
-    def __init__(self) -> None:
-        self.approved = True
-
-    def is_approved(self, scope: SfxScope, proposal: DecisionProposalRef) -> bool:
-        return self.approved
 
 
 class SefDeliveryDouble:
@@ -209,7 +202,12 @@ class Studio:
             policy_evaluator=CollaborativePolicyEvaluator(InMemoryCollaborativePolicyRepository()),
             runtime_policy_evaluator=_UnusedRuntimeEvaluator(),
         )
+        self.human_records = InMemoryHumanDecisionPersistence()
         resources = StudioResources(
+            decisions=PlatformApprovalDecisions(
+                human_records=self.human_records,
+                finalizations=InMemoryDecisionFinalizationPersistence(),
+            ),
             collaborative_work=CollaborativeWorkResources(
                 work_items=work_items,
                 artifacts=artifacts.artifact,
@@ -265,13 +263,11 @@ class Studio:
             port=self.sef,
             retry_policy=jobs_resources.retry_policy,
         )
-        self.decisions = DecisionLedgerDouble()
         #: What the runtime double answers to every case.
         self.answer = "ACCEPTED"
         self.ports: SfxPorts = replace(
             composed,
             jobs=jobs,
-            decision_approvals=self.decisions,
             # semgrep and pip-audit are external tools: canned answers, real ruff.
             safety=SafetyGateService(runner=FakeScanners()),
             sandbox_runtime=lambda tenant: SandboxRuntimeDouble(
@@ -386,7 +382,6 @@ class Studio:
         return {
             "blueprint_ref": self.blueprint_ref,
             "reviewed_digest": self.blueprint["canonical_digest"],
-            "decision_proposal": _proposal(),
         }
 
     def approve(self) -> dict[str, Any]:
@@ -470,7 +465,6 @@ class Studio:
         return {
             "qualification_ref": _ref(self.qualification, "sfx.scenario_qualification_record.v1"),
             "reviewed_digest": self.qualification["canonical_digest"],
-            "decision_proposal": _proposal(),
         }
 
     def certify(self) -> dict[str, Any]:
@@ -505,7 +499,6 @@ class Studio:
         return {
             "dossier_ref": _ref(dossier, "sfx.scenario_admission_dossier.v1"),
             "reviewed_digest": dossier["canonical_digest"],
-            "decision_proposal": _proposal(),
         }
 
     def export(self) -> dict[str, Any]:
@@ -606,10 +599,6 @@ def _agents() -> list[dict[str, Any]]:
 
 def _tools() -> list[dict[str, Any]]:
     return [{"tool_id": "tool:tools.ref1:rules.vat_check", "side_effect": "NONE"}]
-
-
-def _proposal() -> Any:
-    return TypeAdapter(DecisionProposalRef).dump_python(proposal(TENANT), mode="json")
 
 
 def _at() -> Any:

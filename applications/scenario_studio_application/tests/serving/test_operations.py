@@ -16,7 +16,7 @@ from agents.scenario_factory.persistence import SfxArtifactStore, SfxConflict
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.autonomy import support as autonomy
-from agents.scenario_factory.tests.blueprint.support import APPROVER, Harness, proposal
+from agents.scenario_factory.tests.blueprint.support import APPROVER, Harness
 from agents.scenario_factory.tests.candidates import support as candidates
 from agents.scenario_factory.tests.catalog import support as catalog
 from agents.scenario_factory.tests.dossier import test_dossier as dossier
@@ -26,8 +26,7 @@ from fastapi.testclient import TestClient
 from intergrax.collaborative_work.in_memory_repository import InMemoryWorkspaceMembershipRepository
 from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
 from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
-from intergrax.contracts.decision_record import DecisionProposalRef
-from pydantic import BaseModel, TypeAdapter
+from pydantic import BaseModel
 
 from scenario_studio_application.serving.api_v1 import route_path
 from scenario_studio_application.tests.support import API_KEY, api_client, bearer
@@ -210,7 +209,6 @@ def test_a_dossier_is_assembled_and_approved_by_a_human_who_did_not_author_it() 
         "scenario_id": catalog.SCENARIO,
         "dossier_ref": assembled.artifact_ref().model_dump(mode="json"),
         "reviewed_digest": assembled.canonical_digest,
-        "decision_proposal": TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
     }
 
     approver.ok("sfx.dossier_assemble", dossier.request(chain))

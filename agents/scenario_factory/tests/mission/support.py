@@ -58,7 +58,6 @@ from agents.scenario_factory.tests.blueprint.support import (
     composed,
     evidence,
     principal,
-    proposal,
 )
 from agents.scenario_factory.tests.persistence.support import Platform
 from agents.scenario_factory.tests.ref1_fixtures import PACKAGE
@@ -331,7 +330,6 @@ class World:
             artifact=self.blueprint,
             reviewed_digest=self.blueprint.canonical_digest,
             version_ref=harness.publish(self.blueprint),
-            decision_proposal=proposal(),
             approver=evidence(),
             principal=principal(),
             contributors=(AUTHOR,),

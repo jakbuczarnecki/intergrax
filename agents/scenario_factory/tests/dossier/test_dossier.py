@@ -18,7 +18,7 @@ from agents.scenario_factory.dossier import (
     DossierExportService,
     DossierRequest,
 )
-from agents.scenario_factory.tests.blueprint.support import APPROVER, evidence, principal, proposal
+from agents.scenario_factory.tests.blueprint.support import APPROVER, evidence, principal
 from agents.scenario_factory.tests.catalog.support import (
     ACTOR,
     FOREIGN,
@@ -150,7 +150,6 @@ def approve(exports: DossierExportService, dossier: c.ScenarioAdmissionDossier, 
         "scenario_id": SCENARIO,
         "dossier_ref": dossier.artifact_ref(),
         "reviewed_digest": dossier.canonical_digest,
-        "decision_proposal": proposal(),
         "approver": evidence(),
         "principal": principal(),
         **overrides,

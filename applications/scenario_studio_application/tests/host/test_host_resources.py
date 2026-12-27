@@ -4,16 +4,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import asyncio
+from collections.abc import Awaitable, Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from agents.scenario_factory.persistence import LifecycleStore, SfxScope
+from agents.scenario_factory.persistence import ApprovalSubject, LifecycleStore, SfxScope, approval_proposal
 from agents.scenario_factory.services.ports import SfxPorts
-from agents.scenario_factory.tests.persistence.support import DictObjectStorage
+from agents.scenario_factory.tests.blueprint.support import APPROVER, evidence
+from agents.scenario_factory.tests.persistence.support import (
+    SCOPE,
+    WORK_ITEM,
+    DictObjectStorage,
+    at,
+    session_state,
+)
 from fastapi.testclient import TestClient
+from intergrax.collaborative_work.repository import CreateWorkItemCommand
 from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.providers.object_storage.filesystem.manifest import (
     MANIFEST as FILESYSTEM_OBJECT_STORAGE,
@@ -167,3 +177,81 @@ def test_without_records_a_member_meets_the_unbound_port_and_a_stranger_the_refu
 
     assert member == 503
     assert stranger == 403
+
+
+def _on_own_thread[T](call: Callable[[], Awaitable[T]]) -> T:
+    """As a door does: every operation on a thread that did not create the storage."""
+
+    async def _run() -> T:
+        return await call()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, _run()).result()
+
+
+def test_sessions_open_save_and_resume_across_threads_and_a_restart(tmp_path: Path) -> None:
+    state = session_state(1)
+    with _host(tmp_path) as built:
+        work = built.resources.collaborative_work
+        assert work is not None
+        work.work_items.create(
+            CreateWorkItemCommand(
+                tenant_id=SCOPE.tenant_id,
+                workspace_id=SCOPE.workspace_id,
+                work_item_id=WORK_ITEM,
+                created_by_principal_id="user-1",
+                created_at=at(1),
+                updated_at=at(1),
+            )
+        )
+        sessions = _ports(built).sessions
+        assert sessions is not None
+        opened = sessions
+        _on_own_thread(
+            lambda: opened.open(
+                SCOPE,
+                session_id=state.chat_session_id,
+                scenario_id=state.scenario_id,
+                work_item_id=WORK_ITEM,
+                user_id="user-1",
+            )
+        )
+        _on_own_thread(lambda: opened.save_state(SCOPE, state))
+        assert _on_own_thread(lambda: opened.resume(SCOPE, state.scenario_id)).state == state
+
+    with _host(tmp_path) as built:
+        sessions = _ports(built).sessions
+        assert sessions is not None
+        restarted = sessions
+        resumed = _on_own_thread(lambda: restarted.resume(SCOPE, state.scenario_id))
+
+    assert resumed.state == state
+    assert resumed.session.id == state.chat_session_id
+
+
+def test_a_recorded_approval_decision_survives_a_restart(tmp_path: Path) -> None:
+    subject = ApprovalSubject(
+        approval_kind="BLUEPRINT_APPROVAL",
+        tenant_id=SCOPE.tenant_id,
+        workspace_id=SCOPE.workspace_id,
+        work_item_id=WORK_ITEM,
+        scenario_id="ref1",
+        artifact_id="sfx:ref1:blueprint",
+        version=1,
+        digest="sha256:" + "a" * 64,
+    )
+    with _host(tmp_path) as built:
+        decisions = built.resources.decisions
+        assert decisions is not None
+        proposal = decisions.record(subject, evidence())
+
+    with _host(tmp_path) as built:
+        decisions = built.resources.decisions
+        assert decisions is not None
+        assert proposal == approval_proposal(subject)
+        assert decisions.is_approved(SCOPE, proposal, subject=subject, approver_principal_id=APPROVER)
+        assert decisions.record(subject, evidence()) == proposal
+        assert not decisions.is_approved(SCOPE, proposal, subject=subject, approver_principal_id="user-other")
+        assert not decisions.is_approved(
+            SCOPE, proposal, subject=replace(subject, version=2), approver_principal_id=APPROVER
+        )

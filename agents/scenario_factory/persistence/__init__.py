@@ -2,6 +2,7 @@
 
 """SFX persistence adapters over the platform stores (ADR-SFX-002); no store of their own."""
 
+from .approval_subject import ApprovalSubject, approval_proposal
 from .artifacts import SfxArtifactStore, media_type_for, version_id
 from .checkpoints import ScenarioCheckpointStore, sfx_task_id
 from .contracts import CandidateIteration, MissionRecord
@@ -20,6 +21,7 @@ from .sessions import ResumedSession, ScenarioSessionStore
 from .views import ComparisonRow, EvaluationEntry, IterationView, MissionView, MissionViews
 
 __all__ = [
+    "ApprovalSubject",
     "CandidateIteration",
     "ComparisonRow",
     "DecisionApprovalReader",
@@ -45,4 +47,5 @@ __all__ = [
     "sfx_artifact_id",
     "sfx_task_id",
     "version_id",
+    "approval_proposal",
 ]
