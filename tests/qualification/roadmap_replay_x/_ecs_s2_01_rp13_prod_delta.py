@@ -3,7 +3,8 @@
 """ECS-S2-01-RP13 production delta dispositions: the product paths changed by the run-tenant tool binding.
 
 One path-exact row per product path of the change commits (120b41a11f, PR 2357, merged in by 0c66c7aa1d; 76c5b8fffa,
-3d1ab6d167, 3946f35c86, 957008431c and 7ef26c3072), head = 7ef26c3072, which contains all of them. Each description was
+3d1ab6d167, 3946f35c86, 957008431c, 7ef26c3072 and b6e8c0931c), head = b6e8c0931c, which contains all of them.
+Each description was
 written from their diffs. The witness is a test file that exists and exercises the change; its run is recorded in
 ``REPIN_13.md``, which is not a ``witness=PASS`` claim. Produced by the implementer; not an
 independent verification.
@@ -13,8 +14,8 @@ from __future__ import annotations
 
 from typing import Final
 
-# Branch `ecs-s5-42-rec` at `7ef26c3072`: contains the change commits listed above.
-ECS_S2_01_RP13_QUALIFICATION_HEAD: Final[str] = "7ef26c3072889f451f265037e30be9e0e720f1a9"
+# Branch `ecs-s5-42-rec` at `b6e8c0931c`: contains the change commits listed above.
+ECS_S2_01_RP13_QUALIFICATION_HEAD: Final[str] = "b6e8c0931ca81d6b3720e01240f9d4bcc2617b43"
 
 ECS_S2_01_RP13_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
@@ -24,11 +25,8 @@ ECS_S2_01_RP13_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     ),
     (
         "applications/local_workspace_application/model_runtime_proof/stages.py",
-        (
-            "7ef26c3072: the host-owned lkw.managed_workspace task takes its identity from lkw_host_identity. No test "
-            "run here reaches this call site; the witness covers the helper only."
-        ),
-        "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+        ("7ef26c3072: the host-owned lkw.managed_workspace task takes its identity from lkw_host_identity."),
+        "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
     ),
     (
         "applications/local_workspace_application/serving/tenant_authority.py",
@@ -44,12 +42,37 @@ ECS_S2_01_RP13_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
     ),
     (
+        "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+        ("b6e8c0931c: asserts the service principal at a host call site; the ledger counts application test files."),
+        "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py",
+    ),
+    (
         "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
         (
             "957008431c and 7ef26c3072: new test of the principal type of LKW jobs and run users; the ledger counts "
             "application test files."
         ),
         "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py",
+        ("b6e8c0931c: asserts the service principal at a host call site; the ledger counts application test files."),
+        "applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py",
+        ("b6e8c0931c: asserts the service principal at a host call site; the ledger counts application test files."),
+        "applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py",
+        ("b6e8c0931c: asserts the service principal at a host call site; the ledger counts application test files."),
+        "applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+        ("b6e8c0931c: asserts the service principal at a host call site; the ledger counts application test files."),
+        "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
     ),
     (
         "applications/local_workspace_application/workspaces/ask_service.py",
