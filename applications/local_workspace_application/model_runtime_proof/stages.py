@@ -42,7 +42,7 @@ from local_workspace_application.model_runtime_proof.safety import (
     assert_no_secret_leak,
     normalize_provider_error,
 )
-from local_workspace_application.serving.tenant_authority import lkw_request_identity
+from local_workspace_application.serving.tenant_authority import lkw_host_identity
 from local_workspace_application.workspaces.models import WorkspaceOperationStatus
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
 from local_workspace_application.workspaces.search_evidence import map_search_hits
@@ -287,7 +287,7 @@ async def run_tool_call_and_execution(
             "top_k": 5,
             "requested_by": "lkw.model_runtime_proof",
         },
-        canonical_identity=lkw_request_identity(tenant_id, MANAGED_WORKSPACE_USER_ID),
+        canonical_identity=lkw_host_identity(tenant_id, MANAGED_WORKSPACE_USER_ID),
     )
     try:
         result = await task_executor.execute(task)

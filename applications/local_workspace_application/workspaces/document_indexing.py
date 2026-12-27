@@ -18,7 +18,7 @@ from intergrax.integrations.contracts.document_store import (
 from intergrax.runtime.task.task import Task, TaskContext
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from local_workspace_application.serving.tenant_authority import lkw_request_identity
+from local_workspace_application.serving.tenant_authority import lkw_host_identity
 from local_workspace_application.workspaces.connected_source_recovery_ownership_index import (
     ConnectedSourceRecoveryOwnershipIndexError,
     index_entry_for_index_receipt,
@@ -390,7 +390,7 @@ class WorkspaceDocumentIndexingService:
                 "requested_by": "lkw.managed_workspace.index",
                 **({"materialization_scope": materialization_scope} if materialization_scope is not None else {}),
             },
-            canonical_identity=lkw_request_identity(tenant_id, "lkw.managed_workspace"),
+            canonical_identity=lkw_host_identity(tenant_id, "lkw.managed_workspace"),
         )
         result = await self._task_executor.execute(task)
         ingest_summary = extract_ingest_summary(result)

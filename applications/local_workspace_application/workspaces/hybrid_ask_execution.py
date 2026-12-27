@@ -46,7 +46,7 @@ from intergrax.runtime.vendor_knowledge.live.registration import (
 )
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from local_workspace_application.serving.tenant_authority import lkw_request_identity
+from local_workspace_application.serving.tenant_authority import lkw_host_identity
 from local_workspace_application.serving.workspace_schemas import WorkspaceSearchHitV1
 from local_workspace_application.workspaces.hybrid_ask_models import (
     AskAudienceV1,
@@ -309,7 +309,7 @@ class WorkspaceIndexedEvidenceRetrieverV1:
                 "top_k": directive.max_results,
                 "requested_by": "lkw.managed_workspace.hybrid_ask",
             },
-            canonical_identity=lkw_request_identity(tenant_id, "lkw.managed_workspace"),
+            canonical_identity=lkw_host_identity(tenant_id, "lkw.managed_workspace"),
         )
         result = await self._task_executor.execute(task)
         result_metadata = dict(getattr(result, "metadata", None) or {})

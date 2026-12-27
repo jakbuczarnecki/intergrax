@@ -16,9 +16,6 @@ from intergrax.contracts.agent_run import PrincipalType, RequestIdentity
 from intergrax.fastapi_core.context import get_request_context
 from intergrax.http_auth.harness_auth import HarnessAuthState
 
-# Host-owned job accounts: service principals, never human approvers.
-_LKW_TECHNICAL_ACCOUNTS = frozenset({"lkw.managed_workspace", "background_ingest"})
-
 
 @dataclass(frozen=True, slots=True)
 class LkwTenantAuthority:
@@ -55,14 +52,21 @@ class LkwTenantAuthority:
 
 
 def lkw_request_identity(tenant_id: str, user_id: str | None = None) -> RequestIdentity:
-    """Canonical identity for a Task whose tenant an LKW authority already resolved.
+    """Canonical identity of a request user whose tenant an LKW authority already resolved.
 
-    Callers pass the tenant the host authority (verified principal or host-bound tenant) or the
-    host-owned job resolved, never a raw client assertion.
+    Callers pass the tenant the host authority (verified principal or host-bound tenant) resolved,
+    never a raw client assertion. The user name never changes the principal type.
     """
-    account = (user_id or "").strip() or None
-    principal_type = PrincipalType.SERVICE if account in _LKW_TECHNICAL_ACCOUNTS else PrincipalType.USER
-    return RequestIdentity(tenant_id=tenant_id, user_id=account, principal_type=principal_type)
+    return RequestIdentity(tenant_id=tenant_id, user_id=(user_id or "").strip() or None)
+
+
+def lkw_host_identity(tenant_id: str, account: str) -> RequestIdentity:
+    """Canonical identity of a host-owned job: a service principal, never a human approver."""
+    return RequestIdentity(
+        tenant_id=tenant_id,
+        user_id=account.strip() or None,
+        principal_type=PrincipalType.SERVICE,
+    )
 
 
 def bind_lkw_tenant_authority(app: FastAPI, authority: LkwTenantAuthority) -> None:
@@ -98,6 +102,7 @@ def _verified_tenant_id(request: Request) -> str:
 __all__ = [
     "LkwTenantAuthority",
     "bind_lkw_tenant_authority",
+    "lkw_host_identity",
     "lkw_request_identity",
     "resolve_lkw_request_tenant",
 ]
