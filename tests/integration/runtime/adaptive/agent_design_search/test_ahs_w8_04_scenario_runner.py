@@ -7,6 +7,7 @@ Nothing here is measured: the adapter is a local fake and the evidence is labell
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import time
@@ -36,10 +37,14 @@ from intergrax.runtime.execution.budget.owner_accounting_factory import (
     PRODUCT_PRICE_TABLE_DIGEST,
     PRODUCT_PRICE_TABLE_PATH,
 )
+from scripts.qualification.ahe_w7.campaign import SearchOutcome, SearchRequest
+from scripts.qualification.ahe_w7.campaign_production import ProductionCampaignPort
 from scripts.qualification.ahe_w7.evidence import EvidenceClass
 from scripts.qualification.ahe_w7.lab_host import TASK_CLASS, WORKSPACE_ID, LabHostSettings, LabW7Host
 from scripts.qualification.ahe_w7.protocol import ModelSettings
+from scripts.qualification.ahe_w8 import scenario_runner
 from scripts.qualification.ahe_w8.reference_scenario import TENANT, reference_datasets
+from scripts.qualification.ahe_w8.scenario_evidence import JOURNAL_FILE
 from scripts.qualification.ahe_w8.scenario_report import (
     STATE_NAMES,
     BenefitVerdict,
@@ -356,3 +361,59 @@ def test_an_approval_is_revocable_and_an_expired_one_is_not_a_state(finished, tm
     approve_promotion(run, "operator-a")
     later = build_report(run, now=datetime.now(UTC) + timedelta(days=8))
     assert _entries(later)["authorized_promotion"].status is EntryStatus.NOT_REACHED
+
+
+def _abnormal_run(
+    patch: pytest.MonkeyPatch, tmp_path: Path, *, abnormal_from: int, monetary_known: bool
+) -> tuple[ScenarioReport, list[float | None]]:
+    """A run whose searches from ``abnormal_from`` (1 is the acquisition) do not end normally."""
+    spent: list[float | None] = []
+    search = ProductionCampaignPort.search
+
+    def observed(port: ProductionCampaignPort, request: SearchRequest) -> SearchOutcome:
+        outcome = search(port, request)
+        if not monetary_known:
+            outcome = outcome.model_copy(update={"monetary": None})
+        spent.append(outcome.monetary)
+        return outcome
+
+    patch.setattr(ProductionCampaignPort, "search", observed)
+    patch.setattr(scenario_runner, "ended_normally", lambda *_: len(spent) < abnormal_from)
+    report = run_scenario(_settings(tmp_path / "run"), _host(_RefundAdapter(), tmp_path))
+    assert report.halt_reason is not None and "did not end normally" in report.halt_reason
+    assert len(spent) == abnormal_from
+    return report, spent
+
+
+@pytest.mark.parametrize("abnormal_from", [1, 2], ids=["acquisition", "search"])
+def test_spending_includes_a_search_that_ended_abnormally(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, abnormal_from: int
+) -> None:
+    report, spent = _abnormal_run(monkeypatch, tmp_path, abnormal_from=abnormal_from, monetary_known=True)
+    assert all(value is not None and value > 0 for value in spent)
+    assert report.spending.measured == pytest.approx(sum(value for value in spent if value is not None))
+
+
+def test_spending_is_unknown_when_an_abnormal_search_has_no_known_cost(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    report, _ = _abnormal_run(monkeypatch, tmp_path, abnormal_from=1, monetary_known=False)
+    assert report.spending.measured is None
+
+
+@pytest.mark.parametrize(
+    ("kind", "key_prefix"), [("started", "search"), ("task_started", "baseline:")], ids=["search", "task"]
+)
+def test_spending_is_unknown_when_a_unit_was_interrupted(finished, tmp_path: Path, kind: str, key_prefix: str) -> None:
+    run = _copy(finished[0], tmp_path)
+    journal = run / JOURNAL_FILE
+    lines = journal.read_bytes().splitlines(keepends=True)
+    records = [json.loads(line) for line in lines]
+    if kind == "started":
+        cut = next(i for i, item in enumerate(records) if item["kind"] == kind and item["key"] == key_prefix) + 1
+    else:
+        # The crash is between the reservation of a task and its result.
+        cut = next(i for i, item in enumerate(records) if item["kind"] == "task_finished")
+    journal.write_bytes(b"".join(lines[:cut]))
+    assert records[cut - 1]["kind"] == kind and records[cut - 1]["key"].startswith(key_prefix)
+    assert build_report(run).spending.measured is None

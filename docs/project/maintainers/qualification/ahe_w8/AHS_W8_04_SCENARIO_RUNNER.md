@@ -34,6 +34,8 @@ Optional: `--provider` (openai), `--temperature` (0), `--max-output-tokens` (512
 A run without retries plans 120 executions: 36 per search and 48 for the measurement. Each is
 reserved at `token-ceiling` times the higher token price before it starts, and the run stops when
 the next reservation would pass `--max-spend`.
+The report gives measured spending only when every started search and task attempt has a recorded
+cost, abnormally ended searches included; any lost, unfinished or unpriced one makes it unknown.
 
 ## What it does not prove
 

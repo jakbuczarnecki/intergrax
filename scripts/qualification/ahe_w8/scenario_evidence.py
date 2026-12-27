@@ -457,12 +457,24 @@ def _benefit(out: Path, journal: CampaignJournal) -> Benefit | None:
     )
 
 
+def _unfinished(journal: CampaignJournal) -> bool:
+    """A started search or task attempt with no record of what it consumed."""
+    for started, finished in (
+        ("started", ("search_sealed", "search_abnormal")),
+        ("task_started", ("task_finished",)),
+    ):
+        ended = {(item.key, item.payload["attempt"]) for kind in finished for item in journal.records(kind)}
+        if any((item.key, item.payload["attempt"]) not in ended for item in journal.records(started)):
+            return True
+    return False
+
+
 def _spending(out: Path, journal: CampaignJournal, cap: float) -> Spending:
-    """Measured cost of the finished units; unknown when any unit or lost attempt is unmeasured."""
-    if journal.records("lost"):
+    """Cost of every started unit; unknown when one was lost, unfinished or unmeasured."""
+    if journal.records("lost") or _unfinished(journal):
         return Spending(cap=cap, measured=None)
     costs: list[float | None] = []
-    for record in journal.records("search_sealed"):
+    for record in (*journal.records("search_sealed"), *journal.records("search_abnormal")):
         outcome = record.payload["outcome"]
         assert isinstance(outcome, dict)
         value = outcome.get("monetary")

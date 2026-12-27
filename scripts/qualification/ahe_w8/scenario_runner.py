@@ -251,6 +251,10 @@ class _Run:
                 continue
             self._settle(slots, outcome.tokens, outcome.monetary)
             if not ended_normally(outcome.status, outcome.stop_reason, outcome.allocation_stop_reason):
+                # Not a seal: nothing may read it as a result, but what it spent stays counted.
+                self._journal.append(
+                    "search_abnormal", kind.value, {"attempt": attempt, "outcome": outcome.model_dump(mode="json")}
+                )
                 raise _Halt(f"the {kind.value} did not end normally ({outcome.status}/{outcome.stop_reason})")
             self._journal.append(
                 "search_sealed", kind.value, {"attempt": attempt, "outcome": outcome.model_dump(mode="json")}
@@ -311,6 +315,7 @@ class _Run:
                 for attempt in range(1, MAX_ATTEMPTS + 1):
                     slot = (f"task:{key}#{attempt}",)
                     self._reserve(slot)
+                    self._journal.append("task_started", key, {"attempt": attempt})
                     request = TaskRequest(
                         arm=arm,
                         seed=settings.seed,
@@ -331,7 +336,7 @@ class _Run:
                     digest = hashlib.sha256(raw).hexdigest()
                     (self._out / "raw").mkdir(exist_ok=True)
                     (self._out / "raw" / f"{digest}.json").write_bytes(raw)
-                    self._journal.append("task_finished", key, {"raw_digest": digest})
+                    self._journal.append("task_finished", key, {"attempt": attempt, "raw_digest": digest})
                     break
                 else:
                     # No verdict exists for this case, so no paired interval can be issued.
