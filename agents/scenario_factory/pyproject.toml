@@ -12,6 +12,9 @@ dependencies = [
   "Intergrax-ai",
 ]
 
+[project.scripts]
+sfx = "scenario_factory.cli.main:main"
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
@@ -26,6 +29,8 @@ packages = [
   "scenario_factory.specification",
   "scenario_factory.resolution",
   "scenario_factory.blueprint",
+  "scenario_factory.services",
+  "scenario_factory.cli",
 ]
 
 [tool.setuptools.package-dir]
