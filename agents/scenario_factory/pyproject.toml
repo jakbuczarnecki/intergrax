@@ -25,6 +25,7 @@ packages = [
   "scenario_factory.contracts",
   "scenario_factory.intake",
   "scenario_factory.engineering",
+  "scenario_factory.engineering.agentic",
   "scenario_factory.persistence",
   "scenario_factory.discovery",
   "scenario_factory.specification",
