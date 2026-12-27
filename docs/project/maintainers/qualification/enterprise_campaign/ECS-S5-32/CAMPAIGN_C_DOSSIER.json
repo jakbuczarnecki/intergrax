@@ -31,7 +31,7 @@
     {
       "clause": "bindings complete (every FULL surface: owner task or exact blocker)",
       "command": "uv run pytest tests/qualification/enterprise_campaign/s5_31/test_ecs_s5_31_requalification_bindings.py; uv run python docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-32/build_campaign_c_dossier.py --check",
-      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: the owner tasks are not shown as finished here (ladder G2 75879377930b61c29c420ae3ab7aad2db47abc4e, R e1e44ad2f24916e84a1274033b0e51b6302b3744, FCS ef79ae447d20f71099aea0a045c25c93f777cbe8, M3 ef79ae447d20f71099aea0a045c25c93f777cbe8); this dossier requalifies no surface.",
+      "detail": "17 of 17 FULL surfaces carry an owner task (15) or an exact blocker (8; some carry both). Residue: the owner tasks are not shown as finished here (ladder G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999, R e1e44ad2f24916e84a1274033b0e51b6302b3744, FCS 277d417a70050850833c078bab1818be92d36145, M3 277d417a70050850833c078bab1818be92d36145); this dossier requalifies no surface.",
       "path": "docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-31/REQUALIFICATION_BINDINGS.json",
       "status": "MET WITH RESIDUE"
     },
@@ -65,7 +65,7 @@
       },
       "ladder": {
         "path": "docs/project/maintainers/qualification/ARCH_FREEZE_SHA_LADDER.md",
-        "sha256": "1514b730ee000a91f069bda316f52074f7426c0c0fab03873a12b688ea4840f0"
+        "sha256": "4a3496458460ec9e79d6e620d7efec81db09b9a48ad7e0328922e4bf514b1f39"
       }
     },
     "frz_rows_status": {
@@ -74,9 +74,9 @@
       "FRZ-PRD-07": "OPEN"
     },
     "ladder_rungs": {
-      "FCS": "ef79ae447d20f71099aea0a045c25c93f777cbe8",
-      "G2": "75879377930b61c29c420ae3ab7aad2db47abc4e",
-      "M3": "ef79ae447d20f71099aea0a045c25c93f777cbe8",
+      "FCS": "277d417a70050850833c078bab1818be92d36145",
+      "G2": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
+      "M3": "277d417a70050850833c078bab1818be92d36145",
       "R": "e1e44ad2f24916e84a1274033b0e51b6302b3744"
     },
     "pin_unchanged_since_a6_record": false

@@ -11,8 +11,8 @@
 
 ## Membership delta
 
-The live `compat.shim` delta against the accepted basis is **28 added and two removed** (measured at `76083e9643`:
-474 historical and 528 current candidates, 57 added and 3 removed against the historical pin). Every member is listed
+The live `compat.shim` delta against the accepted basis is **34 added and two removed** (measured at `1fe71d7667`,
+branch `ecs-s2-01-rp16`: 474 historical and 534 current candidates, 63 added and 3 removed against the historical pin). Every member is listed
 in the record with its origin commit:
 
 | Origin | Added | Removed | Record section |
@@ -25,17 +25,22 @@ in the record with its origin commit:
 | AFS-W3-22-P27 (Operator, 2026-12-14) | 1 | 0 | `later_membership` |
 | AFS-W7-05-COMPAT-REPIN (OD-AF-49) | 2 | 0 | `later_membership` |
 | AFS-W7-05-P126 (OD-AF-64 point 10, ratified by OD-AF-67) | 1 | 0 | `later_membership` |
+| ECS-S2-01 RP13 (OPD-139) | 1 | 0 | `later_membership` |
+| ECS-S2-01 RP14 (OD-AF-90) | 4 | 0 | `later_membership` |
+| ECS-S2-01 RP15 (OD-AF-93) | 1 | 0 | `later_membership` |
 
-The record holds **28 added / 2 removed**. The Acceptance text of the specification still names **24 added / 2
-removed**; the four further members are those of the last three rows above. This difference awaits an Operator
-amendment of the Acceptance member list. The acceptance is not claimed as met (finding V-1 of
+The record holds **34 added / 2 removed**. **Correction 2026-12-28:** the Acceptance text of the specification at this
+revision still names **28 added / 2 removed**; the six further members are those of the RP13, RP14 and RP15 rows. The
+text changes with pull request 2365, which is open and not merged. The acceptance is not claimed as met.
+
+When the record held 28 added members, the Acceptance text named **24 added / 2 removed** (finding V-1 of
 `REPIN_8_INDEPENDENT_VERDICT.md`).
 
 The AFS-W3G-09 membership list moved from an inline constant of the negative-control file into the record, so the
 record is the single source the test compares with the accepted fixture.
 
 **Note 2026-12-26:** the difference above and the "Not met" row under Acceptance describe the earlier state. The
-specification now names 28 added / 2 removed (OPD-125, PR 2347); the current verdict per clause is in
+specification then named 28 added / 2 removed (OPD-125, PR 2347); the verdict per clause on that text is in
 `FINAL_INDEPENDENT_VERDICT.md`. Since its finding F3 the negative-control test also holds the reviewed later members
 by name, so the record is no longer the only source of that comparison.
 
