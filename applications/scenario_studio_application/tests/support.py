@@ -10,7 +10,10 @@ from agents.scenario_factory.services.operations import build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from intergrax.collaborative_work.in_memory_repository import InMemoryWorkspaceMembershipRepository
+from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
 from intergrax.contracts.agent_run_enums import PrincipalType
+from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
 from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
 from intergrax.integrations.contracts.identity_provider import IdentityTenant, IdentityUser
@@ -60,6 +63,23 @@ def principal(
 
 def bearer(tenant_id: str = "tenant-a", user_id: str = "user-1") -> dict[str, str]:
     return {"Authorization": f"Bearer {tenant_id}:{user_id}"}
+
+
+def members() -> InMemoryWorkspaceMembershipRepository:
+    """``user-1`` and ``user-2`` of ``tenant-a`` and ``user-1`` of ``tenant-b`` in ``workspace-a``."""
+    repository = InMemoryWorkspaceMembershipRepository()
+    for tenant_id, user_id in (("tenant-a", "user-1"), ("tenant-a", "user-2"), ("tenant-b", "user-1")):
+        repository.create(
+            CreateWorkspaceMembershipCommand(
+                tenant_id=tenant_id,
+                workspace_id="workspace-a",
+                membership_id=f"membership-{tenant_id}-{user_id}",
+                principal_id=user_id,
+                role=WorkspaceMembershipRole.MEMBER,
+                status=MembershipStatus.ACTIVE,
+            )
+        )
+    return repository
 
 
 def api_client(ports: SfxPorts | None = None) -> TestClient:

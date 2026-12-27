@@ -8,10 +8,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from intergrax.collaborative_work.content_storage import ArtifactContentStore
+from intergrax.collaborative_work.repository import WorkspaceMembershipRepository
 
-from ..blueprint import ScenarioApprovalService
+from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
@@ -20,6 +22,7 @@ from ..execution import SandboxRuntime, SandboxScenarioRunner
 from ..intake import MalwareScanner
 from ..jobs import EngineeringJobService
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
+from ..persistence.lifecycle import DecisionApprovalReader
 from ..reporting import EvidenceResolver
 from ..resolution.resolver import CatalogSnapshotSource
 from ..safety import RecordedSafetyGates, SafetyGateService
@@ -59,6 +62,12 @@ class SfxPorts:
     #: Without a scanner every source stays quarantined.
     malware_scanner: MalwareScanner | None = None
     capability_catalog: CatalogSnapshotSource | None = None
+    memberships: WorkspaceMembershipRepository | None = None
+    #: Server settings; a command names no budget and no authority level.
+    sandbox_budgets: SandboxBudgets | None = None
+    sandbox_authority_level: Literal["L1", "L2"] = "L2"
+    #: The read side of the platform decision records, for gated lifecycle moves.
+    decision_approvals: DecisionApprovalReader | None = None
     clock: Callable[[], datetime] = field(default=_now)
 
 

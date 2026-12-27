@@ -15,7 +15,7 @@ from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.persistence.support import Platform, blueprint, open_scenario
 
 from scenario_studio_application.serving.api_v1 import route_path
-from scenario_studio_application.tests.support import API_KEY, api_client, bearer
+from scenario_studio_application.tests.support import API_KEY, api_client, bearer, members
 
 pytestmark = pytest.mark.unit
 
@@ -67,7 +67,9 @@ def test_an_artifact_of_another_tenant_is_refused() -> None:
 def test_a_session_is_invisible_to_another_tenant(tmp_path: Path) -> None:
     backend = Platform("memory", tmp_path).open()
     open_scenario(backend.records)
-    client = api_client(SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records)))
+    client = api_client(
+        SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records), memberships=members())
+    )
     assert client.post(route_path("sfx.open_session"), json=_open_body(), headers=bearer()).status_code == 200
 
     response = client.post(

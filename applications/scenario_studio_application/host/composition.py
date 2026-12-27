@@ -8,12 +8,14 @@ and its operations refuse. ``DecisionApprovalReader`` has no implementation and 
 
 from __future__ import annotations
 
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
-from agents.scenario_factory.blueprint import ScenarioApprovalService
+from agents.scenario_factory.blueprint import SandboxBudgets, ScenarioApprovalService
 from agents.scenario_factory.contracts import PrincipalRef
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
@@ -36,8 +38,9 @@ from agents.scenario_factory.persistence import (
 from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
 from agents.scenario_factory.safety import RecordedSafetyGates, SafetyEngineeringGates, SafetyGateService
-from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
+from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals, RecordedDecisionApprovals
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
+from agents.scenario_factory.services.errors import SfxError
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.testplan import RuntimeRequestFactory
 from agents.scenario_factory.value.service import BusinessMeasurementReader
@@ -53,11 +56,14 @@ from intergrax.collaborative_work.repository import (
     WorkArtifactVersionRepository,
     WorkItemExecutionLinkRepository,
     WorkItemRepository,
+    WorkspaceMembershipRepository,
 )
 from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.platform.enterprise_audit.repo_identity import read_repo_identity
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
+from intergrax.runtime.execution.decision_finalization_persistence import DecisionFinalizationPersistence
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
@@ -78,6 +84,8 @@ class CollaborativeWorkResources:
     content: ArtifactContentStore
     decision_bindings: CollaborativeDecisionBindingRepository
     enforcement_gate: CollaborativeWorkEnforcementGate
+    #: Without it no shared-scope operation is allowed.
+    memberships: WorkspaceMembershipRepository | None = None
 
 
 @dataclass(frozen=True)
@@ -96,8 +104,8 @@ class SandboxResources:
     requests: RuntimeRequestFactory
     replay: ReplayEngine
     metrics: ExecutionMetricsEngine
-    #: Trusted statement of the measured source revision; the deployment supplies it.
-    measurement: MeasurementShaSource
+    #: Trusted statement of the measured source revision; else the configured checkout states it.
+    measurement: MeasurementShaSource | None = None
 
 
 @dataclass(frozen=True)
@@ -111,6 +119,24 @@ class StudioResources:
     business_measurements: BusinessMeasurementReader | None = None
     #: The capability catalog a blueprint resolves against.
     capability_catalog: CatalogSnapshotSource | None = None
+    #: The platform decision records.
+    decisions: DecisionFinalizationPersistence[Any] | None = None
+
+
+class CheckoutMeasurementSha:
+    """The commit of the configured source checkout; a modified checkout states nothing."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+
+    def measurement_sha(self) -> str:
+        try:
+            identity = read_repo_identity(self._root)
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise SfxError("sfx.run.measurement_unavailable", "the measured checkout cannot be read") from error
+        if identity.dirty:
+            raise SfxError("sfx.run.measurement_unavailable", "the measured checkout has uncommitted changes")
+        return identity.head_sha
 
 
 def compose_ports(
@@ -118,7 +144,13 @@ def compose_ports(
     *,
     workspace_root: str | None,
     job_worker_principal_id: str | None,
+    sandbox_budgets: str | None = None,
+    sandbox_authority_level: str = "L2",
+    measurement_repo_root: str | None = None,
 ) -> SfxPorts:
+    budgets = None if sandbox_budgets is None else SandboxBudgets.model_validate_json(sandbox_budgets)
+    if sandbox_authority_level != "L1" and sandbox_authority_level != "L2":
+        raise ValueError("the sandbox authority level is L1 or L2")
     root = None if workspace_root is None else Path(workspace_root).resolve()
     safety = SafetyGateService()
     work = resources.collaborative_work
@@ -179,7 +211,10 @@ def compose_ports(
         delegated = delegate
     sandbox = None
     sandbox_runtime: Callable[[str], SandboxRuntime] | None = None
-    if resources.sandbox is not None:
+    measurement = None if resources.sandbox is None else resources.sandbox.measurement
+    if measurement is None and measurement_repo_root is not None:
+        measurement = CheckoutMeasurementSha(Path(measurement_repo_root).resolve())
+    if resources.sandbox is not None and measurement is not None:
         compositions = resources.sandbox.compositions
         sandbox = SandboxScenarioRunner(
             approvals=approvals,
@@ -190,7 +225,7 @@ def compose_ports(
             recorder=SandboxRunRecorder(
                 records=records,
                 clock=lambda: datetime.now(UTC),
-                source=resources.sandbox.measurement,
+                source=measurement,
                 recorded_by=PrincipalRef(principal_id=RUN_RECORDER_PRINCIPAL_ID, actor_kind="SYSTEM"),
             ),
         )
@@ -221,4 +256,8 @@ def compose_ports(
         business_measurements=resources.business_measurements,
         content_store=work.content,
         capability_catalog=resources.capability_catalog,
+        memberships=work.memberships,
+        sandbox_budgets=budgets,
+        sandbox_authority_level=sandbox_authority_level,
+        decision_approvals=None if resources.decisions is None else RecordedDecisionApprovals(resources.decisions),
     )

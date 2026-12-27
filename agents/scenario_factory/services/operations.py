@@ -39,13 +39,14 @@ from ..evaluation import EvaluationError, EvaluationRequest
 from ..execution import ApprovedPackageRun, ExecutionRefused, RecordedSandboxRuns
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
-from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope
+from ..persistence import MissionStore, SfxArtifactStore, SfxPersistenceError, SfxScope
 from ..reporting import ReportingError
 from ..resolution.errors import ResolutionError
 from ..safety import GateRequest
 from ..specification.validator import SpecificationInvalidError
 from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
+from .access import require_member
 from .approvals import RecordedBlueprintApprovals, blueprint_contributors
 from .catalog import CORE_CATALOG, OperationCatalog
 from .errors import SfxError, SfxPolicyError
@@ -241,11 +242,15 @@ def _run_job(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext)
 # Safety, sandbox and evaluation.
 
 
-def _check_safety(ports: SfxPorts, command: c.CheckSafetyCommand, context: SfxRequestContext) -> SfxResult:
+def _check_safety(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     job = _job_context(ports, scope, command)
     output = bound(job.job.output, "a delivered engineering output")
-    profile = compose_sandbox_profile(job.blueprint, command.budgets, authority_level=command.authority_level)
+    profile = compose_sandbox_profile(
+        job.blueprint,
+        bound(ports.sandbox_budgets, "sandbox budgets"),
+        authority_level=ports.sandbox_authority_level,
+    )
     report = bound(ports.safety, "safety gates").judge(
         GateRequest(
             workspace_root=job.root,
@@ -280,7 +285,11 @@ def _run_sandbox(ports: SfxPorts, command: c.RunSandboxCommand, context: SfxRequ
         test_plan=plan,
         approval=_approval(ports, scope, job.request.approval_ref, job.blueprint),
         contributors=blueprint_contributors(job.records, scope, job.blueprint),
-        sandbox_profile=compose_sandbox_profile(job.blueprint, command.budgets, authority_level="L2"),
+        sandbox_profile=compose_sandbox_profile(
+            job.blueprint,
+            bound(ports.sandbox_budgets, "sandbox budgets"),
+            authority_level=ports.sandbox_authority_level,
+        ),
         package=output,
         package_root=job.root,
         result_label="SCAFFOLD_NOT_A_POC" if job.job.mode == "DETERMINISTIC_SCAFFOLD" else None,
@@ -297,6 +306,13 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
     recorded = RecordedSandboxRuns(records).get(scope, command.scenario_id, command.run_id)
     if recorded is None:
         raise SfxError("sfx.persistence.not_found", "no sandbox run of this id in the caller scope")
+    mission = MissionStore(records).mission(scope, command.scenario_id, command.mission_id)
+    if mission is None or mission.acceptance_suite_digest != canonical_digest(command.acceptance_truth):
+        raise SfxPolicyError(
+            "sfx.policy.acceptance_suite_mismatch",
+            "the acceptance truth is not the suite the mission locked",
+            pointer="/acceptance_truth",
+        )
     persisted = evaluation.evaluate(
         scope,
         EvaluationRequest(
@@ -372,7 +388,7 @@ _COMMAND_OPERATIONS = (
     command_operation("sfx.submit_engineering", "L2", c.SubmitEngineeringCommand, _submit_engineering),
     command_operation("sfx.show_job", "L0", c.JobCommand, _show_job, writes=False),
     command_operation("sfx.run_job", "L2", c.JobCommand, _run_job),
-    command_operation("sfx.check_safety", "L1", c.CheckSafetyCommand, _check_safety),
+    command_operation("sfx.check_safety", "L1", c.JobCommand, _check_safety),
     command_operation("sfx.run_sandbox", "L2", c.RunSandboxCommand, _run_sandbox),
     command_operation("sfx.evaluate_run", "L2", c.EvaluateRunCommand, _evaluate_run),
     command_operation("sfx.show_verdict", "L0", c.ShowVerdictCommand, _show_verdict, writes=False),
@@ -422,7 +438,7 @@ def build_service_layer(ports: SfxPorts) -> SfxServiceLayer:
             load=item.load,
             run_as=partial(_guarded, item.handle, ports),
         )
-    return SfxServiceLayer(SERVICE_CATALOG, handlers)
+    return SfxServiceLayer(SERVICE_CATALOG, handlers, guard=partial(require_member, ports))
 
 
 __all__ = ["COMMAND_TYPES", "SERVICE_CATALOG", "build_service_layer"]

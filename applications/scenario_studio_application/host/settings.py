@@ -28,6 +28,12 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
     workspace_root: str | None = None
     #: Principal that engineering jobs are assigned to and run as.
     job_worker_principal_id: str | None = None
+    #: JSON ``SandboxBudgets``; unset leaves safety judgement and sandbox runs unconfigured.
+    sandbox_budgets: str | None = None
+    #: Authority level of safety judgement and sandbox runs: ``L1`` or ``L2``.
+    sandbox_authority_level: str = "L2"
+    #: Source checkout whose commit a sandbox run is measured against.
+    measurement_repo_root: str | None = None
 
     @classmethod
     def _load_app_env(cls, env: EnvReader) -> dict[str, object]:
@@ -36,4 +42,7 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
             "cors_allow_origins": env.csv_set("CORS_ALLOW_ORIGINS"),
             "workspace_root": env.optional_str("WORKSPACE_ROOT"),
             "job_worker_principal_id": env.optional_str("JOB_WORKER_PRINCIPAL_ID"),
+            "sandbox_budgets": env.optional_str("SANDBOX_BUDGETS"),
+            "sandbox_authority_level": env.optional_str("SANDBOX_AUTHORITY_LEVEL") or "L2",
+            "measurement_repo_root": env.optional_str("MEASUREMENT_REPO_ROOT"),
         }

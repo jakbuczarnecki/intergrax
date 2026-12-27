@@ -17,7 +17,7 @@ from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.persistence.support import Platform, open_scenario, session_state
 
 from scenario_studio_application.serving.door import invoke, request_context
-from scenario_studio_application.tests.support import principal
+from scenario_studio_application.tests.support import members, principal
 
 pytestmark = pytest.mark.unit
 
@@ -34,7 +34,9 @@ def _state(door: Door, author: str = "user-1") -> SfxSessionState:
 def test_a_session_resumes_in_the_other_door(tmp_path: Path, first: Door, second: Door) -> None:
     backend = Platform("memory", tmp_path).open()
     open_scenario(backend.records)
-    layer = build_service_layer(SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records)))
+    layer = build_service_layer(
+        SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records), memberships=members())
+    )
     started = request_context(principal(), door=first, mode="MANUAL", level=None)
     scenario = {"workspace_id": "workspace-a", "scenario_id": "ref1"}
     opening = {**scenario, "session_id": "chat-1", "work_item_id": "work-item-ref1"}
@@ -58,7 +60,7 @@ def test_a_session_resumes_in_the_other_door(tmp_path: Path, first: Door, second
     [(_state("MCP"), "sfx.policy.door_mismatch"), (_state("STUDIO", "user-2"), "sfx.policy.author_mismatch")],
 )
 def test_a_state_in_another_door_or_name_is_refused(state: SfxSessionState, code: str) -> None:
-    layer = build_service_layer(SfxPorts())
+    layer = build_service_layer(SfxPorts(memberships=members()))
     body = json.dumps({"workspace_id": "workspace-a", "state": state.model_dump(mode="json")}).encode()
     with pytest.raises(SfxError) as refused:
         invoke(layer, "sfx.save_session", body, request_context(principal(), door="STUDIO", mode="MANUAL", level=None))

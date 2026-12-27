@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from ..canonical import canonical_json_bytes
 from ..contracts import SfxRecord
 from .artifacts import load_artifact, load_draft
-from .catalog import CANONICALIZE, CORE_CATALOG, SHOW, VALIDATE, OperationCatalog
+from .catalog import CANONICALIZE, CORE_CATALOG, SHOW, VALIDATE, OperationCatalog, SfxOperation
 from .errors import SfxError, SfxPolicyError
 from .policy import SfxRequestContext, authorize
 
@@ -107,12 +107,15 @@ class SfxServiceLayer:
         self,
         catalog: OperationCatalog = CORE_CATALOG,
         handlers: Mapping[str, OperationHandler] = CORE_HANDLERS,
+        guard: Callable[[SfxOperation, SfxRequestContext], None] | None = None,
     ) -> None:
+        """``guard`` checks access of the caller to the workspace of a ``run_as`` operation."""
         unmatched = {operation.operation_id for operation in catalog.operations} ^ set(handlers)
         if unmatched:
             raise ValueError(f"catalog and handlers differ: {sorted(unmatched)}")
         self._catalog = catalog
         self._handlers = dict(handlers)
+        self._guard = guard
 
     @property
     def catalog(self) -> OperationCatalog:
@@ -132,7 +135,10 @@ class SfxServiceLayer:
         handler = self._handlers[operation_id]
         record = handler.load(content)
         if handler.run_as is not None:
-            return handler.run_as(record, _caller_scope(record, context))
+            scoped = _caller_scope(record, context)
+            if self._guard is not None:
+                self._guard(operation, scoped)
+            return handler.run_as(record, scoped)
         _reconcile_tenant(record, context)
         assert handler.run is not None
         return handler.run(record)

@@ -13,7 +13,6 @@ from typing import Literal
 from intergrax.contracts.decision_record import DecisionProposalRef
 from pydantic import JsonValue, ValidationError
 
-from ..blueprint import SandboxBudgets
 from ..candidates import MetricRule
 from ..canonical import canonical_json_bytes
 from ..contracts import (
@@ -75,15 +74,9 @@ class JobCommand(ScenarioCommand):
     job_id: Identifier
 
 
-class CheckSafetyCommand(JobCommand):
-    budgets: SandboxBudgets
-    authority_level: Literal["L1", "L2"] = "L2"
-
-
 class RunSandboxCommand(JobCommand):
     run_id: Identifier
     test_plan_ref: ArtifactVersionRef
-    budgets: SandboxBudgets
 
 
 class EvaluateRunCommand(JobCommand):

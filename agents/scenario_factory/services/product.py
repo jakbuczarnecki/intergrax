@@ -120,7 +120,7 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
         source_door=context.door,
     )
     records.append(scope, problem)
-    LifecycleStore(records).append(
+    LifecycleStore(records, approvals=ports.decision_approvals).append(
         scope,
         ScenarioLifecycleRecord.sealed(
             **envelope,

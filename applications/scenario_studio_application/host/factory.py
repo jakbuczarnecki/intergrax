@@ -74,6 +74,9 @@ def create_scenario_studio_application(
         resources or StudioResources(),
         workspace_root=settings.workspace_root,
         job_worker_principal_id=settings.job_worker_principal_id,
+        sandbox_budgets=settings.sandbox_budgets,
+        sandbox_authority_level=settings.sandbox_authority_level,
+        measurement_repo_root=settings.measurement_repo_root,
     )
     layer = build_service_layer(ports)
     register_sfx_routes(app, layer, harness_auth)

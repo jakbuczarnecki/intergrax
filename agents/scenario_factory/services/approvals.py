@@ -8,6 +8,12 @@ artifact version it names, then ``require_valid`` decides. ``approval_ref`` is t
 
 from __future__ import annotations
 
+from typing import Any
+
+from intergrax.contracts.decision_finalization import decision_finalization_key
+from intergrax.contracts.decision_record import AuthoritativeAcceptedDecision, DecisionProposalRef
+from intergrax.runtime.execution.decision_finalization_persistence import DecisionFinalizationPersistence
+
 from ..blueprint import ScenarioApprovalService
 from ..contracts import (
     DecisionProposalLocator,
@@ -88,3 +94,18 @@ class RecordedBlueprintApprovals:
             contributors=blueprint_contributors(self._records, scope, blueprint),
         )
         return approval
+
+
+class RecordedDecisionApprovals:
+    """``persistence.lifecycle.DecisionApprovalReader`` over the platform decision records."""
+
+    def __init__(self, decisions: DecisionFinalizationPersistence[Any]) -> None:
+        self._decisions = decisions
+
+    def is_approved(self, scope: SfxScope, proposal: DecisionProposalRef) -> bool:
+        identity = proposal.identity
+        if identity.tenant_id != scope.tenant_id:
+            return False
+        state = self._decisions.load_guard_state(key=decision_finalization_key(identity))
+        outcome = None if state is None else state.authoritative_outcome
+        return isinstance(outcome, AuthoritativeAcceptedDecision) and outcome.identity == identity
