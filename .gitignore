@@ -77,3 +77,6 @@ exports/ROADMAP_REPLAY_X_B6_R2_FINAL_AUDIT.zip
 platform_proofs/test_domain/fake_publish/
 platform_proofs/test_artifact_verify/
 platform_proofs/test_evidence_verify/
+
+# npm (scenario_studio_application web/, ADR-SFX-003)
+node_modules/

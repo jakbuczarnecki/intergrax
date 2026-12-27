@@ -12,7 +12,6 @@ from collections.abc import Mapping
 
 from pydantic import ValidationError
 
-from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import (
     BusinessScenarioSpecification,
     ScenarioBlueprint,
@@ -20,6 +19,7 @@ from agents.scenario_factory.contracts import (
     TestCase,
 )
 from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.persistence import sfx_artifact_id
 
 from .errors import (
     AcceptanceTruthError,
@@ -29,6 +29,7 @@ from .errors import (
 )
 from .models import AcceptanceTruth, CriterionTruth, PlanningRequest, TruthCase
 
+TEST_PLAN_KIND = "test-plan"
 _NEGATIVE_KINDS = frozenset({"NEGATIVE", "SECURITY"})
 
 
@@ -99,7 +100,7 @@ def plan_scenario_tests(scope: Scope, request: PlanningRequest) -> ScenarioTestP
     """Build the sealed test plan, or refuse with a typed error."""
     _require_exact_types(request)
     _require_consistent(scope, request)
-    blueprint, specification = request.blueprint, request.specification
+    blueprint = request.blueprint
     if blueprint.authority_level not in ("L1", "L2"):
         raise PlanningInputError("sfx.testplan.authority_level", "a sandbox test plan needs authority L1 or L2")
     test_cases = [
@@ -116,19 +117,12 @@ def plan_scenario_tests(scope: Scope, request: PlanningRequest) -> ScenarioTestP
     ]
     if not any(case.kind in _NEGATIVE_KINDS for case in test_cases):
         raise NegativeCasesMissingError("sfx.testplan.negatives_missing", "a plan needs negative or adversarial cases")
-    origin = canonical_digest(
-        {
-            "specification": specification.canonical_digest,
-            "blueprint": blueprint.canonical_digest,
-            "acceptance_truth": canonical_digest(request.acceptance_truth),
-        }
-    )
     return ScenarioTestPlan.sealed(
         tenant_id=blueprint.tenant_id,
         workspace_id=blueprint.workspace_id,
         work_item_id=blueprint.work_item_id,
         scenario_id=blueprint.scenario_id,
-        artifact_id=f"test-plan-{origin.removeprefix('sha256:')[:32]}",
+        artifact_id=sfx_artifact_id(blueprint.scenario_id, TEST_PLAN_KIND),
         version=request.version,
         created_at=request.created_at,
         created_by=request.created_by,

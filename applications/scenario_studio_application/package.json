@@ -1,0 +1,1631 @@
+{
+  "app_id": "scenario_studio",
+  "dependencies": [
+    {
+      "kind": "agent",
+      "optional": false,
+      "ref": "echo",
+      "version_constraint": "=1.0.0"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.context_demo",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.cost_analyst",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.integration_bridge_smoke",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.integration_sweep",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.modality_smoke",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.policy_smoke",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.reliability_smoke",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.run_comparator",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.run_exporter",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.skill_registry",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.stack_demo",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.tool_smoke",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.trace_read",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "harness.vision_qa",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "knowledge.confluence_navigator",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "knowledge.openai_strict",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "knowledge.wiki_navigator",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "legal.case_research",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "legal.clause_compare",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "legal.contract_review",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "legal.obligation_tracker",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "legal.redline_draft",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "legal.regulatory_scan",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "memory.cross_turn_notes",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "memory.fact_extractor",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "memory.ltm_curator",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "memory.semantic_search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "memory.session_cleanup",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "memory.task_scratchpad",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.collection_lifecycle",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.document_ingest",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.hybrid_qa",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.index_admin",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.ingest_pipeline",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.metadata_search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.retrieval_tuner",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "rag.semantic_qa",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "research.citation_synthesis",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "research.deep_dive",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "research.literature_scan",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "research.report_compiler",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "research.source_validator",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "research.web_cache_admin",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "research.web_evidence",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "workspace.artifact_exporter",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "workspace.authoring",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "workspace.draft_reviewer",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "skill",
+      "optional": false,
+      "ref": "workspace.snapshot_manager",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "browser.run",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "catalog.describe_tool",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "catalog.list_tools",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "code.exec",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "confluence.get_page",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "confluence.search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "confluence.search_pages",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "context.estimate_tokens",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "context.summarize",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "document.parse",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "document.parse_preview",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "errors.capture",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "harness.compare_runs",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "harness.export_run_bundle",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "harness.get_run",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "harness.get_run_cost",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "harness.get_run_events",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "harness.list_runs",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_codecraft",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_graph_store",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_identity_provider",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_integration",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_key_value_cache",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_message_bus",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_notification_channel",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_object_storage",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_profile",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_relational_store",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_search_provider",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "health.check_wiki_knowledge",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "knowledge.get_page",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "knowledge.search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "logs.search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "logs.tail",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "ltm.search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "ltm.write_fact",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "memory.delete_key",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "memory.list_keys",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "memory.read",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "memory.search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "memory.semantic_search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "memory.write",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "metrics.query_instant",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "metrics.query_range",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "ml.batch_predict",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "ml.explain",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "ml.predict",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "observability.query_traces",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "openai.file_search.query",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "openai.vector_store.clear",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "openai.vector_store.upload",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.check_index_status",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.delete_documents",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.describe_collection",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.get_document",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.ingest_document",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.list_collections",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.list_documents",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.preview_retrieval",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.purge_collection",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.rerank",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.retrieve",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.schedule_graph_maintenance_job",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.schedule_ingest_job",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "rag.search_by_metadata",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "sandbox.exec",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "sandbox.list_operations",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "script.run",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "security.scan",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "security.summarize_findings",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "skill.resolve",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "speech.synthesize",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "speech.transcribe",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "storage.delete",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "storage.exists",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "storage.get",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "storage.presigned_url",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "storage.put",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "vision.detect",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "vision.ocr_regions",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "vision.segment",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "websearch.fetch_batch",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "websearch.invalidate_cache",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "websearch.query",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "websearch.read_url",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workflow.cancel_run",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workflow.fetch_logs",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workflow.list_runs",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workflow.poll",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workflow.trigger",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.delete_file",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.export_artifact",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.import_artifact",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.list_files",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.read_file",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.search",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.snapshot",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "tool",
+      "optional": false,
+      "ref": "workspace.write_file",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "integration",
+      "optional": false,
+      "ref": "sqlite",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "integration",
+      "optional": false,
+      "ref": "log",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "integration",
+      "optional": false,
+      "ref": "otel",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "integration",
+      "optional": false,
+      "ref": "docling",
+      "version_constraint": "*"
+    },
+    {
+      "kind": "profile_fragment",
+      "optional": false,
+      "ref": "scenario_studio.lab",
+      "version_constraint": "=1.0.0"
+    }
+  ],
+  "distribution": {
+    "artifact_uri": null,
+    "channel": "local",
+    "checksum": "bc6d6654c1ddd114f380ca50a281a5ef13ce6814557e39e033f11716ee82ca1b",
+    "signature_ref": null
+  },
+  "manifest": {
+    "agents": [
+      {
+        "budget_slice": null,
+        "builder_key": null,
+        "capabilities": [
+          "echo.basic"
+        ],
+        "config": {},
+        "contract_id": "echo",
+        "default": false,
+        "enabled": true,
+        "factory_path": null,
+        "import_path": "echo.echo_agent.EchoAgent",
+        "memory_scope_override": null,
+        "org_role_id": null,
+        "rag_collection_override": null,
+        "requires_uaep": false,
+        "tool_allowlist_extra": [],
+        "tool_denylist": []
+      }
+    ],
+    "app_id": "scenario_studio",
+    "application_owned_tools": [],
+    "default_capability": null,
+    "default_host": "127.0.0.1",
+    "default_port": 8090,
+    "description": "Scenario Factory doors (LAB)",
+    "env_prefix": "SCENARIO_STUDIO_",
+    "environment": {
+      "capabilities": {
+        "context": {
+          "assembly_options": {
+            "include_shared_artifacts": false,
+            "include_shared_handoffs": true,
+            "max_prior_chars": 4000,
+            "max_prior_entries": 32,
+            "schema_version": "task_context_assembly.v1",
+            "summary_tier": "full"
+          },
+          "budget_policy": null,
+          "context_plugin_ids": [],
+          "decision": {
+            "include_session_history": true,
+            "max_memory_entries_in_context": 8,
+            "prefer_longterm_memory": true,
+            "prefer_rag_when_enabled": true
+          },
+          "default_history_compression": "truncate_oldest",
+          "drift_alert_threshold": 0.35,
+          "drift_monitoring_enabled": false,
+          "enable_rag": true,
+          "enable_websearch": true,
+          "engine_preset": "default",
+          "engine_ref": null,
+          "optimization_policy": null,
+          "semantic_compression_enabled": false
+        },
+        "integrations": {
+          "async_task_index_slug": null,
+          "billing_meter": null,
+          "browser_automation": null,
+          "ci_cd": null,
+          "cloud_platform": null,
+          "collaboration_suite": null,
+          "conversation_channel": null,
+          "crm": null,
+          "document_parser": {
+            "instance": null,
+            "manifest": {
+              "categories": [
+                "document_parser"
+              ],
+              "description": "",
+              "env_prefix": "",
+              "requires_local_container": false,
+              "slug": "docling",
+              "status": "stable"
+            },
+            "plugin": null,
+            "slug": null
+          },
+          "document_store": null,
+          "embedding_provider": null,
+          "external_work": null,
+          "feature_flag": null,
+          "graph_store": null,
+          "identity_provider": null,
+          "issue_tracker": null,
+          "key_value_cache": null,
+          "llm_guardrail": null,
+          "managed_retrieval": null,
+          "message_bus": null,
+          "ml_inference_host": null,
+          "model_serving_runtime": null,
+          "notification_channel": {
+            "instance": null,
+            "manifest": {
+              "categories": [
+                "notification_channel"
+              ],
+              "description": "",
+              "env_prefix": "",
+              "requires_local_container": false,
+              "slug": "log",
+              "status": "stable"
+            },
+            "plugin": null,
+            "slug": null
+          },
+          "object_storage": null,
+          "observability_backend": {
+            "instance": null,
+            "manifest": {
+              "categories": [
+                "observability_backend"
+              ],
+              "description": "",
+              "env_prefix": "",
+              "requires_local_container": false,
+              "slug": "otel",
+              "status": "stable"
+            },
+            "plugin": null,
+            "slug": null
+          },
+          "observability_roles": {
+            "errors": null,
+            "eval": null,
+            "logs": null,
+            "traces": null
+          },
+          "options": {
+            "otel": {}
+          },
+          "relational_store": {
+            "instance": null,
+            "manifest": {
+              "categories": [
+                "relational_store"
+              ],
+              "description": "SQLite relational facade for lab and product defaults.",
+              "env_prefix": "INTERGRAX_SQLITE",
+              "requires_local_container": false,
+              "slug": "sqlite",
+              "status": "stable"
+            },
+            "plugin": null,
+            "slug": null
+          },
+          "rerank_provider": null,
+          "sandbox_host": null,
+          "search_provider": null,
+          "secrets_store": null,
+          "security_scanner": null,
+          "speech_provider": null,
+          "vector_store": null,
+          "vision_serving": null,
+          "wiki_knowledge": null,
+          "workflow_orchestrator": null
+        },
+        "llm": {
+          "fallback_profiles": [],
+          "model": "llama3.1:latest",
+          "options": {},
+          "provider": "ollama",
+          "routing_policy_hint": null
+        },
+        "llm_routing": null,
+        "llm_routing_evaluating_secondary": false,
+        "memory": {
+          "consolidation_mode": "manual",
+          "enable_entity_graph_memory": false,
+          "enable_long_horizon_memory": false,
+          "enable_long_term_memory": true,
+          "enable_org_memory": true,
+          "enable_procedural_memory": false,
+          "enable_session_vector_index": false,
+          "enable_task_memory": true,
+          "enable_user_memory": true,
+          "entity_temporal_memory_store_plugin_id": null,
+          "include_cross_session_episodic": false,
+          "long_horizon_memory_store_plugin_id": null,
+          "procedural_memory_store_plugin_id": null,
+          "retention_days": null,
+          "scope_boundary": "tenant",
+          "session_index_roles": [
+            "user",
+            "assistant"
+          ],
+          "session_index_score_threshold": null,
+          "session_index_top_k": 8,
+          "session_storage_plugin_id": null,
+          "user_profile_store_plugin_id": null,
+          "vector_index_namespace": null
+        },
+        "modality": {
+          "allowed_planes": [
+            "dedicated_inference",
+            "generative_llm",
+            "media_ingest"
+          ],
+          "allowed_tool_ids": [],
+          "max_media_bytes": null,
+          "profile_id": "lab.default",
+          "require_deterministic_cv": false,
+          "tts_voice_id": null,
+          "vision_model_ids": []
+        },
+        "prompt": {
+          "approval_required": false,
+          "catalog_path": null,
+          "load_on_startup": true
+        },
+        "skills": {
+          "enabled": [],
+          "enabled_bundles": [
+            "harness",
+            "legal",
+            "research",
+            "rag",
+            "workspace",
+            "memory",
+            "knowledge"
+          ],
+          "register_all_catalog_bundles": false
+        },
+        "tool_invocation": {
+          "max_parallel": 8,
+          "mode": "single_pass"
+        },
+        "tool_selection": {
+          "mode": "skill_pack",
+          "top_k": 20
+        },
+        "tools": {
+          "enabled": [],
+          "enabled_bundles": [
+            "catalog",
+            "confluence",
+            "context",
+            "document",
+            "harness",
+            "health",
+            "knowledge",
+            "ltm",
+            "memory",
+            "ml",
+            "observability",
+            "openai_vector_store",
+            "rag",
+            "security",
+            "skill",
+            "storage",
+            "vision",
+            "websearch",
+            "workflow",
+            "workspace",
+            "sandbox",
+            "speech"
+          ],
+          "options": {},
+          "register_all_catalog_bundles": false
+        }
+      },
+      "cognition": {
+        "adaptive": {
+          "adaptive_profile_db_path": null,
+          "business_outcome_webhook": null,
+          "canary_tenant_allowlist": [],
+          "canary_traffic_percent": 0.0,
+          "capability_marketplace_enabled": false,
+          "debug_readonly_routes": false,
+          "enabled": false,
+          "enabled_loops": [],
+          "feature_flag_slug": null,
+          "human_approver_group": null,
+          "live_model_routing_enabled": false,
+          "mode": "observe",
+          "proposal_store_path": null,
+          "rollout_flag_key": "harness.adaptive.recommend",
+          "signal_store_path": null,
+          "utility_weights": {
+            "latency_slo_ms": 30000,
+            "max_hitl_interventions": 3,
+            "w_business": 0.0,
+            "w_cost": 0.25,
+            "w_hitl": 0.1,
+            "w_latency": 0.1,
+            "w_quality": 0.5,
+            "w_regression": 0.05
+          }
+        },
+        "codecraft": {
+          "allowed_languages": [
+            "python"
+          ],
+          "codegen_llm_profile": null,
+          "codegen_llm_profile_ref": null,
+          "forbidden_imports": [
+            "os",
+            "subprocess",
+            "socket",
+            "shutil",
+            "pathlib",
+            "sys",
+            "ctypes",
+            "multiprocessing",
+            "threading",
+            "pickle",
+            "importlib"
+          ],
+          "isolation_tier": "local",
+          "max_code_bytes": 32768,
+          "max_iterations": 8,
+          "max_total_exec_time_s": 120.0,
+          "mode": "supervised",
+          "network_egress": "deny",
+          "network_egress_allowlist": [],
+          "promotion_schema_ref": null,
+          "require_hitl_before_exec": false,
+          "require_tests": false,
+          "sandbox_host_slug": null,
+          "security_scan_before_exec": false,
+          "test_command_template": "pytest {path}"
+        },
+        "decision": {
+          "flow": {
+            "max_revisions": 0,
+            "verify_graph_final": true,
+            "verify_uaep_step": false
+          },
+          "plugins": {
+            "artifact_plugins": [],
+            "discover_entry_points": false,
+            "exposure_selection_strategy_plugin": null,
+            "require_manifest_capability_binding": false,
+            "strategy_plugins": [],
+            "verification_stage_plugins": []
+          },
+          "verification": {
+            "semantic_enabled": false,
+            "semantic_rubric_ref": null,
+            "trajectory_enabled": false,
+            "verifier_llm_profile": null,
+            "verifier_llm_profile_ref": null
+          }
+        },
+        "evaluation": {
+          "evaluation_assets_ref": null,
+          "offline_eval_runner_enabled": true,
+          "online_registry_enabled": true,
+          "registry_path": null,
+          "require_baseline_for_release": false,
+          "shadow_eval_enabled": true,
+          "trend_comparison_enabled": true
+        },
+        "orchestration": {
+          "allow_dynamic_replan": false,
+          "classifier_kind": null,
+          "coordination_pattern": null,
+          "emit_coordination_advisory": false,
+          "intent_routes": [],
+          "long_running_enabled": true,
+          "max_delegation_depth": 4,
+          "max_inflight_nodes": null,
+          "max_parallel_nodes": null,
+          "max_run_retries": 0,
+          "merge_strategy": "concat",
+          "multi_agent_order": "registry",
+          "planner_kind": null,
+          "retry_policy_name": null
+        },
+        "reasoning": {
+          "classifier_prompt_id": "nexus_task_classifier",
+          "denied_planner_model_ids": [],
+          "engine_planner_prompt_id": "planner_default",
+          "planner_llm_profile": null,
+          "planner_llm_profile_id": null,
+          "planner_parse_retries": 0,
+          "planner_prompt_id": "nexus_task_planner",
+          "tool_planner_prompt_id": "tools_agent_planner"
+        }
+      },
+      "extensions": {
+        "domain_policy_fragments": {
+          "fragments": {
+            "harness.policy_smoke": {
+              "fragment_id": "harness.policy_smoke",
+              "payload": {
+                "require_human_on_critical": true
+              }
+            },
+            "legal.contract_review.policy": {
+              "fragment_id": "legal.contract_review.policy",
+              "payload": {
+                "require_human_on_critical": true
+              }
+            }
+          }
+        }
+      },
+      "governance": {
+        "agent": {
+          "approval_policy": {
+            "allow_staging_in_balanced": true,
+            "allowed_states_for_strict": [
+              "production",
+              "staging"
+            ]
+          },
+          "certifications": []
+        },
+        "boundary_export": null,
+        "capability": {
+          "aliases": [],
+          "minimum_alias_window_days": 14
+        },
+        "cost": {
+          "budget_enforcement_enabled": true,
+          "budget_reaction": null,
+          "enforcement_mode": "abort",
+          "forecasting_enabled": false,
+          "max_llm_calls": 64,
+          "max_planner_iterations": null,
+          "max_tool_calls": 128,
+          "max_total_tokens": null,
+          "optimization_recommendations_enabled": false,
+          "quota_degrade_threshold_ratio": 0.9,
+          "tenant_fairness_quotas_enabled": false
+        },
+        "deployment": {},
+        "diagnostics": {
+          "posture": "not_required"
+        },
+        "integration_marketplace": {
+          "catalog_hot_reload_enabled": false,
+          "marketplace_catalog_enabled": false
+        },
+        "observability": {
+          "bounded_event_delivery_critical_completion_timeout_seconds": 5.0,
+          "bounded_event_delivery_critical_reserved_capacity": null,
+          "bounded_event_delivery_drain_shutdown_timeout_seconds": 30.0,
+          "bounded_event_delivery_enabled": false,
+          "bounded_event_delivery_important_wait_timeout_seconds": 0.05,
+          "bounded_event_delivery_max_capacity": 4096,
+          "debug_surface_override": true,
+          "diagnostics_pane_enabled": false,
+          "event_subscriptions": [],
+          "health_dashboard_enabled": false,
+          "metrics_plugins_enabled": true,
+          "observability_export_service_name": "",
+          "observability_exporter_kind": "noop",
+          "otel_enabled": false,
+          "otlp_export_endpoint": "",
+          "otlp_export_protocol": "http/protobuf",
+          "otlp_export_timeout_seconds": 30.0,
+          "trace_sqlite_enabled": true,
+          "unified_observability_dashboard_enabled": false
+        },
+        "permission_preset": null,
+        "platform": {
+          "architecture_health_metrics_enabled": false,
+          "governance_dashboard_enabled": false,
+          "quarterly_strategy_review_enabled": false
+        },
+        "reliability": {
+          "attempt_lifecycle_persistence_provider": null,
+          "checkpoint_interval_steps": 1,
+          "circuit_breaker_failure_threshold": 5,
+          "compensation_enabled": false,
+          "default_autonomy_level": "ask",
+          "delegated_invocation_correlation_durability": "non_durable_test",
+          "dependency_concurrency_admission": null,
+          "execution_lineage_persistence_provider": null,
+          "execution_terminal_persistence_provider": null,
+          "idempotency_enabled": true,
+          "long_running_scheduler_enabled": true,
+          "middleware_hook_timeout_seconds": 2.0,
+          "partial_results_enabled": true,
+          "recovery_contract": null,
+          "resilience_policy": {
+            "allow_partial_result": false,
+            "alternate_agent_ids": [],
+            "backoff": "exponential",
+            "checkpoint_on_pause": true,
+            "max_attempts": 3,
+            "on_dependency_error": "retry",
+            "on_quality_error": "retry_alternate",
+            "on_runtime_error": "recovery_reboot",
+            "on_timeout": "retry_run",
+            "policy_id": "harness.default",
+            "reboot_strategy": "re_execute_node",
+            "version": "1"
+          },
+          "tenant_autonomy_ceiling": null
+        },
+        "scaling": {
+          "policy": {
+            "enabled": false,
+            "max_actions_per_hour": 6,
+            "require_hitl_for_scale_up": false,
+            "rules": []
+          },
+          "production_adapters_enabled": false
+        }
+      },
+      "isolation": {
+        "sandbox": {
+          "enable_exec_tool": true,
+          "root": null
+        },
+        "shadow_workspace": {
+          "retention_hours": null,
+          "root": null
+        }
+      },
+      "meta": {
+        "application_profile": "lab",
+        "deployment_topology": "process_local",
+        "execution_mode": "balanced",
+        "features": {
+          "agent_simulator_enabled": false,
+          "checkpoint_introspection_enabled": false,
+          "debug_surface": true,
+          "durable_async_index_default": false,
+          "graph_editor_enabled": false,
+          "interaction_routes": true,
+          "long_running_scheduler": true,
+          "modality_worker_pool_enabled": false,
+          "openapi": null,
+          "replay_environment_enabled": false,
+          "streaming_intake_enabled": false,
+          "task_sandbox_default": false,
+          "trace_explorer_enabled": false
+        },
+        "profile_id": "scenario_studio.lab",
+        "spec_version": "1.0.0"
+      },
+      "security": {
+        "application_security": {
+          "audit_trail_regions": [
+            "eu-central-1",
+            "us-east-1"
+          ],
+          "defense_bundle_ids": [],
+          "defense_plugin_ids": [],
+          "encryption_enforcement_enabled": false,
+          "immutable_audit_trail_enabled": false,
+          "prompt_defense_enabled": true,
+          "require_secrets_store_for_encryption": false,
+          "retrieval_poisoning_defense_enabled": true,
+          "tenant_security_verify_enabled": true,
+          "tool_injection_defense_enabled": true
+        },
+        "compliance": {
+          "domain_class": "regulated",
+          "enabled": false
+        },
+        "guardrails": {
+          "enabled": false,
+          "scan_input": true,
+          "scan_output": true,
+          "scan_tool_calls": false,
+          "secondary_slug": null
+        },
+        "identity": {
+          "api_key_env": "INTERGRAX_HARNESS_API_KEY",
+          "critical_action_signing_enabled": false,
+          "critical_action_signing_secret_env": "INTERGRAX_CRITICAL_ACTION_SIGNING_KEY",
+          "require_api_key": false,
+          "role_claims_header": null,
+          "service_identities": {},
+          "tenant_required": false
+        },
+        "organizational_policy": null,
+        "policy_rules": null
+      },
+      "topology": {
+        "graph_spec": null
+      }
+    },
+    "features": {
+      "agent_simulator_enabled": false,
+      "checkpoint_introspection_enabled": false,
+      "debug_surface": true,
+      "durable_async_index_default": false,
+      "graph_editor_enabled": false,
+      "interaction_routes": true,
+      "long_running_scheduler": true,
+      "modality_worker_pool_enabled": false,
+      "openapi": null,
+      "replay_environment_enabled": false,
+      "streaming_intake_enabled": false,
+      "task_sandbox_default": false,
+      "trace_explorer_enabled": false
+    },
+    "integration_profile": {
+      "async_task_index_slug": null,
+      "billing_meter": null,
+      "browser_automation": null,
+      "ci_cd": null,
+      "cloud_platform": null,
+      "collaboration_suite": null,
+      "conversation_channel": null,
+      "crm": null,
+      "document_parser": {
+        "instance": null,
+        "manifest": {
+          "categories": [
+            "document_parser"
+          ],
+          "description": "",
+          "env_prefix": "",
+          "requires_local_container": false,
+          "slug": "docling",
+          "status": "stable"
+        },
+        "plugin": null,
+        "slug": null
+      },
+      "document_store": null,
+      "embedding_provider": null,
+      "external_work": null,
+      "feature_flag": null,
+      "graph_store": null,
+      "identity_provider": null,
+      "issue_tracker": null,
+      "key_value_cache": null,
+      "llm_guardrail": null,
+      "managed_retrieval": null,
+      "message_bus": null,
+      "ml_inference_host": null,
+      "model_serving_runtime": null,
+      "notification_channel": {
+        "instance": null,
+        "manifest": {
+          "categories": [
+            "notification_channel"
+          ],
+          "description": "",
+          "env_prefix": "",
+          "requires_local_container": false,
+          "slug": "log",
+          "status": "stable"
+        },
+        "plugin": null,
+        "slug": null
+      },
+      "object_storage": null,
+      "observability_backend": {
+        "instance": null,
+        "manifest": {
+          "categories": [
+            "observability_backend"
+          ],
+          "description": "",
+          "env_prefix": "",
+          "requires_local_container": false,
+          "slug": "otel",
+          "status": "stable"
+        },
+        "plugin": null,
+        "slug": null
+      },
+      "observability_roles": {
+        "errors": null,
+        "eval": null,
+        "logs": null,
+        "traces": null
+      },
+      "options": {
+        "otel": {}
+      },
+      "relational_store": {
+        "instance": null,
+        "manifest": {
+          "categories": [
+            "relational_store"
+          ],
+          "description": "SQLite relational facade for lab and product defaults.",
+          "env_prefix": "INTERGRAX_SQLITE",
+          "requires_local_container": false,
+          "slug": "sqlite",
+          "status": "stable"
+        },
+        "plugin": null,
+        "slug": null
+      },
+      "rerank_provider": null,
+      "sandbox_host": null,
+      "search_provider": null,
+      "secrets_store": null,
+      "security_scanner": null,
+      "speech_provider": null,
+      "vector_store": null,
+      "vision_serving": null,
+      "wiki_knowledge": null,
+      "workflow_orchestrator": null
+    },
+    "name": "Scenario Studio Lab Application",
+    "ownership": null,
+    "profile": "lab",
+    "route_prefix": "/v1/scenario_studio",
+    "version": "0.1.0"
+  },
+  "package_id": "com.intergrax.scenario_studio",
+  "version": "0.1.0"
+}

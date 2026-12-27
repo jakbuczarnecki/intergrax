@@ -59,11 +59,11 @@
     },
     "goal_digest": {
       "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+      "pattern": "^sha256:[0-9a-f]{64}$"
     },
     "acceptance_suite_digest": {
       "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+      "pattern": "^sha256:[0-9a-f]{64}$"
     },
     "autonomy_envelope_ref": {
       "type": "string"
@@ -76,7 +76,7 @@
     },
     "canonical_digest": {
       "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+      "pattern": "^sha256:[0-9a-f]{64}$"
     },
     "created_at": {
       "type": "string",
