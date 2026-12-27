@@ -481,13 +481,13 @@ def test_a_passed_deadline_stops_the_remaining_scenarios_of_an_arm(tmp_path: Pat
     assert outcome.monetary is not None
 
 
-def test_a_max_output_limit_below_the_protocol_fails_the_run() -> None:
+def test_a_limit_lowered_by_the_token_grant_is_recorded_as_capped_not_refused() -> None:
     # The call bound lowers max_tokens to what the execution's token ceiling leaves.
     model = _MODEL.model_copy(update={"max_output_tokens": 4096})
     adapter = _FakeAdapter()
-    port = ProductionCampaignPort(_host(adapter, model=model))
+    host = _host(adapter, model=model)
 
-    outcome = port.run_task(
+    outcome = ProductionCampaignPort(host).run_task(
         TaskRequest(
             arm=Arm.CONTROL,
             seed=1,
@@ -500,8 +500,45 @@ def test_a_max_output_limit_below_the_protocol_fails_the_run() -> None:
         )
     )
 
-    assert outcome.error == "model_settings_mismatch"
-    assert adapter.calls == 0
+    assert outcome.error != "model_settings_mismatch"
+    assert adapter.calls > 0
+    calls = host.sent_model_calls()
+    assert all(item.matches_protocol and item.capped_by_grant for item in calls)
+    assert all(item.requested_max_output_tokens == 4096 > item.max_output_tokens for item in calls)
+    assert outcome.calls is not None
+    assert outcome.calls.capped_calls == outcome.calls.calls == len(calls)
+
+
+@pytest.mark.parametrize("ceiling", [_CEILING, 100])
+def test_a_holdout_run_that_did_not_succeed_on_a_transient_fault_is_lost(ceiling: int) -> None:
+    adapter = _FailingAdapter(ConnectionError("down"))
+    port = ProductionCampaignPort(_host(adapter))
+    request = TaskRequest(
+        arm=Arm.CONTROL,
+        seed=1,
+        attempt=1,
+        tenant_id=_TENANT,
+        scenario=_scenario("one"),
+        configuration=None,
+        model=_MODEL,
+        token_ceiling=ceiling,
+    )
+
+    if ceiling == _CEILING:
+        with pytest.raises(InfrastructureLost) as lost:
+            port.run_task(request)
+        assert lost.value.calls is not None and lost.value.calls.transient_faults >= 1
+    else:
+        # The grant refused the call before the provider: a verdict of the arm, not a loss.
+        assert port.run_task(request).error is not None
+        assert adapter.calls == 0
+
+
+def test_a_holdout_run_that_failed_without_an_infrastructure_fault_is_not_lost() -> None:
+    outcome = _task(ProductionCampaignPort(_host(_FailingAdapter(ValueError("bad request")))), None)
+
+    assert outcome.error is not None
+    assert outcome.calls is not None and outcome.calls.transient_faults == 0
 
 
 @pytest.mark.parametrize(
@@ -527,3 +564,21 @@ def test_the_sent_model_settings_are_recorded_per_call() -> None:
     calls = host.sent_model_calls()
     assert len(calls) == MODEL_CALLS_PER_EXECUTION
     assert {(item.model_id, item.temperature, item.max_output_tokens) for item in calls} == {(_MODEL.model_id, 0.0, 64)}
+
+
+def test_each_outcome_carries_the_sent_settings_of_its_own_calls_and_no_text() -> None:
+    port = ProductionCampaignPort(_host(_FakeAdapter()))
+
+    first, second = _task(port, None), _task(port, None)
+
+    for outcome in (first, second):
+        assert outcome.calls is not None
+        assert outcome.calls.calls == MODEL_CALLS_PER_EXECUTION
+        assert (outcome.calls.capped_calls, outcome.calls.transient_faults) == (0, 0)
+        (sent,) = outcome.calls.settings
+        assert sent.model_dump() == {
+            "model_id": _MODEL.model_id,
+            "temperature": 0.0,
+            "requested_max_output_tokens": 64,
+            "max_output_tokens": 64,
+        }

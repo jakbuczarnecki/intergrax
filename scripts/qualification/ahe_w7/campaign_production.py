@@ -53,6 +53,7 @@ from intergrax.runtime.execution.root_execution_production_composition import (
 from intergrax.runtime.nexus.planning.nexus_planner_protocol import NexusTaskPlannerProtocol
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from scripts.qualification.ahe_w7.campaign import (
+    CallEvidence,
     Configuration,
     InfrastructureLost,
     SearchOutcome,
@@ -101,11 +102,13 @@ class CallFaults:
     transient: int = 0
     # Calls refused because the settings about to be sent differ from the pinned ones.
     settings_mismatch: int = 0
+    # Calls observed so far; marks where one run's calls start.
+    calls: int = 0
 
 
 # A search stop that a run without a verdict can produce, besides a normal end.
 _FAULT_STOP_REASONS = frozenset({"baseline_execution_failed", "candidate_execution_failed", "accounting_incomplete"})
-_SANDBOX_FAULT = "sandbox:RootExecutionSandboxError"
+SANDBOX_FAULT = "sandbox:RootExecutionSandboxError"
 
 
 class W7LabHost(Protocol):
@@ -133,6 +136,8 @@ class W7LabHost(Protocol):
     def wiring(self, request: SearchRequest) -> W2SearchWiring: ...
 
     def call_faults(self) -> CallFaults: ...
+
+    def call_evidence(self, since: CallFaults) -> CallEvidence: ...
 
     def run_task(self, request: TaskRequest, execution: AdasProductionExecution) -> TaskOutcome: ...
 
@@ -237,12 +242,13 @@ class ProductionCampaignPort:
         before = self._required_host().call_faults()
         result: W2SearchResult = asyncio.run(self._controller(request, wiring).run(objective))
         after = self._required_host().call_faults()
+        calls = self._required_host().call_evidence(before)
         stop_reason = result.stop_reason
         if after.settings_mismatch > before.settings_mismatch:
             stop_reason = "model_settings_mismatch"
         else:
             faults = after.transient - before.transient
-            sandbox = _SANDBOX_FAULT in result.detail
+            sandbox = SANDBOX_FAULT in result.detail
             if (
                 (faults or sandbox)
                 and wiring.clock() < request.limits.deadline_at
@@ -252,7 +258,7 @@ class ProductionCampaignPort:
                 )
             ):
                 cause = f"{faults} provider call(s) failed" if faults else "the sandbox failed"
-                raise InfrastructureLost(f"{cause}; search ended {result.status}/{stop_reason}")
+                raise InfrastructureLost(f"{cause}; search ended {result.status}/{stop_reason}", calls)
         usage = result.resource_accounting
         return SearchOutcome(
             # An acquisition produces experience; its winner is never run on the holdout.
@@ -265,6 +271,7 @@ class ProductionCampaignPort:
             status=result.status,
             stop_reason=stop_reason,
             allocation_stop_reason=result.allocation_stop_reason,
+            calls=calls,
         )
 
     def run_task(self, request: TaskRequest) -> TaskOutcome:

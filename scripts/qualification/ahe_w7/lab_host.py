@@ -15,6 +15,7 @@ import re
 import threading
 import time
 from collections.abc import Callable, Mapping
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -102,13 +103,16 @@ from intergrax.runtime.task.root_execution_port import (
     effective_configuration_digest,
 )
 from scripts.qualification.ahe_w7.campaign import (
+    CallEvidence,
     CampaignManifest,
     Configuration,
+    InfrastructureLost,
     SearchRequest,
+    SentSettings,
     TaskOutcome,
     TaskRequest,
 )
-from scripts.qualification.ahe_w7.campaign_production import CallFaults, W2SearchWiring
+from scripts.qualification.ahe_w7.campaign_production import SANDBOX_FAULT, CallFaults, W2SearchWiring
 from scripts.qualification.ahe_w7.evidence import EvidenceClass
 from scripts.qualification.ahe_w7.lab_plan import (
     COMPOSER_ROLE,
@@ -188,15 +192,20 @@ class LabHostSettings:
 class SentModelCall:
     """The model settings this process handed to the provider adapter for one call.
 
-    This proves what was sent by us, after the call bound, not what the vendor applied: nothing here
-    is attested by the provider, and what the adapter or SDK does with the values is not observed.
+    ``requested_max_output_tokens`` is what the caller asked for before the call bound,
+    ``max_output_tokens`` what the bound let through; ``capped_by_grant`` marks a limit the token
+    grant lowered, which the protocol allows. This proves what was sent by us, not what the vendor
+    applied: nothing here is attested by the provider, and what the adapter or SDK does with the
+    values is not observed.
     """
 
     run_id: str | None
     model_id: str
     temperature: float | None
+    requested_max_output_tokens: int | None
     max_output_tokens: int | None
     matches_protocol: bool
+    capped_by_grant: bool
 
 
 class ModelSettingsMismatch(RuntimeError):
@@ -206,14 +215,34 @@ class ModelSettingsMismatch(RuntimeError):
 _OBSERVED_CALLS = ("generate_messages", "stream_messages", "generate_with_tools", "stream_with_tools")
 
 
+# The ``max_tokens`` of the outermost call, before the bound; None: no call is being observed.
+_REQUESTED: ContextVar[tuple[int | None] | None] = ContextVar("ahe_w7_requested_max_tokens", default=None)
+
+
+def _recording_request(bounded: Callable[..., Any]) -> Callable[..., Any]:
+    """Keep what the caller asked for; a call an adapter makes to itself keeps the outer request."""
+
+    def call(self: BaseLLMAdapter, *args: Any, **kwargs: Any) -> Any:
+        if _REQUESTED.get() is not None:
+            return bounded(self, *args, **kwargs)
+        token = _REQUESTED.set((kwargs.get("max_tokens"),))
+        try:
+            return bounded(self, *args, **kwargs)
+        finally:
+            _REQUESTED.reset(token)
+
+    return call
+
+
 def _observe_provider_calls(
     adapter: BaseLLMAdapter,
-    observe: Callable[[BaseLLMAdapter, Callable[[], Any], Mapping[str, Any]], Any],
+    observe: Callable[[BaseLLMAdapter, Callable[[], Any], Mapping[str, Any], int | None], Any],
 ) -> None:
     """Put ``observe`` between the call bound and the provider method of this one adapter.
 
     A wrapper around the adapter would see ``max_tokens`` before the bound caps it. A subclass
-    method is wrapped by the bound like the provider's own, so it receives the capped value.
+    method is wrapped by the bound like the provider's own, so it receives the capped value; a
+    second layer outside the bound keeps the requested one.
     """
     base = type(adapter)
 
@@ -221,12 +250,18 @@ def _observe_provider_calls(
         provider = getattr(base, name)
 
         def call(self: BaseLLMAdapter, *args: Any, **kwargs: Any) -> Any:
-            return observe(self, lambda: provider(self, *args, **kwargs), kwargs)
+            requested = _REQUESTED.get()
+            asked = None if requested is None else requested[0]
+            return observe(self, lambda: provider(self, *args, **kwargs), kwargs, asked)
 
         return call
 
     names = {name: observed(name) for name in _OBSERVED_CALLS if callable(getattr(base, name, None))}
-    adapter.__class__ = type(f"Observed{base.__name__}", (base,), names)
+    observed_type = type(f"Observed{base.__name__}", (base,), names)
+    for name in names:
+        # Set after creation, so the outer layer is not bounded a second time.
+        type.__setattr__(observed_type, name, _recording_request(observed_type.__dict__[name]))
+    adapter.__class__ = observed_type
 
 
 class LabW7Host:
@@ -272,24 +307,58 @@ class LabW7Host:
     def call_faults(self) -> CallFaults:
         with self._calls_lock:
             mismatch = sum(1 for item in self._sent if not item.matches_protocol)
-            return CallFaults(transient=self._transient_faults, settings_mismatch=mismatch)
+            return CallFaults(transient=self._transient_faults, settings_mismatch=mismatch, calls=len(self._sent))
 
-    def _observe_call(self, adapter: BaseLLMAdapter, send: Callable[[], Any], kwargs: Mapping[str, Any]) -> Any:
+    def call_evidence(self, since: CallFaults) -> CallEvidence:
+        """The calls made after ``since``; runs are sequential, so they are one run's calls."""
+        with self._calls_lock:
+            calls = self._sent[since.calls :]
+            transient = self._transient_faults - since.transient
+        settings = dict.fromkeys(
+            SentSettings(
+                model_id=item.model_id,
+                temperature=item.temperature,
+                requested_max_output_tokens=item.requested_max_output_tokens,
+                max_output_tokens=item.max_output_tokens,
+            )
+            for item in calls
+        )
+        return CallEvidence(
+            calls=len(calls),
+            settings=tuple(settings),
+            capped_calls=sum(1 for item in calls if item.capped_by_grant),
+            transient_faults=transient,
+        )
+
+    def _observe_call(
+        self, adapter: BaseLLMAdapter, send: Callable[[], Any], kwargs: Mapping[str, Any], requested: int | None
+    ) -> Any:
         pinned = self._settings.model
         model_id = str(adapter.model or "")
         temperature = kwargs.get("temperature")
         max_tokens = kwargs.get("max_tokens")
-        matches = (model_id, temperature, max_tokens) == (
-            pinned.model_id,
-            pinned.temperature,
-            pinned.max_output_tokens,
+        # A sent limit below the pinned one, where the pinned one was asked for, is the grant's cap.
+        matches = (
+            (model_id, temperature, requested) == (pinned.model_id, pinned.temperature, pinned.max_output_tokens)
+            and max_tokens is not None
+            and max_tokens <= pinned.max_output_tokens
         )
         with self._calls_lock:
-            self._sent.append(SentModelCall(kwargs.get("run_id"), model_id, temperature, max_tokens, matches))
+            self._sent.append(
+                SentModelCall(
+                    run_id=kwargs.get("run_id"),
+                    model_id=model_id,
+                    temperature=temperature,
+                    requested_max_output_tokens=requested,
+                    max_output_tokens=max_tokens,
+                    matches_protocol=matches,
+                    capped_by_grant=matches and max_tokens is not None and max_tokens < pinned.max_output_tokens,
+                )
+            )
         if not matches:
             raise ModelSettingsMismatch(
                 f"model settings differ from the protocol: model={model_id} temperature={temperature} "
-                f"max_output_tokens={max_tokens}"
+                f"max_output_tokens={max_tokens} requested={requested}"
             )
         try:
             return send()
@@ -519,7 +588,7 @@ class LabW7Host:
             raise ValueError("a task input_payload must be {'task_input': <text>}")
         configuration = _effective(request.configuration)
         width = configuration.get("max_parallel_nodes")
-        mismatched = self.call_faults().settings_mismatch
+        before = self.call_faults()
         started = time.perf_counter()
         outcome = asyncio.run(
             execution.port.execute(
@@ -543,7 +612,16 @@ class LabW7Host:
         bound = identity.binding_holds() and identity.configuration_digest == effective_configuration_digest(
             configuration
         )
-        sent_as_pinned = self.call_faults().settings_mismatch == mismatched
+        after = self.call_faults()
+        calls = self.call_evidence(before)
+        sent_as_pinned = after.settings_mismatch == before.settings_mismatch
+        sandbox = f"{outcome.failure_stage}:{outcome.failure_reason}" == SANDBOX_FAULT
+        if sent_as_pinned and not outcome.succeeded and (calls.transient_faults or sandbox):
+            # No verdict: the campaign repeats the task once; a wrong answer or a spent grant is one.
+            cause = (
+                f"{calls.transient_faults} provider call(s) failed" if calls.transient_faults else "the sandbox failed"
+            )
+            raise InfrastructureLost(cause, calls)
         succeeded = outcome.succeeded and bound and sent_as_pinned
         error = None
         if not sent_as_pinned:
@@ -558,6 +636,7 @@ class LabW7Host:
             error=error,
             # No human gate or store is composed: a run that would need a person fails instead.
             human_interventions=0,
+            calls=calls,
         )
 
     def _cost(self, execution_id: str, dispatched: bool, tokens: int | None) -> float | None:

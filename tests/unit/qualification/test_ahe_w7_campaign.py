@@ -21,6 +21,7 @@ from intergrax.runtime.execution.budget.owner_accounting_factory import (
 )
 from scripts.qualification.ahe_w7.authoring import validate_datasets
 from scripts.qualification.ahe_w7.campaign import (
+    CallEvidence,
     Campaign,
     CampaignManifest,
     CampaignRefused,
@@ -466,6 +467,30 @@ def test_lost_task_is_repeated_once_with_the_same_seed_and_its_spend_is_unknown(
     assert telemetry[first.scenario.scenario_id].tokens is None
     assert telemetry[first.scenario.scenario_id].cost is None
     assert run.run.metrics().total_cost is None
+
+
+def test_a_lost_task_is_journaled_with_its_reason_and_calls_and_stays_charged(tmp_path: Path) -> None:
+    setup = _setup(tmp_path, holdout_per_class=30)
+    calls = CallEvidence(calls=3, settings=(), capped_calls=1, transient_faults=1)
+
+    class _LosingPort(_Port):
+        def run_task(self, request: TaskRequest) -> TaskOutcome:
+            if not self.tasks:
+                self.tasks.append(request)
+                raise InfrastructureLost("1 provider call(s) failed", calls)
+            return super().run_task(request)
+
+    campaign = setup.campaign(_LosingPort(setup.port.model, consent=setup.port.consent))
+    campaign.run()
+
+    journal = CampaignJournal(tmp_path / "state" / "journal.jsonl")
+    (lost,) = journal.records("lost")
+    assert lost.payload["detail"] == "1 provider call(s) failed"
+    assert lost.payload["calls"] == calls.model_dump(mode="json")
+    reservations = campaign._accounting.reservations(campaign._scope)
+    (reserved,) = [item for item in reservations if item.reservation_id == f"{lost.key}#1"]
+    assert not reserved.reconciled
+    assert reserved.tokens == setup.manifest.execution_token_ceiling
 
 
 def test_task_lost_twice_is_recorded_without_a_third_attempt(tmp_path: Path) -> None:
