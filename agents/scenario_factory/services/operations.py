@@ -39,7 +39,13 @@ from ..evaluation import EvaluationError, EvaluationRequest
 from ..execution import ApprovedPackageRun, ExecutionRefused, RecordedSandboxRuns
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
-from ..persistence import MissionStore, SfxArtifactStore, SfxPersistenceError, SfxScope
+from ..persistence import (
+    MissionStore,
+    SfxArtifactStore,
+    SfxPersistenceError,
+    SfxScope,
+    SfxTransitionRejected,
+)
 from ..reporting import ReportingError
 from ..resolution.errors import ResolutionError
 from ..safety import GateRequest
@@ -49,8 +55,10 @@ from . import commands as c
 from .access import require_member
 from .approvals import RecordedBlueprintApprovals, blueprint_contributors
 from .catalog import CORE_CATALOG, OperationCatalog
+from .certification import CERTIFICATION_OPERATIONS
 from .errors import SfxError, SfxPolicyError
 from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
+from .lifecycle import ScenarioProgress
 from .mission_run import MISSION_RUN_OPERATIONS
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
@@ -162,6 +170,23 @@ def _approve_blueprint(ports: SfxPorts, command: c.ApproveBlueprintCommand, cont
     records = bound(ports.records, "records")
     stored = records.require_reference(scope, command.scenario_id, command.blueprint_ref)
     blueprint = stored_record(records, scope, command.scenario_id, command.blueprint_ref, ScenarioBlueprint)
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    head = progress.require(
+        "BLUEPRINTED",
+        "APPROVED",
+        "BUILDING",
+        "BUILT",
+        "SANDBOX_TESTED",
+        "SANDBOX_CERTIFIED",
+        "ADMISSION_DOSSIER_READY",
+    )
+    if head is not None and head.to == "BLUEPRINTED":
+        current = records.current(scope, blueprint.artifact_id, ScenarioBlueprint)
+        if current is None or current.artifact_ref() != command.blueprint_ref:
+            raise SfxTransitionRejected("only the current blueprint version is approved")
+        approvals = bound(ports.decision_approvals, "decision approvals")
+        if not approvals.is_approved(scope, command.decision_proposal):
+            raise SfxTransitionRejected("the decision is not approved")
     approval = bound(ports.approvals, "approvals").approve(
         approval_kind="BLUEPRINT_APPROVAL",
         artifact=blueprint,
@@ -178,6 +203,24 @@ def _approve_blueprint(ports: SfxPorts, command: c.ApproveBlueprintCommand, cont
         principal=principal,
         contributors=blueprint_contributors(records, scope, blueprint),
     )
+    if head is not None:
+        if head.to == "BLUEPRINTED":
+            progress.advance(
+                head,
+                "APPROVED",
+                subject=command.blueprint_ref,
+                binding=approval.binding_id,
+                intervention="DESIGNED_APPROVAL",
+                reason="a human approved the blueprint",
+            )
+        elif head.to == "APPROVED":
+            progress.revise(
+                head,
+                subject=command.blueprint_ref,
+                binding=approval.binding_id,
+                intervention="DESIGNED_APPROVAL",
+                reason="a human approved a new blueprint version",
+            )
     return record_result("sfx.approve_blueprint", approval)
 
 
@@ -204,6 +247,8 @@ def _submit_engineering(ports: SfxPorts, command: c.SubmitEngineeringCommand, co
     records = bound(ports.records, "records")
     jobs = bound(ports.jobs, "engineering jobs")
     worker = bound(ports.job_worker_principal_id, "engineering job worker")
+    progress = ScenarioProgress(ports, scope, request.scenario_id, actor_of(context))
+    progress.require_submittable(request.artifact_ref())
     if records.get(scope, request.artifact_id, request.version, EngineeringHandoffRequest) != request:
         records.append(scope, request)
     job = jobs.submit(
@@ -213,6 +258,7 @@ def _submit_engineering(ports: SfxPorts, command: c.SubmitEngineeringCommand, co
         submitted_by=actor_of(context),
         assignee_principal_id=worker,
     )
+    progress.follow_job(job)
     return record_result("sfx.submit_engineering", job)
 
 
@@ -226,7 +272,9 @@ def _run_job(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext)
     scope = scope_of(context, command.workspace_id)
     jobs = bound(ports.jobs, "engineering jobs")
     worker = bound(ports.job_worker_principal_id, "engineering job worker")
-    jobs.job(scope, command.scenario_id, command.job_id)
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    # An acceptance that was interrupted is recorded before the job moves on.
+    progress.follow_job(jobs.job(scope, command.scenario_id, command.job_id))
     root = _workspace(ports, scope, command.job_id)
     root.mkdir(parents=True, exist_ok=True)
     job = jobs.run(
@@ -236,6 +284,7 @@ def _run_job(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext)
         worker=PrincipalRef(principal_id=worker, actor_kind="SYSTEM"),
         workspace_root=root,
     )
+    progress.follow_job(job)
     return record_result("sfx.run_job", job)
 
 
@@ -313,6 +362,12 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
             "the acceptance truth is not the suite the mission locked",
             pointer="/acceptance_truth",
         )
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    head = progress.require("BUILT", "SANDBOX_TESTED", "SANDBOX_CERTIFIED", "ADMISSION_DOSSIER_READY")
+    if head is not None and head.to == "BUILT":
+        built = head.engineering_job_ref
+        if built is None or built.artifact_id != job.artifact_id:
+            raise SfxTransitionRejected("this job is not the current build of the scenario")
     persisted = evaluation.evaluate(
         scope,
         EvaluationRequest(
@@ -325,6 +380,14 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
         ),
         recorded.run,
     )
+    if head is not None and head.to == "BUILT":
+        progress.advance(
+            head,
+            "SANDBOX_TESTED",
+            subject=persisted.report.artifact_ref(),
+            job=job.artifact_ref(),
+            reason="recorded sandbox run evaluated",
+        )
     return record_result("sfx.evaluate_run", persisted.verdict)
 
 
@@ -366,6 +429,11 @@ def _submit_agentic(ports: SfxPorts, command: c.SubmitAgenticCommand, context: S
     scope.require(tenant_id=request.tenant_id, workspace_id=request.workspace_id)
     c.require_own_authorship(request.created_by, principal_of(context))
     scenario_id = request.scenario_id
+    progress = ScenarioProgress(ports, scope, scenario_id, actor_of(context))
+    head = progress.require_submittable(request.artifact_ref())
+    stored = records.get(scope, request.artifact_id, request.version, EngineeringHandoffRequest)
+    if stored is not None and stored != request:
+        raise SfxError("sfx.persistence.conflict", "another handoff request is stored under this version")
     job_ref = adapter.submit(
         tenant_id=scope.tenant_id,
         request=request,
@@ -376,6 +444,16 @@ def _submit_agentic(ports: SfxPorts, command: c.SubmitAgenticCommand, context: S
         test_plan=stored_record(records, scope, scenario_id, command.test_plan_ref, ScenarioTestPlan),
         evidence=SubmitEvidence(context=context, approver=evidence, principal=principal),
     )
+    if head is not None and stored is None:
+        records.append(scope, request)
+    if head is not None and head.to == "APPROVED":
+        progress.advance(
+            head,
+            "BUILDING",
+            subject=request.artifact_ref(),
+            evidence=(job_ref.job_id,),
+            reason="agentic engineering submission accepted",
+        )
     return view_result("sfx.submit_agentic_handoff", "sfx.sef_job_ref.v1", job_ref)
 
 
@@ -401,6 +479,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *MISSION_RUN_OPERATIONS,
     *PACKAGE_OPERATIONS,
     *PRODUCT_OPERATIONS,
+    *CERTIFICATION_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.
