@@ -1,0 +1,200 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""SFS-W2-06: REF-1 at L2 through the runner adapter, refusals and outcome mapping."""
+
+from __future__ import annotations
+
+import tempfile
+from collections.abc import Iterator
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import pytest
+from intergrax.applications._shared.scenario_runtime_profiles import ScenarioRuntimeMode
+from intergrax.runtime.task.task_state import TaskState
+
+from agents.scenario_factory import contracts as c
+from agents.scenario_factory.discovery.errors import Scope
+from agents.scenario_factory.engineering import SCAFFOLD_LABEL
+from agents.scenario_factory.execution import (
+    DigestRefused,
+    ExecutionRefused,
+    PackageRefused,
+    RunApprovalRefused,
+    SafetyGateRefused,
+    SandboxProfileRefused,
+    TenantScopeRefused,
+)
+
+from . import support
+from .support import Composition, Requests, Runtime, Verdict, World, build_world, environment
+
+
+@pytest.fixture()
+def world() -> Iterator[World]:
+    with tempfile.TemporaryDirectory() as directory:
+        yield build_world(Path(directory).resolve())
+
+
+@pytest.fixture()
+def runtime(monkeypatch: pytest.MonkeyPatch) -> Runtime:
+    double = Runtime()
+    monkeypatch.setattr(support, "execute_scenario_task", double.execute)
+    return double
+
+
+def _case_ids(world: World) -> list[str]:
+    return [case.test_id for case in world.order.test_plan.test_cases]
+
+
+async def test_ref1_plan_runs_at_l2_through_the_canonical_execution(world: World, runtime: Runtime) -> None:
+    result = await world.run()
+    assert [request.message for request in runtime.requests] == _case_ids(world)
+    assert {request.tenant_id for request in runtime.requests} == {"tenant-lab"}
+    assert (result.code_verdict, result.blocked_reason) == ("PASSED", None)
+    assert [item.case_id for item in result.observations] == _case_ids(world)
+    assert result.observations[0].output == {"outcome": "ACCEPTED"}
+    assert result.observations[0].evidence_refs[0].startswith("intergrax-run:")
+    assert result.result_label == SCAFFOLD_LABEL
+    assert result.test_plan_digest == world.order.test_plan.canonical_digest
+    assert result.package_tree_digest == world.order.package.generated_tree_digest
+    assert set(world.replay.tenants) == {"tenant-lab"}
+    assert result.verify_digest() is result
+
+
+@pytest.mark.parametrize(
+    ("behaviour", "status", "verdict", "reason"),
+    [
+        (TaskState.FAILED, "FAILED", "FAILED", None),
+        (TaskState.PARTIALLY_COMPLETED, "FAILED", "FAILED", None),
+        (TaskState.WAITING_FOR_HUMAN, "BLOCKED", "BLOCKED", "POLICY"),
+        (TaskState.WAITING_FOR_RESOURCES, "BLOCKED", "BLOCKED", "ENVIRONMENT"),
+        (PermissionError("egress"), "BLOCKED", "BLOCKED", "POLICY"),
+        (ConnectionError("down"), "BLOCKED", "BLOCKED", "ENVIRONMENT"),
+        (RuntimeError("boom"), "FAILED", "ERROR", None),
+    ],
+)
+async def test_outcome_mapping(
+    world: World, runtime: Runtime, behaviour: Any, status: str, verdict: str, reason: str | None
+) -> None:
+    first = _case_ids(world)[0]
+    runtime.behaviour[first] = behaviour
+    result = await world.run()
+    assert (result.observations[0].status, result.observations[0].output) == (status, None)
+    assert (result.code_verdict, result.blocked_reason) == (verdict, reason)
+    assert len(runtime.requests) == len(_case_ids(world))
+
+
+async def test_nonconforming_package_is_not_executed(
+    world: World, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts.proof import scenario_architecture_conformance as conformance
+
+    def refuse(**_: Any) -> None:
+        raise conformance.ScenarioArchitectureConformanceError(())
+
+    monkeypatch.setattr(conformance, "assert_scenario_application_architecture", refuse)
+    result = await world.run()
+    assert not runtime.requests
+    assert result.code_verdict == "FAILED"
+    assert {item.status for item in result.observations} == {"NOT_RUN"}
+
+
+@pytest.mark.parametrize(
+    "composition",
+    [
+        Composition(environment(), runtime_mode=ScenarioRuntimeMode.PRODUCTION_ATTACHED),
+        Composition(environment(), runtime_mode=None),
+        Composition(environment(max_total_tokens=10_000)),
+        Composition(environment(max_llm_calls=None)),
+        Composition(environment(budget_enforcement_enabled=False)),
+        Composition(environment(enforcement_mode="hitl")),
+    ],
+)
+async def test_runtime_outside_the_sandbox_is_refused(world: World, runtime: Runtime, composition: Composition) -> None:
+    world.composition = composition
+    with pytest.raises(SandboxProfileRefused):
+        await world.run()
+    assert not runtime.requests
+
+
+@pytest.mark.parametrize("level", ["L1", "L3"])
+async def test_only_l2_runs(world: World, runtime: Runtime, level: str) -> None:
+    profile = world.order.sandbox_profile.model_copy(update={"authority_level": level})
+    world.order = replace(world.order, sandbox_profile=profile)
+    with pytest.raises(SandboxProfileRefused):
+        await world.run()
+    assert not runtime.requests
+
+
+async def test_open_egress_is_refused(world: World, runtime: Runtime) -> None:
+    egress = c.NetworkEgress(mode="ALLOWLIST", allowlist=("example.invalid",))
+    profile = world.order.sandbox_profile.model_copy(update={"network_egress": egress})
+    world.order = replace(world.order, sandbox_profile=profile)
+    with pytest.raises(SandboxProfileRefused, match="egress"):
+        await world.run()
+    assert not runtime.requests
+
+
+async def test_tenant_isolation(world: World, runtime: Runtime) -> None:
+    with pytest.raises(TenantScopeRefused):
+        await world.run(Scope(tenant_id="tenant-other", workspace_id="ws-1"))
+    world.composition = Composition(environment(), tenant_id="tenant-other")
+    with pytest.raises(TenantScopeRefused):
+        await world.run()
+    with pytest.raises(TenantScopeRefused):
+        await world.run(Scope(tenant_id="tenant-other", workspace_id="ws-1"))
+    world.composition = Composition(environment())
+    world.requests = Requests(tenant_id="tenant-other")
+    with pytest.raises(TenantScopeRefused):
+        await world.run()
+    assert not runtime.requests
+
+
+async def test_missing_or_foreign_approval_is_refused(world: World, runtime: Runtime) -> None:
+    world.approvals.refuse = True
+    with pytest.raises(RunApprovalRefused):
+        await world.run()
+    assert not runtime.requests
+
+
+@pytest.mark.parametrize(
+    "verdict",
+    [
+        None,
+        Verdict("tenant-lab", "sha256:" + "0" * 64),
+        Verdict("tenant-other", "tree"),
+        Verdict("tenant-lab", "tree", passed=False),
+    ],
+)
+async def test_safety_gates_fail_closed(world: World, runtime: Runtime, verdict: Verdict | None) -> None:
+    if verdict is not None and verdict.package_tree_digest == "tree":
+        verdict = replace(verdict, package_tree_digest=world.order.package.generated_tree_digest)
+    world.gates.override = [verdict]
+    with pytest.raises(SafetyGateRefused):
+        await world.run()
+    assert not runtime.requests
+
+
+async def test_changed_tree_is_refused(world: World, runtime: Runtime) -> None:
+    (world.order.package_root / "extra.py").write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(DigestRefused):
+        await world.run()
+    assert not runtime.requests
+
+
+async def test_tampered_plan_is_refused(world: World, runtime: Runtime) -> None:
+    plan = world.order.test_plan
+    world.order = replace(world.order, test_plan=plan.model_copy(update={"version": 2}))
+    with pytest.raises(DigestRefused):
+        await world.run()
+    assert not runtime.requests
+
+
+async def test_scaffold_runs_only_as_scaffold(world: World, runtime: Runtime) -> None:
+    world.order = replace(world.order, result_label=None)
+    with pytest.raises(PackageRefused) as refused:
+        await world.run()
+    assert isinstance(refused.value, ExecutionRefused) and refused.value.code == "sfx.execution.label"
+    assert not runtime.requests

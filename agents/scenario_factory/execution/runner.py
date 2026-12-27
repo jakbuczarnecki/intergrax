@@ -1,0 +1,268 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""L2 runner adapter over the platform runners (SFS-W2-06).
+
+Every test case runs once through ``SandboxRuntime``, that is ``execute_scenario_task``; ``EvalRunner`` orchestrates the
+case, the platform conformance check and proof runner check the package. There is no
+execution loop, retry or tool dispatch of SFX. ``EvalResult.success`` is not read: judging
+the business outcome belongs to SFS-W2-07.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from typing import cast
+
+from intergrax.agents.acp_budget_enforcement_bridge import AcpBudgetExceededError
+from intergrax.eval.eval_case import EvalCase
+from intergrax.eval.eval_runner import EvalRunner
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer, RuntimeRequest
+from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
+from intergrax.runtime.replay.models import ReconstructedRun
+from intergrax.runtime.replay.replay_engine import ReplayEngine
+from intergrax.runtime.task.task_state import TaskState
+
+from agents.scenario_factory.canonical import canonical_json_bytes, parse_json_strict
+from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.testplan import RuntimeRequestFactory, to_eval_cases
+
+from .admission import ApprovedPackageRun, PackageProof, admit, application_root, require_unchanged_tree
+from .errors import PackageRefused, TenantScopeRefused
+from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
+from .ports import BlueprintApprovalCheck, RuntimeExecution, SafetyGateSource, SandboxRuntime
+
+
+@dataclass(frozen=True, slots=True)
+class _Outcome:
+    """One code finding that enters the verdict."""
+
+    verdict: CodeVerdict
+    reason: BlockedReason | None = None
+
+
+_PASSED = _Outcome("PASSED")
+_FAILED = _Outcome("FAILED")
+_ERROR = _Outcome("ERROR")
+_POLICY = _Outcome("BLOCKED", "POLICY")
+_ENVIRONMENT = _Outcome("BLOCKED", "ENVIRONMENT")
+_PRECEDENCE = (_ERROR, _FAILED, _POLICY, _ENVIRONMENT, _PASSED)
+
+# Every state that is not listed counts as FAILED.
+_STATES: dict[TaskState, tuple[CaseStatus, _Outcome]] = {
+    TaskState.COMPLETED: ("COMPLETED", _PASSED),
+    TaskState.WAITING_FOR_HUMAN: ("BLOCKED", _POLICY),
+    TaskState.WAITING_FOR_RESOURCES: ("BLOCKED", _ENVIRONMENT),
+}
+
+
+class _CanonicalRuntime:
+    """``EvalRunner``'s runtime for one case: exactly the canonical scenario execution."""
+
+    def __init__(self, runtime: SandboxRuntime) -> None:
+        self._runtime = runtime
+        self.executed: RuntimeExecution | None = None
+
+    async def run(self, request: RuntimeRequest) -> RuntimeAnswer:
+        self.executed = await self._runtime.execute(
+            message=request.message,
+            user_id=request.user_id,
+            task_id=request.task_id,
+        )
+        return RuntimeAnswer(run_id=self.executed.run_id, answer=self.executed.task_result.answer)
+
+
+class _TenantReplay:
+    """Binds the tenant: ``EvalRunner`` passes only ``run_id`` to the platform replay."""
+
+    def __init__(self, engine: ReplayEngine, tenant_id: str) -> None:
+        self._engine = engine
+        self._tenant_id = tenant_id
+
+    def reconstruct(self, run_id: str) -> ReconstructedRun:
+        return self._engine.reconstruct(self._tenant_id, run_id)
+
+
+def _output_json(answer: str) -> str | None:
+    """A JSON object or array answer stays structured; any other answer is a JSON string."""
+    if not answer:
+        return None
+    value: object = answer
+    if answer.lstrip().startswith(("{", "[")):
+        try:
+            value = parse_json_strict(answer)
+        except ValueError:
+            value = answer
+    return canonical_json_bytes(value).decode("utf-8")
+
+
+def _platform_refs(executed: RuntimeExecution | None) -> tuple[str, ...]:
+    if executed is None:
+        return ()
+    return (f"intergrax-run:{executed.run_id}", f"intergrax-task:{executed.task_id}")
+
+
+def _not_run(case_id: str) -> CaseObservation:
+    return CaseObservation(case_id=case_id, status="NOT_RUN", output_json=None, evidence_refs=())
+
+
+class SandboxScenarioRunner:
+    """Runs an approved scenario package at autonomy level L2 and records what the code did."""
+
+    def __init__(
+        self,
+        *,
+        approvals: BlueprintApprovalCheck,
+        safety_gates: SafetyGateSource,
+        requests: RuntimeRequestFactory,
+        replay: ReplayEngine,
+        metrics: ExecutionMetricsEngine,
+    ) -> None:
+        self._approvals = approvals
+        self._safety_gates = safety_gates
+        self._requests = requests
+        self._replay = replay
+        self._metrics = metrics
+
+    async def run(
+        self,
+        scope: Scope,
+        order: ApprovedPackageRun,
+        runtime: SandboxRuntime,
+    ) -> SandboxRunResult:
+        """Admit the order (``ExecutionRefused`` otherwise), then run its test plan once."""
+        admit(scope, order, runtime, approvals=self._approvals, safety_gates=self._safety_gates)
+        plan = order.test_plan
+        try:
+            cases = {case.case_id: case for case in to_eval_cases(plan, self._requests)}
+        except ScopeMismatchError as exc:
+            raise TenantScopeRefused("sfx.execution.case_tenant", str(exc)) from exc
+
+        observations: dict[str, CaseObservation] = {test.test_id: _not_run(test.test_id) for test in plan.test_cases}
+        outcomes = [_PASSED]
+        evidence: list[str] = []
+        conformance = self._check_conformance(order)
+        outcomes.append(conformance)
+        if conformance is _PASSED:
+            for case_id, case in cases.items():
+                observations[case_id], outcome = await self._run_case(order, runtime, case)
+                outcomes.append(outcome)
+            if order.proof is not None:
+                outcome, reference = await self._run_proof(order.proof)
+                outcomes.append(outcome)
+                evidence.extend(reference)
+        if any(item.status == "NOT_RUN" for item in observations.values()):
+            # PERFORMANCE cases are measured, not matched, and no platform runner measures them.
+            outcomes.append(_ENVIRONMENT)
+        require_unchanged_tree(order)
+
+        final = min(outcomes, key=_PRECEDENCE.index)
+        return SandboxRunResult.sealed(
+            run_id=order.run_id,
+            tenant_id=plan.tenant_id,
+            workspace_id=plan.workspace_id,
+            scenario_id=plan.scenario_id,
+            blueprint_digest=order.blueprint.canonical_digest,
+            test_plan_ref=plan.artifact_ref(),
+            test_plan_digest=plan.canonical_digest,
+            package_tree_digest=order.package.generated_tree_digest,
+            sandbox_profile_digest=order.sandbox_profile.digest,
+            result_label=order.result_label,
+            code_verdict=final.verdict,
+            blocked_reason=final.reason,
+            observations=tuple(observations.values()),
+            evidence_refs=tuple(evidence),
+        )
+
+    @staticmethod
+    def _check_conformance(order: ApprovedPackageRun) -> _Outcome:
+        """A package that does not use the canonical runtime is not executed."""
+        try:
+            from scripts.proof.scenario_architecture_conformance import (
+                ScenarioArchitectureConformanceError,
+                assert_scenario_application_architecture,
+            )
+        except ImportError:
+            return _ENVIRONMENT
+        try:
+            report = assert_scenario_application_architecture(
+                repo_root=order.package_root,
+                scenario_slug=order.blueprint.scenario_slug,
+                package_root=application_root(order),
+                skip_lifecycle_check=True,
+            )
+        except ScenarioArchitectureConformanceError:
+            return _FAILED
+        if report.skipped:
+            raise PackageRefused("sfx.execution.conformance_skipped", f"conformance skipped: {report.skip_reason}")
+        return _PASSED
+
+    async def _run_case(
+        self,
+        order: ApprovedPackageRun,
+        sandbox: SandboxRuntime,
+        case: EvalCase,
+    ) -> tuple[CaseObservation, _Outcome]:
+        runtime = _CanonicalRuntime(sandbox)
+        runner = EvalRunner(
+            runtime,
+            replay_engine=cast(ReplayEngine, _TenantReplay(self._replay, sandbox.tenant_id)),
+            metrics_engine=self._metrics,
+        )
+        output: str | None = None
+        status: CaseStatus = "FAILED"
+        limit = asyncio.timeout(order.sandbox_profile.budgets.max_wall_time_seconds)
+        try:
+            async with limit:
+                evaluated = await runner.run_case(case)
+            executed = runtime.executed
+            if executed is None or evaluated.error is not None:
+                outcome = _ERROR
+            else:
+                status, outcome = _STATES.get(executed.task_result.state, ("FAILED", _FAILED))
+                if status == "COMPLETED":
+                    output = _output_json(executed.task_result.answer)
+        except TimeoutError:
+            status, outcome = ("BLOCKED", _POLICY) if limit.expired() else ("BLOCKED", _ENVIRONMENT)
+        except (AcpBudgetExceededError, PermissionError):
+            status, outcome = "BLOCKED", _POLICY
+        except OSError:
+            status, outcome = "BLOCKED", _ENVIRONMENT
+        except Exception:  # noqa: BLE001 - any platform failure is recorded as ERROR, never as a pass
+            status, outcome = "FAILED", _ERROR
+        observation = CaseObservation(
+            case_id=case.case_id,
+            status=status,
+            output_json=output,
+            evidence_refs=_platform_refs(runtime.executed),
+        )
+        return observation, outcome
+
+    @staticmethod
+    async def _run_proof(proof: PackageProof) -> tuple[_Outcome, tuple[str, ...]]:
+        """The platform proof suite for one proof id, quick profile, no external mutation."""
+        try:
+            from scripts.proof.intergrax_proof_contracts import ProofProfile, ProofStatus
+            from scripts.proof.intergrax_proof_runner import RunnerConfig, run_suite
+        except ImportError:
+            return _ENVIRONMENT, ()
+        config = RunnerConfig(
+            profile=ProofProfile.QUICK,
+            repo_root=proof.repo_root,
+            allow_external_mutating=False,
+            proof_id=proof.proof_id,
+        )
+        try:
+            receipt, _ = await asyncio.to_thread(run_suite, config)
+        except Exception:  # noqa: BLE001 - an unrunnable proof is ERROR, never a pass
+            return _ERROR, ()
+        statuses = {result.status for result in receipt.results}
+        if ProofStatus.FAIL in statuses:
+            outcome = _FAILED
+        elif not statuses:
+            outcome = _ERROR
+        elif statuses != {ProofStatus.PASS}:
+            outcome = _ENVIRONMENT
+        else:
+            outcome = _PASSED
+        return outcome, (f"intergrax-proof-suite:{receipt.suite_run_id}",)

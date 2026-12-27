@@ -35,6 +35,7 @@ packages = [
   "scenario_factory.testplan",
   "scenario_factory.evaluation",
   "scenario_factory.jobs",
+  "scenario_factory.execution",
 ]
 
 [tool.setuptools.package-dir]
