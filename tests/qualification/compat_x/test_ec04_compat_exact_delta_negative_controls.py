@@ -99,7 +99,7 @@ def _assert_reviewed_membership(added: frozenset[str], removed: frozenset[str]) 
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
     r10 = _ecs_s2_01_record()["r10_membership"]
-    assert len(r10["added"]) + len(_REVIEWED_LATER_ADDED) == 28
+    assert len(r10["added"]) + len(_REVIEWED_LATER_ADDED) == 29
     assert len(r10["removed"]) + len(_REVIEWED_LATER_REMOVED) == 2
     _assert_reviewed_membership(frozenset(accepted.added_paths), frozenset(accepted.removed_paths))
 

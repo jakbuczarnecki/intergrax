@@ -2164,7 +2164,7 @@
       "owning_change": "120b41a11f fix(rag-tools): bind RAG tool tenant to the run tenant (fail-closed) (#2357)"
     },
     {
-      "id": "wire.intergrax.tools.core.run_tenant_handler.py::module_level.model_dump:65:1",
+      "id": "wire:intergrax/tools/core/run_tenant_handler.py:module_level:model_dump:1",
       "kind": "wire.persistence",
       "group": "G-120b41a11",
       "owning_change": "120b41a11f fix(rag-tools): bind RAG tool tenant to the run tenant (fail-closed) (#2357)"
