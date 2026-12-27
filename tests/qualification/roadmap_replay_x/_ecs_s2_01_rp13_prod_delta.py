@@ -3,37 +3,122 @@
 """ECS-S2-01-RP13 production delta dispositions: the product paths changed by the run-tenant tool binding.
 
 One path-exact row per product path of the change commits (120b41a11f, PR 2357, merged in by 0c66c7aa1d; 76c5b8fffa,
-3d1ab6d167 and 3946f35c86), head = 3946f35c86, which contains all of them. Each description was written from their
-diffs. The witness is a test file that exists and exercises the change; its run is recorded in ``REPIN_13.md``, which
-is not a ``witness=PASS`` claim. Produced by the implementer; not an independent verification.
+3d1ab6d167, 3946f35c86, 957008431c and 7ef26c3072), head = 7ef26c3072, which contains all of them. Each description was
+written from their diffs. The witness is a test file that exists and exercises the change; its run is recorded in
+``REPIN_13.md``, which is not a ``witness=PASS`` claim. Produced by the implementer; not an
+independent verification.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
-# Branch `ecs-s5-42-rec` at `3946f35c86`: contains the change commits listed above.
-ECS_S2_01_RP13_QUALIFICATION_HEAD: Final[str] = "3946f35c8668651ddd3001c0856ddcd81f89085c"
+# Branch `ecs-s5-42-rec` at `7ef26c3072`: contains the change commits listed above.
+ECS_S2_01_RP13_QUALIFICATION_HEAD: Final[str] = "7ef26c3072889f451f265037e30be9e0e720f1a9"
 
 ECS_S2_01_RP13_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
+    (
+        "applications/local_workspace_application/background_ingest/handler.py",
+        ("7ef26c3072: every background ingest job is a service principal, whatever requested_by says."),
+        "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+    ),
+    (
+        "applications/local_workspace_application/model_runtime_proof/stages.py",
+        (
+            "7ef26c3072: the host-owned lkw.managed_workspace task takes its identity from lkw_host_identity. No test "
+            "run here reaches this call site; the witness covers the helper only."
+        ),
+        "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+    ),
+    (
+        "applications/local_workspace_application/serving/tenant_authority.py",
+        (
+            "957008431c and 7ef26c3072: lkw_host_identity builds the service principal of a host-owned job; "
+            "lkw_request_identity always builds a user principal, whatever the name."
+        ),
+        "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+    ),
+    (
+        "applications/local_workspace_application/serving/workspace_routes.py",
+        ("7ef26c3072: the host-owned lkw.managed_workspace task takes its identity from lkw_host_identity."),
+        "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+        (
+            "957008431c and 7ef26c3072: new test of the principal type of LKW jobs and run users; the ledger counts "
+            "application test files."
+        ),
+        "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+    ),
+    (
+        "applications/local_workspace_application/workspaces/ask_service.py",
+        ("7ef26c3072: the host-owned lkw.managed_workspace task takes its identity from lkw_host_identity."),
+        "applications/local_workspace_application/tests/workspaces/test_ask_workspace_contract.py",
+    ),
+    (
+        "applications/local_workspace_application/workspaces/document_indexing.py",
+        ("7ef26c3072: the host-owned lkw.managed_workspace task takes its identity from lkw_host_identity."),
+        "applications/local_workspace_application/tests/workspaces/test_connected_source_materializer.py",
+    ),
+    (
+        "applications/local_workspace_application/workspaces/hybrid_ask_execution.py",
+        ("7ef26c3072: the host-owned lkw.managed_workspace task takes its identity from lkw_host_identity."),
+        "applications/local_workspace_application/tests/workspaces/test_hybrid_ask_execution.py",
+    ),
+    (
+        "intergrax/agents/authoring/acp_run.py",
+        ("957008431c: the session binds the declarative invoker with the run's canonical identity."),
+        "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
+    ),
+    (
+        "intergrax/agents/persistence/declarative_run_binding.py",
+        ("957008431c: bind_run of the protocol takes the canonical identity."),
+        "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
+    ),
+    (
+        "intergrax/contracts/agent_run.py",
+        ("957008431c: AgentRunRequest carries the ingress identity in a private attribute that no payload can set."),
+        "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
+    ),
+    (
+        "intergrax/contracts/request_identity_spine.py",
+        ("957008431c: require_identity_of_request refuses a carried identity of another tenant or user."),
+        "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
+    ),
     (
         "intergrax/integrations/_shared/cloud_task_queue.py",
         ("120b41a11f: the queue remembers the tenant of each task it enqueued and refuses a handle of another tenant."),
         "tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py",
     ),
     (
+        "intergrax/runtime/nexus/agents/acp_uaep_shim.py",
+        ("957008431c: the shim passes the carried canonical identity to the RuntimeRequest."),
+        "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
+    ),
+    (
+        "intergrax/runtime/nexus/agents/catalog_declarative_invoker.py",
+        ("957008431c: the run binding holds the canonical identity and the built RuntimeRequest carries it."),
+        "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
+    ),
+    (
+        "intergrax/runtime/nexus/agents/runtime_request_bridge.py",
+        ("957008431c: only a real canonical identity is carried onto AgentRunRequest; a user id is never promoted."),
+        "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
+    ),
+    (
         "intergrax/runtime/nexus/tools/invoker.py",
         (
-            "3d1ab6d167: _execute_once sets ToolExecutionRequest.run_identity from the canonical identity of the run's "
-            "request, over any caller value."
+            "3d1ab6d167: _execute_once sets ToolExecutionRequest.run_identity from the canonical identity of the "
+            "run's request, over any caller value."
         ),
         "tests/unit/runtime/nexus/tools/test_run_identity_invocation.py",
     ),
     (
         "intergrax/tools/core/run_tenant_handler.py",
         (
-            "120b41a11f: run-tenant refusal reasons, RunTenantRefusedError and the refusal of a foreign tenant "
-            "named in any input carrier. 3d1ab6d167: the handlers put the run identity on the wiring context."
+            "120b41a11f: run-tenant refusal reasons, RunTenantRefusedError and the refusal of a foreign tenant named "
+            "in any input carrier. 3d1ab6d167: the handlers put the run identity on the wiring context."
         ),
         "tests/unit/tools/core/test_run_tenant_bound_tools.py",
     ),
@@ -54,8 +139,8 @@ ECS_S2_01_RP13_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
         "intergrax/tools/providers/cost/service.py",
         (
-            "3d1ab6d167 and 3946f35c86: cost.forecast_spend returns no TENANT envelope of another tenant; a run tenant "
-            "whose id reads like a budget scope is refused. The cost tool ids stay re-exported."
+            "3d1ab6d167 and 3946f35c86: cost.forecast_spend returns no TENANT envelope of another tenant; a run "
+            "tenant whose id reads like a budget scope is refused. The cost tool ids stay re-exported."
         ),
         "tests/unit/tools/providers/cost/test_cost_tools.py",
     ),
@@ -121,7 +206,10 @@ ECS_S2_01_RP13_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     ),
     (
         "intergrax/tools/providers/platform/service.py",
-        ("3d1ab6d167: platform.evaluate_feature_flag refuses a user id that is not the trusted identity's."),
+        (
+            "3d1ab6d167 and 957008431c: platform.evaluate_feature_flag refuses a user id that is not the trusted "
+            "identity's, or an identity of another tenant than the run tenant."
+        ),
         "tests/unit/tools/core/test_run_tenant_bound_tools.py",
     ),
     (
