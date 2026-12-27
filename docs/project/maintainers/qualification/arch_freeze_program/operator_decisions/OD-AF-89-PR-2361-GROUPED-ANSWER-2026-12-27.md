@@ -21,7 +21,7 @@ Point 1 (one full CI run at the PR head) is **WITHDRAWN BY THE OPERATOR** the sa
 Four points, with the recommendation "yes" for each.
 
 1. One full CI run now at the PR 2361 head, code identical to G2 candidate `b901a0acbc`, cost about one hour, to serve as the single end run if the code no longer changes.
-2. The five COMPAT-X `compat.shim` heuristic hits are heuristic false hits (not compatibility layers). The request said the exact paths would be supplied later, so the paths were NOT shown to the Operator.
+2. The five COMPAT-X `compat.shim` heuristic hits are heuristic false hits (not compatibility layers). The request said the exact paths would be supplied later, so the paths were NOT shown to the Operator. (Later the same day the five paths were listed by name and answered: see [OD-AF-90](./OD-AF-90-COMPAT-X-FIVE-FALSE-HITS-2026-12-27.md), which is the basis of the classification.)
 3. The 48 replay-X rows stay PENDING VERIFICATION until the end qualification, not counted as PASS.
 4. The delegate G2 pin `b901a0acbc` in the same PR as the fix, merged as a merge commit.
 
