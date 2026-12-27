@@ -13,6 +13,7 @@ from intergrax.tools.providers.rag.ingest_contracts import (
     RagScheduleIngestJobInput,
     RagScheduleIngestJobOutput,
 )
+from intergrax.tools.providers.rag.run_tenant import bind_idempotency_key_to_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 RAG_SCHEDULE_INGEST_JOB_TOOL_ID = "rag.schedule_ingest_job"
@@ -88,7 +89,7 @@ def perform_rag_schedule_ingest_job(
         source_path=str(path),
         tenant_id=params.tenant_id,
         workspace_id=params.workspace_id,
-        explicit_key=params.idempotency_key,
+        explicit_key=bind_idempotency_key_to_tenant(params.tenant_id, params.idempotency_key),
     )
 
     existing_run_id = _find_active_run(
