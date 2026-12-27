@@ -22,6 +22,8 @@ from intergrax.scaffold.application_names import app_slug
 from intergrax.scaffold.new_agent import create_agent
 from intergrax.scaffold.new_application import create_application
 
+from agents.scenario_factory.blueprint.approval import require_covering_approval
+from agents.scenario_factory.blueprint.errors import ApprovalError
 from agents.scenario_factory.canonical import CanonicalizationError, canonical_json_bytes
 from agents.scenario_factory.contracts import (
     EngineeringHandoffRequest,
@@ -146,19 +148,12 @@ class DeterministicScaffoldAdapter:
             raise ApprovalRefused("no recorded approval for this reference")
         if approval.tenant_id != tenant_id:
             raise TenantMismatch("the approval belongs to another tenant")
+        if approval.binding_id != request.approval_ref:
+            raise ApprovalRefused("the approval is not the one referenced")
         try:
-            approval.verify_digest()
-        except CanonicalizationError as exc:
-            raise ApprovalRefused("the approval does not match its canonical digest") from exc
-        if (
-            approval.binding_id != request.approval_ref
-            or approval.approval_kind != "BLUEPRINT_APPROVAL"
-            or approval.workspace_id != blueprint.workspace_id
-            or approval.work_item_id != blueprint.work_item_id
-        ):
-            raise ApprovalRefused("the approval is not a blueprint approval of this work item")
-        if approval.approved_artifact_digest != blueprint.canonical_digest:
-            raise ApprovalRefused("the approved digest is not the digest of this blueprint")
+            require_covering_approval(approval, blueprint, approval_kind="BLUEPRINT_APPROVAL")
+        except (ApprovalError, CanonicalizationError) as exc:
+            raise ApprovalRefused("the approval does not cover this exact blueprint") from exc
 
 
 def _application_package(blueprint: ScenarioBlueprint) -> str:
