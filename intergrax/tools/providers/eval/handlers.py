@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler
 from intergrax.tools.providers.eval.contracts import (
     EvalCompareReleasesInput,
     EvalCompareReleasesOutput,
@@ -21,7 +22,6 @@ from intergrax.tools.providers.eval.contracts import (
     EvalTrajectoryOutput,
 )
 from intergrax.tools.providers.eval.judge import eval_judge
-from intergrax.tools.providers.eval.trajectory import eval_trajectory
 from intergrax.tools.providers.eval.service import (
     eval_compare_releases,
     eval_export_observations,
@@ -29,6 +29,7 @@ from intergrax.tools.providers.eval.service import (
     eval_record_observation,
     eval_summarize_release,
 )
+from intergrax.tools.providers.eval.trajectory import eval_trajectory
 
 
 class EvalRecordObservationHandler(ServiceToolHandler[EvalRecordObservationInput, EvalRecordObservationOutput]):
@@ -47,9 +48,7 @@ class EvalCompareReleasesHandler(ServiceToolHandler[EvalCompareReleasesInput, Ev
     _service = eval_compare_releases
 
 
-class EvalExportObservationsHandler(
-    ServiceToolHandler[EvalExportObservationsInput, EvalExportObservationsOutput]
-):
+class EvalExportObservationsHandler(ServiceToolHandler[EvalExportObservationsInput, EvalExportObservationsOutput]):
     _service = eval_export_observations
 
 
@@ -57,5 +56,5 @@ class EvalJudgeHandler(ServiceToolHandler[EvalJudgeInput, EvalJudgeOutput]):
     _service = eval_judge
 
 
-class EvalTrajectoryHandler(ServiceToolHandler[EvalTrajectoryInput, EvalTrajectoryOutput]):
+class EvalTrajectoryHandler(RunTenantBoundToolHandler[EvalTrajectoryInput, EvalTrajectoryOutput]):
     _service = eval_trajectory

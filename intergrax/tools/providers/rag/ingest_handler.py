@@ -3,10 +3,10 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
 from intergrax.tools.providers.rag.ingest_contracts import RagIngestInput, RagIngestOutput
 from intergrax.tools.providers.rag.ingest_service import perform_rag_ingest
+from intergrax.tools.providers.rag.run_tenant import RagRunTenantToolHandler
 
 
-class RagIngestHandler(ServiceToolHandler[RagIngestInput, RagIngestOutput]):
+class RagIngestHandler(RagRunTenantToolHandler[RagIngestInput, RagIngestOutput]):
     _service = perform_rag_ingest

@@ -1,5 +1,7 @@
 # SFS-W0-03: GEN set custody record (blank form)
 
+**Not used.** [OD-SFX-23](operator_decisions/OD-SFX-23.md) of 2026-12-27 settled PF-4 with a new set and simpler custody. The form stays blank as a record.
+
 To be filled in and performed **by the human custodian only**. An agent must not fill in this form, move the files, or open them. Nothing here is a result: every field is `NOT_RUN`.
 
 Seal: [`SFX_GEN_SET_SEAL.md`](SFX_GEN_SET_SEAL.md) (`SFX-GEN-SEAL-01`).

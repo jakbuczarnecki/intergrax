@@ -18,7 +18,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | `SCENARIO-FACTORY-X` | NOT CLOSED |
 | `SFX_PRE_FREEZE_DOCS_CLOSED` (documentation status) | Reached (PR #507, `7d1d89415eb234531b6f6592160c1bcbd236b859`) |
 | `SFX_PRE_IMPLEMENTATION_READY` | Not granted; `PRE_IMPLEMENTATION_READY_SHA` unset |
-| `IMPLEMENTATION_AUTHORIZED` | Isolated branch only, after PF-4 is settled (OD-SFX-22); real gated consumption, activation, publication on `development` and final acceptance: NO |
+| `IMPLEMENTATION_AUTHORIZED` | Isolated branch only (OD-SFX-22; PF-4 settled by OD-SFX-23); real gated consumption, activation, publication on `development` and final acceptance: NO |
 | ARCH-FREEZE | Closure not confirmed (`FREEZE_CERTIFICATION_SHA` not set in the ARCH-FREEZE ladder) |
 | GATE-SFX-ENTRY | Not met |
 | GATE-SEF-CONSUME | Not met (ADR-SEF-001 Proposed) |
@@ -27,9 +27,9 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | ADR-SFX-001..006 | Accepted as amended on 2026-12-13 ([OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md)) |
 | OD-SFX-05, 09, 14 | Decided on 2026-12-13 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 2.3) |
 
-**Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) OPEN. The recorded GEN digest shows integrity only, not restricted access. PF-4 also holds back the start of factory code (OD-SFX-22).
+**Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) SETTLED on 2026-12-27 by [OD-SFX-23](scenario_factory_x/operator_decisions/OD-SFX-23.md) with a new set (`SFX-GEN-SEAL-02`); access is restricted by a rule, not by a technical barrier. The recorded GEN digest shows integrity only. PF-4 no longer holds back the start of factory code (OD-SFX-22).
 
-**Evidence notes for SFS-W0-02, -03, -05, -06** (they change no status and open no gate): [inventory re-pin](scenario_factory_x/SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md), [blank GEN custody form](scenario_factory_x/SFX_GEN_CUSTODY_RECORD_FORM.md) (PF-4 stays OPEN), [ADR acceptance](scenario_factory_x/SFX_ADR_ACCEPTANCE_EVIDENCE.md), [entry decisions](scenario_factory_x/SFX_ENTRY_DECISIONS_EVIDENCE.md).
+**Evidence notes for SFS-W0-02, -03, -05, -06** (they change no status and open no gate): [inventory re-pin](scenario_factory_x/SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md), [blank GEN custody form](scenario_factory_x/SFX_GEN_CUSTODY_RECORD_FORM.md) (not used; PF-4 was settled by OD-SFX-23), [ADR acceptance](scenario_factory_x/SFX_ADR_ACCEPTANCE_EVIDENCE.md), [entry decisions](scenario_factory_x/SFX_ENTRY_DECISIONS_EVIDENCE.md).
 
 **Adopted dependency (gate not reached):** `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work is an external gate of the 37 units that carry GATE-SFX-ENTRY since the adoption of 2026-12-13 (`OD-II-W0-06-ADOPTION-01`; T-IGX-079-F R8; II-W0-06 / IX-R02). II-FIND-11 was reconciled in its own batch (AM-12, PR #1887, merge `55eff1a9`); the independent G6 audit of II-W0-06 was accepted as CONDITIONAL PASS under OD-II-W0-06-G6-CLOSURE-01 ([roadmap section 3.4](SCENARIO_FACTORY_ROADMAP.md), SC-10 `CLOSED_ON_ADOPTION`).
 
@@ -41,13 +41,13 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 |---|---|---|---|---|
 | W0 | P0-01..03 | Published (PR #482, `0140bc6b5`) | none | Five known `roadmap_replay_x` group C failures recorded by the dossier |
 | W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs, Accepted as amended on 2026-12-13 | none | none |
-| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0 (PF-3); human usability round 0 `NOT_RUN` (SFX-U38); GEN restricted custody (PF-4) |
+| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0 (PF-3); human usability round 0 `NOT_RUN` (SFX-U38) |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
 | W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY (P4-B01..02 superseded by D1) |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: GATE-SFX-ENTRY; additionally GATE-SEF-CONSUME for SFX-U13 and U22, OD-SEF-R2 for SFX-U22 |
 | W5 | P9, P10, R2-W5-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY; OD-SEF-R2 for SFX-U23 |
 | W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY and unit inputs |
-| W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08; GEN custody (PF-4) |
+| W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08 |
 | W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; OD-SFX-11 |
 
 ## 3. Milestones
