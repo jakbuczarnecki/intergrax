@@ -30,7 +30,8 @@ def test_sqlite_list_paused_isolates_unreadable_row(tmp_path, caplog) -> None:
         paused = store.list_paused()
     assert [c.tenant_id for c in paused] == ["tenant-good"]
     text = caplog.text
-    assert bad.checkpoint_id in text and "tenant-bad" in text
+    assert bad.checkpoint_id in text and bad.task_id in text
+    assert "tenant-bad" not in text
     assert _SECRET not in text
 
 
@@ -76,5 +77,6 @@ def test_postgresql_list_paused_isolates_unreadable_row(caplog) -> None:
     with caplog.at_level(logging.ERROR):
         paused = store.list_paused()
     assert [c.checkpoint_id for c in paused] == [cp.checkpoint_id]
-    assert "cp-bad" in caplog.text and "tenant-bad" in caplog.text
+    assert "cp-bad" in caplog.text and cp.task_id in caplog.text
+    assert "tenant-bad" not in caplog.text
     assert _SECRET not in caplog.text
