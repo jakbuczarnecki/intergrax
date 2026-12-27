@@ -11,22 +11,28 @@ from __future__ import annotations
 from typing import Literal
 
 from intergrax.contracts.decision_record import DecisionProposalRef
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from ..blueprint import SandboxBudgets
 from ..candidates import MetricRule
 from ..canonical import canonical_json_bytes
 from ..contracts import (
+    AllowedTool,
+    BlueprintAgent,
+    DataClassification,
     Digest,
     EngineeringHandoffRequest,
     Identifier,
     PrincipalRef,
     SfxContractModel,
     SfxSessionState,
+    Stakeholder,
+    SuccessCriterion,
 )
-from ..contracts.base import ArtifactVersionRef
+from ..contracts.base import ArrayOf, ArtifactVersionRef
 from ..engineering.delegated import DelegatedUse
 from ..error_location import schema_message, schema_pointer
+from ..resolution.resolver import CapabilityClaim
 from ..testplan import AcceptanceTruth, PlanningRequest
 from .artifacts import _parse_object
 from .errors import SfxError
@@ -110,7 +116,7 @@ class DeclareMetricsCommand(ScenarioCommand):
     mission_id: Identifier
     work_item_id: Identifier
     #: The order is the priority of the comparison.
-    rules: tuple[MetricRule, ...]
+    rules: ArrayOf[MetricRule]
 
 
 class CompareCandidatesCommand(ScenarioCommand):
@@ -134,6 +140,60 @@ class RunReportCommand(ScenarioCommand):
     candidate_id: Identifier
     blueprint_ref: ArtifactVersionRef
     run_id: Identifier
+
+
+class OpenScenarioCommand(ScenarioCommand):
+    work_item_id: Identifier
+    problem_text_untrusted: str
+    language: str
+    domain: str
+    business_objective: str
+    stakeholders: ArrayOf[Stakeholder] = ()
+    constraints: ArrayOf[str] = ()
+    success_criteria: ArrayOf[SuccessCriterion] = ()
+    data_classification: DataClassification
+
+
+class SourceInput(SfxContractModel):
+    source_id: Identifier
+    source_kind: str
+    origin: str
+    data_classification: str
+    allowed_use_scope: str
+    content_base64: str
+    retention_policy_ref: str | None = None
+
+
+class IntakeSourcesCommand(ScenarioCommand):
+    mission_id: Identifier
+    sources: ArrayOf[SourceInput]
+
+
+class DiscoveryTurnCommand(ScenarioCommand):
+    action: Literal["START", "ANSWER"]
+    question_id: Identifier | None = None
+    #: ``None`` or blank skips the question.
+    answer: str | None = None
+
+
+class StoreSpecificationCommand(ScenarioCommand):
+    scenario_slug: str
+    #: Manual edits of editable specification fields; the validator judges the result.
+    edits: dict[str, JsonValue] | None = None
+
+
+class StoreBlueprintCommand(ScenarioCommand):
+    claims: ArrayOf[CapabilityClaim]
+    agents: ArrayOf[BlueprintAgent] = ()
+    tools: ArrayOf[AllowedTool] = ()
+    configuration_refs: dict[str, str] = {}
+
+
+class StoreMissionCommand(ScenarioCommand):
+    mission_id: Identifier
+    #: A bounded autonomous mission is not stored: OD-SFX-R2-01 is not signed.
+    execution_mode: Literal["MANUAL", "ASSISTED"]
+    acceptance_truth: AcceptanceTruth
 
 
 def require_own_authorship(created_by: PrincipalRef, principal_id: str) -> None:

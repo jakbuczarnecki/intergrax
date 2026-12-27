@@ -37,10 +37,13 @@ from ..engineering.agentic.adapter import SubmitEvidence
 from ..engineering.tree_digest import tree_files
 from ..evaluation import EvaluationError, EvaluationRequest
 from ..execution import ApprovedPackageRun, ExecutionRefused, RecordedSandboxRuns
+from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
 from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope
 from ..reporting import ReportingError
+from ..resolution.errors import ResolutionError
 from ..safety import GateRequest
+from ..specification.validator import SpecificationInvalidError
 from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
 from .approvals import RecordedBlueprintApprovals, blueprint_contributors
@@ -50,6 +53,7 @@ from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
 from .mission_run import MISSION_RUN_OPERATIONS
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
+from .product import PRODUCT_OPERATIONS
 from .registration import PACKAGE_OPERATIONS
 from .support import (
     Operation,
@@ -73,7 +77,9 @@ _OWNER_REFUSALS = (
     EngineeringHandoffError,
     EvaluationError,
     ExecutionRefused,
+    IntakeRefused,
     ReportingError,
+    ResolutionError,
     ScenarioPlanError,
     SfxJobConfigurationError,
     SfxPersistenceError,
@@ -374,7 +380,12 @@ _COMMAND_OPERATIONS = (
     command_operation("sfx.submit_agentic_handoff", "L2", c.SubmitAgenticCommand, _submit_agentic),
 )
 
-_OPERATIONS: tuple[Operation, ...] = (*_COMMAND_OPERATIONS, *MISSION_RUN_OPERATIONS, *PACKAGE_OPERATIONS)
+_OPERATIONS: tuple[Operation, ...] = (
+    *_COMMAND_OPERATIONS,
+    *MISSION_RUN_OPERATIONS,
+    *PACKAGE_OPERATIONS,
+    *PRODUCT_OPERATIONS,
+)
 
 #: Input model of every operation added here, for door schemas.
 COMMAND_TYPES: dict[str, type[BaseModel]] = {item.descriptor.operation_id: item.input_type for item in _OPERATIONS}
@@ -393,8 +404,11 @@ def _guarded(
         return handle(ports, command, context)
     except ValidationError as error:
         raise SfxError("sfx.validation.failed", "the input does not satisfy the operation") from error
+    except SpecificationInvalidError as error:
+        issue = error.issues[0]
+        raise SfxError("sfx.specification.invalid", f"{issue.code}: {issue.message}", pointer=issue.pointer) from error
     except _OWNER_REFUSALS as error:
-        code = error.code
+        code = str(error.code)
         message = str(error).removeprefix(f"{code}: ")
         refusal = SfxPolicyError if code.startswith(("sfx.policy.", "sfx.approval.")) else SfxError
         raise refusal(code, message) from error

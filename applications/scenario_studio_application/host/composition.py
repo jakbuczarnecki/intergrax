@@ -34,6 +34,7 @@ from agents.scenario_factory.persistence import (
     SfxArtifactStore,
 )
 from agents.scenario_factory.reporting import PlatformEventEvidence
+from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
 from agents.scenario_factory.safety import RecordedSafetyGates, SafetyEngineeringGates, SafetyGateService
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
@@ -108,6 +109,8 @@ class StudioResources:
     #: Persisted runtime events; a run report names them as evidence.
     run_events: EvidencePersistencePort | None = None
     business_measurements: BusinessMeasurementReader | None = None
+    #: The capability catalog a blueprint resolves against.
+    capability_catalog: CatalogSnapshotSource | None = None
 
 
 def compose_ports(
@@ -216,4 +219,6 @@ def compose_ports(
         delegated=delegated,
         run_evidence=None if resources.run_events is None else PlatformEventEvidence(resources.run_events),
         business_measurements=resources.business_measurements,
+        content_store=work.content,
+        capability_catalog=resources.capability_catalog,
     )

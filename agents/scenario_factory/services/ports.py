@@ -9,15 +9,19 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from intergrax.collaborative_work.content_storage import ArtifactContentStore
+
 from ..blueprint import ScenarioApprovalService
 from ..contracts import PrincipalRef
 from ..engineering.agentic import AgenticEngineeringAdapter
 from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
 from ..execution import SandboxRuntime, SandboxScenarioRunner
+from ..intake import MalwareScanner
 from ..jobs import EngineeringJobService
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..reporting import EvidenceResolver
+from ..resolution.resolver import CatalogSnapshotSource
 from ..safety import RecordedSafetyGates, SafetyGateService
 from ..value.service import BusinessMeasurementReader
 from .discovery_records import StoredDiscoveryRecords
@@ -51,6 +55,10 @@ class SfxPorts:
     #: Resolves the platform evidence a run report names.
     run_evidence: EvidenceResolver | None = None
     business_measurements: BusinessMeasurementReader | None = None
+    content_store: ArtifactContentStore | None = None
+    #: Without a scanner every source stays quarantined.
+    malware_scanner: MalwareScanner | None = None
+    capability_catalog: CatalogSnapshotSource | None = None
     clock: Callable[[], datetime] = field(default=_now)
 
 

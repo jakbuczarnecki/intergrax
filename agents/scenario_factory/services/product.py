@@ -1,0 +1,318 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""The start of the product path, over the services that own each artifact.
+
+A scenario is opened from a problem statement, discovery runs turn by turn, and the
+specification, the blueprint and the mission are stored. No record is written by a second path.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+
+from ..blueprint import compose_blueprint
+from ..canonical import canonical_digest
+from ..catalog.reuse import PROBLEM_KIND
+from ..contracts import (
+    BusinessProblemStatement,
+    BusinessScenarioSpecification,
+    DiscoveryRecord,
+    ScenarioBlueprint,
+    ScenarioLifecycleRecord,
+    SfxContractModel,
+)
+from ..discovery.errors import Scope
+from ..discovery.interview import next_question, start_discovery, submit_answer
+from ..intake import IntakeScope, SourceIntakeService, SourceUpload
+from ..intake.secrets import holds_secret_value
+from ..persistence import LifecycleStore, MissionRecord, MissionStore, SfxScope, sfx_artifact_id
+from ..resolution.resolver import resolve_capabilities
+from ..specification.author import compose_specification
+from . import commands as c
+from .errors import SfxError, SfxPolicyError
+from .layer import SfxResult
+from .policy import SfxRequestContext
+from .ports import SfxPorts, bound
+from .support import (
+    actor_of,
+    command_operation,
+    human_approver,
+    principal_of,
+    record_result,
+    scope_of,
+    view_result,
+)
+
+LIFECYCLE_KIND = "lifecycle"
+DISCOVERY_KIND = "discovery"
+SPECIFICATION_KIND = "specification"
+RESOLUTION_KIND = "capability-resolution"
+BLUEPRINT_KIND = "blueprint"
+INTAKE_KIND = "source-intake"
+
+
+class DiscoveryTurnView(SfxContractModel):
+    """The stored discovery record and the question that is now open."""
+
+    discovery: DiscoveryRecord
+    next_question_id: str | None
+    next_question_text: str | None
+
+
+def _current_problem(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> BusinessProblemStatement:
+    problem = bound(ports.records, "records").current(
+        scope, sfx_artifact_id(scenario_id, PROBLEM_KIND), BusinessProblemStatement
+    )
+    if problem is None:
+        raise SfxError("sfx.persistence.not_found", "no problem statement for this scenario in the caller scope")
+    return problem
+
+
+def _current_specification(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> BusinessScenarioSpecification:
+    specification = bound(ports.records, "records").current(
+        scope, sfx_artifact_id(scenario_id, SPECIFICATION_KIND), BusinessScenarioSpecification
+    )
+    if specification is None:
+        raise SfxError("sfx.persistence.not_found", "no specification for this scenario in the caller scope")
+    return specification
+
+
+def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: SfxRequestContext) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    records = bound(ports.records, "records")
+    texts = (
+        command.problem_text_untrusted,
+        command.domain,
+        command.business_objective,
+        *command.constraints,
+        *(item.concern for item in command.stakeholders),
+        *(item.statement for item in command.success_criteria),
+    )
+    if any(holds_secret_value(text, field_name="problem_statement") for text in texts):
+        raise SfxPolicyError("sfx.policy.secret_value", "the problem statement holds a secret value")
+    lifecycle_id = sfx_artifact_id(command.scenario_id, LIFECYCLE_KIND)
+    if records.current_version_number(scope, lifecycle_id) != 0:
+        raise SfxError("sfx.persistence.conflict", "the scenario already exists")
+    at = ports.clock()
+    actor = actor_of(context)
+    records.open_scenario(scope, work_item_id=command.work_item_id, principal_id=principal_of(context), at=at)
+    envelope = {
+        "tenant_id": scope.tenant_id,
+        "workspace_id": scope.workspace_id,
+        "work_item_id": command.work_item_id,
+        "scenario_id": command.scenario_id,
+        "version": 1,
+        "created_at": at.isoformat(),
+        "created_by": actor,
+    }
+    problem = BusinessProblemStatement.sealed(
+        **envelope,
+        artifact_id=sfx_artifact_id(command.scenario_id, PROBLEM_KIND),
+        problem_text_untrusted=command.problem_text_untrusted,
+        language=command.language,
+        domain=command.domain,
+        business_objective=command.business_objective,
+        stakeholders=command.stakeholders,
+        constraints=command.constraints,
+        success_criteria=command.success_criteria,
+        data_classification=command.data_classification,
+        source_door=context.door,
+    )
+    records.append(scope, problem)
+    LifecycleStore(records).append(
+        scope,
+        ScenarioLifecycleRecord.sealed(
+            **envelope,
+            artifact_id=lifecycle_id,
+            event_kind="TRANSITION",
+            sequence=1,
+            previous_record_digest=None,
+            from_state=None,
+            to="DRAFT",
+            actor=actor,
+            intervention_class="DESIGNED_ANSWER",
+            subject_artifact_ref=problem.artifact_ref(),
+            evidence_refs=(problem.canonical_digest,),
+            decision_binding_ref=None,
+            engineering_job_ref=None,
+            legacy_lifecycle_projection="DESIGN",
+            reason="opened from a problem statement",
+        ),
+    )
+    return record_result("sfx.open_scenario", problem)
+
+
+def _intake_sources(ports: SfxPorts, command: c.IntakeSourcesCommand, context: SfxRequestContext) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    records = bound(ports.records, "records")
+    problem = _current_problem(ports, scope, command.scenario_id)
+    try:
+        uploads = [
+            SourceUpload(
+                source_id=item.source_id,
+                source_kind=item.source_kind,
+                origin=item.origin,
+                data_classification=item.data_classification,
+                allowed_use_scope=item.allowed_use_scope,
+                content=base64.b64decode(item.content_base64, validate=True),
+                retention_policy_ref=item.retention_policy_ref,
+            )
+            for item in command.sources
+        ]
+    except (binascii.Error, ValueError):
+        raise SfxError("sfx.validation.failed", "a source content is not base64") from None
+    # Without a composed scanner every source stays quarantined.
+    service = SourceIntakeService(
+        content_store=bound(ports.content_store, "artifact content store"), scanner=ports.malware_scanner
+    )
+    authorized = IntakeScope(scope.tenant_id, scope.workspace_id, command.mission_id)
+    manifest = service.intake(authorized=authorized, requested=authorized, uploads=uploads).manifest
+    artifact_id = sfx_artifact_id(command.scenario_id, INTAKE_KIND, command.mission_id)
+    records.publish(
+        scope,
+        manifest,
+        work_item_id=problem.work_item_id,
+        artifact_id=artifact_id,
+        version=records.current_version_number(scope, artifact_id) + 1,
+        at=ports.clock(),
+        principal_id=principal_of(context),
+    )
+    return record_result("sfx.intake_sources", manifest)
+
+
+def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: SfxRequestContext) -> SfxResult:
+    """The deterministic interview; a model-assisted turn is not composed."""
+    scope = scope_of(context, command.workspace_id)
+    interview_scope = Scope(scope.tenant_id, scope.workspace_id)
+    stored = bound(ports.discovery_records, "discovery records")
+    problem = _current_problem(ports, scope, command.scenario_id)
+    artifact_id = sfx_artifact_id(command.scenario_id, DISCOVERY_KIND)
+    record = stored.load_discovery(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, artifact_id=artifact_id)
+    if command.action == "START":
+        if record is not None:
+            raise SfxError("sfx.persistence.conflict", "discovery has already started")
+        record = start_discovery(
+            interview_scope,
+            problem,
+            artifact_id=artifact_id,
+            created_by=actor_of(context),
+            created_at=ports.clock().isoformat(),
+        )
+    else:
+        if record is None:
+            raise SfxError("sfx.persistence.not_found", "discovery has not started")
+        if command.question_id is None:
+            raise SfxError("sfx.validation.failed", "an answer names its question", pointer="/question_id")
+        record = submit_answer(
+            interview_scope,
+            problem,
+            record,
+            question_id=command.question_id,
+            answer=command.answer,
+            answered_by=actor_of(context),
+            created_at=ports.clock().isoformat(),
+        )
+    stored.append_discovery(record)
+    question = next_question(interview_scope, problem, record)
+    view = DiscoveryTurnView(
+        discovery=record,
+        next_question_id=None if question is None else question.question_id,
+        next_question_text=None if question is None else question.text,
+    )
+    return view_result("sfx.discovery_turn", "sfx.discovery_turn_view.v1", view)
+
+
+def _store_specification(
+    ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
+) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    records = bound(ports.records, "records")
+    problem = _current_problem(ports, scope, command.scenario_id)
+    discovery = records.current(scope, sfx_artifact_id(command.scenario_id, DISCOVERY_KIND), DiscoveryRecord)
+    if discovery is None:
+        raise SfxError("sfx.persistence.not_found", "discovery has not started")
+    artifact_id = sfx_artifact_id(command.scenario_id, SPECIFICATION_KIND)
+    specification = compose_specification(
+        Scope(scope.tenant_id, scope.workspace_id),
+        problem,
+        discovery,
+        artifact_id=artifact_id,
+        version=records.current_version_number(scope, artifact_id) + 1,
+        scenario_slug=command.scenario_slug,
+        created_by=actor_of(context),
+        created_at=ports.clock().isoformat(),
+        edits=command.edits,
+    )
+    records.append(scope, specification)
+    return record_result("sfx.store_specification", specification)
+
+
+def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context: SfxRequestContext) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    records = bound(ports.records, "records")
+    specification = _current_specification(ports, scope, command.scenario_id)
+    report_id = sfx_artifact_id(command.scenario_id, RESOLUTION_KIND)
+    at = ports.clock()
+    resolution = resolve_capabilities(
+        specification,
+        command.claims,
+        bound(ports.capability_catalog, "capability catalog"),
+        artifact_id=report_id,
+        version=records.current_version_number(scope, report_id) + 1,
+        created_at=at,
+        created_by=actor_of(context),
+    )
+    blueprint_id = sfx_artifact_id(command.scenario_id, BLUEPRINT_KIND)
+    blueprint = compose_blueprint(
+        specification,
+        resolution.report,
+        agents=command.agents,
+        tools=command.tools,
+        configuration_refs=command.configuration_refs,
+        artifact_id=blueprint_id,
+        created_at=at,
+        created_by=actor_of(context),
+        previous=records.current(scope, blueprint_id, ScenarioBlueprint),
+    )
+    records.append(scope, resolution.report)
+    records.append(scope, blueprint)
+    return record_result("sfx.store_blueprint", blueprint)
+
+
+def _store_mission(ports: SfxPorts, command: c.StoreMissionCommand, context: SfxRequestContext) -> SfxResult:
+    """The first mission revision: a human locks the goal and the acceptance suite."""
+    scope = scope_of(context, command.workspace_id)
+    human_approver(context, scope.tenant_id)
+    records = bound(ports.records, "records")
+    specification = _current_specification(ports, scope, command.scenario_id)
+    if command.acceptance_truth.specification_ref != specification.artifact_ref():
+        raise SfxError(
+            "sfx.validation.failed",
+            "the acceptance truth is not of the current specification",
+            pointer="/acceptance_truth/specification_ref",
+        )
+    mission = MissionRecord.sealed(
+        tenant_id=scope.tenant_id,
+        workspace_id=scope.workspace_id,
+        scenario_id=command.scenario_id,
+        mission_id=command.mission_id,
+        lifecycle_phase="GOAL_LOCKED",
+        execution_mode=command.execution_mode,
+        goal_digest=specification.canonical_digest,
+        acceptance_suite_digest=canonical_digest(command.acceptance_truth),
+        created_at=ports.clock().isoformat(),
+        created_by=principal_of(context),
+    )
+    MissionStore(records).append_mission(scope, mission, work_item_id=specification.work_item_id, expected_version=0)
+    return record_result("sfx.store_mission", mission)
+
+
+PRODUCT_OPERATIONS = (
+    command_operation("sfx.open_scenario", "L1", c.OpenScenarioCommand, _open_scenario),
+    command_operation("sfx.intake_sources", "L1", c.IntakeSourcesCommand, _intake_sources),
+    command_operation("sfx.discovery_turn", "L1", c.DiscoveryTurnCommand, _discovery_turn),
+    command_operation("sfx.store_specification", "L1", c.StoreSpecificationCommand, _store_specification),
+    command_operation("sfx.store_blueprint", "L1", c.StoreBlueprintCommand, _store_blueprint),
+    command_operation("sfx.store_mission", "L2", c.StoreMissionCommand, _store_mission),
+)
