@@ -10,19 +10,20 @@ from __future__ import annotations
 
 from typing import Annotated, Any, ClassVar, Literal, Self
 
-from agents.scenario_factory.contracts import (
-    ArrayOf,
-    Digest,
-    Identifier,
-    SfxContractModel,
-    SfxRecord,
-)
 from pydantic import (
     ConfigDict,
     SerializerFunctionWrapHandler,
     StringConstraints,
     model_serializer,
     model_validator,
+)
+
+from agents.scenario_factory.contracts import (
+    ArrayOf,
+    Digest,
+    Identifier,
+    SfxContractModel,
+    SfxRecord,
 )
 
 from .errors import IntakeRefusalCode, IntakeRefused

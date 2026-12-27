@@ -78,7 +78,7 @@ class _Rejected(Exception):
     def __init__(self, reason: ScreeningReason, status: ValidationStatus = "QUARANTINED") -> None:
         super().__init__(reason.value)
         self.reason = reason
-        self.status = status
+        self.status: ValidationStatus = status
 
 
 def _is_archive(head: bytes) -> bool:

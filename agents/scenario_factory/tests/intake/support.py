@@ -16,7 +16,9 @@ from agents.scenario_factory.intake import (
     SourceUpload,
 )
 from intergrax.collaborative_work.content_storage import (
+    GetArtifactContentRequest,
     StoreArtifactContentRequest,
+    StoredArtifactContent,
 )
 from intergrax.contracts.collaborative_work import ArtifactContentRef
 from intergrax.contracts.validation import compute_sha256_content_digest
@@ -97,6 +99,10 @@ class MemoryContentStoreDouble:
             integrity_digest=digest,
             size_bytes=len(request.body),
         )
+
+    def get(self, request: GetArtifactContentRequest) -> StoredArtifactContent | None:
+        body = self.stored.get((request.tenant_id, request.workspace_id, request.content_ref.integrity_digest))
+        return None if body is None else StoredArtifactContent(content_ref=request.content_ref, body=body)
 
 
 def content_store() -> MemoryContentStoreDouble:

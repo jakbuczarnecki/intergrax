@@ -13,13 +13,14 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from agents.scenario_factory.contracts import Identifier
 from intergrax.collaborative_work.content_storage import (
     ArtifactContentStore,
     StoreArtifactContentRequest,
 )
 from intergrax.contracts.validation import compute_sha256_content_digest
 from pydantic import TypeAdapter, ValidationError
+
+from agents.scenario_factory.contracts import Identifier
 
 from .errors import IntakeRefusalCode, IntakeRefused
 from .manifest import (

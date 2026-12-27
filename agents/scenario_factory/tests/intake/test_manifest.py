@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from agents.scenario_factory.canonical import canonical_digest
@@ -80,7 +81,7 @@ def test_non_synthetic_source_is_refused_before_screening_and_storage(classifica
         {"source_id": "not an identifier"},
     ],
 )
-def test_invalid_provenance_or_rights_are_refused(overrides: dict[str, str]) -> None:
+def test_invalid_provenance_or_rights_are_refused(overrides: dict[str, Any]) -> None:
     with pytest.raises(IntakeRefused) as refused:
         run_intake(upload(**overrides))
 
