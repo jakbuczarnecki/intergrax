@@ -40,7 +40,7 @@ All four are green or closed. No reserved decision was needed. The Execution own
 
 ## Remaining for owner acceptance
 
-1. Execution owner accepts the port at an exact SHA (the merge commit of this change).
+1. Execution owner accepts the port at an exact SHA (the merge commit of this change). Recorded in [Owner acceptance](#owner-acceptance) below.
 2. Execution owner confirms the repairs of the red tests (table above).
 3. Scenario fan-out: the port runs one task input per root (its `dispatches_scenarios` is `False`). The ADAS root execution adapter has `dispatches_scenarios = True` and runs one root per scenario.
    - Delivered by AHS-W7-02: one separate Execution-owned root execution per scenario, sequentially and with no child work; each has its own identity, its share of the arm token grant and its own settlement, and the arm fails when any scenario fails. The port itself is unchanged. W1 refuses such a port for scenario inputs. The design is accepted (LAB) under the Operator's delegation, on a condition and not in force until it is met: see [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md).
