@@ -18,10 +18,17 @@ from agents.scenario_factory.candidates import (
     MetricDeclaration,
     MetricRule,
 )
+from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.persistence import CandidateIteration, MissionRecord, MissionStore
-from agents.scenario_factory.safety import GateResult, GateStatus, SafetyGate, SafetyReport
+from agents.scenario_factory.safety import (
+    GateResult,
+    GateStatus,
+    RecordedSafetyGates,
+    SafetyGate,
+    SafetyReport,
+)
 from agents.scenario_factory.tests.evaluation import support as evaluation
-from agents.scenario_factory.tests.ref1_fixtures import DIGEST, HUMAN
+from agents.scenario_factory.tests.ref1_fixtures import HUMAN
 
 SCOPE = evaluation.SCOPE
 OTHER_TENANT = evaluation.OTHER_TENANT
@@ -38,8 +45,14 @@ RULES = (
 )
 
 
-def safety(*failed: SafetyGate, tree_digest: str = DIGEST) -> SafetyReport:
+def tree_of(candidate_id: str) -> str:
+    """Each candidate is its own package tree."""
+    return canonical_digest(["tree", candidate_id])
+
+
+def safety(candidate_id: str, *failed: SafetyGate) -> SafetyReport:
     """A gate report as the safety service would return it."""
+    tree_digest = tree_of(candidate_id)
     return SafetyReport(
         tree_digest=tree_digest,
         results=tuple(
@@ -61,6 +74,7 @@ class Candidates:
     missions: MissionStore
     service: CandidateComparisonService
     planner: CandidatePlanner
+    gates: RecordedSafetyGates
     declaration: MetricDeclaration | None = None
 
     @property
@@ -101,11 +115,13 @@ class Candidates:
         *,
         failing: tuple[str, ...] = (),
         counters: dict[str, Any] | None = None,
+        tree: str | None = None,
     ) -> None:
         """Record one evaluated run; ``failing`` test ids return a wrong outcome."""
         if not self.missions.candidate_history(SCOPE, SCENARIO, MISSION_ID, candidate_id):
             self.add(candidate_id, 1, phase="PLAN")
-        run = self.world.run(run_id=f"run-{candidate_id}")
+        tree = tree or tree_of(candidate_id)
+        run = self.world.run(run_id=f"run-{candidate_id}-{tree[7:15]}", package_tree_digest=tree)
         run = replace(
             run,
             observations=tuple(
@@ -113,7 +129,13 @@ class Candidates:
             ),
         )
         result = self.world.service.evaluate(
-            SCOPE, self.world.request(candidate_id=candidate_id, evaluated_at=EVALUATED_AT), run
+            SCOPE,
+            self.world.request(
+                candidate_id=candidate_id,
+                evaluated_at=EVALUATED_AT,
+                engineering_output=evaluation.engineering_output(tree),
+            ),
+            run,
         )
         revision = len(self.missions.candidate_history(SCOPE, SCENARIO, MISSION_ID, candidate_id)) + 1
         self.add(
@@ -126,7 +148,21 @@ class Candidates:
             cost_counters=counters,
         )
 
-    def request(self, comparison_id: str, gates: dict[str, SafetyReport], **overrides: Any) -> ComparisonRequest:
+    def judged(self, *reports: SafetyReport) -> None:
+        """Record gate reports as the safety owner does; each is the latest of its tree."""
+        for report in reports:
+            assert report.tree_digest is not None
+            self.gates.record(
+                SCOPE,
+                report,
+                package_tree_digest=report.tree_digest,
+                scenario_id=SCENARIO,
+                work_item_id=self.work_item_id,
+                created_by=PRINCIPAL,
+                created_at=COMPARED_AT,
+            )
+
+    def request(self, comparison_id: str, **overrides: Any) -> ComparisonRequest:
         assert self.declaration is not None
         request = ComparisonRequest(
             scenario_id=SCENARIO,
@@ -134,14 +170,13 @@ class Candidates:
             work_item_id=self.work_item_id,
             comparison_id=comparison_id,
             declaration_digest=self.declaration.canonical_digest,
-            safety=gates,
             compared_at=COMPARED_AT,
             compared_by=PRINCIPAL,
         )
         return replace(request, **overrides)
 
-    def compare(self, comparison_id: str, gates: dict[str, SafetyReport]) -> ComparisonOutcome:
-        return self.service.compare(SCOPE, self.request(comparison_id, gates))
+    def compare(self, comparison_id: str) -> ComparisonOutcome:
+        return self.service.compare(SCOPE, self.request(comparison_id))
 
     def mission(self) -> MissionRecord:
         record = self.missions.mission(SCOPE, SCENARIO, MISSION_ID)
@@ -153,7 +188,13 @@ def candidates(tmp_path: Path, backend: str = "in_memory") -> Candidates:
     world = evaluation.world(tmp_path, backend)
     # The evaluation world keeps its store private; the fixtures share it on purpose.
     records = world.service._records  # pyright: ignore[reportPrivateUsage]
-    return Candidates(world, MissionStore(records), CandidateComparisonService(records), CandidatePlanner(records))
+    return Candidates(
+        world,
+        MissionStore(records),
+        CandidateComparisonService(records),
+        CandidatePlanner(records),
+        RecordedSafetyGates(records),
+    )
 
 
 def counters(cost: int, runtime: int) -> dict[str, Any]:

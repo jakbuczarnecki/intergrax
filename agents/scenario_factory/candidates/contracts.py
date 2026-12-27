@@ -3,7 +3,7 @@
 """CON-R2-06 ``CandidateComparison``, the predeclared metrics and the comparison report.
 
 The comparison is exactly the proposed design schema, which forbids extra members. The
-declaration digest, the per-candidate reasons, the safety evidence and the champion before
+declaration digest, the per-candidate reasons, the safety report references and the champion before
 and after therefore live in the report, bound to the comparison by its digest.
 """
 
@@ -108,14 +108,6 @@ class CandidateComparison(R2Record):
     evidence_refs: Annotated[ArrayOf[Identifier], sorted_set()] = ()
 
 
-class SafetyEvidence(SfxContractModel):
-    """What the safety gates (SFS-W2-05) reported about one package tree."""
-
-    tree_digest: Digest | None
-    accepted: bool
-    failed_gates: Annotated[ArrayOf[Identifier], sorted_set()]
-
-
 class CandidateFinding(SfxContractModel):
     """Why one candidate may or may not hold the champion place."""
 
@@ -124,7 +116,8 @@ class CandidateFinding(SfxContractModel):
     reasons: Annotated[ArrayOf[Identifier], sorted_set()]
     verdict_digest: Digest | None
     evaluation_report_ref: ArtifactVersionRef | None
-    safety: SafetyEvidence | None
+    # The recorded safety report version that was read (``sfx.safety_report.v1``).
+    safety_report_ref: ArtifactVersionRef | None
 
 
 class CandidateComparisonReport(SfxArtifactRecord):

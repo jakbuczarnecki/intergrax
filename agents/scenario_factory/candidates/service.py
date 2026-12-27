@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -18,7 +18,6 @@ from agents.scenario_factory.persistence import (
     SfxScope,
     sfx_artifact_id,
 )
-from agents.scenario_factory.safety import SafetyReport
 
 from .contracts import (
     CandidateComparison,
@@ -51,7 +50,6 @@ class ComparisonRequest:
     work_item_id: str
     comparison_id: str
     declaration_digest: str
-    safety: Mapping[str, SafetyReport]
     compared_at: str
     compared_by: PrincipalRef
 
@@ -121,8 +119,6 @@ class CandidateComparisonService:
             raise CandidateInputError("sfx.candidates.champion_frozen", "the champion of this mission is final")
         if (declaration.goal_digest, declaration.acceptance_suite_digest) != require_locked(mission):
             raise CandidateDeclarationError("sfx.candidates.declaration_stale", "goal or suite changed since")
-        if set(request.safety) - {item.candidate_id for item in evidence.candidates}:
-            raise CandidateInputError("sfx.candidates.candidate_unknown", "safety evidence of an unknown candidate")
         for item in evidence.candidates:
             if item.report is not None and item.report.created_at < declaration.created_at:
                 raise CandidateDeclarationError(
@@ -134,7 +130,7 @@ class CandidateComparisonService:
         for item in evidence.candidates:
             if item.evaluated is None or item.evaluated.verdict_ref is None:
                 continue
-            assessed[item.candidate_id] = assess(item, declaration.rules, request.safety.get(item.candidate_id))
+            assessed[item.candidate_id] = assess(item, declaration.rules)
             refs[item.candidate_id] = item.evaluated.verdict_ref
         if not assessed:
             raise CandidateInputError("sfx.candidates.nothing_to_compare", "no candidate has a recorded verdict")
@@ -146,14 +142,14 @@ class CandidateComparisonService:
         report_id = _artifact_id(request.scenario_id, COMPARISON_REPORT_KIND, *comparison_key)
         compared = []
         for candidate_id, item in assessed.items():
-            report_ref = item.finding.evaluation_report_ref
+            sources = (item.finding.evaluation_report_ref, item.finding.safety_report_ref)
             compared.append(
                 ComparedCandidate(
                     candidate_id=candidate_id,
                     verdict_ref=refs[candidate_id],
                     security_regression_ref=report_id if item.regressed else None,
                     business_metrics=item.metrics,
-                    evidence_refs=() if report_ref is None else (report_ref.artifact_id,),
+                    evidence_refs=tuple(ref.artifact_id for ref in sources if ref is not None),
                 )
             )
         comparison = CandidateComparison.sealed(
