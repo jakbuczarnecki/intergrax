@@ -33,11 +33,11 @@
     },
     "goal_digest": {
       "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+      "pattern": "^sha256:[0-9a-f]{64}$"
     },
     "blueprint_digest_pin": {
       "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+      "pattern": "^sha256:[0-9a-f]{64}$"
     },
     "approval_ref": {
       "type": "string"
@@ -104,7 +104,7 @@
     },
     "canonical_digest": {
       "type": "string",
-      "pattern": "^[a-f0-9]{64}$"
+      "pattern": "^sha256:[0-9a-f]{64}$"
     }
   }
 }
