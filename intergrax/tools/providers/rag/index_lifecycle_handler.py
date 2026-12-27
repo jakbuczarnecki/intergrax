@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
 from intergrax.tools.providers.rag.index_lifecycle_contracts import (
     RagCheckIndexStatusInput,
     RagCheckIndexStatusOutput,
@@ -23,18 +22,21 @@ from intergrax.tools.providers.rag.index_lifecycle_service import (
     perform_rag_purge_collection,
     perform_rag_search_by_metadata,
 )
-from intergrax.tools.providers.rag.run_tenant import RagRunTenantToolHandler
+from intergrax.tools.providers.rag.run_tenant import (
+    RagRunTenantToolHandler,
+    RagWiredStoreToolHandler,
+)
 
 
-class RagListDocumentsHandler(ServiceToolHandler[RagListDocumentsInput, RagListDocumentsOutput]):
+class RagListDocumentsHandler(RagWiredStoreToolHandler[RagListDocumentsInput, RagListDocumentsOutput]):
     _service = perform_rag_list_documents
 
 
-class RagGetDocumentHandler(ServiceToolHandler[RagGetDocumentInput, RagGetDocumentOutput]):
+class RagGetDocumentHandler(RagWiredStoreToolHandler[RagGetDocumentInput, RagGetDocumentOutput]):
     _service = perform_rag_get_document
 
 
-class RagCheckIndexStatusHandler(ServiceToolHandler[RagCheckIndexStatusInput, RagCheckIndexStatusOutput]):
+class RagCheckIndexStatusHandler(RagWiredStoreToolHandler[RagCheckIndexStatusInput, RagCheckIndexStatusOutput]):
     _service = perform_rag_check_index_status
 
 

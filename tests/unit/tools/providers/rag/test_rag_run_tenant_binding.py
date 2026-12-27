@@ -25,20 +25,37 @@ from intergrax.tools.providers.rag.graph_maintenance_contracts import RagSchedul
 from intergrax.tools.providers.rag.graph_maintenance_handler import RagScheduleGraphMaintenanceJobHandler
 from intergrax.tools.providers.rag.handler import RagRetrieveHandler
 from intergrax.tools.providers.rag.index_lifecycle_contracts import (
+    RagCheckIndexStatusInput,
+    RagGetDocumentInput,
+    RagListDocumentsInput,
     RagPurgeCollectionInput,
     RagSearchByMetadataInput,
 )
 from intergrax.tools.providers.rag.index_lifecycle_handler import (
+    RagCheckIndexStatusHandler,
+    RagGetDocumentHandler,
+    RagListDocumentsHandler,
     RagPurgeCollectionHandler,
     RagSearchByMetadataHandler,
 )
 from intergrax.tools.providers.rag.ingest_contracts import RagIngestInput, RagScheduleIngestJobInput
 from intergrax.tools.providers.rag.ingest_handler import RagIngestHandler
 from intergrax.tools.providers.rag.ingest_job_handler import RagScheduleIngestJobHandler
+from intergrax.tools.providers.rag.lifecycle_contracts import (
+    RagDeleteDocumentsInput,
+    RagDescribeCollectionInput,
+)
+from intergrax.tools.providers.rag.lifecycle_handler import (
+    RagDeleteDocumentsHandler,
+    RagDescribeCollectionHandler,
+)
+from intergrax.tools.providers.rag.list_collections_contracts import RagListCollectionsInput
+from intergrax.tools.providers.rag.list_collections_handler import RagListCollectionsHandler
 from intergrax.tools.providers.rag.preview_handler import RagPreviewRetrievalHandler
 from intergrax.tools.providers.rag.run_tenant import (
     RAG_RUN_TENANT_MISMATCH,
     RAG_RUN_TENANT_MISSING,
+    RAG_STORE_TENANT_UNBOUND,
     RagRunTenantRefusedError,
 )
 from intergrax.tools.registry.runtime import ToolRegistry
@@ -260,3 +277,133 @@ def test_probe_scenario_through_the_runtime_invoker(argument: str | None, allowe
     else:
         assert "SECRET OF tenant-b" not in repr(result)
         assert RAG_RUN_TENANT_MISMATCH in repr(result)
+
+
+_WIRED_STORE_CASES = [
+    (RagListDocumentsHandler, RagListDocumentsInput()),
+    (RagGetDocumentHandler, RagGetDocumentInput(document_id="v-tenant-a")),
+    (RagCheckIndexStatusHandler, RagCheckIndexStatusInput()),
+    (RagDeleteDocumentsHandler, RagDeleteDocumentsInput(document_ids=["v-tenant-a"])),
+    (RagDescribeCollectionHandler, RagDescribeCollectionInput()),
+    (RagListCollectionsHandler, RagListCollectionsInput()),
+]
+
+
+@pytest.mark.parametrize(("handler", "params"), _WIRED_STORE_CASES)
+@pytest.mark.parametrize(
+    ("run_tenant", "reason"),
+    [("tenant-b", RAG_RUN_TENANT_MISMATCH), (None, RAG_RUN_TENANT_MISSING)],
+)
+def test_wired_store_of_another_tenant_is_not_touched(
+    handler: type,
+    params: BaseModel,
+    run_tenant: str | None,
+    reason: str,
+) -> None:
+    manager = MagicMock()
+    manager.bound_scope = VectorStoreScope(tenant_id="tenant-a")
+    graph = MagicMock()
+    ctx = ToolWiringContext(vectorstore_manager=manager, rag_graph_store=graph)
+
+    with pytest.raises(RagRunTenantRefusedError) as refused:
+        handler(ctx).execute(_request(params, run_tenant))
+
+    assert refused.value.reason == reason
+    assert manager.mock_calls == []
+    assert graph.mock_calls == []
+
+
+@pytest.mark.parametrize(("handler", "params"), _WIRED_STORE_CASES)
+def test_store_without_a_bound_tenant_is_refused(handler: type, params: BaseModel) -> None:
+    manager = MagicMock()
+    manager.bound_scope = None
+
+    with pytest.raises(RagRunTenantRefusedError) as refused:
+        handler(ToolWiringContext(vectorstore_manager=manager)).execute(_request(params, "tenant-a"))
+
+    assert refused.value.reason == RAG_STORE_TENANT_UNBOUND
+    assert manager.mock_calls == []
+
+
+def test_matching_run_tenant_reads_and_deletes_its_wired_store() -> None:
+    manager = _manager("tenant-a")
+    graph = MagicMock()
+    graph.unlink_chunks.return_value = 0
+    ctx = ToolWiringContext(vectorstore_manager=manager, rag_graph_store=graph)
+
+    found = RagGetDocumentHandler(ctx).execute(_request(RagGetDocumentInput(document_id="v-tenant-a"), "tenant-a"))
+    assert (found.used, found.text) == (True, "SECRET OF tenant-a")
+
+    deleted = RagDeleteDocumentsHandler(ctx).execute(
+        _request(RagDeleteDocumentsInput(document_ids=["v-tenant-a"]), "tenant-a")
+    )
+    assert (deleted.used, manager.count()) == (True, 0)
+    graph.unlink_chunks.assert_called_once_with(["v-tenant-a"])
+
+
+class _Orchestrator:
+    def __init__(self) -> None:
+        self.runs: list[MagicMock] = []
+
+    def list_runs(self, *, workflow_id: str, limit: int) -> list[MagicMock]:
+        return list(self.runs)
+
+    def trigger_run(self, workflow_id: str, *, parameters: dict[str, str]) -> MagicMock:
+        run_id = f"run-{len(self.runs) + 1}"
+        self.runs.append(
+            MagicMock(
+                run_id=run_id,
+                status="running",
+                metadata={"idempotency_key": parameters["idempotency_key"]},
+            )
+        )
+        return MagicMock(run_id=run_id, status="queued", url="")
+
+    def poll_status(self, run_id: str) -> MagicMock:
+        return MagicMock(status="running", logs_uri="")
+
+
+@pytest.mark.parametrize(
+    ("handler", "params", "key"),
+    [
+        (RagScheduleIngestJobHandler, RagScheduleIngestJobInput(source_path=__file__), "nightly"),
+        (
+            RagScheduleGraphMaintenanceJobHandler,
+            RagScheduleGraphMaintenanceJobInput(),
+            "graph-maint:orphan_prune:tenant-a:default",
+        ),
+    ],
+)
+@pytest.mark.parametrize("first", ["tenant-a", "tenant-b"])
+def test_explicit_job_key_never_matches_a_run_of_another_tenant(
+    handler: type,
+    params: BaseModel,
+    key: str,
+    first: str,
+) -> None:
+    second = "tenant-b" if first == "tenant-a" else "tenant-a"
+    tool = handler(ToolWiringContext(workflow_orchestrator=_Orchestrator(), rag_profile=_PROFILE))
+    keyed = params.model_copy(update={"idempotency_key": key})
+
+    owned = tool.execute(_request(keyed, first))
+    other = tool.execute(_request(keyed, second))
+    repeated = tool.execute(_request(keyed, first))
+
+    assert (other.reason, other.run_id != owned.run_id) == ("scheduled", True)
+    assert (repeated.reason, repeated.run_id) == ("idempotent_reuse", owned.run_id)
+
+
+def test_default_graph_job_of_one_tenant_cannot_be_taken_by_an_explicit_key() -> None:
+    tool = RagScheduleGraphMaintenanceJobHandler(
+        ToolWiringContext(workflow_orchestrator=_Orchestrator(), rag_profile=_PROFILE)
+    )
+    owned = tool.execute(_request(RagScheduleGraphMaintenanceJobInput(), "tenant-a"))
+
+    other = tool.execute(
+        _request(
+            RagScheduleGraphMaintenanceJobInput(idempotency_key=owned.idempotency_key),
+            "tenant-b",
+        )
+    )
+
+    assert (other.reason, other.run_id != owned.run_id) == ("scheduled", True)

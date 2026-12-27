@@ -9,6 +9,7 @@ from intergrax.tools.providers.rag.graph_maintenance_contracts import (
     RagScheduleGraphMaintenanceJobInput,
     RagScheduleGraphMaintenanceJobOutput,
 )
+from intergrax.tools.providers.rag.run_tenant import bind_idempotency_key_to_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 RAG_SCHEDULE_GRAPH_MAINTENANCE_JOB_TOOL_ID = "rag.schedule_graph_maintenance_job"
@@ -25,7 +26,7 @@ def _require_orchestrator(ctx: ToolWiringContext) -> WorkflowOrchestratorBackend
 
 def _build_idempotency_key(params: RagScheduleGraphMaintenanceJobInput) -> str:
     if params.idempotency_key and params.idempotency_key.strip():
-        return params.idempotency_key.strip()
+        return str(bind_idempotency_key_to_tenant(params.tenant_id, params.idempotency_key)).strip()
     tenant = (params.tenant_id or "").strip()
     if not tenant:
         raise ValueError("tenant_id is required for graph maintenance idempotency")
