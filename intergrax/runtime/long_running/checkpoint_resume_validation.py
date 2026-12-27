@@ -820,3 +820,26 @@ def assert_checkpoint_persistable(task: Task, runtime: RuntimeCheckpoint) -> Non
     if schema_result.eligibility is not CheckpointResumeEligibility.ALLOW_RESUME:
         raise CheckpointResumeValidationError(schema_result)
     runtime.validate_canonical()
+
+
+def task_snapshot_error(checkpoint: TaskCheckpoint) -> str | None:
+    """Why the stored task snapshot cannot be read, or ``None`` when it can."""
+    # Imported here: a persisted-schema reconciliation pins a line number near the top of this module.
+    import logging
+    import traceback
+
+    try:
+        Task.model_validate(checkpoint.task_snapshot)
+    except ValidationError as error:
+        return snapshot_validation_summary(error)
+    except TypeError as error:  # some field validators raise it, and pydantic does not wrap it
+        # The message may quote the stored value, so only the place is logged.
+        frame = traceback.extract_tb(error.__traceback__)[-1]
+        logging.getLogger(__name__).warning(
+            "checkpoint %s has an unreadable task snapshot: TypeError raised in %s (line %s)",
+            checkpoint.checkpoint_id,
+            frame.name,
+            frame.lineno,
+        )
+        return "task_snapshot_invalid: TypeError"
+    return None

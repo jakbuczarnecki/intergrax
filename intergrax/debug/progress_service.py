@@ -5,40 +5,12 @@
 
 from __future__ import annotations
 
-import logging
-import traceback
-
-from pydantic import ValidationError
-
 from intergrax.debug.models import PartialResultItem, TaskProgressResponse
 from intergrax.runtime.events.persistence_contract import RuntimeEventPersistence
 from intergrax.runtime.events.runtime_event import RuntimeEventType
-from intergrax.runtime.long_running.checkpoint_resume_validation import snapshot_validation_summary
-from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.long_running.checkpoint_resume_validation import task_snapshot_error
 from intergrax.runtime.long_running.partial_results import build_task_progress_view
 from intergrax.runtime.long_running.persistence_contract import TaskCheckpointReader
-from intergrax.runtime.task.task import Task
-
-logger = logging.getLogger(__name__)
-
-
-def _task_snapshot_error(checkpoint: TaskCheckpoint) -> str | None:
-    """Why the stored task snapshot cannot be read, or ``None`` when it can."""
-    try:
-        Task.model_validate(checkpoint.task_snapshot)
-    except ValidationError as error:
-        return snapshot_validation_summary(error)
-    except TypeError as error:  # some field validators raise it, and pydantic does not wrap it
-        # The message may quote the stored value, so only the place is logged.
-        frame = traceback.extract_tb(error.__traceback__)[-1]
-        logger.warning(
-            "checkpoint %s has an unreadable task snapshot: TypeError raised in %s (line %s)",
-            checkpoint.checkpoint_id,
-            frame.name,
-            frame.lineno,
-        )
-        return "task_snapshot_invalid: TypeError"
-    return None
 
 
 class TaskProgressService:
@@ -65,7 +37,7 @@ class TaskProgressService:
             tenant_id=tenant_id,
             checkpoints=rows,
         )
-        snapshot_error = _task_snapshot_error(rows[-1]) if rows else None
+        snapshot_error = task_snapshot_error(rows[-1]) if rows else None
         progress_event_count = 0
         if self._events is not None:
             events = self._events.list_for_task(task_id, tenant_id=tenant_id, limit=500)

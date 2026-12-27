@@ -125,7 +125,7 @@ def test_progress_response_reports_a_snapshot_whose_task_id_is_not_a_string(
     checkpoint = _minimal_checkpoint(task_id=task_id, snapshot_task_id=task_id)
     checkpoint.task_snapshot["task_id"] = corrupt_task_id
 
-    with caplog.at_level("WARNING", logger="intergrax.debug.progress_service"):
+    with caplog.at_level("WARNING", logger="intergrax.runtime.long_running.checkpoint_resume_validation"):
         response = TaskProgressService(_Reader(checkpoint)).get_progress(task_id, "t1")
 
     assert response.task_snapshot_valid is False
