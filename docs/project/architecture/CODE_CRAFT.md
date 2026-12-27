@@ -370,7 +370,7 @@ See [`GOVERNED_EXECUTION.md`](GOVERNED_EXECUTION.md) for the governance plane; C
 - `supervised` mode requires HITL before exec when `require_hitl_before_exec` is set (default posture for supervised),
 - `autonomous` may still trigger HITL on policy violation or high-risk paths,
 - HITL lifecycle belongs to UER / Governed Execution / `NexusHitlRunner` - not CodeCraft alone,
-- **canonical source:** `resolve_codecraft_exec_authorization` reads `SQLiteHumanDecisionStore` records scoped to tenant/task/run and `codecraft_exec:{craft_id}` notes — tool inputs cannot assert `hitl_approved`.
+- **canonical source:** stored human decisions are evidence only; `resolve_codecraft_exec_authorization` never grants execution from `SQLiteHumanDecisionStore` and fails closed (`hitl_pending`) when the profile requires HITL — tool inputs cannot assert `hitl_approved`.
 
 Not every CodeCraft execution uses HITL.
 

@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.human.models import (
     EscalationTarget,
@@ -24,7 +26,7 @@ from intergrax.tools.providers.hitl.contracts import (
     HitlSummarizeQueueOutput,
 )
 from intergrax.tools.registry.runtime_bindings import HumanDecisionStoreBinding
-from intergrax.tools.registry.tenant_binding import bound_tenant_id
+from intergrax.tools.registry.tenant_binding import run_bound_tenant_id
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 HITL_LIST_PENDING_TOOL_ID = "hitl.list_pending"
@@ -58,6 +60,7 @@ def _decision_output(record: HumanDecisionRecord) -> HitlDecisionOutput:
         run_id=record.run_id or "",
         notes=record.notes,
         created_at_utc=record.created_at_utc,
+        approver_auth_mode=record.approver.auth_mode.value,
     )
 
 
@@ -65,7 +68,7 @@ def hitl_list_pending(ctx: ToolWiringContext, params: HitlListPendingInput) -> H
     store = _require_store(ctx)
     records = [
         item
-        for item in store.list_escalations(bound_tenant_id(ctx, params.tenant_id), limit=params.limit)
+        for item in store.list_escalations(run_bound_tenant_id(ctx, params.tenant_id), limit=params.limit)
         if isinstance(item, HumanDecisionRecord)
     ]
     decisions = [_decision_output(item) for item in records]
@@ -79,7 +82,7 @@ def hitl_list_pending(ctx: ToolWiringContext, params: HitlListPendingInput) -> H
 
 def hitl_get_decision(ctx: ToolWiringContext, params: HitlGetDecisionInput) -> HitlGetDecisionOutput:
     store = _require_store(ctx)
-    record = store.get_decision(params.decision_id.strip(), bound_tenant_id(ctx, params.tenant_id))
+    record = store.get_decision(params.decision_id.strip(), run_bound_tenant_id(ctx, params.tenant_id))
     if record is None or not isinstance(record, HumanDecisionRecord):
         return HitlGetDecisionOutput(
             used=True,
@@ -96,7 +99,7 @@ def hitl_get_decision(ctx: ToolWiringContext, params: HitlGetDecisionInput) -> H
 
 def hitl_summarize_queue(ctx: ToolWiringContext, params: HitlSummarizeQueueInput) -> HitlSummarizeQueueOutput:
     store = _require_store(ctx)
-    counts = dict(store.summarize_queue(bound_tenant_id(ctx, params.tenant_id)))
+    counts = dict(store.summarize_queue(run_bound_tenant_id(ctx, params.tenant_id)))
     pending = int(counts.get(HumanResponseVerdict.ESCALATE.value, 0))
     return HitlSummarizeQueueOutput(
         used=True,
@@ -123,7 +126,27 @@ def _parse_escalation_target(raw: str) -> EscalationTarget | None:
         raise ValueError(f"invalid_escalation_target:{raw}") from exc
 
 
+def _trusted_approver(
+    ctx: ToolWiringContext,
+    tenant_id: str,
+    asserted_user_id: str,
+) -> tuple[str, str]:
+    """``(approver_id, "")`` from the run's trusted identity, or ``("", refusal_reason)``."""
+    identity = ctx.extras.get("request_identity")
+    if not isinstance(identity, RequestIdentity) or not (identity.user_id or "").strip():
+        return "", "approver_identity_required"
+    if identity.principal_type is not PrincipalType.USER:
+        return "", "approver_identity_not_human"
+    if identity.tenant_id != tenant_id:
+        return "", "approver_identity_tenant_mismatch"
+    approver_id = (identity.user_id or "").strip()
+    if asserted_user_id and asserted_user_id != approver_id:
+        return "", "approver_user_id_conflicts_with_identity"
+    return approver_id, ""
+
+
 def hitl_submit_response(ctx: ToolWiringContext, params: HitlSubmitResponseInput) -> HitlSubmitResponseOutput:
+    tenant_id = run_bound_tenant_id(ctx, params.tenant_id)
     store = _require_store(ctx)
     try:
         verdict = _parse_verdict(params.verdict)
@@ -131,13 +154,16 @@ def hitl_submit_response(ctx: ToolWiringContext, params: HitlSubmitResponseInput
     except ValueError as exc:
         return HitlSubmitResponseOutput(used=True, recorded=False, reason=str(exc))
 
+    approver_id, refusal = _trusted_approver(ctx, tenant_id, params.user_id.strip())
+    if refusal:
+        return HitlSubmitResponseOutput(used=True, recorded=False, reason=refusal)
+
+    # The run identity says who started the run, not that this person decided: never claim more
+    # than an unverified (local development) approval.
     record = build_human_decision_record(
         task_id=params.task_id.strip(),
-        tenant_id=bound_tenant_id(ctx, params.tenant_id),
-        approver=local_development_approver_evidence(
-            tenant_id=bound_tenant_id(ctx, params.tenant_id),
-            actor_id=params.user_id.strip() or "local_development_operator",
-        ),
+        tenant_id=tenant_id,
+        approver=local_development_approver_evidence(tenant_id=tenant_id, actor_id=approver_id),
         verdict=verdict,
         response_text=params.response_text,
         human_request_id=params.human_request_id.strip(),
@@ -163,7 +189,7 @@ def hitl_list_for_task(ctx: ToolWiringContext, params: HitlListForTaskInput) -> 
     store = _require_store(ctx)
     records = [
         item
-        for item in store.list_for_task(params.task_id.strip(), bound_tenant_id(ctx, params.tenant_id))
+        for item in store.list_for_task(params.task_id.strip(), run_bound_tenant_id(ctx, params.tenant_id))
         if isinstance(item, HumanDecisionRecord)
     ]
     decisions = [_decision_output(item) for item in records]

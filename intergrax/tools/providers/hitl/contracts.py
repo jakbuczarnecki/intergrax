@@ -25,6 +25,7 @@ class HitlDecisionOutput(BaseModel):
     run_id: str = ""
     notes: str = ""
     created_at_utc: str = ""
+    approver_auth_mode: str = ""
 
 
 class HitlListPendingOutput(BaseModel):

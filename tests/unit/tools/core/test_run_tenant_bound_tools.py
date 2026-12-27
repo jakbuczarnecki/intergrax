@@ -16,6 +16,8 @@ from intergrax.tools.core.run_tenant_handler import (
     RunTenantRefusedError,
 )
 from intergrax.tools.execution_models import ToolExecutionRequest
+from intergrax.tools.providers.cost.contracts import CostGetRunBudgetInput
+from intergrax.tools.providers.cost.handlers import CostGetRunBudgetHandler
 from intergrax.tools.providers.eval.contracts import EvalTrajectoryInput
 from intergrax.tools.providers.eval.handlers import EvalTrajectoryHandler
 from intergrax.tools.providers.interaction import contracts as interaction
@@ -24,6 +26,8 @@ from intergrax.tools.providers.message_bus import contracts as bus_contracts
 from intergrax.tools.providers.message_bus import handlers as bus_handlers
 from intergrax.tools.providers.notify import contracts as notify
 from intergrax.tools.providers.notify import handlers as notify_handlers
+from intergrax.tools.providers.platform.contracts import PlatformEvaluateFeatureFlagInput
+from intergrax.tools.providers.platform.handlers import PlatformEvaluateFeatureFlagHandler
 from intergrax.tools.registry.runtime_bindings import SessionStorageBinding
 from intergrax.tools.registry.scheduled_notification_binding import InMemoryScheduledNotificationStore
 from intergrax.tools.registry.wiring import ToolWiringContext
@@ -77,6 +81,8 @@ def _cases(tenant: str) -> list[tuple[type, BaseModel]]:
             notify.NotifyDispatchDueInput(tenant_id=tenant, deliver_before_utc=_AT),
         ),
         (EvalTrajectoryHandler, EvalTrajectoryInput(run_id="run-a", tenant_id=tenant)),
+        (CostGetRunBudgetHandler, CostGetRunBudgetInput(tenant_id=tenant)),
+        (PlatformEvaluateFeatureFlagHandler, PlatformEvaluateFeatureFlagInput(flag_key="f", tenant_id=tenant)),
     ]
 
 
@@ -97,6 +103,7 @@ def _wiring(backend: MagicMock, sessions: MagicMock) -> ToolWiringContext:
         notification_channel=backend,
         scheduled_notification_store=backend,
         trace_reader=backend,
+        feature_flag_backend=backend,
     )
 
 
@@ -213,3 +220,15 @@ def test_cloud_queue_refuses_another_tenants_handle() -> None:
 
     client.get_message_result.return_value = b"out"
     assert queue.get_result(owned).output == b"out"
+
+
+def test_feature_flag_is_evaluated_for_the_run_tenant() -> None:
+    backend = MagicMock()
+    backend.evaluate.return_value = MagicMock(key="f", enabled=True, variant="on", metadata={})
+
+    out = PlatformEvaluateFeatureFlagHandler(ToolWiringContext(feature_flag_backend=backend)).execute(
+        _request(PlatformEvaluateFeatureFlagInput(flag_key="f", tenant_id="tenant-a"), "tenant-a")
+    )
+
+    assert out.enabled is True
+    backend.evaluate.assert_called_once_with("f", tenant_id="tenant-a", user_id="")

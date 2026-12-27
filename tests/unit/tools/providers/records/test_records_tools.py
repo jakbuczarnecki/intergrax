@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 import pytest
-
 from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
 from intergrax.tools.providers.records.contracts import (
     RecordsDeleteInput,
@@ -30,7 +27,7 @@ class InMemoryDocumentStore:
     def __init__(self) -> None:
         self._docs: dict[tuple[str, str], DocumentRecord] = {}
 
-    def get(self, partition_key: str, row_key: str) -> Optional[DocumentRecord]:
+    def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
         return self._docs.get((partition_key, row_key))
 
     def put(self, document: DocumentRecord) -> None:
@@ -44,7 +41,7 @@ class InMemoryDocumentStore:
         partition_key: str,
         *,
         limit: int = 100,
-        row_key_prefix: Optional[str] = None,
+        row_key_prefix: str | None = None,
     ) -> DocumentQueryResult:
         docs = [
             item
@@ -59,7 +56,7 @@ class InMemoryDocumentStore:
 
 
 def test_records_put_get_query_delete() -> None:
-    ctx = ToolWiringContext(document_store=InMemoryDocumentStore())
+    ctx = ToolWiringContext(document_store=InMemoryDocumentStore(), run_tenant_id="tenant-1")
     records_put(
         ctx,
         RecordsPutInput(partition_key="tenant-1", row_key="artifact-1", data={"status": "ready"}),
@@ -83,7 +80,7 @@ def test_records_not_configured() -> None:
 
 
 def test_records_describe_collection() -> None:
-    ctx = ToolWiringContext(document_store=InMemoryDocumentStore())
+    ctx = ToolWiringContext(document_store=InMemoryDocumentStore(), run_tenant_id="tenant-1")
     records_put(
         ctx,
         RecordsPutInput(partition_key="tenant-1", row_key="artifact-1", data={"status": "ready", "kind": "note"}),
