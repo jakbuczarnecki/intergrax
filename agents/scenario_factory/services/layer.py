@@ -29,10 +29,19 @@ class SfxResult:
 
 @dataclass(frozen=True, slots=True)
 class OperationHandler:
-    """``load`` turns bytes into an artifact; ``run`` acts on it after tenant reconciliation."""
+    """``load`` turns bytes into the input; exactly one of ``run`` and ``run_as`` acts on it.
 
-    load: Callable[[bytes], SfxRecord]
-    run: Callable[[SfxRecord], SfxResult]
+    ``run`` takes an artifact after tenant reconciliation. ``run_as`` takes a command that
+    carries no tenant; its handler scopes every effect by the caller's context.
+    """
+
+    load: Callable[[bytes], Any]
+    run: Callable[[Any], SfxResult] | None = None
+    run_as: Callable[[Any, SfxRequestContext], SfxResult] | None = None
+
+    def __post_init__(self) -> None:
+        if (self.run is None) == (self.run_as is None):
+            raise ValueError("a handler has exactly one of run and run_as")
 
 
 def _validate(record: SfxRecord) -> SfxResult:
@@ -105,5 +114,8 @@ class SfxServiceLayer:
             raise SfxPolicyError("sfx.policy.mode_not_allowed", "the operation is not offered in this mode")
         handler = self._handlers[operation_id]
         record = handler.load(content)
+        if handler.run_as is not None:
+            return handler.run_as(record, context)
         _reconcile_tenant(record, context)
+        assert handler.run is not None
         return handler.run(record)

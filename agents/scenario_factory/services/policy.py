@@ -46,6 +46,8 @@ class SfxRequestContext(SfxContractModel):
     credential: CredentialKind = "NONE"
     actor_kind: ActorKind = "HUMAN"
     tenant_id: Identifier | None = None
+    #: Verified identity of an authenticated door; never taken from a payload.
+    principal_id: Identifier | None = None
 
 
 def offline_context(
