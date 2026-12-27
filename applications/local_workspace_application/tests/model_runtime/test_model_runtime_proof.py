@@ -1481,12 +1481,8 @@ def test_failed_candidate_not_reported_as_qualified() -> None:
 
 
 @pytest.mark.asyncio
-async def test_proof_tool_call_executes_the_search_as_a_service_principal(monkeypatch: pytest.MonkeyPatch) -> None:
-    from intergrax.contracts.execution_identity import mint_task_id
+async def test_proof_tool_call_executes_the_search_as_a_service_principal() -> None:
     from intergrax.llm_adapters.contracts.tool_call import LLMToolCall
-
-    # The stage passes a run id as Task.task_id, which Task refuses; this test is about the identity only.
-    monkeypatch.setattr("local_workspace_application.model_runtime_proof.stages.new_run_id", mint_task_id)
 
     call = LLMToolCall(
         id="call-1",
