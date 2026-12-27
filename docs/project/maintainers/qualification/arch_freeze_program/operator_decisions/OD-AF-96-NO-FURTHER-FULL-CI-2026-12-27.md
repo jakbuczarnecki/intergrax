@@ -25,3 +25,5 @@ No full CI run exists or is planned at the new G2 `7f11fb9d137e4b563b5a7337b6bec
 
 - Not a PASS of any row and not a ratification of any G2 SHA.
 - Does not change the result of run [52156543680](https://github.com/jakbuczarnecki/intergrax/actions/runs/52156543680) (FAILURE).
+
+**Added 2026-12-27:** later the same day the Operator first consented to one full CI run and then, before any dispatch, ordered that none runs before the end of the roadmap: see [OD-AF-98](./OD-AF-98-NO-HEAVY-CI-UNTIL-ROADMAP-END-2026-12-27.md). The text above is unchanged.
