@@ -51,6 +51,7 @@ from ..persistence import (
 )
 from .errors import MissionRefused
 from .ports import (
+    BASELINE_HYPOTHESIS,
     CandidateEngineering,
     CandidateGates,
     CandidateRunner,
@@ -96,7 +97,6 @@ StepAction = Literal[
     "CONFLICT",
 ]
 
-_BASELINE: Final = "Baseline build of the approved blueprint."
 _STARTABLE: Final = frozenset({"ENVELOPE_APPROVED", "ITERATING"})
 _FINISHED_PHASES: Final = frozenset({"CHAMPION_FROZEN", "CLOSED"})
 _FINISHED_REVISIONS: Final = frozenset({"EVALUATED", "ARCHIVED"})
@@ -297,7 +297,7 @@ class MissionDriver:
     ) -> StepResult:
         if not evidence.candidates:
             candidate_id = "cand-" + canonical_digest([order.mission_id, "baseline"])[7:23]
-            hypothesis = _BASELINE
+            hypothesis = BASELINE_HYPOTHESIS
         else:
             proposals = project_candidates(evidence, limit=1).proposals
             if not proposals:
@@ -734,7 +734,7 @@ class MissionDriver:
     def _work(
         self, order: MissionOrder, candidate_id: str, hypothesis: str | None, effect: EffectClass
     ) -> CandidateWork:
-        return CandidateWork(order, candidate_id, hypothesis or _BASELINE, use_id_of(candidate_id, effect))
+        return CandidateWork(order, candidate_id, hypothesis or BASELINE_HYPOTHESIS, use_id_of(candidate_id, effect))
 
     def _now(self) -> str:
         return self._clock().astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")

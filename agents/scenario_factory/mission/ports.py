@@ -10,12 +10,17 @@ runner.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Final, Literal, Protocol
 
+from ..blueprint.profile import SandboxL2Profile
 from ..contracts import ArtifactVersionRef, EngineeringJobOutput, PrincipalRef
 from ..execution.models import SandboxRunResult
 from ..persistence import SfxScope
 from ..testplan import AcceptanceTruth
+
+#: The hypothesis of the first candidate, which proposes no improvement.
+BASELINE_HYPOTHESIS: Final = "Baseline build of the approved blueprint."
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,3 +120,24 @@ class UnsignedDelegation:
 
     def missing(self, scope: SfxScope, delegation_grant_ref: str | None) -> tuple[str, ...]:
         return UNSIGNED
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveredTree:
+    """A directory holding only the delivered files of one candidate's job."""
+
+    root: Path
+    #: The files the delivery declares, relative to ``root``; never derived from the directory here.
+    declared_files: tuple[str, ...]
+
+
+class CandidateTrees(Protocol):
+    """Supplied by the composition; ``None`` while the delivery is not materialized."""
+
+    def tree(self, scope: SfxScope, work: CandidateWork) -> DeliveredTree | None: ...
+
+
+class SandboxProfiles(Protocol):
+    """The L2 profile composed for the blueprint of the order, or ``None``."""
+
+    def profile(self, scope: SfxScope, work: CandidateWork) -> SandboxL2Profile | None: ...

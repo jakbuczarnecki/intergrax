@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
 from intergrax.contracts.collaborative_work import PrincipalKind
 
@@ -103,3 +105,22 @@ def test_operations_extend_the_catalog_and_check_the_tenant(world: World) -> Non
     assert result.record is not None and result.record["state"] == "PAUSED"
     with pytest.raises(SfxError):
         pause.run(MissionCommand.sealed(**{**fields, "tenant_id": "tenant-other"}))
+
+
+def test_a_stop_between_the_run_reservation_and_the_runner_runs_nothing(world: World) -> None:
+    world.steps(2)
+    authorize = world.grants.authorize
+
+    def authorize_then_pause(scope, request, **keywords):  # type: ignore[no-untyped-def]
+        permit = authorize(scope, request, **keywords)
+        if request.effect_class == "SANDBOX_RUN":
+            world.control.pause(SCOPE, ADDRESS, reason="look", by=AGENT)
+        return permit
+
+    with patch.object(world.grants, "authorize", side_effect=authorize_then_pause):
+        assert world.step().state == "PAUSED"
+    assert world.runner.runs == []
+    assert ("SANDBOX_RUN", "SETTLED", 0) in world.uses()
+    world.control.resume(SCOPE, ADDRESS, reason="go", **_human())  # type: ignore[arg-type]
+    assert world.step().action == "ARCHIVED"
+    assert world.runner.runs == []
