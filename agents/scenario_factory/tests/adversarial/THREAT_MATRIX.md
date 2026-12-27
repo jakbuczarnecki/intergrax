@@ -24,9 +24,9 @@ Tests are written, not run. This file claims no qualification result.
 
 | Family | Why open |
 |---|---|
-| Delegation grant scope, revoked grant on an in-flight job | needs SFS-W3-04 (T-R2-02 grant part, T-R2-08, REQ-R2-017) |
+| Delegation grant against execution and jobs, revoked grant on an in-flight job | SFS-W3-04: the grant component (../autonomy) is not wired to a run path (T-R2-02 grant part, T-R2-08, REQ-R2-017) |
 | HTTP and MCP doors (authentication, workspace reconciliation) | SFS-W2-09 |
-| Budget bypass through parallel candidates | candidate execution not delivered (T-R2-03) |
+| Budget bypass through parallel candidates | ../candidates holds component cases; no cross-component attack written (T-R2-03) |
 | Injection in retrieved text | no retrieval component in the scenario factory |
 | Injected text reaching a live model | needs a live model; not a deterministic test |
 | Real malware engine, semgrep, pip-audit | not available; scanner is a test double |
