@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, model_validator
 
 from .base import (
     ArrayOf,
@@ -16,6 +16,7 @@ from .base import (
     Digest,
     GitSha,
     Identifier,
+    NonEmptyArrayOf,
     NonNegativeInt,
     PackageIdentity,
     PrincipalRef,
@@ -96,9 +97,8 @@ class ScenarioValueReport(SfxArtifactRecord):
 
     schema_version: Literal["sfx.scenario_value_report.v1"]
     run_report_refs: Annotated[
-        ArrayOf[ArtifactVersionRef],
+        NonEmptyArrayOf[ArtifactVersionRef],
         sorted_set("artifact_id", "version"),
-        Field(min_length=1),
     ]
     currency: CurrencyCode
     assumptions: Annotated[ArrayOf[Assumption], sorted_set("assumption_id")]
@@ -174,7 +174,7 @@ class ScenarioQualificationRecord(SfxArtifactRecord):
     engineering_job_ref: ArtifactVersionRef
     measurement_sha: GitSha
     qualification_level: Literal["SANDBOX_TESTED", "SANDBOX_CERTIFIED"]
-    checks: Annotated[ArrayOf[QualificationCheck], sorted_set("check_id"), Field(min_length=1)]
+    checks: Annotated[NonEmptyArrayOf[QualificationCheck], sorted_set("check_id")]
     verdict: Literal["PASS", "FAIL"]
     implementer: PrincipalRef
     verifier: PrincipalRef | None
@@ -212,15 +212,13 @@ class ScenarioAdmissionDossier(SfxArtifactRecord):
     schema_version: Literal["sfx.scenario_admission_dossier.v1"]
     package: PackageIdentity
     canonical_artifacts: Annotated[
-        ArrayOf[ArtifactVersionRef],
+        NonEmptyArrayOf[ArtifactVersionRef],
         sorted_set("schema_id", "artifact_id"),
-        Field(min_length=1),
     ]
     engineering_evidence_bundle_digest: Digest | None
     qualification_record_refs: Annotated[
-        ArrayOf[ArtifactVersionRef],
+        NonEmptyArrayOf[ArtifactVersionRef],
         sorted_set("artifact_id", "version"),
-        Field(min_length=1),
     ]
     security_gate_results: Annotated[ArrayOf[SecurityGateResult], sorted_set("gate_id")]
     required_integrations_for_prod_q: Annotated[ArrayOf[ProdQualificationNeed], sorted_set("integration_id")]

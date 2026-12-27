@@ -16,6 +16,7 @@ from .base import (
     AuthorityLevel,
     Digest,
     Identifier,
+    NonEmptyArrayOf,
     NonNegativeInt,
     SecretRef,
     SfxArtifactRecord,
@@ -24,7 +25,6 @@ from .base import (
     Slug,
     bounded,
     matching,
-    schema_extra,
     sorted_set,
 )
 
@@ -96,7 +96,7 @@ class ScenarioBlueprint(SfxArtifactRecord):
     resolution_report_ref: ArtifactVersionRef
     scenario_slug: Slug
     workspace_path: WorkspacePath
-    capability_bindings: Annotated[ArrayOf[CapabilityBinding], sorted_set("binding_id"), Field(min_length=1)]
+    capability_bindings: Annotated[NonEmptyArrayOf[CapabilityBinding], sorted_set("binding_id")]
     agents: Annotated[ArrayOf[BlueprintAgent], sorted_set("agent_id")]
     tool_allowlist: Annotated[ArrayOf[AllowedTool], sorted_set("tool_id")]
     integration_plan_ref: ArtifactVersionRef | None
@@ -107,16 +107,19 @@ class ScenarioBlueprint(SfxArtifactRecord):
 
 _SETTING_KEY_PATTERN = r"^[a-z][a-z0-9_]*$"
 _SECRET_KEY_PATTERN = r"(password|secret|token|apikey|api_key|credential|private_key)"
-SettingValue = Annotated[
-    str | SignedInt | bool,
-    WithJsonSchema(
-        {
-            "type": ["string", "integer", "boolean"],
-            "minimum": -MAX_SAFE_INTEGER,
-            "maximum": MAX_SAFE_INTEGER,
-        }
-    ),
-]
+SettingValue = str | SignedInt | bool
+_SETTINGS_SCHEMA = {
+    "type": "object",
+    "propertyNames": {
+        "pattern": _SETTING_KEY_PATTERN,
+        "not": {"pattern": _SECRET_KEY_PATTERN},
+    },
+    "additionalProperties": {
+        "type": ["string", "integer", "boolean"],
+        "minimum": -MAX_SAFE_INTEGER,
+        "maximum": MAX_SAFE_INTEGER,
+    },
+}
 
 
 class SecretBinding(SfxContractModel):
@@ -141,16 +144,7 @@ class IntegrationSetup(SfxContractModel):
     adapter_ref: Identifier
     settings: Annotated[
         dict[Annotated[str, matching(_SETTING_KEY_PATTERN)], SettingValue],
-        Field(
-            json_schema_extra=schema_extra(
-                {
-                    "propertyNames": {
-                        "pattern": _SETTING_KEY_PATTERN,
-                        "not": {"pattern": _SECRET_KEY_PATTERN},
-                    }
-                }
-            )
-        ),
+        WithJsonSchema(_SETTINGS_SCHEMA),
     ]
     secret_refs: Annotated[ArrayOf[SecretBinding], sorted_set("name")]
     network_egress: NetworkEgress
@@ -199,6 +193,6 @@ class ScenarioTestPlan(SfxArtifactRecord):
 
     schema_version: Literal["sfx.scenario_test_plan.v1"]
     blueprint_ref: ArtifactVersionRef
-    test_cases: Annotated[ArrayOf[TestCase], sorted_set("test_id"), Field(min_length=1)]
+    test_cases: Annotated[NonEmptyArrayOf[TestCase], sorted_set("test_id")]
     eval_suites: Annotated[ArrayOf[EvalSuite], sorted_set("suite_id")]
     authority_level: Literal["L1", "L2"]

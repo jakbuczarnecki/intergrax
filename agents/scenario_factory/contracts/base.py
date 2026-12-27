@@ -106,6 +106,7 @@ def _list_to_tuple(value: object) -> object:
 
 ArrayOf = Annotated[tuple[_T, ...], BeforeValidator(_list_to_tuple)]
 """Ordered array: author order is significant and preserved (CF-7)."""
+NonEmptyArrayOf = Annotated[tuple[_T, ...], Field(min_length=1), BeforeValidator(_list_to_tuple)]
 
 
 def sorted_set(*keys: str) -> AfterValidator:

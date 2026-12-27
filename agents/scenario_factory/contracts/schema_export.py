@@ -1,0 +1,153 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Deterministic JSON Schema export of the SFX contracts and drift checks.
+
+Write the committed schemas::
+
+    python -m agents.scenario_factory.contracts.schema_export
+
+Verify them (and optionally their agreement with the accepted design schemas)::
+
+    python -m agents.scenario_factory.contracts.schema_export --check --design-dir <dir>
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any, Final
+
+from . import CONTRACTS, SfxRecord
+
+SCHEMA_DIR: Final = Path(__file__).parent / "schemas"
+_DIALECT = "https://json-schema.org/draft/2020-12/schema"
+_ANNOTATIONS = frozenset({"$schema", "$id", "$defs", "$comment", "title", "description", "default"})
+_NAMED_SUBSCHEMAS = frozenset({"properties", "patternProperties"})
+
+#: Deliberate differences from the design schemas: (schema_id, JSON path) -> reason.
+DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {}
+
+
+def schema_file_name(contract: type[SfxRecord]) -> str:
+    return f"{contract.SCHEMA_ID}.schema.json"
+
+
+def contract_schema(contract: type[SfxRecord]) -> dict[str, Any]:
+    """JSON Schema of one contract, identified by its ``schema_version``."""
+    schema = contract.model_json_schema(by_alias=True, mode="validation")
+    return {"$schema": _DIALECT, "$id": contract.SCHEMA_ID, **schema}
+
+
+def render_schema(contract: type[SfxRecord]) -> str:
+    """Byte-stable text of one exported schema."""
+    text = json.dumps(contract_schema(contract), indent=2, sort_keys=True, ensure_ascii=False)
+    return text + "\n"
+
+
+def export_schemas(directory: Path = SCHEMA_DIR) -> list[Path]:
+    """Write every contract schema into ``directory``."""
+    directory.mkdir(parents=True, exist_ok=True)
+    written = []
+    for contract in CONTRACTS:
+        path = directory / schema_file_name(contract)
+        path.write_text(render_schema(contract), encoding="utf-8", newline="\n")
+        written.append(path)
+    return written
+
+
+def drifted_schemas(directory: Path = SCHEMA_DIR) -> list[str]:
+    """File names that are missing, stale or unexpected in ``directory``."""
+    expected = {schema_file_name(contract): render_schema(contract) for contract in CONTRACTS}
+    actual = {path.name: path.read_text(encoding="utf-8") for path in directory.glob("*.schema.json")}
+    return sorted(name for name in expected.keys() | actual.keys() if expected.get(name) != actual.get(name))
+
+
+def _sort_key(node: Any) -> str:
+    return json.dumps(node, sort_keys=True)
+
+
+def _normalize(node: Any, definitions: Mapping[str, Any]) -> Any:
+    """Reduce a schema to its validation meaning so that two spellings compare equal."""
+    if isinstance(node, list):
+        return [_normalize(item, definitions) for item in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node:
+        siblings = {key: value for key, value in node.items() if key != "$ref"}
+        node = {**definitions[node["$ref"].rsplit("/", 1)[-1]], **siblings}
+    if isinstance(node.get("type"), list):
+        rest = {key: value for key, value in node.items() if key != "type"}
+        node = {"anyOf": [{"type": "null"} if name == "null" else {"type": name, **rest} for name in node["type"]]}
+    result: dict[str, Any] = {}
+    for key, value in node.items():
+        if key in _ANNOTATIONS:
+            continue
+        if key in _NAMED_SUBSCHEMAS:
+            result[key] = {name: _normalize(sub, definitions) for name, sub in value.items()}
+        elif key in ("required", "enum"):
+            result[key] = sorted(value, key=_sort_key)
+        elif key in ("anyOf", "oneOf"):
+            result["anyOf"] = sorted(_normalize(value, definitions), key=_sort_key)
+        else:
+            result[key] = _normalize(value, definitions)
+    if "const" in result or "enum" in result:
+        result.pop("type", None)
+    return result
+
+
+def normalized_schema(schema: Mapping[str, Any]) -> dict[str, Any]:
+    return _normalize(dict(schema), schema.get("$defs", {}))
+
+
+def _differences(left: Any, right: Any, path: str) -> list[str]:
+    if isinstance(left, dict) and isinstance(right, dict):
+        found: list[str] = []
+        for key in sorted(left.keys() | right.keys()):
+            if key not in left or key not in right:
+                found.append(f"{path}/{key}")
+            else:
+                found.extend(_differences(left[key], right[key], f"{path}/{key}"))
+        return found
+    if isinstance(left, list) and isinstance(right, list) and len(left) == len(right):
+        return [
+            item
+            for index, (a, b) in enumerate(zip(left, right, strict=True))
+            for item in _differences(a, b, f"{path}/{index}")
+        ]
+    return [] if left == right and type(left) is type(right) else [path]
+
+
+def design_differences(design_dir: Path) -> list[tuple[str, str]]:
+    """Unlisted differences between the contracts and the accepted design schemas."""
+    found: list[tuple[str, str]] = []
+    for contract in CONTRACTS:
+        design = json.loads((design_dir / schema_file_name(contract)).read_text(encoding="utf-8"))
+        for path in _differences(normalized_schema(design), normalized_schema(contract_schema(contract)), ""):
+            if (contract.SCHEMA_ID, path) not in DESIGN_DIFFERENCES:
+                found.append((contract.SCHEMA_ID, path))
+    return found
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Export or check the SFX contract schemas.")
+    parser.add_argument("--check", action="store_true", help="fail on drift; write nothing")
+    parser.add_argument("--design-dir", type=Path, help="accepted design schemas to compare")
+    args = parser.parse_args(argv)
+    problems: list[str] = []
+    if args.check:
+        problems += [f"drift: {name}" for name in drifted_schemas()]
+    else:
+        print(f"wrote {len(export_schemas())} schemas to {SCHEMA_DIR}")
+    if args.design_dir:
+        problems += [
+            f"design difference: {schema_id} {path}" for schema_id, path in design_differences(args.design_dir)
+        ]
+    for problem in problems:
+        print(problem)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

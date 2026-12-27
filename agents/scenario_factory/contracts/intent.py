@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, ClassVar, Literal
+from typing import Annotated, ClassVar, Literal, get_args
 
-from pydantic import Field, model_validator
+from pydantic import WithJsonSchema, model_validator
 
 from .base import (
     ArrayOf,
@@ -16,6 +16,7 @@ from .base import (
     DataClassification,
     Door,
     Identifier,
+    NonEmptyArrayOf,
     NonNegativeInt,
     PositiveInt,
     PrincipalRef,
@@ -24,7 +25,6 @@ from .base import (
     Slug,
     bounded,
     matching,
-    schema_extra,
     sorted_set,
 )
 
@@ -161,12 +161,17 @@ class BusinessScenarioSpecification(SfxArtifactRecord):
     integrations_required: Annotated[ArrayOf[RequiredIntegration], sorted_set("integration_id")]
     non_functional: NonFunctionalTargets
     acceptance_criteria: Annotated[
-        ArrayOf[AcceptanceCriterion],
+        NonEmptyArrayOf[AcceptanceCriterion],
         sorted_set("criterion_id"),
-        Field(min_length=1),
     ]
     field_provenance: Annotated[
         dict[Annotated[str, matching(_FIELD_NAME_PATTERN)], FieldProvenance],
-        Field(json_schema_extra=schema_extra({"propertyNames": {"pattern": _FIELD_NAME_PATTERN}})),
+        WithJsonSchema(
+            {
+                "type": "object",
+                "propertyNames": {"pattern": _FIELD_NAME_PATTERN},
+                "additionalProperties": {"enum": list(get_args(FieldProvenance))},
+            }
+        ),
     ]
     authority_level_requested: AuthorityLevel
