@@ -38,6 +38,8 @@ packages = [
   "scenario_factory.evaluation",
   "scenario_factory.jobs",
   "scenario_factory.execution",
+  "scenario_factory.catalog",
+  "scenario_factory.dossier",
 ]
 
 [tool.setuptools.package-dir]
