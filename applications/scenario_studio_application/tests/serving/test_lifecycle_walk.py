@@ -1,0 +1,228 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""The scenario lifecycle moves with the product operations (SFX-CON-14, OD-SFX-17, OD-SFX-18).
+
+The composition and its named test doubles are in ``lifecycle_support``.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from agents.scenario_factory.persistence import LifecycleStore
+
+from scenario_studio_application.serving.api_v1 import route_path
+from scenario_studio_application.tests.serving.lifecycle_support import (
+    APPROVER,
+    OPERATOR,
+    SCENARIO,
+    SCOPE,
+    WORKSPACE,
+    Studio,
+)
+from scenario_studio_application.tests.support import API_KEY
+
+pytestmark = pytest.mark.unit
+
+WALK = [
+    "DRAFT",
+    "DISCOVERED",
+    "SPECIFIED",
+    "BLUEPRINTED",
+    "APPROVED",
+    "BUILDING",
+    "BUILT",
+    "SANDBOX_TESTED",
+    "SANDBOX_CERTIFIED",
+    "ADMISSION_DOSSIER_READY",
+]
+
+
+class _Interrupted(RuntimeError):
+    """Test double of a process that dies before the lifecycle record is written."""
+
+
+def _interrupt_next_append(monkeypatch: pytest.MonkeyPatch, to: str) -> None:
+    append = LifecycleStore.append
+    pending = [to]
+
+    def interrupted(self: LifecycleStore, scope: Any, record: Any) -> None:
+        if pending and record.to == pending[0]:
+            pending.clear()
+            raise _Interrupted(to)
+        append(self, scope, record)
+
+    monkeypatch.setattr(LifecycleStore, "append", interrupted)
+
+
+@pytest.fixture
+def studio(tmp_path: Path) -> Studio:
+    return Studio(tmp_path)
+
+
+def test_the_operations_move_the_scenario_to_the_admission_dossier(studio: Studio) -> None:
+    studio.walk_to("ADMISSION_DOSSIER_READY")
+
+    assert studio.states() == WALK
+
+
+def test_a_skipped_state_is_refused_and_nothing_moves(studio: Studio) -> None:
+    studio.walk_to("BUILT")
+    studio.sandbox()
+
+    code = studio.refused(
+        "sfx.record_qualification",
+        scenario_id=SCENARIO,
+        checks=[{"check_id": "HO-1", "status": "PASS", "evidence_ref": None}],
+        verdict="PASS",
+        limitations=[],
+        **studio.evaluation_body(),
+    )
+
+    assert code == "sfx.lifecycle.transition_rejected"
+    assert studio.states() == WALK[:7]
+
+
+def test_a_specification_waits_for_a_finished_discovery(studio: Studio) -> None:
+    studio.walk_to("DRAFT")
+    studio.on("sfx.discovery_turn", action="START")
+
+    code = studio.refused("sfx.store_specification", scenario_id=SCENARIO, scenario_slug="invoice_validation")
+
+    assert code == "sfx.lifecycle.transition_rejected"
+
+
+def test_the_author_of_the_blueprint_does_not_approve_it(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+
+    code = studio.refused("sfx.approve_blueprint", OPERATOR, scenario_id=SCENARIO, **studio.approval_body())
+
+    assert code == "sfx.approval.self_approval"
+    assert studio.state() == "BLUEPRINTED"
+
+
+def test_an_unrecorded_decision_approves_nothing(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+    studio.decisions.approved = False
+
+    code = studio.refused("sfx.approve_blueprint", APPROVER, scenario_id=SCENARIO, **studio.approval_body())
+
+    assert code == "sfx.lifecycle.transition_rejected"
+    assert studio.state() == "BLUEPRINTED"
+
+
+def test_the_implementer_does_not_certify_the_build(studio: Studio) -> None:
+    studio.walk_to("SANDBOX_TESTED")
+    studio.record_qualification()
+
+    code = studio.refused("sfx.certify_sandbox", OPERATOR, scenario_id=SCENARIO, **studio.certification_body())
+
+    assert code == "sfx.policy.self_certification"
+    assert studio.state() == "SANDBOX_TESTED"
+
+
+def test_a_failed_evaluation_is_never_recorded_as_a_pass(studio: Studio) -> None:
+    studio.walk_to("BUILT")
+    studio.answer = "REJECTED"
+    studio.sandbox()
+    studio.seed_candidate()
+    studio.evaluate()
+
+    code = studio.refused(
+        "sfx.record_qualification",
+        scenario_id=SCENARIO,
+        checks=[{"check_id": "HO-1", "status": "PASS", "evidence_ref": None}],
+        verdict="PASS",
+        limitations=[],
+        **studio.evaluation_body(),
+    )
+
+    assert code == "sfx.policy.verdict_contradicts_evidence"
+    assert studio.state() == "SANDBOX_TESTED"
+
+
+@pytest.mark.parametrize("operation_id", ["sfx.approve_blueprint", "sfx.record_qualification", "sfx.certify_sandbox"])
+def test_an_api_key_decides_nothing(studio: Studio, operation_id: str) -> None:
+    response = studio.client.post(
+        route_path(operation_id), content="{}", params={"level": "L2"}, headers={"X-Api-Key": API_KEY}
+    )
+
+    assert response.json()["sfx.error"]["code"] == "sfx.policy.authority_exceeded"
+
+
+def test_a_foreign_workspace_and_an_observer_move_nothing(studio: Studio) -> None:
+    studio.walk_to("BLUEPRINTED")
+    body = {"scenario_id": SCENARIO, **studio.approval_body()}
+
+    foreign = studio.refused("sfx.approve_blueprint", APPROVER, **body, workspace_id=f"{WORKSPACE}-b")
+    observer = studio.refused("sfx.approve_blueprint", "user-observer", **body)
+
+    assert foreign == "sfx.policy.not_a_workspace_member"
+    assert observer == "sfx.policy.read_only_member"
+    assert studio.state() == "BLUEPRINTED"
+
+
+def test_a_repeated_opening_finishes_the_interrupted_one(studio: Studio, monkeypatch: pytest.MonkeyPatch) -> None:
+    _interrupt_next_append(monkeypatch, "DRAFT")
+    with pytest.raises(_Interrupted):
+        studio.open()
+    assert LifecycleStore(studio.records).current(SCOPE, SCENARIO) is None
+
+    studio.open()
+
+    assert studio.states() == ["DRAFT"]
+
+
+@pytest.mark.parametrize("repeat", ["submit", "run_job"])
+def test_an_interrupted_submission_is_recorded_once(
+    studio: Studio, monkeypatch: pytest.MonkeyPatch, repeat: str
+) -> None:
+    studio.walk_to("APPROVED")
+    studio.plan()
+    _interrupt_next_append(monkeypatch, "BUILDING")
+    with pytest.raises(_Interrupted):
+        studio.submit()
+    assert studio.state() == "APPROVED"
+
+    studio.submit()
+    if repeat == "run_job":
+        studio.run_job()
+        studio.run_job()
+    else:
+        studio.submit()
+
+    assert studio.states() == WALK[: 7 if repeat == "run_job" else 6]
+
+
+def test_a_repeated_certification_adds_no_second_transition(studio: Studio) -> None:
+    studio.walk_to("SANDBOX_CERTIFIED")
+
+    studio.certify()
+
+    assert studio.states() == WALK[:9]
+
+
+def test_a_failed_job_returns_to_the_approval_and_is_submitted_again(studio: Studio) -> None:
+    studio.walk_to("APPROVED")
+    studio.plan()
+    studio.sef.failures.append(RuntimeError("delivery failed"))
+    studio.submit()
+    studio.run_job()
+    assert studio.state() == "APPROVED"
+
+    studio.submit("handoff-2")
+    studio.run_job()
+
+    assert studio.states() == [*WALK[:6], "APPROVED", "BUILDING", "BUILT"]
+
+
+def test_an_improvement_returns_a_tested_scenario_to_a_new_blueprint(studio: Studio) -> None:
+    studio.walk_to("SANDBOX_TESTED")
+
+    studio.design()
+    studio.approve()
+
+    assert studio.states() == [*WALK[:8], "BLUEPRINTED", "APPROVED"]
+    assert studio.blueprint["version"] == 2

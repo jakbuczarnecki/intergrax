@@ -27,12 +27,20 @@ from ..discovery.interview import next_question, start_discovery, submit_answer
 from ..dossier.export import DossierExportService
 from ..intake import IntakeScope, SourceIntakeService, SourceUpload
 from ..intake.secrets import holds_secret_value
-from ..persistence import LifecycleStore, MissionRecord, MissionStore, SfxScope, sfx_artifact_id
+from ..persistence import (
+    LifecycleStore,
+    MissionRecord,
+    MissionStore,
+    SfxScope,
+    SfxTransitionRejected,
+    sfx_artifact_id,
+)
 from ..resolution.resolver import resolve_capabilities
 from ..specification.author import compose_specification
 from . import commands as c
 from .errors import SfxError, SfxPolicyError
 from .layer import SfxResult
+from .lifecycle import ScenarioProgress
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 from .support import (
@@ -79,6 +87,23 @@ def _current_specification(ports: SfxPorts, scope: SfxScope, scenario_id: str) -
     return specification
 
 
+def _discovered(
+    ports: SfxPorts, progress: ScenarioProgress, head: ScenarioLifecycleRecord, scope: SfxScope, scenario_id: str
+) -> ScenarioLifecycleRecord:
+    discovery = bound(ports.records, "records").current(
+        scope, sfx_artifact_id(scenario_id, DISCOVERY_KIND), DiscoveryRecord
+    )
+    if discovery is None:
+        raise SfxError("sfx.persistence.not_found", "discovery has not started")
+    return progress.advance(
+        head,
+        "DISCOVERED",
+        subject=discovery.artifact_ref(),
+        intervention="DESIGNED_ANSWER",
+        reason="every discovery question is answered or asked",
+    )
+
+
 def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
@@ -97,19 +122,20 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
         raise SfxError("sfx.persistence.conflict", "the scenario already exists")
     at = ports.clock()
     actor = actor_of(context)
-    records.open_scenario(scope, work_item_id=command.work_item_id, principal_id=principal_of(context), at=at)
+    problem_id = sfx_artifact_id(command.scenario_id, PROBLEM_KIND)
+    stored = records.current(scope, problem_id, BusinessProblemStatement)
     envelope = {
         "tenant_id": scope.tenant_id,
         "workspace_id": scope.workspace_id,
         "work_item_id": command.work_item_id,
         "scenario_id": command.scenario_id,
         "version": 1,
-        "created_at": at.isoformat(),
-        "created_by": actor,
+        "created_at": at.isoformat() if stored is None else stored.created_at,
+        "created_by": actor if stored is None else stored.created_by,
     }
     problem = BusinessProblemStatement.sealed(
         **envelope,
-        artifact_id=sfx_artifact_id(command.scenario_id, PROBLEM_KIND),
+        artifact_id=problem_id,
         problem_text_untrusted=command.problem_text_untrusted,
         language=command.language,
         domain=command.domain,
@@ -118,13 +144,18 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
         constraints=command.constraints,
         success_criteria=command.success_criteria,
         data_classification=command.data_classification,
-        source_door=context.door,
+        source_door=context.door if stored is None else stored.source_door,
     )
-    records.append(scope, problem)
+    if stored is None:
+        records.open_scenario(scope, work_item_id=command.work_item_id, principal_id=principal_of(context), at=at)
+        records.append(scope, problem)
+    elif problem.canonical_digest != stored.canonical_digest or stored.created_by != actor:
+        # Only the author finishes an interrupted opening, and only with the same statement.
+        raise SfxError("sfx.persistence.conflict", "the scenario already exists with another problem statement")
     LifecycleStore(records, approvals=ports.decision_approvals).append(
         scope,
         ScenarioLifecycleRecord.sealed(
-            **envelope,
+            **(envelope | {"created_at": at.isoformat(), "created_by": actor}),
             artifact_id=lifecycle_id,
             event_kind="TRANSITION",
             sequence=1,
@@ -188,6 +219,8 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
     interview_scope = Scope(scope.tenant_id, scope.workspace_id)
     stored = bound(ports.discovery_records, "discovery records")
     problem = _current_problem(ports, scope, command.scenario_id)
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress.head()
     artifact_id = sfx_artifact_id(command.scenario_id, DISCOVERY_KIND)
     record = stored.load_discovery(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, artifact_id=artifact_id)
     if command.action == "START":
@@ -216,6 +249,9 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
         )
     stored.append_discovery(record)
     question = next_question(interview_scope, problem, record)
+    head = progress.head()
+    if question is None and head is not None and head.to == "DRAFT":
+        _discovered(ports, progress, head, scope, command.scenario_id)
     view = DiscoveryTurnView(
         discovery=record,
         next_question_id=None if question is None else question.question_id,
@@ -233,6 +269,11 @@ def _store_specification(
     discovery = records.current(scope, sfx_artifact_id(command.scenario_id, DISCOVERY_KIND), DiscoveryRecord)
     if discovery is None:
         raise SfxError("sfx.persistence.not_found", "discovery has not started")
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    head = progress.head()
+    interview_scope = Scope(scope.tenant_id, scope.workspace_id)
+    if head is not None and head.to == "DRAFT" and next_question(interview_scope, problem, discovery) is not None:
+        raise SfxTransitionRejected("discovery is not complete")
     artifact_id = sfx_artifact_id(command.scenario_id, SPECIFICATION_KIND)
     specification = compose_specification(
         Scope(scope.tenant_id, scope.workspace_id),
@@ -246,6 +287,19 @@ def _store_specification(
         edits=command.edits,
     )
     records.append(scope, specification)
+    if head is not None:
+        if head.to == "DRAFT":
+            head = _discovered(ports, progress, head, scope, command.scenario_id)
+        if head.to == "DISCOVERED":
+            progress.advance(
+                head,
+                "SPECIFIED",
+                subject=specification.artifact_ref(),
+                intervention="DESIGNED_ANSWER",
+                reason="specification stored",
+            )
+        else:
+            progress.revise(head, subject=specification.artifact_ref(), reason="new specification version")
     return record_result("sfx.store_specification", specification)
 
 
@@ -253,6 +307,17 @@ def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context:
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
     specification = _current_specification(ports, scope, command.scenario_id)
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    head = progress.require(
+        "SPECIFIED",
+        "BLUEPRINTED",
+        "APPROVED",
+        "BUILDING",
+        "BUILT",
+        "SANDBOX_TESTED",
+        "SANDBOX_CERTIFIED",
+        "ADMISSION_DOSSIER_READY",
+    )
     report_id = sfx_artifact_id(command.scenario_id, RESOLUTION_KIND)
     at = ports.clock()
     resolution = resolve_capabilities(
@@ -278,6 +343,18 @@ def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context:
     )
     records.append(scope, resolution.report)
     records.append(scope, blueprint)
+    if head is not None:
+        if head.to in ("SPECIFIED", "SANDBOX_TESTED"):
+            # From SANDBOX_TESTED this is the improvement loop: a new version that needs a new approval.
+            progress.advance(
+                head,
+                "BLUEPRINTED",
+                subject=blueprint.artifact_ref(),
+                intervention="DESIGNED_ANSWER",
+                reason="blueprint stored",
+            )
+        else:
+            progress.revise(head, subject=blueprint.artifact_ref(), reason="new blueprint version")
     return record_result("sfx.store_blueprint", blueprint)
 
 
@@ -314,6 +391,8 @@ def _approve_dossier_export(
 ) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     evidence, principal = human_approver(context, scope.tenant_id)
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    head = progress.require("SANDBOX_CERTIFIED", "ADMISSION_DOSSIER_READY")
     service = DossierExportService(bound(ports.records, "records"), bound(ports.approvals, "approvals"))
     reference = service.approve_export(
         scope,
@@ -324,6 +403,15 @@ def _approve_dossier_export(
         approver=evidence,
         principal=principal,
     )
+    if head is not None and head.to == "SANDBOX_CERTIFIED":
+        progress.advance(
+            head,
+            "ADMISSION_DOSSIER_READY",
+            subject=command.dossier_ref,
+            binding=reference.binding_id,
+            intervention="DESIGNED_APPROVAL",
+            reason="a human released the dossier for export",
+        )
     return record_result("sfx.approve_dossier_export", reference)
 
 

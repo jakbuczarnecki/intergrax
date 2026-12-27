@@ -6,7 +6,13 @@ from __future__ import annotations
 
 from ..candidates import CandidateComparisonService, ComparisonRequest
 from ..canonical import canonical_digest
-from ..contracts import BusinessScenarioSpecification, ScenarioBlueprint, ScenarioRunReport, ScenarioTestPlan
+from ..contracts import (
+    BusinessScenarioSpecification,
+    EngineeringHandoffRequest,
+    ScenarioBlueprint,
+    ScenarioRunReport,
+    ScenarioTestPlan,
+)
 from ..execution import RecordedSandboxRuns
 from ..persistence import sfx_artifact_id
 from ..persistence.scope import RUN_REPORT_KIND
@@ -14,6 +20,7 @@ from ..reporting import RecordedRunEvidence, RunReportRequest, ScenarioRunReport
 from . import commands as c
 from .errors import SfxError
 from .layer import SfxResult
+from .lifecycle import ScenarioProgress
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 from .support import (
@@ -68,6 +75,12 @@ def _submit_delegated(ports: SfxPorts, command: c.SubmitDelegatedCommand, contex
     scope.require(tenant_id=request.tenant_id, workspace_id=request.workspace_id)
     c.require_own_authorship(request.created_by, principal_of(context))
     scenario_id = request.scenario_id
+    # One lifecycle per scenario: further mission candidates join the build that is already open.
+    progress = ScenarioProgress(ports, scope, scenario_id, actor_of(context))
+    head = progress.require("APPROVED", "BUILDING")
+    stored = records.get(scope, request.artifact_id, request.version, EngineeringHandoffRequest)
+    if stored is not None and stored != request:
+        raise SfxError("sfx.persistence.conflict", "another handoff request is stored under this version")
     job_ref = adapter.submit_delegated(
         tenant_id=scope.tenant_id,
         mission_id=command.mission_id,
@@ -80,6 +93,17 @@ def _submit_delegated(ports: SfxPorts, command: c.SubmitDelegatedCommand, contex
         test_plan=stored_record(records, scope, scenario_id, command.test_plan_ref, ScenarioTestPlan),
         use=command.use,
     )
+    if head is not None:
+        if stored is None:
+            records.append(scope, request)
+        if head.to == "APPROVED":
+            progress.advance(
+                head,
+                "BUILDING",
+                subject=request.artifact_ref(),
+                evidence=(job_ref.job_id,),
+                reason="delegated engineering submission accepted",
+            )
     return view_result("sfx.submit_delegated", "sfx.sef_job_ref.v1", job_ref)
 
 

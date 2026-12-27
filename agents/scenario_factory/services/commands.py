@@ -8,7 +8,7 @@ which come only from the caller's context. An unknown member is refused.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from intergrax.contracts.decision_record import DecisionProposalRef
 from pydantic import JsonValue, ValidationError
@@ -23,12 +23,13 @@ from ..contracts import (
     EngineeringHandoffRequest,
     Identifier,
     PrincipalRef,
+    QualificationCheck,
     SfxContractModel,
     SfxSessionState,
     Stakeholder,
     SuccessCriterion,
 )
-from ..contracts.base import ArrayOf, ArtifactVersionRef
+from ..contracts.base import ArrayOf, ArtifactVersionRef, NonEmptyArrayOf, bounded, sorted_set
 from ..engineering.delegated import DelegatedUse
 from ..error_location import schema_message, schema_pointer
 from ..resolution.resolver import CapabilityClaim
@@ -93,6 +94,26 @@ class EvaluateRunCommand(JobCommand):
     mission_id: Identifier
     candidate_id: Identifier
     acceptance_truth: AcceptanceTruth
+
+
+class RecordQualificationCommand(JobCommand):
+    """A human states the checks and the verdict about one recorded and evaluated run."""
+
+    run_id: Identifier
+    mission_id: Identifier
+    candidate_id: Identifier
+    checks: Annotated[NonEmptyArrayOf[QualificationCheck], sorted_set("check_id")]
+    verdict: Literal["PASS", "FAIL"]
+    limitations: Annotated[ArrayOf[Annotated[str, bounded(2000)]], sorted_set()]
+
+
+class CertifySandboxCommand(ScenarioCommand):
+    """A human who is not the implementer certifies one reviewed qualification (OD-SFX-18)."""
+
+    qualification_ref: ArtifactVersionRef
+    #: The digest the human reviewed.
+    reviewed_digest: Digest
+    decision_proposal: DecisionProposalRef
 
 
 class ShowVerdictCommand(ScenarioCommand):
