@@ -1,0 +1,76 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Clone: a new draft with lineage that inherits no authority and never crosses a tenant."""
+
+from __future__ import annotations
+
+import pytest
+
+from agents.scenario_factory import contracts as c
+from agents.scenario_factory.catalog import CatalogError, ScenarioCatalog, ScenarioReuse
+from agents.scenario_factory.persistence import LifecycleStore, SfxConflict
+from agents.scenario_factory.persistence.scope import require_scenario_artifact
+from agents.scenario_factory.tests.catalog.support import ACTOR, FOREIGN, SCOPE, World, later
+from agents.scenario_factory.tests.catalog.test_catalog import list_ref1
+
+
+def clone(world: World, scope: object = SCOPE, **overrides: object):
+    entry = list_ref1_entry(world)
+    arguments: dict[str, object] = {
+        "package_id": entry.package_id,
+        "package_version": entry.package_version,
+        "scenario_id": "ref1-copy",
+        "work_item_id": "wi-copy",
+        "door": "STUDIO",
+        "actor": ACTOR,
+        "at": later(2),
+        **overrides,
+    }
+    return ScenarioReuse(world.records, ScenarioCatalog(world.records)).clone(scope, **arguments)  # type: ignore[arg-type]
+
+
+def list_ref1_entry(world: World) -> c.ScenarioCatalogEntry:
+    return ScenarioCatalog(world.records).entries(SCOPE)[0]
+
+
+def listed_world() -> World:
+    world = World()
+    list_ref1(world, world.chain())
+    return world
+
+
+def test_a_clone_is_a_draft_with_recorded_lineage() -> None:
+    world = listed_world()
+    cloned = clone(world)
+    assert cloned.lifecycle.to == "DRAFT" and cloned.lifecycle.from_state is None
+    assert cloned.lineage.source_scenario_id == "ref1"
+    assert cloned.lineage.problem_ref == cloned.problem.artifact_ref()
+    assert cloned.problem.scenario_id == "ref1-copy"
+    assert LifecycleStore(world.records).history(SCOPE, "ref1-copy") == (cloned.lifecycle,)
+
+
+def test_a_clone_inherits_no_approval_verdict_qualification_champion_or_secret() -> None:
+    world = listed_world()
+    clone(world)
+    kinds = {
+        require_scenario_artifact("ref1-copy", artifact_id)
+        for artifact_id in world.records.artifact_ids(SCOPE, "wi-copy")
+    }
+    assert kinds == {"problem-statement", "clone-lineage", "lifecycle"}
+
+
+def test_a_clone_never_crosses_a_tenant() -> None:
+    world = listed_world()
+    with pytest.raises(CatalogError, match="not_found"):
+        clone(world, scope=FOREIGN)
+
+
+@pytest.mark.parametrize("overrides", [{"scenario_id": "ref1"}, {"work_item_id": "sfx-catalog"}])
+def test_a_clone_needs_a_new_scenario(overrides: dict[str, object]) -> None:
+    with pytest.raises(CatalogError, match="not_new"):
+        clone(listed_world(), **overrides)
+
+
+def test_a_clone_does_not_write_into_an_existing_work_item() -> None:
+    with pytest.raises(SfxConflict):
+        clone(listed_world(), work_item_id="wi-1")

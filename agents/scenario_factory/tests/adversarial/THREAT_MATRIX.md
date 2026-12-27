@@ -20,14 +20,24 @@ Findings F2 to F6 are addressed in code; their tests have not been run.
 | Tampered digests and trees | adv/test_execution_attacks.py (F1); ../persistence, ../evaluation, ../safety | REQ-SFX-031 |
 | Egress from an L2 run | ../execution, ../safety (no platform enforcement test) | REQ-SFX-031, T-R2-06 |
 | Self-certified sandbox success | ../evaluation | T-R2-05 |
+| Grant forgery and replayed use | adv/test_delegation_attacks.py; ../autonomy | T-R2-02, REQ-R2-017 |
+| Grant of another mission or tenant at engineering submit | adv/test_delegation_attacks.py; ../engineering/delegated | T-R2-02, REQ-R2-017 |
+| Budget and parallel-candidate bypass across effects | adv/test_delegation_attacks.py; ../autonomy | T-R2-03 |
+| Unknown send outcome, clock skew | adv/test_delegation_attacks.py; ../engineering/delegated | T-R2-08 |
+| One blueprint submitted by both engineering paths | adv/test_delegation_attacks.py (F7) | REQ-SFX-032 |
+| Forged or foreign safety report, champion restore by replay | adv/test_candidate_attacks.py; ../candidates, ../persistence reserved kinds | T-R2-05 |
+| Metrics declared after the result | adv/test_candidate_attacks.py (F8); ../candidates | T-R2-05 |
+| Forged records and stripped label in a PoC package | adv/test_reporting_attacks.py; ../reporting | REQ-SFX-031 |
+| Secrets and foreign records leaving in a PoC package | adv/test_reporting_attacks.py (F9, F10) | REQ-SFX-030, T-R2-04 |
+
+`(Fn)` marks a case written as it should hold and expected to fail on the product as read.
 
 ## Open
 
 | Family | Why open |
 |---|---|
-| Delegation grant against execution and jobs, revoked grant on an in-flight job | SFS-W3-04: the grant component (../autonomy) is not wired to a run path (T-R2-02 grant part, T-R2-08, REQ-R2-017) |
+| Delegation grant against sandbox execution and jobs, revoked grant on a running job | SFS-W3-04: the grant is checked at engineering submit only; no run path calls it (T-R2-02, T-R2-08) |
 | HTTP and MCP doors (authentication, workspace reconciliation) | SFS-W2-09 |
-| Budget bypass through parallel candidates | ../candidates holds component cases; no cross-component attack written (T-R2-03) |
 | Injection in retrieved text | no retrieval component in the scenario factory |
 | Injected text reaching a live model | needs a live model; not a deterministic test |
 | Real malware engine, semgrep, pip-audit | not available; scanner is a test double |

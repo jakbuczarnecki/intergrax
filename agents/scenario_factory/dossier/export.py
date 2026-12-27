@@ -1,0 +1,112 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Export of one exact dossier, behind its own human decision (OD-SFX-18).
+
+The approval is the platform decision binding through ``ScenarioApprovalService`` with kind
+``DOSSIER_EXPORT``: identity-provider human, not an author of what is exported, one decision
+for one thing, bound to the dossier digest. SFX stores no approval of its own.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from intergrax.contracts.collaborative_work import CollaborativePrincipal, WorkArtifactVersionRef
+from intergrax.contracts.decision_record import DecisionProposalRef
+from intergrax.contracts.human_approver import HumanApproverEvidence
+
+from ..blueprint import ScenarioApprovalService
+from ..canonical import canonical_json_bytes
+from ..catalog.loading import load_ref
+from ..contracts import (
+    ArtifactVersionRef,
+    PrincipalRef,
+    ScenarioAdmissionDossier,
+    ScenarioApprovalRef,
+    ScenarioQualificationRecord,
+)
+from ..evaluation.contracts import ScenarioEvaluationReport
+from ..persistence import SfxArtifactStore, SfxPersistenceError, SfxScope, version_id
+from .assembler import require_current
+from .errors import DossierError
+
+
+@dataclass(frozen=True, slots=True)
+class DossierExport:
+    """The canonical bytes handed to the admission owner; still not an admission."""
+
+    dossier: ScenarioAdmissionDossier
+    approval: ScenarioApprovalRef
+    content: bytes
+
+
+class DossierExportService:
+    def __init__(self, records: SfxArtifactStore, approvals: ScenarioApprovalService) -> None:
+        self._records = records
+        self._approvals = approvals
+
+    def approve_export(
+        self,
+        scope: SfxScope,
+        *,
+        scenario_id: str,
+        dossier_ref: ArtifactVersionRef,
+        reviewed_digest: str,
+        decision_proposal: DecisionProposalRef,
+        approver: HumanApproverEvidence,
+        principal: CollaborativePrincipal,
+    ) -> ScenarioApprovalRef:
+        """Record the export decision. ``approver`` and ``principal`` come from the door."""
+        dossier, contributors = self._current(scope, scenario_id, dossier_ref)
+        return self._approvals.approve(
+            approval_kind="DOSSIER_EXPORT",
+            artifact=dossier,
+            reviewed_digest=reviewed_digest,
+            version_ref=WorkArtifactVersionRef(
+                tenant_id=dossier.tenant_id,
+                workspace_id=dossier.workspace_id,
+                work_item_id=dossier.work_item_id,
+                work_artifact_id=dossier.artifact_id,
+                work_artifact_version_id=version_id(dossier.artifact_id, dossier.version),
+            ),
+            decision_proposal=decision_proposal,
+            approver=approver,
+            principal=principal,
+            contributors=contributors,
+        )
+
+    def export(
+        self,
+        scope: SfxScope,
+        *,
+        scenario_id: str,
+        dossier_ref: ArtifactVersionRef,
+        approval: ScenarioApprovalRef,
+    ) -> DossierExport:
+        dossier, contributors = self._current(scope, scenario_id, dossier_ref)
+        self._approvals.require_valid(approval, dossier, approval_kind="DOSSIER_EXPORT", contributors=contributors)
+        return DossierExport(dossier, approval, canonical_json_bytes(dossier))
+
+    def _current(
+        self, scope: SfxScope, scenario_id: str, dossier_ref: ArtifactVersionRef
+    ) -> tuple[ScenarioAdmissionDossier, tuple[PrincipalRef, ...]]:
+        """The dossier and its authors; refused when it or anything it names has moved."""
+        try:
+            dossier = load_ref(self._records, scope, scenario_id, dossier_ref, ScenarioAdmissionDossier)
+            for ref in (dossier_ref, *dossier.canonical_artifacts, *dossier.qualification_record_refs):
+                self._records.require_reference(scope, scenario_id, ref)
+                if not require_current(self._records, scope, ref):
+                    raise DossierError("the dossier is out of date", code="sfx.dossier.stale")
+            authors: list[PrincipalRef] = []
+            for ref in dossier.qualification_record_refs:
+                record = load_ref(self._records, scope, scenario_id, ref, ScenarioQualificationRecord)
+                authors.append(record.implementer)
+                if record.verifier is not None:
+                    authors.append(record.verifier)
+            for ref in dossier.canonical_artifacts:
+                if ref.schema_id == ScenarioEvaluationReport.SCHEMA_ID:
+                    report = load_ref(self._records, scope, scenario_id, ref, ScenarioEvaluationReport)
+                    authors.append(report.created_by)
+        except SfxPersistenceError as error:
+            raise DossierError("the dossier cannot be verified", code="sfx.dossier.unverifiable") from error
+        return dossier, tuple(authors)
