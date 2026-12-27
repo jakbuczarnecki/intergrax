@@ -24,6 +24,7 @@ from ..contracts import (
 )
 from ..discovery.errors import Scope
 from ..discovery.interview import next_question, start_discovery, submit_answer
+from ..dossier.export import DossierExportService
 from ..intake import IntakeScope, SourceIntakeService, SourceUpload
 from ..intake.secrets import holds_secret_value
 from ..persistence import LifecycleStore, MissionRecord, MissionStore, SfxScope, sfx_artifact_id
@@ -308,7 +309,26 @@ def _store_mission(ports: SfxPorts, command: c.StoreMissionCommand, context: Sfx
     return record_result("sfx.store_mission", mission)
 
 
+def _approve_dossier_export(
+    ports: SfxPorts, command: c.ApproveDossierExportCommand, context: SfxRequestContext
+) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    evidence, principal = human_approver(context, scope.tenant_id)
+    service = DossierExportService(bound(ports.records, "records"), bound(ports.approvals, "approvals"))
+    reference = service.approve_export(
+        scope,
+        scenario_id=command.scenario_id,
+        dossier_ref=command.dossier_ref,
+        reviewed_digest=command.reviewed_digest,
+        decision_proposal=command.decision_proposal,
+        approver=evidence,
+        principal=principal,
+    )
+    return record_result("sfx.approve_dossier_export", reference)
+
+
 PRODUCT_OPERATIONS = (
+    command_operation("sfx.approve_dossier_export", "L2", c.ApproveDossierExportCommand, _approve_dossier_export),
     command_operation("sfx.open_scenario", "L1", c.OpenScenarioCommand, _open_scenario),
     command_operation("sfx.intake_sources", "L1", c.IntakeSourcesCommand, _intake_sources),
     command_operation("sfx.discovery_turn", "L1", c.DiscoveryTurnCommand, _discovery_turn),

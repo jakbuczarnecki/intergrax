@@ -66,6 +66,15 @@ class ApproveBlueprintCommand(ScenarioCommand):
     decision_proposal: DecisionProposalRef
 
 
+class ApproveDossierExportCommand(ScenarioCommand):
+    """A human releases one dossier for export (OD-SFX-18, a decision of its own)."""
+
+    dossier_ref: ArtifactVersionRef
+    #: The digest the human reviewed.
+    reviewed_digest: Digest
+    decision_proposal: DecisionProposalRef
+
+
 class SubmitEngineeringCommand(Command):
     request: EngineeringHandoffRequest
 
