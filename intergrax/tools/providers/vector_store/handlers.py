@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.rag.run_tenant import (
     RAG_RUN_TENANT_MISMATCH,
@@ -58,10 +57,10 @@ class VectorStoreDeleteHandler(_WiredStoreTenantHandler[VectorStoreDeleteInput, 
 
 
 class VectorStoreListCollectionsHandler(
-    ServiceToolHandler[VectorStoreListCollectionsInput, VectorStoreListCollectionsOutput]
+    _WiredStoreTenantHandler[VectorStoreListCollectionsInput, VectorStoreListCollectionsOutput]
 ):
     _service = vector_store_list_collections
 
 
-class VectorStoreHealthHandler(ServiceToolHandler[VectorStoreHealthInput, VectorStoreHealthOutput]):
+class VectorStoreHealthHandler(_WiredStoreTenantHandler[VectorStoreHealthInput, VectorStoreHealthOutput]):
     _service = vector_store_health

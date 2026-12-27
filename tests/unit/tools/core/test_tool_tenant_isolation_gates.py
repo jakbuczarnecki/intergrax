@@ -67,8 +67,18 @@ from intergrax.tools.providers.rag.run_tenant import (
 from intergrax.tools.providers.records.bundle import register_records_tools
 from intergrax.tools.providers.records.contracts import RecordsGetInput, RecordsPutInput
 from intergrax.tools.providers.records.handlers import RecordsGetHandler, RecordsPutHandler
-from intergrax.tools.providers.vector_store.contracts import VectorStoreCountInput, VectorStoreDeleteInput
-from intergrax.tools.providers.vector_store.handlers import VectorStoreCountHandler, VectorStoreDeleteHandler
+from intergrax.tools.providers.vector_store.contracts import (
+    VectorStoreCountInput,
+    VectorStoreDeleteInput,
+    VectorStoreHealthInput,
+    VectorStoreListCollectionsInput,
+)
+from intergrax.tools.providers.vector_store.handlers import (
+    VectorStoreCountHandler,
+    VectorStoreDeleteHandler,
+    VectorStoreHealthHandler,
+    VectorStoreListCollectionsHandler,
+)
 from intergrax.tools.registry.runtime import ToolRegistry
 from intergrax.tools.registry.wiring import ToolWiringContext
 from pydantic import BaseModel
@@ -185,6 +195,8 @@ def test_records_are_partitioned_by_run_tenant_on_a_tenantless_host() -> None:
     [
         (VectorStoreCountHandler, VectorStoreCountInput(tenant_id="tenant-a")),
         (VectorStoreDeleteHandler, VectorStoreDeleteInput(tenant_id="tenant-a", document_ids=["d"])),
+        (VectorStoreListCollectionsHandler, VectorStoreListCollectionsInput(tenant_id="tenant-a")),
+        (VectorStoreHealthHandler, VectorStoreHealthInput(tenant_id="tenant-a")),
     ],
 )
 def test_vector_store_tools_refuse_another_tenant(handler_type: type, params: BaseModel) -> None:
@@ -208,6 +220,8 @@ def test_vector_store_tools_refuse_another_tenant(handler_type: type, params: Ba
     [
         (VectorStoreCountHandler, VectorStoreCountInput(tenant_id="tenant-a")),
         (VectorStoreDeleteHandler, VectorStoreDeleteInput(tenant_id="tenant-a", document_ids=["d"])),
+        (VectorStoreListCollectionsHandler, VectorStoreListCollectionsInput(tenant_id="tenant-a")),
+        (VectorStoreHealthHandler, VectorStoreHealthInput(tenant_id="tenant-a")),
     ],
 )
 def test_vector_store_tools_refuse_an_unbound_or_missing_wired_store(handler_type: type, params: BaseModel) -> None:
