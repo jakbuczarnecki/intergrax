@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.tools.core.run_tenant_handler import (
+    RUN_IDENTITY_MISMATCH,
     RUN_TENANT_MISMATCH,
     RUN_TENANT_MISSING,
     RunTenantRefusedError,
@@ -32,3 +34,15 @@ def run_bound_tenant_id(ctx: ToolWiringContext, asserted_tenant_id: str = "") ->
     if asserted and asserted != tenant_id:
         raise RunTenantRefusedError(RUN_TENANT_MISMATCH)
     return tenant_id
+
+
+def trusted_request_identity(ctx: ToolWiringContext) -> RequestIdentity | None:
+    """The run's identity wins over the host-wired one; two different identities are refused."""
+    wired = ctx.extras.get("request_identity")
+    if not isinstance(wired, RequestIdentity):
+        wired = None
+    if ctx.run_identity is None:
+        return wired
+    if wired is not None and wired != ctx.run_identity:
+        raise RunTenantRefusedError(RUN_IDENTITY_MISMATCH)
+    return ctx.run_identity

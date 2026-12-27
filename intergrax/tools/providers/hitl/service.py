@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.contracts.human_approver import local_development_approver_evidence
 from intergrax.runtime.human.models import (
@@ -26,7 +25,7 @@ from intergrax.tools.providers.hitl.contracts import (
     HitlSummarizeQueueOutput,
 )
 from intergrax.tools.registry.runtime_bindings import HumanDecisionStoreBinding
-from intergrax.tools.registry.tenant_binding import run_bound_tenant_id
+from intergrax.tools.registry.tenant_binding import run_bound_tenant_id, trusted_request_identity
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 HITL_LIST_PENDING_TOOL_ID = "hitl.list_pending"
@@ -34,6 +33,10 @@ HITL_GET_DECISION_TOOL_ID = "hitl.get_decision"
 HITL_SUMMARIZE_QUEUE_TOOL_ID = "hitl.summarize_queue"
 HITL_SUBMIT_RESPONSE_TOOL_ID = "hitl.submit_response"
 HITL_LIST_FOR_TASK_TOOL_ID = "hitl.list_for_task"
+
+# ``notes`` marker of a record made through the tool; caller text never carries it.
+_ORIGIN_MARKER_PREFIX = "[recorded-by:"
+_TOOL_ORIGIN_MARKER = f"{_ORIGIN_MARKER_PREFIX}{HITL_SUBMIT_RESPONSE_TOOL_ID}]"
 
 
 def _require_store(ctx: ToolWiringContext) -> HumanDecisionStoreBinding:
@@ -132,8 +135,8 @@ def _trusted_approver(
     asserted_user_id: str,
 ) -> tuple[str, str]:
     """``(approver_id, "")`` from the run's trusted identity, or ``("", refusal_reason)``."""
-    identity = ctx.extras.get("request_identity")
-    if not isinstance(identity, RequestIdentity) or not (identity.user_id or "").strip():
+    identity = trusted_request_identity(ctx)
+    if identity is None or not (identity.user_id or "").strip():
         return "", "approver_identity_required"
     if identity.principal_type is not PrincipalType.USER:
         return "", "approver_identity_not_human"
@@ -154,6 +157,9 @@ def hitl_submit_response(ctx: ToolWiringContext, params: HitlSubmitResponseInput
     except ValueError as exc:
         return HitlSubmitResponseOutput(used=True, recorded=False, reason=str(exc))
 
+    if _ORIGIN_MARKER_PREFIX in params.notes.lower():
+        return HitlSubmitResponseOutput(used=True, recorded=False, reason="notes_origin_marker_reserved")
+
     approver_id, refusal = _trusted_approver(ctx, tenant_id, params.user_id.strip())
     if refusal:
         return HitlSubmitResponseOutput(used=True, recorded=False, reason=refusal)
@@ -171,7 +177,7 @@ def hitl_submit_response(ctx: ToolWiringContext, params: HitlSubmitResponseInput
         escalation_target=escalation_target,
         agent_id=params.agent_id.strip() or None,
         run_id=params.run_id.strip() or None,
-        notes=params.notes,
+        notes=f"{_TOOL_ORIGIN_MARKER} {params.notes}".rstrip(),
         task_subject_user_id=params.user_id.strip(),
     )
     stored = store.record(record)

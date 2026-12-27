@@ -13,10 +13,14 @@ from fastapi.testclient import TestClient
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.memory.contracts.memory_control import MemoryControlAccessDenied, MemoryControlPlane
+from intergrax.tools.core.run_tenant_handler import (
+    RUN_TENANT_MISMATCH,
+    RUN_TENANT_MISSING,
+    RunTenantRefusedError,
+)
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.memory.contracts import MemorySemanticSearchInput
 from intergrax.tools.providers.memory.handlers import MemorySemanticSearchHandler
-from intergrax.tools.providers.memory.service import memory_semantic_search
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 from attestation_demo.serving.fastapi_router import mount_attestation_demo_routes
@@ -132,41 +136,78 @@ def test_lkw_no_app_scope_refuses_any_asserted_tenant(asserted: str) -> None:
     assert (caught.value.status_code, caught.value.detail) == (400, "tenant_id_required")
 
 
-def _search_context(tenant_id: str | None) -> tuple[ToolWiringContext, MagicMock]:
+def _search_context(host_tenant: str | None = None) -> tuple[ToolWiringContext, MagicMock]:
     session_manager = MagicMock()
     session_manager.search_session_semantic_recall = AsyncMock(return_value=[])
+    plane = MagicMock(spec=MemoryControlPlane)
+    plane.recall.return_value = MagicMock(items=[])
     extras = {
         "session_manager": session_manager,
         "request_identity": RequestIdentity(tenant_id="tenant-a", user_id="user-1"),
-        "memory_control_plane": MagicMock(spec=MemoryControlPlane),
+        "memory_control_plane": plane,
     }
-    return ToolWiringContext(tenant_id=tenant_id, extras=extras), session_manager
+    return ToolWiringContext(tenant_id=host_tenant, extras=extras), session_manager
 
 
-def _episodic_search(**fields: str) -> MemorySemanticSearchInput:
-    return MemorySemanticSearchInput(user_id="user-1", query="q", session_id="session-1", include_ltm=False, **fields)
+_BRANCHES = [{"include_ltm": False}, {"include_ltm": True, "include_episodic": False}]
+_BRANCH_IDS = ["episodic", "ltm"]
 
 
-@pytest.mark.parametrize(
-    ("context_tenant", "fields"),
-    [(None, {}), (None, {"tenant_id": "tenant-asserted"}), ("tenant-a", {"tenant_id": "tenant-b"})],
-    ids=["no-tenant", "unbound-assertion", "conflict"],
-)
-def test_episodic_search_refuses_unbound_or_foreign_tenant(context_tenant: str | None, fields: dict[str, str]) -> None:
-    ctx, session_manager = _search_context(context_tenant)
+def _search(ctx: ToolWiringContext, run_tenant: str | None, branch: dict[str, bool], **fields: str) -> None:
+    params = MemorySemanticSearchInput(user_id="user-1", query="q", session_id="session-1", **branch, **fields)
+    MemorySemanticSearchHandler(ctx).execute(
+        ToolExecutionRequest(
+            run_id="run-1",
+            step_id="step/1",
+            tool_id="memory.semantic_search",
+            input=params,
+            run_tenant_id=run_tenant,
+        )
+    )
 
-    with pytest.raises(PermissionError):
-        memory_semantic_search(ctx, _episodic_search(**fields))
 
+def _assert_nothing_was_read(ctx: ToolWiringContext, session_manager: MagicMock) -> None:
     session_manager.search_session_semantic_recall.assert_not_awaited()
+    ctx.extras["memory_control_plane"].recall.assert_not_awaited()
 
 
-def test_episodic_search_uses_wiring_tenant() -> None:
+@pytest.mark.parametrize("branch", _BRANCHES, ids=_BRANCH_IDS)
+@pytest.mark.parametrize(
+    ("run_tenant", "fields", "reason"),
+    [
+        (None, {}, RUN_TENANT_MISSING),
+        ("  ", {}, RUN_TENANT_MISSING),
+        ("tenant-b", {}, RUN_TENANT_MISMATCH),
+        ("tenant-a", {"tenant_id": "tenant-b"}, RUN_TENANT_MISMATCH),
+    ],
+    ids=["no-run-tenant", "blank-run-tenant", "identity-of-another-tenant", "asserted-other-tenant"],
+)
+def test_semantic_search_refuses_a_tenant_other_than_the_run(
+    run_tenant: str | None, fields: dict[str, str], reason: str, branch: dict[str, bool]
+) -> None:
     ctx, session_manager = _search_context("tenant-a")
 
-    memory_semantic_search(ctx, _episodic_search())
+    with pytest.raises(RunTenantRefusedError) as refused:
+        _search(ctx, run_tenant, branch, **fields)
+
+    assert refused.value.reason == reason
+    _assert_nothing_was_read(ctx, session_manager)
+
+
+def test_episodic_search_uses_the_run_tenant_not_the_host_tenant() -> None:
+    ctx, session_manager = _search_context("tenant-host")
+
+    _search(ctx, "tenant-a", {"include_ltm": False})
 
     assert session_manager.search_session_semantic_recall.await_args.kwargs["tenant_id"] == "tenant-a"
+
+
+def test_long_term_search_of_the_run_tenant_identity_reads_the_plane() -> None:
+    ctx, _ = _search_context()
+
+    _search(ctx, "tenant-a", {"include_ltm": True, "include_episodic": False})
+
+    ctx.extras["memory_control_plane"].recall.assert_awaited_once()
 
 
 def _semantic_request(user_id: str) -> ToolExecutionRequest:
@@ -194,12 +235,50 @@ def test_episodic_search_for_another_user_is_refused_before_any_read() -> None:
     session_manager.search_session_semantic_recall.assert_not_awaited()
 
 
-@pytest.mark.parametrize("missing", ["request_identity", "memory_control_plane"])
-def test_episodic_search_without_a_control_plane_identity_is_refused(missing: str) -> None:
+def test_episodic_search_without_a_trusted_identity_is_refused() -> None:
     ctx, session_manager = _search_context("tenant-a")
-    del ctx.extras[missing]
+    del ctx.extras["request_identity"]
 
     with pytest.raises(MemoryControlAccessDenied):
         MemorySemanticSearchHandler(ctx).execute(_semantic_request("user-1"))
 
     session_manager.search_session_semantic_recall.assert_not_awaited()
+
+
+def test_episodic_search_needs_no_memory_control_plane() -> None:
+    ctx, session_manager = _search_context()
+    del ctx.extras["memory_control_plane"]
+
+    _search(ctx, "tenant-a", {"include_ltm": False})
+
+    session_manager.search_session_semantic_recall.assert_awaited_once()
+
+
+def test_long_term_search_without_a_memory_control_plane_is_refused_before_any_read() -> None:
+    ctx, session_manager = _search_context()
+    del ctx.extras["memory_control_plane"]
+
+    with pytest.raises(MemoryControlAccessDenied):
+        _search(ctx, "tenant-a", {"include_ltm": True})
+
+    session_manager.search_session_semantic_recall.assert_not_awaited()
+
+
+def test_a_run_identity_conflicting_with_the_wired_identity_is_refused() -> None:
+    ctx, session_manager = _search_context()
+    other = RequestIdentity(tenant_id="tenant-a", user_id="user-2")
+    params = MemorySemanticSearchInput(user_id="user-1", query="q", session_id="session-1")
+    request = ToolExecutionRequest(
+        run_id="run-1",
+        step_id="step/1",
+        tool_id="memory.semantic_search",
+        input=params,
+        run_tenant_id="tenant-a",
+        run_identity=other,
+    )
+
+    with pytest.raises(RunTenantRefusedError) as refused:
+        MemorySemanticSearchHandler(ctx).execute(request)
+
+    assert refused.value.reason == "run_identity_mismatch"
+    _assert_nothing_was_read(ctx, session_manager)

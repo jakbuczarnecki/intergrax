@@ -5,9 +5,11 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
 from intergrax.tools.core.run_tenant_handler import (
@@ -232,3 +234,52 @@ def test_feature_flag_is_evaluated_for_the_run_tenant() -> None:
 
     assert out.enabled is True
     backend.evaluate.assert_called_once_with("f", tenant_id="tenant-a", user_id="")
+
+
+def _flag(user_id: str, identity_user: str | None, *, wired_user: str | None = None) -> MagicMock:
+    backend = MagicMock()
+    backend.evaluate.return_value = MagicMock(key="f", enabled=True, variant="on", metadata={})
+    extras = {}
+    if wired_user is not None:
+        extras["request_identity"] = RequestIdentity(tenant_id="tenant-a", user_id=wired_user)
+    identity = None if identity_user is None else RequestIdentity(tenant_id="tenant-a", user_id=identity_user)
+    params = PlatformEvaluateFeatureFlagInput(flag_key="f", tenant_id="tenant-a", user_id=user_id)
+    request = replace(_request(params, "tenant-a"), run_identity=identity)
+    PlatformEvaluateFeatureFlagHandler(ToolWiringContext(feature_flag_backend=backend, extras=extras)).execute(request)
+    return backend
+
+
+@pytest.mark.parametrize(
+    ("user_id", "identity_user", "wired_user", "passed"),
+    [
+        ("user-1", "user-1", None, "user-1"),
+        ("user-1", None, "user-1", "user-1"),
+        ("", None, None, ""),
+        ("", "user-1", None, ""),
+    ],
+    ids=["run-identity", "wired-identity", "no-user", "no-user-named"],
+)
+def test_feature_flag_user_is_the_trusted_one(
+    user_id: str, identity_user: str | None, wired_user: str | None, passed: str
+) -> None:
+    backend = _flag(user_id, identity_user, wired_user=wired_user)
+
+    backend.evaluate.assert_called_once_with("f", tenant_id="tenant-a", user_id=passed)
+
+
+@pytest.mark.parametrize(
+    ("identity_user", "wired_user", "reason"),
+    [
+        ("user-1", None, "user_identity_mismatch"),
+        (None, None, "user_identity_mismatch"),
+        ("user-2", "user-1", "run_identity_mismatch"),
+    ],
+    ids=["another-user", "no-identity", "conflicting-identities"],
+)
+def test_feature_flag_never_evaluates_a_caller_named_user(
+    identity_user: str | None, wired_user: str | None, reason: str
+) -> None:
+    with pytest.raises(RunTenantRefusedError) as refused:
+        _flag("user-2", identity_user, wired_user=wired_user)
+
+    assert refused.value.reason == reason

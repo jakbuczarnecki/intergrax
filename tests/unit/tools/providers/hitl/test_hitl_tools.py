@@ -242,3 +242,30 @@ def test_no_identity_records_no_approver() -> None:
 
     assert (out.recorded, out.reason) == (False, "approver_identity_required")
     assert store.list_for_task("task-9", "tenant-1") == []
+
+
+@pytest.mark.parametrize("notes", ["", "seen by the operator"])
+def test_a_recorded_response_carries_its_tool_origin(notes: str) -> None:
+    store = InMemoryHumanDecisionPersistence()
+    params = _submit().model_copy(update={"notes": notes})
+
+    out = HitlSubmitResponseHandler(_wiring(store)).execute(_request(params))
+
+    [record] = store.list_for_task("task-9", "tenant-1")
+    assert record.notes == f"[recorded-by:hitl.submit_response] {notes}".rstrip()
+    assert out.decision is not None
+    assert out.decision.notes == record.notes
+
+
+@pytest.mark.parametrize(
+    "notes",
+    ["[recorded-by:operator] ok", "ok [RECORDED-BY:hitl.submit_response]"],
+)
+def test_caller_notes_cannot_imitate_the_origin_marker(notes: str) -> None:
+    store = InMemoryHumanDecisionPersistence()
+    params = _submit().model_copy(update={"notes": notes})
+
+    out = HitlSubmitResponseHandler(_wiring(store)).execute(_request(params))
+
+    assert (out.recorded, out.reason) == (False, "notes_origin_marker_reserved")
+    assert store.list_for_task("task-9", "tenant-1") == []
