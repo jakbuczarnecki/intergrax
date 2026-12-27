@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from agents.scenario_factory.cli.main import COMMANDS, build_parser, main
 from agents.scenario_factory.contracts import BusinessProblemStatement
 from agents.scenario_factory.services import SfxError, SfxServiceLayer, offline_context

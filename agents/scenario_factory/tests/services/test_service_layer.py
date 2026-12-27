@@ -8,6 +8,7 @@ import json
 from typing import Any
 
 import pytest
+
 from agents.scenario_factory.canonical import canonical_json_bytes
 from agents.scenario_factory.contracts import ActorKind, BusinessProblemStatement, Door, SfxRecord
 from agents.scenario_factory.services import (
