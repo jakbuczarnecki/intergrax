@@ -6,6 +6,8 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`; previous G2 `75879377930b61c29c420ae3ab7aad2db47abc4e`; change: PR 2361 (merge `7f6de042208e7b643574bd4dbd73933fe78269f2`, including the earlier part PR 2357). Every row below is IMPLEMENTED — PENDING VERIFICATION until the one final certification (OD-AF-98). Row list and bases: [`AFS_W7_FINAL_PIN_CARRY_FORWARD_PREP.md`](AFS_W7_FINAL_PIN_CARRY_FORWARD_PREP.md) section 2. Test files are named from the diff; none was run for this record, and a listed file is not proof of full coverage.
 
+Correction (AFS-W7-05-P373): PR 2363 was integrated into `development` (`9d8159d66eb08706e0e63b8d9cdec8fe44842f0b`) at head `2894161aae`, whose review was FAIL on the FRZ-HRN-08 entry of section 2; this text corrects it.
+
 ## 1. What PR 2361 changed (mechanisms)
 
 | Id | Change (file:symbol) | Targeted test files |
@@ -26,15 +28,15 @@ Paths without a prefix are under `intergrax/`. Open limits to read with these ro
 
 - **Criterion:** end-to-end tenant propagation across relevant semantic and runtime boundaries.
 - **T4 verdict:** NOT DETERMINABLE.
-- **What PR 2361 changed for it:** M1, M2, M3, run-tenant bound tools, F8, F9: the run tenant is now checked at host admission, at tool invocation and on queued task access.
-- **Test files (section 1):** M1, M2, M3, queues.
+- **What PR 2361 changed for it:** The T4 cause (`rag.retrieve` took the tenant from its argument, DF-250) is addressed by `tools/providers/rag/run_tenant.py`:`RagRunTenantToolHandler` on `tools/core/run_tenant_handler.py`:`RunTenantBoundToolHandler.execute` (`rag.retrieve` through `handler.py`:`RagRetrieveHandler`): the argument tenant must equal the run tenant, else the call is refused. In addition: M1, M2, `runtime/nexus/tools/invoker.py`:`RuntimeToolInvoker._require_run_tenant_matches_wiring` (M3), the other run-tenant bound tools, F8 and F9 check the run tenant at host admission, tool invocation and queued task access.
+- **Test files (section 1):** RAG (`test_rag_run_tenant_binding.py`, including `test_probe_scenario_through_the_runtime_invoker`), M1, M2, M3, queues.
 - **Evidence the final certification must produce:** Targeted files of M1, M2, M3 and the queue row pass at `<M3>`; the auditor traces one tenant from admission through execution, tool call and queue, states the boundaries not gated (DF-255, DF-256), and re-reads the row's earlier evidence, including TRACE-X.
 
 ### FRZ-TEN-04
 
 - **Criterion:** cross-tenant state/cache/persistence/memory/index access blocked without explicit governed cross-tenant semantics.
 - **T4 verdict:** FAIL.
-- **What PR 2361 changed for it:** The DF-250 path (RAG tools) is bound to the run tenant; records, vector store, SQL, graph, document and codecraft access is gated; queue access requires the recorded tenant owner.
+- **What PR 2361 changed for it:** The T4 cause (DF-250, `rag.retrieve`) is addressed: the RAG tools are bound to the run tenant (`tools/providers/rag/run_tenant.py`:`RagRunTenantToolHandler`, `RagWiredStoreToolHandler.execute`); records, vector store, SQL, graph, document and codecraft access is gated; queue access requires the recorded tenant owner.
 - **Test files (section 1):** RAG, provider gates, queues.
 - **Evidence the final certification must produce:** A cross-tenant refusal result at `<M3>` for each gated family, in particular `rag.retrieve`, `rag.ingest_document` and the index lifecycle tools (DF-250 probe no longer returns foreign data); the auditor judges ungated paths (DF-254, DF-255) and STATE-X evidence.
 
@@ -42,25 +44,25 @@ Paths without a prefix are under `intergrax/`. Open limits to read with these ro
 
 - **Criterion:** provider selection, configuration, profiles and effective bindings preserve tenant scope.
 - **T4 verdict:** NOT DETERMINABLE.
-- **What PR 2361 changed for it:** The invoker refuses a tool call when the tenant of the composed wiring differs from the run tenant; vector store and database providers are reached only under the run tenant; one host serves one tenant (OD-AF-94 point 1).
-- **Test files (section 1):** M1, M3, provider gates.
-- **Evidence the final certification must produce:** Targeted files of M1, M3 and provider gates pass at `<M3>`; the auditor checks provider selection, profiles and effective bindings, including CONFIG-X evidence and DF-254.
+- **What PR 2361 changed for it:** The T4 cause (`rag.retrieve` took the tenant from its argument, DF-250) is addressed by `tools/providers/rag/run_tenant.py`:`RagRunTenantToolHandler` on `tools/core/run_tenant_handler.py`:`RunTenantBoundToolHandler.execute` (`rag.retrieve` through `handler.py`:`RagRetrieveHandler`): the argument tenant must equal the run tenant, else the call is refused. `RagWiredStoreToolHandler.execute` requires the wired store's tenant to be the run tenant; `RuntimeToolInvoker._require_run_tenant_matches_wiring` refuses a tool call when the wiring tenant differs; one host serves one tenant (OD-AF-94 point 1).
+- **Test files (section 1):** RAG, M1, M3, provider gates.
+- **Evidence the final certification must produce:** Targeted files of RAG, M1, M3 and provider gates pass at `<M3>`; the auditor checks provider selection, profiles and effective bindings (with `integration_profile` wired, the RAG store built or used stays in the run tenant), including CONFIG-X evidence and DF-254.
 
 ### FRZ-TEN-11
 
 - **Criterion:** runtime extensions/providers/plugins cannot mint, rewrite or widen tenant scope beyond explicitly supplied authority.
 - **T4 verdict:** FAIL.
-- **What PR 2361 changed for it:** Handlers of the tool providers no longer take the tenant from tool arguments as authority; application-owned tool registries are merged under the same gate; host refusal is enumerated.
+- **What PR 2361 changed for it:** The T4 cause (`rag.retrieve` took the tenant from its argument, DF-250) is addressed by `tools/providers/rag/run_tenant.py`:`RagRunTenantToolHandler` on `tools/core/run_tenant_handler.py`:`RunTenantBoundToolHandler.execute` (`rag.retrieve` through `handler.py`:`RagRetrieveHandler`): the argument tenant must equal the run tenant, else the call is refused. The other tool provider handlers no longer take the tenant from tool arguments as authority; `RuntimeToolInvoker._require_run_tenant_matches_wiring` covers the wiring; application-owned tool registries are merged under the same gate; host refusal is enumerated.
 - **Test files (section 1):** run-tenant bound tools, RAG, M3.
 - **Evidence the final certification must produce:** Negative results at `<M3>` showing an extension, provider or tool argument cannot set or widen the tenant; the auditor checks application-owned and MCP-served tools (`apply_application_owned_tool_registry`, `mcp_server_engine`) and EBH-5 evidence.
 
 ### FRZ-HRN-08
 
 - **Criterion:** no PARTIAL/GAP/TARGET remains in frozen scope.
-- **T4 verdict:** NOT DETERMINABLE, class O (see the T4 ruling).
-- **What PR 2361 changed for it:** No cited evidence file of this row and no direct import of one is in the diff; it is reached through the transitive import closure (basis C). The T4 remainder items are not changed by PR 2361 as far as this screen shows; OD-AF-85 records the decisions on them.
-- **Test files (section 1):** none specific.
-- **Evidence the final certification must produce:** The auditor re-reads the remainder table of `rows_m3_277d417a/WP_E_RERULING_T4_FINAL.md` against OD-AF-85 and the final TEN and SEC verdicts, and states whether any PARTIAL, GAP or TARGET label remains, including from DF-253 to DF-258.
+- **T4 verdict:** FAIL (High; RAG tool tenant not bound to the run; supersedes NOT DETERMINABLE), [`WP_E_RERULING_T4_AFTER_TRIAGE.md`](rows_m3_277d417a/WP_E_RERULING_T4_AFTER_TRIAGE.md).
+- **What PR 2361 changed for it:** It addresses the cause of the FAIL (DF-250): `tools/providers/rag/run_tenant.py`:`RagRunTenantToolHandler` on `tools/core/run_tenant_handler.py`:`RunTenantBoundToolHandler.execute` (`rag.retrieve` through `handler.py`:`RagRetrieveHandler`); the same binding covers ingest, ingest jobs, preview, graph maintenance, search and purge handlers, and `RagWiredStoreToolHandler.execute` covers the index and document lifecycle handlers. `RuntimeToolInvoker._require_run_tenant_matches_wiring` compares the wiring tenant with the run tenant; it does not inspect tool arguments. The carry-forward screen marks the row basis C only because its cited evidence does not name these files; that basis understates the effect.
+- **Test files (section 1):** `tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py`, `test_rag_retrieve.py`; `tests/unit/tools/core/test_tool_tenant_isolation_gates.py` (invoker gate).
+- **Evidence the final certification must produce:** A negative result at `<M3>`: a `rag.retrieve` argument tenant other than the run tenant is refused without backend access, also through the runtime invoker, and the same for the other RAG tools; the auditor confirms no PARTIAL, GAP or TARGET remains, re-reading the T4 remainder items (EX-L-10 and the row G path) against OD-AF-85, the final TEN and SEC verdicts and DF-253 to DF-258.
 
 ## 3. Other rows with a cited evidence file in the diff (basis A)
 
