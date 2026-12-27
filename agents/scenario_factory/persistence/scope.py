@@ -1,0 +1,50 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Tenant/workspace scope of every persistence call and the SFX artifact id convention."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .errors import SfxScopeViolation
+
+LIFECYCLE_KIND = "lifecycle"
+SESSION_STATE_KIND = "session-state"
+MISSION_KIND = "mission"
+ITERATION_KIND = "candidate-iteration"
+RESERVED_KINDS = frozenset({LIFECYCLE_KIND, SESSION_STATE_KIND, MISSION_KIND, ITERATION_KIND})
+
+
+@dataclass(frozen=True, slots=True)
+class SfxScope:
+    """Authenticated scope of the caller; supplied by the service layer, never by a record."""
+
+    tenant_id: str
+    workspace_id: str
+
+    def __post_init__(self) -> None:
+        for name, value in (("tenant_id", self.tenant_id), ("workspace_id", self.workspace_id)):
+            # The platform stores strip identifiers; refusing padding keeps scopes distinct.
+            if not isinstance(value, str) or not value or value != value.strip():
+                raise SfxScopeViolation(f"{name} must be a non-empty, unpadded string")
+
+    def require(self, *, tenant_id: str, workspace_id: str) -> None:
+        """Fail closed when a record claims another tenant or workspace."""
+        if tenant_id != self.tenant_id or workspace_id != self.workspace_id:
+            raise SfxScopeViolation("record scope does not match the caller scope")
+
+
+def sfx_artifact_id(scenario_id: str, kind: str, *parts: str) -> str:
+    """Deterministic ``work_artifact_id`` ``sfx:<scenario>:<kind>[:<part>]`` (ADR-SFX-002 D6)."""
+    for value in (scenario_id, kind, *parts):
+        if not value or ":" in value:
+            raise SfxScopeViolation("artifact id segments must be non-empty and contain no ':'")
+    return ":".join(("sfx", scenario_id, kind, *parts))
+
+
+def require_scenario_artifact(scenario_id: str, artifact_id: str) -> str:
+    """Return the kind segment of an artifact id that must belong to ``scenario_id``."""
+    prefix = sfx_artifact_id(scenario_id, "x")[: -len("x")]
+    if not artifact_id.startswith(prefix) or len(artifact_id) == len(prefix):
+        raise SfxScopeViolation("artifact id does not belong to the scenario")
+    return artifact_id[len(prefix) :].split(":", 1)[0]
