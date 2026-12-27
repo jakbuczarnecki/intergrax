@@ -6,7 +6,8 @@ It adds no port, client or ledger: ``hand_off``, ``verify_delivery`` (HO-1..HO-7
 ``submit`` are inherited unchanged, and the send is the shared one of the base adapter. The
 SEF-X capability and the grant are asked immediately before every send: the grant owner checks
 and reserves in one write. A use is admitted once, so an unknown send outcome is never sent
-again under the grant; ``hand_off`` recovers the job, or a human submits.
+again under the grant; ``hand_off`` recovers the job. One blueprint is submitted on one path
+only, and the record names the actor and the grant, so HO-2 never passes for this path.
 """
 
 from __future__ import annotations
@@ -156,6 +157,7 @@ class DelegatedEngineeringAdapter(AgenticEngineeringAdapter):
         if draft != derive():
             raise DraftRefused("the draft is not the one derived from the approved records and the grant")
         use_id = delegated_use_id(draft.intent_id)
+        envelope = self._grant(tenant_id, blueprint, mission_id).envelope
         reserved = False
 
         def authorize_send() -> None:
@@ -186,7 +188,17 @@ class DelegatedEngineeringAdapter(AgenticEngineeringAdapter):
             reserved = True
 
         try:
-            return self._send_once(client, tenant_id, draft, draft.operator_id, before_send=authorize_send)
+            return self._send_once(
+                client,
+                tenant_id,
+                draft,
+                self._actor.principal_id,
+                path="DELEGATED",
+                blueprint=blueprint,
+                grant_ref=envelope.delegation_grant_ref,
+                envelope_digest=envelope.canonical_digest,
+                before_send=authorize_send,
+            )
         except Exception:
             if reserved:
                 # The job may or may not run: unmeasured consumption blocks every further use.

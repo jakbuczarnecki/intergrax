@@ -10,7 +10,13 @@ from .adapter import (
     AgenticHandoffResult,
     SubmitEvidence,
 )
-from .boundaries import EngineeringGates, SubmissionClaim, SubmissionLedger, SubmissionRecord
+from .boundaries import (
+    EngineeringGates,
+    SubmissionClaim,
+    SubmissionLedger,
+    SubmissionPath,
+    SubmissionRecord,
+)
 from .draft import build_intent_draft
 from .errors import (
     AgenticEngineeringDisabled,
@@ -71,6 +77,7 @@ __all__ = [
     "SubmissionConflict",
     "SubmissionInFlight",
     "SubmissionLedger",
+    "SubmissionPath",
     "SubmissionRecord",
     "SubmitEvidence",
     "SubmitRefused",

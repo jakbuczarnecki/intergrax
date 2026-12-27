@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.integrations.contracts.document_store import DocumentRecord
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.engineering.agentic import (
@@ -44,7 +45,14 @@ def _claim(
     draft_digest: str = s.DIGEST,
     submitted_by: str = "user-operator",
 ) -> SubmissionClaim:
-    return ledger.claim(tenant_id=tenant_id, intent_id=INTENT, draft_digest=draft_digest, submitted_by=submitted_by)
+    return ledger.claim(
+        tenant_id=tenant_id,
+        intent_id=INTENT,
+        draft_digest=draft_digest,
+        submitted_by=submitted_by,
+        path="HUMAN",
+        build_key="build-1",
+    )
 
 
 def _job(job_id: str = s.JOB_ID) -> c.SefJobRef:
@@ -144,3 +152,87 @@ def test_crash_after_send_is_recovered_without_a_second_send() -> None:
     clock.now += timedelta(seconds=61)
     assert second.submit(draft).job_id == s.JOB_ID
     assert len(client.submits) == 1
+
+
+def _delegated(ledger: DocumentStoreSubmissionLedger, intent_id: str = "sfx-intent-d-1") -> SubmissionClaim:
+    return ledger.claim(
+        tenant_id=s.TENANT,
+        intent_id=intent_id,
+        draft_digest=s.DIGEST,
+        submitted_by="agent-sfx",
+        path="DELEGATED",
+        build_key="build-1",
+        grant_ref="grant-1",
+        envelope_digest=s.DIGEST,
+    )
+
+
+def _release(ledger: DocumentStoreSubmissionLedger, claim: SubmissionClaim) -> None:
+    ledger.release(
+        tenant_id=s.TENANT, intent_id=claim.record.intent_id, claim_epoch=claim.claim_epoch, build_key="build-1"
+    )
+
+
+def test_one_build_is_held_by_one_path() -> None:
+    ledger = _ledger(InMemoryDocumentStore(), _Clock())
+    _claim(ledger)
+    with pytest.raises(SubmissionConflict):
+        _delegated(ledger)
+    assert ledger.get(tenant_id=s.TENANT, intent_id="sfx-intent-d-1") is None
+
+
+def test_concurrent_paths_have_one_winner() -> None:
+    ledger = _ledger(InMemoryDocumentStore(), _Clock())
+
+    def attempt(delegated: bool) -> str | None:
+        try:
+            claim = _delegated(ledger) if delegated else _claim(ledger)
+        except SubmissionConflict:
+            return None
+        return claim.record.path if claim.acquired else None
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        winners = list(pool.map(attempt, [True, False] * 4))
+    assert len({path for path in winners if path is not None}) == 1
+
+
+def test_a_released_claim_frees_the_build_at_once() -> None:
+    ledger = _ledger(InMemoryDocumentStore(), _Clock())
+    _release(ledger, _delegated(ledger))
+    assert _claim(ledger).acquired
+
+
+def test_a_released_claim_is_taken_again_at_once() -> None:
+    ledger = _ledger(InMemoryDocumentStore(), _Clock())
+    _release(ledger, _claim(ledger))
+    assert _claim(ledger).acquired
+    assert not _claim(ledger).acquired
+
+
+def test_a_lost_claim_keeps_the_build_even_after_a_later_release() -> None:
+    store, clock = InMemoryDocumentStore(), _Clock()
+    ledger = _ledger(store, clock)
+    lost = _delegated(ledger)
+    clock.now += timedelta(seconds=61)
+    later = _delegated(ledger)
+    _release(ledger, lost)  # not the holder any more: nothing changes
+    assert not _delegated(ledger).acquired
+    _release(ledger, later)
+    with pytest.raises(SubmissionConflict):
+        _claim(ledger)
+
+
+def test_a_row_without_a_path_is_unknown() -> None:
+    store = InMemoryDocumentStore()
+    ledger = _ledger(store, _Clock())
+    _claim(ledger)
+    document = store.get("sfx.engineering.submission:" + s.TENANT, INTENT)
+    assert document is not None
+    old = {
+        key: value
+        for key, value in document.data.items()
+        if key not in ("path", "grant_ref", "envelope_digest", "released", "send_possible")
+    }
+    store.put(DocumentRecord(partition_key=document.partition_key, row_key=document.row_key, data=old))
+    record = ledger.get(tenant_id=s.TENANT, intent_id=INTENT)
+    assert record is not None and record.path == "UNKNOWN"

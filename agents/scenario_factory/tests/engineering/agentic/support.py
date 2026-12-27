@@ -32,6 +32,7 @@ from agents.scenario_factory.engineering.agentic import (
     SefManifestView,
     SefMergeView,
     SubmissionClaim,
+    SubmissionPath,
     SubmissionRecord,
     SubmitEvidence,
 )
@@ -132,7 +133,18 @@ class Ledger:
     def get(self, *, tenant_id: str, intent_id: str) -> SubmissionRecord | None:
         return self.records.get((tenant_id, intent_id))
 
-    def claim(self, *, tenant_id: str, intent_id: str, draft_digest: str, submitted_by: str) -> SubmissionClaim:
+    def claim(
+        self,
+        *,
+        tenant_id: str,
+        intent_id: str,
+        draft_digest: str,
+        submitted_by: str,
+        path: SubmissionPath,
+        build_key: str,
+        grant_ref: str | None = None,
+        envelope_digest: str | None = None,
+    ) -> SubmissionClaim:
         record = self.records.setdefault(
             (tenant_id, intent_id),
             SubmissionRecord(
@@ -140,10 +152,16 @@ class Ledger:
                 intent_id=intent_id,
                 draft_digest=draft_digest,
                 submitted_by=submitted_by,
+                path=path,
+                grant_ref=grant_ref,
+                envelope_digest=envelope_digest,
                 job=None,
             ),
         )
-        return SubmissionClaim(record=record, acquired=not self.busy)
+        return SubmissionClaim(record=record, acquired=not self.busy, claim_epoch=1)
+
+    def release(self, *, tenant_id: str, intent_id: str, claim_epoch: int, build_key: str) -> None:
+        return None
 
     def record_job(self, *, tenant_id: str, intent_id: str, job: c.SefJobRef) -> SubmissionRecord:
         if self.lose_next_record:
