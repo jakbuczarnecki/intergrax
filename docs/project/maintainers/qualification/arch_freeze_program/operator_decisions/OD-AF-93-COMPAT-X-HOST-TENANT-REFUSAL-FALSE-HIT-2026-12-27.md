@@ -5,12 +5,12 @@
 | **Record ID** | OD-AF-93-COMPAT-X-HOST-TENANT-REFUSAL-FALSE-HIT-2026-12-27 |
 | **Stage** | ARCH-FREEZE AFS-W7-05 |
 | **Basis** | The orchestrator's question in chat, naming the path, and the Operator's answer. |
-| **Date** | 2026-12-27, after the G2 candidate `c1868129e5` was pushed; the orchestrator did not extract the exact timestamp. |
+| **Date** | 2026-12-27T17:32:17Z (extracted by the orchestrator from the session transcript c1bf33ea), after the G2 candidate `c1868129e5` was pushed. |
 | **Transcribed by** | goal item AFS-W7-05-P360, on the orchestrator's instruction. |
 
 ## Status
 
-DECIDED BY THE OPERATOR IN CHAT (relayed by the orchestrator, session c1bf33ea; exact timestamp not extracted). Publication of this record is not evidence.
+DECIDED BY THE OPERATOR IN CHAT (relayed by the orchestrator, session c1bf33ea; answer at 2026-12-27T17:32:17Z, extracted by the orchestrator from the session transcript c1bf33ea). Publication of this record is not evidence.
 
 ## The request
 
@@ -22,7 +22,7 @@ The orchestrator asked, naming the path, whether the Operator regards `intergrax
 
 ## Effect on the fixture
 
-No fixture is changed. The COMPAT-X fixture row under `tests/` stays worded PENDING OPERATOR DECISION; this record resolves it. Because no non-documentation path changes, G2 does not move.
+The fix author subsequently changed the COMPAT-X fixture row under `tests/` to cite this decision (commit `4998e71681`). That is a non-documentation change, so G2 is pinned again ([OD-AF-95](./OD-AF-95-G2-PIN-693689f7-2026-12-27.md)).
 
 ## Limits
 

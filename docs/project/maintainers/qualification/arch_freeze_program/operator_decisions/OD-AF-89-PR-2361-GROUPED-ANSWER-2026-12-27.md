@@ -16,6 +16,8 @@ ANSWERED BY THE OPERATOR IN CHAT to a named four-point request; relayed by the o
 
 Point 1 (one full CI run at the PR head) is **WITHDRAWN BY THE OPERATOR** the same day, before any dispatch: a later order in chat (translated) "absolutely do not run any full CI", at 2026-12-27T15:23:20Z (extracted by the orchestrator from the session transcript c1bf33ea), later than and consistent with the order of 14:14:36Z. No full CI run was dispatched and none may be without a new explicit Operator consent. Points 2-4 are unchanged.
 
+**Added 2026-12-27:** at 2026-12-27T18:12:53Z the Operator consented to one full CI run at the final head of PR 2361 ([OD-AF-94](./OD-AF-94-ONE-TENANT-ONE-CI-SAME-PR-2026-12-27.md) point 2). For that one run it supersedes this withdrawal.
+
 ## The request
 
 Four points, with the recommendation "yes" for each.
