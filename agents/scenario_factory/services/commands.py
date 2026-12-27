@@ -14,6 +14,7 @@ from intergrax.contracts.decision_record import DecisionProposalRef
 from pydantic import ValidationError
 
 from ..blueprint import SandboxBudgets
+from ..candidates import MetricRule
 from ..canonical import canonical_json_bytes
 from ..contracts import (
     Digest,
@@ -24,6 +25,7 @@ from ..contracts import (
     SfxSessionState,
 )
 from ..contracts.base import ArtifactVersionRef
+from ..engineering.delegated import DelegatedUse
 from ..error_location import schema_message, schema_pointer
 from ..testplan import AcceptanceTruth, PlanningRequest
 from .artifacts import _parse_object
@@ -102,6 +104,36 @@ class SubmitAgenticCommand(Command):
     request: EngineeringHandoffRequest
     specification_ref: ArtifactVersionRef
     test_plan_ref: ArtifactVersionRef
+
+
+class DeclareMetricsCommand(ScenarioCommand):
+    mission_id: Identifier
+    work_item_id: Identifier
+    #: The order is the priority of the comparison.
+    rules: tuple[MetricRule, ...]
+
+
+class CompareCandidatesCommand(ScenarioCommand):
+    mission_id: Identifier
+    work_item_id: Identifier
+    comparison_id: Identifier
+    declaration_digest: Digest
+
+
+class SubmitDelegatedCommand(Command):
+    mission_id: Identifier
+    candidate_id: Identifier
+    request: EngineeringHandoffRequest
+    specification_ref: ArtifactVersionRef
+    test_plan_ref: ArtifactVersionRef
+    use: DelegatedUse
+
+
+class RunReportCommand(ScenarioCommand):
+    mission_id: Identifier
+    candidate_id: Identifier
+    blueprint_ref: ArtifactVersionRef
+    run_id: Identifier
 
 
 def require_own_authorship(created_by: PrincipalRef, principal_id: str) -> None:

@@ -71,7 +71,7 @@ MISSION_STOP: Final = _operation("sfx.mission_stop")
 MISSION_OPERATIONS: Final = (MISSION_PAUSE, MISSION_RESUME, MISSION_REVOKE, MISSION_STATUS, MISSION_STOP)
 
 
-def _load(content: bytes) -> MissionCommand:
+def load_mission_command(content: bytes) -> MissionCommand:
     try:
         return MissionCommand.model_validate(parse_json_strict(content)).verify_digest()
     except ValueError as error:
@@ -108,32 +108,35 @@ def _handler(
             record=view.model_dump(mode="json", by_alias=True),
         )
 
-    return OperationHandler(_load, handle)
+    return OperationHandler(load_mission_command, handle)
 
 
 def mission_handlers(
     service: MissionControlService,
     *,
     scope: SfxScope,
-    approver: HumanApproverEvidence,
-    principal: CollaborativePrincipal,
+    human: Callable[[], tuple[HumanApproverEvidence, CollaborativePrincipal]],
     actor: PrincipalRef,
 ) -> Mapping[str, OperationHandler]:
     """Handlers of one authenticated request; identity and scope never come from a payload."""
 
     def pause(command: MissionCommand, address: MissionAddress) -> MissionStatus:
+        human()  # H10: a key, service or agent does not pause a mission
         return service.pause(scope, address, reason=command.reason, by=actor)
 
     def resume(command: MissionCommand, address: MissionAddress) -> MissionStatus:
+        approver, principal = human()
         return service.resume(scope, address, reason=command.reason, approver=approver, principal=principal)
 
     def revoke(command: MissionCommand, address: MissionAddress) -> MissionStatus:
+        approver, principal = human()
         return service.revoke(scope, address, reason=command.reason, approver=approver, principal=principal)
 
     def status(command: MissionCommand, address: MissionAddress) -> MissionStatus:
         return service.status(scope, address)
 
     def stop(command: MissionCommand, address: MissionAddress) -> MissionStatus:
+        approver, principal = human()
         return service.stop(scope, address, reason=command.reason, approver=approver, principal=principal)
 
     tenant = scope.tenant_id

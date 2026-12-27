@@ -18,6 +18,7 @@ from agents.scenario_factory.contracts import PrincipalRef
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
+from agents.scenario_factory.engineering.delegated import DelegatedEngineeringAdapter, DelegatedSubmitSettings
 from agents.scenario_factory.evaluation import ScenarioEvaluationService
 from agents.scenario_factory.execution import (
     MeasurementShaSource,
@@ -26,12 +27,19 @@ from agents.scenario_factory.execution import (
     SandboxScenarioRunner,
 )
 from agents.scenario_factory.jobs import EngineeringJobService
-from agents.scenario_factory.persistence import ScenarioCheckpointStore, ScenarioSessionStore, SfxArtifactStore
+from agents.scenario_factory.persistence import (
+    MissionStore,
+    ScenarioCheckpointStore,
+    ScenarioSessionStore,
+    SfxArtifactStore,
+)
+from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.safety import RecordedSafetyGates, SafetyEngineeringGates, SafetyGateService
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.testplan import RuntimeRequestFactory
+from agents.scenario_factory.value.service import BusinessMeasurementReader
 from intergrax.applications._shared.scenario_runtime_baseline import ScenarioRuntimeComposition
 from intergrax.collaborative_work.content_storage import ArtifactContentStore
 from intergrax.collaborative_work.decision_binding_composition import build_collaborative_decision_binding_service
@@ -45,6 +53,7 @@ from intergrax.collaborative_work.repository import (
     WorkItemExecutionLinkRepository,
     WorkItemRepository,
 )
+from intergrax.contracts.execution_evidence.persistence_port import EvidencePersistencePort
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
@@ -96,6 +105,9 @@ class StudioResources:
     session_manager: SessionManager | None = None
     jobs: JobResources | None = None
     sandbox: SandboxResources | None = None
+    #: Persisted runtime events; a run report names them as evidence.
+    run_events: EvidencePersistencePort | None = None
+    business_measurements: BusinessMeasurementReader | None = None
 
 
 def compose_ports(
@@ -130,6 +142,7 @@ def compose_ports(
     recorded_safety = RecordedSafetyGates(records)
     jobs = None
     agentic = None
+    delegated = None
     if resources.jobs is not None:
         jobs = EngineeringJobService(
             records=records,
@@ -146,6 +159,21 @@ def compose_ports(
             ledger=DocumentStoreSubmissionLedger(resources.jobs.documents),
             gates=SafetyEngineeringGates(safety, lambda *_: None),
         )
+        ledger = DocumentStoreSubmissionLedger(resources.jobs.documents)
+        missions = MissionStore(records)
+
+        def delegate(actor: PrincipalRef) -> DelegatedEngineeringAdapter:
+            # Delegation stays off: OD-SFX-R2-01 is not signed.
+            return DelegatedEngineeringAdapter(
+                approvals=approval_source,
+                ledger=ledger,
+                missions=missions,
+                actor=actor,
+                delegation=DelegatedSubmitSettings(enabled=False),
+                gates=SafetyEngineeringGates(safety, lambda *_: None),
+            )
+
+        delegated = delegate
     sandbox = None
     sandbox_runtime: Callable[[str], SandboxRuntime] | None = None
     if resources.sandbox is not None:
@@ -185,4 +213,7 @@ def compose_ports(
         evaluation=ScenarioEvaluationService(records),
         agentic=agentic,
         discovery_records=StoredDiscoveryRecords(records),
+        delegated=delegated,
+        run_evidence=None if resources.run_events is None else PlatformEventEvidence(resources.run_events),
+        business_measurements=resources.business_measurements,
     )

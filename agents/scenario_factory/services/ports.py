@@ -10,12 +10,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ..blueprint import ScenarioApprovalService
+from ..contracts import PrincipalRef
 from ..engineering.agentic import AgenticEngineeringAdapter
+from ..engineering.delegated import DelegatedEngineeringAdapter
 from ..evaluation import ScenarioEvaluationService
 from ..execution import SandboxRuntime, SandboxScenarioRunner
 from ..jobs import EngineeringJobService
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
+from ..reporting import EvidenceResolver
 from ..safety import RecordedSafetyGates, SafetyGateService
+from ..value.service import BusinessMeasurementReader
 from .discovery_records import StoredDiscoveryRecords
 from .errors import SfxError
 
@@ -42,6 +46,11 @@ class SfxPorts:
     evaluation: ScenarioEvaluationService | None = None
     agentic: AgenticEngineeringAdapter | None = None
     discovery_records: StoredDiscoveryRecords | None = None
+    #: Delegated submission in the name of one caller; off unless the host enables it.
+    delegated: Callable[[PrincipalRef], DelegatedEngineeringAdapter] | None = None
+    #: Resolves the platform evidence a run report names.
+    run_evidence: EvidenceResolver | None = None
+    business_measurements: BusinessMeasurementReader | None = None
     clock: Callable[[], datetime] = field(default=_now)
 
 

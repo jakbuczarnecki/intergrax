@@ -53,6 +53,10 @@ GRANT_STATUS: Final = SfxOperation(
 )
 AUTONOMY_OPERATIONS: Final = (GRANT_READ, GRANT_RECORD, GRANT_REVOKE, GRANT_STATUS)
 
+Human = Callable[[], tuple[HumanApproverEvidence, CollaborativePrincipal]]
+"""The approval evidence of the caller; it refuses a caller that is not an authenticated human."""
+Contributors = Callable[[GrantRequest], tuple[PrincipalRef, ...]]
+
 
 def _loader[RecordT: SfxRecord](record_type: type[RecordT]) -> Callable[[bytes], RecordT]:
     def load(content: bytes) -> RecordT:
@@ -62,6 +66,19 @@ def _loader[RecordT: SfxRecord](record_type: type[RecordT]) -> Callable[[bytes],
             raise SfxError("sfx.autonomy.payload", f"not a valid {record_type.SCHEMA_ID}") from error
 
     return load
+
+
+#: Payload type and strict loader of every operation, for the composed catalog.
+AUTONOMY_INPUTS: Final[Mapping[str, type[SfxRecord]]] = {
+    GRANT_READ.operation_id: GrantQuery,
+    GRANT_RECORD.operation_id: GrantRequest,
+    GRANT_REVOKE.operation_id: GrantRevocation,
+    GRANT_STATUS.operation_id: GrantQuery,
+}
+
+
+def autonomy_loader(operation_id: str) -> Callable[[bytes], SfxRecord]:
+    return _loader(AUTONOMY_INPUTS[operation_id])
 
 
 def _result(operation: SfxOperation, record: SfxRecord) -> SfxResult:
@@ -96,14 +113,16 @@ def autonomy_handlers(
     service: AutonomyGrantService,
     *,
     scope: SfxScope,
-    approver: HumanApproverEvidence,
-    principal: CollaborativePrincipal,
-    contributors: tuple[PrincipalRef, ...],
+    human: Human,
+    contributors: Contributors,
 ) -> Mapping[str, OperationHandler]:
     """Handlers of one authenticated request; identity and scope never come from a payload."""
 
     def record(payload: GrantRequest) -> SfxRecord:
-        return service.record(scope, payload, approver=approver, principal=principal, contributors=contributors)
+        approver, principal = human()
+        return service.record(
+            scope, payload, approver=approver, principal=principal, contributors=contributors(payload)
+        )
 
     def read(payload: GrantQuery) -> SfxRecord:
         return service.read(scope, payload.scenario_id, payload.mission_id)
@@ -112,6 +131,7 @@ def autonomy_handlers(
         return service.status(scope, payload.scenario_id, payload.mission_id)
 
     def revoke(payload: GrantRevocation) -> SfxRecord:
+        approver, principal = human()
         return service.revoke(
             scope,
             payload.scenario_id,

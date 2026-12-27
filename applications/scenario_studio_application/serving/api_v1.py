@@ -40,7 +40,9 @@ async def _read_bounded(request: Request) -> bytes:
 def _endpoint(
     layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState
 ) -> Callable[..., Awaitable[JSONResponse]]:
-    async def endpoint(request: Request, mode: str = "MANUAL", level: str | None = None) -> JSONResponse:
+    async def endpoint(
+        request: Request, mode: str = "MANUAL", level: str | None = None, workspace: str | None = None
+    ) -> JSONResponse:
         headers = request.headers
         x_api_key = headers.get("x-api-key")
         authorization = headers.get("authorization")
@@ -48,7 +50,7 @@ def _endpoint(
             principal = await run_in_threadpool(
                 authenticate, harness_auth, x_api_key=x_api_key, authorization=authorization
             )
-            context = request_context(principal, door="STUDIO", mode=mode, level=level)
+            context = request_context(principal, door="STUDIO", mode=mode, level=level, workspace=workspace)
             content = await _read_bounded(request)
             body = await run_in_threadpool(invoke, layer, operation_id, content, context)
         except SfxError as error:

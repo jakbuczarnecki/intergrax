@@ -48,6 +48,9 @@ class SfxRequestContext(SfxContractModel):
     tenant_id: Identifier | None = None
     #: Verified identity of an authenticated door; never taken from a payload.
     principal_id: Identifier | None = None
+    #: The workspace the caller names at the door, for a payload that carries none.
+    #: Naming it grants nothing: membership of the caller is checked for it.
+    workspace_id: Identifier | None = None
 
 
 def offline_context(

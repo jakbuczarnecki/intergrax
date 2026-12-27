@@ -36,6 +36,24 @@ VALUE_HANDOFF: Final = SfxOperation(
 )
 VALUE_OPERATIONS: Final = (VALUE_ESTIMATE, VALUE_HANDOFF)
 
+VALUE_INPUTS: Final[Mapping[str, type[SfxRecord]]] = {
+    VALUE_ESTIMATE.operation_id: ValueRequest,
+    VALUE_HANDOFF.operation_id: HandoffRequest,
+}
+
+
+def value_loader(operation_id: str) -> Callable[[bytes], SfxRecord]:
+    """Strict bytes to the payload of ``operation_id``."""
+    record_type = VALUE_INPUTS[operation_id]
+
+    def load(content: bytes) -> SfxRecord:
+        try:
+            return record_type.model_validate(parse_json_strict(content)).verify_digest()
+        except ValueError as error:
+            raise SfxError("sfx.value.payload", f"not a valid {record_type.SCHEMA_ID}") from error
+
+    return load
+
 
 def _handler[RecordT: (ValueRequest, HandoffRequest)](
     operation: SfxOperation,
@@ -43,12 +61,6 @@ def _handler[RecordT: (ValueRequest, HandoffRequest)](
     scope: SfxScope,
     run: Callable[[RecordT], SfxResult],
 ) -> OperationHandler:
-    def load(content: bytes) -> SfxRecord:
-        try:
-            return record_type.model_validate(parse_json_strict(content)).verify_digest()
-        except ValueError as error:
-            raise SfxError("sfx.value.payload", f"not a valid {record_type.SCHEMA_ID}") from error
-
     def handle(payload: SfxRecord) -> SfxResult:
         if not isinstance(payload, record_type):
             raise SfxError("sfx.value.payload", f"{operation.operation_id} needs {record_type.SCHEMA_ID}")
@@ -59,7 +71,7 @@ def _handler[RecordT: (ValueRequest, HandoffRequest)](
         except SfxPersistenceError as error:
             raise SfxError(error.code, "the record store refused the request") from error
 
-    return OperationHandler(load, handle)
+    return OperationHandler(value_loader(operation.operation_id), handle)
 
 
 def value_handlers(

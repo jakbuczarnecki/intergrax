@@ -8,6 +8,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
+from pydantic import BaseModel
+
 from ..canonical import canonical_json_bytes
 from ..contracts import SfxRecord
 from .artifacts import load_artifact, load_draft
@@ -83,6 +85,21 @@ def _reconcile_tenant(record: SfxRecord, context: SfxRequestContext) -> None:
         )
 
 
+def _caller_scope(record: BaseModel, context: SfxRequestContext) -> SfxRequestContext:
+    """A payload may name the caller's tenant and one workspace; it never changes the identity."""
+    payload = record.model_dump(mode="json")
+    if "tenant_id" in payload and context.tenant_id is not None and payload["tenant_id"] != context.tenant_id:
+        raise SfxPolicyError("sfx.policy.tenant_mismatch", "the input names another tenant", pointer="/tenant_id")
+    declared = payload.get("workspace_id")
+    if declared is None:
+        return context
+    if context.workspace_id is not None and context.workspace_id != declared:
+        raise SfxPolicyError(
+            "sfx.policy.workspace_mismatch", "the input names another workspace", pointer="/workspace_id"
+        )
+    return context.model_copy(update={"workspace_id": declared})
+
+
 class SfxServiceLayer:
     """Authorizes, then runs one catalog operation. Doors parse transport and render."""
 
@@ -115,7 +132,7 @@ class SfxServiceLayer:
         handler = self._handlers[operation_id]
         record = handler.load(content)
         if handler.run_as is not None:
-            return handler.run_as(record, context)
+            return handler.run_as(record, _caller_scope(record, context))
         _reconcile_tenant(record, context)
         assert handler.run is not None
         return handler.run(record)

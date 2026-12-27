@@ -41,7 +41,12 @@ def authenticate(
 
 
 def request_context(
-    principal: HarnessAuthenticatedPrincipal | None, *, door: Door, mode: str, level: str | None
+    principal: HarnessAuthenticatedPrincipal | None,
+    *,
+    door: Door,
+    mode: str,
+    level: str | None,
+    workspace: str | None = None,
 ) -> SfxRequestContext:
     """Tenant and principal come from the verified credential only; ``level`` can only restrict."""
     if principal is None or not principal.tenant_id or not principal.auth_subject:
@@ -58,6 +63,7 @@ def request_context(
                 "actor_kind": "HUMAN" if human else "SYSTEM",
                 "tenant_id": principal.tenant_id,
                 "principal_id": principal.auth_subject,
+                "workspace_id": workspace,
             }
         )
     except ValidationError as error:

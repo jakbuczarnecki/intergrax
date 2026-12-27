@@ -128,5 +128,6 @@ def test_handler_refuses_another_tenant(tmp_path: Path) -> None:
     service = ScenarioValueService(records=case.world.records)
     handler = value_handlers(service, scope=OTHER_TENANT, principal=AUTHOR)[VALUE_ESTIMATE.operation_id]
     payload = handler.load(canonical_json_bytes(case.request()))
+    assert handler.run is not None
     with pytest.raises(SfxError, match="sfx.value.tenant"):
         handler.run(payload)

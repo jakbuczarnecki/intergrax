@@ -62,9 +62,8 @@ def _layer(world: World) -> SfxServiceLayer:
     handlers = autonomy_handlers(
         world.service,
         scope=SCOPE,
-        approver=evidence(),
-        principal=principal(),
-        contributors=(AUTHOR,),
+        human=lambda: (evidence(), principal()),
+        contributors=lambda _: (AUTHOR,),
     )
     return SfxServiceLayer(CORE_CATALOG.extended(*AUTONOMY_OPERATIONS), {**CORE_HANDLERS, **handlers})
 

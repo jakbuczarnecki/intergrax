@@ -51,13 +51,15 @@ def build_sfx_mcp_definition(catalog: OperationCatalog) -> McpServerDefinition:
 
 
 def _tool(layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState) -> McpTool:
-    async def call(content: str, mode: str = "MANUAL", level: str | None = None) -> dict[str, object]:
+    async def call(
+        content: str, mode: str = "MANUAL", level: str | None = None, workspace: str | None = None
+    ) -> dict[str, object]:
         from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_caller_principal
         from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
 
         principal = resolve_mcp_caller_principal(harness_auth=harness_auth, identity_mode=McpIdentityMode.HARNESS_BOUND)
         try:
-            context = request_context(principal, door="MCP", mode=mode, level=level)
+            context = request_context(principal, door="MCP", mode=mode, level=level, workspace=workspace)
             return await asyncio.to_thread(invoke, layer, operation_id, content.encode("utf-8"), context)
         except SfxError as error:
             return error_body(error)

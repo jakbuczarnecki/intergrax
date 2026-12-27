@@ -91,7 +91,7 @@ def test_stop_is_final(world: World) -> None:
 
 def test_operations_extend_the_catalog_and_check_the_tenant(world: World) -> None:
     CORE_CATALOG.extended(*MISSION_OPERATIONS)
-    handlers = mission_handlers(world.control, scope=SCOPE, actor=AGENT, **_human())  # type: ignore[arg-type]
+    handlers = mission_handlers(world.control, scope=SCOPE, actor=AGENT, human=lambda: (evidence(), principal()))
     assert set(handlers) == {item.operation_id for item in MISSION_OPERATIONS}
     fields = {
         "tenant_id": SCOPE.tenant_id,
@@ -101,6 +101,7 @@ def test_operations_extend_the_catalog_and_check_the_tenant(world: World) -> Non
         "reason": "look",
     }
     pause = handlers["sfx.mission_pause"]
+    assert pause.run is not None
     result = pause.run(pause.load(canonical_json_bytes(MissionCommand.sealed(**fields))))
     assert result.record is not None and result.record["state"] == "PAUSED"
     with pytest.raises(SfxError):
