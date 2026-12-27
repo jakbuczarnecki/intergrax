@@ -22,6 +22,7 @@ from intergrax.applications._shared.host_queue_execution_wiring import (
     apply_queue_worker_environment_profile,
     resolve_host_queue_execution_dependencies,
 )
+from intergrax.applications._shared.host_tenant_refusal import register_host_tenant_refusal
 from intergrax.applications._shared.identity_wiring import wire_application_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
@@ -266,6 +267,7 @@ def create_legal_backend_app(
         run_service=run_service,
     )
     app = create_app(api_cfg)
+    register_host_tenant_refusal(app)
 
     if settings.openapi_enabled_override is True:
         app.docs_url = "/docs"

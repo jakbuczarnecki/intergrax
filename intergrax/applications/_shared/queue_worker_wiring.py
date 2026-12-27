@@ -361,7 +361,7 @@ def wire_optional_queue_execution(
     )
     if broker_url_refused_in_strict_posture("memory://"):
         pass
-    queue = CeleryTaskQueue(worker_app)
+    queue = CeleryTaskQueue(worker_app, kv_store=kv_store)
     adapter = QueuedHostTaskExecutionAdapter(
         queue,
         run_service,

@@ -323,6 +323,8 @@ def build_harness_host_runtime(
     settings: Any = None,
     tenant_id: str | None = None,
     sandbox_session_tenant_id: str | None = None,
+    execution_tenant_id: str | None = None,
+    gate_execution_tenant: bool = True,
     trace_db_path: Path | None = None,
     trace_store: RunTraceStore | None = None,
     runtime_events_db_path: Path | None = None,
@@ -624,6 +626,11 @@ def build_harness_host_runtime(
         ),
     )
     resolved_tenant_id = (tenant_id or "").strip()
+    # One host serves one tenant. A host whose runs execute under another identifier than
+    # ``tenant_id`` names it here; the tool wiring then compares runs against that value.
+    run_tenant_id = (execution_tenant_id or "").strip()
+    if run_tenant_id:
+        env_wiring.tool_wiring.wiring_context.tenant_id = run_tenant_id
     orchestration_governance_evidence_recorder = (
         build_orchestration_governance_evidence_recorder(
             governance_evidence_persistence=strict_governance_evidence_persistence,
@@ -846,6 +853,8 @@ def build_harness_host_runtime(
             admit_root_governance_identity=harness_execution_governance.admit_root_governance_identity,
             decision_finalization_persistence=resolved_decision_finalization_persistence,
         )
+        if gate_execution_tenant:
+            execution = execution.bound_to_host_tenant(run_tenant_id or resolved_tenant_id)
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
         if require_strict_orchestration_topology_reliability:
             orchestration_topology_wiring = build_harness_host_orchestration_topology_wiring(

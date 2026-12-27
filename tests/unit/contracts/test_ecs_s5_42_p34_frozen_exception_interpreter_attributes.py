@@ -29,7 +29,10 @@ from intergrax.runtime.nexus.errors.declarative_policy_violation_error import (
     DeclarativePolicyViolationError,
 )
 from intergrax.runtime.nexus.errors.output_validation_error import OutputValidationError
-from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolScopeViolationError
+from intergrax.runtime.nexus.errors.tool_scope_violation_error import (
+    ToolHostTenantViolationError,
+    ToolScopeViolationError,
+)
 from intergrax.runtime.nexus.tools.agent_governance_approval_pause_bridge import (
     AgentGovernanceApprovalPauseRequired,
 )
@@ -93,6 +96,10 @@ def _tool_scope() -> BaseException:
     return ToolScopeViolationError("r", "a", "t")
 
 
+def _tool_host_tenant() -> BaseException:
+    return ToolHostTenantViolationError("r", "a", "t", "reason")
+
+
 def _agent_governance_pause() -> BaseException:
     return AgentGovernanceApprovalPauseRequired(signal=_Opaque())  # type: ignore[arg-type]
 
@@ -131,6 +138,7 @@ _FACTORIES: tuple[Callable[[], BaseException], ...] = (
     _dp_hitl_required,
     _output_validation,
     _tool_scope,
+    _tool_host_tenant,
     _agent_governance_pause,
     _dp_hitl_pause,
     _grant_mismatch,

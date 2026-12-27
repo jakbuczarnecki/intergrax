@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -26,7 +27,7 @@ from dispute_sim_application.tests.dispute_sim_ac3_projection import (
     build_dispute_sim_test_contract_authority,
     build_dispute_sim_test_registry_projection,
 )
-from dispute_sim_application.tests.host.conftest import DISPUTE_SIM_TEST_API_KEY
+from dispute_sim_application.tests.host.conftest import DISPUTE_SIM_TEST_API_KEY, DISPUTE_SIM_TEST_TENANT_ID
 
 pytestmark = [pytest.mark.unit]
 
@@ -111,7 +112,7 @@ def test_dispute_sim_backend_run(
     )
     response = client.post(
         f"{_PREFIX}/run",
-        json={"tenant_id": "tenant-1", "message": "hello", "capability": "dispute.intake"},
+        json={"tenant_id": DISPUTE_SIM_TEST_TENANT_ID, "message": "hello", "capability": "dispute.intake"},
     )
     assert response.status_code == 200, response.text
     assert response.json().get("state") == "completed"
@@ -155,3 +156,35 @@ def test_dispute_sim_host_hands_runtime_durable_human_decision_store(
     assert "disable_human_decision_persistence" not in captured
     assert isinstance(captured.get("human_decision_store"), SQLiteHumanDecisionStore)
     assert (tmp_path / HUMAN_DECISIONS_DB_NAME).is_file()
+
+
+def test_dispute_sim_backend_refuses_a_run_of_another_tenant(
+    runtime_events_db_path: Path,
+    execution_continuation_state_store: ExecutionContinuationStateStore,
+    _stub_host_llm: None,
+    _diagnostic_cursor_secret: None,
+    dispute_sim_host_test_manifest: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One host serves one tenant: a key of another tenant cannot run on it."""
+    monkeypatch.setenv(
+        "DISPUTE_SIM_BACKEND_API_KEYS_JSON",
+        json.dumps({"foreign-key": {"tenant_id": "tenant-foreign", "user_id": "user-1"}}),
+    )
+    client = TestClient(
+        create_dispute_sim_backend_app(
+            registry_projection=build_dispute_sim_test_registry_projection(),
+            agent_contract_authority=build_dispute_sim_test_contract_authority(),
+            runtime_events_db_path=runtime_events_db_path,
+            execution_continuation_state_store=execution_continuation_state_store,
+            **reference_host_platform_persistence_kwargs(),
+        ),
+        headers={"X-API-Key": "foreign-key"},
+    )
+
+    response = client.post(
+        f"{_PREFIX}/run",
+        json={"tenant_id": "tenant-foreign", "message": "hello", "capability": "dispute.intake"},
+    )
+
+    assert (response.status_code, response.json()) == (403, {"detail": "host_tenant_mismatch"})
