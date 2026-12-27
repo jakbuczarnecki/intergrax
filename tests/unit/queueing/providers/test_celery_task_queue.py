@@ -5,7 +5,6 @@
 from unittest.mock import Mock
 
 import pytest
-
 from intergrax.queueing.contracts.task_queue import (
     TaskHandle,
     TaskRequest,
@@ -13,14 +12,31 @@ from intergrax.queueing.contracts.task_queue import (
     TaskStatus,
 )
 from intergrax.queueing.providers.celery.celery_task_queue import CeleryTaskQueue
+from intergrax.queueing.task_index import record_task_index
+from tests.unit.queueing.worker.dispatcher_test_kv import DispatcherTestKVStore
 
 pytestmark = pytest.mark.unit
+
 
 class DummyAsyncResult:
     def __init__(self, state, result=None, retries=0):
         self.state = state
         self.result = result
         self.retries = retries
+
+
+def _owned_queue(mock_app, task_id="id", tenant_id="t1"):
+    kv = DispatcherTestKVStore()
+    record_task_index(
+        kv,
+        tenant_id=tenant_id,
+        task_id=task_id,
+        task_name="logical.task",
+        provider="celery",
+        status=TaskStatus.PENDING,
+    )
+    handle = TaskHandle(task_id=task_id, provider="celery", tenant_id=tenant_id)
+    return CeleryTaskQueue(app=mock_app, kv_store=kv), handle
 
 
 def test_enqueue_sends_generic_task():
@@ -67,9 +83,7 @@ def test_get_status_mapping(celery_state, expected_status):
     mock_app = Mock()
     mock_app.AsyncResult.return_value = DummyAsyncResult(state=celery_state)
 
-    queue = CeleryTaskQueue(app=mock_app)
-
-    handle = TaskHandle(task_id="id", provider="celery")
+    queue, handle = _owned_queue(mock_app)
 
     status = queue.get_status(handle)
 
@@ -84,9 +98,7 @@ def test_get_result_success():
         retries=2,
     )
 
-    queue = CeleryTaskQueue(app=mock_app)
-
-    handle = TaskHandle(task_id="id", provider="celery")
+    queue, handle = _owned_queue(mock_app)
 
     result = queue.get_result(handle)
 
@@ -105,9 +117,7 @@ def test_get_result_failure():
         retries=1,
     )
 
-    queue = CeleryTaskQueue(app=mock_app)
-
-    handle = TaskHandle(task_id="id", provider="celery")
+    queue, handle = _owned_queue(mock_app)
 
     result = queue.get_result(handle)
 
@@ -120,13 +130,9 @@ def test_get_result_failure():
 
 def test_get_result_not_finished():
     mock_app = Mock()
-    mock_app.AsyncResult.return_value = DummyAsyncResult(
-        state="STARTED"
-    )
+    mock_app.AsyncResult.return_value = DummyAsyncResult(state="STARTED")
 
-    queue = CeleryTaskQueue(app=mock_app)
-
-    handle = TaskHandle(task_id="id", provider="celery")
+    queue, handle = _owned_queue(mock_app)
 
     result = queue.get_result(handle)
 
@@ -135,7 +141,30 @@ def test_get_result_not_finished():
 
 def test_celery_cancel():
     mock_app = Mock()
-    queue = CeleryTaskQueue(app=mock_app)
-    handle = TaskHandle(task_id="task-99", provider="celery")
+    queue, handle = _owned_queue(mock_app, task_id="task-99")
     assert queue.cancel(handle) is True
     mock_app.control.revoke.assert_called_once_with("task-99", terminate=True)
+
+
+@pytest.mark.parametrize(
+    "tenant_id,task_id,has_store",
+    [
+        (None, "id", True),
+        ("t2", "id", True),
+        ("t1", "unknown", True),
+        ("t1", "id", False),
+    ],
+    ids=["no_tenant", "foreign_tenant", "unindexed_id", "no_kv_store"],
+)
+@pytest.mark.parametrize("operation", ["get_status", "get_result", "cancel"])
+def test_by_id_operations_refuse_unowned_task(operation, tenant_id, task_id, has_store):
+    mock_app = Mock()
+    owned_queue, _ = _owned_queue(mock_app)
+    queue = owned_queue if has_store else CeleryTaskQueue(app=mock_app)
+    handle = TaskHandle(task_id=task_id, provider="celery", tenant_id=tenant_id)
+
+    with pytest.raises(PermissionError, match="celery_task_tenant_mismatch"):
+        getattr(queue, operation)(handle)
+
+    mock_app.AsyncResult.assert_not_called()
+    mock_app.control.revoke.assert_not_called()

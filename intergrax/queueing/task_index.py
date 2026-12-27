@@ -169,6 +169,18 @@ def update_task_index_status(
     save_task_index(kv_store, tenant_id, updated)
 
 
+def is_task_indexed(
+    kv_store: DistributedKVStore,
+    *,
+    tenant_id: str,
+    task_id: str,
+    provider: str,
+) -> bool:
+    return any(
+        record.task_id == task_id and record.provider == provider for record in load_task_index(kv_store, tenant_id)
+    )
+
+
 def list_tasks_from_index(
     kv_store: DistributedKVStore,
     tenant_id: str,
