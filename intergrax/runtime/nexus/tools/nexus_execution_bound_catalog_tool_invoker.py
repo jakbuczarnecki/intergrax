@@ -15,6 +15,7 @@ from intergrax.contracts.execution_bound_catalog_tool_invocation import (
     ExecutionBoundCatalogToolInvokeRequest,
 )
 from intergrax.contracts.execution_identity import validate_run_id, validate_task_id
+from intergrax.contracts.request_identity_spine import require_identity_of_request
 from intergrax.llm_adapters.contracts.llm_adapter import LLMAdapter
 from intergrax.prompts.registry.prompt_registry_resolver import (
     resolve_yaml_prompt_registry,
@@ -176,6 +177,11 @@ class NexusExecutionBoundCatalogToolInvoker:
                 message="execution_bound.catalog",
                 task_id=resolved_task_id,
                 run_id=resolved_run_id,
+                canonical_identity=require_identity_of_request(
+                    self.binding.canonical_identity,
+                    tenant_id=tenant_id,
+                    user_id=self.binding.user_id,
+                ),
             ),
             run_id=resolved_run_id,
             tool_traces=[],
