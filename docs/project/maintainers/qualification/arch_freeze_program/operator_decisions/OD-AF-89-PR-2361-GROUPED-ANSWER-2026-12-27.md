@@ -5,7 +5,7 @@
 | **Record ID** | OD-AF-89-PR-2361-GROUPED-ANSWER-2026-12-27 |
 | **Stage** | ARCH-FREEZE AFS-W7-05 |
 | **Basis** | One grouped request of the orchestrator to the Operator in chat and the Operator's answer. |
-| **Date** | 2026-12-27 (after 15:10Z, after the review FAIL at `73273e431642`) |
+| **Date** | 2026-12-27; answer at 2026-12-27T15:16:18Z (extracted by the orchestrator from the session transcript c1bf33ea), after the review FAIL at `73273e431642` |
 | **Transcribed by** | goal item AFS-W7-05-P354, on the orchestrator's instruction. |
 
 ## Status
@@ -14,7 +14,7 @@ ANSWERED BY THE OPERATOR IN CHAT to a named four-point request; relayed by the o
 
 ## Withdrawal of point 1
 
-Point 1 (one full CI run at the PR head) is **WITHDRAWN BY THE OPERATOR** the same day, before any dispatch: a later order in chat (translated) "absolutely do not run any full CI". No full CI run was dispatched and none may be without a new explicit Operator consent. Points 2-4 are unchanged.
+Point 1 (one full CI run at the PR head) is **WITHDRAWN BY THE OPERATOR** the same day, before any dispatch: a later order in chat (translated) "absolutely do not run any full CI", at 2026-12-27T15:23:20Z (extracted by the orchestrator from the session transcript c1bf33ea), later than and consistent with the order of 14:14:36Z. No full CI run was dispatched and none may be without a new explicit Operator consent. Points 2-4 are unchanged.
 
 ## The request
 
@@ -32,6 +32,6 @@ Four points, with the recommendation "yes" for each.
 ## Limits
 
 - Not a PASS for any row.
-- Not a ratification of the pin SHA beyond point 4 as asked.
+- Point 4 concerns only the publication form (the pin in the same PR as the fix, merged as a merge commit). It ratifies no SHA; the SHA it named (`b901a0acbc`) has since been superseded; it does not extend to any later G2.
 - Point 2 was given without the paths on the Operator's screen.
 - Does not cover OD-AF-12, ENTRY, CLOSED or RESIDUAL acceptances.
