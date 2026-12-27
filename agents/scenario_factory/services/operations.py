@@ -60,7 +60,7 @@ from .delivery import DELIVERY_OPERATIONS, BuildRecords
 from .errors import SfxError, SfxPolicyError
 from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
 from .lifecycle import ScenarioProgress
-from .mission_run import MISSION_RUN_OPERATIONS
+from .mission_run import MISSION_RUN_OPERATIONS, pending_evaluation_build
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 from .product import PRODUCT_OPERATIONS
@@ -363,6 +363,7 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
         built = head.engineering_job_ref
         if built is None or built.artifact_id != job.artifact_id:
             raise SfxTransitionRejected("this job is not the current build of the scenario")
+    record_on_candidate = pending_evaluation_build(ports, scope, command)
     persisted = evaluation.evaluate(
         scope,
         EvaluationRequest(
@@ -383,6 +384,9 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
             job=job.artifact_ref(),
             reason="recorded sandbox run evaluated",
         )
+    # Repeating the operation repairs a verdict stored without its candidate revision.
+    if record_on_candidate is not None:
+        record_on_candidate(context, persisted, recorded.measurements.latency_p50_ms)
     return record_result("sfx.evaluate_run", persisted.verdict)
 
 

@@ -6,8 +6,9 @@ The host never imports generated code. It verifies that its own job record state
 ``DETERMINISTIC_SCAFFOLD`` and that the tree about to run has the digest of that record, and
 starts ``sandbox_child.py``, which composes the platform scenario runtime there. The child
 gets a minimal environment and no path to a host store: the host validates its answer and
-writes the runtime events and the replay run record itself. The wall time of a case is the
-runner's: cancelling ``execute`` ends the process tree.
+writes the runtime events and the replay run record itself. The times of a case are the
+runner's: ``prepare`` returns when the child states it is ready, before it loads package code,
+and leaving or cancelling it ends the process tree.
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ import signal
 import subprocess
 import sys
 import tempfile
-from collections.abc import Iterable
+from collections.abc import AsyncIterator, Iterable
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -160,6 +162,11 @@ class ScaffoldSandboxRuntime:
         return self._posture().aborts_on_budget
 
     async def execute(self, *, message: str, user_id: str, task_id: TaskId) -> ChildExecution:
+        async with self.prepare(message=message, user_id=user_id, task_id=task_id) as case:
+            return await case.execute()
+
+    @asynccontextmanager
+    async def prepare(self, *, message: str, user_id: str, task_id: TaskId) -> AsyncIterator[_PreparedScaffoldCase]:
         """``PermissionError`` and ``OSError`` keep the meaning they have for an in-process run."""
         with tempfile.TemporaryDirectory(prefix="sfx-sbx-", ignore_cleanup_errors=True) as directory:
             run_dir = Path(directory)
@@ -177,8 +184,12 @@ class ScaffoldSandboxRuntime:
             payload = request.model_dump_json().encode("utf-8")
             if len(payload) > wire.MAX_REQUEST_BYTES:
                 raise SandboxChildError("sfx.sandbox.request_oversized")
-            response = await run_child(self.child, payload, run_dir)
-        return self._accept(response, str(task_id))
+            async with started_child(self.child, payload, run_dir) as child:
+                if not child.ready:
+                    # It ended without becoming ready: whatever it says, no scenario work ran.
+                    self._parse(await child.answer())
+                    raise SandboxChildError("sfx.sandbox.answer_before_ready")
+                yield _PreparedScaffoldCase(self, child, str(task_id))
 
     def _budget(self) -> wire.ChildBudget:
         budgets = self.delivered.budgets
@@ -202,8 +213,8 @@ class ScaffoldSandboxRuntime:
             raise DigestRefused("sfx.execution.tree_digest", "the package tree differs from the job record")
         return target
 
-    def _accept(self, response: bytes, task_id: str) -> ChildExecution:
-        """Validate the whole answer before anything of it is stored."""
+    def _parse(self, response: bytes) -> wire.ChildAnswer:
+        """The typed answer, or the error a failure of the child stands for."""
         try:
             answer = wire.CHILD_RESPONSE.validate_json(response)
         except ValidationError:
@@ -217,6 +228,11 @@ class ScaffoldSandboxRuntime:
             if answer.reason == "ENVIRONMENT":
                 raise OSError("the sandbox child could not use its environment")
             raise SandboxChildError(f"sfx.sandbox.child_{answer.reason.lower()}")
+        return answer
+
+    def _accept(self, response: bytes, task_id: str) -> ChildExecution:
+        """Validate the whole answer before anything of it is stored."""
+        answer = self._parse(response)
         if answer.posture != self._posture() or answer.task_id != task_id:
             raise SandboxChildError("sfx.sandbox.answer_foreign")
         try:
@@ -290,7 +306,54 @@ def _oversized(answer_file: Path, log_file: Path) -> bool:
     return answer_file.stat().st_size > wire.MAX_RESPONSE_BYTES or log_file.stat().st_size > wire.MAX_LOG_BYTES
 
 
-async def run_child(child: Path, payload: bytes, run_dir: Path) -> bytes:
+@dataclass(frozen=True, slots=True)
+class _PreparedScaffoldCase:
+    runtime: ScaffoldSandboxRuntime
+    child: StartedChild
+    task_id: str
+
+    async def execute(self) -> ChildExecution:
+        return self.runtime._accept(await self.child.answer(), self.task_id)
+
+
+def _states_ready(answer_file: Path) -> bool:
+    with answer_file.open("rb") as stream:
+        return stream.read(len(wire.READY_LINE)) == wire.READY_LINE
+
+
+async def _wait(process: subprocess.Popen[bytes], answer_file: Path, log_file: Path, *, for_ready: bool) -> None:
+    while process.poll() is None and not _oversized(answer_file, log_file):
+        if for_ready and _states_ready(answer_file):
+            return
+        await asyncio.sleep(_POLL_SECONDS)
+
+
+@dataclass(frozen=True, slots=True)
+class StartedChild:
+    """A child that either stated it is ready and waits, or has ended without that."""
+
+    process: subprocess.Popen[bytes]
+    answer_file: Path
+    log_file: Path
+    #: Read once, before the child may load package code; nothing later changes it.
+    ready: bool
+
+    async def answer(self) -> bytes:
+        """Let the child work and return what it wrote after its ready line."""
+        (self.answer_file.parent / wire.GO_FILE).touch()
+        await _wait(self.process, self.answer_file, self.log_file, for_ready=False)
+        if self.process.poll() is None:
+            _end_tree(self.process)
+        if _oversized(self.answer_file, self.log_file):
+            raise SandboxChildError("sfx.sandbox.answer_oversized")
+        if self.process.returncode != 0:
+            raise SandboxChildError("sfx.sandbox.child_crashed")
+        written = self.answer_file.read_bytes()
+        return written.removeprefix(wire.READY_LINE) if self.ready else written
+
+
+@asynccontextmanager
+async def started_child(child: Path, payload: bytes, run_dir: Path) -> AsyncIterator[StartedChild]:
     """One process: the request on stdin, at most ``MAX_RESPONSE_BYTES`` back, ended with its tree."""
     request_file, answer_file, log_file = run_dir / "request", run_dir / "answer", run_dir / "log"
     request_file.write_bytes(payload)
@@ -307,13 +370,14 @@ async def run_child(child: Path, payload: bytes, run_dir: Path) -> bytes:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:
-            while process.poll() is None and not _oversized(answer_file, log_file):
-                await asyncio.sleep(_POLL_SECONDS)
+            await _wait(process, answer_file, log_file, for_ready=True)
+            yield StartedChild(process, answer_file, log_file, _states_ready(answer_file))
         finally:
             if process.poll() is None:
                 _end_tree(process)
-    if _oversized(answer_file, log_file):
-        raise SandboxChildError("sfx.sandbox.answer_oversized")
-    if process.returncode != 0:
-        raise SandboxChildError("sfx.sandbox.child_crashed")
-    return answer_file.read_bytes()
+
+
+async def run_child(child: Path, payload: bytes, run_dir: Path) -> bytes:
+    """One process from start to answer."""
+    async with started_child(child, payload, run_dir) as process:
+        return await process.answer()

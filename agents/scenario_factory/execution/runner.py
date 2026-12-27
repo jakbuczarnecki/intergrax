@@ -6,6 +6,10 @@ Every test case runs once through ``SandboxRuntime``, that is ``execute_scenario
 case, the platform conformance check and proof runner check the package. There is no
 execution loop, retry or tool dispatch of SFX. ``EvalResult.success`` is not read: judging
 the business outcome belongs to SFS-W2-07.
+
+The approved ``max_wall_time_seconds`` limits the scenario's work. A runtime that must first be
+started (``PreparingSandboxRuntime``) has ``PREPARATION_LIMIT_SECONDS`` for that, and passing it
+is ``BLOCKED`` / ``ENVIRONMENT``. The recorded case runtime covers the work only.
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Callable
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from typing import cast
 
@@ -34,8 +39,18 @@ from .admission import ApprovedPackageRun, PackageProof, admit, application_root
 from .bytecode import no_bytecode
 from .errors import PackageRefused, TenantScopeRefused
 from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
-from .ports import BlueprintApprovalCheck, RuntimeExecution, SafetyGateSource, SandboxRuntime
+from .ports import (
+    BlueprintApprovalCheck,
+    PreparingSandboxRuntime,
+    RuntimeExecution,
+    SafetyGateSource,
+    SandboxRuntime,
+)
 from .recorded import SandboxRunRecorder
+
+#: Fixed limit of starting a runtime for one case: package copy, interpreter and platform imports.
+#: It is not part of the approved wall time and no scenario or caller can change it.
+PREPARATION_LIMIT_SECONDS = 180
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,19 +77,59 @@ _STATES: dict[TaskState, tuple[CaseStatus, _Outcome]] = {
 
 
 class _CanonicalRuntime:
-    """``EvalRunner``'s runtime for one case: exactly the canonical scenario execution."""
+    """``EvalRunner``'s runtime for one case: exactly the canonical scenario execution.
 
-    def __init__(self, runtime: SandboxRuntime) -> None:
+    ``limit`` bounds the whole case; it is moved to ``seconds`` from the start of the work.
+    """
+
+    def __init__(
+        self,
+        runtime: SandboxRuntime,
+        *,
+        limit: asyncio.Timeout,
+        seconds: int,
+        monotonic: Callable[[], float],
+    ) -> None:
         self._runtime = runtime
+        self._limit = limit
+        self._seconds = seconds
+        self._monotonic = monotonic
+        self._began: float | None = None
         self.executed: RuntimeExecution | None = None
+        #: Wall time of the scenario's work; ``None`` when no work started.
+        self.work_ms: int | None = None
 
     async def run(self, request: RuntimeRequest) -> RuntimeAnswer:
-        self.executed = await self._runtime.execute(
-            message=request.message,
-            user_id=request.user_id,
-            task_id=request.task_id,
-        )
+        runtime = self._runtime
+        try:
+            if isinstance(runtime, PreparingSandboxRuntime):
+                async with AsyncExitStack() as started:
+                    async with asyncio.timeout(PREPARATION_LIMIT_SECONDS):
+                        prepared = await started.enter_async_context(
+                            runtime.prepare(message=request.message, user_id=request.user_id, task_id=request.task_id)
+                        )
+                    self._start_work()
+                    try:
+                        self.executed = await prepared.execute()
+                    finally:
+                        self._end_work()
+            else:
+                self._start_work()
+                self.executed = await runtime.execute(
+                    message=request.message, user_id=request.user_id, task_id=request.task_id
+                )
+        finally:
+            self._end_work()
         return RuntimeAnswer(run_id=self.executed.run_id, answer=self.executed.task_result.answer)
+
+    def _start_work(self) -> None:
+        self._limit.reschedule(asyncio.get_running_loop().time() + self._seconds)
+        self._began = self._monotonic()
+
+    def _end_work(self) -> None:
+        if self._began is not None:
+            self.work_ms = max(0, round((self._monotonic() - self._began) * 1000))
+            self._began = None
 
 
 class _TenantReplay:
@@ -161,9 +216,9 @@ class SandboxScenarioRunner:
             outcomes.append(conformance)
             if conformance is _PASSED:
                 for case_id, case in cases.items():
-                    began = self._monotonic()
-                    observations[case_id], outcome = await self._run_case(order, runtime, case)
-                    case_runtimes_ms.append(max(0, round((self._monotonic() - began) * 1000)))
+                    observations[case_id], outcome, work_ms = await self._run_case(order, runtime, case)
+                    if work_ms is not None:
+                        case_runtimes_ms.append(work_ms)
                     outcomes.append(outcome)
                 if order.proof is not None:
                     outcome, reference = await self._run_proof(order.proof)
@@ -224,8 +279,11 @@ class SandboxScenarioRunner:
         order: ApprovedPackageRun,
         sandbox: SandboxRuntime,
         case: EvalCase,
-    ) -> tuple[CaseObservation, _Outcome]:
-        runtime = _CanonicalRuntime(sandbox)
+    ) -> tuple[CaseObservation, _Outcome, int | None]:
+        seconds = order.sandbox_profile.budgets.max_wall_time_seconds
+        preparation = PREPARATION_LIMIT_SECONDS if isinstance(sandbox, PreparingSandboxRuntime) else 0
+        limit = asyncio.timeout(preparation + seconds)
+        runtime = _CanonicalRuntime(sandbox, limit=limit, seconds=seconds, monotonic=self._monotonic)
         runner = EvalRunner(
             runtime,
             replay_engine=cast(ReplayEngine, _TenantReplay(self._replay, sandbox.tenant_id)),
@@ -233,7 +291,6 @@ class SandboxScenarioRunner:
         )
         output: str | None = None
         status: CaseStatus = "FAILED"
-        limit = asyncio.timeout(order.sandbox_profile.budgets.max_wall_time_seconds)
         try:
             async with limit:
                 evaluated = await runner.run_case(case)
@@ -258,7 +315,7 @@ class SandboxScenarioRunner:
             output_json=output,
             evidence_refs=_platform_refs(runtime.executed),
         )
-        return observation, outcome
+        return observation, outcome, runtime.work_ms
 
     @staticmethod
     async def _run_proof(proof: PackageProof) -> tuple[_Outcome, tuple[str, ...]]:

@@ -4,24 +4,29 @@
 
 from __future__ import annotations
 
+import asyncio
 import tempfile
-from collections.abc import Iterator
-from dataclasses import replace
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field, replace
 from itertools import count
 from pathlib import Path
 from typing import Any
 
 import pytest
 from intergrax.applications._shared.scenario_runtime_profiles import ScenarioRuntimeMode
+from intergrax.contracts.execution_identity import TaskId
 from intergrax.runtime.task.task_state import TaskState
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.blueprint import compose_sandbox_profile
 from agents.scenario_factory.discovery.errors import Scope
 from agents.scenario_factory.engineering import SCAFFOLD_LABEL
 from agents.scenario_factory.execution import (
     DigestRefused,
     ExecutionRefused,
     PackageRefused,
+    PreparedCase,
     RecordedSandboxRuns,
     RunApprovalRefused,
     RunRecordRefused,
@@ -29,6 +34,8 @@ from agents.scenario_factory.execution import (
     SandboxProfileRefused,
     TenantScopeRefused,
 )
+from agents.scenario_factory.execution import runner as runner_module
+from agents.scenario_factory.execution.ports import RuntimeExecution
 from agents.scenario_factory.persistence import SfxScope
 
 from . import support
@@ -231,3 +238,70 @@ async def test_the_runtime_comes_from_the_injected_clock(world: World, runtime: 
     record = RecordedSandboxRuns(world.records).get(scope, result.scenario_id, result.run_id)
     assert record is not None and record.measurements.latency_p50_ms == 250
     assert record.measurements.cost_minor_units is None
+
+
+@dataclass(frozen=True)
+class _Preparing(support.SandboxRuntimeBinding):
+    """Test double of a runtime that has to be started for every case."""
+
+    preparation_seconds: float = 0.0
+    work_seconds: float = 0.0
+    #: Advanced by the preparation and by the work; read as the injected clock.
+    clock: list[float] = field(default_factory=lambda: [0.0])
+
+    @asynccontextmanager
+    async def prepare(self, *, message: str, user_id: str, task_id: TaskId) -> AsyncIterator[PreparedCase]:
+        await asyncio.sleep(self.preparation_seconds)
+        self.clock[0] += 100.0
+        yield _Prepared(self, message, user_id, task_id)
+
+
+@dataclass
+class _Prepared:
+    runtime: _Preparing
+    message: str
+    user_id: str
+    task_id: TaskId
+
+    async def execute(self) -> RuntimeExecution:
+        await asyncio.sleep(self.runtime.work_seconds)
+        self.runtime.clock[0] += 0.25
+        return await self.runtime.execute(message=self.message, user_id=self.user_id, task_id=self.task_id)
+
+
+async def _run_preparing(world: World, **times: float) -> tuple[Any, int | None]:
+    """The run and its recorded runtime, with one second of approved wall time."""
+    budgets = support.BUDGETS.model_copy(update={"max_wall_time_seconds": 1})
+    world.order = replace(
+        world.order,
+        sandbox_profile=compose_sandbox_profile(world.order.blueprint, budgets, authority_level="L2"),
+    )
+    preparing = _Preparing(world.composition, **times)  # type: ignore[arg-type]
+    world.monotonic = lambda: preparing.clock[0]
+    result = await world.runner().run(SCOPE, world.order, preparing)
+    scope = SfxScope(SCOPE.tenant_id, SCOPE.workspace_id)
+    record = RecordedSandboxRuns(world.records).get(scope, result.scenario_id, result.run_id)
+    assert record is not None
+    return result, record.measurements.latency_p50_ms
+
+
+async def test_preparation_is_not_counted_as_scenario_work(world: World, runtime: Runtime) -> None:
+    result, latency = await _run_preparing(world, preparation_seconds=1.5)
+    assert (result.code_verdict, result.blocked_reason) == ("PASSED", None)
+    assert latency == 250
+
+
+async def test_a_preparation_over_its_limit_blocks_on_the_environment(
+    world: World, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(runner_module, "PREPARATION_LIMIT_SECONDS", 0.05)
+    result, latency = await _run_preparing(world, preparation_seconds=5)
+    assert (result.code_verdict, result.blocked_reason) == ("BLOCKED", "ENVIRONMENT")
+    assert latency is None
+    assert not runtime.requests
+
+
+async def test_work_over_the_approved_time_blocks_on_policy(world: World, runtime: Runtime) -> None:
+    result, latency = await _run_preparing(world, work_seconds=5)
+    assert (result.code_verdict, result.blocked_reason) == ("BLOCKED", "POLICY")
+    assert latency is not None

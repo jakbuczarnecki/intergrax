@@ -149,7 +149,7 @@ class SandboxRunRecorder:
         work_item_id: str,
         case_runtimes_ms: tuple[int, ...] = (),
     ) -> SandboxRunRecord:
-        """``case_runtimes_ms`` holds one wall-clock time per executed case; empty is not measured."""
+        """``case_runtimes_ms`` holds the work time of each case that started work; empty is not measured."""
         measurements = _UNMETERED
         if case_runtimes_ms:
             # The median is always a measured value, never an average of two.

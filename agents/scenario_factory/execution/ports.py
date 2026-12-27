@@ -4,9 +4,10 @@
 
 from __future__ import annotations
 
+from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import TaskId
 from intergrax.contracts.run_budget import RunBudget
@@ -116,3 +117,21 @@ class SandboxRuntime(Protocol):
     def aborts_on_budget(self) -> bool: ...
 
     async def execute(self, *, message: str, user_id: str, task_id: TaskId) -> RuntimeExecution: ...
+
+
+class PreparedCase(Protocol):
+    """One case whose runtime is ready: no package code has run yet."""
+
+    async def execute(self) -> RuntimeExecution: ...
+
+
+@runtime_checkable
+class PreparingSandboxRuntime(SandboxRuntime, Protocol):
+    """A runtime that must be started before the scenario can work, e.g. in another process.
+
+    Entering ``prepare`` returns when the runtime is ready and before any package code is
+    loaded; leaving it ends everything it started. The runner starts the approved wall time
+    at ``PreparedCase.execute`` and bounds the preparation separately.
+    """
+
+    def prepare(self, *, message: str, user_id: str, task_id: TaskId) -> AbstractAsyncContextManager[PreparedCase]: ...

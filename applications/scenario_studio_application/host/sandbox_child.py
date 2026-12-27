@@ -25,7 +25,9 @@ import importlib  # noqa: E402
 import secrets  # noqa: E402
 import socket  # noqa: E402
 import time  # noqa: E402
+from collections.abc import Callable  # noqa: E402
 from dataclasses import asdict  # noqa: E402
+from functools import partial  # noqa: E402
 from pathlib import Path  # noqa: E402
 from typing import Any  # noqa: E402
 
@@ -65,7 +67,7 @@ def _refuse(event: str, _args: tuple[Any, ...]) -> None:
         raise PermissionError(f"the sandbox refuses {event}")
 
 
-def _load_runtime(request: Any, workspace: Path) -> Any:
+def _load_runtime(request: Any, workspace: Path, ready: Callable[[], None]) -> Any:
     """The platform composition with the agents of the generated package."""
     from intergrax.agents.authoring.stub_llm import PrefixStubLLMAdapter
     from intergrax.applications._shared.environment_wiring import wire_application_environment
@@ -83,6 +85,8 @@ def _load_runtime(request: Any, workspace: Path) -> Any:
     # process: a random value made here, never a secret of the host.
     os.environ["INTERGRAX_DIAGNOSTIC_PROBLEM_LIST_CURSOR_SECRET"] = secrets.token_urlsafe(32)
     root = Path(request.package_root).resolve()
+    # The platform is loaded and no package code yet: from here on the time is the scenario's.
+    ready()
     # First on the path, so no installed module of the same name stands in for a generated one.
     sys.path[:0] = [str(root / "applications"), str(root / "agents")]
     module = importlib.import_module(f"{request.package_id}.manifest")
@@ -125,7 +129,7 @@ def _trace_events(composition: Any, run_id: str, tenant_id: str) -> list[dict[st
     ]
 
 
-async def _run(request: Any, workspace: Path) -> Any:
+async def _run(request: Any, workspace: Path, ready: Callable[[], None]) -> Any:
     from intergrax.applications._shared.scenario_runtime_baseline import (
         ScenarioExecutionRequest,
         execute_scenario_task,
@@ -135,7 +139,7 @@ async def _run(request: Any, workspace: Path) -> Any:
     from scenario_studio_application.host import sandbox_wire as wire
 
     with refuse_outbound_egress():
-        composition = _load_runtime(request, workspace)
+        composition = _load_runtime(request, workspace, ready)
         try:
             posture = wire.posture_of(
                 composition.environment,
@@ -175,7 +179,20 @@ async def _run(request: Any, workspace: Path) -> Any:
             composition.close()
 
 
-def _answer(request_bytes: bytes) -> Any:
+def _state_ready(channel: int) -> None:
+    """Tell the host that preparation is over and wait until it has started the scenario's clock."""
+    from scenario_studio_application.host import sandbox_wire as wire
+
+    os.write(channel, wire.READY_LINE)
+    go = Path.cwd() / wire.GO_FILE
+    deadline = time.monotonic() + wire.GO_WAIT_SECONDS
+    while not go.exists():
+        if time.monotonic() > deadline:
+            raise TimeoutError("the host did not start the case")
+        time.sleep(0.01)
+
+
+def _answer(request_bytes: bytes, ready: Callable[[], None]) -> Any:
     from intergrax.agents.acp_budget_enforcement_bridge import AcpBudgetExceededError
 
     from scenario_studio_application.host import sandbox_wire as wire
@@ -194,7 +211,7 @@ def _answer(request_bytes: bytes) -> Any:
     except ValueError as error:
         return failure("REQUEST", error)
     try:
-        return asyncio.run(_run(request, Path.cwd() / "runtime"))
+        return asyncio.run(_run(request, Path.cwd() / "runtime", ready))
     except (AcpBudgetExceededError, PermissionError) as error:
         return failure("POLICY", error)
     except ImportError as error:
@@ -215,13 +232,16 @@ def main() -> None:
 
     request_bytes = sys.stdin.buffer.read(wire.MAX_REQUEST_BYTES + 1)
     sys.addaudithook(_refuse)
-    payload = _answer(request_bytes).model_dump_json().encode("utf-8")
+    payload = _answer(request_bytes, partial(_state_ready, channel)).model_dump_json().encode("utf-8")
     if len(payload) > wire.MAX_RESPONSE_BYTES:
         payload = wire.ChildFailure(environment_names=ENVIRONMENT_NAMES, reason="OVERSIZED").model_dump_json().encode()
     view = memoryview(payload)
     while view:
         view = view[os.write(channel, view) :]
     os.close(channel)
+    sys.stderr.flush()
+    # The composition is closed and the answer written; interpreter teardown is not scenario work.
+    os._exit(0)
 
 
 if __name__ == "__main__":

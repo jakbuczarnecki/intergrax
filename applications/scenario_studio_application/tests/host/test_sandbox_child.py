@@ -7,7 +7,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from agents.scenario_factory.execution import DeliveredPackage, DigestRefused, PackageRefused
@@ -133,6 +133,60 @@ def test_a_hanging_child_is_ended_at_the_wall_time(scaffold: _Scaffold, tmp_path
     size = alive.stat().st_size
     asyncio.run(asyncio.sleep(1))
     assert alive.stat().st_size == size
+
+
+_STATE_READY = f"import sys\nsys.stdout.buffer.write({wire.READY_LINE!r})\nsys.stdout.flush()\n"
+
+
+def test_a_child_hanging_after_ready_is_ended_with_the_work(scaffold: _Scaffold, tmp_path: Path) -> None:
+    alive = tmp_path / "alive"
+    child = _child(
+        tmp_path,
+        _STATE_READY + f"import time\nwhile True:\n    open({str(alive)!r}, 'a').write('.')\n    time.sleep(0.1)\n",
+    )
+
+    async def _work() -> None:
+        runtime = scaffold.runtime(child=child)
+        async with runtime.prepare(message="case", user_id="runner", task_id=mint_task_id()) as case:
+            async with asyncio.timeout(3):
+                await case.execute()
+
+    with pytest.raises(TimeoutError):
+        asyncio.run(_work())
+
+    size = alive.stat().st_size
+    asyncio.run(asyncio.sleep(1))
+    assert alive.stat().st_size == size
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        f"sys.stdout.buffer.write({wire.READY_LINE!r})\n",
+        "",
+    ],
+    ids=["ready_stated_twice", "ready_then_nothing"],
+)
+def test_a_ready_line_never_stands_for_an_answer(scaffold: _Scaffold, tmp_path: Path, after: str) -> None:
+    child = _child(tmp_path, _STATE_READY + after)
+
+    with pytest.raises(SandboxChildError, match="answer_malformed"):
+        _run(scaffold.runtime(child=child))
+
+
+@pytest.mark.parametrize(("reason", "error"), [("POLICY", PermissionError), ("ENVIRONMENT", OSError)])
+def test_a_failure_before_ready_stops_the_preparation(
+    scaffold: _Scaffold, tmp_path: Path, reason: Literal["POLICY", "ENVIRONMENT"], error: type[Exception]
+) -> None:
+    body = wire.ChildFailure(environment_names=(), reason=reason).model_dump_json()
+    runtime = scaffold.runtime(child=_child(tmp_path, f"print({body!r})\n"))
+
+    async def _prepare() -> None:
+        async with runtime.prepare(message="case", user_id="runner", task_id=mint_task_id()):
+            raise AssertionError("a child that never stated ready has no work to do")
+
+    with pytest.raises(error):
+        asyncio.run(_prepare())
 
 
 @pytest.mark.parametrize(

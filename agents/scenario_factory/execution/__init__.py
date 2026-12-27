@@ -19,6 +19,8 @@ from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, San
 from .ports import (
     BlueprintApprovalCheck,
     DeliveredPackage,
+    PreparedCase,
+    PreparingSandboxRuntime,
     RuntimeExecution,
     SafetyGateSource,
     SafetyVerdict,
@@ -31,7 +33,7 @@ from .recorded import (
     SandboxRunRecord,
     SandboxRunRecorder,
 )
-from .runner import SandboxScenarioRunner
+from .runner import PREPARATION_LIMIT_SECONDS, SandboxScenarioRunner
 
 __all__ = [
     "ApprovedPackageRun",
@@ -45,7 +47,10 @@ __all__ = [
     "ExecutionRefused",
     "PackageProof",
     "MeasurementShaSource",
+    "PREPARATION_LIMIT_SECONDS",
     "PackageRefused",
+    "PreparedCase",
+    "PreparingSandboxRuntime",
     "RecordedSandboxRuns",
     "RunApprovalRefused",
     "RunRecordCheck",

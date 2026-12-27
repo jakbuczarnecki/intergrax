@@ -22,6 +22,12 @@ MAX_LOG_BYTES = 16 * 1024 * 1024
 MAX_EVENTS = 1000
 RUNTIME_MODE = "lab"
 
+#: The child writes this line before it loads any package code, then waits for ``GO_FILE``
+#: in its run directory. The host reads it only until it writes that file.
+READY_LINE = b"sfx.sandbox.ready\n"
+GO_FILE = "go"
+GO_WAIT_SECONDS = 60
+
 #: Every name the child process may find in its environment; the host sets no other one.
 CHILD_ENVIRONMENT_NAMES = frozenset(
     {"SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LC_CTYPE", "__PYVENV_LAUNCHER__"}

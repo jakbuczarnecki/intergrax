@@ -91,8 +91,13 @@ is refused (`sfx.execution.package_not_scaffold`).
 - Egress: the platform egress guard covers the platform's outbound HTTP seams, and a Python audit
   hook refuses socket connections, name resolution and new processes. Neither stops native code,
   `ctypes`, or file reads and writes with the rights of the host's operating system user.
-- Wall time, budgets and size limits: the whole process tree is ended at the profile's wall time;
-  a crash, a timeout, an oversized or malformed answer is a failed or blocked run.
+- Time: the profile's wall time limits the scenario's work, counted from the moment the child
+  states it is ready, which is after the platform is imported and before any package code is loaded
+  (the composition of the package's agents counts as its work). Preparation (tree copy, interpreter,
+  platform imports) has a fixed limit of 180 seconds; passing it is `BLOCKED` / `ENVIRONMENT`, work
+  over its time is `BLOCKED` / `POLICY`. The recorded case runtime covers the work only.
+- Limits: the whole process tree is ended when a time limit is passed; a crash, an oversized or
+  malformed answer is a failed or blocked run.
 - The host stores the run events (`runtime_events.sqlite`) and the replay run record
   (`replay.sqlite`). Not durable: the run trace (the platform trace store cannot import the
   serialized events of another process), so replay steps and metrics of a run exist only until
