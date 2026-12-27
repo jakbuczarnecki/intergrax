@@ -18,7 +18,7 @@ This record observes state. It opens no gate and claims no PASS. The [progress r
 | Inventory re-pinned at `FREEZE_CERTIFICATION_SHA` | NOT MET | Drift measured (section 5) | The SHA does not exist yet | SFX, after the certification SHA |
 | GEN set sealed | Digest recorded | [Seal record](SFX_GEN_SET_SEAL.md) | See PF-4 | Operator |
 | PF-3 settled | NOT MET | Checklist (section 3) | The Operator's own walkthrough and recorded result | Operator |
-| PF-4 settled | NOT MET | Checklist (section 4) | Restricted custody, digest re-confirmed, seal record updated | Operator or entitled owner |
+| PF-4 settled | SETTLED 2026-12-27 | [OD-SFX-23](operator_decisions/OD-SFX-23.md), `SFX-GEN-SEAL-02` | None; section 4 is kept as the earlier checklist | Operator |
 
 A separate gate, not part of the list above, also holds back SFX-U01..U37:
 
