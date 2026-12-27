@@ -1,0 +1,251 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Declare the metrics, compare the candidates and record the champion, all append-only."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+
+from agents.scenario_factory.canonical import canonical_digest
+from agents.scenario_factory.contracts import PrincipalRef
+from agents.scenario_factory.persistence import (
+    MissionRecord,
+    MissionStore,
+    MissionViews,
+    SfxArtifactStore,
+    SfxScope,
+    sfx_artifact_id,
+)
+from agents.scenario_factory.safety import SafetyReport
+
+from .contracts import (
+    CandidateComparison,
+    CandidateComparisonReport,
+    ComparedCandidate,
+    MetricDeclaration,
+    MetricRule,
+)
+from .errors import CandidateDeclarationError, CandidateInputError
+from .evidence import read_mission_evidence, require_locked
+from .selection import AssessedCandidate, assess, select_champion
+
+DECLARATION_KIND = "metric-declaration"
+COMPARISON_KIND = "candidate-comparison"
+COMPARISON_REPORT_KIND = "candidate-comparison-report"
+_BEFORE_RUN_PHASES = frozenset({"PLAN", "HANDOFF_PENDING"})
+
+
+def _artifact_id(scenario_id: str, kind: str, *parts: str) -> str:
+    """The ids are hashed because they may contain ':'."""
+    return sfx_artifact_id(scenario_id, kind, canonical_digest(list(parts)).removeprefix("sha256:"))
+
+
+@dataclass(frozen=True, slots=True)
+class ComparisonRequest:
+    """``declaration_digest`` pins the declaration the caller expects to be compared on."""
+
+    scenario_id: str
+    mission_id: str
+    work_item_id: str
+    comparison_id: str
+    declaration_digest: str
+    safety: Mapping[str, SafetyReport]
+    compared_at: str
+    compared_by: PrincipalRef
+
+
+@dataclass(frozen=True, slots=True)
+class ComparisonOutcome:
+    comparison: CandidateComparison
+    report: CandidateComparisonReport
+
+
+class CandidateComparisonService:
+    def __init__(self, records: SfxArtifactStore) -> None:
+        self._records = records
+        self._missions = MissionStore(records)
+
+    def declare_metrics(
+        self,
+        scope: SfxScope,
+        scenario_id: str,
+        mission_id: str,
+        *,
+        work_item_id: str,
+        rules: Sequence[MetricRule],
+        declared_at: str,
+        declared_by: PrincipalRef,
+    ) -> MetricDeclaration:
+        """Declare once, before any candidate of the mission was built or evaluated."""
+        views = MissionViews(self._missions)
+        goal, suite = require_locked(views.mission(scope, scenario_id, mission_id).current)
+        declaration = MetricDeclaration.sealed(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_item_id=work_item_id,
+            scenario_id=scenario_id,
+            artifact_id=_artifact_id(scenario_id, DECLARATION_KIND, mission_id),
+            version=1,
+            created_at=declared_at,
+            created_by=declared_by,
+            mission_id=mission_id,
+            goal_digest=goal,
+            acceptance_suite_digest=suite,
+            rules=tuple(rules),
+        )
+        stored = self._records.current(scope, declaration.artifact_id, MetricDeclaration)
+        if stored is not None:
+            if stored.rules != declaration.rules:
+                raise CandidateDeclarationError("sfx.candidates.declaration_changed", "metrics are already declared")
+            return stored
+        for view in views.iterations(scope, scenario_id, mission_id, work_item_id=work_item_id):
+            if any(item.phase not in _BEFORE_RUN_PHASES or item.verdict_ref for item in view.revisions):
+                raise CandidateDeclarationError("sfx.candidates.declaration_late", "a candidate already ran")
+        self._records.append(scope, declaration)
+        return declaration
+
+    def compare(self, scope: SfxScope, request: ComparisonRequest) -> ComparisonOutcome:
+        """Compare every evaluated candidate and keep or replace the champion."""
+        declaration = self._declaration(scope, request)
+        evidence = read_mission_evidence(
+            self._records,
+            scope,
+            request.scenario_id,
+            request.mission_id,
+            work_item_id=request.work_item_id,
+        )
+        mission = evidence.mission
+        if mission.lifecycle_phase in ("CHAMPION_FROZEN", "CLOSED"):
+            raise CandidateInputError("sfx.candidates.champion_frozen", "the champion of this mission is final")
+        if (declaration.goal_digest, declaration.acceptance_suite_digest) != require_locked(mission):
+            raise CandidateDeclarationError("sfx.candidates.declaration_stale", "goal or suite changed since")
+        if set(request.safety) - {item.candidate_id for item in evidence.candidates}:
+            raise CandidateInputError("sfx.candidates.candidate_unknown", "safety evidence of an unknown candidate")
+        for item in evidence.candidates:
+            if item.report is not None and item.report.created_at < declaration.created_at:
+                raise CandidateDeclarationError(
+                    "sfx.candidates.declaration_late", "metrics were declared after an evaluation"
+                )
+
+        assessed: dict[str, AssessedCandidate] = {}
+        refs: dict[str, str] = {}
+        for item in evidence.candidates:
+            if item.evaluated is None or item.evaluated.verdict_ref is None:
+                continue
+            assessed[item.candidate_id] = assess(item, declaration.rules, request.safety.get(item.candidate_id))
+            refs[item.candidate_id] = item.evaluated.verdict_ref
+        if not assessed:
+            raise CandidateInputError("sfx.candidates.nothing_to_compare", "no candidate has a recorded verdict")
+
+        champion = mission.champion_candidate_id
+        selection = select_champion(assessed, champion, declaration.rules)
+        comparison_key = (request.mission_id, request.comparison_id)
+        comparison_id = _artifact_id(request.scenario_id, COMPARISON_KIND, *comparison_key)
+        report_id = _artifact_id(request.scenario_id, COMPARISON_REPORT_KIND, *comparison_key)
+        compared = []
+        for candidate_id, item in assessed.items():
+            report_ref = item.finding.evaluation_report_ref
+            compared.append(
+                ComparedCandidate(
+                    candidate_id=candidate_id,
+                    verdict_ref=refs[candidate_id],
+                    security_regression_ref=report_id if item.regressed else None,
+                    business_metrics=item.metrics,
+                    evidence_refs=() if report_ref is None else (report_ref.artifact_id,),
+                )
+            )
+        comparison = CandidateComparison.sealed(
+            mission_id=mission.mission_id,
+            goal_digest=declaration.goal_digest,
+            acceptance_suite_digest=declaration.acceptance_suite_digest,
+            candidates=compared,
+            selected_champion_candidate_id=selection.champion_after,
+            selection_rationale=selection.rationale[:2000],
+            evidence_refs=(declaration.artifact_id, report_id),
+        )
+        report = CandidateComparisonReport.sealed(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_item_id=request.work_item_id,
+            scenario_id=request.scenario_id,
+            artifact_id=report_id,
+            version=1,
+            created_at=request.compared_at,
+            created_by=request.compared_by,
+            mission_id=mission.mission_id,
+            comparison_id=request.comparison_id,
+            comparison_digest=comparison.canonical_digest,
+            declaration_ref=declaration.artifact_ref(),
+            champion_before=champion,
+            champion_after=selection.champion_after,
+            decision=selection.decision,
+            findings=tuple(item.finding for item in assessed.values()),
+            not_evaluated=tuple(item.candidate_id for item in evidence.candidates if item.candidate_id not in assessed),
+        )
+        # Report and comparison first: a champion never changes without its explanation.
+        # A reused comparison id is a conflict here, before the mission is touched.
+        self._records.append(scope, report)
+        self._records.publish(
+            scope,
+            comparison,
+            work_item_id=request.work_item_id,
+            artifact_id=comparison_id,
+            version=1,
+            at=datetime.fromisoformat(report.created_at),
+            principal_id=report.created_by.principal_id,
+        )
+        if selection.champion_after != champion:
+            self._record_champion(scope, mission, evidence.mission_version, selection.champion_after, request)
+        return ComparisonOutcome(comparison=comparison, report=report)
+
+    def comparison(
+        self,
+        scope: SfxScope,
+        scenario_id: str,
+        mission_id: str,
+        comparison_id: str,
+    ) -> ComparisonOutcome | None:
+        key = (mission_id, comparison_id)
+        comparison = self._records.current(scope, _artifact_id(scenario_id, COMPARISON_KIND, *key), CandidateComparison)
+        report = self._records.current(
+            scope, _artifact_id(scenario_id, COMPARISON_REPORT_KIND, *key), CandidateComparisonReport
+        )
+        if comparison is None or report is None:
+            return None
+        return ComparisonOutcome(comparison=comparison, report=report)
+
+    def _declaration(self, scope: SfxScope, request: ComparisonRequest) -> MetricDeclaration:
+        artifact_id = _artifact_id(request.scenario_id, DECLARATION_KIND, request.mission_id)
+        versions = self._records.current_version_number(scope, artifact_id)
+        if versions == 0:
+            raise CandidateDeclarationError("sfx.candidates.declaration_missing", "no metrics were declared")
+        declaration = self._records.get(scope, artifact_id, 1, MetricDeclaration)
+        if versions != 1 or declaration is None or declaration.canonical_digest != request.declaration_digest:
+            raise CandidateDeclarationError("sfx.candidates.declaration_changed", "the declaration was changed")
+        if (declaration.scenario_id, declaration.mission_id) != (request.scenario_id, request.mission_id):
+            raise CandidateDeclarationError("sfx.candidates.declaration_changed", "declaration of another mission")
+        return declaration
+
+    def _record_champion(
+        self,
+        scope: SfxScope,
+        mission: MissionRecord,
+        version: int,
+        champion: str | None,
+        request: ComparisonRequest,
+    ) -> None:
+        """Next mission revision, compare-and-swap; earlier champions stay in the history."""
+        fields = mission.model_dump(exclude={"canonical_digest", "created_at", "created_by"})
+        fields.update(
+            champion_candidate_id=champion,
+            created_at=request.compared_at,
+            created_by=request.compared_by.principal_id,
+        )
+        self._missions.append_mission(
+            scope,
+            MissionRecord.sealed(**fields),
+            work_item_id=request.work_item_id,
+            expected_version=version,
+        )
