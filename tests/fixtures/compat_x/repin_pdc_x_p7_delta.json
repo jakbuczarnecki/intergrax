@@ -44,7 +44,7 @@
     "remainder_raw_candidates": 7648,
     "remainder_fingerprint_sha256": "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456",
     "semantic_surfaces": 2139,
-    "legacy_projected_semantic_surfaces": 2041,
+    "legacy_projected_semantic_surfaces": 2042,
     "exclusions": 5510,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
