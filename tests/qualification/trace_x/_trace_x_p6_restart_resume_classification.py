@@ -38,6 +38,7 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/applications/_shared/harness_host_runtime.py",
     "intergrax/applications/_shared/harness_task_routes.py",
     "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
+    "intergrax/applications/_shared/host_tenant_gate.py",
     "intergrax/applications/_shared/process_lifecycle_resource_cleanup.py",
     "intergrax/applications/_shared/production_execution_continuation_store.py",
     "intergrax/applications/_shared/production_process_composition.py",
@@ -254,6 +255,10 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "applications/local_workspace_application/host/source_scope_authority.py": (
         RestartResumePathClass.A_CANONICAL_RESUME
     ),
+    # Host tenant gate (ECS-S2-01-RP14, added by the implementer): refuses a task of another tenant, then forwards
+    # resume_checkpoint and restore_existing_execution unchanged to HostTaskExecution (lines 86-99). It neither
+    # restores nor decides resume, so it is canonical-resume plumbing like the source scope guard above.
+    "intergrax/applications/_shared/host_tenant_gate.py": (RestartResumePathClass.A_CANONICAL_RESUME),
     # Dispute Sim host factory (AFS-W3-23-P17): opens the task checkpoint store and, in STRICT mode,
     # requires and injects the durable execution continuation store; resume itself stays in the
     # canonical runtime. Per-file on purpose: no prefix for the application.
