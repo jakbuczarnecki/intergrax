@@ -139,7 +139,7 @@ def test_generated_text_is_lf_without_dates_or_machine_paths(workspace: Path) ->
         assert b"\r\n" not in data, name
         assert workspace.name.encode() not in data, name
         assert b".sfx-staging-" not in data, name
-        assert not re.search(rb"20\d\d-\d\d-\d\dT\d\d:\d\d", data), name
+        assert not re.search(rb"20\d\d-\d\d-\d\d", data), name
 
 
 def test_tv13_crlf_and_lf_give_different_digests(workspace: Path) -> None:

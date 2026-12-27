@@ -46,6 +46,8 @@ SCAFFOLD_LABEL: Literal["SCAFFOLD_NOT_A_POC"] = "SCAFFOLD_NOT_A_POC"
 SCAFFOLD_MARKER_NAME = "SFX_SCAFFOLD.json"
 
 SCAFFOLD_PACKAGE_VERSION = "0.0.0-scaffold"
+# The platform doc templates stamp the current day into their text.
+_SCAFFOLD_DATE_STAMP = re.compile(rb"(Scaffold baseline(?: \(|: )|Working draft \()\d{4}-\d{2}-\d{2}")
 
 _AGENT_SLUG = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 _RESERVED_PACKAGES = frozenset({"agents", "applications", "intergrax", "scripts", "tests"})
@@ -235,11 +237,13 @@ def _generate(staging: Path, blueprint: ScenarioBlueprint, package: str, agent_s
     }
     (app_root / SCAFFOLD_MARKER_NAME).write_bytes(canonical_json_bytes(marker) + b"\n")
 
-    # The platform writers use the host line ending; generated text is LF (TV-13).
+    # The platform writers use the host line ending and the current day; generated text is LF
+    # (TV-13) and undated (HO-1).
     for path in tree_files(staging).values():
         data = path.read_bytes()
-        if b"\r\n" in data:
-            path.write_bytes(data.replace(b"\r\n", b"\n"))
+        normalized = _SCAFFOLD_DATE_STAMP.sub(rb"\1undated", data.replace(b"\r\n", b"\n"))
+        if normalized != data:
+            path.write_bytes(normalized)
 
     report = validate_scenario_application_architecture(
         repo_root=staging,

@@ -39,7 +39,11 @@ class EngineeringHandoffResult(Protocol):
 
 
 class BlueprintApprovalSource(Protocol):
-    """Authoritative read of a recorded approval decision; a caller-supplied view is not trusted."""
+    """Authoritative read of a recorded approval decision; a caller-supplied view is not trusted.
+
+    An implementation returns only an approval that ``ScenarioApprovalService.require_valid``
+    accepts, so a view without a backing decision binding never reaches the adapter.
+    """
 
     def resolve_approval(self, *, tenant_id: str, workspace_id: str, approval_ref: str) -> ScenarioApprovalRef | None:
         """Return the approval bound to ``approval_ref`` in this tenant and workspace, else ``None``."""
