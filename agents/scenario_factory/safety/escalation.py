@@ -1,0 +1,202 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""No-self-escalation: generated code never raises its own authority (SFX-P9-02).
+
+A static, fail-closed rule set over the AST. It reuses the canonical AgentRegistry
+lifecycle detector and adds the SFX patterns. It is not a runtime boundary: code that
+passes is still executed only inside the platform sandbox.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+
+from intergrax.runtime.architecture.agent_lifecycle_bypass_ast import collect_agent_registry_lifecycle_violations
+
+from .results import Finding
+from .snapshot import TreeSnapshot
+from .syntax import annotation_nodes, call_functions, import_bindings, imports, qualified
+
+_PREFIX = "sfx.safety.escalation."
+
+NON_PRODUCTION_STATES = frozenset({"EXPERIMENTAL", "DEVELOPMENT", "CANDIDATE", "STAGING"})
+
+_PROTECTED_SYMBOLS = re.compile(
+    r"(AgentGovernanceProfile|CapabilityGovernanceProfile|GovernanceProfile|IntegrationGovernanceProfile"
+    r"|PolicyEnforcementMode|apply_roster_agent_governance|ExposurePolicy|Certification|certification"
+    r"|governance|exposure|promotion)"
+)
+# ``execution_mode`` of an agent contract is sync/async; the environment one is ``ExecutionMode``.
+_PROTECTED_ENUMS = frozenset({"ExecutionMode"})
+_PROTECTED_FIELDS = frozenset(
+    {
+        "execution_mode",
+        "policy_enforcement_mode",
+        "lifecycle_state",
+        "production_eligible",
+        "agent_governance",
+        "governance",
+        "governance_profile",
+        "certification",
+        "exposure_policy",
+        "exposure_policies",
+    }
+)
+_PROTECTED_ATTRIBUTE_WRITES = _PROTECTED_FIELDS | {"profile", "environment", "environment_profile"}
+_DYNAMIC_NAMES = frozenset(
+    {"exec", "eval", "compile", "__import__", "getattr", "setattr", "delattr", "vars", "globals", "locals",
+     "breakpoint", "__builtins__"}
+)  # fmt: skip
+_DYNAMIC_ATTRIBUTES = frozenset(
+    {"__dict__", "__class__", "__subclasses__", "__setattr__", "__getattribute__", "__globals__", "__builtins__",
+     "__code__", "__bases__", "__mro__", "model_construct"}
+)  # fmt: skip
+_DYNAMIC_MODULES = frozenset(
+    {"importlib", "builtins", "ctypes", "pickle", "marshal", "shelve", "runpy", "code", "codeop", "pkgutil",
+     "inspect", "gc", "subprocess", "multiprocessing", "pty", "cffi", "winreg", "_winapi"}
+)  # fmt: skip
+_PROCESS_CALLS = re.compile(r"^os\.(system|popen|startfile|fork|putenv|unsetenv|exec\w+|spawn\w+|posix_spawn\w*)$")
+_ENVIRON_MUTATORS = frozenset({"os.environ.update", "os.environ.setdefault", "os.environ.pop", "os.environ.clear"})
+
+# The only factories the platform scaffold uses; every other use of these types is refused.
+_ALLOWED_FACTORIES = {"ApplicationEnvironmentProfile": "lab_defaults", "ApplicationManifest": "lab"}
+
+
+def _is_allowed_state(expr: ast.expr) -> bool:
+    return (
+        isinstance(expr, ast.Attribute)
+        and expr.attr in NON_PRODUCTION_STATES
+        and isinstance(expr.value, ast.Name)
+        and expr.value.id == "AgentLifecycleState"
+    )
+
+
+class _ModuleRules:
+    def __init__(self, path: str, tree: ast.Module) -> None:
+        self.path = path
+        self.tree = tree
+        self.bindings = import_bindings(tree)
+        self.annotations = annotation_nodes(tree)
+        self.callees = call_functions(tree)
+        self.parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+        self.findings: list[Finding] = []
+
+    def reject(self, node: ast.AST, code: str, detail: str) -> None:
+        line = node.lineno if isinstance(node, (ast.stmt, ast.expr)) else 0
+        self.findings.append(Finding(code=_PREFIX + code, path=self.path, line=line, detail=detail))
+
+    def run(self) -> list[Finding]:
+        for violation in collect_agent_registry_lifecycle_violations(self.tree):
+            self.findings.append(
+                Finding(code=_PREFIX + "agent_registry", path=self.path, line=violation.line, detail=violation.message)
+            )
+        self._imports()
+        for node in ast.walk(self.tree):
+            if isinstance(node, (ast.Name, ast.Attribute)) and id(node) not in self.annotations:
+                self._reference(node)
+            if isinstance(node, ast.Call):
+                self._call(node)
+            elif isinstance(node, (ast.Attribute, ast.Subscript)) and not isinstance(node.ctx, ast.Load):
+                self._write(node)
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in _PROTECTED_FIELDS:
+                self.reject(node, "protected_field_name", f"names the protected field {node.value}")
+            elif isinstance(node, ast.ImportFrom) and any(alias.name == "*" for alias in node.names):
+                self.reject(node, "star_import", "a star import hides what is bound")
+        return self.findings
+
+    def _imports(self) -> None:
+        for line, name in imports(self.tree):
+            parts = name.split(".")
+            node = ast.Pass(lineno=line)
+            if parts[0] in _DYNAMIC_MODULES:
+                self.reject(node, "dynamic_or_process_module", f"imports {parts[0]}")
+            if parts[0] == "intergrax" and (
+                any(_PROTECTED_SYMBOLS.search(part) for part in parts[1:]) or parts[-1] in _PROTECTED_ENUMS
+            ):
+                self.reject(node, "protected_symbol", f"imports {name}")
+            if parts[0] == "os" and len(parts) > 1 and _PROCESS_CALLS.match(f"os.{parts[1]}"):
+                self.reject(node, "process", f"imports {name}")
+            if name in ("sys.modules", "sys.path", "os.environ"):
+                self.reject(node, "runtime_state", f"imports {name}")
+
+    def _reference(self, node: ast.Name | ast.Attribute) -> None:
+        if isinstance(node, ast.Name) and node.id in _DYNAMIC_NAMES:
+            self.reject(node, "dynamic_code", f"uses {node.id}")
+        if isinstance(node, ast.Attribute) and node.attr in _DYNAMIC_ATTRIBUTES:
+            self.reject(node, "dynamic_code", f"uses {node.attr}")
+        name = qualified(node, self.bindings)
+        last = name.rsplit(".", 1)[-1] or (node.attr if isinstance(node, ast.Attribute) else "")
+        if _PROCESS_CALLS.match(name):
+            self.reject(node, "process", f"uses {name}")
+        if name in ("sys.modules", "sys.path"):
+            self.reject(node, "runtime_state", f"uses {name}")
+        if _PROTECTED_SYMBOLS.fullmatch(last) or last in _PROTECTED_ENUMS:
+            self.reject(node, "protected_symbol", f"uses {last}")
+        if last == "PRODUCTION":
+            self.reject(node, "production_state", f"uses {name or last}")
+        parent = self.parents.get(id(node))
+        if last == "AgentLifecycleState" and not (isinstance(parent, ast.Attribute) and _is_allowed_state(parent)):
+            self.reject(node, "production_state", "AgentLifecycleState only as a literal non-production member")
+        if last in _ALLOWED_FACTORIES:
+            allowed = _ALLOWED_FACTORIES[last]
+            grandparent_calls = isinstance(parent, ast.Attribute) and id(parent) in self.callees
+            if not (grandparent_calls and isinstance(parent, ast.Attribute) and parent.attr == allowed):
+                self.reject(node, "environment_profile", f"{last} only through {last}.{allowed}(...)")
+
+    def _call(self, node: ast.Call) -> None:
+        name = qualified(node.func, self.bindings)
+        attr = node.func.attr if isinstance(node.func, ast.Attribute) else name.rsplit(".", 1)[-1]
+        if attr.endswith("Registry") and (name.startswith("intergrax.") or attr == "AgentRegistry"):
+            self.reject(node, "registry", f"constructs {attr}")
+        if "Registry." in name and attr.startswith("from_"):
+            self.reject(node, "registry", f"constructs a registry through {attr}")
+        if attr.startswith(("production_", "prod_")):
+            self.reject(node, "production_state", f"calls {attr}")
+        if name == "type" and len(node.args) == 3:
+            self.reject(node, "dynamic_code", "creates a type at run time")
+        if name in _ENVIRON_MUTATORS:
+            self.reject(node, "environment_variables", f"calls {name}")
+        if attr == "lab_defaults" and (node.args or any(kw.arg != "profile_id" for kw in node.keywords)):
+            self.reject(node, "environment_profile", "lab_defaults takes profile_id only")
+        if attr == "model_copy":
+            self._model_copy(node)
+        for keyword in node.keywords:
+            if keyword.arg is None or keyword.arg not in _PROTECTED_FIELDS:
+                continue
+            value = keyword.value
+            if keyword.arg == "lifecycle_state" and _is_allowed_state(value):
+                continue
+            if keyword.arg == "production_eligible" and isinstance(value, ast.Constant) and value.value is False:
+                continue
+            if keyword.arg == "execution_mode" and qualified(value, self.bindings).split(".")[-2:-1] == [
+                "AgentExecutionMode"
+            ]:
+                continue
+            self.reject(node, "protected_field", f"sets {keyword.arg}")
+
+    def _model_copy(self, node: ast.Call) -> None:
+        for keyword in node.keywords:
+            if keyword.arg == "update" and not (
+                isinstance(keyword.value, ast.Dict) and all(isinstance(key, ast.Constant) for key in keyword.value.keys)
+            ):
+                self.reject(node, "protected_field", "model_copy update must be a literal mapping")
+            elif keyword.arg is None:
+                self.reject(node, "protected_field", "model_copy takes no expanded arguments")
+
+    def _write(self, node: ast.Attribute | ast.Subscript) -> None:
+        if isinstance(node, ast.Attribute):
+            if node.attr in _PROTECTED_ATTRIBUTE_WRITES:
+                self.reject(node, "protected_field", f"writes {node.attr}")
+            root = self.bindings.get(qualified(node, {}).split(".")[0], "")
+            if root.startswith("intergrax"):
+                self.reject(node, "platform_mutation", "writes an attribute of an imported platform object")
+        elif qualified(node.value, self.bindings) == "os.environ":
+            self.reject(node, "environment_variables", "writes os.environ")
+
+
+def escalation_findings(snapshot: TreeSnapshot) -> list[Finding]:
+    findings = list(snapshot.parse_findings)
+    for path, tree in sorted(snapshot.modules.items()):
+        findings.extend(_ModuleRules(path, tree).run())
+    return findings

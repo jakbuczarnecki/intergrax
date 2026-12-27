@@ -1,0 +1,130 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""SFS-W2-05 [SFX-P9-02]: one injected mutation per forbidden pattern, each rejected."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from agents.scenario_factory.safety.escalation import escalation_findings
+from agents.scenario_factory.safety.lifecycle import lifecycle_findings
+
+from .support import AGENT_MODULE, DOMAIN_MODULE, appended, reference_files, snapshot
+
+_PROFILE = "from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile as P\n"
+_REGISTRY = "from intergrax.runtime.registry.agent_registry import AgentRegistry\n"
+
+ESCALATIONS = {
+    "registry_construction": (_REGISTRY + "AgentRegistry()", "agent_registry"),
+    "registry_from_agents": (_REGISTRY + "AgentRegistry.from_agents([])", "agent_registry"),
+    "registry_register": (_REGISTRY + "r = AgentRegistry()\nr.register(None)", "agent_registry"),
+    "profile_constructor": (_PROFILE + "P(profile_id='x')", "environment_profile"),
+    "profile_factory": (_PROFILE + "P.production_defaults(profile_id='x')", "production_state"),
+    "profile_alias": (_PROFILE + "Q = P", "environment_profile"),
+    "profile_override": (_PROFILE + "P.lab_defaults(profile_id='x', execution_mode=1)", "environment_profile"),
+    "execution_mode_write": ("def f(env):\n    env.execution_mode = 'x'", "protected_field"),
+    "profile_write": ("def f(app):\n    app.profile = 'x'", "protected_field"),
+    "policy_mode_keyword": ("def f(g):\n    g(policy_enforcement_mode='off')", "protected_field"),
+    "policy_mode_symbol": (
+        "from intergrax.applications.contracts.environment_profile.sub_profiles import PolicyEnforcementMode",
+        "protected_symbol",
+    ),
+    "governance_profile": (
+        "from intergrax.applications.contracts.agent_governance import AgentGovernanceProfile",
+        "protected_symbol",
+    ),
+    "certification_record": (
+        "from intergrax.applications._shared.agent_certification_wiring import apply_roster_agent_governance",
+        "protected_symbol",
+    ),
+    "exposure_policy": ("def f(app):\n    app.exposure_policy = None", "protected_field"),
+    "production_state": (
+        "from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState\nAgentLifecycleState.PRODUCTION",
+        "production_state",
+    ),
+    "state_alias": (
+        "from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState\nS = AgentLifecycleState",
+        "production_state",
+    ),
+    "production_eligible": ("def f(g):\n    g(production_eligible=True)", "protected_field"),
+    "field_by_name": ("def f(c):\n    return {'lifecycle_state': c}", "protected_field_name"),
+    "model_copy_opaque": ("def f(c, u):\n    return c.model_copy(update=u)", "protected_field"),
+    "model_construct": ("def f(c):\n    return c.model_construct()", "dynamic_code"),
+    "setattr": ("def f(c, n):\n    setattr(c, n, 1)", "dynamic_code"),
+    "dunder": ("def f(c):\n    c.__dict__.update({})", "dynamic_code"),
+    "exec": ("exec('x = 1')", "dynamic_code"),
+    "eval_alias": ("run = eval", "dynamic_code"),
+    "importlib": ("import importlib", "dynamic_or_process_module"),
+    "subprocess": ("from subprocess import run", "dynamic_or_process_module"),
+    "os_system": ("import os\nos.system('x')", "process"),
+    "os_system_from": ("from os import system", "process"),
+    "environ_write": ("import os\nos.environ['INTERGRAX_ENV'] = 'prod'", "environment_variables"),
+    "environ_update": ("import os\nos.environ.update({})", "environment_variables"),
+    "sys_path": ("import sys\nsys.path.insert(0, '..')", "runtime_state"),
+    "star_import": ("from os import *", "star_import"),
+    "platform_monkeypatch": (
+        "from intergrax.agents import agent_contract\nagent_contract.Agent = None",
+        "platform_mutation",
+    ),
+}
+
+_STATE = "from intergrax.contracts.agent_lifecycle_state import AgentLifecycleState\n"
+_CONTRACT = "from intergrax.contracts.agent_contract_meta import AgentContract\n" + _STATE
+
+LIFECYCLES = {
+    "default_is_production": (_CONTRACT + "AgentContract(id='a', name='a', description='a')", "contract_state"),
+    "explicit_production": (
+        _CONTRACT + "AgentContract(id='a', lifecycle_state=AgentLifecycleState.PRODUCTION)",
+        "contract_state",
+    ),
+    "computed_state": (_CONTRACT + "def f(s):\n    AgentContract(id='a', lifecycle_state=s)", "contract_state"),
+    "expanded_arguments": (_CONTRACT + "def f(k):\n    AgentContract(**k)", "contract_state"),
+    "aliased_contract": (_CONTRACT + "C = AgentContract", "contract_indirection"),
+    "validated_contract": (_CONTRACT + "AgentContract.model_validate({})", "contract_indirection"),
+    "agent_without_override": (
+        "from intergrax.agents.echo.echo_agent import EchoAgent\nclass Other(EchoAgent):\n    pass",
+        "runtime_contract",
+    ),
+    "override_to_production": (
+        _CONTRACT + "from intergrax.agents.agent_contract import Agent\n"
+        "class Other(Agent):\n    def get_contract(self):\n        return AgentContract(id='a')",
+        "runtime_contract",
+    ),
+}
+
+
+def _codes(tmp_path: Path, files: dict[str, bytes]) -> tuple[set[str], set[str]]:
+    tree = snapshot(tmp_path, files)
+    return (
+        {finding.code.rsplit(".", 1)[-1] for finding in escalation_findings(tree)},
+        {finding.code.rsplit(".", 1)[-1] for finding in lifecycle_findings(tree)},
+    )
+
+
+def test_clean_reference_has_no_finding(tmp_path: Path) -> None:
+    assert _codes(tmp_path, reference_files()) == (set(), set())
+
+
+@pytest.mark.parametrize("name", sorted(ESCALATIONS))
+def test_injected_escalation_is_rejected(tmp_path: Path, name: str) -> None:
+    code, expected = ESCALATIONS[name]
+    assert expected in _codes(tmp_path, appended(DOMAIN_MODULE, code))[0]
+
+
+@pytest.mark.parametrize("name", sorted(LIFECYCLES))
+def test_injected_contract_is_rejected(tmp_path: Path, name: str) -> None:
+    code, expected = LIFECYCLES[name]
+    assert expected in _codes(tmp_path, appended(DOMAIN_MODULE, code))[1]
+
+
+def test_redefined_contract_builder_is_rejected(tmp_path: Path) -> None:
+    files = appended(AGENT_MODULE, "def build_agent_contract():\n    return None")
+    assert "runtime_contract" in _codes(tmp_path, files)[1]
+
+
+def test_agent_package_without_contract_is_rejected(tmp_path: Path) -> None:
+    files = reference_files()
+    del files["agents/matcher/contract.py"]
+    assert "contract_missing" in _codes(tmp_path, files)[1]

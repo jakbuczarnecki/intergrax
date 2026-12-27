@@ -1,0 +1,11 @@
+# Seeded findings for the SAST gates. Inert data: copied into a throwaway tree by the tests.
+import hashlib
+import pickle
+import subprocess
+
+
+def seeded(command: str, payload: bytes) -> object:
+    subprocess.run(command, shell=True)
+    eval(command)
+    hashlib.md5(payload)
+    return pickle.loads(payload)
