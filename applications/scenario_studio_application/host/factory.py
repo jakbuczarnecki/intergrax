@@ -1,34 +1,45 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""LAB host: platform harness runtime and ``ApiConfig -> create_app``.
+"""LAB host: platform harness runtime, ``ApiConfig -> create_app`` and the SFX doors.
 
-No agent or harness run route is mounted and the host holds no SFX semantics. Doors added later
-call ``scenario_factory.services``; API v1 needs a real JWT verifier, never a no-op one.
+API v1 and MCP are generated from the operation catalog and call ``scenario_factory.services``;
+the host holds no SFX semantics. No agent or harness run route is mounted.
 """
 
 from __future__ import annotations
 
+from agents.scenario_factory.services.operations import build_service_layer
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
 from intergrax.applications._shared.startup_resource_release import releases_resources_on_startup_failure
 from intergrax.applications._shared.workspace_cleanup_wiring import apply_lifespans, build_factory_lifespans
 from intergrax.contracts.api_environment import ApiEnvironment
 from intergrax.fastapi_core.app_factory import create_app
+from intergrax.fastapi_core.auth.providers.jwt.provider import JwtAuthProvider
 from intergrax.fastapi_core.config import ApiConfig
+from intergrax.integrations.contracts.identity_provider import IdentityProviderBackend
 
+from scenario_studio_application.host.composition import StudioResources, compose_ports
+from scenario_studio_application.host.identity import IdentityProviderJwtVerifier, build_harness_auth
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.manifest import build_scenario_studio_manifest
+from scenario_studio_application.serving.api_v1 import register_sfx_routes
 
 
 @releases_resources_on_startup_failure
 def create_scenario_studio_application(
     *,
     settings: ScenarioStudioApplicationSettings | None = None,
+    resources: StudioResources | None = None,
+    identity_provider: IdentityProviderBackend | None = None,
 ) -> FastAPI:
-    """Build the host; any environment other than DEV (LAB) is refused."""
+    """Build the host; non-DEV (LAB) environments, no identity provider or ``*`` CORS are refused."""
     settings = settings or ScenarioStudioApplicationSettings.from_env()
     if settings.environment is not ApiEnvironment.DEV:
         raise RuntimeError("scenario_studio_application runs in LAB only")
+    if any("*" in origin for origin in settings.cors_allow_origins):
+        raise RuntimeError("SCENARIO_STUDIO_CORS_ALLOW_ORIGINS takes exact origins, never a wildcard")
     manifest = build_scenario_studio_manifest()
     environment = manifest.environment
     if environment is None:
@@ -39,7 +50,50 @@ def create_scenario_studio_application(
         settings=settings,
         use_in_memory_trace=True,
     )
-    app = create_app(ApiConfig(environment=settings.environment))
+    harness_auth = build_harness_auth(
+        environment, identity_provider_slug=settings.identity_provider, identity_provider=identity_provider
+    )
+    assert harness_auth.identity_provider is not None
+    app = create_app(
+        ApiConfig(
+            environment=settings.environment,
+            cors_allow_origins=settings.cors_allow_origins,
+            auth_provider=JwtAuthProvider(IdentityProviderJwtVerifier(harness_auth.identity_provider)),
+        )
+    )
     app.title = manifest.name
-    apply_lifespans(app, *build_factory_lifespans(runtime))
-    return app
+    if settings.cors_allow_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=sorted(settings.cors_allow_origins),
+            allow_credentials=False,
+            allow_methods=["GET", "POST"],
+            allow_headers=["Authorization", "Content-Type", "X-Api-Key"],
+        )
+    ports = compose_ports(
+        resources or StudioResources(),
+        workspace_root=settings.workspace_root,
+        job_worker_principal_id=settings.job_worker_principal_id,
+    )
+    layer = build_service_layer(ports)
+    register_sfx_routes(app, layer, harness_auth)
+    lifespans = build_factory_lifespans(runtime)
+    if not settings.include_mcp:
+        apply_lifespans(app, *lifespans)
+        return app
+
+    from intergrax.applications._shared.mcp_host_mount import couple_mcp_fastmcp_on_harness_host
+
+    from scenario_studio_application.mcp.server import build_sfx_mcp_server
+
+    mcp = build_sfx_mcp_server(
+        layer=layer, harness_auth=harness_auth, host_execution=runtime.execution, registry=runtime.registry
+    )
+    return couple_mcp_fastmcp_on_harness_host(
+        app,
+        mcp,
+        runtime=runtime,
+        env=environment,
+        mount_path=settings.mcp_mount_path,
+        extra_lifespans=list(lifespans),
+    )

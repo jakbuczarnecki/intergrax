@@ -1,0 +1,170 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Composition root: the SFX ports over the platform resources a deployment supplies.
+
+A port is composed only when every resource it needs is present; otherwise it stays unbound
+and its operations refuse. ``DecisionApprovalReader`` has no implementation and is not bound.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from agents.scenario_factory.blueprint import ScenarioApprovalService
+from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
+from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
+from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
+from agents.scenario_factory.evaluation import ScenarioEvaluationService
+from agents.scenario_factory.execution import SandboxRuntime, SandboxScenarioRunner
+from agents.scenario_factory.jobs import EngineeringJobService
+from agents.scenario_factory.persistence import ScenarioCheckpointStore, ScenarioSessionStore, SfxArtifactStore
+from agents.scenario_factory.safety import RecordedSafetyGates, SafetyEngineeringGates, SafetyGateService
+from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
+from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
+from agents.scenario_factory.services.ports import SfxPorts
+from agents.scenario_factory.testplan import RuntimeRequestFactory
+from intergrax.applications._shared.scenario_runtime_baseline import ScenarioRuntimeComposition
+from intergrax.collaborative_work.content_storage import ArtifactContentStore
+from intergrax.collaborative_work.decision_binding_composition import build_collaborative_decision_binding_service
+from intergrax.collaborative_work.enforcement_gate import CollaborativeWorkEnforcementGate
+from intergrax.collaborative_work.repository import (
+    ArtifactPublicationRepository,
+    AssignmentRepository,
+    CollaborativeDecisionBindingRepository,
+    WorkArtifactRepository,
+    WorkArtifactVersionRepository,
+    WorkItemExecutionLinkRepository,
+    WorkItemRepository,
+)
+from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
+from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
+from intergrax.queueing.worker.retry_policy import RetryPolicy
+from intergrax.runtime.long_running.persistence_contract import TaskCheckpointPersistence
+from intergrax.runtime.nexus.session.session_manager import SessionManager
+from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
+from intergrax.runtime.replay.replay_engine import ReplayEngine
+
+from scenario_studio_application.host.sandbox import SandboxRuntimeBinding
+
+
+@dataclass(frozen=True)
+class CollaborativeWorkResources:
+    work_items: WorkItemRepository
+    artifacts: WorkArtifactRepository
+    versions: WorkArtifactVersionRepository
+    publication: ArtifactPublicationRepository
+    content: ArtifactContentStore
+    decision_bindings: CollaborativeDecisionBindingRepository
+    enforcement_gate: CollaborativeWorkEnforcementGate
+
+
+@dataclass(frozen=True)
+class JobResources:
+    documents: ConditionalDocumentStore
+    checkpoints: TaskCheckpointPersistence
+    assignments: AssignmentRepository
+    execution_links: WorkItemExecutionLinkRepository
+    retry_policy: RetryPolicy
+
+
+@dataclass(frozen=True)
+class SandboxResources:
+    #: The scenario composition of one tenant.
+    compositions: Callable[[str], ScenarioRuntimeComposition]
+    requests: RuntimeRequestFactory
+    replay: ReplayEngine
+    metrics: ExecutionMetricsEngine
+
+
+@dataclass(frozen=True)
+class StudioResources:
+    collaborative_work: CollaborativeWorkResources | None = None
+    session_manager: SessionManager | None = None
+    jobs: JobResources | None = None
+    sandbox: SandboxResources | None = None
+
+
+def compose_ports(
+    resources: StudioResources,
+    *,
+    workspace_root: str | None,
+    job_worker_principal_id: str | None,
+) -> SfxPorts:
+    root = None if workspace_root is None else Path(workspace_root).resolve()
+    safety = SafetyGateService()
+    work = resources.collaborative_work
+    if work is None:
+        return SfxPorts(workspace_root=root, job_worker_principal_id=job_worker_principal_id, safety=safety)
+    records = SfxArtifactStore(
+        work_items=work.work_items,
+        artifacts=work.artifacts,
+        versions=work.versions,
+        publication=work.publication,
+        content=work.content,
+        decision_bindings=work.decision_bindings,
+    )
+    approvals = ScenarioApprovalService(
+        bindings=build_collaborative_decision_binding_service(
+            work_item_repository=work.work_items,
+            work_artifact_version_repository=work.versions,
+            binding_repository=work.decision_bindings,
+            enforcement_gate=work.enforcement_gate,
+        ),
+        artifact_versions=work.versions,
+    )
+    approval_source = RecordedBlueprintApprovals(records, approvals)
+    recorded_safety = RecordedSafetyGates(records)
+    jobs = None
+    agentic = None
+    if resources.jobs is not None:
+        jobs = EngineeringJobService(
+            records=records,
+            checkpoints=ScenarioCheckpointStore(resources.jobs.checkpoints),
+            queue=DocumentStoreTaskQueue(resources.jobs.documents),
+            assignments=resources.jobs.assignments,
+            execution_links=resources.jobs.execution_links,
+            port=DeterministicScaffoldAdapter(approval_source),
+            retry_policy=resources.jobs.retry_policy,
+        )
+        # Settings default to disabled; no profile source is composed, so its gates reject.
+        agentic = AgenticEngineeringAdapter(
+            approvals=approval_source,
+            ledger=DocumentStoreSubmissionLedger(resources.jobs.documents),
+            gates=SafetyEngineeringGates(safety, lambda *_: None),
+        )
+    sandbox = None
+    sandbox_runtime: Callable[[str], SandboxRuntime] | None = None
+    if resources.sandbox is not None:
+        compositions = resources.sandbox.compositions
+        sandbox = SandboxScenarioRunner(
+            approvals=approvals,
+            safety_gates=recorded_safety,
+            requests=resources.sandbox.requests,
+            replay=resources.sandbox.replay,
+            metrics=resources.sandbox.metrics,
+        )
+
+        def bind(tenant_id: str) -> SandboxRuntime:
+            return SandboxRuntimeBinding(compositions(tenant_id))
+
+        sandbox_runtime = bind
+
+    return SfxPorts(
+        records=records,
+        sessions=None
+        if resources.session_manager is None
+        else ScenarioSessionStore(resources.session_manager, records),
+        approvals=approvals,
+        jobs=jobs,
+        job_worker_principal_id=job_worker_principal_id,
+        workspace_root=root,
+        safety=safety,
+        recorded_safety=recorded_safety,
+        sandbox=sandbox,
+        sandbox_runtime=sandbox_runtime,
+        evaluation=ScenarioEvaluationService(records),
+        agentic=agentic,
+        discovery_records=StoredDiscoveryRecords(records),
+    )

@@ -1,0 +1,123 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Inputs of the operations that are not a single artifact.
+
+A command names a workspace and references; it has no member for a tenant or a principal,
+which come only from the caller's context. An unknown member is refused.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from intergrax.contracts.decision_record import DecisionProposalRef
+from pydantic import ValidationError
+
+from ..blueprint import SandboxBudgets
+from ..canonical import canonical_json_bytes
+from ..contracts import (
+    Digest,
+    EngineeringHandoffRequest,
+    Identifier,
+    PrincipalRef,
+    SfxContractModel,
+    SfxSessionState,
+)
+from ..contracts.base import ArtifactVersionRef
+from ..testplan import AcceptanceTruth, PlanningRequest
+from .artifacts import _parse_object, _pointer
+from .errors import SfxError
+
+
+class Command(SfxContractModel):
+    workspace_id: Identifier
+
+
+class ScenarioCommand(Command):
+    scenario_id: Identifier
+
+
+class OpenSessionCommand(ScenarioCommand):
+    session_id: Identifier
+    work_item_id: Identifier
+
+
+class SaveSessionCommand(Command):
+    state: SfxSessionState
+
+
+class PlanTestsCommand(Command):
+    approval_ref: Identifier
+    planning: PlanningRequest
+
+
+class ApproveBlueprintCommand(ScenarioCommand):
+    blueprint_ref: ArtifactVersionRef
+    #: The digest the human reviewed.
+    reviewed_digest: Digest
+    decision_proposal: DecisionProposalRef
+
+
+class SubmitEngineeringCommand(Command):
+    request: EngineeringHandoffRequest
+
+
+class JobCommand(ScenarioCommand):
+    job_id: Identifier
+
+
+class CheckSafetyCommand(JobCommand):
+    budgets: SandboxBudgets
+    authority_level: Literal["L1", "L2"] = "L2"
+
+
+class RunSandboxCommand(JobCommand):
+    run_id: Identifier
+    test_plan_ref: ArtifactVersionRef
+    budgets: SandboxBudgets
+
+
+class EvaluateRunCommand(JobCommand):
+    run_id: Identifier
+    mission_id: Identifier
+    candidate_id: Identifier
+    acceptance_truth: AcceptanceTruth
+
+
+class ShowVerdictCommand(ScenarioCommand):
+    run_id: Identifier
+    mission_id: Identifier
+    candidate_id: Identifier
+
+
+class DraftEngineeringCommand(ScenarioCommand):
+    approval_ref: Identifier
+    blueprint_ref: ArtifactVersionRef
+    specification_ref: ArtifactVersionRef
+    test_plan_ref: ArtifactVersionRef
+
+
+class SubmitAgenticCommand(Command):
+    request: EngineeringHandoffRequest
+    specification_ref: ArtifactVersionRef
+    test_plan_ref: ArtifactVersionRef
+
+
+def require_own_authorship(created_by: PrincipalRef, principal_id: str) -> None:
+    """A submitted record is authored by the caller, so nobody writes in another's name."""
+    if created_by.principal_id != principal_id:
+        raise SfxError("sfx.policy.author_mismatch", "the record names another author")
+
+
+def load_command[CommandT: Command](command_type: type[CommandT], content: bytes) -> CommandT:
+    """Strictly parsed command; refusals use the codes and pointers of artifact parsing."""
+    _parse_object(content)
+    try:
+        command = command_type.model_validate_json(content)
+        canonical_json_bytes(command)
+    except ValidationError as error:
+        first = min(error.errors(include_url=False), key=lambda item: (_pointer(item["loc"]), item["type"]))
+        raise SfxError("sfx.validation.failed", first["msg"], pointer=_pointer(first["loc"])) from error
+    except (RecursionError, TypeError, ValueError) as error:
+        raise SfxError("sfx.canonical.invalid_value", "input has no canonical form") from error
+    return command
