@@ -23,6 +23,7 @@ packages = [
   "scenario_factory.intake",
   "scenario_factory.discovery",
   "scenario_factory.specification",
+  "scenario_factory.testplan",
 ]
 
 [tool.setuptools.package-dir]
