@@ -27,7 +27,6 @@ def _document(attack: str, secret: str) -> bytes:
     return f"{{{member}: 1, {member}: 2}}".encode()
 
 
-# EXPECTED FAILURE for the two member-name cases (finding F6): pointer and message echo the name.
 @pytest.mark.parametrize(
     "attack",
     ["unknown_field_value", "wrong_type_value", "unknown_field_name", "duplicate_member_name"],

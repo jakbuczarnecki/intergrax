@@ -8,6 +8,7 @@ Digests use the SFX canonical format ``sha256:<hex>`` (SFX_CANONICALIZATION.md C
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Annotated, Any, ClassVar, Literal, Self
 
 from pydantic import (
@@ -41,12 +42,13 @@ Origin = Annotated[str, StringConstraints(min_length=1, max_length=1000)]
 Reference = Annotated[str, StringConstraints(min_length=1, max_length=512)]
 
 
-def _refuse_secret_fields(data: object) -> None:
+def _refuse_secret_fields(data: object, declared: Collection[str]) -> None:
     if not isinstance(data, dict):
         return
     for name, value in data.items():
         if isinstance(value, str) and holds_secret_value(value, field_name=str(name)):
-            raise ValueError(f"{IntakeRefusalCode.SECRET_VALUE.value}: field {name!r} holds a secret value")
+            field = name if name in declared else "(undeclared)"
+            raise ValueError(f"{IntakeRefusalCode.SECRET_VALUE.value}: field {field!r} holds a secret value")
 
 
 class SourceRecord(SfxContractModel):
@@ -69,7 +71,7 @@ class SourceRecord(SfxContractModel):
     @model_validator(mode="before")
     @classmethod
     def _no_secret_values(cls, data: object) -> object:
-        _refuse_secret_fields(data)
+        _refuse_secret_fields(data, cls.model_fields)
         return data
 
     @model_validator(mode="after")
@@ -105,7 +107,7 @@ class SourceIntakeManifest(SfxRecord):
     @model_validator(mode="before")
     @classmethod
     def _no_secret_values(cls, data: object) -> object:
-        _refuse_secret_fields(data)
+        _refuse_secret_fields(data, cls.model_fields)
         return data
 
     @model_validator(mode="after")

@@ -197,7 +197,7 @@ def _require_bound(
             contributors=request.contributors,
         )
     except ValueError as exc:
-        raise PackageExportRefused("sfx.reporting.approval", str(exc)) from exc
+        raise PackageExportRefused("sfx.reporting.approval", "the approval is not valid for this blueprint") from exc
     if request.demonstration is not None:
         expires = datetime.fromisoformat(request.demonstration.expires_at)
         if expires.tzinfo is None or expires <= datetime.fromisoformat(report.run_report.created_at):
@@ -220,11 +220,15 @@ def _package_tree(request: PackageRequest) -> dict[str, bytes]:
 def _require_clean(files: dict[str, bytes], sealed_digests: frozenset[str]) -> None:
     for path, content in files.items():
         if verifier.sha256(content) in sealed_digests:
-            raise PackageExportRefused("sfx.reporting.sealed_content", f"{path} equals a sealed file")
+            raise PackageExportRefused(
+                "sfx.reporting.sealed_content", f"the file {verifier.sha256(content)} equals a sealed file"
+            )
         kinds = verifier.leak_findings(content)
         try:
             assert_no_secrets_in_audit_payload([content.decode("utf-8", errors="replace")])
         except ValueError:
             kinds = [*kinds, "secret"]
         if kinds:
-            raise PackageExportRefused("sfx.reporting.leak", f"{path} contains {sorted(set(kinds))}")
+            raise PackageExportRefused(
+                "sfx.reporting.leak", f"the file {verifier.sha256(content)} contains {sorted(set(kinds))}"
+            )

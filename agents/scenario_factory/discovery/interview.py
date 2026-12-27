@@ -37,6 +37,8 @@ from .facts import (
 MAX_STATEMENT = 2000
 #: CON-03 ``measured_by`` limit, so an accepted truth always fits the specification.
 MAX_TRUTH = 500
+#: CON-02 ``answer_text_untrusted`` limit.
+MAX_ANSWER = 20000
 _GAP = "[gap:"
 _GOALS_QUESTION_ID = "q.goals"
 _TRUTH_QUESTION_PREFIX = "q.truth/"
@@ -147,7 +149,7 @@ def submit_answer(
     assumptions: Iterable[Assumption] = (),
 ) -> DiscoveryRecord:
     """Record one turn as the next version. ``answer=None`` (or blank) means skipped."""
-    _require_human(answered_by)
+    require_admissible_answer(answered_by, question_id, answer)
     question = next_question(scope, problem, record)
     if question is None or question.question_id != question_id:
         raise DiscoveryError("sfx.discovery.stale_question", "the answer is not for the open question")
@@ -183,6 +185,19 @@ def submit_answer(
     )
 
 
+def require_admissible_answer(answered_by: PrincipalRef, question_id: str, answer: str | None) -> None:
+    """Who may answer and how long the answer may be; checked before any model call."""
+    _require_human(answered_by)
+    if answer is None or not answer.strip():
+        return
+    _require_length(answer, MAX_ANSWER)
+    if question_id == _GOALS_QUESTION_ID:
+        for line in answer_lines(answer):
+            _require_length(line)
+    else:
+        _require_length(answer, MAX_TRUTH if question_id.startswith(_TRUTH_QUESTION_PREFIX) else MAX_STATEMENT)
+
+
 def confirm_assumption(
     scope: Scope,
     problem: BusinessProblemStatement,
@@ -197,7 +212,7 @@ def confirm_assumption(
     _require_human(confirmed_by)
     target = next((fact for fact in record.inferred_facts if fact.fact_id == fact_id), None)
     if target is None or target.source != "INFERRED":
-        raise DiscoveryError("sfx.discovery.not_an_assumption", f"{fact_id} is not an open assumption")
+        raise DiscoveryError("sfx.discovery.not_an_assumption", "the fact is not an open assumption")
     confirmed = target.model_copy(update={"source": "ANSWERED", "confidence_bp": 10000})
     turn = DiscoveryTurn(
         turn_index=_next_turn_index(record),
@@ -234,10 +249,10 @@ def edit_record(
     facts = {fact.fact_id: fact for fact in record.inferred_facts}
     for fact_id in remove_facts:
         if facts.pop(fact_id, None) is None:
-            raise DiscoveryError("sfx.discovery.unknown_fact", f"no fact {fact_id}")
+            raise DiscoveryError("sfx.discovery.unknown_fact", "the record has no such fact")
     for fact_id, statement in (set_facts or {}).items():
         if not fact_id.startswith((GOAL_PREFIX, TRUTH_PREFIX, GROUP_PREFIX, ASSUMPTION_PREFIX)):
-            raise DiscoveryError("sfx.discovery.unknown_fact_kind", f"unknown fact kind: {fact_id}")
+            raise DiscoveryError("sfx.discovery.unknown_fact_kind", "unknown fact kind")
         _require_length(statement, MAX_TRUTH if fact_id.startswith(TRUTH_PREFIX) else MAX_STATEMENT)
         facts[fact_id] = InferredFact(fact_id=fact_id, statement=statement, source="ANSWERED", confidence_bp=10000)
     manual = None
@@ -282,14 +297,12 @@ def _answer_facts(question_id: str, text: str, facts: list[InferredFact]) -> lis
         result: list[InferredFact] = []
         number = 0
         for line in answer_lines(text):
-            _require_length(line)
             number += 1
             while f"{GOAL_PREFIX}G-{number:03d}" in taken:
                 number += 1
             result.append(_answered(f"{GOAL_PREFIX}G-{number:03d}", line))
         return result
     is_truth = question_id.startswith(_TRUTH_QUESTION_PREFIX)
-    _require_length(text, MAX_TRUTH if is_truth else MAX_STATEMENT)
     if is_truth:
         fact_id = f"{TRUTH_PREFIX}{question_id.removeprefix(_TRUTH_QUESTION_PREFIX)}"
     else:

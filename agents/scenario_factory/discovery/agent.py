@@ -46,7 +46,7 @@ from agents.scenario_factory.contracts import ActorKind, PrincipalRef
 from .assumptions import propose_assumptions
 from .contract import AGENT_ID, CAPABILITY, build_agent_contract
 from .errors import DiscoveryError, Scope, ScopeMismatchError
-from .interview import next_question, start_discovery, submit_answer
+from .interview import next_question, require_admissible_answer, start_discovery, submit_answer
 from .ports import DiscoveryRecords
 
 _COMMAND_KEYS = {
@@ -151,6 +151,7 @@ class DiscoveryAgent(ReflexAgent):
             if question is None or question.question_id != command["question_id"]:
                 raise DiscoveryError("sfx.discovery.stale_question", "the answer is not for the open question")
             answer = command["answer"]
+            require_admissible_answer(principal, question.question_id, answer)
             assumptions = (
                 propose_assumptions(_run_model(step_ctx), problem, question, answer, run_id=step_ctx.run_id)
                 if answer is not None and answer.strip()

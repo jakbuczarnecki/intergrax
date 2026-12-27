@@ -15,14 +15,11 @@ from pydantic import ValidationError
 
 from ..canonical import DIGEST_FIELD, CanonicalizationError, canonical_digest, canonical_json_bytes, parse_json_strict
 from ..contracts import CONTRACTS_BY_SCHEMA_ID, SfxRecord
+from ..error_location import schema_message, schema_pointer
 from .errors import SfxError
 
 MAX_INPUT_BYTES: Final = 5 * 1024 * 1024
 _PLACEHOLDER_DIGEST: Final = "sha256:" + "0" * 64
-
-
-def _pointer(location: tuple[int | str, ...]) -> str:
-    return "".join("/" + str(part).replace("~", "~0").replace("/", "~1") for part in location)
 
 
 def _from_canonicalization(error: CanonicalizationError) -> SfxError:
@@ -60,8 +57,13 @@ def _validated(data: dict[str, Any]) -> SfxRecord:
         # The canonical form must exist (I-JSON integers, no lone surrogates).
         canonical_json_bytes(record)
     except ValidationError as error:
-        first = min(error.errors(include_url=False), key=lambda item: (_pointer(item["loc"]), item["type"]))
-        raise SfxError("sfx.validation.failed", first["msg"], pointer=_pointer(first["loc"])) from error
+        found = [
+            (schema_pointer(contract, item["loc"]), item["type"], schema_message(item))
+            for item in error.errors(include_url=False)
+        ]
+        pointer, _, message = min(found)
+        # ``from None``: the validation error holds the input.
+        raise SfxError("sfx.validation.failed", message, pointer=pointer) from None
     except CanonicalizationError as error:
         raise _from_canonicalization(error) from error
     except (RecursionError, ValueError) as error:

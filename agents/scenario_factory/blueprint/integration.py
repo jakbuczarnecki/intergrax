@@ -59,7 +59,7 @@ def compose_integration_plan(
     planned = sorted(item.integration_id for item in integrations)
     if required != planned:
         raise BlueprintError(
-            f"planned integrations {planned} do not match the required {required}",
+            "planned integrations do not match the required ones",
             code="sfx.integration.coverage",
         )
     for setup in integrations:
@@ -73,7 +73,7 @@ def compose_integration_plan(
         for key, value in setup.settings.items():
             if isinstance(value, str) and is_secret_shaped_string(value, key=key):
                 raise BlueprintError(
-                    f"setting {key!r} holds a secret-shaped value",
+                    "a setting holds a secret-shaped value",
                     code="sfx.integration.secret_value",
                 )
         if is_secret_shaped_string(setup.adapter_ref):

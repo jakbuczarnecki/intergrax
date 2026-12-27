@@ -88,7 +88,7 @@ def compose_blueprint(
     outside = sorted(tool.tool_id for tool in tools if tool.tool_id not in bound)
     if outside:
         raise BlueprintError(
-            f"tools outside the resolved capabilities: {outside}",
+            f"{len(outside)} tools are outside the resolved capabilities",
             code="sfx.blueprint.tool_not_resolved",
         )
 

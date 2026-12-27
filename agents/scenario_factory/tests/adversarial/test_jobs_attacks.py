@@ -16,6 +16,7 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
+from agents.scenario_factory.engineering.errors import BlueprintRefused
 from agents.scenario_factory.persistence import ScenarioCheckpointStore
 from agents.scenario_factory.tests.adversarial.synthetic import credential
 from agents.scenario_factory.tests.jobs.test_job_lifecycle import _Harness, _Port
@@ -42,10 +43,10 @@ def harness(tmp_path: Path) -> Iterator[_Harness]:
     platform.close()
 
 
-def test_a_credential_in_a_port_failure_is_never_persisted(harness: _Harness) -> None:
-    # EXPECTED FAILURE (finding F2): the raw exception text is stored in the immutable job record.
+@pytest.mark.parametrize("error", [RuntimeError, BlueprintRefused], ids=["failure", "refusal"])
+def test_a_credential_in_a_port_failure_is_never_persisted(harness: _Harness, error: type[Exception]) -> None:
     secret = credential()
-    harness.port.fail = [RuntimeError(f"provider rejected Authorization: Bearer {secret}")]
+    harness.port.fail = [error(f"provider rejected Authorization: Bearer {secret}")]
     service = harness.service(max_retries=0)
     job = harness.submit(service, harness.request_ref())
 

@@ -46,7 +46,6 @@ def _started(records: InMemoryRecords):
     ids=["non_human", "oversized"],
 )
 async def test_a_refused_answer_never_reaches_the_model(actor_kind: ActorKind, answer: str) -> None:
-    # EXPECTED FAILURE (finding F3): the model is called before the answer is refused.
     records = InMemoryRecords(build_problem())
     problem, record = _started(records)
     question = next_question(SCOPE, problem, record)

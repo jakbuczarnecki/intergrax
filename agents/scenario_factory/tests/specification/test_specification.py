@@ -103,7 +103,7 @@ def test_placeholder_truth_is_rejected_at_its_pointer(ref1, human, now):
     [
         ({"title": None}, ("/title", "sfx.spec.value_invalid")),
         ({"authority_level_requested": "L3"}, ("/authority_level_requested", "sfx.spec.value_invalid")),
-        ({"unexpected": 1}, ("/unexpected", "sfx.spec.field_unknown")),
+        ({"unexpected": 1}, ("", "sfx.spec.field_unknown")),
     ],
 )
 def test_schema_violations_have_pointers(ref1, human, now, change, expected):

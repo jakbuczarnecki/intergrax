@@ -15,6 +15,7 @@ from agents.scenario_factory.persistence import (
     MissionStore,
     MissionViews,
     SfxArtifactStore,
+    SfxConflict,
     SfxScope,
     sfx_artifact_id,
 )
@@ -27,7 +28,7 @@ from .contracts import (
     MetricRule,
 )
 from .errors import CandidateDeclarationError, CandidateInputError
-from .evidence import read_mission_evidence, require_locked
+from .evidence import evaluation_recorded, read_mission_evidence, require_locked
 from .selection import AssessedCandidate, assess, select_champion
 
 DECLARATION_KIND = "metric-declaration"
@@ -76,7 +77,13 @@ class CandidateComparisonService:
         declared_at: str,
         declared_by: PrincipalRef,
     ) -> MetricDeclaration:
-        """Declare once, before any candidate of the mission was built or evaluated."""
+        """Declare once, before any candidate of the mission was built or evaluated.
+
+        ``declared_at`` proves no order: it is the caller's. The order comes from the store.
+        Version 1 is written first and version 2 confirms it only when the store then holds no
+        evaluation of the mission, so an evaluation committed before the declaration is always
+        seen. ``compare`` accepts a confirmed declaration only.
+        """
         views = MissionViews(self._missions)
         goal, suite = require_locked(views.mission(scope, scenario_id, mission_id).current)
         declaration = MetricDeclaration.sealed(
@@ -93,16 +100,37 @@ class CandidateComparisonService:
             acceptance_suite_digest=suite,
             rules=tuple(rules),
         )
-        stored = self._records.current(scope, declaration.artifact_id, MetricDeclaration)
-        if stored is not None:
-            if stored.rules != declaration.rules:
+        versions = self._records.current_version_number(scope, declaration.artifact_id)
+        if versions:
+            stored = self._records.get(scope, declaration.artifact_id, 1, MetricDeclaration)
+            if stored is None or stored.rules != declaration.rules:
                 raise CandidateDeclarationError("sfx.candidates.declaration_changed", "metrics are already declared")
-            return stored
+            if versions > 1:
+                return stored
+            declaration = stored
         for view in views.iterations(scope, scenario_id, mission_id, work_item_id=work_item_id):
             if any(item.phase not in _BEFORE_RUN_PHASES or item.verdict_ref for item in view.revisions):
                 raise CandidateDeclarationError("sfx.candidates.declaration_late", "a candidate already ran")
-        self._records.append(scope, declaration)
+        self._require_not_evaluated(scope, scenario_id, mission_id)
+        if not versions:
+            self._records.append(scope, declaration)
+        self._require_not_evaluated(scope, scenario_id, mission_id)
+        self._confirm(scope, declaration)
         return declaration
+
+    def _require_not_evaluated(self, scope: SfxScope, scenario_id: str, mission_id: str) -> None:
+        if evaluation_recorded(self._records, scope, scenario_id, mission_id):
+            raise CandidateDeclarationError("sfx.candidates.declaration_late", "an evaluation is already recorded")
+
+    def _confirm(self, scope: SfxScope, declaration: MetricDeclaration) -> None:
+        fields = declaration.model_dump(exclude={"canonical_digest"})
+        fields["version"] = 2
+        try:
+            self._records.append_envelope(scope, MetricDeclaration.sealed(**fields))
+        except SfxConflict:
+            # A concurrent declaration of the same rules confirmed it first.
+            if self._records.current_version_number(scope, declaration.artifact_id) < 2:
+                raise
 
     def compare(self, scope: SfxScope, request: ComparisonRequest) -> ComparisonOutcome:
         """Compare every evaluated candidate and keep or replace the champion."""
@@ -217,8 +245,20 @@ class CandidateComparisonService:
         versions = self._records.current_version_number(scope, artifact_id)
         if versions == 0:
             raise CandidateDeclarationError("sfx.candidates.declaration_missing", "no metrics were declared")
+        if versions == 1:
+            raise CandidateDeclarationError(
+                "sfx.candidates.declaration_unconfirmed", "the store does not show the metrics came before evaluation"
+            )
         declaration = self._records.get(scope, artifact_id, 1, MetricDeclaration)
-        if versions != 1 or declaration is None or declaration.canonical_digest != request.declaration_digest:
+        confirmation = self._records.get(scope, artifact_id, 2, MetricDeclaration)
+        if (
+            versions != 2
+            or declaration is None
+            or confirmation is None
+            or declaration.canonical_digest != request.declaration_digest
+            or confirmation.model_dump(exclude={"version", "canonical_digest"})
+            != declaration.model_dump(exclude={"version", "canonical_digest"})
+        ):
             raise CandidateDeclarationError("sfx.candidates.declaration_changed", "the declaration was changed")
         if (declaration.scenario_id, declaration.mission_id) != (request.scenario_id, request.mission_id):
             raise CandidateDeclarationError("sfx.candidates.declaration_changed", "declaration of another mission")

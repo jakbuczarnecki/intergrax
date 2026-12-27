@@ -54,7 +54,7 @@ MetricRules = Annotated[NonEmptyArrayOf[MetricRule], AfterValidator(_unique_metr
 
 
 class MetricDeclaration(SfxArtifactRecord):
-    """Metrics, directions and thresholds of one mission; only version 1 is ever accepted."""
+    """Metrics, directions and thresholds of one mission; version 2 only confirms version 1."""
 
     SCHEMA_ID: ClassVar[str] = "sfx.candidate_metric_declaration.v1"
 

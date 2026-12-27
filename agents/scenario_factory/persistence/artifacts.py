@@ -43,7 +43,7 @@ from agents.scenario_factory.contracts.base import ArtifactVersionRef, SfxArtifa
 
 from .contracts import MissionRecord
 from .errors import SfxConflict, SfxIntegrityError, SfxNotFound, SfxScopeViolation
-from .scope import RESERVED_KINDS, SfxScope, require_scenario_artifact
+from .scope import RESERVED_KINDS, SfxScope, require_scenario_artifact, sfx_artifact_id
 
 PersistedRecord = SfxRecord
 RecordT = TypeVar("RecordT", bound=PersistedRecord)
@@ -275,6 +275,19 @@ class SfxArtifactStore:
             work_item_id=work_item_id,
         )
         return tuple(item.work_artifact_id for item in found)
+
+    def scenario_artifact_ids(self, scope: SfxScope, scenario_id: str) -> tuple[str, ...]:
+        """Every artifact of the scenario in the caller scope, whichever work item holds it."""
+        prefix = sfx_artifact_id(scenario_id, "x")[: -len("x")]
+        items = self._work_items.list_for_workspace(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id)
+        return tuple(
+            sorted(
+                artifact_id
+                for item in items
+                for artifact_id in self.artifact_ids(scope, item.work_item_id)
+                if artifact_id.startswith(prefix)
+            )
+        )
 
     def require_reference(self, scope: SfxScope, scenario_id: str, ref: ArtifactVersionRef) -> WorkArtifactVersion:
         """Resolve a reference inside the scope and scenario, with the exact digest."""

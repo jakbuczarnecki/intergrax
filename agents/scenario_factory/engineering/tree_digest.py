@@ -25,7 +25,7 @@ def tree_files(root: Path) -> dict[str, Path]:
         if _INTERPRETER_CACHE in relative.parts:
             continue
         if path.is_symlink() or path.is_junction():
-            raise WorkspaceRefused(f"links are not allowed in a generated tree: {relative.as_posix()}")
+            raise WorkspaceRefused("links are not allowed in a generated tree")
         if path.is_file():
             files[relative.as_posix()] = path
     return files

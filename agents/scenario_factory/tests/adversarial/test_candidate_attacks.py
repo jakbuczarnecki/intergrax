@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from agents.scenario_factory.candidates import CandidateDeclarationError
+from agents.scenario_factory.candidates import CandidateDeclarationError, MetricDeclaration
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxConflict, SfxScope, SfxScopeViolation
 from agents.scenario_factory.tests.candidates import support as k
 
@@ -101,6 +102,27 @@ def test_metrics_are_not_declared_once_an_evaluation_report_exists(tmp_path: Pat
         _name_the_verdict(world, verdict_ref)
         world.compare("cmp-1")
     assert world.mission().champion_candidate_id is None
+
+
+def test_an_evaluation_recorded_while_metrics_are_declared_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The evaluation lands between the first check and the confirmation."""
+    world = k.candidates(tmp_path)
+    store = _records(world)
+    write = store.append_envelope
+    raced: list[str] = []
+
+    def write_then_evaluate(scope: SfxScope, record: Any) -> None:
+        write(scope, record)
+        if isinstance(record, MetricDeclaration) and not raced:
+            raced.append(_evaluated_before_the_iteration_says_so(world))
+
+    monkeypatch.setattr(store, "append_envelope", write_then_evaluate)
+    for _ in ("first call", "retry"):
+        with pytest.raises(CandidateDeclarationError):
+            world.declare()
+    assert raced
 
 
 def test_a_backdated_declaration_appended_past_the_service_is_not_compared(tmp_path: Path) -> None:
