@@ -42,3 +42,21 @@ AI reviewer, also not an author. Static reading only, no test was run.
 The reviewer found no way to forge the run identity, no access across tenants or users, no weaker test assertion and no
 weakening of the freshness gate. D1 to D4 went back to the author; code written after `a9978a2943` is **not** covered by
 this verdict.
+
+## Check of the identity carrier commit (ECS-S5-42-RECV3)
+
+Subject: commit `957008431c` (parent `a9978a2943`). Third read-only AI reviewer, not an author. Static reading only, no
+test was run. **Verdict: ACCEPTED WITH FINDINGS**, none HIGH or MEDIUM. D3 and D4 are closed, D1 and D2 partly.
+
+| No | Severity | Finding | Disposition |
+|---|---|---|---|
+| E1 | LOW, latent | Background jobs named `lkw.file_watcher` and `lkw.background_task_proof` still get the USER type (`background_ingest/handler.py:82`) | Back to the author |
+| E2 | LOW | On a host without authentication the run identity is built from the unverified `body.user_id` (`local_workspace_application/serving/fastapi_router.py:131-132`). Older than this package, which widens its reach to ACP and declarative tools. Strict mode requires a verified principal | **OPEN**. Not changed here: an identity without the user would be refused by the new carrier check for ordinary local runs, so it needs its own change |
+| E3 | LOW | `nexus_execution_bound_catalog_tool_invoker.py:171-179` still has no run identity; its two compositions pass none. The tools refuse there (or use the identity wired by the host) | **OPEN**, availability gap, fails closed |
+| E4 | LOW | No test covers the hand-over in `acp_run.py:327-331` | Back to the author |
+| E5 | INFO | The declarative run binding is set but not reset; nesting of two sessions in one task was not shown to exist | No action |
+| E6 | INFO | A queued task keeps the identity of its payload; only tenant and user of the task are compared (`task_run_bridge.py:75-83`). Needs write access to the queue. Older than this package | No action here |
+
+Not checked by the reviewer: any test run, child delegation and graph context handling, resume in
+`session_persistence.py`, deployment values of `enabled_tool_ids`, queue access controls. Code written after
+`957008431c` is **not** covered.
