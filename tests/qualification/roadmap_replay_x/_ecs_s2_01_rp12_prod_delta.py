@@ -2,10 +2,11 @@
 
 """ECS-S2-01-RP12 production delta dispositions: the product paths changed by ECS-S5-42-LOW and its follow-ups.
 
-One path-exact row per product path of the change commits (4a1bc1da47, 5c928aa23f, 87e81e48a8, dde2caca0c, a19fbfdce3,
-eca4b67c5b and 9b0301131e), head = 10a57c75e7, which contains all of them. Each description was written from their
-diffs. The witness is a test file that exists and exercises the change; its run is recorded in ``REPIN_12.md``, which is
-not a ``witness=PASS`` claim. Produced by the implementer; not an independent verification.
+One path-exact row per product path of the change commits (4a1bc1da47, 5c928aa23f, 87e81e48a8, dde2caca0c, a19fbfdce3
+and eca4b67c5b), head = 10a57c75e7, which contains all of them. Each description was written from their diffs. The
+witness is a test file that exists and exercises the change; its run is recorded in ``REPIN_12.md``, which is not a
+``witness=PASS`` claim. ``runtime/long_running/partial_results.py`` has no row: its restoration leaves no net product
+diff (``REPIN_12.md``). Produced by the implementer; not an independent verification.
 """
 
 from __future__ import annotations
@@ -45,14 +46,6 @@ ECS_S2_01_RP12_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         (
             "4a1bc1da47: snapshot_validation_summary is defined here; it names at most ten errors, replaces a key "
             "that Task declares nowhere with a placeholder and keeps snapshot values out."
-        ),
-        "tests/unit/runtime/long_running/test_partial_results.py",
-    ),
-    (
-        "intergrax/runtime/long_running/partial_results.py",
-        (
-            "9b0301131e: The file is restored byte-identical to 277d417a70; its own snapshot_validation_summary and "
-            "logger are gone again and the older typing is back."
         ),
         "tests/unit/runtime/long_running/test_partial_results.py",
     ),

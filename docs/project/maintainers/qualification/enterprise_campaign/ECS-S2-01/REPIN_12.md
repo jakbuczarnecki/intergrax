@@ -11,7 +11,7 @@ RP11 rows, so the earlier negatives still remove every row of their path (no ass
 Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp12_prod_delta.py`.
 Row head: `10a57c75e78ed91625faf9d3528ee0809108340c`.
 Paths: `git diff --name-only 2b9088e2b6 10a57c75e7 -- intergrax` (7); the other gate roots, `agents` and
-`applications`, are not part of this package.
+`applications`, are not part of this package. 6 of the 7 paths have a row; `partial_results.py` has none (below).
 
 | Path | Causing commits |
 |---|---|
@@ -19,12 +19,13 @@ Paths: `git diff --name-only 2b9088e2b6 10a57c75e7 -- intergrax` (7); the other 
 | `intergrax/debug/progress_service.py` | `4a1bc1da47` |
 | `intergrax/debug/router.py` | `4a1bc1da47` |
 | `intergrax/runtime/long_running/checkpoint_resume_validation.py` | `4a1bc1da47` |
-| `intergrax/runtime/long_running/partial_results.py` | `9b0301131e` |
 | `intergrax/runtime/nexus/tools/invoker.py` | `4a1bc1da47`, `5c928aa23f`, `87e81e48a8`, `dde2caca0c`, `a19fbfdce3` |
 | `intergrax/runtime/nexus/uaep/uaep_executor.py` | `eca4b67c5b` (D01) |
 
-The row of `partial_results.py` covers the restoring commit: the file is byte-identical to `277d417a70` again. The
-RP10 row of that path stays as the record of the earlier change.
+Neither RP10 nor RP12 keeps a row for `intergrax/runtime/long_running/partial_results.py`: since `9b0301131e` the
+file is byte-identical to `277d417a70`, so the path has no net product diff, and the scoped-delta gate accepts no row
+for such a path (`scoped_path_not_in_prod_diff`). The first version of this record had a row in each ledger; both are
+removed. The text of the removed RP10 row stays readable in git history.
 
 ## COMPAT-X line re-pins made with the product commits
 
@@ -50,10 +51,12 @@ The files: the replay files other than freshness (with `test_ec03_prod_delta_dis
 qualification files, `test_partial_results.py`, `test_g6_api.py`, the other row witnesses, eight COMPAT-X files that
 read the line pins and two TRACE-X P4 files.
 
+This first run is kept as history: it judged the ledgers with both rows of `partial_results.py`.
+
 All 5 failures have one cause, `scoped_path_not_in_prod_diff:intergrax/runtime/long_running/partial_results.py`
 (once for the RP10 row and once for the RP12 row): `9b0301131e` restored the bytes of the DUP-X pin
 `a7d83925b3`, so the path has no net product diff and the scoped-delta gate accepts no row for it. An in-memory
-evaluation with both rows left out reports no violation. No committed row was removed and no gate was changed.
+evaluation with both rows left out reports no violation. At that commit no row had been removed and no gate changed.
 
 - `test_roadmap_replay_x_b6_r2_reconciliation.py`: `test_r2_reconciliation_clean_at_head`,
   `test_r2_ecap_counter_matches_mechanical_counters`

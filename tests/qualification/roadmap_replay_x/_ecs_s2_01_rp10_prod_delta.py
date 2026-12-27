@@ -5,10 +5,12 @@
 At the head below the gate's own functions (``_row_head_freshness``) were run per path: every production path that
 the integration branch changed against ``development`` and that is not covered by an existing row head gets one
 path-exact row here (head = the measured head). ``debug/models.py`` and ``debug/router.py`` had stale row heads;
-the other three paths had no row. The causing changes of each row are the integration-branch commits that touched
-the path. Each description was written from the diff of those commits. The witness is a test file that exists and
-exercises the change (changed by the causing commits); its run is recorded in ``REPIN_10.md``, which is not a
-``witness=PASS`` claim. Produced by the implementer of ECS-S2-01-RP10; not an independent verification.
+the other three paths had no row. The row of ``runtime/long_running/partial_results.py``, one of those three, is
+removed: since ``9b0301131e`` the path has no net product diff (``REPIN_12.md``). The causing changes of each row are
+the integration-branch commits that touched the path. Each description was written from the diff of those commits. The
+witness is a test file that exists and exercises the change (changed by the causing commits); its run is recorded in
+``REPIN_10.md``, which is not a ``witness=PASS`` claim. Produced by the implementer of ECS-S2-01-RP10; not an
+independent verification.
 """
 
 from __future__ import annotations
@@ -55,17 +57,5 @@ ECS_S2_01_RP10_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
             "names and error types only, not snapshot values. The rest of the diff is layout."
         ),
         "tests/unit/runtime/architecture/test_npsc5e_r2_checkpoint_durable_resume_hardening.py",
-    ),
-    # --- ea7018d1f7, 23cd91addc, 1c8ad58d03, 21aba1987b, d534ea0601
-    (
-        "intergrax/runtime/long_running/partial_results.py",
-        (
-            "ea7018d1f7, 23cd91addc, 1c8ad58d03, 21aba1987b, d534ea0601: The progress view reports an unreadable "
-            "latest task snapshot (task_snapshot_valid, task_snapshot_error) instead of swallowing every exception; "
-            "only ValidationError and TypeError are caught, the error text names fields and error types without "
-            "snapshot values, and a TypeError is logged with the raising place only. New public function "
-            "snapshot_validation_summary. The rest of the diff is typing syntax."
-        ),
-        "tests/unit/runtime/long_running/test_partial_results.py",
     ),
 )
