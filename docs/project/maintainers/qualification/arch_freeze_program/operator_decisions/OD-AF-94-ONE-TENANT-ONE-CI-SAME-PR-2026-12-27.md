@@ -32,3 +32,5 @@ DECIDED BY THE OPERATOR IN CHAT (relayed by the orchestrator, session c1bf33ea; 
 - Not a PASS of any row.
 - Not RB-2 or OD-AF-12 activation.
 - Not consent to further CI runs.
+
+**Added 2026-12-27:** the one consented run (point 2) was dispatched once: `ci full` run [52156543680](https://github.com/jakbuczarnecki/intergrax/actions/runs/52156543680), conclusion **FAILURE**. A further run was consented and then withdrawn before dispatch: see [OD-AF-96](./OD-AF-96-NO-FURTHER-FULL-CI-2026-12-27.md). The text above is unchanged.
