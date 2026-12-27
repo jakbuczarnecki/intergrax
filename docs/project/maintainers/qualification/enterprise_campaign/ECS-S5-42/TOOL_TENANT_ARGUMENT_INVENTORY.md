@@ -1,5 +1,7 @@
 # Tenant arguments of tools compared with the run tenant
 
+> **Status note, 2026-12-27.** The text below describes the revision it names. Since then ECS-S5-42-REC and ECS-S2-01-RP13 bound to the run tenant or the trusted identity: `records.*`, `cost.get_run_budget`, `cost.check_quota`, `cost.forecast_spend`, `platform.evaluate_feature_flag`, `memory.semantic_search` and five `hitl.*` tools; PR 2357 bound the RAG, message bus, notification and interaction tools and `eval.trajectory`. Residuals: `INDEPENDENT_CHECK_REC.md`. The other rows stand.
+
 Static inventory at `10a57c75e7`, made on 2026-12-27 by a read-only AI reviewer session that wrote none of the code.
 It is not an external audit, not a test run and not a qualification. The report below the line is verbatim.
 

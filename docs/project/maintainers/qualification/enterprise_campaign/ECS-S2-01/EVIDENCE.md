@@ -343,7 +343,7 @@ the RP8 lists did not name (part of finding V-4). The integration branch takes t
 unchanged, so the measurement SHA is now `524805e7c0`. The row `partial_results.py:105:1` to line 115 above stays an
 integration-branch move that no fixture list names; it does not change a counter.
 
-## ECS-S2-01 RP13: one shim heuristic hit and counter re-pin (acceptance PENDING OPERATOR DECISION)
+## ECS-S2-01 RP13: one shim heuristic hit and counter re-pin (accepted by OPD-139)
 
 PR 2357 (`120b41a11f`) entered the campaign branch with the merge of `development` (`0c66c7aa1d`) and adds two
 candidates. Measured in a fresh process with the unchanged classifier (`build_closed_world_report`) at `c5ebb39363`
@@ -356,7 +356,9 @@ and at `94d271afc2`:
 
 The shim entry is a heuristic hit: the signal `source.contains:adapter` fires on line 11, the import of
 `effective_wiring_for_request` from `invocation_wiring_adapter`. The module is new code that keeps no old name,
-parameter or path alive. **The Operator has not accepted it**; it is recorded so that the gate stays id-exact.
+parameter or path alive. **The Operator accepted it by name on 2026-12-27
+(OPD-139)** on condition of an independent confirmation, given in `INDEPENDENT_SHIM_CHECK_RUN_TENANT.md`. The class
+`TRANSLATION_ONLY` is only the scanner's keyword fallback; the file enforces tenant binding and does not only translate.
 
 Counters: raw 7640 to 7642, remainder 7639 to 7641, semantic surfaces 2133 to 2134, legacy-projected 2036 to 2037,
 exclusions 5507 to 5508, `compat.shim` 528 to 529. The other five differences between the two exclusion sets are

@@ -92,7 +92,7 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "94d271afc272b092c48c800c7f634bd2e65c0da2"
 # surfaces unchanged; 15 wire exclusion ids moved by line (same statement; 8d5b8a6c83, 088c969ddf, e9e59974f2).
 # ECS-S2-01 RP13 re-pin at 94d271afc (from 524805e7c): PR 2357 (120b41a11f) adds one wire id and one compat.shim
 # heuristic hit (rag/run_tenant.py): raw 7642, surfaces 2134, legacy-projected 2037, exclusions 5508; five wire
-# exclusion ids moved by line. The shim hit is PENDING OPERATOR DECISION; see ECS-S2-01/EVIDENCE.md.
+# exclusion ids moved by line. The shim hit is accepted by OPD-139; see ECS-S2-01/EVIDENCE.md.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7641
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "51b00914ad2ced5eddf7d8e2e4a23404f435b34b91b818616c50d9a7abe6fb4f"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7642

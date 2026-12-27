@@ -104,7 +104,8 @@ classifier at `c5ebb39363` and `94d271afc2`; both are attributed to group `G-120
 | `compat.shim` | 528 | 529 |
 | remainder fingerprint | `9f3d067b...b7a5b6` | `51b00914...fb4f` |
 
-**The shim hit is PENDING OPERATOR DECISION (not accepted by the Operator).** The signal is the word `adapter` on
+**The shim hit was accepted by the Operator by name on 2026-12-27 (OPD-139), after the independent confirmation in
+`INDEPENDENT_SHIM_CHECK_RUN_TENANT.md`.** The signal is the word `adapter` on
 line 11 of `run_tenant.py` (import of `effective_wiring_for_request` from `invocation_wiring_adapter`); the module is
 new code and keeps no old name or path alive. Files changed: the delta fixture,
 `accepted_shim_delta_replay_x_05549f9.json`, `COMPAT_EXACT_DELTA.json` (`later_membership`), `EVIDENCE.md`, the
@@ -113,7 +114,21 @@ reconciliation constants, and the id-exact test literals (group list, 32 to 33 h
 
 ## Runs
 
-{runs}
+Reported by the implementer; the orchestrator read the result lines of the last run only.
+
+| Run | Result | Time |
+|---|---|---|
+| Changed-area unit tests after the call-site types (`rp13-c-callsites`, with an `ollama` stand-in) | 2 failed (see "Failures not caused by this package"), 1789 passed | 240.50 s |
+| COMPAT-X and TRACE-X group at `b02f9308db` | 21 failed, 281 passed | 1031.27 s |
+| Same group on the code of `4facb14c9a` | 16 failed, 286 passed | 1521.40 s |
+| The 21 failed nodes at `9e298d602e` | 21 passed | 197.89 s |
+| Whole group at `9e298d602e` | 2 failed, 300 passed | 1197.42 s |
+| The two affected files at `a41b099084` | 39 passed | 23.75 s |
+| Replay group 1 and `rp4_pin_negatives` at `a41b099084` | 390 passed | 137.89 s |
+| Row head freshness file at `a41b099084` | 16 passed | 2355.78 s |
+
+The whole COMPAT-X group was not repeated after the test-data fix `a41b099084`. Tests that need `ollama`, `bs4` or
+`psycopg` failed or errored on the missing package where no stand-in was used.
 
 ## Known limits
 

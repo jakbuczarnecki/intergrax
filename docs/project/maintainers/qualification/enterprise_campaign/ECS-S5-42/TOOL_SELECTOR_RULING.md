@@ -1,5 +1,7 @@
 # Ruling on tools that trust other selectors, partly bound tools and `hitl.submit_response`
 
+> **Status note, 2026-12-27.** The text below describes the revision it names. Since then ECS-S5-42-REC and ECS-S2-01-RP13 bound to the run tenant or the trusted identity: `records.*`, `cost.get_run_budget`, `cost.check_quota`, `cost.forecast_spend`, `platform.evaluate_feature_flag`, `memory.semantic_search` and five `hitl.*` tools; PR 2357 bound the RAG, message bus, notification and interaction tools and `eval.trajectory`. Residuals: `INDEPENDENT_CHECK_REC.md`. The other rows stand.
+
 Revision read: `c5ebb39363313bb46bd8205366587c6760149481`. Follows `TOOL_TENANT_ARGUMENT_INVENTORY.md`.
 Method: static reading by an independent AI reviewer in the same campaign (not an external audit). Nothing was run.
 The orchestrator re-read the code for the points marked **confirmed**; everything else is the reviewer's reading only.

@@ -281,7 +281,7 @@
     {
       "repin": "ECS-S2-01 RP13",
       "repin_commit": "the commit that adds this entry, on ecs-s5-42-rec",
-      "decision": "PENDING OPERATOR DECISION (not accepted by the Operator); see EVIDENCE.md",
+      "decision": "ACCEPTED by the Operator by name on 2026-12-27 (OPD-139), after the independent confirmation in ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
       "measured_at_sha": "94d271afc272b092c48c800c7f634bd2e65c0da2",
       "added": [
         {
