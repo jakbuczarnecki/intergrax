@@ -12,10 +12,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from intergrax.applications._shared import harness_host_auxiliary_wiring as host_wiring
-from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 from tests.qualification.sched_01.test_sched_01_gates import (
     _ok_result,
     _paused_checkpoint,

@@ -3,10 +3,6 @@
 from __future__ import annotations
 
 import pytest
-from intergrax.applications._shared.host_tenant_gate import (
-    HostTenantRefused,
-    TenantBoundHostTaskExecution,
-)
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -36,6 +32,10 @@ from intergrax.runtime.long_running.execution_tree_checkpoint import (
 from intergrax.runtime.long_running.models import TaskCheckpoint
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.host_tenant_gate import (
+    HostTenantRefused,
+    TenantBoundHostTaskExecution,
+)
 from intergrax.runtime.task.task import Task, TaskContext, TaskState
 from testing_support.nexus_host_task_execution import (
     build_certified_internal_test_host_task_execution,

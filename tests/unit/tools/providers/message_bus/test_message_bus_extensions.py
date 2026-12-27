@@ -1,10 +1,11 @@
 # © Artur Czarnecki. All rights reserved.
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from unittest.mock import Mock
 
 import pytest
+
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskStatus, TaskSummary
 from intergrax.queueing.providers.celery.celery_task_queue import CeleryTaskQueue
 from intergrax.queueing.task_index import record_task_index

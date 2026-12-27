@@ -3,9 +3,10 @@
 
 """Reconciler for UNCERTAIN scheduled resumes (PDC-D7-R015).
 
-A lease-expired ``RUNNING`` schedule, a quarantined malformed ``PENDING`` row and a lease-expired
-ledger action end as ``UNCERTAIN``: nobody knows whether the resume executed. This module decides,
-per entry and from existing authorities only, what is proven:
+A lease-expired ``RUNNING`` schedule and a quarantined malformed ``PENDING`` row end as ``UNCERTAIN``:
+nobody knows whether the resume executed. A lease-expired ledger action ends ``UNCERTAIN`` only when its
+own key is claimed again; until then it stays ``started``. This module decides, per entry and from existing
+authorities only, what is proven:
 
 - ``EXECUTION_PROVEN``: the terminal authority holds a terminal record for the task. The row is
   closed; it is never redriven.

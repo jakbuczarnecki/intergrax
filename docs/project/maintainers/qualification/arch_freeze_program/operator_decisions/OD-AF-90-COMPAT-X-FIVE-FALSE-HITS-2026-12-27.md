@@ -5,12 +5,12 @@
 | **Record ID** | OD-AF-90-COMPAT-X-FIVE-FALSE-HITS-2026-12-27 |
 | **Stage** | ARCH-FREEZE AFS-W7-05 |
 | **Basis** | The orchestrator's question in chat, listing the five paths by name, and the Operator's answer. |
-| **Date** | 2026-12-27 (exact timestamp not extracted) |
+| **Date** | 2026-12-27T15:36:49Z (extracted by the orchestrator from the session transcript c1bf33ea) |
 | **Transcribed by** | goal item AFS-W7-05-P357, on the orchestrator's instruction. |
 
 ## Status
 
-DECIDED BY THE OPERATOR IN CHAT (relayed by the orchestrator, session c1bf33ea; exact timestamp not extracted). Publication of this record is not evidence.
+DECIDED BY THE OPERATOR IN CHAT (relayed by the orchestrator, session c1bf33ea; answer at 2026-12-27T15:36:49Z, extracted by the orchestrator from the session transcript c1bf33ea). Publication of this record is not evidence.
 
 ## The request
 

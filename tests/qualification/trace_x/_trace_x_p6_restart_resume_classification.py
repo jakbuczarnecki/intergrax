@@ -38,7 +38,6 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/applications/_shared/harness_host_runtime.py",
     "intergrax/applications/_shared/harness_task_routes.py",
     "intergrax/applications/_shared/host_orchestration_backend_spec_builder.py",
-    "intergrax/applications/_shared/host_tenant_gate.py",
     "intergrax/applications/_shared/process_lifecycle_resource_cleanup.py",
     "intergrax/applications/_shared/production_execution_continuation_store.py",
     "intergrax/applications/_shared/production_process_composition.py",
@@ -181,7 +180,7 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/runtime/long_running/models.py",
     "intergrax/runtime/long_running/partial_results.py",
     # paused_row_isolation.py: class A. read_paused_checkpoints converts list_paused rows one by one; an unreadable row
-    # is logged by identity (checkpoint_id, task_id, tenant_id; no payload) and skipped, it stays in the store and is
+    # is logged by identity (checkpoint_id, task_id; no tenant id, no payload) and skipped, it stays in the store and is
     # reported again on every pass, so no paused task is lost or marked processed. Read at 58273c334.
     "intergrax/runtime/long_running/paused_row_isolation.py",
     "intergrax/runtime/long_running/persistence_contract.py",
@@ -215,6 +214,11 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/runtime/runtime_inspection/adapters/continuation_read.py",
     "intergrax/runtime/task/active_task_registry_fulfillment_task_context_reader.py",
     "intergrax/runtime/task/execution_continuation_projection.py",
+    # host_tenant_gate.py: class A. Tenant admission gate in front of host task execution (redelivery included): it
+    # refuses a task of another tenant, otherwise forwards resume_checkpoint and restore_existing_execution unchanged
+    # to HostTaskExecution.execute. It neither restores nor decides resume and is not a retry (B), a new execution (C)
+    # or a non-resumable path (D): canonical-resume plumbing on the restart/resume path.
+    "intergrax/runtime/task/host_tenant_gate.py",
     "intergrax/runtime/task/nexus_worker_execution.py",
     "intergrax/runtime/task/task_contract.py",
     "intergrax/runtime/task/task_metadata_bridge.py",
@@ -255,10 +259,6 @@ _CLASSIFICATION_OVERRIDES: dict[str, RestartResumePathClass] = {
     "applications/local_workspace_application/host/source_scope_authority.py": (
         RestartResumePathClass.A_CANONICAL_RESUME
     ),
-    # Host tenant gate (ECS-S2-01-RP14, added by the implementer): refuses a task of another tenant, then forwards
-    # resume_checkpoint and restore_existing_execution unchanged to HostTaskExecution (lines 86-99). It neither
-    # restores nor decides resume, so it is canonical-resume plumbing like the source scope guard above.
-    "intergrax/applications/_shared/host_tenant_gate.py": (RestartResumePathClass.A_CANONICAL_RESUME),
     # Dispute Sim host factory (AFS-W3-23-P17): opens the task checkpoint store and, in STRICT mode,
     # requires and injects the durable execution continuation store; resume itself stays in the
     # canonical runtime. Per-file on purpose: no prefix for the application.

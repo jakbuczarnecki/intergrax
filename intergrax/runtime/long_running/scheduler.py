@@ -186,7 +186,8 @@ class LongRunningScheduler:
     ) -> ScheduledResume:
         if self._schedule_store is None:
             raise RuntimeError("schedule_store is not configured on LongRunningScheduler")
-        if self._is_foreign(tenant_id):
+        # Exact match: the row is resumed by an exact lookup of the checkpoint under the stored id.
+        if self._host_tenant_id is not None and tenant_id != self._host_tenant_id:
             raise PermissionError("host_tenant_mismatch")
         # Recurrence chains start only through RecurrenceMaterializer (F-D7-11).
         reject_recurrence_metadata(resume_metadata)

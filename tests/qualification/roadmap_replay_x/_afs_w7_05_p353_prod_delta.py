@@ -17,10 +17,14 @@ _H_7BE44796B8: Final[str] = "7be44796b8647488dabad3e3f72d86a9dae9dbd0"  # RAG wi
 _H_AB2B225B47: Final[str] = "ab2b225b47e8cd47d18f4bd10cbddc17f37f903e"  # bus, interaction, notify, eval
 _H_56FC54FB5C: Final[str] = "56fc54fb5cc91aa0202b7e9ff4344d6507a3d5b1"  # invoker wiring tenant
 _H_B3EACB8FCC: Final[str] = "b3eacb8fcc6d480b66cd6ca1d035b12bf987d770"  # store, SQL, graph, document tools
-_H_F7CB7CC146: Final[str] = "f7cb7cc14691d2e2adef385241325a515ede9083"  # cloud task owner
 _H_AF309F5FE4: Final[str] = "af309f5fe43ca063da42a8c4c72222385ea517fe"  # Celery by-id
 _H_1D22698FF1: Final[str] = "1d22698ff1b845a6ffa7b18d5c2f5c1f3f4e0969"  # one host, one tenant
 _H_A1C5CB6D0F: Final[str] = "a1c5cb6d0fe8db467b99e087bb88359035dee6f0"  # gate in the host layer
+_H_2FF335EAB4: Final[str] = "2ff335eab4734237d8bc883d5701109ea9330e99"  # worker, app-owned tools, /runs
+_H_899F4EC6B6: Final[str] = "899f4ec6b674b5e5d7e9b837d43856b75747d966"  # keyless strict contractor
+_H_4998E71681: Final[str] = "4998e71681028fe25dd832d0fe09fdda88f1f625"  # same-instance cloud owner
+_H_770A679A04: Final[str] = "770a679a041a1b38879a211e7be4e8c338b3227a"  # fail-closed vector store gate, churn removed
+_H_FC9A64F51B: Final[str] = "fc9a64f51bcc9dd8ddb1b2bded3ce0d4b04c5b95"  # vector store health, collections gated
 
 _T_CORE: Final[str] = "tests/unit/tools/core/test_run_tenant_bound_tools.py"
 _T_GATES: Final[str] = "tests/unit/tools/core/test_tool_tenant_isolation_gates.py"
@@ -80,7 +84,7 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/tools/providers/rag/run_tenant.py",
-        _H_AB2B225B47,
+        _H_770A679A04,
         "moved the run-tenant check to the shared core handler",
         _DIRECT,
         _T_RAG,
@@ -129,8 +133,8 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/runtime/nexus/tools/invoker.py",
-        _H_56FC54FB5C,
-        "refuses a tool call of a run whose tenant differs from the wiring tenant",
+        _H_2FF335EAB4,
+        "uses the wiring tenant of application-owned registrations",
         _DIRECT,
         _T_GATES,
     ),
@@ -164,28 +168,28 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/tools/providers/records/handlers.py",
-        _H_B3EACB8FCC,
+        _H_770A679A04,
         "record partitions reached are those of the run tenant",
         _HANDLERS,
         _T_GATES,
     ),
     (
         "intergrax/tools/providers/vector_store/handlers.py",
-        _H_B3EACB8FCC,
+        _H_FC9A64F51B,
         "the wired store serves the run tenant only",
         _HANDLERS,
         _T_GATES,
     ),
     (
         "intergrax/integrations/_shared/cloud_task_queue.py",
-        _H_F7CB7CC146,
-        "serves task status and result only for a recorded tenant owner",
+        _H_4998E71681,
+        "serves same-instance tasks from the in-memory owner record when no store is composed",
         _DIRECT,
         _T_CORE,
     ),
     (
         "intergrax/queueing/providers/celery/celery_task_queue.py",
-        _H_AF309F5FE4,
+        _H_770A679A04,
         "bound by-id status, result and cancel to the tenant task index",
         _DIRECT,
         _T_CELERY,
@@ -199,9 +203,9 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
         "tests/unit/applications/test_queue_worker_active_work_wiring.py",
     ),
     (
-        "intergrax/applications/_shared/host_tenant_gate.py",
-        _H_A1C5CB6D0F,
-        "added the refusal of a task of another tenant and the host execution bound to a tenant",
+        "intergrax/runtime/task/host_tenant_gate.py",
+        _H_2FF335EAB4,
+        "moved the host tenant gate to the runtime task layer",
         _DIRECT,
         _T_LKW,
     ),
@@ -214,43 +218,43 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         "intergrax/applications/_shared/harness_host_runtime.py",
-        _H_A1C5CB6D0F,
-        "host runtime names and gates the run tenant",
+        _H_2FF335EAB4,
+        "imports the gate from the runtime task layer",
         "the evidence file exercises it through the governed contractor factory",
         _T_GOVERNED,
     ),
     (
         "applications/research_application/serving/fastapi_router.py",
-        _H_A1C5CB6D0F,
-        "lets the host tenant refusal through to its 403 mapping",
+        _H_2FF335EAB4,
+        "imports the gate from the runtime task layer",
         _APP,
         _T_RESEARCH,
     ),
     (
         "intergrax/applications/_shared/host_tenant_refusal.py",
-        _H_A1C5CB6D0F,
-        "added the HTTP mapping of the host tenant refusal",
+        _H_2FF335EAB4,
+        "added the run service that refuses a foreign tenant at admission",
         "the legal host registers it; whether a node of the evidence file reaches it was not established",
         _T_LEGAL,
     ),
     (
         "applications/lab_application/host/run_tenant_gate.py",
-        _H_A1C5CB6D0F,
-        "lab refusal now uses the shared host tenant gate",
+        _H_2FF335EAB4,
+        "imports the gate from the runtime task layer",
         "the evidence file exercises the lab run tenant gate",
         "tests/unit/applications/test_afs_w7_10_lab_run_tenant.py",
     ),
     (
         "applications/dispute_sim_application/host/factory.py",
-        _H_1D22698FF1,
-        "registered the host tenant refusal",
+        _H_2FF335EAB4,
+        "run admission refuses a foreign tenant",
         _APP,
         _T_DISPUTE,
     ),
     (
         "applications/dispute_sim_application/serving/fastapi_router.py",
-        _H_A1C5CB6D0F,
-        "maps the host tenant refusal",
+        _H_2FF335EAB4,
+        "imports the gate from the runtime task layer",
         _APP,
         _T_DISPUTE,
     ),
@@ -264,23 +268,29 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     (_T_DISPUTE, _H_1D22698FF1, "added the foreign-tenant refusal node", "the row is the test itself", _T_DISPUTE),
     (
         "applications/governed_contractor_application/host/factory.py",
-        _H_1D22698FF1,
-        "gates tools and execution on the bound run tenant",
+        _H_899F4EC6B6,
+        "gates a host without strict binding on its key tenant, else its composed tenant",
         _APP,
         _T_GOVERNED,
     ),
-    (_T_GOVERNED, _H_1D22698FF1, "added the bound run tenant node", "the row is the test itself", _T_GOVERNED),
+    (
+        _T_GOVERNED,
+        _H_899F4EC6B6,
+        "pins the run tenant without a strict binding and the refusal of several key tenants",
+        "the row is the test itself",
+        _T_GOVERNED,
+    ),
     (
         "applications/legal_application/host/factory.py",
-        _H_1D22698FF1,
-        "registered the host tenant refusal",
+        _H_2FF335EAB4,
+        "run admission refuses a foreign tenant",
         _APP,
         _T_LEGAL,
     ),
     (
         _T_LEGAL,
-        _H_A1C5CB6D0F,
-        "records at the host execution subclass that carries the tenant gate",
+        _H_2FF335EAB4,
+        "pins the 403 of a foreign run at admission",
         "the row is the test itself",
         _T_LEGAL,
     ),
@@ -307,8 +317,8 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     ),
     (
         _T_LKW,
-        _H_A1C5CB6D0F,
-        "imports the refusal from the host layer",
+        _H_2FF335EAB4,
+        "imports the gate from the runtime task layer",
         "the row is the test itself",
         _T_LKW,
     ),
@@ -320,6 +330,48 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
         _T_RESEARCH,
     ),
     (_T_RESEARCH, _H_1D22698FF1, "added the Research host tenant gate test", "the row is the test itself", _T_RESEARCH),
+    (
+        "intergrax/applications/_shared/application_owned_tool_conformance.py",
+        _H_770A679A04,
+        "carries the wiring tenant into registrations",
+        _DIRECT,
+        "tests/unit/applications/test_application_owned_tool_conformance.py",
+    ),
+    (
+        "intergrax/applications/_shared/application_owned_tool_wiring.py",
+        _H_2FF335EAB4,
+        "passes the wiring context tenant to application-owned registrations",
+        "whether a node of the evidence file reaches the changed line was not established",
+        "tests/unit/applications/test_application_owned_tool_conformance.py",
+    ),
+    (
+        "intergrax/applications/_shared/mcp_server_engine.py",
+        _H_2FF335EAB4,
+        "keeps the registration wiring tenant when filtering tools",
+        "no node is known to exercise the changed line",
+        "tests/unit/tools/core/test_tool_tenant_isolation_gates.py",
+    ),
+    (
+        "intergrax/runtime/task/nexus_worker_execution.py",
+        _H_2FF335EAB4,
+        "binds the self-composed worker execution to the host tenant",
+        "the evidence file exercises the self-composed worker",
+        "tests/unit/runtime/task/test_nexus_worker_governance_admission.py",
+    ),
+    (
+        "intergrax/runtime/task/worker_bootstrap.py",
+        _H_2FF335EAB4,
+        "requires the host tenant for a self-composed worker",
+        "the evidence file exercises the self-composed worker",
+        "tests/unit/runtime/task/test_nexus_worker_governance_admission.py",
+    ),
+    (
+        "intergrax/tools/registry/runtime.py",
+        _H_770A679A04,
+        "added the registration wiring tenant",
+        "the evidence file exercises the registry through the invoker",
+        "tests/unit/tools/core/test_tool_tenant_isolation_gates.py",
+    ),
 )
 
 AFS_W7_P353_PROD_DELTA_ROWS: Final[tuple[tuple[str, str, str, str], ...]] = tuple(

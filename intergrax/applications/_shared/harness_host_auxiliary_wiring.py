@@ -21,7 +21,6 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
     resolve_harness_host_execution_terminal,
 )
-from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
@@ -43,6 +42,7 @@ from intergrax.runtime.long_running.wiring import (
     wire_long_running_scheduler_with_host_execution,
 )
 from intergrax.runtime.registry.agent_registry import AgentRegistry
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 
 if TYPE_CHECKING:
     from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime

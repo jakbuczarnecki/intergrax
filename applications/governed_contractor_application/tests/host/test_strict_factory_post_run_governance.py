@@ -12,10 +12,13 @@ from intergrax.applications._shared.harness_host_orchestration_topology_wiring i
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
 )
 from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
+from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from starlette.testclient import TestClient
 from tests.qualification.prod_q import _prod_q_strict_http_invocation_identity_support as support
 
 from governed_contractor_application.host import factory
+from governed_contractor_application.host.factory import _host_run_tenant
+from governed_contractor_application.host.settings import GovernedContractorBackendSettings
 
 pytestmark = [pytest.mark.unit]
 
@@ -148,3 +151,22 @@ def test_strict_factory_gates_tools_and_execution_on_the_bound_run_tenant(
     assert wiring_tenant == binding.authoritative_execution_tenant_id
     assert wiring_tenant != captured[-1]["tenant_id"]
     assert captured[-1]["gate_execution_tenant"] is True
+
+
+@pytest.mark.parametrize(
+    "tenants,expected",
+    [(("tenant-a", "tenant-a"), "tenant-a"), ((), None)],
+)
+def test_host_run_tenant_without_a_strict_binding(tenants: tuple[str, ...], expected: str | None) -> None:
+    keys = {f"key-{i}": ApiKeyIdentity(tenant_id=t, user_id="u", scopes=("*",)) for i, t in enumerate(tenants)}
+    settings = GovernedContractorBackendSettings(api_keys_map=keys)
+
+    assert _host_run_tenant(None, settings) == expected
+
+
+def test_host_whose_keys_name_several_tenants_fails_closed() -> None:
+    keys = {f"key-{t}": ApiKeyIdentity(tenant_id=t, user_id="u", scopes=("*",)) for t in ("tenant-a", "tenant-b")}
+    settings = GovernedContractorBackendSettings(api_keys_map=keys)
+
+    with pytest.raises(HarnessHostOrchestrationTopologyReliabilityCompositionError):
+        _host_run_tenant(None, settings)

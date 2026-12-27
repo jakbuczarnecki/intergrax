@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "d79cf0743e02bba61b4200f612a3153a35b2be5d"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "00349f4ae3edc0b8f4e5dc045f86f374e779814f"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -97,11 +97,18 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "d79cf0743e02bba61b4200f612a3153a35b2be5d"
 # two wire ids and four compat.shim heuristic hits (database, document, graph, records handlers): raw 7648,
 # surfaces 2138, legacy-projected 2041, exclusions 5510; two invoker.py wire exclusion ids moved by line
 # (56fc54fb5c, combined by cf36761df2). The four hits are accepted as heuristic false hits, OD-AF-90.
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7647
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "5ff0890fe2168e499f948e2fa62a9b551a9a17175884c66e5e3faa4c367acb00"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7648
-ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2138
-ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2041
+# AFS-W7-05-P353 re-pin at d1c64c4336 (from 524805e7c): base drift of 120b41a11f (#2357: 1 compat.shim
+# heuristic hit, 1 wire call) and b3eacb8fcc (4 compat.shim heuristic hits, 2 wire calls); raw 7648,
+# surfaces 2138, exclusions 5510; 3 wire exclusion ids moved by line (same statement).
+# AFS-W7-05-P359: +1 compat.shim heuristic hit (host_tenant_refusal.py), accepted by OD-AF-93;
+# raw 7649, surfaces 2139; 2 wire exclusion ids moved by line in the tool invoker.
+# ECS-S2-01 RP15 re-pin at 00349f4ae3, the tree that combines PR 2361 (7f6de042) with the campaign branch: against
+# RP14 one compat.shim heuristic hit more (host_tenant_refusal.py, OD-AF-93), six wire exclusion ids moved by line.
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7648
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7649
+ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2139
+ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2042
 ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5510
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA

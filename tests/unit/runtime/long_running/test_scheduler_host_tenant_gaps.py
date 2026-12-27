@@ -153,6 +153,19 @@ def test_bound_scheduler_refuses_to_schedule_a_foreign_tenant(tmp_path: Path) ->
     assert _rows(store, "SELECT schedule_id FROM scheduled_resumes") == []
 
 
+def test_bound_scheduler_refuses_a_padded_id_of_its_own_tenant(tmp_path: Path) -> None:
+    """The checkpoint lookup is exact, so a padded row would complete without a resume."""
+    store = _sqlite(tmp_path)
+    scheduler = _Host(store, _A).scheduler
+
+    with pytest.raises(PermissionError):
+        scheduler.schedule_resume(
+            task_id="task_x", tenant_id=f" {_A} ", resume_token="t", run_at_utc=datetime.now(UTC).isoformat()
+        )
+
+    assert _rows(store, "SELECT schedule_id FROM scheduled_resumes") == []
+
+
 class _NoPausedFilterStore(SQLiteTaskCheckpointStore):
     def list_paused(self):
         return super().list_paused()
@@ -236,3 +249,56 @@ def test_postgresql_tenant_sql_of_the_read_and_reconcile_statements(tenant_id: s
         else:
             assert "AND TRIM(tenant_id) = %s" in sql
             assert _A in params
+
+
+class _WriteSession(_Session):
+    """Records statements of a write path: no existing row, one row updated."""
+
+    rowcount = 1
+
+    def fetchone(self) -> None:
+        return None
+
+
+def _recording_postgresql_store(session: _Session) -> PostgreSQLTaskCheckpointStore:
+    class _Provider:
+        @contextmanager
+        def transaction(self):
+            yield session
+
+    store = object.__new__(PostgreSQLTaskCheckpointStore)
+    store._provider = _Provider()
+    return store
+
+
+def test_postgresql_claim_action_expires_only_the_requested_ledger_key() -> None:
+    """SQL text and parameters only; no PostgreSQL server is involved."""
+    session = _WriteSession()
+
+    _recording_postgresql_store(session).claim_action("timeout:own", "a", 60, action="human_timeout")
+
+    expire_sql, expire_params = session.statements[0]
+    assert expire_sql.startswith("UPDATE scheduler_ledger SET status = %s WHERE")
+    assert expire_sql.endswith("AND ledger_key = %s")
+    assert expire_sql.count("%s") == len(expire_params)
+    assert expire_params[-1] == "timeout:own"
+
+
+@pytest.mark.parametrize("tenant_id", [None, " tenant-a "])
+def test_postgresql_resolve_uncertain_is_scoped_to_the_host_tenant(tenant_id: str | None) -> None:
+    """SQL text and parameters only; no PostgreSQL server is involved."""
+    session = _WriteSession()
+
+    assert _recording_postgresql_store(session).resolve_uncertain(
+        "schedule-1", expected_fence=3, outcome=UncertainOutcome.NOT_STARTED_PROVEN, tenant_id=tenant_id
+    )
+
+    ((sql, params),) = session.statements
+    assert sql.count("%s") == len(params)
+    assert params[1:4] == ("schedule-1", "uncertain", 3)
+    if tenant_id is None:
+        assert "tenant_id) = %s" not in sql
+        assert len(params) == 4
+    else:
+        assert sql.endswith("AND TRIM(tenant_id) = %s")
+        assert params[4:] == (_A,)

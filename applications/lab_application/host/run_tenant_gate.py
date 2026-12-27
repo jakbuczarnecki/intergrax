@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from intergrax.applications._shared.host_tenant_gate import HostTenantRefused, refuse_foreign_host_tenant
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.task.host_tenant_gate import HostTenantRefused, refuse_foreign_host_tenant
 from intergrax.runtime.task.task import Task, TaskResult
 
 
