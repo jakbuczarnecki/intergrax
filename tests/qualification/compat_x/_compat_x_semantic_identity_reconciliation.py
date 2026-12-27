@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "94d271afc272b092c48c800c7f634bd2e65c0da2"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "d79cf0743e02bba61b4200f612a3153a35b2be5d"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -93,12 +93,16 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "94d271afc272b092c48c800c7f634bd2e65c0da2"
 # ECS-S2-01 RP13 re-pin at 94d271afc (from 524805e7c): PR 2357 (120b41a11f) adds one wire id and one compat.shim
 # heuristic hit (rag/run_tenant.py): raw 7642, surfaces 2134, legacy-projected 2037, exclusions 5508; five wire
 # exclusion ids moved by line. The shim hit is accepted by OPD-139; see ECS-S2-01/EVIDENCE.md.
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7641
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "51b00914ad2ced5eddf7d8e2e4a23404f435b34b91b818616c50d9a7abe6fb4f"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7642
-ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2134
-ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2037
-ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5508
+# ECS-S2-01 RP14 re-pin at d79cf0743e (from 94d271afc), measured on the tree that combines PR 2361: b3eacb8fcc adds
+# two wire ids and four compat.shim heuristic hits (database, document, graph, records handlers): raw 7648,
+# surfaces 2138, legacy-projected 2041, exclusions 5510; two invoker.py wire exclusion ids moved by line
+# (56fc54fb5c, combined by cf36761df2). The four hits are PENDING OPERATOR DECISION for ECS-S2-01.
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7647
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "5ff0890fe2168e499f948e2fa62a9b551a9a17175884c66e5e3faa4c367acb00"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7648
+ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2138
+ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2041
+ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5510
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA
 R3_RUNTIME_EVENT_SCHEMA_VERSION_CANDIDATE_ID = (

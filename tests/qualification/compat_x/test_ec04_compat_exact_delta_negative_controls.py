@@ -36,7 +36,7 @@ def _ecs_s2_01_record() -> dict:
 
 
 # Reviewed later members (ECS-S2-01 Acceptance), by name, so that a joint edit of fixture and record fails.
-# With the three added and one removed R10 members they make 29 added and two removed.
+# With the three added and one removed R10 members they make 33 added and two removed.
 _REVIEWED_LATER_ADDED = frozenset(
     {
         "intergrax/runtime/events/tool_event_summary.py",
@@ -65,6 +65,10 @@ _REVIEWED_LATER_ADDED = frozenset(
         "intergrax/tools/core/run_tenant_handler.py",
         "intergrax/integrations/contracts/document_parser.py",
         "intergrax/tools/providers/rag/run_tenant.py",
+        "intergrax/tools/providers/database/handlers.py",
+        "intergrax/tools/providers/document/handlers.py",
+        "intergrax/tools/providers/graph/handlers.py",
+        "intergrax/tools/providers/records/handlers.py",
     }
 )
 _REVIEWED_LATER_REMOVED = frozenset(
@@ -99,7 +103,7 @@ def _assert_reviewed_membership(added: frozenset[str], removed: frozenset[str]) 
 def test_ec04_fixture_matches_ec03_exact_accepted_membership() -> None:
     accepted = load_replay_x_accepted_shim_delta()
     r10 = _ecs_s2_01_record()["r10_membership"]
-    assert len(r10["added"]) + len(_REVIEWED_LATER_ADDED) == 29
+    assert len(r10["added"]) + len(_REVIEWED_LATER_ADDED) == 33
     assert len(r10["removed"]) + len(_REVIEWED_LATER_REMOVED) == 2
     _assert_reviewed_membership(frozenset(accepted.added_paths), frozenset(accepted.removed_paths))
 

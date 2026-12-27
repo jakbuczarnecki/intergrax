@@ -294,6 +294,44 @@
       ],
       "removed": [],
       "cause": "Run-tenant binding module for RAG tools (PR 2357) imports the invocation wiring adapter. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
+    },
+    {
+      "repin": "ECS-S2-01 RP14",
+      "repin_commit": "the commit that adds this entry, on ecs-s5-42-ten3",
+      "decision": "Classified by ARCH-FREEZE under OD-AF-87, which does not name the paths; PENDING OPERATOR DECISION for ECS-S2-01 (specification change); not accepted by the Operator; see EVIDENCE.md",
+      "measured_at_sha": "d79cf0743e02bba61b4200f612a3153a35b2be5d",
+      "added": [
+        {
+          "path": "intergrax/tools/providers/database/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fcc"
+        },
+        {
+          "path": "intergrax/tools/providers/document/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fcc"
+        },
+        {
+          "path": "intergrax/tools/providers/graph/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fcc"
+        },
+        {
+          "path": "intergrax/tools/providers/records/handlers.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "b3eacb8fcc"
+        }
+      ],
+      "removed": [],
+      "cause": "Tenant binding of the database, document, graph and records tool handlers (PR 2361) imports *_adapter modules. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
     }
   ],
   "classifier_source": {

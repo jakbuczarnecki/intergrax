@@ -363,3 +363,37 @@ parameter or path alive. **The Operator accepted it by name on 2026-12-27
 Counters: raw 7640 to 7642, remainder 7639 to 7641, semantic surfaces 2133 to 2134, legacy-projected 2036 to 2037,
 exclusions 5507 to 5508, `compat.shim` 528 to 529. The other five differences between the two exclusion sets are
 line moves of this package's edits, re-pinned on identical statement text (see `REPIN_13.md`).
+
+## ECS-S2-01 RP14: four shim heuristic hits and counter re-pin (PENDING OPERATOR DECISION)
+
+ARCH-FREEZE PR 2361 entered the campaign branch at `73273e4316` (merge `d79cf0743e`). Measured in a fresh process with
+the unchanged classifier (`build_closed_world_report`) on the combined tree (head `a1e90e91b2`, which differs from
+`d79cf0743e` only in one test file). `b3eacb8fcc` adds six candidates:
+
+| Candidate | Kind |
+|---|---|
+| `shim.intergrax.tools.providers.database.handlers.py` | `compat.shim`, class `TRANSLATION_ONLY` |
+| `shim.intergrax.tools.providers.document.handlers.py` | `compat.shim`, class `TRANSLATION_ONLY` |
+| `shim.intergrax.tools.providers.graph.handlers.py` | `compat.shim`, class `TRANSLATION_ONLY` |
+| `shim.intergrax.tools.providers.records.handlers.py` | `compat.shim`, class `TRANSLATION_ONLY` |
+| `wire:intergrax/tools/providers/document/handlers.py:module_level:model_dump:1` (line 26) | `wire.persistence` |
+| `wire:intergrax/tools/providers/vector_store/handlers.py:module_level:model_dump:1` (line 37) | `wire.persistence` |
+
+Each shim entry is a heuristic hit, not a compatibility shim:
+
+| File (`intergrax/tools/providers/`) | Line that fires `source.contains:adapter` | What the file does |
+|---|---|---|
+| `database/handlers.py` | 6: `from intergrax.integrations.relational_store_execution_adapter import RelationalStoreExecutionAdapter` | Database tool handlers that refuse raw SQL on the platform's profile store. |
+| `document/handlers.py` | 8: `from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request` | Document tool handlers that confine `source_path` to the wired read allowlist. |
+| `graph/handlers.py` | 13: `from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request` | Graph tool handlers that refuse raw Cypher on the graph RAG store and return a tenant's node to its runs only. |
+| `records/handlers.py` | 11: `from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request` | Records tool handlers that reach only the run tenant's partitions. |
+
+They were classified by ARCH-FREEZE under OD-AF-87, which does not name the paths. **For ECS-S2-01 they are PENDING
+OPERATOR DECISION (specification change).** The ARCH-FREEZE block `repin_additions_p353` is kept with its own status
+text. `rag/run_tenant.py` keeps the RP13 record above (OPD-139); `core/run_tenant_handler.py` keeps its earlier record
+(evidence line 13 in this tree).
+
+Counters: raw 7642 to 7648, remainder 7641 to 7647, semantic surfaces 2134 to 2138, legacy-projected 2037 to 2041,
+exclusions 5508 to 5510, `compat.shim` 529 to 533. Two exclusion ids of `intergrax/runtime/nexus/tools/invoker.py`
+moved by line on identical statements (`model_dump` 1453 to 1501, `model_dump_json` 2683 to 2733; `56fc54fb5c`,
+combined by `cf36761df2`). See `REPIN_14.md`.
