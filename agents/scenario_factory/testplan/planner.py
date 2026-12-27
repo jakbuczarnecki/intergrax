@@ -19,6 +19,7 @@ from agents.scenario_factory.contracts import (
     TestCase,
 )
 from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.error_location import schema_pointer
 from agents.scenario_factory.persistence import sfx_artifact_id
 
 from .errors import (
@@ -40,8 +41,8 @@ def parse_planning_request(payload: Mapping[str, object]) -> PlanningRequest:
     try:
         return PlanningRequest.model_validate(dict(payload))
     except ValidationError as error:
-        pointers = ", ".join("/".join(str(part) for part in item["loc"]) or "/" for item in error.errors())
-        raise PlanningInputError("sfx.testplan.input_invalid", f"refused planning input at: {pointers}") from error
+        pointers = ", ".join(schema_pointer(PlanningRequest, item["loc"]) or "/" for item in error.errors())
+        raise PlanningInputError("sfx.testplan.input_invalid", f"refused planning input at: {pointers}") from None
 
 
 def _require_exact_types(request: PlanningRequest) -> None:
@@ -74,11 +75,11 @@ def _require_oracles(request: PlanningRequest) -> tuple[CriterionTruth, ...]:
     declared = {item.criterion_id for item in request.specification.acceptance_criteria}
     unknown = sorted({item.criterion_id for item in criteria} - declared)
     if unknown:
-        raise AcceptanceTruthError("sfx.testplan.criterion_unknown", f"truth names undeclared criteria: {unknown}")
+        raise AcceptanceTruthError("sfx.testplan.criterion_unknown", f"truth names {len(unknown)} undeclared criteria")
     covered = {item.criterion_id for item in criteria if item.oracle is not None}
     missing = sorted(declared - covered)
     if missing:
-        raise OracleMissingError("sfx.testplan.oracle_missing", f"acceptance criteria without an oracle: {missing}")
+        raise OracleMissingError("sfx.testplan.oracle_missing", f"{len(missing)} acceptance criteria have no oracle")
     return criteria
 
 
@@ -87,12 +88,12 @@ def _cases(truth: CriterionTruth) -> tuple[TruthCase, ...]:
         if case.kind not in _NEGATIVE_KINDS:
             raise PlanningInputError(
                 "sfx.testplan.adversarial_kind",
-                f"{truth.criterion_id}:{case.case_id} must be NEGATIVE or SECURITY",
+                "an adversarial case must be NEGATIVE or SECURITY",
             )
     oracle = () if truth.oracle is None else (truth.oracle,)
     cases = oracle + truth.adversarial_cases
     if len({case.case_id for case in cases}) != len(cases):
-        raise PlanningInputError("sfx.testplan.case_duplicate", f"{truth.criterion_id} repeats a case_id")
+        raise PlanningInputError("sfx.testplan.case_duplicate", "a criterion repeats a case_id")
     return cases
 
 

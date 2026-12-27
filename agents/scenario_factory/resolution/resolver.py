@@ -127,12 +127,12 @@ def _claims_by_requirement(
     for claim in claims:
         if claim.requirement_id in by_id:
             raise ResolutionError(
-                f"two claims for requirement {claim.requirement_id!r}",
+                "two claims for one requirement",
                 code="sfx.resolution.duplicate_claim",
             )
         if claim.requirement_id not in requirement_ids:
             raise ResolutionError(
-                f"claim for unknown requirement {claim.requirement_id!r}",
+                "claim for an unknown requirement",
                 code="sfx.resolution.unknown_requirement",
             )
         by_id[claim.requirement_id] = claim

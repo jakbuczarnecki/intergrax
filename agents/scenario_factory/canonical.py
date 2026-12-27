@@ -138,7 +138,7 @@ def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, item in pairs:
         if key in result:
-            raise CanonicalizationError(f"duplicate object member {key!r}", code="sfx.canonical.duplicate_key")
+            raise CanonicalizationError("duplicate object member", code="sfx.canonical.duplicate_key")
         result[key] = item
     return result
 
@@ -151,5 +151,8 @@ def parse_json_strict(text: str | bytes) -> Any:
     """Parse JSON text, rejecting duplicate member names, NaN and Infinity."""
     try:
         return json.loads(text, object_pairs_hook=_reject_duplicates, parse_constant=_reject_constant)
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except json.JSONDecodeError as exc:
+        # The decoder's message and position quote nothing of the input.
         raise CanonicalizationError(str(exc), code="sfx.canonical.invalid_json") from exc
+    except UnicodeDecodeError as exc:
+        raise CanonicalizationError("input is not valid Unicode text", code="sfx.canonical.invalid_json") from exc

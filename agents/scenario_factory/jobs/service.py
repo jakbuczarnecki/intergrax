@@ -81,6 +81,11 @@ _REPLAY_SAFE_MODES = frozenset({"DETERMINISTIC_SCAFFOLD"})
 JobState = Literal["QUEUED", "RUNNING", "WAITING", "SUCCEEDED", "FAILED", "DEAD_LETTERED"]
 
 
+def _port_failure(error: Exception, outcome: str) -> str:
+    """The only text of a port failure that is stored: its type and a fixed sentence."""
+    return f"{type(error).__name__[:200]}: {outcome}; the port's text is not recorded"
+
+
 class EngineeringJobService:
     """Submit and drive engineering jobs; every call is scoped to one tenant and workspace."""
 
@@ -248,13 +253,15 @@ class EngineeringJobService:
                 workspace_root=workspace_root,
             )
         except EngineeringHandoffError as refusal:
+            # The port is injected and its text may quote a provider or the caller: never persisted.
+            message = _port_failure(refusal, "the handoff was refused")
             outcome = JobProgress(
                 phase="REFUSED",
                 attempt=attempt,
-                failure=EngineeringJobFailure(code=refusal.code, message=str(refusal)[:2000]),
+                failure=EngineeringJobFailure(code=refusal.code, message=message),
             )
         except Exception as error:  # an unknown failure of the port: the effect may or may not exist
-            message = f"{type(error).__name__}: {error}"[:2000]
+            message = _port_failure(error, "the handoff failed")
             if record.mode in _REPLAY_SAFE_MODES:
                 return self._retry(scope, record, handle, claim.presented_claim, message, worker)
             outcome = self._uncertain(attempt, message)

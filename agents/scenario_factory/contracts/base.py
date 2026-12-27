@@ -118,7 +118,7 @@ def sorted_set(*keys: str) -> AfterValidator:
         ordered = tuple(sorted(items, key=_key))
         for previous, current in zip(ordered, ordered[1:]):
             if _key(previous) == _key(current):
-                raise ValueError(f"duplicate entry in set array: {_key(current)!r}")
+                raise ValueError("duplicate entry in set array")
         return ordered
 
     return AfterValidator(_validate)

@@ -20,7 +20,7 @@ from enum import StrEnum
 from agents.scenario_factory.canonical import CanonicalizationError, parse_json_strict
 
 from .manifest import SourceKind, ValidationStatus
-from .secrets import ContentSecretScan
+from .secrets import content_holds_secret
 
 _READ_BYTES = 64 * 1024
 _PDF_MAGIC = b"%PDF-"
@@ -109,7 +109,7 @@ def _screen_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, used: int, l
     size = 0
     is_pdf = False
     text = codecs.getincrementaldecoder("utf-8")()
-    secrets = ContentSecretScan()
+    pieces: list[bytes] = []
     with archive.open(info) as member:
         head = member.read(_READ_BYTES)
         if _is_archive(head):
@@ -129,15 +129,14 @@ def _screen_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, used: int, l
                     text.decode(piece)
                 except UnicodeDecodeError as exc:
                     raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL") from exc
-            secrets.feed(piece)
-            if secrets.found:
-                raise _Rejected(ScreeningReason.SECRET_IN_CONTENT, "SCAN_FAIL")
+            pieces.append(piece)
             piece = member.read(_READ_BYTES)
     if not is_pdf:
         try:
             text.decode(b"", final=True)
         except UnicodeDecodeError as exc:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL") from exc
+    _screen_secrets(b"".join(pieces))
     return size
 
 
@@ -147,6 +146,11 @@ def _screen_zip(content: bytes, limits: ScreeningLimits) -> None:
             members = archive.infolist()
             if len(members) > limits.max_entries:
                 raise _Rejected(ScreeningReason.ENTRY_COUNT)
+            _screen_secrets(archive.comment)
+            for info in members:
+                _screen_secrets(info.orig_filename.encode("utf-8", errors="replace"))
+                _screen_secrets(info.comment)
+                _screen_secrets(info.extra)
             names: set[str] = set()
             for info in members:
                 if _unsafe_entry_name(info) or info.orig_filename in names:
@@ -163,14 +167,14 @@ def _screen_zip(content: bytes, limits: ScreeningLimits) -> None:
                 total += _screen_member(archive, info, total, limits)
             if total > limits.ratio_floor_bytes and total > len(content) * limits.max_compression_ratio:
                 raise _Rejected(ScreeningReason.COMPRESSION_RATIO)
+            # Raw bytes: local headers and whatever lies before, between or after the entries.
+            _screen_secrets(content)
     except (zipfile.BadZipFile, zlib.error, EOFError, OSError, RuntimeError, NotImplementedError, ValueError) as exc:
         raise _Rejected(ScreeningReason.ARCHIVE_UNREADABLE) from exc
 
 
 def _screen_secrets(content: bytes) -> None:
-    secrets = ContentSecretScan()
-    secrets.feed(content)
-    if secrets.found:
+    if content_holds_secret(content):
         raise _Rejected(ScreeningReason.SECRET_IN_CONTENT, "SCAN_FAIL")
 
 

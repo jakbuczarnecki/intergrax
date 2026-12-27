@@ -82,7 +82,9 @@ def run_discovery_evaluation(
     for case in cases:
         scope.require(case.problem, case.record)
         if case.record.problem_statement_ref != case.problem.artifact_ref():
-            raise DiscoveryError("sfx.discovery.problem_mismatch", f"case {case.case_id}")
+            raise DiscoveryError(
+                "sfx.discovery.problem_mismatch", "a case pairs a record with another problem statement"
+            )
         value = completeness_bp(case.problem, case.record.inferred_facts)
         results.append(
             DiscoveryCaseResult(

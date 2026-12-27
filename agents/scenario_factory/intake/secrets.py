@@ -1,8 +1,19 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Secret refusal for intake, on the platform detector ``intergrax.core.security.secret_safety``."""
+"""Secret refusal for intake, on the platform detector ``intergrax.core.security.secret_safety``.
+
+Content is also read the way a consumer would read it: backslash escapes (JSON, YAML, source
+code, PDF literal strings), HTML/XML references, percent encoding, decoded JSON strings and
+member names, and two-byte text with its zero bytes removed.
+"""
 
 from __future__ import annotations
+
+import html
+import json
+import re
+from collections.abc import Iterator
+from urllib.parse import unquote
 
 from intergrax.core.security.secret_safety import (
     SecretSafetyValidationError,
@@ -29,6 +40,10 @@ _URL_POLICY = SecretSafeValidationPolicy(
 )
 _CHUNK_CHARS = 64 * 1024
 _OVERLAP_CHARS = 4 * 1024
+_DECODE_ROUNDS = 3
+_ESCAPE = re.compile(
+    r"\\(?:u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8})|x([0-9a-fA-F]{2})|([0-7]{3})|(\r?\n[ \t]*)|([nrtbf])|([^0-9A-Za-z\r\n]))"
+)
 
 
 def holds_secret_value(value: str, *, field_name: str) -> bool:
@@ -61,3 +76,61 @@ class ContentSecretScan:
             except ValueError:
                 self.found = True
             self._tail = window[-_OVERLAP_CHARS:]
+
+
+def content_holds_secret(data: bytes) -> bool:
+    """True when the bytes, or any decoded reading of them, hold a credential."""
+    if _bytes_hold_secret(data):
+        return True
+    if b"\x00" in data:
+        data = data.replace(b"\x00", b"")
+        if _bytes_hold_secret(data):
+            return True
+    text = data.decode("utf-8", errors="replace").removeprefix("\ufeff")
+    return _text_holds_secret(text) or any(_text_holds_secret(value) for value in _json_strings(text))
+
+
+def _bytes_hold_secret(data: bytes) -> bool:
+    scan = ContentSecretScan()
+    scan.feed(data)
+    return scan.found
+
+
+def _text_holds_secret(text: str) -> bool:
+    for _ in range(_DECODE_ROUNDS + 1):
+        if _bytes_hold_secret(text.encode("utf-8", errors="replace")):
+            return True
+        decoded = unquote(html.unescape(_ESCAPE.sub(_unescaped, text)))
+        if decoded == text:
+            break
+        text = decoded
+    return False
+
+
+def _unescaped(match: re.Match[str]) -> str:
+    short, long, byte, octal, continuation, control, literal = match.groups()
+    if continuation is not None:
+        return ""
+    if control is not None:
+        return " "
+    if literal is not None:
+        return literal
+    code = int(octal, 8) if octal is not None else int(short or long or byte, 16)
+    return chr(code) if code <= 0x10FFFF else match.group(0)
+
+
+def _json_strings(text: str) -> Iterator[str]:
+    """Every member name and string value of a JSON document; duplicate members are all kept."""
+    if not text.lstrip().startswith(("{", "[", '"')):
+        return
+    try:
+        document = json.loads(text, object_pairs_hook=lambda pairs: [item for pair in pairs for item in pair])
+    except (ValueError, RecursionError):
+        return
+    pending: list[object] = [document]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, str):
+            yield node
+        elif isinstance(node, list):
+            pending.extend(node)

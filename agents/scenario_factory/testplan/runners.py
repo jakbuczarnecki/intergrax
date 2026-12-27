@@ -35,7 +35,7 @@ def to_eval_cases(plan: ScenarioTestPlan, factory: RuntimeRequestFactory) -> tup
             continue
         request = factory.build(plan, case)
         if (request.tenant_id, request.workspace_id) != (plan.tenant_id, plan.workspace_id):
-            raise ScopeMismatchError(f"request of {case.test_id} leaves the plan's tenant scope")
+            raise ScopeMismatchError("a test request leaves the plan's tenant scope")
         cases.append(
             EvalCase(
                 case_id=case.test_id,

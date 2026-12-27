@@ -111,7 +111,7 @@ def test_canonicalize_ignores_the_stored_digest_and_validate_does_not() -> None:
         (b"{}", "sfx.validation.schema_missing", "/schema_version"),
         (b'{"schema_version":"sfx.unknown.v1"}', "sfx.validation.schema_unknown", "/schema_version"),
         (ref1_bytes(language="english"), "sfx.validation.failed", "/language"),
-        (ref1_bytes(unexpected=1), "sfx.validation.failed", "/unexpected"),
+        (ref1_bytes(unexpected=1), "sfx.validation.failed", ""),
     ],
 )
 @pytest.mark.parametrize("operation", OPERATIONS)

@@ -176,7 +176,7 @@ def _agent_slugs(blueprint: ScenarioBlueprint, package: str) -> tuple[str, ...]:
     slugs = tuple(agent.agent_id for agent in blueprint.agents)
     for slug in slugs:
         if not _AGENT_SLUG.match(slug) or keyword.iskeyword(slug) or slug in _RESERVED_PACKAGES or slug == package:
-            raise BlueprintRefused(f"agent_id is not usable as a scaffold package name: {slug!r}")
+            raise BlueprintRefused("an agent_id is not usable as a scaffold package name")
     return slugs
 
 
@@ -253,8 +253,7 @@ def _generate(staging: Path, blueprint: ScenarioBlueprint, package: str, agent_s
         skip_lifecycle_check=True,
     )
     if report.skipped or not report.ok:
-        details = "; ".join(violation.message for violation in report.violations) or report.skip_reason
-        raise ScaffoldFailed(f"scenario architecture conformance failed: {details}")
+        raise ScaffoldFailed(f"scenario architecture conformance failed: {len(report.violations)} violations")
 
 
 def _bind_runtime_contract(staging: Path, agent_slug: str) -> None:
@@ -269,7 +268,7 @@ def _bind_runtime_contract(staging: Path, agent_slug: str) -> None:
     }
     for anchor, replacement in edits.items():
         if text.count(anchor) != 1:
-            raise ScaffoldFailed(f"the platform agent template changed: {agent_slug}")
+            raise ScaffoldFailed("the platform agent template changed")
         text = text.replace(anchor, replacement)
     path.write_bytes(text.encode("utf-8"))
 
@@ -279,9 +278,9 @@ def _publish(staging: Path, workspace: Path, files: dict[str, Path], units: list
     for relative in files:
         target = workspace / relative
         if not target.resolve().is_relative_to(workspace):
-            raise WorkspaceRefused(f"path escapes the workspace: {relative}")
+            raise WorkspaceRefused("a path escapes the workspace")
         if target.exists() and (not target.is_file() or target.read_bytes() != files[relative].read_bytes()):
-            raise WorkspaceRefused(f"the workspace holds different content: {relative}")
+            raise WorkspaceRefused("the workspace holds different content")
     present = set()
     for unit in units:
         target = workspace / unit
@@ -289,7 +288,7 @@ def _publish(staging: Path, workspace: Path, files: dict[str, Path], units: list
             continue
         expected = {name.removeprefix(f"{unit}/") for name in files if name.startswith(f"{unit}/")}
         if set(tree_files(target)) != expected:
-            raise WorkspaceRefused(f"the workspace holds a different tree: {unit}")
+            raise WorkspaceRefused("the workspace holds a different tree")
         present.add(unit)
     for unit in units:
         if unit not in present:

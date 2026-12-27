@@ -21,6 +21,7 @@ from agents.scenario_factory.contracts import (
 )
 from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
 from agents.scenario_factory.discovery.facts import goals
+from agents.scenario_factory.error_location import schema_message, schema_pointer
 
 SCHEMA_CODES = {
     "missing": "sfx.spec.field_missing",
@@ -86,7 +87,11 @@ def validate_specification(
         specification = BusinessScenarioSpecification.model_validate(dict(document))
     except ValidationError as exc:
         issues.extend(
-            ValidationIssue(pointer(*error["loc"]), SCHEMA_CODES.get(error["type"], INVALID_VALUE), error["msg"])
+            ValidationIssue(
+                schema_pointer(BusinessScenarioSpecification, error["loc"]),
+                SCHEMA_CODES.get(error["type"], INVALID_VALUE),
+                schema_message(error),
+            )
             for error in exc.errors()
         )
     else:
@@ -157,9 +162,9 @@ def _goal_issues(
         ValidationIssue(
             pointer("acceptance_criteria"),
             GOAL_WITHOUT_TRUTH,
-            f"goal {goal_id} has no acceptance truth",
+            f"stated goal {number} has no acceptance truth",
         )
-        for goal_id in stated
+        for number, goal_id in enumerate(stated, start=1)
         if goal_id not in covered
     )
     return issues
