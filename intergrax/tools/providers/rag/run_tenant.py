@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler, RunTenantRefusedError
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request
 from intergrax.tools.providers.rag.scope import vectorstore_tenant_id
@@ -16,12 +17,8 @@ RAG_RUN_TENANT_MISMATCH = "rag_run_tenant_mismatch"
 RAG_STORE_TENANT_UNBOUND = "rag_store_tenant_unbound"
 
 
-class RagRunTenantRefusedError(PermissionError):
+class RagRunTenantRefusedError(RunTenantRefusedError):
     """A RAG tool call is not bound to the run's tenant; no backend was touched."""
-
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
 
 
 def _required_run_tenant(request: ToolExecutionRequest[InModelT]) -> str:
@@ -40,28 +37,12 @@ def bind_idempotency_key_to_tenant(tenant_id: str | None, explicit_key: str | No
     return f"rag-tenant:{len(tenant)}:{tenant}:{key}"
 
 
-class RagRunTenantToolHandler(ServiceToolHandler[InModelT, OutModelT]):
-    """
-    Service handler whose ``tenant_id`` input is always the run's tenant.
+class RagRunTenantToolHandler(RunTenantBoundToolHandler[InModelT, OutModelT]):
+    """Run-tenant bound handler that refuses with the RAG error and reason codes."""
 
-    The tool argument is model/caller controlled and never selects a tenant: it may
-    only be omitted or repeat the run tenant. Tenant values carried in ``metadata``
-    or ``filters`` follow the same rule.
-    """
-
-    def execute(self, request: ToolExecutionRequest[InModelT]) -> OutModelT:
-        run_tenant = _required_run_tenant(request)
-        fields = request.input.model_dump()
-        asserted = [fields.get("tenant_id")]
-        for carrier in ("metadata", "filters"):
-            asserted.append((fields.get(carrier) or {}).get("tenant_id"))
-        for value in asserted:
-            if value is not None and value != "" and str(value).strip() != run_tenant:
-                raise RagRunTenantRefusedError(RAG_RUN_TENANT_MISMATCH)
-
-        service = type(self)._service
-        ctx = effective_wiring_for_request(request, self._ctx)
-        return service(ctx, request.input.model_copy(update={"tenant_id": run_tenant}))
+    _refusal = RagRunTenantRefusedError
+    _missing_reason = RAG_RUN_TENANT_MISSING
+    _mismatch_reason = RAG_RUN_TENANT_MISMATCH
 
 
 class RagWiredStoreToolHandler(ServiceToolHandler[InModelT, OutModelT]):

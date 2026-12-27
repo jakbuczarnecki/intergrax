@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler
 from intergrax.tools.providers.message_bus.contracts import (
     MessageBusCancelInput,
     MessageBusCancelOutput,
@@ -32,23 +33,23 @@ class MessageBusEnqueueHandler(ServiceToolHandler[MessageBusEnqueueInput, Messag
     _service = message_bus_enqueue
 
 
-class MessageBusGetStatusHandler(ServiceToolHandler[MessageBusGetStatusInput, MessageBusGetStatusOutput]):
+class MessageBusGetStatusHandler(RunTenantBoundToolHandler[MessageBusGetStatusInput, MessageBusGetStatusOutput]):
     _service = message_bus_get_status
 
 
-class MessageBusGetResultHandler(ServiceToolHandler[MessageBusGetResultInput, MessageBusGetResultOutput]):
+class MessageBusGetResultHandler(RunTenantBoundToolHandler[MessageBusGetResultInput, MessageBusGetResultOutput]):
     _service = message_bus_get_result
 
 
-class MessageBusListTasksHandler(ServiceToolHandler[MessageBusListTasksInput, MessageBusListTasksOutput]):
+class MessageBusListTasksHandler(RunTenantBoundToolHandler[MessageBusListTasksInput, MessageBusListTasksOutput]):
     _service = message_bus_list_tasks
 
 
-class MessageBusCancelHandler(ServiceToolHandler[MessageBusCancelInput, MessageBusCancelOutput]):
+class MessageBusCancelHandler(RunTenantBoundToolHandler[MessageBusCancelInput, MessageBusCancelOutput]):
     _service = message_bus_cancel
 
 
 class MessageBusPurgeCompletedHandler(
-    ServiceToolHandler[MessageBusPurgeCompletedInput, MessageBusPurgeCompletedOutput]
+    RunTenantBoundToolHandler[MessageBusPurgeCompletedInput, MessageBusPurgeCompletedOutput]
 ):
     _service = message_bus_purge_completed
