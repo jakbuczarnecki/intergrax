@@ -166,6 +166,7 @@ def create_lab_application(
         notification_adapter=integrations.notification_adapter,
         poll_interval_seconds=settings.scheduler_poll_seconds,
         enabled=settings.include_scheduler,
+        host_tenant_id=sandbox_tenant or None,
     )
     interaction_service = InteractionIntakeService(
         task_executor=HostTaskExecutionExecutor(host_execution, task_enricher=task_enricher),

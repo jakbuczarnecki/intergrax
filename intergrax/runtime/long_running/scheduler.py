@@ -30,6 +30,7 @@ from intergrax.runtime.long_running.notification import NotificationAdapter
 from intergrax.runtime.long_running.persistence_contract import (
     SchedulerLedger,
     TaskCheckpointPersistence,
+    require_tenant_filter,
 )
 from intergrax.runtime.long_running.recurrence import (
     RECURRENCE_RULE_METADATA_KEY,
@@ -102,6 +103,10 @@ class LongRunningScheduler:
             raise ValueError("max_claim_release_attempts must be at least 1")
         # One host serves one tenant: when set, rows of another tenant are left to their owner.
         self._host_tenant_id = (host_tenant_id or "").strip() or None
+        if self._host_tenant_id is not None:
+            require_tenant_filter(checkpoint_store.list_paused)
+            if schedule_store is not None:
+                require_tenant_filter(schedule_store.claim_due)
         self._recurrence = recurrence
         self._uncertain_reconciler = uncertain_reconciler
         # Consecutive releases per schedule_id (G-20). Process-local: the count is lost on restart.
@@ -181,6 +186,8 @@ class LongRunningScheduler:
     ) -> ScheduledResume:
         if self._schedule_store is None:
             raise RuntimeError("schedule_store is not configured on LongRunningScheduler")
+        if self._is_foreign(tenant_id):
+            raise PermissionError("host_tenant_mismatch")
         # Recurrence chains start only through RecurrenceMaterializer (F-D7-11).
         reject_recurrence_metadata(resume_metadata)
         entry = ScheduledResume(
@@ -466,7 +473,8 @@ class LongRunningScheduler:
     async def _process_expired_human_timeouts(self, now: datetime) -> int:
         processed = 0
         failures: list[Exception] = []
-        for checkpoint in self._checkpoint_store.list_paused():
+        tenant_filter = {} if self._host_tenant_id is None else {"tenant_id": self._host_tenant_id}
+        for checkpoint in self._checkpoint_store.list_paused(**tenant_filter):
             if self._is_foreign(checkpoint.tenant_id):
                 continue
             # Same isolation as the schedule batch: one failing timeout resume must not stop the rest.

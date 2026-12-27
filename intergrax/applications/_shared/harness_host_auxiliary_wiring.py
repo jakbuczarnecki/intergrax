@@ -10,6 +10,7 @@ typed harness host capabilities — not in generated Tier-3 hosts.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -46,6 +47,8 @@ from intergrax.runtime.registry.agent_registry import AgentRegistry
 if TYPE_CHECKING:
     from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 
+_LOGGER = logging.getLogger(__name__)
+
 
 def wire_harness_host_long_running_scheduler(
     runtime: HarnessHostRuntime,
@@ -58,6 +61,7 @@ def wire_harness_host_long_running_scheduler(
     enabled: bool = True,
     recurrence_rules: Iterable[RecurrenceRule | Mapping[str, object]] | None = None,
     environ: Mapping[str, str] | None = None,
+    host_tenant_id: str | None = None,
 ) -> LongRunningSchedulerWiring | None:
     """Long-running scheduler wired to canonical host execution.
 
@@ -68,10 +72,19 @@ def wire_harness_host_long_running_scheduler(
     Recurrence is host-configured: explicit ``recurrence_rules`` or the JSON file named
     by ``INTERGRAX_SCHEDULER_RECURRENCE_RULES_FILE``. Unconfigured hosts get no
     recurrence; invalid configuration raises ``RecurrenceError`` (fail-closed).
+
+    ``host_tenant_id`` is for a host that gates execution by a tenant outside the runtime's
+    ``TenantBoundHostTaskExecution``; naming two different tenants raises ``ValueError``.
     """
     # Read from the runtime's own execution: ``host_execution`` may be a wrapper around it.
     bound = getattr(runtime, "execution", None)
-    host_tenant_id = bound.host_tenant_id if isinstance(bound, TenantBoundHostTaskExecution) else None
+    execution_tenant_id = bound.host_tenant_id if isinstance(bound, TenantBoundHostTaskExecution) else ""
+    declared_tenant_id = (host_tenant_id or "").strip()
+    if declared_tenant_id and execution_tenant_id and declared_tenant_id != execution_tenant_id:
+        raise ValueError("host tenant differs from the tenant the runtime execution is bound to")
+    tenant_id = declared_tenant_id or execution_tenant_id or None
+    if enabled and tenant_id is None:
+        _LOGGER.warning("long-running scheduler has no host tenant: it acts on rows of every tenant")
     rules = resolve_host_recurrence_rules(recurrence_rules, environ=environ)
     if enabled and notification_adapter is None:
         notification_adapter = resolve_host_notification_adapter(runtime.environment)
@@ -84,7 +97,7 @@ def wire_harness_host_long_running_scheduler(
         poll_interval_seconds=poll_interval_seconds,
         enabled=enabled,
         recurrence_rules=rules,
-        host_tenant_id=host_tenant_id,
+        host_tenant_id=tenant_id,
     )
 
 
