@@ -43,7 +43,7 @@ Item: AHS-W2-09. This record claims no PASS, acceptance or qualification status.
 | retrieval off only by recorded setting | `test_retrieval_off_is_recorded_as_disabled` | W2-06-retrievaloff | red |
 | retrieval on really recalls | `test_retrieval_on_needs_a_strategy_that_recalls` | W2-06-recall | red |
 
-Open: M-3 (the one-call lifecycle test still uses a test-owned port). The clauses "one controller call runs every stage"\nand "every stage emits event and archive record" have the integration test red as absent only; no separate mutation.\nThe "W3 and W5 cannot be bypassed" clause has no separate mutation either.
+Open when this record was written: M-3 (the one-call lifecycle test still uses a test-owned port). Stale since: [R2](AHE_CONSOLIDATED_QUALIFICATION_REPORT_R2.md) (row M-3) reports it closed; the later review of AHS-W2-06 and its findings are in [the acceptance record](ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md). The clauses "one controller call runs every stage"\nand "every stage emits event and archive record" have the integration test red as absent only; no separate mutation.\nThe "W3 and W5 cannot be bypassed" clause has no separate mutation either.
 
 ## AHS-W3-01
 

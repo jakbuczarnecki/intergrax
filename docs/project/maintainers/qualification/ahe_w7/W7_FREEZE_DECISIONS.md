@@ -5,7 +5,7 @@ Working draft. Rows marked **DECIDED** record a decision whose authoritative rec
 2026-12-27 the model, the price table pin, the surfaces question, the run-order and bootstrap seeds, the
 tokens-per-execution ceiling, the agent under test and the holders of the evaluator and custodian roles were
 decided. Every other row stays open
-unless it cites the 2026-12-14 approval. An open value takes effect only when it is written into the protocol
+unless it cites the 2026-12-14 approval or the delegated decisions of 2026-12-27 in [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md). An open value takes effect only when it is written into the protocol
 body and approved. The protocol is not frozen and no run is authorized.
 
 ## Pins (section 6)
@@ -32,11 +32,12 @@ body and approved. The protocol is not frozen and no run is authorized.
 
 | Item | Who decides | Recommended | Reason | Cost of leaving it open |
 |---|---|---|---|---|
-| LAB host (agent registry, scenario dispatch, safety evaluator, W2 wiring) | Delivered by AHS-W7-02; its offline tests pass with fake adapters, no live call made | Verify with the chosen model before W7-PIN. The port is composed with `production_mode=False` | An unverified path can spend without producing evidence | Pin covers unverified code |
+| LAB host (agent registry, scenario dispatch, safety evaluator, W2 wiring) | Delivered by AHS-W7-02; its offline tests pass with fake adapters, no live call made | Verify with the chosen model before W7-PIN. The port is composed with `production_mode=False`; the search runs without the W3 selection and validation (finding A-1; protocol section 5.1a) | An unverified path can spend without producing evidence | Pin covers unverified code |
 | W2 limit of root executions per search | Delivered by AHS-W7-02 | 120 = (1 + 3) x 30 dataset tasks; 3 candidates per search unchanged | The planned search fits the bound | None |
 | Agent under test and plan topology (protocol 5.1a) (**DECIDED** 2026-12-27; protocol section 5.1a and "Approval and freeze") | Architect | Accept the three-role LAB agent: two independent specialists and one composition, pinned planner | Both admitted surfaces can act on it; limitations are listed in 5.1a, including `concat` against exact-match success rules | Results cannot be interpreted |
 | Measure on the present surfaces, or admit a further surface first (protocol section 4 rule 4) (**DECIDED** 2026-12-27; protocol section 4 rule 4 and "Approval and freeze") | Architect | Chosen: measure the present surfaces. Not chosen: admit a further surface first. Known consequence: T3 is almost certainly not met | Measure now: T3 has an expected difference of zero when both searching arms select `last_wins` (a blind draw contains it with probability 34/35), and T2 reflects the output format on exact-match tasks. Admit a surface first: a separate admission decision (AHS-W5-03), implementation work and a new protocol digest before any measurement | None; recorded |
-| Root execution per scenario (AHS-XP-01 record) | Execution owner | Confirm: separate roots, no child work | Delivered, not yet confirmed | Evidence may not be accepted |
+| Root execution per scenario (AHS-XP-01 record) (**DECIDED** 2026-12-27 under delegation, **conditional, not yet in force**; [`AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md`](../ahe_w2/AHS_W2_06_AND_ROOT_FANOUT_ACCEPTANCE_RECORD.md)) | Execution owner; decided by the campaign orchestrator under the Operator's delegation, the Operator not asked | Accepted (LAB): separate roots, no child work | In force only when the B-1 and B-2 repairs, with passing tests, are merged into `ahe-integration` | No measured run until then |
+| Acceptance of AHS-W2-06 (**DECIDED** 2026-12-27 under delegation; same record) | Campaign orchestrator under the Operator's delegation, the Operator not asked | Accepted (LAB) with the listed findings | Review verdict PASS_WITH_FINDINGS, no tests run by the reviewer | None; recorded. Attestation of effective model settings stays open with the Execution owner |
 | Task class names (section 1) (**SETTLED** 2026-12-14: the approval recorded in protocol "Approval and freeze" covers every value marked PROPOSED, including the names) | Architect | `multi_step_workflow`, `tool_selection`, `policy_constrained_action` | The approved names written as tags; the class-fit check on search only still applies | A class that fails the check is replaced before freezing |
 
 ## Model candidates (**DECIDED** 2026-12-27: candidate 1)
