@@ -67,11 +67,12 @@ from agents.scenario_factory.persistence import (
     SfxScope,
     sfx_artifact_id,
 )
+from agents.scenario_factory.persistence.scope import ENGINEERING_JOB_KIND
 
 from .errors import ATTEMPT_FAILED, DEAD_LETTER_PREFIX, EFFECT_UNCERTAIN, SfxJobConfigurationError
 from .progress import JobCheckpoint, JobProgress, read_progress, save_progress
 
-JOB_KIND = "engineering-job"
+JOB_KIND = ENGINEERING_JOB_KIND
 JOB_TASK_NAME = "sfx.engineering.job"
 
 _TERMINAL_JOB_STATES = frozenset({"SUCCEEDED", "FAILED", "DEAD_LETTERED"})
@@ -154,7 +155,7 @@ class EngineeringJobService:
             failure=None,
         )
         try:
-            self._records.append(scope, record)
+            self._records.append_envelope(scope, record)
         except SfxConflict:
             record = self._require(scope, scenario_id, job_id)
         self._enqueue(scope, record)
@@ -461,7 +462,7 @@ class EngineeringJobService:
         )
         updated = EngineeringJobRecord.sealed(**fields)
         try:
-            self._records.append(scope, updated)
+            self._records.append_envelope(scope, updated)
         except SfxConflict:
             return self._require(scope, record.scenario_id, job_id)
         return updated

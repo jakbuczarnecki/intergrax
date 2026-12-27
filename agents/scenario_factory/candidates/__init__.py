@@ -10,7 +10,6 @@ from .contracts import (
     ComparedCandidate,
     MetricDeclaration,
     MetricRule,
-    SafetyEvidence,
 )
 from .errors import (
     CandidateDeclarationError,
@@ -43,7 +42,6 @@ __all__ = [
     "MetricDeclaration",
     "MetricRule",
     "MissionEvidence",
-    "SafetyEvidence",
     "Selection",
     "assess",
     "project_candidates",

@@ -7,8 +7,10 @@ from the mission record, the candidate revisions, the run receipt and the grant 
 
 * Before every effect the grant, its activation, the delegation acceptance and the mission
   state are read again; every paid effect is reserved with ``authorize`` and closed with
-  ``settle``. The grant admits one use of each effect class per iteration, so the later
-  record writes of an iteration are covered by the grant check, not by a second use.
+  ``settle``. The engineering job is reserved by its owner inside the send, as delegated
+  submit (SFS-W3-03) does; a job without a reservation stops the mission. The grant admits
+  one use of each effect class per iteration, so the later record writes of an iteration are
+  covered by the grant check, not by a second use.
 * A step may be repeated after a crash. Engineering is idempotent on its use; a sandbox run
   that was admitted and left no receipt may have happened, so it is never repeated.
 * The champion is written only by the comparison owner.
@@ -23,7 +25,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final, Literal
 
-from ..autonomy import AutonomyGrantService, AutonomyRefused, EffectClass, SfxGrantRecord, UseRequest
+from ..autonomy import AutonomyGrantService, AutonomyRefused, EffectClass, GrantUse, SfxGrantRecord, UseRequest
 from ..autonomy.enforcement import charged_cost
 from ..candidates import (
     CandidateComparisonService,
@@ -326,23 +328,27 @@ class MissionDriver:
         latest: CandidateIteration,
     ) -> StepResult:
         candidate_id = work.candidate_id
-        if all(use.use_id != work.use_id for use in grant.uses):
-            bound = self._engineering.cost_bound(scope, work)
-            decision = stop_cost(charged_cost(grant), bound, grant.envelope.cost_budget.max_amount)
+        if _job_use(grant, candidate_id) is None:
+            decision = stop_cost(
+                charged_cost(grant),
+                self._engineering.cost_bound(scope, work),
+                grant.envelope.cost_budget.max_amount,
+            )
             if decision is not None:
                 return self._stop(scope, order, decision)
-            self._admit(scope, order, work, "SEF_JOB_SANDBOX", bound, self._engineering.currency)
         blocked = self._gate(scope, order)
         if blocked is not None:
             return blocked
         try:
             outcome = self._engineering.advance(scope, work)
         except Exception:
-            self._settle(scope, order, work.use_id, None)
+            self._settle_job(scope, order, candidate_id, None)
             raise
+        if _job_use(self._grants.read(scope, order.scenario_id, order.mission_id), candidate_id) is None:
+            return self._stop(scope, order, unreadable("job_without_grant_use"))
         if outcome.state == "PENDING":
             return self._after_effect(scope, order, StepResult("WAITING", "ACTIVE", candidate_id))
-        self._settle(scope, order, work.use_id, outcome.cost_minor)
+        self._settle_job(scope, order, candidate_id, outcome.cost_minor)
         built = outcome.state == "SUCCEEDED"
         if built and outcome.output is None:
             return self._stop(scope, order, unreadable("engineering_output"))
@@ -627,6 +633,12 @@ class MissionDriver:
                 if outcome is not None and outcome.state != "PENDING":
                     self._settle(scope, order, use.use_id, outcome.cost_minor)
 
+    def _settle_job(self, scope: SfxScope, order: MissionOrder, candidate_id: str, cost: int | None) -> None:
+        """The engineering owner chose the use id; the iteration names the use."""
+        use = _job_use(self._grants.read(scope, order.scenario_id, order.mission_id), candidate_id)
+        if use is not None:
+            self._settle(scope, order, use.use_id, cost)
+
     # Records.
 
     def _mission(self, scope: SfxScope, order: MissionOrder) -> MissionRecord:
@@ -726,6 +738,13 @@ class MissionDriver:
 
     def _now(self) -> str:
         return self._clock().astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
+def _job_use(grant: SfxGrantRecord, candidate_id: str) -> GrantUse | None:
+    return next(
+        (use for use in grant.uses if use.iteration_id == candidate_id and use.effect_class == "SEF_JOB_SANDBOX"),
+        None,
+    )
 
 
 def _comparison_id(candidate_id: str, attempt: int) -> str:

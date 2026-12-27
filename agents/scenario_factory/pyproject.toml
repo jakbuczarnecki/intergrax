@@ -26,6 +26,7 @@ packages = [
   "scenario_factory.intake",
   "scenario_factory.engineering",
   "scenario_factory.engineering.agentic",
+  "scenario_factory.engineering.delegated",
   "scenario_factory.persistence",
   "scenario_factory.discovery",
   "scenario_factory.specification",
@@ -39,6 +40,7 @@ packages = [
   "scenario_factory.jobs",
   "scenario_factory.execution",
   "scenario_factory.mission",
+  "scenario_factory.reporting",
   "scenario_factory.candidates",
   "scenario_factory.autonomy",
 ]

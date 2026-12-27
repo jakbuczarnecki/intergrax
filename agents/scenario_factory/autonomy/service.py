@@ -14,11 +14,11 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any, Final, Protocol
 
-from intergrax.contracts.agent_run_enums import PrincipalType
-from intergrax.contracts.collaborative_work import CollaborativePrincipal, PrincipalKind
-from intergrax.contracts.human_approver import HumanApproverAuthMode, HumanApproverEvidence
+from intergrax.contracts.collaborative_work import CollaborativePrincipal
+from intergrax.contracts.human_approver import HumanApproverEvidence
 
-from ..blueprint.errors import BlueprintError
+from ..blueprint.approval import require_human_approver
+from ..blueprint.errors import ApprovalError, BlueprintError
 from ..canonical import CanonicalizationError
 from ..contracts import (
     ApprovalKind,
@@ -35,6 +35,7 @@ from ..persistence import (
     SfxScope,
     sfx_artifact_id,
 )
+from ..persistence.scope import AUTONOMY_GRANT_KIND
 from .contracts import (
     GrantPermit,
     GrantRequest,
@@ -54,7 +55,7 @@ from .enforcement import (
 )
 from .errors import AutonomyRefused
 
-GRANT_KIND: Final = "autonomy-grant"
+GRANT_KIND: Final = AUTONOMY_GRANT_KIND
 #: Lost compare-and-swap rounds before a change is refused.
 MAX_ATTEMPTS: Final = 64
 
@@ -73,16 +74,13 @@ class ApprovalVerifier(Protocol):
 
 
 def _human(tenant_id: str, evidence: HumanApproverEvidence, principal: CollaborativePrincipal) -> PrincipalRef:
-    """OD-SFX-17: an identity-provider human of this tenant; never a key, service or agent."""
-    if (
-        evidence.auth_mode is not HumanApproverAuthMode.IDENTITY_PROVIDER
-        or evidence.principal_type is not PrincipalType.USER
-        or principal.principal_kind is not PrincipalKind.HUMAN
-        or principal.principal_id != evidence.auth_subject
-    ):
-        raise AutonomyRefused("not_human", "only an authenticated human acts on a grant")
-    if evidence.tenant_id != tenant_id or principal.tenant_id != tenant_id:
-        raise AutonomyRefused("tenant", "the principal belongs to another tenant")
+    """OD-SFX-17 by the approval owner's rule, as a refusal of this package."""
+    try:
+        require_human_approver(evidence, principal, tenant_id)
+    except ApprovalError as error:
+        if error.code == "sfx.approval.tenant":
+            raise AutonomyRefused("tenant", "the principal belongs to another tenant") from error
+        raise AutonomyRefused("not_human", "only an authenticated human acts on a grant") from error
     return PrincipalRef(principal_id=principal.principal_id, actor_kind="HUMAN")
 
 

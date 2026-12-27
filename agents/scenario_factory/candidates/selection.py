@@ -3,7 +3,7 @@
 """Pure champion selection over recorded evaluations and the predeclared metrics.
 
 A candidate is ELIGIBLE only with a PASS verdict, a passed code verdict, every planned
-result PASS, accepted safety gates for the very tree that ran, and every declared metric
+result PASS, a recorded, accepted safety report for the very tree that ran, and every declared metric
 present and within its threshold. Ranking is lexicographic in the declared metric order.
 
 The champion is replaced only by an eligible candidate that is strictly better. It is
@@ -17,15 +17,12 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from agents.scenario_factory.safety import GateStatus, SafetyReport
-
 from .contracts import (
     BusinessMetrics,
     CandidateFinding,
     CandidateStatus,
     ChampionDecision,
     MetricRule,
-    SafetyEvidence,
 )
 from .evidence import CandidateEvidence
 
@@ -71,29 +68,17 @@ def recorded_metrics(candidate: CandidateEvidence) -> BusinessMetrics:
     return BusinessMetrics.model_validate(values)
 
 
-def safety_evidence(report: SafetyReport) -> SafetyEvidence:
-    return SafetyEvidence(
-        tree_digest=report.tree_digest,
-        accepted=report.accepted,
-        failed_gates=tuple({result.gate.value for result in report.results if result.status is not GateStatus.PASSED}),
-    )
-
-
 def _within(rule: MetricRule, value: int) -> bool:
     return value >= rule.threshold if rule.direction == "HIGHER_IS_BETTER" else value <= rule.threshold
 
 
-def assess(
-    candidate: CandidateEvidence,
-    rules: Sequence[MetricRule],
-    safety: SafetyReport | None,
-) -> AssessedCandidate:
+def assess(candidate: CandidateEvidence, rules: Sequence[MetricRule]) -> AssessedCandidate:
     """Status of one candidate with every reason; the business result is not judged again."""
     disqualified: set[str] = set()
     missing: set[str] = set()
     metrics = recorded_metrics(candidate)
     verdict, report = candidate.verdict, candidate.report
-    evidence = None if safety is None else safety_evidence(safety)
+    safety = candidate.safety
     if verdict is None or report is None:
         missing.add("verdict_missing")
     else:
@@ -108,11 +93,9 @@ def assess(
             missing.add("verdict_not_pass")
         if report.code_verdict in ("BLOCKED", "ERROR") or not report.all_test_results_pass:
             missing.add("run_not_passed")
-    if evidence is None:
-        missing.add("safety_missing")
-    elif report is not None and evidence.tree_digest not in (None, report.package_tree_digest):
-        missing.add("safety_of_another_tree")
-    elif not evidence.accepted:
+    if safety is None:
+        missing.add(candidate.safety_gap or "safety_missing")
+    elif not safety.report.accepted:
         disqualified.add(SAFETY_REJECTED)
     for rule in rules:
         value = metrics.value_of(rule.metric)
@@ -127,7 +110,7 @@ def assess(
         reasons=tuple(disqualified | missing),
         verdict_digest=None if verdict is None else verdict.canonical_digest,
         evaluation_report_ref=None if report is None else report.artifact_ref(),
-        safety=evidence,
+        safety_report_ref=None if safety is None else safety.artifact_ref(),
     )
     return AssessedCandidate(finding=finding, metrics=metrics)
 

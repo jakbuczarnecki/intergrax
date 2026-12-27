@@ -17,14 +17,15 @@ from agents.scenario_factory.persistence import (
     SfxScope,
     sfx_artifact_id,
 )
+from agents.scenario_factory.persistence.scope import EVALUATION_REPORT_KIND, EVALUATION_VERDICT_KIND
 from agents.scenario_factory.testplan import AcceptanceTruth
 
 from .contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
 from .evaluator import EvaluationInputs, evaluate_run
 from .ports import RunUnderEvaluation
 
-VERDICT_KIND = "evaluation-verdict"
-REPORT_KIND = "evaluation-report"
+VERDICT_KIND = EVALUATION_VERDICT_KIND
+REPORT_KIND = EVALUATION_REPORT_KIND
 _REPLAY_FIELDS = {"created_at", "created_by", "canonical_digest"}
 
 
@@ -92,7 +93,7 @@ class ScenarioEvaluationService:
         # Report first: a verdict never exists without its traceability.
         stored = self._records.current(scope, report_id, ScenarioEvaluationReport)
         if stored is None:
-            self._records.append(scope, report)
+            self._records.append_envelope(scope, report)
         elif stored.model_dump(exclude=_REPLAY_FIELDS) != report.model_dump(exclude=_REPLAY_FIELDS):
             raise SfxConflict("this run already has a different evaluation")
         else:

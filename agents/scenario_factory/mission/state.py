@@ -22,6 +22,7 @@ _KEY: Final = "sfx_mission_state"
 _CREATED: Final = "CREATED"
 #: Lost compare-and-swap rounds before a change is refused.
 _MAX_ATTEMPTS: Final = 16
+_STATES: Final[dict[str, MissionState]] = {name: name for name in get_args(MissionState)}
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,11 +43,12 @@ def decode_status(projection: str | None) -> MissionStatus | None:
     if not isinstance(value, dict):
         return None
     state, code, reason = value.get(_KEY), value.get("stop_code"), value.get("reason")
-    if state not in get_args(MissionState):
+    matched = _STATES.get(state) if isinstance(state, str) else None
+    if matched is None:
         return None
     if not all(item is None or isinstance(item, str) for item in (code, reason)):
         return None
-    return MissionStatus(state, code, reason)
+    return MissionStatus(matched, code, reason)
 
 
 def change_status(

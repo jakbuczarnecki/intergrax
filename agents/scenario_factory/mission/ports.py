@@ -2,9 +2,9 @@
 
 """What the driver is given: the pinned mission order and the ports of the effect owners.
 
-``CandidateEngineering`` is shaped by the delegated engineering task (SFS-W3-03),
-``CandidateGates`` and ``CandidateRunner`` by the composition of the safety service and the
-L2 runner. Replacing a port by the finished owner changes only the composition.
+``CandidateEngineering`` is bound by the composition to delegated submit (SFS-W3-03) and the
+job read-back, ``CandidateGates`` and ``CandidateRunner`` to the safety service and the L2
+runner.
 """
 
 from __future__ import annotations
@@ -71,7 +71,11 @@ class CandidateEngineering(Protocol):
         ...
 
     def advance(self, scope: SfxScope, work: CandidateWork) -> EngineeringOutcome:
-        """Submit or continue the one job of ``work.use_id``; a repeat never submits again."""
+        """Submit or continue the one job of this candidate; a repeat never submits again.
+
+        Before the first send it reserves one ``SEF_JOB_SANDBOX`` use of the grant with
+        ``iteration_id=work.candidate_id``; the driver settles that use.
+        """
         ...
 
     def outcome(self, scope: SfxScope, work: CandidateWork) -> EngineeringOutcome | None:

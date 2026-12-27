@@ -12,7 +12,25 @@ LIFECYCLE_KIND = "lifecycle"
 SESSION_STATE_KIND = "session-state"
 MISSION_KIND = "mission"
 ITERATION_KIND = "candidate-iteration"
-RESERVED_KINDS = frozenset({LIFECYCLE_KIND, SESSION_STATE_KIND, MISSION_KIND, ITERATION_KIND})
+# Written only by a trusted component through its own path, never through the generic append.
+AUTONOMY_GRANT_KIND = "autonomy-grant"
+SAFETY_REPORT_KIND = "safety-report"
+EVALUATION_REPORT_KIND = "evaluation-report"
+EVALUATION_VERDICT_KIND = "evaluation-verdict"
+ENGINEERING_JOB_KIND = "engineering-job"
+RESERVED_KINDS = frozenset(
+    {
+        LIFECYCLE_KIND,
+        SESSION_STATE_KIND,
+        MISSION_KIND,
+        ITERATION_KIND,
+        AUTONOMY_GRANT_KIND,
+        SAFETY_REPORT_KIND,
+        EVALUATION_REPORT_KIND,
+        EVALUATION_VERDICT_KIND,
+        ENGINEERING_JOB_KIND,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)
