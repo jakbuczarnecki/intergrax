@@ -298,7 +298,7 @@
     {
       "repin": "ECS-S2-01 RP14",
       "repin_commit": "the commit that adds this entry, on ecs-s5-42-ten3",
-      "decision": "Classified by ARCH-FREEZE under OD-AF-87, which does not name the paths; PENDING OPERATOR DECISION for ECS-S2-01 (specification change); not accepted by the Operator; see EVIDENCE.md",
+      "decision": "Accepted by the Operator as heuristic false hits, OD-AF-90 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification is not amended yet and needs its own specification change; see EVIDENCE.md",
       "measured_at_sha": "d79cf0743e02bba61b4200f612a3153a35b2be5d",
       "added": [
         {

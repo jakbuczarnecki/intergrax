@@ -3,7 +3,8 @@
 Made by the implementer, not an independent verification and not an acceptance.
 No gate assertion, tolerance, known-pending set, window base, comparison logic, scanner or classifier source changed.
 The ARCH-FREEZE head `73273e431642bea69f8cb3e66bd08f33f4447fa1` was merged into `ecs-s5-42-ten3` by `d79cf0743e`
-(the merged product commit). The files of `arch_freeze_program` and the ARCH-FREEZE decision records equal the PR head.
+(the merged product commit). The later PR head `e4998e73c2a74f367efc4d0fa06e61dfcd240b6f` (documents and the shim
+delta fixture, no product file) was merged afterwards. The files of `arch_freeze_program` and the ARCH-FREEZE decision records equal the PR head.
 `intergrax/runtime/execution` equals its `120b41a11f` state.
 
 ## Rows
@@ -59,8 +60,17 @@ All fire `source.contains:adapter`, under `intergrax/tools/providers/`.
 | `graph/handlers.py` | 13: `from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request` | Graph tool handlers that refuse raw Cypher on the graph RAG store and return a tenant's node to its runs only. |
 | `records/handlers.py` | 11: `from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request` | Records tool handlers that reach only the run tenant's partitions. |
 
-They were classified by ARCH-FREEZE under OD-AF-87, which does not name the paths. For ECS-S2-01 they are
-**PENDING OPERATOR DECISION** (specification change). The hit of `rag/run_tenant.py` stays under OPD-139.
+These four paths, and `rag/run_tenant.py`, are **accepted by the Operator as heuristic false hits, OD-AF-90**
+(`run_tenant.py` also OPD-139). The member list in the ECS-S2-01 acceptance text of the specification is not amended
+yet and needs its own specification change. A new hit outside these five paths stays PENDING OPERATOR DECISION; there
+is none here.
+
+## Restart/resume inventory (trace_x)
+
+PR 2361 added `intergrax/applications/_shared/host_tenant_gate.py`; the closed-world restart/resume gate reported it
+as unclassified (3 failed nodes). `_trace_x_p6_restart_resume_classification.py` now lists it as canonical-resume
+pass-through. The entry was classified by the implementer and is not independently verified. By reading, the same entry
+is missing at the PR head; the gate was not run there.
 
 ## Runs
 

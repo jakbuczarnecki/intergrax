@@ -96,7 +96,7 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "d79cf0743e02bba61b4200f612a3153a35b2be5d"
 # ECS-S2-01 RP14 re-pin at d79cf0743e (from 94d271afc), measured on the tree that combines PR 2361: b3eacb8fcc adds
 # two wire ids and four compat.shim heuristic hits (database, document, graph, records handlers): raw 7648,
 # surfaces 2138, legacy-projected 2041, exclusions 5510; two invoker.py wire exclusion ids moved by line
-# (56fc54fb5c, combined by cf36761df2). The four hits are PENDING OPERATOR DECISION for ECS-S2-01.
+# (56fc54fb5c, combined by cf36761df2). The four hits are accepted as heuristic false hits, OD-AF-90.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7647
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "5ff0890fe2168e499f948e2fa62a9b551a9a17175884c66e5e3faa4c367acb00"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7648

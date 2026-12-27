@@ -364,7 +364,7 @@ Counters: raw 7640 to 7642, remainder 7639 to 7641, semantic surfaces 2133 to 21
 exclusions 5507 to 5508, `compat.shim` 528 to 529. The other five differences between the two exclusion sets are
 line moves of this package's edits, re-pinned on identical statement text (see `REPIN_13.md`).
 
-## ECS-S2-01 RP14: four shim heuristic hits and counter re-pin (PENDING OPERATOR DECISION)
+## ECS-S2-01 RP14: four shim heuristic hits and counter re-pin (accepted as heuristic false hits, OD-AF-90)
 
 ARCH-FREEZE PR 2361 entered the campaign branch at `73273e4316` (merge `d79cf0743e`). Measured in a fresh process with
 the unchanged classifier (`build_closed_world_report`) on the combined tree (head `a1e90e91b2`, which differs from
@@ -388,10 +388,12 @@ Each shim entry is a heuristic hit, not a compatibility shim:
 | `graph/handlers.py` | 13: `from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request` | Graph tool handlers that refuse raw Cypher on the graph RAG store and return a tenant's node to its runs only. |
 | `records/handlers.py` | 11: `from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request` | Records tool handlers that reach only the run tenant's partitions. |
 
-They were classified by ARCH-FREEZE under OD-AF-87, which does not name the paths. **For ECS-S2-01 they are PENDING
-OPERATOR DECISION (specification change).** The ARCH-FREEZE block `repin_additions_p353` is kept with its own status
-text. `rag/run_tenant.py` keeps the RP13 record above (OPD-139); `core/run_tenant_handler.py` keeps its earlier record
-(evidence line 13 in this tree).
+**The Operator accepted these four paths and `rag/run_tenant.py` by name as heuristic false hits, OD-AF-90**
+(`arch_freeze_program/operator_decisions/OD-AF-90-COMPAT-X-FIVE-FALSE-HITS-2026-12-27.md`); `rag/run_tenant.py` also
+keeps the RP13 record above (OPD-139). The member list in the ECS-S2-01 acceptance text of the specification is not
+amended yet and needs its own specification change. The ARCH-FREEZE block `repin_additions_p353` is kept with its own
+status text. `core/run_tenant_handler.py` keeps its earlier record (evidence line 13 in this tree). A new hit outside
+these five paths stays PENDING OPERATOR DECISION.
 
 Counters: raw 7642 to 7648, remainder 7641 to 7647, semantic surfaces 2134 to 2138, legacy-projected 2037 to 2041,
 exclusions 5508 to 5510, `compat.shim` 529 to 533. Two exclusion ids of `intergrax/runtime/nexus/tools/invoker.py`
