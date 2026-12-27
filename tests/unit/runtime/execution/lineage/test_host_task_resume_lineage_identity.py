@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import pytest
+from intergrax.applications._shared.host_tenant_gate import (
+    HostTenantRefused,
+    TenantBoundHostTaskExecution,
+)
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.execution_identity import (
     AttemptId,
@@ -23,7 +27,6 @@ from intergrax.contracts.runtime_execution_context import RuntimeExecutionContex
 from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
 )
-from intergrax.runtime.execution.host_tenant_gate import HostTenantRefused
 from intergrax.runtime.execution.lineage.persistence import (
     InMemoryExecutionLineagePersistence,
 )
@@ -328,11 +331,13 @@ async def test_host_bound_resume_serves_only_the_host_tenant() -> None:
     captured: dict[str, ExecutionId] = {}
     host_execution = _build_host_execution(persistence, captured=captured)
 
+    foreign_host = TenantBoundHostTaskExecution.bind(host_execution, tenant_id="tenant-b")
     with pytest.raises(HostTenantRefused, match="host_tenant_mismatch"):
-        await host_execution.bound_to_host_tenant("tenant-b").execute(task, resume_checkpoint=checkpoint)
+        await foreign_host.execute(task, resume_checkpoint=checkpoint)
     assert captured == {}
     assert persistence.read_attempt_lineage_state(scope) == before
 
-    result = await host_execution.bound_to_host_tenant("tenant-a").execute(task, resume_checkpoint=checkpoint)
+    own_host = TenantBoundHostTaskExecution.bind(host_execution, tenant_id="tenant-a")
+    result = await own_host.execute(task, resume_checkpoint=checkpoint)
 
     assert result.state is TaskState.COMPLETED
