@@ -11,6 +11,13 @@ from .allowlist import (
 )
 from .confinement import path_findings
 from .egress import platform_egress_requirement
+from .engineering_gates import SafetyEngineeringGates, SandboxProfileSource
+from .recorded import (
+    RecordedSafetyGates,
+    RecordedVerdict,
+    SafetyReportRecord,
+    safety_report_artifact_id,
+)
 from .results import Finding, GateError, GateResult, GateStatus, SafetyGate, SafetyReport
 from .service import GateRequest, SafetyGateService
 from .tools import SubprocessToolRunner, ToolOutput, ToolRunner
@@ -23,10 +30,15 @@ __all__ = [
     "GateRequest",
     "GateResult",
     "GateStatus",
+    "RecordedSafetyGates",
+    "RecordedVerdict",
     "SafetyAllowlist",
+    "SafetyEngineeringGates",
     "SafetyGate",
     "SafetyGateService",
     "SafetyReport",
+    "SafetyReportRecord",
+    "SandboxProfileSource",
     "SastAllowance",
     "SubprocessToolRunner",
     "ToolOutput",
@@ -34,4 +46,5 @@ __all__ = [
     "VulnerabilityAllowance",
     "path_findings",
     "platform_egress_requirement",
+    "safety_report_artifact_id",
 ]
