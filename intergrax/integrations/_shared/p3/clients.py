@@ -6,9 +6,12 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
+import time
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path, PureWindowsPath
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from intergrax.integrations._shared.p2.clients import RestSearchProvider
 from intergrax.integrations._shared.rest_search import hits_from_exa_payload, hits_from_tavily_payload
@@ -29,6 +32,9 @@ from intergrax.integrations.contracts.search_provider import SearchProvider
 from intergrax.integrations.contracts.vector_store import VectorStore
 from intergrax.utils import attribute_access
 from intergrax.websearch.schemas.search_hit import SearchHit
+
+if TYPE_CHECKING:
+    from intergrax.hosting.instance._native_lock import NativeFileLock
 
 
 class TraceQueryClient(Protocol):
@@ -315,6 +321,40 @@ class SeleniumBrowserAutomation(BrowserAutomationNavigationTimeoutPort):
             raise IntegrationConfigurationError("Selenium browser is closed")
 
 
+_CREATE_LOCK_NAME = ".put_if_absent.lock"
+_CREATE_LOCK_TIMEOUT_SECONDS = 30.0
+_CREATE_LOCK_RETRY_SECONDS = 0.005
+
+
+def _write_temporary(directory: Path, data: bytes) -> Path:
+    """Write ``data`` completely to a new temporary file in ``directory``; nothing stays behind on failure."""
+    fd, name = tempfile.mkstemp(dir=directory, prefix=".put-", suffix=".tmp")
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+    return temporary
+
+
+def _acquire_create_lock(path: Path) -> NativeFileLock:
+    # Imported on use: the hosting package is large and only conditional creates need the lock.
+    from intergrax.hosting.instance._native_lock import NativeFileLock, NativeFileLockError
+
+    deadline = time.monotonic() + _CREATE_LOCK_TIMEOUT_SECONDS
+    while True:
+        try:
+            return NativeFileLock(path)
+        except NativeFileLockError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(_CREATE_LOCK_RETRY_SECONDS)
+
+
 class FilesystemBlobClient:
     def __init__(self, root: Path) -> None:
         self._root = root
@@ -343,6 +383,45 @@ class FilesystemBlobClient:
         path.write_bytes(Body)
         meta_path = path.with_suffix(path.suffix + ".meta.json")
         meta_path.write_text(json.dumps({"content_type": ContentType, "metadata": Metadata or {}}), encoding="utf-8")
+
+    def put_object_if_absent(
+        self,
+        *,
+        Key: str,
+        Body: bytes,
+        ContentType: str,
+        Metadata: Mapping[str, str] | None = None,
+    ) -> bool:
+        """Create the object only when missing; ``False`` when it exists, which is then left untouched.
+
+        The body appears through an exclusive hard link of a complete file, after its metadata.
+        A lock released by the operating system (also on a crash) keeps a losing writer from
+        replacing the winner's metadata. A file system without hard links raises ``OSError``.
+        """
+        path = self._path_for(Key)
+        if path.is_file():
+            return False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        meta_path = path.with_suffix(path.suffix + ".meta.json")
+        document = json.dumps({"content_type": ContentType, "metadata": dict(Metadata or {})})
+        temporaries: list[Path] = []
+        try:
+            temporaries.append(_write_temporary(path.parent, Body))
+            temporaries.append(_write_temporary(path.parent, document.encode("utf-8")))
+            body_temporary, meta_temporary = temporaries
+            with _acquire_create_lock(self._root / _CREATE_LOCK_NAME):
+                if path.is_file():
+                    return False
+                # No body exists, so metadata found here is the remainder of an interrupted create.
+                os.replace(meta_temporary, meta_path)
+                try:
+                    os.link(body_temporary, path)
+                except FileExistsError:
+                    return False
+                return True
+        finally:
+            for temporary in temporaries:
+                temporary.unlink(missing_ok=True)
 
     def get_object(self, *, Key: str) -> Any:
         path = self._path_for(Key)

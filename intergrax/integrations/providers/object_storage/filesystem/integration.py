@@ -5,14 +5,19 @@
 
 from __future__ import annotations
 
-from typing import Sequence, Mapping
+from collections.abc import Mapping
 
 from pydantic import PrivateAttr
 
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
-from intergrax.integrations.contracts.object_storage import ObjectStorage, PresignedUrlMethod, StoredObject
-from intergrax.runtime.integrations.categories.storage import ObjectStorageIntegrationContract
+from intergrax.integrations.contracts.object_storage import (
+    ConditionalObjectStorage,
+    ObjectStorage,
+    PresignedUrlMethod,
+    StoredObject,
+)
 from intergrax.runtime.integrations.categories._base import CategoryIntegrationConfig
+from intergrax.runtime.integrations.categories.storage import ObjectStorageIntegrationContract
 
 FILESYSTEM_OBJECT_STORAGE_PROVIDER_ID = "filesystem"
 
@@ -25,6 +30,7 @@ class FilesystemObjectStorageIntegrationConfig(CategoryIntegrationConfig):
 
 FilesystemObjectStorageClient = ObjectStorage
 
+
 class FilesystemObjectStorageIntegration(ObjectStorageIntegrationContract):
     """
     Single public Filesystem object storage entrypoint.
@@ -34,8 +40,6 @@ class FilesystemObjectStorageIntegration(ObjectStorageIntegrationContract):
 
     config: FilesystemObjectStorageIntegrationConfig = FilesystemObjectStorageIntegrationConfig()
     _client: FilesystemObjectStorageClient | None = PrivateAttr(default=None)
-    
-
 
     def put(
         self,
@@ -46,6 +50,19 @@ class FilesystemObjectStorageIntegration(ObjectStorageIntegrationContract):
         metadata: Mapping[str, str] | None = None,
     ) -> None:
         self._require_client().put(key, body, content_type=content_type, metadata=metadata)
+
+    def put_if_absent(
+        self,
+        key: str,
+        body: bytes,
+        *,
+        content_type: str = "application/octet-stream",
+        metadata: Mapping[str, str] | None = None,
+    ) -> bool:
+        client = self._require_client()
+        if not isinstance(client, ConditionalObjectStorage):
+            raise IntegrationConfigurationError(f"{type(self).__name__}: client cannot create atomically")
+        return client.put_if_absent(key, body, content_type=content_type, metadata=metadata)
 
     def get(self, key: str) -> StoredObject | None:
         return self._require_client().get(key)
@@ -69,14 +86,12 @@ class FilesystemObjectStorageIntegration(ObjectStorageIntegrationContract):
     def close(self) -> None:
         self._require_client().close()
 
-
     def _require_client(self) -> ObjectStorage:
         if self._client is None:
             raise IntegrationConfigurationError(
                 f"{type(self).__name__} requires a catalog client for operations",
             )
         return self._client
-
 
     @classmethod
     def from_client(
@@ -96,5 +111,6 @@ class FilesystemObjectStorageIntegration(ObjectStorageIntegrationContract):
     @property
     def client(self) -> FilesystemObjectStorageClient | None:
         return self._client
+
 
 ObjectStorage.register(FilesystemObjectStorageIntegration)
