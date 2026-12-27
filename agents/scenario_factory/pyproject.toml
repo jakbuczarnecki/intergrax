@@ -33,6 +33,7 @@ packages = [
   "scenario_factory.services",
   "scenario_factory.cli",
   "scenario_factory.testplan",
+  "scenario_factory.execution",
 ]
 
 [tool.setuptools.package-dir]

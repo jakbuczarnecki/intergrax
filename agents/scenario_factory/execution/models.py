@@ -1,0 +1,77 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Immutable, digest-bound record of one sandbox run.
+
+It states what the code did. It carries no business verdict (SFS-W2-07) and references
+platform run evidence without copying it.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, ClassVar, Literal
+
+from pydantic import model_validator
+
+from agents.scenario_factory.canonical import parse_json_strict
+from agents.scenario_factory.contracts import (
+    ArrayOf,
+    ArtifactVersionRef,
+    Identifier,
+    NonEmptyArrayOf,
+    SfxRecord,
+)
+from agents.scenario_factory.contracts.base import Digest, SfxContractModel, sorted_set
+
+CodeVerdict = Literal["PASSED", "FAILED", "BLOCKED", "ERROR"]
+BlockedReason = Literal["POLICY", "ENVIRONMENT"]
+CaseStatus = Literal["COMPLETED", "FAILED", "BLOCKED", "NOT_RUN"]
+
+
+class CaseObservation(SfxContractModel):
+    """What one test case produced; ``output_json`` is canonical JSON, so it cannot be mutated."""
+
+    case_id: Identifier
+    status: CaseStatus
+    output_json: str | None
+    evidence_refs: ArrayOf[Identifier]
+
+    @model_validator(mode="after")
+    def _output_only_when_completed(self) -> CaseObservation:
+        if self.status != "COMPLETED" and self.output_json is not None:
+            raise ValueError("only a completed case has an output")
+        return self
+
+    @property
+    def output(self) -> object:
+        """The canonical JSON value (a fresh copy), or ``None``."""
+        return None if self.output_json is None else parse_json_strict(self.output_json)
+
+
+class SandboxRunResult(SfxRecord):
+    """Code-level outcome of running one approved package against one test plan at L2."""
+
+    SCHEMA_ID: ClassVar[str] = "sfx.sandbox_run_result.v1"
+
+    schema_version: Literal["sfx.sandbox_run_result.v1"]
+    run_id: Identifier
+    tenant_id: Identifier
+    workspace_id: Identifier
+    scenario_id: Identifier
+    blueprint_digest: Digest
+    test_plan_ref: ArtifactVersionRef
+    test_plan_digest: Digest
+    package_tree_digest: Digest
+    sandbox_profile_digest: Digest
+    result_label: Literal["SCAFFOLD_NOT_A_POC"] | None
+    code_verdict: CodeVerdict
+    blocked_reason: BlockedReason | None
+    observations: Annotated[NonEmptyArrayOf[CaseObservation], sorted_set("case_id")]
+    evidence_refs: ArrayOf[Identifier]
+
+    @model_validator(mode="after")
+    def _verdict_is_consistent(self) -> SandboxRunResult:
+        if (self.code_verdict == "BLOCKED") != (self.blocked_reason is not None):
+            raise ValueError("blocked_reason is set exactly for a BLOCKED verdict")
+        if self.code_verdict == "PASSED" and any(item.status != "COMPLETED" for item in self.observations):
+            raise ValueError("a run with a case that did not complete never passes")
+        return self

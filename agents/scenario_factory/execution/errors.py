@@ -1,0 +1,40 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Typed fail-closed refusals of the L2 sandbox runner; no result record exists when one is raised.
+
+Admission refusals run nothing. A tree that changes during the run refuses the result.
+"""
+
+from __future__ import annotations
+
+
+class ExecutionRefused(ValueError):
+    """The run was refused; ``code`` is stable."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(f"{code}: {message}")
+        self.code = code
+
+
+class TenantScopeRefused(ExecutionRefused):
+    """A record, request or runtime belongs to another tenant, workspace or scenario."""
+
+
+class DigestRefused(ExecutionRefused):
+    """Blueprint, plan or package tree is not the content that was bound."""
+
+
+class RunApprovalRefused(ExecutionRefused):
+    """No valid blueprint approval of this exact blueprint."""
+
+
+class SandboxProfileRefused(ExecutionRefused):
+    """The run would leave the L2 sandbox (authority, environment, egress or budget)."""
+
+
+class SafetyGateRefused(ExecutionRefused):
+    """The safety gates gave no passing verdict for this exact package tree."""
+
+
+class PackageRefused(ExecutionRefused):
+    """The package tree or its result label is not admissible."""
