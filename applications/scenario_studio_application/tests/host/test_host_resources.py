@@ -48,7 +48,12 @@ def test_a_missing_data_directory_binds_nothing_and_says_so() -> None:
 def test_without_conditional_object_storage_records_stay_unbound(tmp_path: Path) -> None:
     with _host(tmp_path) as built:
         assert built.resources.collaborative_work is None
-        assert compose_ports(built.resources, workspace_root=None, job_worker_principal_id=None).records is None
+        ports = compose_ports(built.resources, workspace_root=None, job_worker_principal_id=None)
+        assert ports.records is None
+        assert ports.memberships is not None
+        assert ports.run_evidence is not None
+        assert ports.capability_catalog is not None
+        assert ports.decision_approvals is not None
         assert any("ConditionalObjectStorage" in line for line in built.unbound)
 
 
@@ -113,3 +118,14 @@ def test_a_stored_scenario_is_read_again_by_a_rebuilt_host(tmp_path: Path) -> No
         head = LifecycleStore(records).current(scope, "scenario-1")
 
     assert head is not None
+
+
+def test_without_records_a_member_meets_the_unbound_port_and_a_stranger_the_refusal(tmp_path: Path) -> None:
+    add_membership(str(tmp_path), tenant_id="tenant-a", workspace_id="ws-1", principal_id="user-1", role="MEMBER")
+
+    with _host(tmp_path) as built:
+        member = _open_scenario(built, "tenant-a", "user-1")
+        stranger = _open_scenario(built, "tenant-a", "user-2")
+
+    assert member == 503
+    assert stranger == 403

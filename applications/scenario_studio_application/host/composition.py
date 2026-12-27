@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -131,6 +131,8 @@ class StudioResources:
     capability_catalog: CatalogSnapshotSource | None = None
     #: The platform decision records.
     decisions: DecisionFinalizationPersistence[Any] | None = None
+    #: Used when no collaborative work (which carries its own) is composed.
+    memberships: WorkspaceMembershipRepository | None = None
 
 
 class CheckoutMeasurementSha:
@@ -163,9 +165,22 @@ def compose_ports(
         raise ValueError("the sandbox authority level is L1 or L2")
     root = None if workspace_root is None else Path(workspace_root).resolve()
     safety = SafetyGateService()
+    # Ports that need no scenario records stay bound when records are absent.
+    base = SfxPorts(
+        job_worker_principal_id=job_worker_principal_id,
+        workspace_root=root,
+        safety=safety,
+        run_evidence=None if resources.run_events is None else PlatformEventEvidence(resources.run_events),
+        business_measurements=resources.business_measurements,
+        capability_catalog=resources.capability_catalog,
+        memberships=resources.memberships,
+        sandbox_budgets=budgets,
+        sandbox_authority_level=sandbox_authority_level,
+        decision_approvals=None if resources.decisions is None else RecordedDecisionApprovals(resources.decisions),
+    )
     work = resources.collaborative_work
     if work is None:
-        return SfxPorts(workspace_root=root, job_worker_principal_id=job_worker_principal_id, safety=safety)
+        return base
     records = SfxArtifactStore(
         work_items=work.work_items,
         artifacts=work.artifacts,
@@ -246,16 +261,14 @@ def compose_ports(
 
         sandbox_runtime = bind
 
-    return SfxPorts(
+    return replace(
+        base,
         records=records,
         sessions=None
         if resources.session_manager is None
         else ScenarioSessionStore(resources.session_manager, records),
         approvals=approvals,
         jobs=jobs,
-        job_worker_principal_id=job_worker_principal_id,
-        workspace_root=root,
-        safety=safety,
         recorded_safety=recorded_safety,
         sandbox=sandbox,
         sandbox_runtime=sandbox_runtime,
@@ -263,14 +276,8 @@ def compose_ports(
         agentic=agentic,
         discovery_records=StoredDiscoveryRecords(records),
         delegated=delegated,
-        run_evidence=None if resources.run_events is None else PlatformEventEvidence(resources.run_events),
-        business_measurements=resources.business_measurements,
         content_store=work.content,
-        capability_catalog=resources.capability_catalog,
         memberships=work.memberships,
-        sandbox_budgets=budgets,
-        sandbox_authority_level=sandbox_authority_level,
-        decision_approvals=None if resources.decisions is None else RecordedDecisionApprovals(resources.decisions),
     )
 
 

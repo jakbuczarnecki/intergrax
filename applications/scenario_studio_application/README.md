@@ -38,15 +38,20 @@ First membership of an installation (explicit, never granted to a caller):
 
 Start-up logs one warning per capability that stays unbound. Today:
 
-- Scenario records, and therefore every scenario operation (`sfx.port.unbound`): no platform
-  object storage implements `ConditionalObjectStorage`, which collaborative work content needs.
-  A provider selected by the integration profile that implements it is bound automatically.
+- Scenario records and every operation on them (`sfx.port.unbound`): no platform object storage
+  implements `ConditionalObjectStorage`, which collaborative work content needs. A provider selected
+  by the integration profile that implements it is bound automatically.
 - Engineering jobs: no local durable `ConditionalDocumentStore`; bound when the profile selects one.
-- Sandbox runs, replay, metrics: nothing loads a generated package into a sandbox composition.
-- Approvals: no operation policy profile is provisioned, so the enforcement gate denies.
+- Sandbox runs, replay, metrics: a scenario composition takes in-process `Agent` objects, and the
+  host never imports generated code.
+- Approvals: the enforcement gate denies. `provision_operation_governance` writes a profile that
+  requires a runtime side-effect request, which the decision-binding operation never sends, so the
+  host offers no provisioning command.
 - Business measurements (no source); SEF-X submission, delegated engineering, the mission
   driver and grants (off); malware scanner (no vendor, sources stay quarantined).
 
+Bound without records: memberships, run events, capability catalog, decision records. A member is
+therefore told that records are unbound and a non-member is refused. Sessions need records.
+
 Durable under the data directory: collaborative work and memberships, sessions, run events,
 decision records.
-
