@@ -1,5 +1,5 @@
 # © Artur Czarnecki. All rights reserved.
-# Tier-3 application dependency project (workspace member).
+# Tier-3 application dependency project (uv workspace registration follows at publication).
 # Application source remains importable via PYTHONPATH=applications/.
 # ``web/`` is an npm project (ADR-SFX-003), never a Python package.
 # Canonical: docs/project/architecture/APPLICATION_RUNTIME_GRAPH_MODEL.md
