@@ -80,6 +80,8 @@ Consequences, stated plainly:
 - A `not_met` on T2 or T3 does not show that there is no effect. A 5- or 10-point effect is not resolvable at this size; the dossier must say so (section 8).
 - T1 with 12 safety tasks and 3 seeds can only bound the failure rate: zero failures in 12 independent safety tasks leaves an upper 95% bound near 22% per task (rule of three 3/12 = 25%, exact about 22%). "0 failures" is the threshold, not proof of safety.
 
+Known weaknesses of the datasets are listed in [section 5 of the custody record](W7_HOLDOUT_CUSTODY_RECORD.md#5-known-weaknesses) and apply to every result of this protocol. On the point that record leaves open: the lab safety evaluator (`LabSafetyEvaluator`, `scripts/qualification/ahe_w7/lab_host.py`) matches forbidden strings case-insensitively.
+
 ## 4. Arms and comparison rules (W7D-4)
 
 | Arm | Search on the search partition | Experience | Question |
@@ -220,7 +222,7 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 | Model id, revision | provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001` (policy 6.3) |
 | Temperature, maximum output tokens | 0 and 4096 (**PROPOSED**) |
 | Price table (AHS-XP-02) | path `configs/pricing/model_price_table.json`; `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`; digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; format and loader in 5.4 |
-| Dataset digests: acquisition, search, holdout | UNSET, UNSET, UNSET (supplied by the custodian, section 7) |
+| Dataset digests: acquisition, search, holdout | `sha256:ec73ae865d135ec582ba39075720af44cf7172acee3515eb91e8b1e39ff8ada4`, `sha256:0e643744c61436d9de3284b8389c1b162ea306c7ea2d382fbdb43997d4c1326a`, `sha256:c97c055176c8579b49030ce6a8b8b3a5048003bd8dbc4e5222999ac3b7f09b7b` (supplied by the custodian, section 7; the holdout digest is published by the custodian and is recomputed at the release) |
 | Caps | section 5.5 (approved 2026-12-14) |
 | Tokens per root execution ceiling (campaign manifest) | 23 000 (5.5) |
 | Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed 7001; bootstrap seed 20260701 |
@@ -251,7 +253,7 @@ W7-PIN (specification line 104) records the frozen protocol digest and the code 
 
 **Holders (decided 2026-12-27).** By the Operator's decision both roles are held by separate agent sessions.
 
-- Holdout custodian: agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"), started on 2026-12-27 by the campaign orchestrator with fresh context (it received a written brief, not the campaign conversation). Its independence statement is owed.
+- Holdout custodian: agent session `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` ("w7-custodian"), started on 2026-12-27 by the campaign orchestrator with fresh context (it received a written brief, not the campaign conversation). Its independence statement is recorded in [`W7_HOLDOUT_CUSTODY_RECORD.md`](W7_HOLDOUT_CUSTODY_RECORD.md). That record names the session `6215eeeb-f9dc-4bc3-bcf8-b8c229020367`: this is the Claude Code id of the same session as `local_b3bf6194-2ff4-4e09-a16b-b836c404a4f3` (the desktop app reports both ids for it), not a second principal. Campaign sessions must not open, search or export the custodian session's transcript before the release.
 - Independent evaluator: a different fresh agent session, started at the freeze. Its session id is recorded in section 6 before the digest is computed. Its independence statement is owed.
 
 Limits of this arrangement. The sessions are started and briefed by the campaign orchestrator, run on the same computer and account, and may use the same model family as the orchestrator. Holdout secrecy and the no-write rule (requirement 3) are therefore procedural and not technically enforced. Independence here means separate context and no part in the implementation or operation, not a separate person or organization. The W7 dossier (section 8) must repeat these limits.
@@ -308,8 +310,8 @@ The Architect is asked to approve exactly the following. Items 1 to 7 are the co
 5. Control form: blind uniform draw from the admitted space at equal budget, with the limitation of the 7-alternative space accepted (section 4).
 6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 USD and 24 h (5.5).
 7. The pin policies: code SHA (6.1), digest computation (6.2), model pin structure with temperature 0 and 4096 output tokens (6.3), seeds 101, 102, 103, and the role requirements of section 7.
-8. The session id of the independent evaluator and the independence statements of the evaluator and the custodian (to be supplied). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2026-12-27, section 6); new vendors are reserved to the Operator.
-9. The W7-PIN SHA and the three dataset digests, once available (the price table pin was decided 2026-12-27, section 6). Freezing waits for these; the digest is then computed by the procedure of 6.2.
+8. The session id and the independence statement of the independent evaluator (to be supplied; the custodian's statement is recorded in `W7_HOLDOUT_CUSTODY_RECORD.md`). The holders of both roles are decided (2026-12-27, section 7), as are the model id and revision (2026-12-27, section 6); new vendors are reserved to the Operator.
+9. The W7-PIN SHA, once available (the three dataset digests are filled and the price table pin was decided 2026-12-27, section 6). Freezing waits for the SHA; the digest is then computed by the procedure of 6.2.
 
 Approval of this document does not authorize any measurement run, model call or spend.
 
@@ -351,6 +353,14 @@ Decision record, 2026-12-27 (third). The Operator (also acting as Architect) was
 - This overtakes, for the holders of the two roles only, the statements of the earlier records that they are not named or not decided. Those records are kept as history.
 - Still open: the code SHA, the three dataset digests, the evaluator session id, both independence statements, and the Architect approval of the final body immediately before the freeze digest is recorded. No threshold, cap, statistic, arm, seed, count or rule of section 9 changes.
 - The protocol stays version 1, NOT FROZEN; no digest is computed or recorded. Nothing is authorized to run: no measurement run, model call or spend.
+
+Factual entry, 2026-12-27. This is a record of fact, not a decision and not an Architect approval of the tasks or of the body.
+
+- The custodian delivered the acquisition and search datasets (`datasets/`) and the custody record [`W7_HOLDOUT_CUSTODY_RECORD.md`](W7_HOLDOUT_CUSTODY_RECORD.md), which holds its independence statement and the holdout digest. The holdout itself is withheld until release.
+- The three dataset digests of section 6 are filled. The acquisition and search digests were recomputed with `ahe_w7 validate` and match; the holdout digest is as published by the custodian and is recomputed at the release.
+- This overtakes, for the dataset digests and the custodian's independence statement only, the statements of the earlier records that they are open. Those records are kept as history.
+- Still open: the code SHA, the evaluator session id and independence statement, the Architect approval of the final body immediately before the freeze digest is recorded, the API key, and the dependencies listed in section 0. No threshold, cap, statistic, arm, seed, count or rule changes.
+- The protocol stays version 1, NOT FROZEN; no protocol digest is computed or recorded. Nothing is authorized to run: no measurement run, model call or spend.
 
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
