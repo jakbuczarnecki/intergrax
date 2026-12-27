@@ -11,7 +11,7 @@ import pytest
 
 from agents.scenario_factory.safety import GateStatus, SafetyGate, SafetyGateService, SafetyReport, ToolOutput
 
-from .support import FakeScanners, reference_files, request, scaffold_files
+from .support import AGENT_MODULE, FakeScanners, reference_files, request
 
 
 def _judge(tmp_path: Path, scanners: FakeScanners, files: dict[str, bytes] | None = None) -> SafetyReport:
@@ -25,8 +25,12 @@ def test_clean_reference_passes_every_gate(tmp_path: Path) -> None:
     assert all(result.tree_digest == report.tree_digest for result in report.results)
 
 
-def test_current_scaffold_output_is_rejected_for_its_production_runtime_contract(tmp_path: Path) -> None:
-    report = _judge(tmp_path, FakeScanners(), scaffold_files())
+def test_an_agent_without_its_runtime_contract_override_is_rejected(tmp_path: Path) -> None:
+    files = reference_files()
+    override = b"    def get_contract(self) -> AgentContract:\n        return build_agent_contract()\n\n"
+    assert override in files[AGENT_MODULE]
+    files[AGENT_MODULE] = files[AGENT_MODULE].replace(override, b"")
+    report = _judge(tmp_path, FakeScanners(), files)
     codes = [finding.code for finding in report.result_of(SafetyGate.AGENT_LIFECYCLE).findings]
     assert codes == ["sfx.safety.lifecycle.runtime_contract"]
     assert not report.accepted
