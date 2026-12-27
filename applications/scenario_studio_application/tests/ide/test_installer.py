@@ -1,0 +1,121 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Explicit installer: write set, refusals and an unchanged shared environment (D1)."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+from agents.scenario_factory.services import SfxError, SfxPolicyError
+
+from scenario_studio_application.ide import RECORD_NAME, extension_files, install, status, uninstall
+from scenario_studio_application.ide.__main__ import main
+
+pytestmark = pytest.mark.unit
+
+REPOSITORY = Path(__file__).resolve().parents[4]
+
+
+def tree(root: Path) -> dict[str, bytes]:
+    return {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+
+
+def test_install_writes_exactly_its_own_files_and_records_their_digests(tmp_path: Path) -> None:
+    (tmp_path / "mine.txt").write_bytes(b"user")
+    installed = install(str(tmp_path))
+    written = tree(tmp_path)
+    assert written.pop("mine.txt") == b"user"
+    record = json.loads(written.pop(RECORD_NAME))
+    assert written == extension_files()
+    assert record["files"] == {
+        name: "sha256:" + hashlib.sha256(content).hexdigest() for name, content in written.items()
+    }
+    assert set(installed.files.values()) == {"installed"}
+    assert install(str(tmp_path)) == installed
+
+
+def test_uninstall_restores_the_folder(tmp_path: Path) -> None:
+    (tmp_path / "mine.txt").write_bytes(b"user")
+    install(str(tmp_path))
+    assert not uninstall(str(tmp_path)).installed
+    assert [path.name for path in tmp_path.iterdir()] == ["mine.txt"]
+
+
+def test_uninstall_removes_a_folder_it_created_and_keeps_what_the_user_added(tmp_path: Path) -> None:
+    target = tmp_path / "new"
+    install(str(target))
+    (target / "steps" / "own.md").write_bytes(b"user")
+    uninstall(str(target))
+    assert tree(target) == {"steps/own.md": b"user"}
+
+
+@pytest.mark.parametrize("name", ["SESSION_GUIDE.md", "mcp.json", "personas/sfx-critic.md", RECORD_NAME])
+def test_a_foreign_file_refuses_the_whole_installation(name: str, tmp_path: Path) -> None:
+    path = tmp_path / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(b"{}")
+    with pytest.raises(SfxPolicyError) as caught:
+        install(str(tmp_path))
+    assert caught.value.code == "sfx.ide.foreign_file"
+    assert tree(tmp_path) == {name: b"{}"}
+
+
+@pytest.mark.parametrize("action", [install, uninstall])
+def test_a_changed_file_is_neither_overwritten_nor_removed(action: object, tmp_path: Path) -> None:
+    install(str(tmp_path))
+    (tmp_path / "mcp.json").write_bytes(b"changed")
+    before = tree(tmp_path)
+    with pytest.raises(SfxPolicyError) as caught:
+        action(str(tmp_path))  # type: ignore[operator]
+    assert caught.value.code == "sfx.ide.changed_file"
+    assert tree(tmp_path) == before
+    assert status(str(tmp_path)).files["mcp.json"] == "changed"
+
+
+def test_a_missing_file_is_reported_and_restored(tmp_path: Path) -> None:
+    install(str(tmp_path))
+    (tmp_path / "mcp.json").unlink()
+    assert status(str(tmp_path)).files["mcp.json"] == "missing"
+    assert install(str(tmp_path)).files["mcp.json"] == "installed"
+
+
+def test_a_tampered_record_cannot_name_a_user_file(tmp_path: Path) -> None:
+    install(str(tmp_path))
+    record = json.loads((tmp_path / RECORD_NAME).read_bytes())
+    (tmp_path / "mine.txt").write_bytes(b"user")
+    record["files"]["mine.txt"] = "sha256:" + hashlib.sha256(b"user").hexdigest()
+    (tmp_path / RECORD_NAME).write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(SfxPolicyError):
+        uninstall(str(tmp_path))
+    assert (tmp_path / "mine.txt").read_bytes() == b"user"
+
+
+@pytest.mark.parametrize(
+    "relative", ["agent-env", "agent-env/skills", ".claude", ".claude/x", ".cursor", ".cursor/rules", ".codex"]
+)
+def test_the_shared_environment_is_refused_and_unchanged(relative: str) -> None:
+    folder = REPOSITORY / relative
+    existed = folder.exists()
+    with pytest.raises(SfxPolicyError) as caught:
+        install(str(folder))
+    assert caught.value.code == "sfx.ide.shared_environment"
+    assert folder.exists() == existed
+    assert not (folder / RECORD_NAME).exists()
+
+
+def test_uninstall_needs_an_installation_and_the_target_must_be_a_folder(tmp_path: Path) -> None:
+    with pytest.raises(SfxError):
+        uninstall(str(tmp_path))
+    (tmp_path / "file").write_bytes(b"")
+    for name in ["", "//server/share", str(tmp_path / "file")]:
+        with pytest.raises(SfxError):
+            install(name)
+
+
+def test_the_command_reports_status_and_refusal(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["status", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out)["installed"] is False
+    assert main(["install", str(REPOSITORY / "agent-env")]) == 3

@@ -138,6 +138,7 @@ class World:
         with_grant: bool = True,
         mission: dict[str, Any] | None = None,
         envelope: dict[str, Any] | None = None,
+        hypothesis: str | None = None,
     ) -> None:
         bp = blueprint()
         self.clock = Clock()
@@ -161,7 +162,7 @@ class World:
         self.missions.append_mission(
             scope(), MissionRecord.sealed(**mission_fields), work_item_id=bp.work_item_id, expected_version=0
         )
-        self.iterate(1)
+        self.iterate(1, hypothesis=hypothesis)
         self.grants = AutonomyGrantService(
             records=records,
             missions=self.missions,
@@ -188,7 +189,7 @@ class World:
             clock=self.clock,
         )
 
-    def iterate(self, revision: int, *, phase: str = "PLAN") -> None:
+    def iterate(self, revision: int, *, phase: str = "PLAN", hypothesis: str | None = None) -> None:
         bp = blueprint()
         self.missions.append_iteration(
             scope(),
@@ -197,6 +198,7 @@ class World:
                 candidate_id=CANDIDATE,
                 candidate_revision=revision,
                 phase=phase,
+                improvement_hypothesis=hypothesis,
                 goal_digest=GOAL,
                 blueprint_digest=bp.canonical_digest,
             ),

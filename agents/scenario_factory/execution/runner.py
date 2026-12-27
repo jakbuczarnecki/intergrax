@@ -11,6 +11,8 @@ the business outcome belongs to SFS-W2-07.
 from __future__ import annotations
 
 import asyncio
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import cast
 
@@ -121,6 +123,7 @@ class SandboxScenarioRunner:
         replay: ReplayEngine,
         metrics: ExecutionMetricsEngine,
         recorder: SandboxRunRecorder,
+        monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         self._approvals = approvals
         self._safety_gates = safety_gates
@@ -128,6 +131,7 @@ class SandboxScenarioRunner:
         self._replay = replay
         self._metrics = metrics
         self._recorder = recorder
+        self._monotonic = monotonic
 
     async def run(
         self,
@@ -151,12 +155,15 @@ class SandboxScenarioRunner:
         observations: dict[str, CaseObservation] = {test.test_id: _not_run(test.test_id) for test in plan.test_cases}
         outcomes = [_PASSED]
         evidence: list[str] = []
+        case_runtimes_ms: list[int] = []
         with no_bytecode():
             conformance = self._check_conformance(order)
             outcomes.append(conformance)
             if conformance is _PASSED:
                 for case_id, case in cases.items():
+                    began = self._monotonic()
                     observations[case_id], outcome = await self._run_case(order, runtime, case)
+                    case_runtimes_ms.append(max(0, round((self._monotonic() - began) * 1000)))
                     outcomes.append(outcome)
                 if order.proof is not None:
                     outcome, reference = await self._run_proof(order.proof)
@@ -184,7 +191,9 @@ class SandboxScenarioRunner:
             observations=tuple(observations.values()),
             evidence_refs=tuple(evidence),
         )
-        self._recorder.record(records_scope, start, result, work_item_id=work_item_id)
+        self._recorder.record(
+            records_scope, start, result, work_item_id=work_item_id, case_runtimes_ms=tuple(case_runtimes_ms)
+        )
         return result
 
     @staticmethod

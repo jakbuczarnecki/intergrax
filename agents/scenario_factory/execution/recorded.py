@@ -3,8 +3,9 @@
 """The recorded sandbox run: one reserved, tenant-scoped SFX artifact per run id. No store of its own.
 
 The record holds the sealed result and only the facts the runner can state: its own clock,
-the measurement SHA of an injected trusted source, and no measurement, because nothing
-meters the run. Version 1 is the only version that counts.
+the measurement SHA of an injected trusted source and the median wall-clock time of the cases
+that ran. Nothing meters tokens or cost, so those stay empty. Version 1 is the only version
+that counts.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from statistics import median_low
 from typing import ClassVar, Literal, Protocol
 
 from pydantic import model_validator
@@ -138,7 +140,22 @@ class SandboxRunRecorder:
             raise RunRecordRefused("sfx.execution.measurement_sha", "the trusted source gave no commit SHA")
         return RunStart(self._clock(), sha)
 
-    def record(self, scope: SfxScope, start: RunStart, run: SandboxRunResult, *, work_item_id: str) -> SandboxRunRecord:
+    def record(
+        self,
+        scope: SfxScope,
+        start: RunStart,
+        run: SandboxRunResult,
+        *,
+        work_item_id: str,
+        case_runtimes_ms: tuple[int, ...] = (),
+    ) -> SandboxRunRecord:
+        """``case_runtimes_ms`` holds one wall-clock time per executed case; empty is not measured."""
+        measurements = _UNMETERED
+        if case_runtimes_ms:
+            # The median is always a measured value, never an average of two.
+            measurements = RunMeasurements.model_validate(
+                {**_UNMETERED.model_dump(), "latency_p50_ms": median_low(case_runtimes_ms)}
+            )
         finished_at = self._clock()
         record = SandboxRunRecord.sealed(
             tenant_id=run.tenant_id,
@@ -153,7 +170,7 @@ class SandboxRunRecorder:
             started_at=start.started_at,
             finished_at=finished_at,
             measurement_sha=start.measurement_sha,
-            measurements=_UNMETERED,
+            measurements=measurements,
         )
         # Version 1 only: a second record of the run is a conflict, never an overwrite.
         self._records.append_envelope(scope, record)

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "scenario-studio": {
+      "type": "http",
+      "url": "${SFX_STUDIO_MCP_URL:-http://127.0.0.1:8097/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${SFX_STUDIO_TOKEN}"
+      }
+    }
+  }
+}

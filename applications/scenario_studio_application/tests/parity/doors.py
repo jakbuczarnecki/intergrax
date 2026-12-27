@@ -1,0 +1,107 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""One call of one operation through each door, answered in one comparable shape.
+
+API and MCP run their real transport over the given service layer; the caller is a test
+principal injected where each door resolves it. The CLI runs ``main`` on a local file.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import json
+from collections.abc import Awaitable
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from typing import Any
+
+import pytest
+from agents.scenario_factory.cli.main import COMMANDS, main
+from agents.scenario_factory.services import SfxServiceLayer
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
+
+from scenario_studio_application.mcp.server import sfx_mcp_tools, tool_name
+from scenario_studio_application.serving.api_v1 import register_sfx_routes, route_path
+from scenario_studio_application.tests.support import harness_auth
+
+MCP_NOT_RUN = "NOT RUN: MCP door, fastmcp is not installed (extra 'mcp')"
+_API_AUTHENTICATE = "scenario_studio_application.serving.api_v1.authenticate"
+_MCP_PRINCIPAL = "intergrax.applications._shared.mcp_harness_principal.resolve_mcp_caller_principal"
+
+
+def require_fastmcp() -> Any:
+    return pytest.importorskip("fastmcp", reason=MCP_NOT_RUN)
+
+
+async def _awaited(call: Awaitable[dict[str, object]]) -> dict[str, object]:
+    return await call
+
+
+def cli_command(operation_id: str) -> str | None:
+    return next((name for name, target in COMMANDS.items() if target == operation_id), None)
+
+
+def via_api(
+    layer: SfxServiceLayer,
+    operation_id: str,
+    content: bytes,
+    caller: HarnessAuthenticatedPrincipal | None,
+    *,
+    level: str | None = None,
+    mode: str = "MANUAL",
+) -> dict[str, Any]:
+    app = FastAPI()
+    register_sfx_routes(app, layer, harness_auth())
+    params = {"mode": mode} if level is None else {"mode": mode, "level": level}
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_API_AUTHENTICATE, lambda *_, **__: caller)
+        response = TestClient(app).post(route_path(operation_id), content=content, params=params)
+    return response.json()
+
+
+def via_mcp(
+    layer: SfxServiceLayer,
+    operation_id: str,
+    content: bytes,
+    caller: HarnessAuthenticatedPrincipal | None,
+    *,
+    level: str | None = None,
+    mode: str = "MANUAL",
+) -> dict[str, Any]:
+    require_fastmcp()
+    tool = sfx_mcp_tools(layer, harness_auth())[tool_name(operation_id)]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_MCP_PRINCIPAL, lambda **_: caller)
+        return asyncio.run(_awaited(tool(content.decode("utf-8"), mode=mode, level=level)))
+
+
+def via_cli(operation_id: str, content: bytes, directory: Path, *options: str) -> dict[str, Any]:
+    """The CLI builds its own service layer; its output is mapped to the API body shape."""
+    command = cli_command(operation_id)
+    assert command is not None, f"{operation_id} is not a CLI command"
+    path = directory / "input.json"
+    path.write_bytes(content)
+    out, err = (io.TextIOWrapper(io.BytesIO(), encoding="utf-8") for _ in range(2))
+    with redirect_stdout(out), redirect_stderr(err):
+        exit_code = main([command, str(path), *options])
+    out.flush()
+    err.flush()
+    if exit_code != 0:
+        return json.loads(err.buffer.getvalue())  # type: ignore[attr-defined]
+    data: bytes = out.buffer.getvalue()  # type: ignore[attr-defined]
+    if command == "canonicalize":
+        return {"canonical_json": data.decode("utf-8")}
+    body = json.loads(data)
+    body.pop("valid", None)
+    return body
+
+
+DOORS = {"STUDIO": via_api, "MCP": via_mcp}
+
+
+def comparable(body: dict[str, Any], like: dict[str, Any]) -> dict[str, Any]:
+    """``body`` reduced to the members the CLI renders in ``like``."""
+    return {name: body[name] for name in like}

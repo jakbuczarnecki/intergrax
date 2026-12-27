@@ -2,7 +2,8 @@
 
 """``CandidateRunner`` over the L2 sandbox runner: one run of one candidate's delivered tree.
 
-The runner returns no runtime or cost measurement, so both are reported as not measured.
+The runtime is the median case time of the recorded run; no source meters cost, so it is
+reported as not measured.
 """
 
 from __future__ import annotations
@@ -15,7 +16,12 @@ from ..canonical import canonical_digest
 from ..contracts import EngineeringJobOutput, PrincipalRef, ScenarioBlueprint, ScenarioTestPlan
 from ..discovery.errors import Scope
 from ..engineering.port import BlueprintApprovalSource
-from ..execution import ApprovedPackageRun, SandboxRuntime, SandboxScenarioRunner
+from ..execution import (
+    ApprovedPackageRun,
+    RecordedSandboxRuns,
+    SandboxRuntime,
+    SandboxScenarioRunner,
+)
 from ..persistence import SfxArtifactStore, SfxScope
 from .errors import MissionRefused
 from .pinned import read_pinned
@@ -97,4 +103,6 @@ class SandboxCandidateRunner:
                 runtime,
             )
         )
-        return RunMeasurement(result=result, runtime_ms_p50=None, cost_minor=None)
+        record = RecordedSandboxRuns(self._records).get(scope, result.scenario_id, result.run_id)
+        runtime_ms = None if record is None or record.run != result else record.measurements.latency_p50_ms
+        return RunMeasurement(result=result, runtime_ms_p50=runtime_ms, cost_minor=None)
