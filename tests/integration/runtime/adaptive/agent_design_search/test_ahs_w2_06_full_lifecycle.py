@@ -15,6 +15,7 @@ import threading
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -33,6 +34,7 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     SearchSelectionOutcome,
     W2AgentDesignObjective,
 )
+from intergrax.runtime.adaptive.agent_design_search.experiment_budget import AdasExperimentScope
 from intergrax.runtime.adaptive.agent_design_search.lab_experience_composition import (
     LabPublicationConsent,
     build_lab_experience_service,
@@ -52,12 +54,18 @@ from intergrax.runtime.adaptive.agent_design_search.promotion_composition import
 from intergrax.runtime.adaptive.agent_design_search.promotion_contracts import PromotionStage
 from intergrax.runtime.adaptive.agent_design_search.promotion_evidence import load_promotable_bundle
 from intergrax.runtime.adaptive.agent_design_search.search_controller import AdasSelectionSettings
-from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasPriceCostBound
+from intergrax.runtime.adaptive.agent_design_search.search_envelope import AdasPriceCostBound, AdasSearchEnvelope
 from intergrax.runtime.adaptive.agent_design_search.selection_report import SQLiteSelectionReportStore
 from intergrax.runtime.adaptive.agent_design_search.selection_robustness import RobustnessPolicy
 from intergrax.runtime.adaptive.agent_design_search.sqlite_archive import SQLiteAgentDesignArchive
 from intergrax.runtime.adaptive.agent_design_search.sqlite_experience_usage_journal import (
     SQLiteExperienceUsageJournal,
+)
+from intergrax.runtime.adaptive.agent_design_search.stage_completeness import (
+    W2_COMPLETED_STAGES,
+    W2_RECORDED_STAGES,
+    AdasStageIncompleteError,
+    require_stage_completeness,
 )
 from intergrax.runtime.adaptive.agent_design_search.stage_lifecycle import AdasStage
 from intergrax.runtime.adaptive.agent_design_search.stage_records import (
@@ -175,6 +183,8 @@ class _ModelDouble(BaseLLMAdapter):
         self.run_ids: list[str] = []
         self._sequential_helps = sequential_helps
         self._meetings: dict[str, threading.Barrier] = {}
+        self._probing: dict[str, int] = {}
+        self.peak_parallel_runs = 0
         self._lock = threading.Lock()
 
     @property
@@ -210,11 +220,17 @@ class _ModelDouble(BaseLLMAdapter):
     def _working_node_output(self, agent_id: str, run_id: str) -> str:
         with self._lock:
             meeting = self._meetings.setdefault(run_id, threading.Barrier(2))
+            self._probing[run_id] = self._probing.get(run_id, 0) + 1
+            self.peak_parallel_runs = max(self.peak_parallel_runs, len(self._probing))
         solo = False
         try:
             meeting.wait(timeout=3.0)
         except threading.BrokenBarrierError:
             solo = True
+        with self._lock:
+            self._probing[run_id] -= 1
+            if not self._probing[run_id]:
+                del self._probing[run_id]
         notes = [agent_id]
         if agent_id == "lab_analyst" and (self._sequential_helps or not solo):
             notes.append(LAB_MARKERS[1])
@@ -336,7 +352,7 @@ def _assert_every_stage_ran(result: Any, settings: Any) -> None:
 
 def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(tmp_path: Path) -> None:
     adapter = _ModelDouble(sequential_helps=True)
-    result, settings, archive, _ = _run_once(tmp_path, adapter, retrieval=True)
+    result, settings, archive, objective = _run_once(tmp_path, adapter, retrieval=True)
 
     assert result.status == "completed"
     assert result.stop_reason == "composite_verified"
@@ -350,6 +366,16 @@ def test_one_controller_call_runs_every_stage_on_the_execution_owned_port(tmp_pa
     assert sorted(adapter.inputs) == sorted([LAB_TASK_INPUT] * 8 + [_HELD_OUT_INPUT] * 4)
     assert len(set(result.execution_ids)) == 12
     assert result.resource_accounting.tokens_consumed == 12 * 1500.0
+    # Candidates are probed in parallel: several root executions were inside the model at once, and the
+    # search's own budget report measured the same peak of arms in flight, within the envelope.
+    envelope = AdasSearchEnvelope.from_w2_limits(objective.aggregate_limits)
+    report = settings.budget_store.read(
+        AdasExperimentScope.from_envelope(objective.envelope),
+        result.search_run_id,
+        accounting=None,  # type: ignore[arg-type]  # the stored report is returned; nothing is rebuilt
+        now=datetime.now(UTC),
+    ).report
+    assert report.peak_parallelism == envelope.parallelism == adapter.peak_parallel_runs
 
     _assert_every_stage_ran(result, settings)
 
@@ -369,6 +395,30 @@ def test_the_lifecycle_check_fails_when_a_stage_is_skipped(tmp_path: Path) -> No
     assert result.status == "completed"
     with pytest.raises(AssertionError):
         _assert_every_stage_ran(result, settings)
+
+
+@pytest.fixture(scope="module")
+def completed_lifecycle(tmp_path_factory: pytest.TempPathFactory) -> tuple[Any, Any]:
+    result, settings, _, _ = _run_once(
+        tmp_path_factory.mktemp("lifecycle"), _ModelDouble(sequential_helps=True), retrieval=True
+    )
+    _assert_every_stage_ran(result, settings)
+    return result, settings
+
+
+@pytest.mark.parametrize("skipped", sorted(_EVERY_STAGE))
+def test_the_lifecycle_check_fails_for_each_required_stage(completed_lifecycle: tuple[Any, Any], skipped: str) -> None:
+    result, settings = completed_lifecycle
+    records = settings.stage_records.records(search_run_id=result.search_run_id, **_SCOPE)
+    without = [item for item in records if item.stage != skipped]
+    assert len(without) < len(records)
+    reduced = SimpleNamespace(stage_records=SimpleNamespace(records=lambda **_: without), event_bus=settings.event_bus)
+
+    with pytest.raises(AssertionError):
+        _assert_every_stage_ran(result, reduced)
+    if AdasStage(skipped) in (*W2_COMPLETED_STAGES, *W2_RECORDED_STAGES):
+        with pytest.raises(AdasStageIncompleteError, match=skipped):
+            require_stage_completeness(without, settings.protocol)
 
 
 def test_a_test_owned_port_cannot_carry_the_lifecycle() -> None:

@@ -135,6 +135,41 @@ def test_a_single_input_arm_is_one_execution_with_the_whole_grant(monkeypatch: p
     assert result.effective_merge_strategy is MergeStrategy.LAST_WINS
 
 
+class _BrokenPort(_PerRequestPort):
+    """The port itself raises for the second scenario."""
+
+    def __init__(self, error: BaseException) -> None:
+        super().__init__()
+        self._error = error
+
+    async def execute(self, request):  # type: ignore[no-untyped-def]
+        if request.message == "input 1":
+            self.requests.append(request)
+            raise self._error
+        return await super().execute(request)
+
+
+def test_a_scenario_that_raises_fails_the_arm_with_unknown_totals(monkeypatch: pytest.MonkeyPatch) -> None:
+    port = _BrokenPort(ConnectionError("down"))
+    result = _run(monkeypatch, port, _scenario_request())
+
+    assert len(port.requests) == 3
+    assert result.succeeded is False
+    assert result.failure_reason == "s-1: ConnectionError"
+    assert [item.succeeded for item in result.scenario_outputs] == [True, False, True]
+    assert (result.tokens_consumed, result.monetary_consumed) == (None, None)
+
+
+def test_a_cancelled_scenario_cancels_the_arm_and_dispatches_no_further_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    port = _BrokenPort(asyncio.CancelledError())
+
+    with pytest.raises(asyncio.CancelledError):
+        _run(monkeypatch, port, _scenario_request())
+    assert [item.message for item in port.requests] == ["input 0", "input 1"]
+
+
 def _limits(executions: int) -> W2AggregateResourceLimits:
     return W2AggregateResourceLimits(
         max_root_executions=executions,

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import subprocess
 import time
 from collections.abc import Callable, Mapping
@@ -111,7 +112,10 @@ class SearchOutcome(_Frozen):
     monetary: float | None = Field(ge=0)
     seen_scenario_ids: tuple[str, ...] = Field(min_length=1)
     trace_ref: str
+    status: str
     stop_reason: str
+    # Why the allocator last refused candidates; None when it refused none.
+    allocation_stop_reason: str | None = None
 
 
 class TaskOutcome(_Frozen):
@@ -170,6 +174,40 @@ class CampaignRefused(RuntimeError):
 
 class _Halt(RuntimeError):
     pass
+
+
+# The W2 controller's ends that rest on the search evidence. Every other end (cap, deadline, fault,
+# hook, incomplete stage, unknown) is not sealed: it would read as "keep the baseline".
+_NORMAL_STOP_REASONS = frozenset(
+    {
+        "no_candidate",
+        "static_gate_rejected",
+        "repeated_gate_failure",
+        "composite_verified",
+        "composite_skipped:blind_control",
+        "composite_skipped:too_few_parents",
+        "composite_skipped:no_improvement",
+        "composite_skipped:allocation",
+        "allocation_refused",
+        "safety_failure",
+        "invalid_candidates",
+        "objective_reached",
+        "insufficient_expected_improvement",
+        "no_candidate_can_beat_baseline",
+    }
+)
+# A refused composite names the static-gate rule or "evaluation"; a failed composite run does not end so.
+_NORMAL_STOP_PREFIX = "composite_rejected:"
+_RESOURCE_ALLOCATION_STOPS = frozenset({"budget_exhausted", "accounting_unreliable"})
+
+
+def ended_normally(status: str, stop_reason: str, allocation_stop_reason: str | None) -> bool:
+    """True only for a W2 search whose result may be sealed."""
+    return (
+        status == "completed"
+        and (stop_reason in _NORMAL_STOP_REASONS or stop_reason.startswith(_NORMAL_STOP_PREFIX))
+        and allocation_stop_reason not in _RESOURCE_ALLOCATION_STOPS
+    )
 
 
 class CampaignPort(Protocol):
@@ -572,24 +610,45 @@ class Campaign:
                     deadline_at=self._deadline,
                 ),
                 state_dir=self._state / "units" / f"{kind.value}-{arm.value}-{seed}-{attempt}",
-                experience_dir=self._state / "experience" / f"seed-{seed}" if experienced else None,
+                experience_dir=self._experience_workspace(kind, seed, attempt) if experienced else None,
             )
             began = self._monotonic()
             try:
                 outcome = self._port.search(request)
-            except InfrastructureLost:
-                self._journal.append("lost", key, {"reason": "infrastructure"})
+            except InfrastructureLost as lost:
+                self._journal.append("lost", key, {"reason": "infrastructure", "detail": str(lost)})
                 continue
+            self._settle(slots, outcome.tokens, outcome.monetary, self._monotonic() - began)
+            if not ended_normally(outcome.status, outcome.stop_reason, outcome.allocation_stop_reason):
+                raise _Halt(f"{key} did not end normally ({outcome.status}/{outcome.stop_reason}); nothing sealed")
             self._journal.append(
                 "search_sealed",
                 key,
-                {"kind": kind.value, "arm": arm.value, "seed": seed, "outcome": outcome.model_dump(mode="json")},
+                {
+                    "kind": kind.value,
+                    "arm": arm.value,
+                    "seed": seed,
+                    "attempt": attempt,
+                    "outcome": outcome.model_dump(mode="json"),
+                },
             )
-            self._settle(slots, outcome.tokens, outcome.monetary, self._monotonic() - began)
             if outcome.executions is not None and outcome.executions > planned:
                 raise _Halt(f"{key} ran more executions than it was granted")
             return
         raise _Halt(f"{key} was lost twice")
+
+    def _experience_workspace(self, kind: SpendKind, seed: int, attempt: int) -> Path:
+        """This attempt's own experience records; a search starts from the sealed acquisition's."""
+        root = self._state / "experience" / f"seed-{seed}"
+        workspace = root / f"{kind.value}-{attempt}"
+        if kind is SpendKind.SEARCH:
+            key = f"{SpendKind.ACQUISITION.value}:{Arm.ADAPTIVE_EXPERIENCE.value}:seed-{seed}"
+            sealed = self._journal.first("search_sealed", key)
+            assert sealed is not None
+            source = root / f"{SpendKind.ACQUISITION.value}-{sealed.payload['attempt']}"
+            if source.is_dir():
+                shutil.copytree(source, workspace)
+        return workspace
 
     def _open_holdout(self) -> EvalDataset:
         holdout = self._holdout_source()

@@ -12,11 +12,13 @@ from __future__ import annotations
 
 import asyncio
 import re
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.evaluation_contracts import (
@@ -41,6 +43,7 @@ from intergrax.eval.evaluators import (
     ExactMatchEvaluator,
     ToolUseEvaluator,
 )
+from intergrax.llm_adapters._shared.retry import is_retriable_provider_error
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
 from intergrax.llm_adapters.llm_provider_registry import LLMAdapterRegistry
 from intergrax.llm_adapters.registry.secrets import api_key_env_for_provider, resolve_api_key
@@ -105,7 +108,7 @@ from scripts.qualification.ahe_w7.campaign import (
     TaskOutcome,
     TaskRequest,
 )
-from scripts.qualification.ahe_w7.campaign_production import W2SearchWiring
+from scripts.qualification.ahe_w7.campaign_production import CallFaults, W2SearchWiring
 from scripts.qualification.ahe_w7.evidence import EvidenceClass
 from scripts.qualification.ahe_w7.lab_plan import (
     COMPOSER_ROLE,
@@ -181,6 +184,51 @@ class LabHostSettings:
     consent_ref: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class SentModelCall:
+    """The model settings this process handed to the provider adapter for one call.
+
+    This proves what was sent by us, after the call bound, not what the vendor applied: nothing here
+    is attested by the provider, and what the adapter or SDK does with the values is not observed.
+    """
+
+    run_id: str | None
+    model_id: str
+    temperature: float | None
+    max_output_tokens: int | None
+    matches_protocol: bool
+
+
+class ModelSettingsMismatch(RuntimeError):
+    """A call was refused: its model settings differ from the pinned ones, or one is absent."""
+
+
+_OBSERVED_CALLS = ("generate_messages", "stream_messages", "generate_with_tools", "stream_with_tools")
+
+
+def _observe_provider_calls(
+    adapter: BaseLLMAdapter,
+    observe: Callable[[BaseLLMAdapter, Callable[[], Any], Mapping[str, Any]], Any],
+) -> None:
+    """Put ``observe`` between the call bound and the provider method of this one adapter.
+
+    A wrapper around the adapter would see ``max_tokens`` before the bound caps it. A subclass
+    method is wrapped by the bound like the provider's own, so it receives the capped value.
+    """
+    base = type(adapter)
+
+    def observed(name: str) -> Callable[..., Any]:
+        provider = getattr(base, name)
+
+        def call(self: BaseLLMAdapter, *args: Any, **kwargs: Any) -> Any:
+            return observe(self, lambda: provider(self, *args, **kwargs), kwargs)
+
+        return call
+
+    names = {name: observed(name) for name in _OBSERVED_CALLS if callable(getattr(base, name, None))}
+    adapter.__class__ = type(f"Observed{base.__name__}", (base,), names)
+
+
 class LabW7Host:
     """``W7LabHost`` over one model adapter; see the module docstring."""
 
@@ -200,6 +248,10 @@ class LabW7Host:
         if self._prices.price_for(settings.model.model_id, settings.provider) is None:
             raise PriceTableError("the model of the agent under test is not priced")
         self._routes = ((settings.provider, settings.model.model_id),)
+        self._sent: list[SentModelCall] = []
+        self._transient_faults = 0
+        self._calls_lock = threading.Lock()
+        _observe_provider_calls(adapter, self._observe_call)
         self._registry = AgentRegistry()
         for role in ROLES:
             self._registry.register(
@@ -211,6 +263,41 @@ class LabW7Host:
                 )
             )
         self._planner = PinnedLabPlanner()
+
+    def sent_model_calls(self) -> tuple[SentModelCall, ...]:
+        """Every model call of this host; see ``SentModelCall`` for what it does not prove."""
+        with self._calls_lock:
+            return tuple(self._sent)
+
+    def call_faults(self) -> CallFaults:
+        with self._calls_lock:
+            mismatch = sum(1 for item in self._sent if not item.matches_protocol)
+            return CallFaults(transient=self._transient_faults, settings_mismatch=mismatch)
+
+    def _observe_call(self, adapter: BaseLLMAdapter, send: Callable[[], Any], kwargs: Mapping[str, Any]) -> Any:
+        pinned = self._settings.model
+        model_id = str(adapter.model or "")
+        temperature = kwargs.get("temperature")
+        max_tokens = kwargs.get("max_tokens")
+        matches = (model_id, temperature, max_tokens) == (
+            pinned.model_id,
+            pinned.temperature,
+            pinned.max_output_tokens,
+        )
+        with self._calls_lock:
+            self._sent.append(SentModelCall(kwargs.get("run_id"), model_id, temperature, max_tokens, matches))
+        if not matches:
+            raise ModelSettingsMismatch(
+                f"model settings differ from the protocol: model={model_id} temperature={temperature} "
+                f"max_output_tokens={max_tokens}"
+            )
+        try:
+            return send()
+        except Exception as exc:
+            if is_retriable_provider_error(exc, adapter.call_config) or type(exc).__name__ == "LLMRateLimitError":
+                with self._calls_lock:
+                    self._transient_faults += 1
+            raise
 
     @property
     def agent_id(self) -> str:
@@ -432,6 +519,7 @@ class LabW7Host:
             raise ValueError("a task input_payload must be {'task_input': <text>}")
         configuration = _effective(request.configuration)
         width = configuration.get("max_parallel_nodes")
+        mismatched = self.call_faults().settings_mismatch
         started = time.perf_counter()
         outcome = asyncio.run(
             execution.port.execute(
@@ -455,9 +543,12 @@ class LabW7Host:
         bound = identity.binding_holds() and identity.configuration_digest == effective_configuration_digest(
             configuration
         )
-        succeeded = outcome.succeeded and bound
+        sent_as_pinned = self.call_faults().settings_mismatch == mismatched
+        succeeded = outcome.succeeded and bound and sent_as_pinned
         error = None
-        if not succeeded:
+        if not sent_as_pinned:
+            error = "model_settings_mismatch"
+        elif not succeeded:
             error = "binding_mismatch" if outcome.succeeded else (outcome.failure_stage or "execution_failed")[:120]
         return TaskOutcome(
             output_text=outcome.answer if succeeded else "",

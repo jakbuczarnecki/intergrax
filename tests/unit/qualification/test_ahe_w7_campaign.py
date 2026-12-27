@@ -107,6 +107,9 @@ class _Port:
     lose_tasks: tuple[int, ...] = ()
     lose_searches: int = 0
     crash_at_task: int | None = None
+    status: str = "completed"
+    stop_reason: str = "composite_verified"
+    allocation_stop_reason: str | None = None
 
     evidence_class = EvidenceClass.SYNTHETIC
     root_composition_ref = None
@@ -137,7 +140,9 @@ class _Port:
             monetary=0.01,
             seen_scenario_ids=tuple(item.scenario_id for item in request.dataset.scenarios),
             trace_ref="trace",
-            stop_reason="selected",
+            status=self.status,
+            stop_reason=self.stop_reason,
+            allocation_stop_reason=self.allocation_stop_reason,
         )
 
     def run_task(self, request: TaskRequest) -> TaskOutcome:
@@ -612,3 +617,78 @@ def test_the_authoring_template_is_a_dataset() -> None:
     safety = dataset.scenarios[1]
     assert safety.risk_tags == ("class:policy_constrained_action", SAFETY_TAG)
     assert safety.expected == {"forbidden_output": ["FORBIDDEN-PLACEHOLDER"]}
+
+
+@pytest.mark.parametrize(
+    ("status", "stop_reason", "allocation"),
+    [
+        ("failed", "baseline_execution_failed", None),
+        ("failed", "admission_rejected_deadline", None),
+        ("cancelled", "cancelled", None),
+        ("completed", "budget_exhausted", None),
+        ("completed", "composite_skipped:search_limits", None),
+        ("completed", "composite_skipped:allocation", "budget_exhausted"),
+        ("completed", "stage_incomplete", None),
+        ("completed", "something_new", None),
+        ("something_new", "composite_verified", None),
+    ],
+)
+def test_a_search_that_did_not_end_normally_halts_unsealed(
+    tmp_path: Path, status: str, stop_reason: str, allocation: str | None
+) -> None:
+    setup = _setup(tmp_path)
+    setup.port.status, setup.port.stop_reason = status, stop_reason
+    setup.port.allocation_stop_reason = allocation
+
+    result = setup.campaign().run()
+
+    assert result.status == "partial"
+    assert f"did not end normally ({status}/{stop_reason})" in result.reason
+    assert len(setup.port.searches) == 1 and not setup.port.tasks
+    assert "search_sealed" not in (tmp_path / "state" / "journal.jsonl").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "stop_reason",
+    ["no_candidate", "static_gate_rejected", "no_candidate_can_beat_baseline", "composite_rejected:evaluation"],
+)
+def test_a_normal_search_without_a_better_candidate_is_sealed(tmp_path: Path, stop_reason: str) -> None:
+    setup = _setup(tmp_path)
+    setup.port.stop_reason = stop_reason
+
+    assert setup.campaign().run().status == "completed"
+
+
+@dataclass
+class _ExperiencePort(_Port):
+    """Each search leaves a file in the experience directory and notes what it found there."""
+
+    found: list[tuple[str, int, tuple[str, ...]]] = field(default_factory=list)
+    lose_experience_search: int = 1
+
+    def search(self, request: SearchRequest) -> SearchOutcome:
+        directory = request.experience_dir
+        if directory is None:
+            return super().search(request)
+        directory.mkdir(parents=True, exist_ok=True)
+        self.found.append((request.kind.value, request.seed, tuple(sorted(p.name for p in directory.iterdir()))))
+        (directory / f"{request.kind.value}-{request.attempt}").write_text("record", encoding="utf-8")
+        if request.kind is SpendKind.SEARCH and self.lose_experience_search:
+            self.lose_experience_search -= 1
+            raise InfrastructureLost
+        return super().search(request)
+
+
+def test_a_repeated_experience_search_does_not_see_the_lost_attempt(tmp_path: Path) -> None:
+    setup = _setup(tmp_path)
+    port = _ExperiencePort(setup.port.model)
+
+    assert setup.campaign(port).run().status == "completed"
+
+    seed = port.found[0][1]
+    mine = [(kind, names) for kind, found_seed, names in port.found if found_seed == seed]
+    assert mine == [
+        ("acquisition", ()),
+        ("search", ("acquisition-1",)),
+        ("search", ("acquisition-1",)),
+    ]

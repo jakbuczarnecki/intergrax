@@ -13,6 +13,7 @@ import shutil
 import threading
 import time
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -42,6 +43,7 @@ from scripts.qualification.ahe_w7.campaign import (
     Campaign,
     CampaignManifest,
     Configuration,
+    InfrastructureLost,
     SearchLimits,
     SearchRequest,
     TaskRequest,
@@ -119,13 +121,13 @@ class _FakeAdapter(BaseLLMAdapter):
         return build_adapter_response(content=f"{role}-output", model=self.model, provider=self.provider)
 
 
-def _host(adapter: _FakeAdapter) -> LabW7Host:
+def _host(adapter: _FakeAdapter, *, model: ModelSettings = _MODEL) -> LabW7Host:
     return LabW7Host(
         LabHostSettings(
             tenant_id=_TENANT,
             code_sha="0" * 40,
             provider="openai",
-            model=_MODEL,
+            model=model,
             price_table=PRODUCT_PRICE_TABLE_PATH,
             price_table_digest=PRODUCT_PRICE_TABLE_DIGEST,
         ),
@@ -418,3 +420,110 @@ def test_usage_recorded_by_the_claude_adapter_prices_on_the_product_table() -> N
     prices = load_price_table(PRODUCT_PRICE_TABLE_PATH, expected_digest=PRODUCT_PRICE_TABLE_DIGEST)
     price = prices.price_for(model_id, response.provider or "")
     assert price is not None and (price.input_per_1k, price.output_per_1k) == (0.001, 0.005)
+
+
+class _FailingAdapter(_FakeAdapter):
+    """Every provider call raises ``error``; a transient one is an infrastructure fault."""
+
+    def __init__(self, error: Exception) -> None:
+        super().__init__()
+        self._error = error
+
+    def generate_messages(
+        self,
+        messages: Sequence[ChatMessage],
+        *,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+        run_id: str | None = None,
+    ) -> LLMAdapterResponse:
+        self.calls += 1
+        raise self._error
+
+
+def test_a_search_with_a_run_without_verdict_is_lost_not_an_outcome(tmp_path: Path) -> None:
+    port = ProductionCampaignPort(_host(_FailingAdapter(ConnectionError("down"))))
+
+    with pytest.raises(InfrastructureLost):
+        port.search(_search_request(tmp_path, _datasets(), executions=8))
+
+
+def test_a_search_that_failed_is_never_sealed_and_halts_the_campaign(tmp_path: Path) -> None:
+    port = ProductionCampaignPort(_host(_FailingAdapter(ValueError("rejected"))))
+
+    result = _campaign(tmp_path, port).run()
+
+    assert result.status == "partial"
+    assert "did not end normally" in result.reason
+    journal = (tmp_path / "state" / "journal.jsonl").read_text(encoding="utf-8")
+    assert "search_sealed" not in journal
+
+
+def test_a_passed_deadline_stops_the_remaining_scenarios_of_an_arm(tmp_path: Path) -> None:
+    adapter = _FakeAdapter()
+    host = _host(adapter)
+    request = _search_request(tmp_path, _datasets(), executions=8)
+
+    def clock() -> datetime:
+        # The first execution ends after the deadline.
+        late = timedelta(hours=2) if adapter.calls >= MODEL_CALLS_PER_EXECUTION else timedelta(0)
+        return datetime.now(UTC) + late
+
+    build = host.wiring
+    host.wiring = lambda asked: replace(build(asked), clock=clock)  # type: ignore[method-assign]
+
+    outcome = ProductionCampaignPort(host).search(request)
+
+    assert adapter.calls == MODEL_CALLS_PER_EXECUTION
+    # Refused scenarios were never dispatched: they are not spent, and nothing is unknown.
+    assert outcome.executions == 1
+    assert outcome.tokens == MODEL_CALLS_PER_EXECUTION * 25
+    assert outcome.monetary is not None
+
+
+def test_a_max_output_limit_below_the_protocol_fails_the_run() -> None:
+    # The call bound lowers max_tokens to what the execution's token ceiling leaves.
+    model = _MODEL.model_copy(update={"max_output_tokens": 4096})
+    adapter = _FakeAdapter()
+    port = ProductionCampaignPort(_host(adapter, model=model))
+
+    outcome = port.run_task(
+        TaskRequest(
+            arm=Arm.CONTROL,
+            seed=1,
+            attempt=1,
+            tenant_id=_TENANT,
+            scenario=_scenario("one"),
+            configuration=None,
+            model=model,
+            token_ceiling=3_000,
+        )
+    )
+
+    assert outcome.error == "model_settings_mismatch"
+    assert adapter.calls == 0
+
+
+@pytest.mark.parametrize(
+    "sent",
+    [{"max_tokens": 64}, {"temperature": 0.0}, {"temperature": 0.7, "max_tokens": 64}],
+)
+def test_an_absent_or_different_model_setting_is_refused_before_the_provider(sent: dict[str, float]) -> None:
+    adapter = _FakeAdapter()
+    _host(adapter)
+
+    with pytest.raises(RuntimeError, match="model settings"):
+        adapter.generate_messages([ChatMessage(role="user", content="q")], **sent)
+
+    assert adapter.calls == 0
+
+
+def test_the_sent_model_settings_are_recorded_per_call() -> None:
+    adapter = _FakeAdapter()
+    host = _host(adapter)
+
+    assert _task(ProductionCampaignPort(host), None).error is None
+
+    calls = host.sent_model_calls()
+    assert len(calls) == MODEL_CALLS_PER_EXECUTION
+    assert {(item.model_id, item.temperature, item.max_output_tokens) for item in calls} == {(_MODEL.model_id, 0.0, 64)}
