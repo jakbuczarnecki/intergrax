@@ -1,0 +1,37 @@
+# DECISION - OD-AF-89 Operator's answer to the grouped four-point request on PR 2361
+
+| Field | Value |
+| --- | --- |
+| **Record ID** | OD-AF-89-PR-2361-GROUPED-ANSWER-2026-12-27 |
+| **Stage** | ARCH-FREEZE AFS-W7-05 |
+| **Basis** | One grouped request of the orchestrator to the Operator in chat and the Operator's answer. |
+| **Date** | 2026-12-27 (after 15:10Z, after the review FAIL at `73273e431642`) |
+| **Transcribed by** | goal item AFS-W7-05-P354, on the orchestrator's instruction. |
+
+## Status
+
+ANSWERED BY THE OPERATOR IN CHAT to a named four-point request; relayed by the orchestrator (session c1bf33ea); the Operator did not repeat the points, name paths or name a SHA.
+
+## Withdrawal of point 1
+
+Point 1 (one full CI run at the PR head) is **WITHDRAWN BY THE OPERATOR** the same day, before any dispatch: a later order in chat (translated) "absolutely do not run any full CI". No full CI run was dispatched and none may be without a new explicit Operator consent. Points 2-4 are unchanged.
+
+## The request
+
+Four points, with the recommendation "yes" for each.
+
+1. One full CI run now at the PR 2361 head, code identical to G2 candidate `b901a0acbc`, cost about one hour, to serve as the single end run if the code no longer changes.
+2. The five COMPAT-X `compat.shim` heuristic hits are heuristic false hits (not compatibility layers). The request said the exact paths would be supplied later, so the paths were NOT shown to the Operator.
+3. The 48 replay-X rows stay PENDING VERIFICATION until the end qualification, not counted as PASS.
+4. The delegate G2 pin `b901a0acbc` in the same PR as the fix, merged as a merge commit.
+
+## The answer (translated)
+
+"Choose the recommended options and act autonomously, to continue the roadmap as quickly and efficiently as possible."
+
+## Limits
+
+- Not a PASS for any row.
+- Not a ratification of the pin SHA beyond point 4 as asked.
+- Point 2 was given without the paths on the Operator's screen.
+- Does not cover OD-AF-12, ENTRY, CLOSED or RESIDUAL acceptances.
