@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
+from intergrax.applications._shared.host_tenant_gate import HostTenantRefused
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.http_auth.harness_auth import (
     HarnessAuthenticatedPrincipal,
@@ -105,7 +106,7 @@ def mount_research_routes(
                 body,
                 authenticated_principal=authenticated_principal,
             )
-        except HTTPException:
+        except (HTTPException, HostTenantRefused):
             raise
         except Exception as exc:
             raise HTTPException(

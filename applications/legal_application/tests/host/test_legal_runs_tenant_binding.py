@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.applications._shared.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.fastapi_core.config import ApiEnvironment
-from intergrax.runtime.execution import host_task
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_run_bridge import task_to_execution_payload
 from testing_support.host_fixture_wiring import (
@@ -58,13 +58,13 @@ def test_runs_are_bound_to_the_authenticated_tenant(monkeypatch: pytest.MonkeyPa
         },
     )
     executed: list[tuple[str, str]] = []
-    real_execute = host_task.HostTaskExecution.execute
+    real_execute = TenantBoundHostTaskExecution.execute
 
     async def recording_execute(self, task, *args, **kwargs):
         executed.append((task.tenant_id, task.user_id))
         return await real_execute(self, task, *args, **kwargs)
 
-    monkeypatch.setattr(host_task.HostTaskExecution, "execute", recording_execute)
+    monkeypatch.setattr(TenantBoundHostTaskExecution, "execute", recording_execute)
 
     with activated_legal_composition(settings, tmp_path) as (composition, _):
         app = create_legal_process_app(process_composition=composition, settings=settings)
