@@ -100,6 +100,7 @@ Rules.
    - A uniform blind draw of 3 of the 7 misses every `last_wins` configuration only when it takes the 3 `concat` ones: C(3,3) / C(7,3) = 1/35. It contains at least one `last_wins` configuration with probability 34/35 (about 97.1%). The implemented draw is a deterministic hash order of the seed, so for fixed seeds its result is fixed.
    - Width changes latency only, so in success rate there are two distinct behaviours, `concat` and `last_wins`. When adaptive and control both select `last_wins`, T3 (adaptive minus control, at least +15 points) has an expected difference of zero. On exact-match tasks the `concat` baseline cannot succeed, so T2 (adaptive minus baseline) is met by construction there once `last_wins` is selected. T2 alone must therefore not be reported as an adaptation benefit.
    - Which further surface would make T3 informative is a separate surface-admission decision (specification AHS-W5-03). This protocol admits none and changes no threshold, sample size or cap.
+   - Decided by the Operator, also acting as Architect, on 2026-12-27: the present surfaces are measured and no further surface is admitted first. A T3 that is not met is an expected, admissible outcome.
 5. **Experience arm.** Runs only after Memory consent (W7D-7, LAB only, revocable) and wiring exist; without them the arm is dropped, AHS-W7-04 stays open and T9 is `not_measurable`. The cost estimate of section 5 includes the arm; dropping it removes its row.
 6. **No post hoc changes.** Candidate counts, seeds, tolerances and the success rule are not changed after the first measurement run (section 9).
 
@@ -191,7 +192,7 @@ The price source is the Execution-owned, versioned price table of AHS-XP-02. It 
 
 - Loader and format: `intergrax/runtime/execution/budget/price_table.py` (`load_price_table`, `FilePriceSource`). A JSON file with `schema_version`, `price_ref` (version id), `models` (`input_per_1k`, `output_per_1k`) and `digest` (sha256 over the canonical content). A digest mismatch, an invalid schema or a mismatch with the pinned digest is refused; an unpriced model blocks admission and its cost is `not_measurable`.
 - Owner record: `docs/project/maintainers/qualification/ahe_xp/AHS_XP_02_AGGREGATE_ACCOUNTING_RECORD.md` (section 5, price table pin). Configuration: `INTERGRAX_PRICE_TABLE` (file) and `INTERGRAX_PRICE_TABLE_DIGEST` (pin). Test fixture only: `tests/fixtures/ahs_xp_02/example_price_table.json`.
-- The production table is being prepared by another agent; its repository path, `price_ref` and digest are **PENDING** (section 6). Until the pin is recorded, section 5.3 dollar figures are illustrative and the protocol cannot be frozen.
+- The production table is pinned in section 6 (repository path, `price_ref` and digest). Section 5.3 dollar figures use the blended P and stay illustrative.
 - At run time money is derived from canonical usage priced by that table, never from the blended P above.
 
 ### 5.5 Hard caps
@@ -214,9 +215,9 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 | Pin | Value |
 |---|---|
 | Code SHA under measurement (W7-PIN) | UNSET (policy 6.1) |
-| Model id, revision | UNSET (policy 6.3) |
+| Model id, revision | provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001` (policy 6.3) |
 | Temperature, maximum output tokens | 0 and 4096 (**PROPOSED**) |
-| Price table (AHS-XP-02) | `price_ref` PENDING; digest PENDING; path PENDING; format and loader in 5.4 |
+| Price table (AHS-XP-02) | path `configs/pricing/model_price_table.json`; `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`; digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; format and loader in 5.4 |
 | Dataset digests: acquisition, search, holdout | UNSET, UNSET, UNSET (supplied by the custodian, section 7) |
 | Caps | section 5.5 once approved |
 | Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed and bootstrap seed recorded here before freezing: UNSET |
@@ -316,6 +317,14 @@ Not done by this approval, and why (sections 6.2 and 9):
 - No measurement run, model call or spend is authorized beyond the approved cap, and the cap authorizes nothing until the pins are filled and the digest is recorded. This approval is not a measurement result and supports no claim of section 8.
 - Any change to the body is a new protocol version with a new approval (section 9).
 
+Decision record, 2026-12-27. The Operator (also acting as Architect) was asked, in English rendering: "Do you accept Haiku 4.5 and variant A (measure the present scope, almost certain result 'benefit not shown'), or do you prefer variant B (a further adaptable setting first)?" The answer, in English rendering: "Haiku and variant A".
+
+- Decided: the model is Haiku 4.5 (section 6: provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001`), and the present surfaces are measured without admitting a further surface first (section 4 rule 4). The price table pin of section 6 records the product table that prices this model; its row in the table below is filled.
+- This overtakes, for the model and the price table pin only, the statements of the 2026-12-14 record that they stay open and that the table keeps its `PLACEHOLDER` values. That record is kept as history.
+- Not decided: the code SHA, the three dataset digests, the run-order seed, the bootstrap seed, the independent evaluator and the holdout custodian. The agent under test (section 5.1a) is not accepted by this decision. No threshold, cap, statistic, arm or search seed changes.
+- The protocol stays version 1, NOT FROZEN. Filling pins is an edit of the body and precedes the digest (sections 6 and 6.2); no digest is computed or recorded.
+- Nothing is authorized to run: no measurement run, model call or spend.
+
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 
 ```text
@@ -330,7 +339,7 @@ The machine `Protocol` in `scripts/qualification/ahe_w7/protocol.py` has its own
 | Document digest (SHA-256 of the body above this section) | `PLACEHOLDER: not computed, to be recorded at approval` |
 | Tooling `Protocol.digest` | `PLACEHOLDER: not computed` |
 | Code SHA under measurement (W7-PIN) | `PLACEHOLDER` |
-| Price table `price_ref` and digest | `PLACEHOLDER` |
+| Price table `price_ref` and digest | `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405` |
 | Approving authority | Operator, also acting as Architect (version 1 and caps approved 2026-12-14; freeze still pending) |
 | Date and reference of approval | 2026-12-14, Operator statement "Accept recommendations" (version 1 and caps only; the freeze is recorded with the digest) |
 | Binding commit of this document | `PLACEHOLDER` |

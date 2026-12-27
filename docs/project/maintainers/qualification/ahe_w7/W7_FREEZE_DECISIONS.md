@@ -1,16 +1,18 @@
 # W7 freeze decisions - DRAFT for the Operator and Architect
 
-Draft only. It records no approval, pins nothing and does not change the protocol body (sections 6 and 7 of
-`AHS_W7_01_MEASUREMENT_PROTOCOL.md`). Each value takes effect only when it is written into the protocol
-body (a new digest) and approved.
+Working draft. Rows marked **DECIDED** record a decision whose authoritative record is in
+`AHS_W7_01_MEASUREMENT_PROTOCOL.md` (section "Approval and freeze"); this file grants no approval itself. On
+2026-12-27 the model, the price table pin and the surfaces question were decided. Every other row stays open
+unless it cites the 2026-12-14 approval. An open value takes effect only when it is written into the protocol
+body and approved. The protocol is not frozen and no run is authorized.
 
-## Open pins (section 6)
+## Pins (section 6)
 
 | Pin | Who decides | Recommended | Reason | Cost of leaving it open |
 |---|---|---|---|---|
-| Model id and revision (**PENDING** Operator choice) | Architect; a new vendor is reserved to the Operator | Candidate 1: provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001`. Candidate 2 is described under "Model candidates" | Both are dated ids with a priced route. `gpt-4.1-mini`, recommended before, shuts down on 2027-01-14 with its dated snapshots | No freeze, no run |
-| Temperature, output tokens | Architect | 0 and 4096 (already approved) | Keep the approval | None; it only needs to be in the body |
-| Price table pin | Architect | `configs/pricing/model_price_table.json`, `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; row `claude:claude-haiku-4-5-20251001` 0.001 / 0.005 USD per 1k (candidate 2: `openai:gpt-5.4-mini-2026-03-17` 0.00075 / 0.0045) | The product pin the accounting owner already enforces; the body still says PENDING | Cost is not measurable and admission blocks |
+| Model id and revision (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect; a new vendor is reserved to the Operator | Chosen, candidate 1: provider `claude`, model id `claude-haiku-4-5-20251001`, revision `20251001`. Not chosen: candidate 2, described under "Model candidates" | Both are dated ids with a priced route. `gpt-4.1-mini`, recommended before, shuts down on 2027-01-14 with its dated snapshots | None; recorded |
+| Temperature, output tokens | Architect | 0 and 4096 (already approved, 2026-12-14) | Keep the approval | None; it only needs to be in the body |
+| Price table pin (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | `configs/pricing/model_price_table.json`, `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; row `claude:claude-haiku-4-5-20251001` 0.001 / 0.005 USD per 1k (candidate 2: `openai:gpt-5.4-mini-2026-03-17` 0.00075 / 0.0045) | The product pin the accounting owner already enforces | None; recorded |
 | Dataset digests (acquisition, search, holdout) | Custodian supplies, Architect records | Output of `ahe_w7 validate` on the authored partitions | Same digest code as the run | Contamination cannot be ruled out; no run |
 | Run-order seed | Architect | 7001 | Any recorded constant; fixed before the holdout exists to anyone who runs it | Arm order could be chosen after seeing data |
 | Bootstrap seed | Architect | 20260701 | The value the dossier code already uses; the campaign refuses another one | Intervals not reproducible from the record |
@@ -31,13 +33,13 @@ body (a new digest) and approved.
 | LAB host (agent registry, scenario dispatch, safety evaluator, W2 wiring) | Delivered by AHS-W7-02; its offline tests pass with fake adapters, no live call made | Verify with the chosen model before W7-PIN. The port is composed with `production_mode=False` | An unverified path can spend without producing evidence | Pin covers unverified code |
 | W2 limit of root executions per search | Delivered by AHS-W7-02 | 120 = (1 + 3) x 30 dataset tasks; 3 candidates per search unchanged | The planned search fits the bound | None |
 | Agent under test and plan topology (protocol 5.1a) | Architect | Accept the three-role LAB agent: two independent specialists and one composition, pinned planner | Both admitted surfaces can act on it; limitations are listed in 5.1a, including `concat` against exact-match success rules | Results cannot be interpreted |
-| Measure on the present surfaces, or admit a further surface first (protocol section 4 rule 4) (**PENDING**) | Architect | Orchestrator's recommendation: measure the present surfaces. Known consequence: T3 is almost certainly not met | Measure now: T3 has an expected difference of zero when both searching arms select `last_wins` (a blind draw contains it with probability 34/35), and T2 reflects the output format on exact-match tasks. Admit a surface first: a separate admission decision (AHS-W5-03), implementation work and a new protocol digest before any measurement | No freeze with a known meaning of T2 and T3 |
+| Measure on the present surfaces, or admit a further surface first (protocol section 4 rule 4) (**DECIDED** 2026-12-27; protocol section 4 rule 4 and "Approval and freeze") | Architect | Chosen: measure the present surfaces. Not chosen: admit a further surface first. Known consequence: T3 is almost certainly not met | Measure now: T3 has an expected difference of zero when both searching arms select `last_wins` (a blind draw contains it with probability 34/35), and T2 reflects the output format on exact-match tasks. Admit a surface first: a separate admission decision (AHS-W5-03), implementation work and a new protocol digest before any measurement | None; recorded |
 | Root execution per scenario (AHS-XP-01 record) | Execution owner | Confirm: separate roots, no child work | Delivered, not yet confirmed | Evidence may not be accepted |
-| Task class names (section 1) | Architect | `multi_step_workflow`, `tool_selection`, `policy_constrained_action` | The proposed names as tags; confirm by the class-fit check on search only | Tasks authored under tags that may change |
+| Task class names (section 1) (**SETTLED** 2026-12-14: the approval recorded in protocol "Approval and freeze" covers every value marked PROPOSED, including the names) | Architect | `multi_step_workflow`, `tool_selection`, `policy_constrained_action` | The approved names written as tags; the class-fit check on search only still applies | A class that fails the check is replaced before freezing |
 
-## Model candidates (**PENDING**: no model is chosen)
+## Model candidates (**DECIDED** 2026-12-27: candidate 1)
 
-Orchestrator's recommendation: candidate 1. It is not a decision. Vendor pages were read on 2026-12-26; no live call was made.
+Candidate 1 is chosen (protocol section "Approval and freeze"); candidate 2 is the option not chosen. Vendor pages were read on 2026-12-26; no live call was made.
 
 OpenAI deprecations page (https://developers.openai.com/api/docs/deprecations): `gpt-4.1`, `gpt-4.1-mini`, `gpt-4o` and `gpt-4o-mini`, including their dated snapshots, shut down on 2027-01-14.
 
