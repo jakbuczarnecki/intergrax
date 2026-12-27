@@ -21,6 +21,7 @@ packages = [
   "scenario_factory",
   "scenario_factory.contracts",
   "scenario_factory.intake",
+  "scenario_factory.persistence",
 ]
 
 [tool.setuptools.package-dir]

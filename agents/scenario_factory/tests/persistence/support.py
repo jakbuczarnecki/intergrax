@@ -243,8 +243,8 @@ def mission(phase: str = "ITERATING", *, champion: str | None = None, minute: in
         mission_id="mission-1",
         lifecycle_phase=phase,
         execution_mode="ASSISTED",
-        goal_digest="a" * 64,
-        acceptance_suite_digest="b" * 64,
+        goal_digest="sha256:" + "a" * 64,
+        acceptance_suite_digest="sha256:" + "b" * 64,
         champion_candidate_id=champion,
         created_at=at(minute),
         created_by="user-1",
@@ -258,6 +258,6 @@ def iteration(candidate: str, revision: int, phase: str = "PLAN") -> CandidateIt
         candidate_id=candidate,
         candidate_revision=revision,
         phase=phase,
-        goal_digest="a" * 64,
+        goal_digest="sha256:" + "a" * 64,
         **bound,
     )

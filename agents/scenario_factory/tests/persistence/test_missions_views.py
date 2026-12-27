@@ -90,7 +90,7 @@ def test_contract_conditions() -> None:
             candidate_id="cand-a",
             candidate_revision=1,
             phase="EVALUATED",
-            goal_digest="a" * 64,
+            goal_digest="sha256:" + "a" * 64,
         )
     record = mission()
     assert record.verify_digest() == record

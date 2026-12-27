@@ -43,11 +43,11 @@ from agents.scenario_factory.canonical import canonical_digest, canonical_json_b
 from agents.scenario_factory.contracts import ScenarioLifecycleRecord, SfxSessionState
 from agents.scenario_factory.contracts.base import ArtifactVersionRef, SfxArtifactRecord, SfxRecord
 
-from .contracts import MissionRecord, R2Record
+from .contracts import MissionRecord
 from .errors import SfxConflict, SfxIntegrityError, SfxNotFound, SfxScopeViolation
 from .scope import RESERVED_KINDS, SfxScope, require_scenario_artifact
 
-PersistedRecord = SfxRecord | R2Record
+PersistedRecord = SfxRecord
 RecordT = TypeVar("RecordT", bound=PersistedRecord)
 
 _VERSION_SUFFIX = re.compile(r":v([1-9][0-9]*)$")
@@ -60,11 +60,6 @@ def media_type_for(record_type: type[PersistedRecord]) -> str:
 
 def version_id(artifact_id: str, version: int) -> str:
     return f"{artifact_id}:v{version}"
-
-
-def _digest_text(record_type: type[PersistedRecord], digest: str) -> str:
-    """Express a content digest in the form the contract stores it."""
-    return record_type.digest_text(digest) if issubclass(record_type, R2Record) else digest
 
 
 class SfxArtifactStore:
@@ -232,7 +227,7 @@ class SfxArtifactStore:
                 media_type=media_type,
             )
         )
-        if _digest_text(type(record), content_ref.integrity_digest) != record.canonical_digest:
+        if content_ref.integrity_digest != record.canonical_digest:
             raise SfxIntegrityError("content store digest differs from the record digest")
         common: dict[str, Any] = {
             "tenant_id": scope.tenant_id,
@@ -363,7 +358,7 @@ class SfxArtifactStore:
         if found is None:
             raise SfxIntegrityError("artifact content is missing")
         data = parse_json_strict(found.body)
-        data["canonical_digest"] = _digest_text(record_type, stored.content_ref.integrity_digest)
+        data["canonical_digest"] = stored.content_ref.integrity_digest
         record = record_type.model_validate(data)
         record.verify_digest()
         if canonical_digest(record) != stored.content_ref.integrity_digest:
