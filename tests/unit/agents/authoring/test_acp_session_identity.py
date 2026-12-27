@@ -350,3 +350,16 @@ async def test_acp_run_binds_the_declarative_invoker_with_the_ingress_identity()
 
     assert result.status is AgentRunStatus.SUCCEEDED, result
     assert invoker.run_binding().canonical_identity == request.identity
+
+
+@pytest.mark.asyncio
+async def test_acp_run_binds_no_canonical_identity_when_none_was_carried() -> None:
+    invoker = CatalogDeclarativeToolInvoker(tool_invoker=MagicMock())
+    request = _request(**{AcpMetadataKey.DECLARATIVE_TOOL_INVOKER: invoker})
+
+    with _acp_success_path_scope("decl-bind-none"):
+        result = await run_acp_session(_IdentityProbeAgent(), request)
+
+    assert result.status is AgentRunStatus.SUCCEEDED, result
+    assert invoker.run_binding().user_id == "user-1"
+    assert invoker.run_binding().canonical_identity is None

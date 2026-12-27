@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
 from intergrax.contracts.agent_execution_result import AgentExecutionResult, AgentExecutionStatus
+from intergrax.contracts.agent_run import PrincipalType
 from intergrax.llm.messages import ChatMessage
 from intergrax.llm_adapters._shared.adapter_response_builders import build_adapter_response
 from intergrax.llm_adapters.base.base_llm_adapter import BaseLLMAdapter
@@ -299,6 +300,8 @@ def test_ask_happy_path_api(ask_api) -> None:
     assert body["citations"]
     assert body["run_id"]
     assert body["workspace_id"] == workspace_id
+    search_task = app.state.lkw_ask_service._executor.execute.await_args.args[0]
+    assert search_task.canonical_identity.principal_type is PrincipalType.SERVICE
 
 
 def test_ask_empty_question_returns_422(ask_api) -> None:

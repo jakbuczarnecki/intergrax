@@ -8,6 +8,71 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from intergrax.contracts.agent_run import PrincipalType
+from intergrax.integrations._shared.in_memory_document_store import (
+    InMemoryDocumentStore,
+)
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.providers.collaboration_suite.google_workspace.integration import (
+    GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID,
+)
+from intergrax.integrations.providers.collaboration_suite.google_workspace.knowledge_read.calendar import (
+    GOOGLE_CALENDAR_SOURCE_KIND,
+)
+from intergrax.integrations.providers.collaboration_suite.google_workspace.knowledge_read.docs import (
+    GOOGLE_DOCS_SOURCE_KIND,
+)
+from intergrax.integrations.providers.collaboration_suite.google_workspace.knowledge_read.sheets import (
+    GOOGLE_SHEETS_SOURCE_KIND,
+)
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
+    MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
+)
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.calendar_inventory import (
+    MSGRAPH_CALENDAR_SOURCE_KIND,
+)
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.mail_folders import (
+    MSGRAPH_MAIL_SOURCE_KIND,
+)
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.teams_channel_inventory import (
+    MSGRAPH_TEAMS_CHANNEL_SOURCE_KIND,
+)
+from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.teams_chat_inventory import (
+    MSGRAPH_TEAMS_CHAT_SOURCE_KIND,
+)
+from intergrax.integrations.providers.conversation_channel.slack.integration import (
+    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
+)
+from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
+    SLACK_CONVERSATION_SOURCE_KIND,
+)
+from intergrax.integrations.providers.wiki_knowledge.confluence.integration import (
+    CONFLUENCE_WIKI_KNOWLEDGE_PROVIDER_ID,
+)
+from intergrax.integrations.providers.wiki_knowledge.confluence.knowledge_read import (
+    CONFLUENCE_PAGES_SOURCE_KIND,
+)
+from intergrax.runtime.vendor_knowledge.confluence_indexed_materializers import (
+    CONFLUENCE_PAGES_RICH_TEXT_SCHEMA,
+    ConfluencePageRichTextMaterializer,
+)
+from intergrax.runtime.vendor_knowledge.indexed_materialization import (
+    VendorKnowledgeMaterializationError,
+)
+from intergrax.runtime.vendor_knowledge.live.slack.registration import (
+    build_slack_vendor_knowledge_source_plugin,
+)
+from intergrax.runtime.vendor_knowledge.models import (
+    KnowledgeContent,
+    KnowledgeContentMode,
+    KnowledgeItemRevision,
+    KnowledgeSourceRef,
+    KnowledgeSourceScope,
+)
+from intergrax.runtime.vendor_knowledge.plugin import (
+    VendorKnowledgeSourcePluginRegistry,
+)
+
 from local_workspace_application.workspaces.connected_source_materializer import (
     ConnectedSourceContentMaterializerRegistry,
     GoogleCalendarStructuredRecordMaterializer,
@@ -30,70 +95,6 @@ from local_workspace_application.workspaces.materialization_visibility import (
     KnowledgeMaterializationOwnershipV1,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
-
-from intergrax.integrations._shared.in_memory_document_store import (
-    InMemoryDocumentStore,
-)
-from intergrax.integrations.contracts.base import IntegrationCategory
-from intergrax.integrations.providers.wiki_knowledge.confluence.integration import (
-    CONFLUENCE_WIKI_KNOWLEDGE_PROVIDER_ID,
-)
-from intergrax.integrations.providers.wiki_knowledge.confluence.knowledge_read import (
-    CONFLUENCE_PAGES_SOURCE_KIND,
-)
-from intergrax.integrations.providers.collaboration_suite.google_workspace.integration import (
-    GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID,
-)
-from intergrax.integrations.providers.collaboration_suite.google_workspace.knowledge_read.calendar import (
-    GOOGLE_CALENDAR_SOURCE_KIND,
-)
-from intergrax.integrations.providers.collaboration_suite.google_workspace.knowledge_read.docs import (
-    GOOGLE_DOCS_SOURCE_KIND,
-)
-from intergrax.integrations.providers.collaboration_suite.google_workspace.knowledge_read.sheets import (
-    GOOGLE_SHEETS_SOURCE_KIND,
-)
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.integration import (
-    MS365_GRAPH_COLLABORATION_SUITE_PROVIDER_ID,
-)
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.calendar_inventory import (
-    MSGRAPH_CALENDAR_SOURCE_KIND,
-)
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.teams_channel_inventory import (
-    MSGRAPH_TEAMS_CHANNEL_SOURCE_KIND,
-)
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.teams_chat_inventory import (
-    MSGRAPH_TEAMS_CHAT_SOURCE_KIND,
-)
-from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_read.mail_folders import (
-    MSGRAPH_MAIL_SOURCE_KIND,
-)
-from intergrax.integrations.providers.conversation_channel.slack.integration import (
-    SLACK_CONVERSATION_CHANNEL_PROVIDER_ID,
-)
-from intergrax.integrations.providers.conversation_channel.slack.knowledge_read import (
-    SLACK_CONVERSATION_SOURCE_KIND,
-)
-from intergrax.runtime.vendor_knowledge.live.slack.registration import (
-    build_slack_vendor_knowledge_source_plugin,
-)
-from intergrax.runtime.vendor_knowledge.models import (
-    KnowledgeContent,
-    KnowledgeContentMode,
-    KnowledgeItemRevision,
-    KnowledgeSourceRef,
-    KnowledgeSourceScope,
-)
-from intergrax.runtime.vendor_knowledge.indexed_materialization import (
-    VendorKnowledgeMaterializationError,
-)
-from intergrax.runtime.vendor_knowledge.confluence_indexed_materializers import (
-    CONFLUENCE_PAGES_RICH_TEXT_SCHEMA,
-    ConfluencePageRichTextMaterializer,
-)
-from intergrax.runtime.vendor_knowledge.plugin import (
-    VendorKnowledgeSourcePluginRegistry,
-)
 
 pytestmark = pytest.mark.unit
 
@@ -696,17 +697,21 @@ def test_graph_mail_materializer_preserves_mail_scope_and_exclusions() -> None:
         integration_kind=IntegrationCategory.COLLABORATION_SUITE,
         source_kind=MSGRAPH_MAIL_SOURCE_KIND,
     )
-    document = MsGraphMailStructuredRecordMaterializer().materialize(
-        source=source,
-        tenant_id="tenant-1",
-        workspace_id="workspace-1",
-        binding_id="binding-1",
-        source_id="source-1",
-        remote_id="graph-mail-remote-1",
-        content=_graph_mail_content(),
-        revision=KnowledgeItemRevision(version="mail-1"),
-        permissions=None,
-    ).knowledge_document
+    document = (
+        MsGraphMailStructuredRecordMaterializer()
+        .materialize(
+            source=source,
+            tenant_id="tenant-1",
+            workspace_id="workspace-1",
+            binding_id="binding-1",
+            source_id="source-1",
+            remote_id="graph-mail-remote-1",
+            content=_graph_mail_content(),
+            revision=KnowledgeItemRevision(version="mail-1"),
+            permissions=None,
+        )
+        .knowledge_document
+    )
 
     assert "Mail body" in document.content
     assert "Thread: conversation membership metadata only" in document.content
@@ -825,9 +830,7 @@ def test_google_calendar_materializer_projects_bounded_content_and_stable_identi
     assert "Attachment bytes" in newer.markdown
     assert "complete recurrence expansion" not in newer.markdown.lower()
     assert "absence from an ordinary snapshot is not authoritative deletion" in newer.markdown
-    assert newer.knowledge_document.provenance.provider_id == (
-        GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID
-    )
+    assert newer.knowledge_document.provenance.provider_id == (GOOGLE_WORKSPACE_COLLABORATION_SUITE_PROVIDER_ID)
     assert newer.knowledge_document.provenance.source_id == "google-event-1"
 
 
@@ -854,9 +857,7 @@ def test_google_calendar_materializer_fails_closed_for_mode_and_identity() -> No
             binding_id="binding-1",
             source_id="source-1",
             remote_id="google-event-1",
-            content=_google_calendar_content().model_copy(
-                update={"mode": KnowledgeContentMode.BINARY}
-            ),
+            content=_google_calendar_content().model_copy(update={"mode": KnowledgeContentMode.BINARY}),
             revision=None,
             permissions=None,
         )
@@ -887,11 +888,12 @@ async def test_graph_document_enters_existing_generic_index_service(tmp_path: Pa
     physical_path = tmp_path / "graph-message.md"
     physical_path.write_text(document.content, encoding="utf-8")
 
+    indexed_tasks = []
+
     class _Executor:
         async def execute(self, _task):
-            return SimpleNamespace(
-                metadata={"ingest_summary": {"used": True, "num_chunks": 1}}
-            )
+            indexed_tasks.append(_task)
+            return SimpleNamespace(metadata={"ingest_summary": {"used": True, "num_chunks": 1}})
 
     indexing = WorkspaceDocumentIndexingService(
         ManagedWorkspaceRepository(InMemoryDocumentStore()),
@@ -920,6 +922,7 @@ async def test_graph_document_enters_existing_generic_index_service(tmp_path: Pa
     )
     assert result.indexed
     assert result.document_id == document.identity.document_id
+    assert [task.canonical_identity.principal_type for task in indexed_tasks] == [PrincipalType.SERVICE]
 
 
 def test_confluence_materializer_normalizes_storage_and_preserves_page_identity() -> None:
@@ -985,22 +988,10 @@ def test_confluence_materializer_registry_and_fail_closed_contract() -> None:
     }
     for invalid in (
         {"source": source.model_copy(update={"provider_id": "other"})},
-        {
-            "content": _confluence_content().model_copy(
-                update={"mode": KnowledgeContentMode.BINARY}
-            )
-        },
-        {
-            "content": _confluence_content().model_copy(
-                update={"mime_type": "text/plain"}
-            )
-        },
+        {"content": _confluence_content().model_copy(update={"mode": KnowledgeContentMode.BINARY})},
+        {"content": _confluence_content().model_copy(update={"mime_type": "text/plain"})},
         {"remote_id": "not-a-page-id"},
-        {
-            "content": _confluence_content(
-                body="<script>only unhelpful content</script>"
-            )
-        },
+        {"content": _confluence_content(body="<script>only unhelpful content</script>")},
     ):
         with pytest.raises(VendorKnowledgeMaterializationError):
             materializer.materialize(**{**kwargs, **invalid})
@@ -1024,9 +1015,7 @@ async def test_confluence_materializer_reaches_generic_index_service(tmp_path: P
 
     class _Executor:
         async def execute(self, _task):
-            return SimpleNamespace(
-                metadata={"ingest_summary": {"used": True, "num_chunks": 1}}
-            )
+            return SimpleNamespace(metadata={"ingest_summary": {"used": True, "num_chunks": 1}})
 
     indexing = WorkspaceDocumentIndexingService(
         ManagedWorkspaceRepository(InMemoryDocumentStore()),
@@ -1071,9 +1060,7 @@ async def _assert_google_materialized_document_indexed(
 
     class _Executor:
         async def execute(self, _task):
-            return SimpleNamespace(
-                metadata={"ingest_summary": {"used": True, "num_chunks": 1}}
-            )
+            return SimpleNamespace(metadata={"ingest_summary": {"used": True, "num_chunks": 1}})
 
     indexing = WorkspaceDocumentIndexingService(
         ManagedWorkspaceRepository(InMemoryDocumentStore()),
@@ -1187,16 +1174,12 @@ def test_google_materializers_fail_closed_for_identity_mode_schema_and_content(
         "permissions": None,
     }
     with pytest.raises(VendorKnowledgeMaterializationError):
-        materializer.materialize(
-            **{**kwargs, "source": source.model_copy(update={"provider_id": "other"})}
-        )
+        materializer.materialize(**{**kwargs, "source": source.model_copy(update={"provider_id": "other"})})
     with pytest.raises(VendorKnowledgeMaterializationError):
         materializer.materialize(
             **{
                 **kwargs,
-                "content": content.model_copy(
-                    update={"mode": KnowledgeContentMode.BINARY}
-                ),
+                "content": content.model_copy(update={"mode": KnowledgeContentMode.BINARY}),
             }
         )
     malformed = content.model_copy(update={"structured_record": {}})
@@ -1236,9 +1219,7 @@ async def test_google_calendar_document_enters_existing_generic_index_service(
 
     class _Executor:
         async def execute(self, _task):
-            return SimpleNamespace(
-                metadata={"ingest_summary": {"used": True, "num_chunks": 1}}
-            )
+            return SimpleNamespace(metadata={"ingest_summary": {"used": True, "num_chunks": 1}})
 
     indexing = WorkspaceDocumentIndexingService(
         ManagedWorkspaceRepository(InMemoryDocumentStore()),

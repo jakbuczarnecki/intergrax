@@ -10,9 +10,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from intergrax.contracts.agent_run import PrincipalType
+from intergrax.runtime.task.task import Task
 
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
+from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
 from local_workspace_application.tests.lkw_collaborative_governance_seed import (
     use_offline_lexical_embedding,
@@ -200,7 +203,15 @@ def test_nonexistent_workspace_and_source_404(api_client) -> None:
     assert missing_source.status_code == 404
 
 
-def test_sync_search_idempotency_and_workspace_isolation(api_client) -> None:
+def test_sync_search_idempotency_and_workspace_isolation(api_client, monkeypatch: pytest.MonkeyPatch) -> None:
+    executed_tasks = []
+    execute = LocalWorkspaceTaskExecutor.execute
+
+    async def _recording_execute(executor: LocalWorkspaceTaskExecutor, task: Task) -> object:
+        executed_tasks.append(task)
+        return await execute(executor, task)
+
+    monkeypatch.setattr(LocalWorkspaceTaskExecutor, "execute", _recording_execute)
     client, _, workspace_root = api_client
     tenant = LKW_TEST_HOST_TENANT_ID  # ingest governance exists only for the host-bound tenant
     tenant_b = _unique_tenant("tenant-b")
@@ -312,6 +323,13 @@ def test_sync_search_idempotency_and_workspace_isolation(api_client) -> None:
     assert file_b.stat().st_mtime_ns == original_mtime_b
     assert file_a.read_text(encoding="utf-8").endswith(marker_a)
     assert file_b.read_text(encoding="utf-8").endswith(marker_b)
+    search_types = [
+        task.canonical_identity.principal_type
+        for task in executed_tasks
+        if task.metadata.get("requested_by") == "lkw.managed_workspace.search"
+    ]
+    assert search_types
+    assert set(search_types) == {PrincipalType.SERVICE}
 
 
 def test_local_folder_search_returns_verified_document_and_isolates_workspace(
