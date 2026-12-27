@@ -63,6 +63,21 @@ def require_locked(mission: MissionRecord) -> tuple[str, str]:
     return mission.goal_digest, mission.acceptance_suite_digest
 
 
+def evaluation_recorded(records: SfxArtifactStore, scope: SfxScope, scenario_id: str, mission_id: str) -> bool:
+    """True when the store holds any evaluation report or verdict of the mission; unreadable raises."""
+    for artifact_id in records.scenario_artifact_ids(scope, scenario_id):
+        kind = require_scenario_artifact(scenario_id, artifact_id)
+        if kind == REPORT_KIND:
+            found = records.current(scope, artifact_id, ScenarioEvaluationReport)
+        elif kind == VERDICT_KIND:
+            found = records.current(scope, artifact_id, ScenarioEvaluationVerdict)
+        else:
+            continue
+        if found is None or found.mission_id == mission_id:
+            return True
+    return False
+
+
 def read_mission_evidence(
     records: SfxArtifactStore,
     scope: SfxScope,

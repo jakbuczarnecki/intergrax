@@ -1,7 +1,7 @@
 # SFS-W2-10 adversarial threat matrix
 
 Tests are written, not run. This file claims no qualification result.
-Findings F2 to F6 are addressed in code; their tests have not been run.
+Findings F2 to F6 and F8 are addressed in code; their tests have not been run.
 `adv/` is this folder; `../x` is the component suite already holding the case.
 
 | Threat family | Test | Requirement / threat |
