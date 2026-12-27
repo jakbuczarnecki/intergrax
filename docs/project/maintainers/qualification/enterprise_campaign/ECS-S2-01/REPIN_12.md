@@ -64,7 +64,14 @@ evaluation with both rows left out reports no violation. At that commit no row h
 - `test_roadmap_replay_x_mechanical_exit_gates.py`: `test_replay_x_closure_counters_computed`,
   `test_replay_x_b6_r2_reconciliation_zero`
 
-Not run: `test_roadmap_replay_x_row_head_freshness.py`.
+Not run in this first run: `test_roadmap_replay_x_row_head_freshness.py`.
+
+Runs after the two rows were removed, both on `36815d4574`, one pytest process each:
+
+| Run | Files | Result |
+|---|---|---|
+| replay gates | `test_roadmap_replay_x_b6_r2_reconciliation.py`, `test_roadmap_replay_x_closure_counter_integrity.py`, `test_roadmap_replay_x_mechanical_exit_gates.py`, `test_roadmap_replay_x_scoped_path_net_zero.py`, `test_ec03_prod_delta_disposition.py` | exit 0: 372 passed, 194.04 s |
+| freshness, alone | `test_roadmap_replay_x_row_head_freshness.py` (imports the RP12 ledger module) | exit 0: 16 passed, 3030.51 s |
 
 ## Publication condition
 
