@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
@@ -128,13 +129,28 @@ class AgenticEngineeringAdapter:
         if principal_id != draft.operator_id:
             raise SubmitRefused("only the approver named in the draft submits it")
 
+        return self._send_once(client, tenant_id, draft, principal_id)
+
+    def _send_once(
+        self,
+        client: SefEngineeringClient,
+        tenant_id: str,
+        draft: SefIntentDraft,
+        submitted_by: str,
+        *,
+        before_send: Callable[[], None] | None = None,
+    ) -> SefJobRef:
+        """The only send to SEF-X, shared by both submit paths; the caller has authorized ``draft``.
+
+        ``before_send`` runs only when a send is about to happen, and raises to stop it.
+        """
         digest = canonical_digest(draft)
         claim = self._ledger.claim(
-            tenant_id=tenant_id, intent_id=draft.intent_id, draft_digest=digest, submitted_by=principal_id
+            tenant_id=tenant_id, intent_id=draft.intent_id, draft_digest=digest, submitted_by=submitted_by
         )
         record = claim.record
         _require_own_record(record, tenant_id, draft)
-        if record.submitted_by != principal_id:
+        if record.submitted_by != submitted_by:
             raise SubmissionConflict("the draft was claimed by another principal")
         if record.job is not None:
             return _require_job(record.job, draft.intent_id)
@@ -143,6 +159,8 @@ class AgenticEngineeringAdapter:
         # A crash after an earlier send left no record here: ask before sending again.
         job = client.find_job(tenant_id=tenant_id, intent_id=draft.intent_id)
         if job is None:
+            if before_send is not None:
+                before_send()
             job = client.submit_intent(tenant_id=tenant_id, intent=draft)
         return self._record(tenant_id, draft.intent_id, job)
 
