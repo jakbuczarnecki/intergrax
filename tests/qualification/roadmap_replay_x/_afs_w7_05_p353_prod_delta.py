@@ -22,6 +22,7 @@ _H_AF309F5FE4: Final[str] = "af309f5fe43ca063da42a8c4c72222385ea517fe"  # Celery
 _H_1D22698FF1: Final[str] = "1d22698ff1b845a6ffa7b18d5c2f5c1f3f4e0969"  # one host, one tenant
 _H_A1C5CB6D0F: Final[str] = "a1c5cb6d0fe8db467b99e087bb88359035dee6f0"  # gate in the host layer
 _H_2FF335EAB4: Final[str] = "2ff335eab4734237d8bc883d5701109ea9330e99"  # worker, app-owned tools, /runs
+_H_899F4EC6B6: Final[str] = "899f4ec6b674b5e5d7e9b837d43856b75747d966"  # keyless strict contractor
 
 _T_CORE: Final[str] = "tests/unit/tools/core/test_run_tenant_bound_tools.py"
 _T_GATES: Final[str] = "tests/unit/tools/core/test_tool_tenant_isolation_gates.py"
@@ -265,15 +266,15 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
     (_T_DISPUTE, _H_1D22698FF1, "added the foreign-tenant refusal node", "the row is the test itself", _T_DISPUTE),
     (
         "applications/governed_contractor_application/host/factory.py",
-        _H_2FF335EAB4,
-        "gates a host without strict binding on its one run tenant",
+        _H_899F4EC6B6,
+        "gates a host without strict binding on its key tenant, else its composed tenant",
         _APP,
         _T_GOVERNED,
     ),
     (
         _T_GOVERNED,
-        _H_2FF335EAB4,
-        "added the nodes of the run tenant without a strict binding",
+        _H_899F4EC6B6,
+        "pins the run tenant without a strict binding and the refusal of several key tenants",
         "the row is the test itself",
         _T_GOVERNED,
     ),
