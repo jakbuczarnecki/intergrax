@@ -2,7 +2,7 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ADAPTIVE_HARNESS_DELIVERY_SPECIFICATION.md` (AHS-W7-01; contracts C-DEC, C-DOC; evidence V-DEC, V-DOC; H7, H14; X-6; gate W7-PIN, specification line 104).
 
-**Status: PENDING FINAL ARCHITECT ACCEPTANCE.** The Operator, acting as Architect, approved the methodological direction (section 0). Everything marked **PROPOSED** below is a value chosen by the author and is not approved. The document is not frozen and not executed. No measurement run, model call or spend is authorized by it. Final approval, the digest and the pins are recorded only in the last section, by the Architect.
+**Status: VERSION 1 APPROVED 2026-12-14; FURTHER DECISIONS 2026-12-27; NOT FROZEN.** The Operator, acting as Architect, approved the methodological direction (section 0) and, on 2026-12-14, version 1 as then written. That approval covers every value marked **PROPOSED** in this document; the labels are kept to show which values the author chose. The body was edited after 2026-12-14, and the edited body needs one Architect approval immediately before the freeze digest is recorded. The document is not frozen and not executed. No measurement run, model call or spend is authorized by it. Pins are filled in section 6; approvals and the digest are recorded in the last section, by the Architect.
 
 ## 0. Approved decisions and conventions
 
@@ -21,7 +21,7 @@ All other values in this document are either derived from these decisions (arith
 
 - Sources: `W7_DECISION_PACKAGE_D1_D8.md` and `W7_PROTOCOL_PROPOSAL.md` (this directory) are background only. Decision numbers are the W7D-1..W7D-8 series of the specification. RM: `../../plans/satellites/ADAPTIVE_HARNESS_EVOLUTION.md` (section 9 W7, section 11, section 14.2: protocol, sample size and numeric thresholds are reserved to the Architect). X-6: no production or superiority claim from research, LAB results or the Harness-squared reference.
 - Tooling (offline, synthetic only): `scripts/qualification/ahe_w7/` (`estimate`, `power`, `check`, `dossier`). The protocol content below maps onto its `Protocol` model.
-- Dependencies that are not part of this protocol and still block any measured run: root execution composition (W7D-6, AHS-XP-01), the production price table pin (AHS-XP-02, section 6), a blind random control strategy in ADAS, accepted capabilities under test (AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06), and Memory consent plus wiring for the experience arm (W7D-7). Approving this protocol authorizes none of them.
+- Dependencies that are not part of this protocol and still block any measured run: root execution composition (W7D-6, AHS-XP-01), a blind random control strategy in ADAS, accepted capabilities under test (AHS-W2-06, AHS-W2-09, AHS-W3-05, AHS-W5-06), and Memory consent plus wiring for the experience arm (W7D-7). Approving this protocol authorizes none of them.
 
 ## 1. Task set and holdout (W7D-1)
 
@@ -55,7 +55,7 @@ Metrics, all on the holdout only: success rate (per task: share of the 3 seeds t
 | T9 | Experience minus adaptive, success rate | at least +5 points, 95% interval above 0; **exploratory**, reported with its interval, no pass/fail (**PROPOSED**) | Exploratory |
 | T10 | Worst class versus baseline | not below -10 points; **descriptive**, 20 tasks per class cannot resolve it (**PROPOSED**) | Descriptive |
 
-Status per criterion is `met`, `not_met` or `not_measurable`. A protocol-defined breach is reported as such; no overall verdict is issued by the dossier. Unknown spend, tokens or latency give `not_measurable`, never zero. Criteria T1 and T4 to T10 other than the 15-point gain are values the Architect has not yet individually approved.
+Status per criterion is `met`, `not_met` or `not_measurable`. A protocol-defined breach is reported as such; no overall verdict is issued by the dossier. Unknown spend, tokens or latency give `not_measurable`, never zero. Criteria T1 and T4 to T10, other than the 15-point gain, are values chosen by the author; the 2026-12-14 approval covers them.
 
 ## 3. Sample size and statistics (W7D-3)
 
@@ -121,7 +121,7 @@ Nothing here is a measurement. Every figure is an arithmetic consequence of the 
 
 One root execution per task run. A search evaluation set per task is 4 executions (3 candidates plus the baseline configuration).
 
-### 5.1a Agent under test (AHS-W7-02, decision open)
+### 5.1a Agent under test (AHS-W7-02, accepted 2026-12-27)
 
 | Item | Value |
 |---|---|
@@ -149,7 +149,7 @@ Limitations:
 - The LAB root port is composed with `production_mode=False`.
 - Per-scenario cost in the search evaluation is in token proxy units; money comes from the usage log and the price table.
 
-Token assumption against the caps: k = 20 000 was taken for a root execution, before the agent under test had three model calls; it is now 3 calls together and remains unmeasured. The caps are unchanged: 63 M tokens / 2 160 executions = 29 166 tokens per execution, about 25 360 before the 15% overhead, about 8 453 per call on average, while one call may emit up to 4 096 output tokens. If a measured pilot exceeds that, the 63 M cap stops the campaign early; a different cap needs a new protocol version.
+Token assumption against the caps: k = 20 000 was taken for a root execution, before the agent under test had three model calls; it is now 3 calls together and remains unmeasured. The caps are unchanged: 63 M tokens / 2 160 executions = 29 166 tokens per execution, about 25 360 before the 15% overhead, about 8 453 per call on average, while one call may emit up to 4 096 output tokens. The ceiling of 23 000 tokens per root execution (5.5) is tighter than these averages: an execution is held to its own grant of at most 23 000 tokens, so one that would need more is limited by that grant and not by the 63 M cap. 23 000 equals k x (1 + o) of 5.1 and leaves no headroom above it. A different cap needs a new protocol version.
 
 ### 5.2 Formulas
 
@@ -208,6 +208,8 @@ Caps equal the 5.3 total at P=5 plus a 25% margin, rounded up (all **PROPOSED**)
 
 Enforcement: ADAS admission refuses past the aggregate execution, token, monetary and deadline limits when usage is known; the dossier checks the caps after the fact (`BudgetCaps`). Reaching a cap stops the campaign; the partial result is reported, not extended.
 
+Per-execution ceiling (decided 2026-12-27): 23 000 tokens per root execution. It is the campaign manifest field `execution_token_ceiling` (`scripts/qualification/ahe_w7/campaign.py`), not a field of `Protocol` or one of the caps above. The campaign reserves every planned execution at this bound before it runs, with a money bound of the same tokens at the dearer of the input and output price (0.115 USD for the pinned model); consumption that is not measured stays charged at the bound. A holdout run has the ceiling as its token budget with abort enforcement. A search is granted its planned executions x 23 000 tokens, and ADAS splits the grant so that one execution gets at most 23 000. 2 700 x 23 000 = 62.1 M tokens stays under the 63 M cap.
+
 ## 6. Pins
 
 The Architect approves only a protocol whose pins are filled (the tooling's `freeze_gaps` lists code SHA, model, caps and three dataset pins). Filling a pin is an edit of this body and so precedes the digest.
@@ -219,8 +221,9 @@ The Architect approves only a protocol whose pins are filled (the tooling's `fre
 | Temperature, maximum output tokens | 0 and 4096 (**PROPOSED**) |
 | Price table (AHS-XP-02) | path `configs/pricing/model_price_table.json`; `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`; digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; format and loader in 5.4 |
 | Dataset digests: acquisition, search, holdout | UNSET, UNSET, UNSET (supplied by the custodian, section 7) |
-| Caps | section 5.5 once approved |
-| Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed and bootstrap seed recorded here before freezing: UNSET |
+| Caps | section 5.5 (approved 2026-12-14) |
+| Tokens per root execution ceiling (campaign manifest) | 23 000 (5.5) |
+| Search seeds | 101, 102, 103 (**PROPOSED**); run-order seed 7001; bootstrap seed 20260701 |
 | Holdout custodian; independent evaluator | UNSET, UNSET (roles in section 7) |
 
 ### 6.1 Code SHA policy (W7-PIN) (**PROPOSED**)
@@ -295,11 +298,11 @@ The Architect is asked to approve exactly the following. Items 1 to 7 are the co
 2. Task classes by name, and the partition sizes 20 / 10 / 10 per class with 4 safety tasks per class (section 1).
 3. Thresholds T1 and T4 to T10 as listed, with T9 exploratory and T10 descriptive (section 2).
 4. Statistics: paired class-stratified bootstrap, 10 000 resamples, 95% two-sided, intersection-union without correction for T2 and T3, no interim analysis (section 3).
-5. Control form: blind uniform draw from the admitted space at equal budget, with the 5-element-space limitation accepted (section 4).
+5. Control form: blind uniform draw from the admitted space at equal budget, with the limitation of the 7-alternative space accepted (section 4).
 6. Cost basis and caps: the assumptions of 5.1 (k, o, t, c), the estimate of 5.3, and caps of 2 700 executions, 63 M tokens, 311 USD and 24 h (5.5).
 7. The pin policies: code SHA (6.1), digest computation (6.2), model pin structure with temperature 0 and 4096 output tokens (6.3), seeds 101, 102, 103, and the role requirements of section 7.
-8. Names of the holdout custodian and the independent evaluator, and the model id and revision (to be supplied; new vendors are reserved to the Operator).
-9. The price table pin (AHS-XP-02 `price_ref` and digest) and the W7-PIN SHA, once available. Freezing waits for these; the digest is then computed by the procedure of 6.2.
+8. Names of the holdout custodian and the independent evaluator (to be supplied). The model id and revision are decided (2026-12-27, section 6); new vendors are reserved to the Operator.
+9. The W7-PIN SHA and the three dataset digests, once available (the price table pin was decided 2026-12-27, section 6). Freezing waits for these; the digest is then computed by the procedure of 6.2.
 
 Approval of this document does not authorize any measurement run, model call or spend.
 
@@ -324,6 +327,14 @@ Decision record, 2026-12-27. The Operator (also acting as Architect) was asked, 
 - Not decided: the code SHA, the three dataset digests, the run-order seed, the bootstrap seed, the independent evaluator and the holdout custodian. The agent under test (section 5.1a) is not accepted by this decision. No threshold, cap, statistic, arm or search seed changes.
 - The protocol stays version 1, NOT FROZEN. Filling pins is an edit of the body and precedes the digest (sections 6 and 6.2); no digest is computed or recorded.
 - Nothing is authorized to run: no measurement run, model call or spend.
+
+Decision record, 2026-12-27 (second). The Operator (also acting as Architect) was asked, in English rendering: "Do you approve my recommendations: seeds 7001 and 20260701, a limit of 23 000 tokens per execution, and the three-role laboratory agent as the agent under test?" In the same conversation the seeds were described as 7001 for run order and 20260701 for statistics (bootstrap), and the agent as analysis and review followed by composition. The answer, in English rendering: "I approve".
+
+- Decided: the run-order seed 7001 and the bootstrap seed 20260701 (section 6), the ceiling of 23 000 tokens per root execution (section 5.5), and the agent under test of section 5.1a, with the limitations listed there.
+- This overtakes, for these values only, the statements of the earlier records that they stay open or that the agent is not accepted. Those records are kept as history.
+- Not decided: the code SHA, the three dataset digests, the independent evaluator and the holdout custodian. No threshold, cap, statistic, arm, search seed or rule changes.
+- The body was edited after 2026-12-14 to fill pins and correct stale text. This record does not approve the edited body as a whole; the final body needs one Architect approval immediately before the freeze digest is recorded.
+- The protocol stays version 1, NOT FROZEN; no digest is computed or recorded. Nothing is authorized to run: no measurement run, model call or spend.
 
 Digest. The protocol digest is the SHA-256 of the protocol body: the exact bytes of this file from its first byte up to, and excluding, the line `## Approval and freeze` (UTF-8, LF line endings). The digest is computed after the pins of section 6 are filled and is recorded here by the Architect. Verification command (prints the digest of the body of a file):
 

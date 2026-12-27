@@ -2,7 +2,8 @@
 
 Working draft. Rows marked **DECIDED** record a decision whose authoritative record is in
 `AHS_W7_01_MEASUREMENT_PROTOCOL.md` (section "Approval and freeze"); this file grants no approval itself. On
-2026-12-27 the model, the price table pin and the surfaces question were decided. Every other row stays open
+2026-12-27 the model, the price table pin, the surfaces question, the run-order and bootstrap seeds, the
+tokens-per-execution ceiling and the agent under test were decided. Every other row stays open
 unless it cites the 2026-12-14 approval. An open value takes effect only when it is written into the protocol
 body and approved. The protocol is not frozen and no run is authorized.
 
@@ -14,9 +15,9 @@ body and approved. The protocol is not frozen and no run is authorized.
 | Temperature, output tokens | Architect | 0 and 4096 (already approved, 2026-12-14) | Keep the approval | None; it only needs to be in the body |
 | Price table pin (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | `configs/pricing/model_price_table.json`, `price_ref` `INTERGRAX-MODEL-PRICES-v4-2026-12-26`, digest `8d786cbfdd89bdad15662a821d1a9d6ead128e89e38d65a9789bb683bd92d405`; row `claude:claude-haiku-4-5-20251001` 0.001 / 0.005 USD per 1k (candidate 2: `openai:gpt-5.4-mini-2026-03-17` 0.00075 / 0.0045) | The product pin the accounting owner already enforces | None; recorded |
 | Dataset digests (acquisition, search, holdout) | Custodian supplies, Architect records | Output of `ahe_w7 validate` on the authored partitions | Same digest code as the run | Contamination cannot be ruled out; no run |
-| Run-order seed | Architect | 7001 | Any recorded constant; fixed before the holdout exists to anyone who runs it | Arm order could be chosen after seeing data |
-| Bootstrap seed | Architect | 20260701 | The value the dossier code already uses; the campaign refuses another one | Intervals not reproducible from the record |
-| Tokens per execution ceiling (campaign manifest) | Architect | 23000 | 2 700 executions x 23 000 stays under the 63 M cap | Unmeasured executions have no bound to be charged at |
+| Run-order seed (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | 7001 | Any recorded constant; fixed before the holdout exists to anyone who runs it | Arm order could be chosen after seeing data |
+| Bootstrap seed (**DECIDED** 2026-12-27; protocol section 6 and "Approval and freeze") | Architect | 20260701 | The value the dossier code already uses; the campaign refuses another one | Intervals not reproducible from the record |
+| Tokens per execution ceiling (campaign manifest) (**DECIDED** 2026-12-27; protocol section 5.5 and "Approval and freeze") | Architect | 23000 | 2 700 executions x 23 000 stays under the 63 M cap | Unmeasured executions have no bound to be charged at |
 | Code SHA (W7-PIN) | Architect | The `development` commit after the gaps below are closed and the policy 6.1 items are accepted | A pin taken earlier means a second protocol version | No run |
 
 ## Roles (section 7)
@@ -32,7 +33,7 @@ body and approved. The protocol is not frozen and no run is authorized.
 |---|---|---|---|---|
 | LAB host (agent registry, scenario dispatch, safety evaluator, W2 wiring) | Delivered by AHS-W7-02; its offline tests pass with fake adapters, no live call made | Verify with the chosen model before W7-PIN. The port is composed with `production_mode=False` | An unverified path can spend without producing evidence | Pin covers unverified code |
 | W2 limit of root executions per search | Delivered by AHS-W7-02 | 120 = (1 + 3) x 30 dataset tasks; 3 candidates per search unchanged | The planned search fits the bound | None |
-| Agent under test and plan topology (protocol 5.1a) | Architect | Accept the three-role LAB agent: two independent specialists and one composition, pinned planner | Both admitted surfaces can act on it; limitations are listed in 5.1a, including `concat` against exact-match success rules | Results cannot be interpreted |
+| Agent under test and plan topology (protocol 5.1a) (**DECIDED** 2026-12-27; protocol section 5.1a and "Approval and freeze") | Architect | Accept the three-role LAB agent: two independent specialists and one composition, pinned planner | Both admitted surfaces can act on it; limitations are listed in 5.1a, including `concat` against exact-match success rules | Results cannot be interpreted |
 | Measure on the present surfaces, or admit a further surface first (protocol section 4 rule 4) (**DECIDED** 2026-12-27; protocol section 4 rule 4 and "Approval and freeze") | Architect | Chosen: measure the present surfaces. Not chosen: admit a further surface first. Known consequence: T3 is almost certainly not met | Measure now: T3 has an expected difference of zero when both searching arms select `last_wins` (a blind draw contains it with probability 34/35), and T2 reflects the output format on exact-match tasks. Admit a surface first: a separate admission decision (AHS-W5-03), implementation work and a new protocol digest before any measurement | None; recorded |
 | Root execution per scenario (AHS-XP-01 record) | Execution owner | Confirm: separate roots, no child work | Delivered, not yet confirmed | Evidence may not be accepted |
 | Task class names (section 1) (**SETTLED** 2026-12-14: the approval recorded in protocol "Approval and freeze" covers every value marked PROPOSED, including the names) | Architect | `multi_step_workflow`, `tool_selection`, `policy_constrained_action` | The approved names written as tags; the class-fit check on search only still applies | A class that fails the check is replaced before freezing |
