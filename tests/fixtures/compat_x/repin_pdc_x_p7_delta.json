@@ -3455,7 +3455,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.execution.host_task.py::module_level.model_dump:233:1",
+      "id": "exclusion.wire.intergrax.runtime.execution.host_task.py::module_level.model_dump:234:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3723,11 +3723,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1372:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1420:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2568:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2618:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
