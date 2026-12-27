@@ -54,7 +54,7 @@ async def test_an_unauthenticated_call_gets_the_sfx_error() -> None:
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
-    reason="GAP SFS-W2-09: MCP results are bounded at 1 MiB, SFX accepts 5 MiB (mcp_wire_errors.py:84)",
+    reason="GAP platform MCP: results are bounded at 1 MiB, SFX accepts 5 MiB (mcp_wire_errors.py:84)",
 )
 def test_a_large_result_is_returned_as_on_the_api(monkeypatch: pytest.MonkeyPatch) -> None:
     import asyncio

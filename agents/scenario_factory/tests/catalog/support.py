@@ -180,7 +180,7 @@ class World:
                 build(
                     c.ScenarioLifecycleRecord,
                     artifact_id=aid("lifecycle"),
-                    from_state="SANDBOX_TESTED",
+                    **{"from": "SANDBOX_TESTED"},
                     to="SANDBOX_CERTIFIED",
                     decision_binding_ref="binding-certification",
                 ),

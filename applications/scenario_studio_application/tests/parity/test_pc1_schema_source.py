@@ -40,23 +40,17 @@ def test_the_committed_document_types_a_command_body_from_its_model(operation_id
     assert component["additionalProperties"] is False
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="GAP SFS-W2-09: serving/api_v1.py declares {'type': 'object'} for artifact operations",
-)
 @pytest.mark.parametrize("operation_id", _ARTIFACT_OPERATIONS)
 def test_an_artifact_body_is_typed_by_the_contracts(operation_id: str) -> None:
-    assert set(_body_schema(operation_id)) - {"type", "title"}
+    references = [item["$ref"] for item in _body_schema(operation_id)["anyOf"]]
+
+    assert references
+    assert all(reference.rsplit("/", 1)[1] in _snapshot()["components"]["schemas"] for reference in references)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="GAP SFS-W2-09: mcp/server.py tools take one untyped 'content' string, not the contract schema",
-)
 @pytest.mark.parametrize("operation_id", sorted(COMMAND_TYPES))
 def test_an_mcp_tool_schema_names_the_command_members(operation_id: str) -> None:
     tool = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth())[tool_name(operation_id)]
 
-    assert set(COMMAND_TYPES[operation_id].model_fields) <= set(inspect.signature(tool).parameters)
+    parameters = set(inspect.signature(tool).parameters)
+    assert parameters == set(COMMAND_TYPES[operation_id].model_fields) | {"mode", "level", "workspace"}

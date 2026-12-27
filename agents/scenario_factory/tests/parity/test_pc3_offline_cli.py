@@ -41,15 +41,24 @@ def test_the_offline_door_cell(operation, requested: str | None) -> None:  # typ
         assert expected is None
 
 
-@pytest.mark.parametrize("command", sorted(COMMANDS))
-def test_every_cli_command_is_an_offline_read(command: str) -> None:
-    assert offline_allowed(SERVICE_CATALOG.get(COMMANDS[command]))
+_OFFLINE = sorted(name for name, target in COMMANDS.items() if offline_allowed(SERVICE_CATALOG.get(target)))
+_SHARED = sorted(set(COMMANDS) - set(_OFFLINE))
+
+
+@pytest.mark.parametrize("command", _SHARED)
+def test_a_shared_command_is_refused_before_the_file_is_read(
+    command: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    missing = tmp_path / "no-such-input.json"
+
+    assert main([command, str(missing)]) == EXIT_DENIED
+    assert json.loads(capsys.readouterr().err)["sfx.error"]["code"] == "sfx.policy.offline_forbidden"
 
 
 @pytest.mark.parametrize(
     ("level", "code"), [("L2", "sfx.policy.authority_exceeded"), ("L3", "sfx.policy.l3_forbidden")]
 )
-@pytest.mark.parametrize("command", sorted(COMMANDS))
+@pytest.mark.parametrize("command", _OFFLINE)
 def test_a_cli_command_refuses_higher_levels(
     command: str, level: str, code: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

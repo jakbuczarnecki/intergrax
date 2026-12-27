@@ -4,12 +4,13 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 import pytest
 from agents.scenario_factory.services import SfxRequestContext, SfxResult, SfxServiceLayer
-from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
+from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.parity.samples import encode, sample
 
@@ -52,7 +53,13 @@ def test_a_door_only_transports_to_the_one_service(operation_id: str) -> None:
     over_mcp = via_mcp(layer, operation_id, content, principal())
 
     (api_id, api_bytes, api_context), (mcp_id, mcp_bytes, mcp_context) = layer.calls
-    assert (api_id, api_bytes) == (mcp_id, mcp_bytes) == (operation_id, content)
+    assert api_id == mcp_id == operation_id
+    assert api_bytes == content
+    if operation_id in COMMAND_TYPES:
+        # A command tool re-serialises its arguments: the same value, not the same bytes.
+        assert json.loads(mcp_bytes) == json.loads(content)
+    else:
+        assert mcp_bytes == content
     assert api_context.model_dump(exclude={"door"}) == mcp_context.model_dump(exclude={"door"})
     assert (api_context.door, mcp_context.door) == ("STUDIO", "MCP")
     assert over_api == over_mcp
@@ -74,17 +81,17 @@ def test_an_artifact_operation_answers_alike_on_three_doors(operation_id: str, t
 
 
 def _run(door: str, operation_id: str, root: Path) -> tuple[dict[str, Any], Any]:
-    build, prepare = worlds.WORLDS[operation_id]
     root.mkdir()
-    world = build(root)
+    world = worlds.WORLDS[operation_id](root)
+    caller = principal(tenant_id=world.tenant_id, user_id=world.user_id)
 
     def invoke(target: str, command: dict[str, Any]) -> dict[str, Any]:
-        body = DOORS[door](world.layer, target, encode(command), principal())
+        body = DOORS[door](world.layer, target, encode(command), caller, workspace=world.workspace_id)
         assert "sfx.error" not in body, body
         return body
 
     try:
-        body = invoke(operation_id, prepare(invoke, door))
+        body = invoke(operation_id, world.prepare(invoke, door))
         return body, world.stored()
     finally:
         world.close()
@@ -104,7 +111,7 @@ def test_an_operation_has_the_same_effects_through_both_doors(operation_id: str,
     studio_body, studio_stored = _run("STUDIO", operation_id, tmp_path / "studio")
     mcp_body, mcp_stored = _run("MCP", operation_id, tmp_path / "mcp")
 
-    if operation_id.endswith("_session"):
+    if operation_id in worlds.DOOR_STAMPED:
         assert worlds.without_door(studio_body) == worlds.without_door(mcp_body)
     else:
         assert studio_body == mcp_body

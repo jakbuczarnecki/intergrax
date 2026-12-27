@@ -8,33 +8,42 @@ authorized call reaches the port of its owner.
 
 from __future__ import annotations
 
+import base64
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
 from intergrax.contracts.decision_record import DecisionProposalRef
-from pydantic import TypeAdapter
+from pydantic import BaseModel, TypeAdapter
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.autonomy import AutonomyEnvelope, GrantQuery, GrantRequest, GrantRevocation
+from agents.scenario_factory.catalog.operations import (
+    CatalogListRequest,
+    CatalogLookupRequest,
+    ScenarioCloneRequest,
+)
 from agents.scenario_factory.contracts import Door
+from agents.scenario_factory.dossier.models import DossierRequest
+from agents.scenario_factory.dossier.operations import DossierExportRequest
+from agents.scenario_factory.engineering.delegated.adapter import DelegatedUse
+from agents.scenario_factory.mission.operations import MissionCommand
 from agents.scenario_factory.testplan.models import PlanningRequest
 from agents.scenario_factory.tests.blueprint.support import proposal
+from agents.scenario_factory.tests.candidates.support import RULES
 from agents.scenario_factory.tests.persistence.support import session_state
-from agents.scenario_factory.tests.ref1_fixtures import payloads
+from agents.scenario_factory.tests.ref1_fixtures import NOW, payloads
+from agents.scenario_factory.tests.resolution.support import claims
 from agents.scenario_factory.tests.testplan.support import payload
+from agents.scenario_factory.tests.value.support import money, number, share, terms
+from agents.scenario_factory.value import HandoffRequest, RunInput, ValueRequest
 
 TENANT: Final = "tenant-a"
 WORKSPACE: Final = "workspace-a"
 AUTHOR: Final = {"principal_id": "user-1", "actor_kind": "HUMAN"}
 _DIGEST: Final = "sha256:" + "1" * 64
-_BUDGETS: Final = {
-    "max_llm_calls": 10,
-    "max_tool_calls": 10,
-    "max_total_tokens": 1000,
-    "max_wall_time_seconds": 30,
-    "max_cost_minor_units": 100,
-    "currency": "EUR",
-}
+_OPENED_AT: Final = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def record_data(contract: type[c.SfxRecord], **overrides: Any) -> dict[str, Any]:
@@ -76,9 +85,157 @@ def handoff_request() -> dict[str, Any]:
     return record_data(c.EngineeringHandoffRequest, created_by=AUTHOR)
 
 
+def _data(model: BaseModel) -> dict[str, Any]:
+    return model.model_dump(mode="json", by_alias=True)
+
+
+def _sealed(contract: type[c.SfxRecord], **fields: Any) -> dict[str, Any]:
+    return _data(contract.sealed(**fields))
+
+
+def _tenant_scoped(**extra: Any) -> dict[str, Any]:
+    return {"tenant_id": TENANT, "workspace_id": WORKSPACE, **extra}
+
+
+def _grant_query(_: Door) -> dict[str, Any]:
+    return _sealed(GrantQuery, tenant_id=TENANT, scenario_id="ref1", mission_id="mission-1")
+
+
+def _grant_revocation(_: Door) -> dict[str, Any]:
+    return _sealed(GrantRevocation, tenant_id=TENANT, scenario_id="ref1", mission_id="mission-1", reason="stop")
+
+
+def _approval() -> dict[str, Any]:
+    return record_data(c.ScenarioApprovalRef)
+
+
+def _grant_request(_: Door) -> dict[str, Any]:
+    envelope = AutonomyEnvelope.sealed(
+        tenant_id=TENANT,
+        mission_id="mission-1",
+        goal_digest=_DIGEST,
+        blueprint_digest_pin=_DIGEST,
+        approval_ref="approval-1",
+        max_iterations=3,
+        max_parallel_candidates=2,
+        cost_budget={"currency": "PLN", "max_amount": 100},
+        mission_deadline=_OPENED_AT + timedelta(hours=8),
+        allowed_asset_refs=["asset:ref1/blueprint"],
+        allowed_effect_classes=["SANDBOX_RUN"],
+        deny_egress=True,
+        stop_on_stagnation_rounds=2,
+    )
+    return _sealed(
+        GrantRequest,
+        tenant_id=TENANT,
+        scenario_id="ref1",
+        envelope=envelope,
+        approval=_approval(),
+        blueprint_ref=_BLUEPRINT,
+        proposed_by={"principal_id": "agent-sfx", "actor_kind": "AGENT"},
+        expires_at=_OPENED_AT + timedelta(hours=4),
+    )
+
+
+def _mission_command(_: Door) -> dict[str, Any]:
+    return _sealed(
+        MissionCommand,
+        tenant_id=TENANT,
+        scenario_id="ref1",
+        mission_id="mission-1",
+        work_item_id="work-item-ref1",
+        reason="operator request",
+    )
+
+
+def _dossier_request(_: Door) -> dict[str, Any]:
+    return _sealed(
+        DossierRequest,
+        **_tenant_scoped(scenario_id="ref1"),
+        engineering_job_ref=None,
+        integration_plan_ref=None,
+        qualification_record_refs=(),
+        mission_id=None,
+        candidate_id=None,
+        run_id=None,
+        report_refs=(),
+        adversarial_result_refs=(),
+    )
+
+
+def _runs() -> tuple[RunInput, ...]:
+    report = _ref("sfx.scenario_run_report.v1", "sfx:ref1:run-report")
+    return (
+        RunInput.model_validate({"run_report_ref": report, "mission_id": "mission-1", "candidate_id": "candidate-1"}),
+    )
+
+
+def _value_request(_: Door) -> dict[str, Any]:
+    return _sealed(
+        ValueRequest,
+        **_tenant_scoped(scenario_id="ref1"),
+        requested_at=NOW,
+        runs=_runs(),
+        manual_minutes_per_case=number(10),
+        cases_per_month=number(1000),
+        cost_per_hour=money(3000),
+        automated_share_bp=share(8000),
+        run_cost_per_case=money(20),
+    )
+
+
+def _value_handoff(_: Door) -> dict[str, Any]:
+    return _sealed(HandoffRequest, **_tenant_scoped(scenario_id="ref1"), runs=_runs(), pilot_terms=terms())
+
+
+def _package(**extra: Any) -> dict[str, Any]:
+    entry = payloads()[c.ScenarioCatalogEntry]
+    return _tenant_scoped(package_id=entry["package_id"], package_version=entry["package_version"], **extra)
+
+
+def _open_scenario(_: Door) -> dict[str, Any]:
+    return _scenario(
+        work_item_id="work-item-ref1",
+        problem_text_untrusted="Invoices are matched by hand.",
+        language="en",
+        domain="finance",
+        business_objective="Match invoices with purchase orders.",
+        success_criteria=[{"criterion_id": "G1", "statement": "Every invoice is matched or explained."}],
+        data_classification="INTERNAL",
+    )
+
+
+def _intake(_: Door) -> dict[str, Any]:
+    source = {
+        "source_id": "source-1",
+        "source_kind": "TEXT",
+        "origin": "upload",
+        "data_classification": "SYNTHETIC_LAB",
+        "allowed_use_scope": "DISCOVERY_ONLY",
+        "content_base64": base64.b64encode(b"invoice,total").decode("ascii"),
+    }
+    return _scenario(mission_id="mission-1", sources=[source])
+
+
+def _submit_delegated(_: Door) -> dict[str, Any]:
+    use = DelegatedUse(
+        iteration_id="iteration-1", asset_refs=("asset:ref1/blueprint",), currency="PLN", estimated_cost=1
+    )
+    return {
+        "workspace_id": WORKSPACE,
+        "mission_id": "mission-1",
+        "candidate_id": "candidate-1",
+        "request": handoff_request(),
+        "specification_ref": _SPECIFICATION,
+        "test_plan_ref": _TEST_PLAN,
+        "use": _data(use),
+    }
+
+
 _BLUEPRINT: Final = _ref("sfx.scenario_blueprint.v1", "sfx:ref1:blueprint")
 _SPECIFICATION: Final = _ref("sfx.business_scenario_specification.v1", "sfx:ref1:specification")
 _TEST_PLAN: Final = _ref("sfx.scenario_test_plan.v1", "sfx:ref1:test-plan")
+_DOSSIER: Final = _ref("sfx.scenario_dossier.v1", "sfx:ref1:dossier")
 _RUN: Final = {"run_id": "run-1", "mission_id": "mission-1", "candidate_id": "candidate-1"}
 
 SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
@@ -97,8 +254,8 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.submit_engineering": lambda _: {"workspace_id": WORKSPACE, "request": handoff_request()},
     "sfx.show_job": lambda _: _scenario(job_id="job-1"),
     "sfx.run_job": lambda _: _scenario(job_id="job-1"),
-    "sfx.check_safety": lambda _: _scenario(job_id="job-1", budgets=_BUDGETS),
-    "sfx.run_sandbox": lambda _: _scenario(job_id="job-1", run_id="run-1", test_plan_ref=_TEST_PLAN, budgets=_BUDGETS),
+    "sfx.check_safety": lambda _: _scenario(job_id="job-1"),
+    "sfx.run_sandbox": lambda _: _scenario(job_id="job-1", run_id="run-1", test_plan_ref=_TEST_PLAN),
     "sfx.evaluate_run": lambda _: _scenario(job_id="job-1", acceptance_truth=_planning()["acceptance_truth"], **_RUN),
     "sfx.show_verdict": lambda _: _scenario(**_RUN),
     "sfx.prepare_engineering_draft": lambda _: _scenario(
@@ -113,6 +270,52 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         "specification_ref": _SPECIFICATION,
         "test_plan_ref": _TEST_PLAN,
     },
+    "sfx.approve_dossier_export": lambda _: _scenario(
+        dossier_ref=_DOSSIER,
+        reviewed_digest=_DIGEST,
+        decision_proposal=TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
+    ),
+    "sfx.autonomy_read": _grant_query,
+    "sfx.autonomy_status": _grant_query,
+    "sfx.autonomy_record": _grant_request,
+    "sfx.autonomy_revoke": _grant_revocation,
+    "sfx.mission_pause": _mission_command,
+    "sfx.mission_resume": _mission_command,
+    "sfx.mission_revoke_grant": _mission_command,
+    "sfx.mission_status": _mission_command,
+    "sfx.mission_stop": _mission_command,
+    "sfx.catalog_list": lambda _: _sealed(CatalogListRequest, **_tenant_scoped(tag=None)),
+    "sfx.catalog_lookup": lambda _: _sealed(CatalogLookupRequest, **_package()),
+    "sfx.scenario_clone": lambda door: _sealed(
+        ScenarioCloneRequest, **_package(scenario_id="ref1-copy", work_item_id="work-item-copy", door=door)
+    ),
+    "sfx.dossier_assemble": _dossier_request,
+    "sfx.dossier_export": lambda _: _sealed(
+        DossierExportRequest, **_tenant_scoped(scenario_id="ref1"), dossier_ref=_DOSSIER, approval=_approval()
+    ),
+    "sfx.value_estimate": _value_request,
+    "sfx.value_handoff": _value_handoff,
+    "sfx.open_scenario": _open_scenario,
+    "sfx.intake_sources": _intake,
+    "sfx.discovery_turn": lambda _: _scenario(action="START"),
+    "sfx.store_specification": lambda _: _scenario(scenario_slug="invoice_validation"),
+    "sfx.store_blueprint": lambda _: _scenario(claims=[_data(claim) for claim in claims()]),
+    "sfx.store_mission": lambda _: _scenario(
+        mission_id="mission-1", execution_mode="ASSISTED", acceptance_truth=_planning()["acceptance_truth"]
+    ),
+    "sfx.declare_metrics": lambda _: _scenario(
+        mission_id="mission-1", work_item_id="work-item-ref1", rules=[_data(rule) for rule in RULES]
+    ),
+    "sfx.compare_candidates": lambda _: _scenario(
+        mission_id="mission-1",
+        work_item_id="work-item-ref1",
+        comparison_id="comparison-1",
+        declaration_digest=_DIGEST,
+    ),
+    "sfx.run_report": lambda _: _scenario(
+        mission_id="mission-1", candidate_id="candidate-1", blueprint_ref=_BLUEPRINT, run_id="run-1"
+    ),
+    "sfx.submit_delegated": _submit_delegated,
 }
 
 

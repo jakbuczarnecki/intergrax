@@ -2,7 +2,7 @@
 
 """PC-3: authority level x door x operation; the offline CLI rows are in the Tier-2 suite.
 
-No port is bound, so an allowed cell of a shared operation ends at its owner's port.
+Only the memberships are bound, so an allowed cell of a shared operation ends at its owner's port.
 """
 
 from __future__ import annotations
@@ -15,12 +15,12 @@ from agents.scenario_factory.services import SfxOperation
 from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.parity.design import denial
-from agents.scenario_factory.tests.parity.samples import encode, sample
+from agents.scenario_factory.tests.parity.samples import WORKSPACE, encode, sample
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
 
 from scenario_studio_application.tests.parity.doors import DOORS
-from scenario_studio_application.tests.support import principal
+from scenario_studio_application.tests.support import members, principal
 
 pytestmark = pytest.mark.unit
 
@@ -35,8 +35,8 @@ def _caller(kind: str) -> HarnessAuthenticatedPrincipal | None:
 
 def _cell(door: str, operation: SfxOperation, caller: str, **options: Any) -> str | None:
     content = encode(sample(operation.operation_id, door))  # type: ignore[arg-type]
-    layer = build_service_layer(SfxPorts())
-    body = DOORS[door](layer, operation.operation_id, content, _caller(caller), **options)
+    layer = build_service_layer(SfxPorts(memberships=members()))
+    body = DOORS[door](layer, operation.operation_id, content, _caller(caller), workspace=WORKSPACE, **options)
     return body["sfx.error"]["code"] if "sfx.error" in body else None
 
 

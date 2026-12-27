@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 from agents.scenario_factory.cli.main import COMMANDS, main
 from agents.scenario_factory.services import SfxServiceLayer
+from agents.scenario_factory.services.operations import COMMAND_TYPES
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
@@ -52,10 +53,12 @@ def via_api(
     *,
     level: str | None = None,
     mode: str = "MANUAL",
+    workspace: str | None = None,
 ) -> dict[str, Any]:
     app = FastAPI()
     register_sfx_routes(app, layer, harness_auth())
-    params = {"mode": mode} if level is None else {"mode": mode, "level": level}
+    options = {"mode": mode, "level": level, "workspace": workspace}
+    params = {name: value for name, value in options.items() if value is not None}
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_API_AUTHENTICATE, lambda *_, **__: caller)
         response = TestClient(app).post(route_path(operation_id), content=content, params=params)
@@ -70,12 +73,32 @@ def via_mcp(
     *,
     level: str | None = None,
     mode: str = "MANUAL",
+    workspace: str | None = None,
 ) -> dict[str, Any]:
+    """An artifact tool takes ``content``; a command tool takes one argument per member."""
     require_fastmcp()
     tool = sfx_mcp_tools(layer, harness_auth())[tool_name(operation_id)]
+    arguments = json.loads(content) if operation_id in COMMAND_TYPES else {"content": content.decode("utf-8")}
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_MCP_PRINCIPAL, lambda **_: caller)
-        return asyncio.run(_awaited(tool(content.decode("utf-8"), mode=mode, level=level)))
+        return asyncio.run(_awaited(tool(**arguments, mode=mode, level=level, workspace=workspace)))
+
+
+def _unique_members(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    if len({name for name, _ in pairs}) != len(pairs):
+        raise ValueError("duplicate member")
+    return dict(pairs)
+
+
+def mcp_can_send(operation_id: str, content: bytes) -> bool:
+    """A command tool takes named arguments: only an object without repeated members is sent."""
+    if operation_id not in COMMAND_TYPES:
+        return True
+    try:
+        data = json.loads(content, object_pairs_hook=_unique_members)
+    except ValueError:
+        return False
+    return isinstance(data, dict)
 
 
 def via_cli(operation_id: str, content: bytes, directory: Path, *options: str) -> dict[str, Any]:

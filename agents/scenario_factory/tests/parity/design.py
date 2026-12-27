@@ -12,11 +12,6 @@ from typing import Final
 
 from agents.scenario_factory.services import SfxOperation
 
-CLI_NOT_OFFERED: Final = (
-    "SFX_CANONICALIZATION.md section 4 PC-3: the offline CLI is L0/L1 on local files only; "
-    "this operation reads or writes a shared store"
-)
-
 _RANK: Final = {"L0": 0, "L1": 1, "L2": 2}
 
 
