@@ -60,3 +60,23 @@ test was run. **Verdict: ACCEPTED WITH FINDINGS**, none HIGH or MEDIUM. D3 and D
 Not checked by the reviewer: any test run, child delegation and graph context handling, resume in
 `session_persistence.py`, deployment values of `enabled_tool_ids`, queue access controls. Code written after
 `957008431c` is **not** covered.
+
+## Check of the host identity commit (ECS-S5-42-RECV4)
+
+Subject: commit `7ef26c3072` (parent `957008431c`). Read-only AI reviewer, not an author. Static reading only, no test was
+run. **Verdict: ACCEPTED WITH FINDINGS**, none HIGH or MEDIUM. E1 and E4 are closed: all six host-owned call sites build a
+SERVICE identity, and a caller-supplied name can neither make a run SERVICE nor a host job USER.
+
+| No | Severity | Finding | Disposition |
+|---|---|---|---|
+| G1 | LOW | Five of the six host call sites have no test of the principal type | Back to the author (tests only) |
+| G2 | LOW | The ACP test carries `request.identity` itself and so cannot tell it from a rebuilt identity | Back to the author (tests only) |
+| G3 | INFO | On a host without authentication a caller may name itself `lkw.managed_workspace` and stays USER, like any other invented name | Part of E2, OPEN |
+
+Not checked: test results, the inside of the LKW task executor, resume in `session_persistence.py`, child delegation,
+deployed `enabled_tool_ids`, queue access controls. Product code written after `7ef26c3072` is **not** covered.
+
+Two tests of `applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py` are red
+with this package: `test_cross_provider_three_mode_e2e` and
+`test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifecycles`. The same two are red without it
+(`8d9b08b066`) and on a `development` revision (`5ddf7cc80b`). Their cause was not analysed here.
