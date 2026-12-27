@@ -6,6 +6,8 @@ Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DEL
 
 Ruling record: [`OD-AF-85-DECISION-PACKAGE-T4-277D417A-2026-12-27.md`](../operator_decisions/OD-AF-85-DECISION-PACKAGE-T4-277D417A-2026-12-27.md). M3 candidate of the ruling: `277d417a70050850833c078bab1818be92d36145` (G2 `75879377930b61c29c420ae3ab7aad2db47abc4e`). The final pins are `<G2>`, `<R>`, `<FCS>`, `<M3>` and are open.
 
+Status after this record was written: the point 1 product fix is in PR 2361 is merged into `development` (merge commit `7f6de042208e7b643574bd4dbd73933fe78269f2`) and G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` is pinned ([`OD-AF-99`](../operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md)). The fix is not verified by a row auditor; this note rules no row.
+
 This record applies rulings. It gives no PASS verdict, moves no row status, changes no requirement, acceptance criterion or exception status, and does not edit the known-red register. Verdicts named below are those of the T4 row verdict index [`AFS_W7_T4_ROW_VERDICT_INDEX.md`](AFS_W7_T4_ROW_VERDICT_INDEX.md). Point 1 (cross-tenant read through `rag.retrieve`, DF-250) is a product fix and is not applied here; the rows it affects are re-ruled by the row auditors.
 
 Every row below carries to the final pin only where the ruled evidence is unchanged. The "input files to diff" lists are the files the cited ruling names; they are a starting point, not proof that nothing else matters. Command form: `git diff --name-only 277d417a70 <M3> -- <files>`.

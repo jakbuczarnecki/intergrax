@@ -21,6 +21,6 @@ ENTRY, then W8-01, W8-02, W8-03, W8-04, W8-05, W8-06, W8-07, W8-08. Documents ma
 
 ## State before the final pin
 
-- The ladder holds G2 `75879377930b61c29c420ae3ab7aad2db47abc4e` and M3 `277d417a70050850833c078bab1818be92d36145` (pinned by delegates under OD-AF-51, not ratified by the Operator). OD-AF-85 point 1 requires a new pin; `<G2>`, `<R>`, `<FCS>`, `<M3>` are open, and so is ENTRY.
+- PR 2361 is merged into `development` (merge commit `7f6de042208e7b643574bd4dbd73933fe78269f2`) and G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` is pinned ([`OD-AF-99`](../operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md), delegate under OD-AF-51, not ratified by the Operator). `<R>`, `<FCS>`, `<M3>` and ENTRY are open. The ladder's R, FCS and M3 values (M3 `277d417a70050850833c078bab1818be92d36145`) belong to G2 `75879377930b61c29c420ae3ab7aad2db47abc4e` and are stale.
 - OD-ARCH-FREEZE-01, OD-AF-15 and OD-AF-16b are OPEN in the decision register.
 - 109 checklist rows read OPEN (of 225), among them the W8 set. Auditor verdicts at T4: [`AFS_W7_T4_ROW_VERDICT_INDEX.md`](../w7_records/AFS_W7_T4_ROW_VERDICT_INDEX.md) (it changes no status).

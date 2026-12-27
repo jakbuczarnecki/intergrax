@@ -4,6 +4,8 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W7-05, section 1.8a rules 2 and 4). Item: AFS-W7-05-P352.
 
+Status after this record was written: PR 2361 is merged into `development` (merge commit `7f6de042208e7b643574bd4dbd73933fe78269f2`); G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` is pinned ([`OD-AF-99`](../operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md)); `<R>`, `<FCS>`, `<M3>` are open. The diff `75879377930b61c29c420ae3ab7aad2db47abc4e..4d605cc0ce7ed1a469ee4b9a42441a91e411d999` includes `intergrax/queueing/` paths and application host paths, so both conditional classes below apply. The class tables are otherwise as written; re-derive them from that diff before use.
+
 - **Form:** follows [`W7_CARRY_FORWARD_T3_T4.md`](rows_m3_277d417a/W7_CARRY_FORWARD_T3_T4.md). It is not an audit and rules no row.
 - **T4:** `277d417a70050850833c078bab1818be92d36145` (verdicts in [`AFS_W7_T4_ROW_VERDICT_INDEX.md`](AFS_W7_T4_ROW_VERDICT_INDEX.md)).
 - **Final pins:** `<G2>`, `<R>`, `<FCS>`, `<M3>`: open.
