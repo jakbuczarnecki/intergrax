@@ -123,6 +123,7 @@ members = [
   "applications/local_workspace_application",
   "applications/poc_template_application",
   "applications/research_application",
+  "applications/scenario_studio_application",
   "agents/boundary_demo",
   "agents/dispute_analyst",
   "agents/dispute_intake",
