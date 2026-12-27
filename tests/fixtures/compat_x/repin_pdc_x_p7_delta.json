@@ -3723,11 +3723,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1379:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1446:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2584:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2676:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3763,23 +3763,23 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1036:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1047:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1174:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:1185:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:543:5",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:554:5",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:730:6",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_dump:741:6",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:543:3",
+      "id": "exclusion.wire.intergrax.runtime.nexus.uaep.uaep_executor.py::module_level.model_validate:554:3",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {

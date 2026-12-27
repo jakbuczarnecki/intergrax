@@ -46,7 +46,7 @@ from intergrax.runtime.nexus.context.context_manager import ContextManager
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.nexus.retry.retry_engine import RetryPolicy
 from intergrax.runtime.nexus.task_classifier import ClassifyingTaskClassifier, TaskClassification
-from intergrax.runtime.nexus.uaep.uaep_executor import UAEPExecutor
+from intergrax.runtime.nexus.uaep.uaep_executor import UAEPBlockedError, UAEPExecutor
 from intergrax.runtime.policy.policy_engine import PolicyEngine
 from intergrax.runtime.policy.pre_model_policy_errors import PreModelPolicyConfigurationError
 from intergrax.runtime.policy.pre_model_principal import principal_id_from_request_identity
@@ -141,8 +141,9 @@ def test_loop_posture_reaches_the_uaep_executor_and_the_classifier(production_mo
 
 
 def test_agent_engine_builds_its_default_executor_with_its_posture() -> None:
-    engine = AgentEngine(_registry(), production_mode=True)
-    assert engine.uaep_executor.production_mode is True
+    # OPD-134: the default executor has no context assembly, so the strict posture refuses it at build.
+    with pytest.raises(UAEPBlockedError, match="missing: context_engine, llm_adapter"):
+        AgentEngine(_registry(), production_mode=True)
     assert AgentEngine(_registry()).uaep_executor.production_mode is False
 
 
@@ -152,7 +153,11 @@ def test_production_agent_engine_refuses_an_executor_without_the_posture() -> No
     engine = AgentEngine(
         _registry(),
         production_mode=True,
-        uaep_executor=UAEPExecutor(production_mode=True),
+        uaep_executor=UAEPExecutor(
+            production_mode=True,
+            context_engine=MagicMock(),
+            llm_adapter=FakeLLMAdapter(fixed_text="x"),
+        ),
     )
     assert engine.uaep_executor.production_mode is True
 

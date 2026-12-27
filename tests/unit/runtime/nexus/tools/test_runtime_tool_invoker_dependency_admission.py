@@ -26,7 +26,6 @@ from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyPolicy,
     DependencyConcurrencyPolicyMissingError,
 )
-from intergrax.contracts.idempotency_store import InvocationStatus
 from intergrax.runtime.cancellation.coordinator import cooperative_delay_seconds
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
 from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolScopeViolationError
@@ -829,7 +828,7 @@ def test_idempotency_replay_skips_admission() -> None:
     assert harness.admission.acquire_count == 1
 
 
-def test_claimed_admission_reject_finalizes_not_started() -> None:
+def test_claimed_admission_reject_releases_not_started() -> None:
     registry = ToolRegistry()
     _register(registry, "tool-a", side_effects=True)
     executor = _CountingExecutor()
@@ -879,17 +878,18 @@ def test_claimed_admission_reject_finalizes_not_started() -> None:
     harness.close()
     assert result.success is False
     assert result.effect_certainty is ToolEffectCertainty.NOT_STARTED
-    assert store.get_status(state.tenant_id, "reject-key") == InvocationStatus.COMPLETED
+    assert store.get_status(state.tenant_id, "reject-key") is None
 
 
 def test_policy_missing_post_claim_not_started() -> None:
     registry = ToolRegistry()
     _register(registry, "tool-a", side_effects=True)
     store = InMemoryIdempotencyStore()
+    executor = _CountingExecutor()
     coordinator = IdempotencyPreEffectCoordinator(idempotency_store=store)
     harness = _harness(
         registry=registry,
-        executor=_CountingExecutor(),
+        executor=executor,
         policies={_identity("other"): _reject(1)},
         pre_effect=coordinator,
     )
@@ -909,7 +909,8 @@ def test_policy_missing_post_claim_not_started() -> None:
                 ),
             )
     harness.close()
-    assert store.get_status(state.tenant_id, "pm-key") == InvocationStatus.COMPLETED
+    assert executor.calls == 0
+    assert store.get_status(state.tenant_id, "pm-key") is None
 
 
 def test_governance_denial_skips_admission() -> None:

@@ -550,8 +550,8 @@ def test_redrive_exception_settles_uncertain_and_stops_the_beat(
     with pytest.raises(RuntimeError, match="backend broke"):
         _call_redrive(invoker)
 
-    # The stubbed path never marks the effect boundary: the failure settles as a safe terminal (NOT_STARTED).
-    assert _status(store) is InvocationStatus.COMPLETED
+    # An earlier physical attempt preceded the redrive, so its failure never settles as NOT_STARTED.
+    assert _status(store) is InvocationStatus.UNCERTAIN
     assert _beats() == []
 
 

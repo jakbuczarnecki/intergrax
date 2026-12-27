@@ -34,6 +34,10 @@ def _strict_loop(**overrides: Any) -> NexusLoop:
     return NexusLoop(AgentRegistry(), production_mode=True, **kwargs)
 
 
+def _strict_executor(**overrides: Any) -> UAEPExecutor:
+    return UAEPExecutor(production_mode=True, context_engine=MagicMock(), llm_adapter=MagicMock(), **overrides)
+
+
 def _assert_refuses(manager: SandboxSessionManager) -> None:
     assert isinstance(manager, UnconfiguredSandboxSessionManager)
     with pytest.raises(SandboxManagerNotConfiguredError):
@@ -45,7 +49,7 @@ def _assert_refuses(manager: SandboxSessionManager) -> None:
 @pytest.mark.unit
 @pytest.mark.gate
 def test_uaep_strict_posture_does_not_default_the_sandbox_manager():
-    _assert_refuses(UAEPExecutor(production_mode=True).sandbox_manager)
+    _assert_refuses(_strict_executor().sandbox_manager)
 
 
 @pytest.mark.unit
@@ -60,7 +64,7 @@ def test_nexus_loop_strict_posture_does_not_default_the_sandbox_manager():
 @pytest.mark.gate
 def test_strict_posture_keeps_an_explicit_manager(tmp_path: Path):
     manager = SandboxSessionManager(root=tmp_path / "sbx")
-    assert UAEPExecutor(production_mode=True, sandbox_manager=manager).sandbox_manager is manager
+    assert _strict_executor(sandbox_manager=manager).sandbox_manager is manager
     loop = _strict_loop(sandbox_manager=manager)
     assert loop.sandbox_manager is manager
     assert loop._engine.sandbox_manager is manager
