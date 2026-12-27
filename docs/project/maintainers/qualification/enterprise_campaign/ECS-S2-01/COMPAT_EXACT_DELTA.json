@@ -277,6 +277,23 @@
       ],
       "removed": [],
       "cause": "New media download and transcription contracts; the method name translate_audio fires the heuristic. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
+    },
+    {
+      "repin": "ECS-S2-01 RP13",
+      "repin_commit": "the commit that adds this entry, on ecs-s5-42-rec",
+      "decision": "PENDING OPERATOR DECISION (not accepted by the Operator); see EVIDENCE.md",
+      "measured_at_sha": "94d271afc272b092c48c800c7f634bd2e65c0da2",
+      "added": [
+        {
+          "path": "intergrax/tools/providers/rag/run_tenant.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "120b41a11f"
+        }
+      ],
+      "removed": [],
+      "cause": "Run-tenant binding module for RAG tools (PR 2357) imports the invocation wiring adapter. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
     }
   ],
   "classifier_source": {

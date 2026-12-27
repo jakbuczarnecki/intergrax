@@ -137,6 +137,8 @@ _KNOWN_GROUPS = frozenset(
         # AFS-W7-07 re-pin: FRZ-DEBT-03 alias and facade removals
         "G-8d5b8a6c8",
         "G-9d0e184a1",
+        # ECS-S2-01 RP13 re-pin: run-tenant binding of RAG tools (PR 2357)
+        "G-120b41a11",
     }
 )
 
@@ -244,7 +246,7 @@ def test_the_legacy_projected_pin_matches_the_reconciliation_closure() -> None:
 def test_the_accepted_shim_delta_is_the_previous_paths_plus_the_four_heuristic_hits() -> None:
     fx = _fx()
     hits = tuple(h["path"] for h in fx["shim_heuristic_hits"])
-    assert len(hits) == len(set(hits)) == 32
+    assert len(hits) == len(set(hits)) == 33
     previous = tuple(fx["previous"]["shim_delta_added_paths"])
     assert len(previous) == 25
     assert not set(hits) & set(previous)
@@ -299,7 +301,7 @@ def test_nothing_is_unclassified_and_no_persisted_write_lacks_a_version() -> Non
         == PERSISTED_WITHOUT_VERSION_FINDING_COUNT
     )
     assert kinds.count("compat.shim") == guards["compat_shim_candidates"]
-    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 30
+    assert guards["compat_shim_candidates"] == _fx()["previous"]["compat_shim_candidates"] + 31
     # An added defect row is allowed only when the reconciliation table assesses that exact class as not a schema.
     reconciled = {
         f"defect.persisted.{row.module_path.replace('/', '.')}::{row.class_name}"

@@ -36,7 +36,7 @@ def _ecs_s2_01_record() -> dict:
 
 
 # Reviewed later members (ECS-S2-01 Acceptance), by name, so that a joint edit of fixture and record fails.
-# With the three added and one removed R10 members they make 28 added and two removed.
+# With the three added and one removed R10 members they make 29 added and two removed.
 _REVIEWED_LATER_ADDED = frozenset(
     {
         "intergrax/runtime/events/tool_event_summary.py",
@@ -64,6 +64,7 @@ _REVIEWED_LATER_ADDED = frozenset(
         "intergrax/runtime/execution/worker_recovery_governed_fulfillment_composition.py",
         "intergrax/tools/core/run_tenant_handler.py",
         "intergrax/integrations/contracts/document_parser.py",
+        "intergrax/tools/providers/rag/run_tenant.py",
     }
 )
 _REVIEWED_LATER_REMOVED = frozenset(

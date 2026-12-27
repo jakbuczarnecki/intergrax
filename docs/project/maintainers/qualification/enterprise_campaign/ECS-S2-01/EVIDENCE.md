@@ -342,3 +342,22 @@ counter values and the remainder fingerprint equal the ones above; its exclusion
 the RP8 lists did not name (part of finding V-4). The integration branch takes the `development` fixture and constants
 unchanged, so the measurement SHA is now `524805e7c0`. The row `partial_results.py:105:1` to line 115 above stays an
 integration-branch move that no fixture list names; it does not change a counter.
+
+## ECS-S2-01 RP13: one shim heuristic hit and counter re-pin (acceptance PENDING OPERATOR DECISION)
+
+PR 2357 (`120b41a11f`) entered the campaign branch with the merge of `development` (`0c66c7aa1d`) and adds two
+candidates. Measured in a fresh process with the unchanged classifier (`build_closed_world_report`) at `c5ebb39363`
+and at `94d271afc2`:
+
+| Candidate | Kind |
+|---|---|
+| `shim.intergrax.tools.providers.rag.run_tenant.py` | `compat.shim`, class `TRANSLATION_ONLY` |
+| `wire.intergrax.tools.core.run_tenant_handler.py::module_level.model_dump:65:1` | `wire.persistence` |
+
+The shim entry is a heuristic hit: the signal `source.contains:adapter` fires on line 11, the import of
+`effective_wiring_for_request` from `invocation_wiring_adapter`. The module is new code that keeps no old name,
+parameter or path alive. **The Operator has not accepted it**; it is recorded so that the gate stays id-exact.
+
+Counters: raw 7640 to 7642, remainder 7639 to 7641, semantic surfaces 2133 to 2134, legacy-projected 2036 to 2037,
+exclusions 5507 to 5508, `compat.shim` 528 to 529. The other five differences between the two exclusion sets are
+line moves of this package's edits, re-pinned on identical statement text (see `REPIN_13.md`).
