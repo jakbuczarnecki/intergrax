@@ -3723,11 +3723,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1446:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1453:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2676:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2683:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -4878,7 +4878,7 @@
       "path": "intergrax/tools/core/run_tenant_handler.py",
       "signal": "source.contains:adapter",
       "class": "TRANSLATION_ONLY",
-      "evidence_line": 12,
+      "evidence_line": 13,
       "evidence_text": "from intergrax.tools.invocation_wiring_adapter import effective_wiring_for_request",
       "classification": "heuristic hit, not a compatibility shim"
     },
