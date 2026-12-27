@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "2ff335eab4734237d8bc883d5701109ea9330e99",
+  "measured_at_sha": "2ce3be06a484612b5b151c47a57e52b5339827c7",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -3616,7 +3616,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:896:1",
+      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:907:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3644,11 +3644,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:480:1",
+      "id": "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:509:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:647:2",
+      "id": "exclusion.wire.intergrax.runtime.long_running.scheduler.py::module_level.model_validate:676:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3660,7 +3660,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:982:1",
+      "id": "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:993:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3792,11 +3792,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1418:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1499:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2616:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2731:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -5032,7 +5032,8 @@
     "AFS-W7-05-P353",
     "ECS-S2-01 RP13",
     "ECS-S2-01 RP14",
-    "AFS-W7-05-P359"
+    "AFS-W7-05-P359",
+    "ECS-S2-01 RP15"
   ],
   "compat_preserved": [
     {

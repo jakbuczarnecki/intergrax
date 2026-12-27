@@ -332,6 +332,23 @@
       ],
       "removed": [],
       "cause": "Tenant binding of the database, document, graph and records tool handlers (PR 2361) imports *_adapter modules. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
+    },
+    {
+      "repin": "ECS-S2-01 RP15",
+      "repin_commit": "the commit that adds this entry, on ecs-s2-01-rp15",
+      "decision": "Accepted by the Operator by name as a heuristic false hit, OD-AF-93 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification is not amended yet and needs its own specification change; see REPIN_15.md",
+      "measured_at_sha": "2ce3be06a484612b5b151c47a57e52b5339827c7",
+      "added": [
+        {
+          "path": "intergrax/applications/_shared/host_tenant_refusal.py",
+          "evidence_kinds": [
+            "source.contains:adapter"
+          ],
+          "introduced_by": "2ff335eab4"
+        }
+      ],
+      "removed": [],
+      "cause": "Host tenant refusal at run admission (PR 2361) imports ExecutionAdapter. Heuristic hit, class TRANSLATION_ONLY, not a compatibility shim."
     }
   ],
   "classifier_source": {
