@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
+from datetime import datetime
 from typing import Protocol, runtime_checkable
 
 from intergrax.contracts.execution_identity import validate_execution_id
@@ -34,6 +36,8 @@ class AdasScenarioResult:
     succeeded: bool = True
     # Upper bound of the cost of a failed scenario with known tokens and no measured cost.
     monetary_upper_bound: float | None = None
+    # False when the arm refused the scenario before dispatch (deadline): nothing was spent.
+    dispatched: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +65,10 @@ class AdasRootExecutionRequest:
     evidence_of: str | None = None
     # Dataset partition the arm runs ("tuning" or "validation"); inputs are comparable per partition.
     partition: str = "tuning"
+    # The search's absolute deadline and its clock; each scenario gets the time left when it starts and
+    # none starts after the deadline. None: only the arm's wall-time grant applies.
+    deadline_at: datetime | None = None
+    clock: Callable[[], datetime] | None = None
 
 
 @dataclass(frozen=True, slots=True)

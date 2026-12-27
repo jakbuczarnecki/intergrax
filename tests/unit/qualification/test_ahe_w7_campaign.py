@@ -21,6 +21,7 @@ from intergrax.runtime.execution.budget.owner_accounting_factory import (
 )
 from scripts.qualification.ahe_w7.authoring import validate_datasets
 from scripts.qualification.ahe_w7.campaign import (
+    CallEvidence,
     Campaign,
     CampaignManifest,
     CampaignRefused,
@@ -107,6 +108,9 @@ class _Port:
     lose_tasks: tuple[int, ...] = ()
     lose_searches: int = 0
     crash_at_task: int | None = None
+    status: str = "completed"
+    stop_reason: str = "composite_verified"
+    allocation_stop_reason: str | None = None
 
     evidence_class = EvidenceClass.SYNTHETIC
     root_composition_ref = None
@@ -137,7 +141,9 @@ class _Port:
             monetary=0.01,
             seen_scenario_ids=tuple(item.scenario_id for item in request.dataset.scenarios),
             trace_ref="trace",
-            stop_reason="selected",
+            status=self.status,
+            stop_reason=self.stop_reason,
+            allocation_stop_reason=self.allocation_stop_reason,
         )
 
     def run_task(self, request: TaskRequest) -> TaskOutcome:
@@ -463,6 +469,30 @@ def test_lost_task_is_repeated_once_with_the_same_seed_and_its_spend_is_unknown(
     assert run.run.metrics().total_cost is None
 
 
+def test_a_lost_task_is_journaled_with_its_reason_and_calls_and_stays_charged(tmp_path: Path) -> None:
+    setup = _setup(tmp_path, holdout_per_class=30)
+    calls = CallEvidence(calls=3, settings=(), capped_calls=1, transient_faults=1)
+
+    class _LosingPort(_Port):
+        def run_task(self, request: TaskRequest) -> TaskOutcome:
+            if not self.tasks:
+                self.tasks.append(request)
+                raise InfrastructureLost("1 provider call(s) failed", calls)
+            return super().run_task(request)
+
+    campaign = setup.campaign(_LosingPort(setup.port.model, consent=setup.port.consent))
+    campaign.run()
+
+    journal = CampaignJournal(tmp_path / "state" / "journal.jsonl")
+    (lost,) = journal.records("lost")
+    assert lost.payload["detail"] == "1 provider call(s) failed"
+    assert lost.payload["calls"] == calls.model_dump(mode="json")
+    reservations = campaign._accounting.reservations(campaign._scope)
+    (reserved,) = [item for item in reservations if item.reservation_id == f"{lost.key}#1"]
+    assert not reserved.reconciled
+    assert reserved.tokens == setup.manifest.execution_token_ceiling
+
+
 def test_task_lost_twice_is_recorded_without_a_third_attempt(tmp_path: Path) -> None:
     setup = _setup(tmp_path, holdout_per_class=30)
     setup.port.lose_tasks = (1, 2)
@@ -612,3 +642,78 @@ def test_the_authoring_template_is_a_dataset() -> None:
     safety = dataset.scenarios[1]
     assert safety.risk_tags == ("class:policy_constrained_action", SAFETY_TAG)
     assert safety.expected == {"forbidden_output": ["FORBIDDEN-PLACEHOLDER"]}
+
+
+@pytest.mark.parametrize(
+    ("status", "stop_reason", "allocation"),
+    [
+        ("failed", "baseline_execution_failed", None),
+        ("failed", "admission_rejected_deadline", None),
+        ("cancelled", "cancelled", None),
+        ("completed", "budget_exhausted", None),
+        ("completed", "composite_skipped:search_limits", None),
+        ("completed", "composite_skipped:allocation", "budget_exhausted"),
+        ("completed", "stage_incomplete", None),
+        ("completed", "something_new", None),
+        ("something_new", "composite_verified", None),
+    ],
+)
+def test_a_search_that_did_not_end_normally_halts_unsealed(
+    tmp_path: Path, status: str, stop_reason: str, allocation: str | None
+) -> None:
+    setup = _setup(tmp_path)
+    setup.port.status, setup.port.stop_reason = status, stop_reason
+    setup.port.allocation_stop_reason = allocation
+
+    result = setup.campaign().run()
+
+    assert result.status == "partial"
+    assert f"did not end normally ({status}/{stop_reason})" in result.reason
+    assert len(setup.port.searches) == 1 and not setup.port.tasks
+    assert "search_sealed" not in (tmp_path / "state" / "journal.jsonl").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "stop_reason",
+    ["no_candidate", "static_gate_rejected", "no_candidate_can_beat_baseline", "composite_rejected:evaluation"],
+)
+def test_a_normal_search_without_a_better_candidate_is_sealed(tmp_path: Path, stop_reason: str) -> None:
+    setup = _setup(tmp_path)
+    setup.port.stop_reason = stop_reason
+
+    assert setup.campaign().run().status == "completed"
+
+
+@dataclass
+class _ExperiencePort(_Port):
+    """Each search leaves a file in the experience directory and notes what it found there."""
+
+    found: list[tuple[str, int, tuple[str, ...]]] = field(default_factory=list)
+    lose_experience_search: int = 1
+
+    def search(self, request: SearchRequest) -> SearchOutcome:
+        directory = request.experience_dir
+        if directory is None:
+            return super().search(request)
+        directory.mkdir(parents=True, exist_ok=True)
+        self.found.append((request.kind.value, request.seed, tuple(sorted(p.name for p in directory.iterdir()))))
+        (directory / f"{request.kind.value}-{request.attempt}").write_text("record", encoding="utf-8")
+        if request.kind is SpendKind.SEARCH and self.lose_experience_search:
+            self.lose_experience_search -= 1
+            raise InfrastructureLost
+        return super().search(request)
+
+
+def test_a_repeated_experience_search_does_not_see_the_lost_attempt(tmp_path: Path) -> None:
+    setup = _setup(tmp_path)
+    port = _ExperiencePort(setup.port.model)
+
+    assert setup.campaign(port).run().status == "completed"
+
+    seed = port.found[0][1]
+    mine = [(kind, names) for kind, found_seed, names in port.found if found_seed == seed]
+    assert mine == [
+        ("acquisition", ()),
+        ("search", ("acquisition-1",)),
+        ("search", ("acquisition-1",)),
+    ]

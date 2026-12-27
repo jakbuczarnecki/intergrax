@@ -418,7 +418,18 @@ class W2TrialRunner:
             grant = RunBudget(
                 max_total_tokens=int(envelope.tokens) * len(reservations), max_wall_time_seconds=remaining
             )
-            admitted.append((reservations, replace(request, admitted_run_budget=grant, **self._route_bound())))
+            admitted.append(
+                (
+                    reservations,
+                    replace(
+                        request,
+                        admitted_run_budget=grant,
+                        deadline_at=self.limits.deadline_at,
+                        clock=self.clock,
+                        **self._route_bound(),
+                    ),
+                )
+            )
         self.candidates_admitted += candidates
         self.peak_parallelism = max(self.peak_parallelism, len(admitted))
         return admitted
@@ -558,6 +569,16 @@ class W2TrialRunner:
                 succeeded=unit.succeeded,
                 scenario_outputs=(),
             )
+            if not unit.dispatched:
+                # The arm refused it before dispatch: the reservation settles as not spent.
+                self.dispatched -= 1
+                try:
+                    self._release(reservation)
+                except Exception as exc:
+                    failures.append(f"accounting write failed: {type(exc).__name__}")
+                self._count(0.0, 0.0, money_known=True)
+                settled.append(one)
+                continue
             wall = None if unit.latency_ms is None else unit.latency_ms / 1000.0
             measured = None if measurement is None else _UnitMeasurement(wall, measurement.parallel_work)
             failure, priced = self._settle(reservation, one, measured)

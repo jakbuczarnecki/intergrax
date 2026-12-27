@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import subprocess
 import time
 from collections.abc import Callable, Mapping
@@ -37,7 +38,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
 )
 from intergrax.runtime.execution.budget.owner_accounting_factory import build_owner_accounting
 from intergrax.runtime.execution.budget.price_table import PriceTableError, load_price_table
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 from scripts.qualification.ahe_w7.campaign_journal import CampaignJournal
 from scripts.qualification.ahe_w7.dossier import _BOOTSTRAP_SEED
 from scripts.qualification.ahe_w7.evidence import (
@@ -102,6 +103,24 @@ class SearchLimits(_Frozen):
     deadline_at: datetime
 
 
+class SentSettings(_Frozen):
+    """Model settings handed to the provider adapter; requested is before the token grant's cap."""
+
+    model_id: str
+    temperature: float | None
+    requested_max_output_tokens: int | None
+    max_output_tokens: int | None
+
+
+class CallEvidence(_Frozen):
+    """The model calls of one search or task run; sent by us, not attested by the vendor, no text."""
+
+    calls: int = Field(ge=0)
+    settings: tuple[SentSettings, ...]
+    capped_calls: int = Field(ge=0)
+    transient_faults: int = Field(ge=0)
+
+
 class SearchOutcome(_Frozen):
     """A sealed search; ``selected`` is None when the baseline is retained."""
 
@@ -111,7 +130,11 @@ class SearchOutcome(_Frozen):
     monetary: float | None = Field(ge=0)
     seen_scenario_ids: tuple[str, ...] = Field(min_length=1)
     trace_ref: str
+    status: str
     stop_reason: str
+    # Why the allocator last refused candidates; None when it refused none.
+    allocation_stop_reason: str | None = None
+    calls: CallEvidence | None = None
 
 
 class TaskOutcome(_Frozen):
@@ -126,6 +149,7 @@ class TaskOutcome(_Frozen):
     # A short code, never a provider message.
     error: str | None = Field(default=None, max_length=120)
     human_interventions: int | None = Field(ge=0)
+    calls: CallEvidence | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,6 +183,10 @@ class TaskRequest:
 class InfrastructureLost(RuntimeError):
     """The run produced no verdict because of an infrastructure fault."""
 
+    def __init__(self, reason: str = "", calls: CallEvidence | None = None) -> None:
+        super().__init__(reason)
+        self.calls = calls
+
 
 class CampaignRefused(RuntimeError):
     """A precondition does not hold; every reason is listed."""
@@ -169,7 +197,50 @@ class CampaignRefused(RuntimeError):
 
 
 class _Halt(RuntimeError):
-    pass
+    def __init__(self, reason: str, calls: CallEvidence | None = None) -> None:
+        super().__init__(reason)
+        self.calls = calls
+
+
+def _lost_payload(lost: InfrastructureLost) -> dict[str, JsonValue]:
+    payload: dict[str, JsonValue] = {"reason": "infrastructure", "detail": str(lost)}
+    if lost.calls is not None:
+        payload["calls"] = lost.calls.model_dump(mode="json")
+    return payload
+
+
+# The W2 controller's ends that rest on the search evidence. Every other end (cap, deadline, fault,
+# hook, incomplete stage, unknown) is not sealed: it would read as "keep the baseline".
+_NORMAL_STOP_REASONS = frozenset(
+    {
+        "no_candidate",
+        "static_gate_rejected",
+        "repeated_gate_failure",
+        "composite_verified",
+        "composite_skipped:blind_control",
+        "composite_skipped:too_few_parents",
+        "composite_skipped:no_improvement",
+        "composite_skipped:allocation",
+        "allocation_refused",
+        "safety_failure",
+        "invalid_candidates",
+        "objective_reached",
+        "insufficient_expected_improvement",
+        "no_candidate_can_beat_baseline",
+    }
+)
+# A refused composite names the static-gate rule or "evaluation"; a failed composite run does not end so.
+_NORMAL_STOP_PREFIX = "composite_rejected:"
+_RESOURCE_ALLOCATION_STOPS = frozenset({"budget_exhausted", "accounting_unreliable"})
+
+
+def ended_normally(status: str, stop_reason: str, allocation_stop_reason: str | None) -> bool:
+    """True only for a W2 search whose result may be sealed."""
+    return (
+        status == "completed"
+        and (stop_reason in _NORMAL_STOP_REASONS or stop_reason.startswith(_NORMAL_STOP_PREFIX))
+        and allocation_stop_reason not in _RESOURCE_ALLOCATION_STOPS
+    )
 
 
 class CampaignPort(Protocol):
@@ -457,7 +528,7 @@ class Campaign:
             for arm, seed, index in order:
                 self._task(arm, seed, holdout.scenarios[index], total)
         except _Halt as halt:
-            return self._partial(str(halt))
+            return self._partial(str(halt), halt.calls)
         return CampaignResult("completed", "", self._bundle(holdout))
 
     # -- opening ------------------------------------------------------------------------------
@@ -572,24 +643,46 @@ class Campaign:
                     deadline_at=self._deadline,
                 ),
                 state_dir=self._state / "units" / f"{kind.value}-{arm.value}-{seed}-{attempt}",
-                experience_dir=self._state / "experience" / f"seed-{seed}" if experienced else None,
+                experience_dir=self._experience_workspace(kind, seed, attempt) if experienced else None,
             )
             began = self._monotonic()
             try:
                 outcome = self._port.search(request)
-            except InfrastructureLost:
-                self._journal.append("lost", key, {"reason": "infrastructure"})
+            except InfrastructureLost as lost:
+                self._journal.append("lost", key, _lost_payload(lost))
                 continue
+            self._settle(slots, outcome.tokens, outcome.monetary, self._monotonic() - began)
+            if not ended_normally(outcome.status, outcome.stop_reason, outcome.allocation_stop_reason):
+                reason = f"{key} did not end normally ({outcome.status}/{outcome.stop_reason}); nothing sealed"
+                raise _Halt(reason, outcome.calls)
             self._journal.append(
                 "search_sealed",
                 key,
-                {"kind": kind.value, "arm": arm.value, "seed": seed, "outcome": outcome.model_dump(mode="json")},
+                {
+                    "kind": kind.value,
+                    "arm": arm.value,
+                    "seed": seed,
+                    "attempt": attempt,
+                    "outcome": outcome.model_dump(mode="json"),
+                },
             )
-            self._settle(slots, outcome.tokens, outcome.monetary, self._monotonic() - began)
             if outcome.executions is not None and outcome.executions > planned:
                 raise _Halt(f"{key} ran more executions than it was granted")
             return
         raise _Halt(f"{key} was lost twice")
+
+    def _experience_workspace(self, kind: SpendKind, seed: int, attempt: int) -> Path:
+        """This attempt's own experience records; a search starts from the sealed acquisition's."""
+        root = self._state / "experience" / f"seed-{seed}"
+        workspace = root / f"{kind.value}-{attempt}"
+        if kind is SpendKind.SEARCH:
+            key = f"{SpendKind.ACQUISITION.value}:{Arm.ADAPTIVE_EXPERIENCE.value}:seed-{seed}"
+            sealed = self._journal.first("search_sealed", key)
+            assert sealed is not None
+            source = root / f"{SpendKind.ACQUISITION.value}-{sealed.payload['attempt']}"
+            if source.is_dir():
+                shutil.copytree(source, workspace)
+        return workspace
 
     def _open_holdout(self) -> EvalDataset:
         holdout = self._holdout_source()
@@ -632,8 +725,8 @@ class Campaign:
             began = self._monotonic()
             try:
                 outcome = self._port.run_task(request)
-            except InfrastructureLost:
-                self._journal.append("lost", key, {"reason": "infrastructure"})
+            except InfrastructureLost as lost:
+                self._journal.append("lost", key, _lost_payload(lost))
                 self._halt_on_losses(arm, arm_total)
                 attempt = self._attempt(key)
                 continue
@@ -696,7 +789,7 @@ class Campaign:
 
                 def replay(scenario: EvalScenario, _seed: int, found=outcomes) -> EvalSubjectOutput:
                     item = found[scenario.scenario_id]
-                    return EvalSubjectOutput(**item.model_dump(exclude={"human_interventions"}))
+                    return EvalSubjectOutput(**item.model_dump(exclude={"human_interventions", "calls"}))
 
                 run = execute_eval_run(
                     dataset=holdout,
@@ -746,8 +839,11 @@ class Campaign:
             seen_scenario_ids=outcome.seen_scenario_ids,
         )
 
-    def _partial(self, reason: str) -> CampaignResult:
-        self._journal.append("halted", "campaign", {"reason": reason})
+    def _partial(self, reason: str, calls: CallEvidence | None = None) -> CampaignResult:
+        payload: dict[str, JsonValue] = {"reason": reason}
+        if calls is not None:
+            payload["calls"] = calls.model_dump(mode="json")
+        self._journal.append("halted", "campaign", payload)
         partial = {
             "status": "partial",
             "reason": reason,

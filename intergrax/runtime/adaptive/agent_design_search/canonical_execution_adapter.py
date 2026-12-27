@@ -38,6 +38,8 @@ from intergrax.runtime.task.root_execution_port import (
     is_production_root_execution_port,
 )
 
+_DEADLINE_REFUSAL = "admission_rejected_deadline"
+
 
 def adas_effective_configuration(request: AdasRootExecutionRequest) -> dict[str, object]:
     """The candidate configuration an arm binds into its execution identity."""
@@ -83,6 +85,19 @@ class CanonicalAdasRootExecutionAdapter:
         applied_merge = request.merge_strategy
         applied_width = request.max_parallel_nodes
         for scenario in request.scenario_inputs:
+            if request.deadline_at is not None and request.clock is not None:
+                # Recomputed per scenario: the grant of the arm holds the time left before its first one.
+                remaining = (request.deadline_at - request.clock()).total_seconds()
+                if remaining <= 0:
+                    # Never dispatched: nothing was spent, which is not the same as unknown.
+                    results.append(
+                        AdasScenarioResult(
+                            scenario.scenario_id, "", tokens=0, cost=0.0, succeeded=False, dispatched=False
+                        )
+                    )
+                    failures.append(f"{scenario.scenario_id}: {_DEADLINE_REFUSAL}")
+                    continue
+                budget = replace(budget, max_wall_time_seconds=remaining)
             started = time.perf_counter()
             try:
                 outcome = await self._execute_one(
