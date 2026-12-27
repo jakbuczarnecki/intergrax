@@ -5,9 +5,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest
 from intergrax.tools.core.run_tenant_handler import (
@@ -197,18 +199,26 @@ def test_matching_run_tenant_reads_its_run_trace() -> None:
     reader.read_run.assert_called_once_with("run-a", "tenant-a")
 
 
-def test_cloud_queue_refuses_another_tenants_handle() -> None:
+def test_cloud_queue_refuses_another_tenants_handle(tmp_path: Path) -> None:
     client = MagicMock()
     client.send_message.return_value = "m-1"
-    queue = CloudTaskQueue(client, provider="fake")
-    owned = queue.enqueue(TaskRequest(tenant_id="tenant-a", run_id="r", task_name="t", payload=b"x"))
+    store = SqliteDistributedKVStore(tmp_path / "owners.sqlite")
+    owned = CloudTaskQueue(client, provider="fake", kv_store=store).enqueue(
+        TaskRequest(tenant_id="tenant-a", run_id="r", task_name="t", payload=b"x")
+    )
+    # A new instance: the owner record outlives the process that enqueued.
+    queue = CloudTaskQueue(client, provider="fake", kv_store=store)
     foreign = TaskHandle(task_id=owned.task_id, provider="fake", tenant_id="tenant-b")
+    unknown = TaskHandle(task_id="m-2", provider="fake", tenant_id="tenant-a")
     client.reset_mock()
 
+    for handle in (foreign, unknown):
+        with pytest.raises(PermissionError):
+            queue.get_status(handle)
+        with pytest.raises(PermissionError):
+            queue.get_result(handle)
     with pytest.raises(PermissionError):
-        queue.get_status(foreign)
-    with pytest.raises(PermissionError):
-        queue.get_result(foreign)
+        CloudTaskQueue(client, provider="fake").get_status(owned)
     assert client.mock_calls == []
 
     client.get_message_result.return_value = b"out"

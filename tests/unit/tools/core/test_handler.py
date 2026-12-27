@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import pytest
-from pydantic import BaseModel
-
 from intergrax.tools.core.handler import ServiceToolHandler, WiringContextToolHandler
 from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.registry.wiring import ToolWiringContext
+from pydantic import BaseModel
 
 pytestmark = pytest.mark.unit
 
