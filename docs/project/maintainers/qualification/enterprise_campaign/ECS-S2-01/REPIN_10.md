@@ -22,6 +22,9 @@ not change them and the gate lists them as known unrowed old names of renamed mo
 `intergrax/autonomous_work/worker_recovery_governed_fulfillment_composition.py` (`57a4b66a21`) and
 `intergrax/contracts/external_operation_redrive_trusted_effect_contracts.py` (`e9e59974f2`).
 
+2026-12-27: the `partial_results.py` row is removed from the module, because `9b0301131e` left the path with no net
+product diff (`REPIN_12.md`).
+
 ## Record corrections (findings V-2 and V-3)
 
 `EVIDENCE.md`, `COMPAT_EXACT_DELTA.json` and `accepted_shim_delta_replay_x_05549f9.json`: `document_parser.py` is
