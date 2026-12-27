@@ -99,6 +99,11 @@ def _manager(tenant: str) -> VectorstoreManager:
     return manager
 
 
+class _Splitter:
+    def split_documents(self, docs: list[Any], **_: Any) -> list[Any]:
+        return docs
+
+
 def _two_tenant_ctx(wired: str = "tenant-a") -> ToolWiringContext:
     """Probe scenario: integration profile wired, two tenants in the vector backend."""
     managers = {tenant: _manager(tenant) for tenant in ("tenant-a", "tenant-b")}
@@ -107,7 +112,7 @@ def _two_tenant_ctx(wired: str = "tenant-a") -> ToolWiringContext:
         embedding_manager=_Embeddings(),
         integration_profile=IntegrationProfile(vector_store="inmemory"),
         rag_profile=_PROFILE,
-        extras={"tenant_vectorstore_managers": managers},
+        extras={"tenant_vectorstore_managers": managers, "documents_splitter": _Splitter()},
     )
 
 
