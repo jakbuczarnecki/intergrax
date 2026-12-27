@@ -21,7 +21,7 @@ Run from a clean checkout of the named commit. The provider API key comes from t
 ```text
 uv run python -m scripts.qualification.ahe_w8 scenario-run \
   --out <empty directory> --seed <int> --code-sha <HEAD sha> \
-  --model <dated model id> --model-revision <YYYY-MM-DD> \
+  --model <dated model id> --model-revision <its dated suffix, e.g. 20251001> \
   --max-spend <USD cap> --consent-db <consent sqlite> --consent-ref <consent ref>
 
 uv run python -m scripts.qualification.ahe_w8 scenario-approve \
