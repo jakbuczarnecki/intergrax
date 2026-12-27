@@ -81,7 +81,7 @@ def create_scenario_studio_application(
         for gap in built.unbound:
             _LOGGER.warning("scenario studio not configured: %s", gap)
         if settings.data_dir is not None:
-            _LOGGER.warning(
+            _LOGGER.info(
                 "scenario studio approvals: a member approves only after the local command "
                 "python -m scenario_studio_application.host.approval_rights "
                 "--tenant T --workspace W --principal P"

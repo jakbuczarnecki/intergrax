@@ -36,22 +36,26 @@ the repository `mcp` extra (`uv sync --extra mcp`).
 First membership of an installation (explicit, never granted to a caller):
 `python -m scenario_studio_application.host.membership --tenant T --workspace W --principal P`.
 
+Scenario records are kept in the platform filesystem object storage rooted at
+`<data directory>/objects`. A profile that names its own object storage keeps it.
+
 Start-up logs one warning per capability that stays unbound. Today:
 
-- Scenario records and every operation on them (`sfx.port.unbound`): no platform object storage
-  implements `ConditionalObjectStorage`, which collaborative work content needs. A provider selected
-  by the integration profile that implements it is bound automatically.
+- Blueprint approval and sandbox certification: both require an accepted platform decision for the
+  named proposal, and nothing in this host records one (`sfx.lifecycle.transition_rejected`, "the
+  decision is not approved"). The lifecycle of a started host therefore ends at `BLUEPRINTED`.
+- Sessions over the HTTP door answer 500: the platform `SQLiteSessionStorage` connection is bound to
+  the thread that created it.
 - Engineering jobs: no local durable `ConditionalDocumentStore`; bound when the profile selects one.
 - Sandbox runs, replay, metrics: a scenario composition takes in-process `Agent` objects, and the
   host never imports generated code.
 - Business measurements (no source); SEF-X submission, delegated engineering, the mission
   driver and grants (off); malware scanner (no vendor, sources stay quarantined).
 
-Bound without records: memberships, run events, capability catalog, decision records. A member is
-therefore told that records are unbound and a non-member is refused. Sessions need records.
+The capability catalog is the shipped tool and skill bundles of the platform, registered at start.
 
-Durable under the data directory: collaborative work and memberships, sessions, run events,
-decision records.
+Durable under the data directory: collaborative work and memberships, scenario records, sessions,
+run events, decision records.
 
 ## Who may approve
 
@@ -66,6 +70,7 @@ scope opens only that operation; the operation is shared by all three approval k
 sandbox certification, dossier export). A human identity-provider principal and no self-approval
 are still required.
 
-Add `--revoke` to revoke the grant. Revocation is kept: the command never overwrites a row, so it
-does not re-grant a revoked principal. There is no API, MCP or CLI door for either.
+Add `--revoke` to revoke the grant. Running the command again without it re-activates a revoked
+grant of exactly this scope; any other differing row is an error and is not overwritten. There is
+no API, MCP or CLI door for either.
 

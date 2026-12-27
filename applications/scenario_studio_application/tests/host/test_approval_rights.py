@@ -22,6 +22,7 @@ from intergrax.collaborative_work.repository import (
 )
 from intergrax.contracts.collaborative_work import (
     ArtifactContentRef,
+    AuthorityGrantStatus,
     CollaborativeWorkAuthorizationDenied,
     WorkArtifactVersionRef,
 )
@@ -182,18 +183,40 @@ def test_the_grant_does_not_lift_the_approver_rules(
     assert refused.value.code == code
 
 
-def test_repeating_is_safe_and_revocation_holds(tmp_path: Path) -> None:
-    _member(tmp_path, APPROVER)
-    _grant(tmp_path, APPROVER)
-    assert _grant(tmp_path, APPROVER).startswith("unchanged")
-
+def test_repeating_is_safe_revocation_holds_and_the_command_grants_again(tmp_path: Path) -> None:
     scope = {"tenant_id": TENANT, "workspace_id": WORKSPACE, "principal_id": APPROVER}
-    assert revoke_approval_rights(str(tmp_path), **scope).startswith("revoked")
-    assert revoke_approval_rights(str(tmp_path), **scope).startswith("unchanged")
+    _member(tmp_path / "revoked", APPROVER)
+    _grant(tmp_path / "revoked", APPROVER)
+    assert _grant(tmp_path / "revoked", APPROVER).startswith("unchanged")
+    assert revoke_approval_rights(str(tmp_path / "revoked"), **scope).startswith("revoked")
+    assert revoke_approval_rights(str(tmp_path / "revoked"), **scope).startswith("unchanged")
+    with pytest.raises(CollaborativeWorkAuthorizationDenied):
+        _approve(tmp_path / "revoked", APPROVER)
+
+    _member(tmp_path / "again", APPROVER)
+    _grant(tmp_path / "again", APPROVER)
+    revoke_approval_rights(str(tmp_path / "again"), **scope)
+    assert _grant(tmp_path / "again", APPROVER).startswith("granted")
+    assert _approve(tmp_path / "again", APPROVER).approver.principal_id == APPROVER
+
+
+def test_a_revoked_grant_of_another_scope_stays_revoked(tmp_path: Path) -> None:
+    _member(tmp_path, APPROVER)
+    repositories = open_sqlite_collaborative_work_repositories(str(collaborative_work_db(str(tmp_path))))
+    repositories.core.principal_authority.create(
+        CreatePrincipalAuthorityGrantCommand(
+            tenant_id=TENANT,
+            workspace_id=WORKSPACE,
+            authority_grant_id="grant-other",
+            principal_id=APPROVER,
+            authority_scopes=("workspace.read",),
+            status=AuthorityGrantStatus.REVOKED,
+        )
+    )
+    repositories.close()
+
     with pytest.raises(ApprovalRightsError, match="not overwritten"):
         _grant(tmp_path, APPROVER)
-    with pytest.raises(CollaborativeWorkAuthorizationDenied):
-        _approve(tmp_path, APPROVER)
 
 
 def test_a_conflicting_row_is_not_overwritten(tmp_path: Path) -> None:

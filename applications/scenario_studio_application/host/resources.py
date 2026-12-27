@@ -3,8 +3,9 @@
 """``StudioResources`` of a started LAB host, built from existing platform implementations.
 
 One data directory holds the durable local stores; the integration profile selects object
-and document storage. What has no platform implementation here stays unbound and is named
-in ``HostResources.unbound``. There is no in-memory fallback.
+and document storage, and a profile without object storage gets the platform filesystem
+provider rooted in that directory. What has no platform implementation here stays unbound
+and is named in ``HostResources.unbound``. There is no in-memory fallback.
 """
 
 from __future__ import annotations
@@ -28,8 +29,12 @@ from intergrax.collaborative_work.persistence import (
 from intergrax.collaborative_work.policy_source import CollaborativePolicyEvaluator
 from intergrax.contracts.runtime_policy_bundle import ImmutableRuntimePolicyBundle
 from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.integrations.contracts.binding import IntegrationBinding
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
 from intergrax.integrations.contracts.object_storage import ConditionalObjectStorage
+from intergrax.integrations.providers.object_storage.filesystem.manifest import (
+    MANIFEST as FILESYSTEM_OBJECT_STORAGE,
+)
 from intergrax.integrations.registry.factory import resolve
 from intergrax.integrations.registry.profile import IntegrationProfile
 from intergrax.queueing.worker.retry_policy import RetryPolicy
@@ -42,11 +47,15 @@ from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.nexus.session.session_manager import SessionManager
 from intergrax.runtime.nexus.session.sqlite_session_storage import SQLiteSessionStorage
 from intergrax.runtime.policy.runtime_policy_bundle_evaluator import RuntimePolicyBundleEvaluator
+from intergrax.skills.registry.bootstrap import register_default_skills
+from intergrax.tools.registry.bootstrap import register_default_tools
 
 from scenario_studio_application.host.composition import CollaborativeWorkResources, JobResources, StudioResources
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 
 COLLABORATIVE_WORK_DB = "collaborative_work.sqlite"
+#: Root of the filesystem object storage, below the data directory.
+OBJECT_STORAGE_DIR = "objects"
 
 
 @dataclass(frozen=True)
@@ -76,18 +85,20 @@ def build_host_resources(
         )
     data = Path(settings.data_dir).resolve()
     data.mkdir(parents=True, exist_ok=True)
-    profile = environment.integration_profile
+    profile = _with_object_storage(environment.integration_profile, data)
     unbound = [
         "sandbox runs, replay and metrics: the platform cannot load a generated package outside the host process",
         "business measurements: no source",
+        "blueprint approval and sandbox certification: nothing in this host records the accepted "
+        "platform decision they require",
     ]
     repositories = open_sqlite_collaborative_work_repositories(str(collaborative_work_db(str(data))))
     content = object_storage or _conditional_object_storage(profile)
     work = None
     if content is None:
         unbound.append(
-            "scenario records and every operation on them: the integration profile has no object storage "
-            "implementing ConditionalObjectStorage"
+            "scenario records and every operation on them: the object storage of the integration profile "
+            "does not implement ConditionalObjectStorage"
         )
     else:
         work = _collaborative_work(repositories, ObjectStorageArtifactContentStore(content))
@@ -111,6 +122,10 @@ def build_host_resources(
                 retry_on_handler_exception=False,
             ),
         )
+    # The catalog sources read the process registries, which stay empty until the shipped bundles
+    # are registered; an empty catalog resolves no requirement, so no blueprint can be composed.
+    register_default_tools()
+    register_default_skills()
     resources = StudioResources(
         collaborative_work=work,
         memberships=repositories.core.membership,
@@ -163,8 +178,22 @@ def _collaborative_work(
     )
 
 
-def _conditional_object_storage(profile: IntegrationProfile | None) -> ConditionalObjectStorage | None:
-    if profile is None or profile.object_storage is None:
+def _with_object_storage(profile: IntegrationProfile | None, data: Path) -> IntegrationProfile:
+    """``profile`` unchanged when it names object storage, else with the filesystem provider."""
+    base = profile or IntegrationProfile()
+    if base.object_storage is not None:
+        return base
+    options = {"root_dir": str(data / OBJECT_STORAGE_DIR), "prefix": ""}
+    return base.model_copy(
+        update={
+            "object_storage": IntegrationBinding.from_manifest(FILESYSTEM_OBJECT_STORAGE),
+            "options": {**base.options, FILESYSTEM_OBJECT_STORAGE.slug: options},
+        }
+    )
+
+
+def _conditional_object_storage(profile: IntegrationProfile) -> ConditionalObjectStorage | None:
+    if profile.object_storage is None:
         return None
     provider = resolve(IntegrationCategory.OBJECT_STORAGE, profile=profile)
     return provider if isinstance(provider, ConditionalObjectStorage) else None

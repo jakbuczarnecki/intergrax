@@ -7,7 +7,8 @@
 It writes the principal's authority grant, the workspace ALLOW rule of that scope and the
 policy profile of the decision-binding operation, without a runtime policy layer. The
 approval itself still refuses a principal that is not an identity-provider human
-(OD-SFX-17) and an author of the approved record (OD-SFX-18).
+(OD-SFX-17) and an author of the approved record (OD-SFX-18). Granting again re-activates
+a revoked grant of exactly this scope.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from intergrax.collaborative_work.repository import (
     CreateCollaborativePolicyRuleCommand,
     CreatePrincipalAuthorityGrantCommand,
     PrincipalAuthorityGrantScopeKey,
+    PrincipalAuthorityRepository,
     UpdatePrincipalAuthorityGrantCommand,
 )
 from intergrax.contracts.collaborative_work import (
@@ -34,6 +36,7 @@ from intergrax.contracts.collaborative_work import (
     OperationPolicyRequirement,
     PolicyCompositionLayer,
     PolicyLayerApplicability,
+    PrincipalAuthorityGrant,
 )
 from intergrax.contracts.policy_action import PolicyAction
 
@@ -50,7 +53,10 @@ class ApprovalRightsError(RuntimeError):
 
 
 def grant_approval_rights(data_dir: str, *, tenant_id: str, workspace_id: str, principal_id: str) -> str:
-    """Create what is missing of grant, rule and profile; a differing existing row is an error."""
+    """Create what is missing of grant, rule and profile and re-activate a revoked grant of this scope.
+
+    Any other difference of an existing row is an error.
+    """
     repositories = open_sqlite_collaborative_work_repositories(str(collaborative_work_db(data_dir)))
     try:
         core = repositories.core
@@ -62,9 +68,9 @@ def grant_approval_rights(data_dir: str, *, tenant_id: str, workspace_id: str, p
         grant = core.principal_authority.get_for_principal(
             tenant_id=tenant_id, workspace_id=workspace_id, principal_id=principal_id
         )
-        if grant is not None and (grant.authority_scopes, grant.status) != (
-            (APPROVAL_SCOPE,),
-            AuthorityGrantStatus.ACTIVE,
+        if grant is not None and (
+            grant.authority_scopes != (APPROVAL_SCOPE,)
+            or grant.status not in (AuthorityGrantStatus.ACTIVE, AuthorityGrantStatus.REVOKED)
         ):
             raise ApprovalRightsError(
                 f"{principal_id} holds a different authority grant ({grant.status.value}); it is not overwritten"
@@ -115,7 +121,10 @@ def grant_approval_rights(data_dir: str, *, tenant_id: str, workspace_id: str, p
         if profile is None:
             core.operation_profile.create(wanted)
         if grant is not None:
-            return f"unchanged: {principal_id} already may approve in {workspace_id}"
+            if grant.status is AuthorityGrantStatus.ACTIVE:
+                return f"unchanged: {principal_id} already may approve in {workspace_id}"
+            _set_grant_status(core.principal_authority, grant, AuthorityGrantStatus.ACTIVE)
+            return f"granted: {principal_id} may approve in {workspace_id} again"
         core.principal_authority.create(
             CreatePrincipalAuthorityGrantCommand(
                 tenant_id=tenant_id,
@@ -141,19 +150,27 @@ def revoke_approval_rights(data_dir: str, *, tenant_id: str, workspace_id: str, 
             raise ApprovalRightsError(f"{principal_id} holds no approval grant of this command in {workspace_id}")
         if grant.status is AuthorityGrantStatus.REVOKED:
             return f"unchanged: the approval right of {principal_id} is already revoked"
-        authority.update(
-            UpdatePrincipalAuthorityGrantCommand(
-                scope=PrincipalAuthorityGrantScopeKey(
-                    tenant_id=tenant_id, workspace_id=workspace_id, authority_grant_id=grant.authority_grant_id
-                ),
-                expected_revision=grant.revision,
-                authority_scopes=grant.authority_scopes,
-                status=AuthorityGrantStatus.REVOKED,
-            )
-        )
+        _set_grant_status(authority, grant, AuthorityGrantStatus.REVOKED)
         return f"revoked: {principal_id} no longer approves in {workspace_id}"
     finally:
         repositories.close()
+
+
+def _set_grant_status(
+    authority: PrincipalAuthorityRepository, grant: PrincipalAuthorityGrant, status: AuthorityGrantStatus
+) -> None:
+    authority.update(
+        UpdatePrincipalAuthorityGrantCommand(
+            scope=PrincipalAuthorityGrantScopeKey(
+                tenant_id=grant.tenant_id,
+                workspace_id=grant.workspace_id,
+                authority_grant_id=grant.authority_grant_id,
+            ),
+            expected_revision=grant.revision,
+            authority_scopes=grant.authority_scopes,
+            status=status,
+        )
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
