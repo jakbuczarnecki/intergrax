@@ -69,8 +69,8 @@ _REQUEST = re.compile(r"amount=(\d+), damaged=(yes|no)")
 class _RefundAdapter(BaseLLMAdapter):
     """Answers the refund task by policy; analyst and reviewer return notes.
 
-    The first execution of a case (the baseline) is answered slowly: the product counts any higher
-    mean latency of a candidate as a regression, so timing noise must not decide the selection.
+    The first execution of a case (the baseline) is answered slowly: the fake's latencies are tiny,
+    so their noise alone could exceed the 20% the LAB host tolerates and decide the selection.
     """
 
     def __init__(self, *, input_tokens: int = 20, lose_calls: int = 0, on_call=None) -> None:

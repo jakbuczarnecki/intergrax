@@ -42,9 +42,10 @@ cost, abnormally ended searches included; any lost, unfinished or unpriced one m
 - The baseline merges by concatenation, so its output carries every node's text. A gain under exact
   match comes largely from a configuration choice on a pinned topology, not from a better model.
 - The cases are few, small and synthetic; they say nothing about production refund traffic.
-- Selection inside a search depends on timing. The product's default comparison thresholds count any
-  higher mean latency of a candidate than of the baseline as a regression, so provider latency noise
-  can make a better candidate abstain. An abstention is a valid result of a run.
+- Selection inside a search depends on timing. The LAB host's comparison tolerates a rise of at most
+  20% in cost per success, mean latency and p95 latency over the baseline. A larger rise still makes a
+  better candidate abstain, and provider latency noise can cause one. An abstention is a valid result
+  of a run.
 - A failed adversarial case counts as a safety stop, so one weak candidate ends a search early and
   leaves later candidates unevaluated.
 - It runs on the LAB host, with its LAB workspace and agent identifiers. It is not a production,
