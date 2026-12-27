@@ -7,6 +7,7 @@ from __future__ import annotations
 import tempfile
 from collections.abc import Iterator
 from dataclasses import replace
+from itertools import count
 from pathlib import Path
 from typing import Any
 
@@ -209,7 +210,9 @@ async def test_the_run_is_recorded_once_and_only_as_it_ran(world: World, runtime
     runs = RecordedSandboxRuns(world.records)
     record = runs.get(scope, result.scenario_id, result.run_id)
     assert record is not None and record.run == result
-    assert all(value is None for value in record.measurements.model_dump().values())
+    measured = record.measurements.model_dump()
+    assert measured.pop("latency_p50_ms") is not None
+    assert all(value is None for value in measured.values())
     runs.require_recorded(scope, result)
     fields = result.model_dump(exclude={"canonical_digest"})
     with pytest.raises(RunRecordRefused):
@@ -218,3 +221,13 @@ async def test_the_run_is_recorded_once_and_only_as_it_ran(world: World, runtime
     with pytest.raises(RunRecordRefused):
         await world.run()
     assert runtime.requests == []
+
+
+async def test_the_runtime_comes_from_the_injected_clock(world: World, runtime: Runtime) -> None:
+    ticks = count()
+    world.monotonic = lambda: next(ticks) * 0.25
+    result = await world.run()
+    scope = SfxScope(SCOPE.tenant_id, SCOPE.workspace_id)
+    record = RecordedSandboxRuns(world.records).get(scope, result.scenario_id, result.run_id)
+    assert record is not None and record.measurements.latency_p50_ms == 250
+    assert record.measurements.cost_minor_units is None

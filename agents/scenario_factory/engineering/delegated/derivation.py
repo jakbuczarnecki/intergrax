@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from agents.scenario_factory.autonomy import SfxGrantRecord
 from agents.scenario_factory.autonomy.enforcement import time_state
 from agents.scenario_factory.canonical import (
+    CanonicalizationError,
     canonical_digest,
     canonical_json_bytes,
     parse_json_strict,
@@ -122,6 +123,8 @@ def derive_delegated_intent(
         "candidate_revision": planned.candidate_revision,
         "iteration_digest": planned.canonical_digest,
         "blueprint_digest": blueprint.canonical_digest,
+        #: Free text of the iteration, so as untrusted as the rest of the intent text.
+        "improvement_hypothesis": planned.improvement_hypothesis,
     }
     identity = [base.intent_id, mission.mission_id, planned.candidate_id]
     try:
@@ -131,7 +134,7 @@ def derive_delegated_intent(
             operator_id=base.operator_id,
             created_at=base.created_at,
         )
-    except ValidationError as exc:
+    except (CanonicalizationError, ValidationError) as exc:
         raise BlueprintRefused("the records do not fit an engineering intent") from exc
 
 
