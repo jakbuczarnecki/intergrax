@@ -2,7 +2,7 @@
 
 **DRAFT — no outcome claimed.** Refreshed and prepared before the final pin; claims no outcome. Skeletons only. SHAs, run ids, verdicts and decisions are open. Nothing here is an Operator decision, a signature or a ladder row; `ARCH_FREEZE_SHA_LADDER.md` is not changed.
 
-Pin state: G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` is pinned ([`OD-AF-99`](../operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md)); `<R>`, `<FCS>`, `<M3>` are open. The T4 verdicts below belong to the earlier G2.
+Pin state: G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` is pinned ([`OD-AF-99`](../operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md)); PR 2361 (`7f6de04220`) and PR 2360 (`9e3589c300`) are merged; `<R>`, `<FCS>`, `<M3>` are not produced. DF-253 to DF-258 are open. The T4 verdicts below belong to the earlier G2. Reserved acts still required: [`W8_PREP_DOSSIER.md`](W8_PREP_DOSSIER.md), section `Operator acts still required`.
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md`, AFS-W7-21, AFS-W7-22, AFS-W7-23.
 
@@ -201,3 +201,4 @@ Not applied to the ladder. Each SHA must be an ancestor of `development`, and `e
 - The deciding authority for ENTRY by name, and whether OD-AF-61 delegation reaches it (spec 1.8a rule 3 lists ENTRY as reserved).
 - DF-246 (stale ladder text): recorded against the earlier G2 row. The ladder G2 row now holds G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` ([`OD-AF-99`](../operator_decisions/OD-AF-99-G2-PIN-4d605cc0-2026-12-27.md); PR 2361 is merged into `development` (merge commit `7f6de042208e7b643574bd4dbd73933fe78269f2`)) and says that the R, FCS, M3 and later rows are stale for it. The ladder is not edited here.
 - DF-248 (authority for the PRD-01/02 exclusion): it is cited as OD-AF-18; the authority is X-1 (OD-AF-24; DP-34, DP-35). Cite those when the rows are rebound.
+- DF-253 to DF-258 ([`ARCH_FREEZE_DEFERRED_FINDINGS.md`](../ARCH_FREEZE_DEFERRED_FINDINGS.md)): open; their effect on ENTRY is not determined.
