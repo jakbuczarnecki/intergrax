@@ -3,14 +3,14 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.records.contracts import (
+    RecordsCountInput,
+    RecordsCountOutput,
     RecordsDeleteInput,
     RecordsDeleteOutput,
     RecordsDescribeCollectionInput,
     RecordsDescribeCollectionOutput,
-    RecordsCountInput,
-    RecordsCountOutput,
     RecordsGetInput,
     RecordsGetOutput,
     RecordsPutInput,
@@ -28,27 +28,27 @@ from intergrax.tools.providers.records.service import (
 )
 
 
-class RecordsGetHandler(ServiceToolHandler[RecordsGetInput, RecordsGetOutput]):
+class RecordsGetHandler(RunTenantScopedToolHandler[RecordsGetInput, RecordsGetOutput]):
     _service = records_get
 
 
-class RecordsPutHandler(ServiceToolHandler[RecordsPutInput, RecordsPutOutput]):
+class RecordsPutHandler(RunTenantScopedToolHandler[RecordsPutInput, RecordsPutOutput]):
     _service = records_put
 
 
-class RecordsDeleteHandler(ServiceToolHandler[RecordsDeleteInput, RecordsDeleteOutput]):
+class RecordsDeleteHandler(RunTenantScopedToolHandler[RecordsDeleteInput, RecordsDeleteOutput]):
     _service = records_delete
 
 
-class RecordsQueryHandler(ServiceToolHandler[RecordsQueryInput, RecordsQueryOutput]):
+class RecordsQueryHandler(RunTenantScopedToolHandler[RecordsQueryInput, RecordsQueryOutput]):
     _service = records_query
 
 
 class RecordsDescribeCollectionHandler(
-    ServiceToolHandler[RecordsDescribeCollectionInput, RecordsDescribeCollectionOutput]
+    RunTenantScopedToolHandler[RecordsDescribeCollectionInput, RecordsDescribeCollectionOutput]
 ):
     _service = records_describe_collection
 
 
-class RecordsCountHandler(ServiceToolHandler[RecordsCountInput, RecordsCountOutput]):
+class RecordsCountHandler(RunTenantScopedToolHandler[RecordsCountInput, RecordsCountOutput]):
     _service = records_count

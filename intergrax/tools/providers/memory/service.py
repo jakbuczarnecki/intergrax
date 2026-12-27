@@ -178,10 +178,12 @@ def memory_semantic_search(
         return MemorySemanticSearchOutput(used=False, reason="empty_query")
 
     hits: list[MemorySemanticHit] = []
-
-    if params.include_ltm:
+    episodic_requested = params.include_episodic and bool(params.session_id.strip())
+    if params.include_ltm or episodic_requested:
         plane, identity = _require_memory_control_context(ctx)
         _assert_tool_user_matches_identity(user_id, identity)
+
+    if params.include_ltm:
         scope = user_memory_scope(identity)
         recall = run_async(
             plane.recall(
@@ -201,13 +203,13 @@ def memory_semantic_search(
                 )
             )
 
-    if params.include_episodic and params.session_id.strip():
+    if episodic_requested:
         session_manager = _session_manager_from_context(ctx)
         episodic = run_async(
             session_manager.search_session_semantic_recall(
                 tenant_id=bound_tenant_id(ctx, params.tenant_id),
                 session_id=params.session_id.strip(),
-                user_id=user_id,
+                user_id=(identity.user_id or "").strip(),
                 query=query,
                 top_k=params.top_k,
                 include_cross_session=params.include_cross_session_episodic,

@@ -8,6 +8,7 @@ import base64
 
 import pytest
 from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
+from intergrax.tools.core.run_tenant_handler import RunTenantRefusedError
 from intergrax.tools.providers.cache.contracts import CacheGetInput, CacheListKeysInput, CacheSetInput
 from intergrax.tools.providers.cache.service import cache_get, cache_list_keys, cache_set
 from intergrax.tools.providers.harness.contracts import HarnessGetRunInput, HarnessListRunsInput
@@ -95,8 +96,8 @@ def test_cache_no_trusted_tenant_refused() -> None:
 
 def test_hitl_submit_for_other_tenant_refused_and_nothing_recorded() -> None:
     store = InMemoryHumanDecisionPersistence()
-    ctx = ToolWiringContext(human_decision_store=store, tenant_id="tenant-1")
-    with pytest.raises(TenantScopeRequiredError):
+    ctx = ToolWiringContext(human_decision_store=store, tenant_id="tenant-1", run_tenant_id="tenant-1")
+    with pytest.raises(RunTenantRefusedError):
         hitl_submit_response(
             ctx,
             HitlSubmitResponseInput(
@@ -109,11 +110,11 @@ def test_hitl_submit_for_other_tenant_refused_and_nothing_recorded() -> None:
         )
     assert store.list_for_task("task-x", "tenant-2") == []
     assert store.list_for_task("task-x", "tenant-1") == []
-    with pytest.raises(TenantScopeRequiredError):
+    with pytest.raises(RunTenantRefusedError):
         hitl_list_pending(ctx, HitlListPendingInput(tenant_id="tenant-2"))
 
 
 def test_hitl_no_trusted_tenant_refused() -> None:
     ctx = ToolWiringContext(human_decision_store=InMemoryHumanDecisionPersistence())
-    with pytest.raises(TenantScopeRequiredError):
+    with pytest.raises(RunTenantRefusedError):
         hitl_list_pending(ctx, HitlListPendingInput(tenant_id="tenant-1"))

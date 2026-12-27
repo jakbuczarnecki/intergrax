@@ -91,7 +91,7 @@ class FakeDocumentStore:
         del limit, row_key_prefix
         from intergrax.integrations.contracts.document_store import DocumentQueryResult
 
-        return DocumentQueryResult(total=7 if partition_key == "pk-1" else 0)
+        return DocumentQueryResult(total=7 if partition_key == "intergrax.records.tenant.v1:tenant-1:pk-1" else 0)
 
 
 class FakeMessageBus:
@@ -268,6 +268,6 @@ def test_message_bus_purge_completed() -> None:
 
 
 def test_records_count() -> None:
-    ctx = ToolWiringContext(document_store=FakeDocumentStore())
+    ctx = ToolWiringContext(document_store=FakeDocumentStore(), run_tenant_id="tenant-1")
     out = records_count(ctx, RecordsCountInput(partition_key="pk-1"))
     assert out.total == 7

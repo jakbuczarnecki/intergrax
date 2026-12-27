@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.handler import ServiceToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.hitl.contracts import (
     HitlGetDecisionInput,
     HitlGetDecisionOutput,
@@ -25,21 +25,21 @@ from intergrax.tools.providers.hitl.service import (
 )
 
 
-class HitlListPendingHandler(ServiceToolHandler[HitlListPendingInput, HitlListPendingOutput]):
+class HitlListPendingHandler(RunTenantScopedToolHandler[HitlListPendingInput, HitlListPendingOutput]):
     _service = hitl_list_pending
 
 
-class HitlGetDecisionHandler(ServiceToolHandler[HitlGetDecisionInput, HitlGetDecisionOutput]):
+class HitlGetDecisionHandler(RunTenantScopedToolHandler[HitlGetDecisionInput, HitlGetDecisionOutput]):
     _service = hitl_get_decision
 
 
-class HitlSummarizeQueueHandler(ServiceToolHandler[HitlSummarizeQueueInput, HitlSummarizeQueueOutput]):
+class HitlSummarizeQueueHandler(RunTenantScopedToolHandler[HitlSummarizeQueueInput, HitlSummarizeQueueOutput]):
     _service = hitl_summarize_queue
 
 
-class HitlSubmitResponseHandler(ServiceToolHandler[HitlSubmitResponseInput, HitlSubmitResponseOutput]):
+class HitlSubmitResponseHandler(RunTenantScopedToolHandler[HitlSubmitResponseInput, HitlSubmitResponseOutput]):
     _service = hitl_submit_response
 
 
-class HitlListForTaskHandler(ServiceToolHandler[HitlListForTaskInput, HitlListForTaskOutput]):
+class HitlListForTaskHandler(RunTenantScopedToolHandler[HitlListForTaskInput, HitlListForTaskOutput]):
     _service = hitl_list_for_task

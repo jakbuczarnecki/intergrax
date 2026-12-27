@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import pytest
-
 from intergrax.runtime.architecture.cost_budget import BudgetEnvelope, BudgetScope
 from intergrax.runtime.architecture.cost_quota import QuotaResourceType, ResourceQuota
 from intergrax.runtime.nexus.budget.budget_models import RunBudget
+from intergrax.tools.core.run_tenant_handler import RUN_TENANT_MISMATCH, RUN_TENANT_MISSING, RunTenantRefusedError
+from intergrax.tools.execution_models import ToolExecutionRequest
 from intergrax.tools.providers.cost.contracts import CostCheckQuotaInput, CostForecastSpendInput, CostGetRunBudgetInput
+from intergrax.tools.providers.cost.handlers import CostCheckQuotaHandler, CostGetRunBudgetHandler
 from intergrax.tools.providers.cost.service import cost_check_quota, cost_forecast_spend, cost_get_run_budget
 from intergrax.tools.registry.wiring import ToolWiringContext
 
@@ -17,9 +19,7 @@ pytestmark = pytest.mark.unit
 def test_cost_get_run_budget_returns_limits() -> None:
     ctx = ToolWiringContext(
         run_budget=RunBudget(max_total_tokens=1000, max_tool_calls=5),
-        cost_envelopes=(
-            BudgetEnvelope(scope=BudgetScope.TENANT, scope_id="t-1", limit_amount=10.0, spent_amount=2.0),
-        ),
+        cost_envelopes=(BudgetEnvelope(scope=BudgetScope.TENANT, scope_id="t-1", limit_amount=10.0, spent_amount=2.0),),
     )
     out = cost_get_run_budget(ctx, CostGetRunBudgetInput(tenant_id="t-1"))
     assert out.configured is True
@@ -29,9 +29,7 @@ def test_cost_get_run_budget_returns_limits() -> None:
 
 def test_cost_check_quota_allows_request() -> None:
     ctx = ToolWiringContext(
-        cost_quotas=(
-            ResourceQuota(resource_type=QuotaResourceType.TOKENS, scope_id="agent-a", limit=100, used=10),
-        )
+        cost_quotas=(ResourceQuota(resource_type=QuotaResourceType.TOKENS, scope_id="agent-a", limit=100, used=10),)
     )
     out = cost_check_quota(
         ctx,
@@ -54,3 +52,67 @@ def test_cost_forecast_spend_from_envelopes() -> None:
 def test_cost_forecast_envelopes_not_configured() -> None:
     with pytest.raises(RuntimeError, match="cost_envelopes_not_configured"):
         cost_forecast_spend(ToolWiringContext(), CostForecastSpendInput())
+
+
+def _request(params: object, run_tenant: str | None) -> ToolExecutionRequest:
+    return ToolExecutionRequest(
+        run_id="run-1", step_id="step/1", tool_id="cost.test", input=params, run_tenant_id=run_tenant
+    )
+
+
+@pytest.mark.parametrize("argument", ["", "tenant-a"])
+def test_run_budget_envelope_is_the_run_tenants(argument: str) -> None:
+    ctx = ToolWiringContext(
+        run_budget=RunBudget(max_total_tokens=1000),
+        cost_envelopes=(
+            BudgetEnvelope(scope=BudgetScope.TENANT, scope_id="tenant-a", limit_amount=10.0, spent_amount=4.0),
+            BudgetEnvelope(scope=BudgetScope.TENANT, scope_id="tenant-b", limit_amount=90.0, spent_amount=1.0),
+        ),
+    )
+
+    out = CostGetRunBudgetHandler(ctx).execute(_request(CostGetRunBudgetInput(tenant_id=argument), "tenant-a"))
+
+    assert out.remaining_amount == 6.0
+
+
+def _quota_handler(*scope_ids: str) -> CostCheckQuotaHandler:
+    quotas = tuple(
+        ResourceQuota(resource_type=QuotaResourceType.TOKENS, scope_id=scope_id, limit=100, used=10)
+        for scope_id in scope_ids
+    )
+    return CostCheckQuotaHandler(ToolWiringContext(cost_quotas=quotas))
+
+
+def _quota_input(scope_id: str) -> CostCheckQuotaInput:
+    return CostCheckQuotaInput(resource_type="tokens", scope_id=scope_id, requested_units=5)
+
+
+@pytest.mark.parametrize(
+    "scope_id",
+    ["tenant-a", " tenant-a ", "tenant:tenant-a", "agent:research", "application:app-1", "model:m-1", "tool:t-1"],
+)
+def test_quota_of_the_run_tenant_or_a_non_tenant_scope_is_readable(scope_id: str) -> None:
+    handler = _quota_handler(scope_id.strip())
+
+    assert handler.execute(_request(_quota_input(scope_id), "tenant-a")).action == "allow"
+
+
+@pytest.mark.parametrize(
+    "scope_id",
+    ["tenant-b", "tenant:tenant-b", "tenant: tenant-a x", "TENANT:tenant-b", "other:tenant-b", "agent:", "   "],
+)
+def test_quota_of_another_tenant_is_refused(scope_id: str) -> None:
+    handler = _quota_handler("tenant-b", "tenant:tenant-b", "other:tenant-b")
+
+    with pytest.raises(RunTenantRefusedError) as refused:
+        handler.execute(_request(_quota_input(scope_id), "tenant-a"))
+
+    assert refused.value.reason == RUN_TENANT_MISMATCH
+
+
+@pytest.mark.parametrize("run_tenant", [None, "  "], ids=["missing", "blank"])
+def test_quota_check_without_a_run_tenant_is_refused(run_tenant: str | None) -> None:
+    with pytest.raises(RunTenantRefusedError) as refused:
+        _quota_handler("tenant-b").execute(_request(_quota_input("tenant-b"), run_tenant))
+
+    assert refused.value.reason == RUN_TENANT_MISSING
