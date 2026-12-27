@@ -13,6 +13,8 @@ from datetime import datetime
 
 from pydantic import ValidationError
 
+from agents.scenario_factory.autonomy import SfxGrantRecord
+from agents.scenario_factory.autonomy.enforcement import time_state
 from agents.scenario_factory.canonical import (
     canonical_digest,
     canonical_json_bytes,
@@ -30,7 +32,6 @@ from agents.scenario_factory.persistence import CandidateIteration, MissionRecor
 from ..agentic.draft import build_intent_draft
 from ..errors import BlueprintRefused, TenantMismatch
 from .errors import DelegationScopeRefused, GrantRefused
-from .grant import DelegationGrantView
 
 _INTENT_PREFIX = "sfx-intent-d-"
 _SENDABLE_MISSION = frozenset({"ENVELOPE_APPROVED", "ITERATING"})
@@ -40,7 +41,7 @@ _SENDABLE_ITERATION = frozenset({"PLAN", "HANDOFF_PENDING"})
 def require_grant_scope(
     *,
     tenant_id: str,
-    grant: DelegationGrantView,
+    grant: SfxGrantRecord,
     mission: MissionRecord,
     history: tuple[CandidateIteration, ...],
     blueprint: ScenarioBlueprint,
@@ -50,25 +51,30 @@ def require_grant_scope(
     """Return the revision that planned this blueprint; refuse anything the grant does not cover."""
     if grant.tenant_id != tenant_id or mission.tenant_id != tenant_id or blueprint.tenant_id != tenant_id:
         raise TenantMismatch("grant, mission and blueprint must belong to the calling tenant")
-    if datetime.fromisoformat(grant.expires_at) <= now:
-        raise GrantRefused("the grant has expired")
-    if (mission.workspace_id, mission.scenario_id) != (blueprint.workspace_id, blueprint.scenario_id):
-        raise DelegationScopeRefused("the mission belongs to another workspace or scenario")
+    state = time_state(grant, now)
+    if state != "ACTIVE":
+        raise GrantRefused(f"the grant is {state}")
+    envelope = grant.envelope
+    if envelope.delegation_grant_ref is None:
+        raise GrantRefused("the grant names no delegation grant that SEF-X could verify")
+    scope = (blueprint.workspace_id, blueprint.scenario_id)
+    if (grant.workspace_id, grant.scenario_id) != scope or (mission.workspace_id, mission.scenario_id) != scope:
+        raise DelegationScopeRefused("grant or mission belongs to another workspace or scenario")
     if mission.mission_id != grant.mission_id:
         raise DelegationScopeRefused("the grant was issued for another mission")
-    if mission.goal_digest != grant.goal_digest:
+    if mission.goal_digest != envelope.goal_digest:
         raise DelegationScopeRefused("the grant covers another goal")
-    if blueprint.canonical_digest != grant.blueprint_digest:
+    if blueprint.canonical_digest != envelope.blueprint_digest_pin:
         raise DelegationScopeRefused("the grant pins another blueprint")
-    if "AGENTIC_ENGINEERING" not in grant.allowed_modes or not grant.deny_egress:
-        raise DelegationScopeRefused("the grant does not allow this engineering mode without egress")
-    if not any(_inside(blueprint.workspace_path, root) for root in grant.allowed_workspace_roots):
-        raise DelegationScopeRefused("the workspace path is outside the roots of the grant")
+    if "SEF_JOB_SANDBOX" not in envelope.allowed_effect_classes:
+        raise DelegationScopeRefused("the grant does not allow an engineering job")
+    if (envelope.approval_ref, grant.approval_digest) != (approval.binding_id, approval.canonical_digest):
+        raise DelegationScopeRefused("the grant is bound to another approval")
     # A grant never submits on an approval that another person gave.
-    if approval.approver.principal_id != grant.issuer_operator_id:
+    if approval.approver.principal_id != grant.recorded_by.principal_id:
         raise DelegationScopeRefused("the grant issuer is not the approver of this blueprint")
     for record in history:
-        if record.mission_id != grant.mission_id or record.goal_digest != grant.goal_digest:
+        if record.mission_id != grant.mission_id or record.goal_digest != envelope.goal_digest:
             raise DelegationScopeRefused("the candidate belongs to another mission or goal")
     if not history or history[-1].blueprint_digest != blueprint.canonical_digest:
         raise DelegationScopeRefused("the current candidate iteration does not build this blueprint")
@@ -86,7 +92,7 @@ def require_sendable(mission: MissionRecord, history: tuple[CandidateIteration, 
 def derive_delegated_intent(
     *,
     tenant_id: str,
-    grant: DelegationGrantView,
+    grant: SfxGrantRecord,
     mission: MissionRecord,
     history: tuple[CandidateIteration, ...],
     blueprint: ScenarioBlueprint,
@@ -108,10 +114,10 @@ def derive_delegated_intent(
     base = build_intent_draft(blueprint=blueprint, specification=specification, test_plan=test_plan, approval=approval)
     body = parse_json_strict(base.text_untrusted.encode("utf-8"))
     body["delegation"] = {
-        "grant_ref": grant.grant_ref,
-        "grant_digest": grant.grant_digest,
+        "grant_ref": grant.envelope.delegation_grant_ref,
+        "envelope_digest": grant.envelope.canonical_digest,
         "mission_id": mission.mission_id,
-        "goal_digest": grant.goal_digest,
+        "goal_digest": grant.envelope.goal_digest,
         "candidate_id": planned.candidate_id,
         "candidate_revision": planned.candidate_revision,
         "iteration_digest": planned.canonical_digest,

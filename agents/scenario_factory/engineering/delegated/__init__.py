@@ -4,32 +4,30 @@
 
 from __future__ import annotations
 
-from .adapter import DelegatedEngineeringAdapter, DelegatedSubmitSettings, MissionReader
+from .adapter import (
+    DelegatedEngineeringAdapter,
+    DelegatedSubmitSettings,
+    DelegatedUse,
+    MissionReader,
+    delegated_use_id,
+)
 from .derivation import derive_delegated_intent, require_grant_scope, require_sendable
 from .errors import DelegationDisabled, DelegationScopeRefused, GrantRefused, SefGrantValidationMissing
-from .grant import (
-    DelegationGrantAuthority,
-    DelegationGrantView,
-    GrantConsumption,
-    GrantOutcome,
-    SefGrantAcceptance,
-    SefGrantValidationCapability,
-)
+from .grant import DelegationGrants, SefGrantAcceptance, SefGrantValidationCapability
 
 __all__ = [
     "DelegatedEngineeringAdapter",
     "DelegatedSubmitSettings",
+    "DelegatedUse",
     "DelegationDisabled",
-    "DelegationGrantAuthority",
-    "DelegationGrantView",
+    "DelegationGrants",
     "DelegationScopeRefused",
-    "GrantConsumption",
-    "GrantOutcome",
     "GrantRefused",
     "MissionReader",
     "SefGrantAcceptance",
     "SefGrantValidationCapability",
     "SefGrantValidationMissing",
+    "delegated_use_id",
     "derive_delegated_intent",
     "require_grant_scope",
     "require_sendable",

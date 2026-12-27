@@ -2,71 +2,42 @@
 
 """What a delegated submit asks of other owners: the grant (SFS-W3-02) and SEF-X.
 
-Neither Protocol has a product implementation here. No grant owner is wired yet, and SEF-X
-publishes no grant validation (OD-SEF-R2 and OD-SFX-R2-01 are unsigned), so a delegated
-submit fails closed. The field names follow the proposed grant payload of the SFX R2 to
-SEF-X amendment and stay provisional until the owners publish their contracts.
+``DelegationGrants`` is satisfied by ``autonomy.AutonomyGrantService``, which is off unless its
+``AutonomyActivation`` says otherwise. SEF-X publishes no grant validation (OD-SEF-R2 and
+OD-SFX-R2-01 are unsigned), so the capability has no product implementation and a delegated
+submit fails closed. Its field names stay provisional until the SEF owner publishes them.
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Protocol
+from typing import Protocol
 
-from agents.scenario_factory.contracts import SefIntentDraft
-from agents.scenario_factory.contracts.base import (
-    ArrayOf,
-    Digest,
-    Identifier,
-    SfxContractModel,
-    Timestamp,
-    bounded,
-    sorted_set,
-)
-
-RootPath = Annotated[str, bounded(1000)]
-
-GrantOutcome = Literal["GRANTED", "MISSING", "EXPIRED", "REVOKED", "EXHAUSTED", "FOREIGN", "UNVERIFIABLE"]
+from agents.scenario_factory.autonomy import GrantPermit, SfxGrantRecord, UseRequest
+from agents.scenario_factory.contracts import PrincipalRef, SefIntentDraft
+from agents.scenario_factory.contracts.base import Digest, Identifier, SfxContractModel
+from agents.scenario_factory.persistence import SfxScope
 
 
-class DelegationGrantView(SfxContractModel):
-    """The scope of one verified grant; a view, not the authority."""
+class DelegationGrants(Protocol):
+    """The grant of a mission; a mission has at most one."""
 
-    grant_ref: Identifier
-    grant_digest: Digest
-    tenant_id: Identifier
-    issuer_operator_id: Identifier
-    mission_id: Identifier
-    goal_digest: Digest
-    blueprint_digest: Digest
-    allowed_workspace_roots: Annotated[ArrayOf[RootPath], sorted_set()]
-    allowed_modes: Annotated[ArrayOf[Literal["AGENTIC_ENGINEERING"]], sorted_set()]
-    deny_egress: bool
-    expires_at: Timestamp
+    def read(self, scope: SfxScope, scenario_id: str, mission_id: str) -> SfxGrantRecord: ...
 
-
-class GrantConsumption(SfxContractModel):
-    """The owner's answer to one consumption, bound to exactly what was asked."""
-
-    outcome: GrantOutcome
-    tenant_id: Identifier
-    grant_ref: Identifier
-    intent_id: Identifier
-    draft_digest: Digest
-
-
-class DelegationGrantAuthority(Protocol):
-    def read_grant(self, *, tenant_id: str, grant_ref: str) -> DelegationGrantView | None:
-        """The verified grant of this tenant, else ``None``."""
+    def authorize(self, scope: SfxScope, request: UseRequest, *, actor: PrincipalRef) -> GrantPermit:
+        """Check and reserve in one atomic write; a ``use_id`` is admitted once."""
         ...
 
-    def consume(
-        self, *, tenant_id: str, grant_ref: str, grant_digest: str, intent_id: str, draft_digest: str
-    ) -> GrantConsumption:
-        """Atomically check the grant now and count this submission against its budget.
-
-        One ``intent_id`` counts once, but every call checks expiry and revocation again, so a
-        retry of an unknown send outcome neither spends twice nor survives a revocation.
-        """
+    def settle(
+        self,
+        scope: SfxScope,
+        scenario_id: str,
+        mission_id: str,
+        use_id: str,
+        *,
+        measured_cost: int | None,
+        actor: PrincipalRef,
+    ) -> SfxGrantRecord:
+        """Close an admitted use with its metered cost; ``None`` blocks every further use."""
         ...
 
 
@@ -74,8 +45,9 @@ class SefGrantAcceptance(SfxContractModel):
     """SEF-X states that it validates this grant for this intent (PENDING: not published)."""
 
     tenant_id: Identifier
+    mission_id: Identifier
     grant_ref: Identifier
-    grant_digest: Digest
+    envelope_digest: Digest
     intent_id: Identifier
     owner_record_ref: Identifier
 
@@ -84,7 +56,7 @@ class SefGrantValidationCapability(Protocol):
     """The SEF-X owner capability (PENDING CON-N-01 extension for delegated submit)."""
 
     def accept_delegated(
-        self, *, tenant_id: str, grant_ref: str, grant_digest: str, intent: SefIntentDraft
+        self, *, tenant_id: str, mission_id: str, grant_ref: str, envelope_digest: str, intent: SefIntentDraft
     ) -> SefGrantAcceptance | None:
         """``None`` when SEF-X does not accept a delegated submit of this intent."""
         ...

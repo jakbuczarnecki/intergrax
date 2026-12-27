@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ from agents.scenario_factory.engineering.agentic import (
     SubmissionInFlight,
 )
 from agents.scenario_factory.engineering.delegated import (
+    DelegatedUse,
     DelegationDisabled,
     DelegationScopeRefused,
     GrantRefused,
@@ -27,217 +29,210 @@ from agents.scenario_factory.tests.engineering.agentic import support as s
 from agents.scenario_factory.tests.engineering.delegated import support as d
 
 
-def _nothing_sent(harness: d.Harness) -> None:
-    assert not harness.client.submits and not harness.grants.consumed
+def _hand_off(world: d.World, draft: Any) -> Any:
+    return world.adapter.hand_off(
+        tenant_id=s.TENANT, request=d.request(draft), blueprint=d.blueprint(), workspace_root=Path(".")
+    )
 
 
-def test_off_by_default() -> None:
-    harness = d.Harness(enabled=False)
+def _nothing_sent(world: d.World) -> None:
+    assert not world.client.submits and not world.uses()
+
+
+def test_off_by_default(tmp_path: Path) -> None:
+    world = d.World(tmp_path, enabled=False)
     with pytest.raises(DelegationDisabled):
-        harness.draft()
-    _nothing_sent(harness)
+        world.draft()
+    _nothing_sent(world)
 
 
-def test_refused_without_the_sef_capability() -> None:
-    enabled = d.Harness()
-    draft = enabled.draft()
-    harness = d.Harness(with_capability=False)
+def test_refused_without_the_sef_capability(tmp_path: Path) -> None:
+    draft = d.World(tmp_path / "a").draft()
+    world = d.World(tmp_path / "b", with_capability=False)
     with pytest.raises(SefGrantValidationMissing):
-        harness.submit(draft)
-    _nothing_sent(harness)
+        world.submit(draft)
+    _nothing_sent(world)
 
 
-def test_refused_when_sef_does_not_accept_the_grant() -> None:
-    harness = d.Harness()
-    harness.capability.accepts = False
+def test_refused_when_sef_does_not_accept_the_grant(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    world.capability.accepts = False
     with pytest.raises(SefGrantValidationMissing):
-        harness.submit(harness.draft())
-    _nothing_sent(harness)
+        world.submit(world.draft())
+    _nothing_sent(world)
 
 
-def test_derivation_is_deterministic_and_bound() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    assert harness.draft() == draft
-    for bound in (d.GRANT, d.MISSION, d.CANDIDATE, s.blueprint().canonical_digest):
+def test_derivation_is_deterministic_and_bound(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    assert world.draft() == draft
+    for bound in ("grant-1", d.MISSION, d.CANDIDATE, d.blueprint().canonical_digest):
         assert bound in draft.text_untrusted
-    assert draft.operator_id == s.approval().approver.principal_id
-    _nothing_sent(harness)
+    assert draft.operator_id == d.approval().approver.principal_id
+    _nothing_sent(world)
 
 
-def test_submit_sends_once_and_consumes_once() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    job = harness.submit(draft)
-    assert harness.submit(draft) == job
-    assert harness.client.submits == [(s.TENANT, draft.intent_id)]
-    assert len(harness.grants.consumed) == 1 and harness.grants.calls == 1
+def test_submit_sends_once_and_reserves_once(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    job = world.submit(draft)
+    assert world.submit(draft) == job
+    assert world.client.submits == [(s.TENANT, draft.intent_id)]
+    assert world.uses() == ["OPEN"]
+    assert _hand_off(world, draft).sef_job_ref == job
 
 
-@pytest.mark.parametrize("outcome", ["MISSING", "EXPIRED", "REVOKED", "EXHAUSTED", "FOREIGN", "UNVERIFIABLE"])
-def test_each_grant_defect_refuses_the_send(outcome: Any) -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    harness.grants.defect = outcome
+def test_a_missing_grant_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path, with_grant=False)
     with pytest.raises(GrantRefused):
-        harness.submit(draft)
-    _nothing_sent(harness)
+        world.draft()
+
+
+def test_a_grant_without_a_delegation_reference_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path, envelope={"delegation_grant_ref": None})
+    with pytest.raises(GrantRefused):
+        world.draft()
+
+
+def test_an_expired_grant_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    world.clock.now = d.START + timedelta(hours=5)
+    with pytest.raises(GrantRefused):
+        world.submit(draft)
+    _nothing_sent(world)
+
+
+def test_a_revoked_grant_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    world.revoke()
+    with pytest.raises(GrantRefused):
+        world.submit(draft)
+    _nothing_sent(world)
+
+
+def test_revocation_right_before_the_reservation(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    world.capability.on_ask = world.revoke
+    with pytest.raises(GrantRefused):
+        world.submit(draft)
+    _nothing_sent(world)
+
+
+def test_a_grant_that_is_not_activated_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path, activated=False)
+    with pytest.raises(GrantRefused):
+        world.submit(world.draft())
+    _nothing_sent(world)
 
 
 @pytest.mark.parametrize(
-    "view",
+    "changes",
     [
-        None,
-        d.grant_view(tenant_id="tenant-other"),
-        d.grant_view(grant_ref="grant-other"),
-        d.grant_view(expires_at="2000-01-01T00:00:00.000000Z"),
+        {"asset_refs": ("asset:other",)},
+        {"currency": "EUR"},
+        {"estimated_cost": 101},
+        {"estimated_cost": None},
     ],
 )
-def test_an_unusable_grant_view_refuses(view: Any) -> None:
-    harness = d.Harness()
-    harness.grants.view = view
+def test_the_grant_budget_and_assets_hold(tmp_path: Path, changes: dict[str, Any]) -> None:
+    world = d.World(tmp_path)
+    fields: dict[str, Any] = {
+        "iteration_id": "iteration-1",
+        "asset_refs": (d.ASSET,),
+        "currency": "PLN",
+        "estimated_cost": 10,
+        **changes,
+    }
     with pytest.raises(GrantRefused):
-        harness.draft()
+        world.submit(world.draft(), use=DelegatedUse(**fields))
+    _nothing_sent(world)
 
 
-@pytest.mark.parametrize(
-    "overrides",
-    [
-        {"mission_id": "mission-other"},
-        {"goal_digest": "sha256:" + "c" * 64},
-        {"blueprint_digest": "sha256:" + "c" * 64},
-        {"allowed_workspace_roots": ("applications/invoice",)},
-        {"allowed_modes": ()},
-        {"deny_egress": False},
-        {"issuer_operator_id": "someone-else"},
-    ],
-)
-def test_the_intent_never_extends_the_grant(overrides: dict[str, Any]) -> None:
-    harness = d.Harness()
-    harness.grants.view = d.grant_view(**overrides)
+def test_a_grant_without_engineering_jobs_refuses(tmp_path: Path) -> None:
+    world = d.World(tmp_path, envelope={"allowed_effect_classes": ["SANDBOX_RUN"]})
     with pytest.raises(DelegationScopeRefused):
-        harness.draft()
+        world.draft()
 
 
-@pytest.mark.parametrize("overrides", [{"execution_mode": "ASSISTED"}, {"lifecycle_phase": "CLOSED"}])
-def test_only_a_running_bounded_mission_sends(overrides: dict[str, Any]) -> None:
-    harness = d.Harness()
-    harness.missions.record = d.mission(**overrides)
+@pytest.mark.parametrize("mission", [{"execution_mode": "ASSISTED"}, {"lifecycle_phase": "CHAMPION_FROZEN"}])
+def test_only_a_running_bounded_mission_sends(tmp_path: Path, mission: dict[str, Any]) -> None:
+    world = d.World(tmp_path, mission=mission)
     with pytest.raises(DelegationScopeRefused):
-        harness.submit(harness.draft())
-    _nothing_sent(harness)
+        world.submit(world.draft())
+    _nothing_sent(world)
 
 
-def test_revocation_between_derivation_and_send() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    harness.grants.defect = "REVOKED"
-    with pytest.raises(GrantRefused):
-        harness.submit(draft)
-    _nothing_sent(harness)
-
-
-def test_grant_withdrawn_right_before_the_send() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    harness.grants.revoke_after_reads = harness.grants.reads + 1
-    with pytest.raises(GrantRefused):
-        harness.submit(draft)
-    _nothing_sent(harness)
-
-
-def test_no_bypass_of_the_human_submit() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    with pytest.raises(GrantRefused):
-        harness.submit(draft, grant_ref="")
+def test_no_bypass_of_the_human_submit(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
     with pytest.raises(DelegatedSubmitRefused):
-        harness.adapter.submit(
+        world.adapter.submit(
             tenant_id=s.TENANT,
-            request=s.request(draft),
-            blueprint=s.blueprint(),
+            request=d.request(draft),
+            blueprint=d.blueprint(),
             specification=s.specification(),
-            test_plan=s.test_plan(),
+            test_plan=d.test_plan(),
             evidence=s.evidence(),
-            delegation_grant_ref=d.GRANT,
+            delegation_grant_ref="grant-1",
         )
-    human = harness.adapter.prepare_draft(
+    human = world.adapter.prepare_draft(
         tenant_id=s.TENANT,
         approval_ref="approval-1",
-        blueprint=s.blueprint(),
+        blueprint=d.blueprint(),
         specification=s.specification(),
-        test_plan=s.test_plan(),
+        test_plan=d.test_plan(),
     )
     with pytest.raises(DraftRefused):
-        harness.submit(human)
+        world.submit(human)
     with pytest.raises(HumanSubmitRequired):
-        harness.adapter.hand_off(
-            tenant_id=s.TENANT, request=s.request(draft), blueprint=s.blueprint(), workspace_root=Path(".")
-        )
-    _nothing_sent(harness)
+        _hand_off(world, draft)
+    _nothing_sent(world)
 
 
-def test_hand_off_returns_the_delegated_job() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    job = harness.submit(draft)
-    result = harness.adapter.hand_off(
-        tenant_id=s.TENANT, request=s.request(draft), blueprint=s.blueprint(), workspace_root=Path(".")
-    )
-    assert result.sef_job_ref == job
-
-
-def test_concurrent_submit_sends_once() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
+def test_concurrent_submit_sends_once(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
 
     def attempt() -> object:
         try:
-            return harness.submit(draft)
+            return world.submit(draft)
         except SubmissionInFlight as refused:
             return refused
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(lambda _: attempt(), range(8)))
-    assert harness.client.submits == [(s.TENANT, draft.intent_id)]
-    assert len(harness.grants.consumed) == 1
+    assert world.client.submits == [(s.TENANT, draft.intent_id)]
+    assert world.uses() == ["OPEN"]
 
 
-def test_crash_after_send_recovers_without_a_second_send() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    harness.ledger.lose_next_record = True
+def test_crash_after_send_recovers_without_a_second_send(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    world.ledger.lose_next_record = True
     with pytest.raises(ConnectionError):
-        harness.submit(draft)
-    harness.grants.defect = "REVOKED"
-    result = harness.adapter.hand_off(
-        tenant_id=s.TENANT, request=s.request(draft), blueprint=s.blueprint(), workspace_root=Path(".")
-    )
-    assert result.sef_job_ref.intent_id == draft.intent_id
-    assert harness.client.submits == [(s.TENANT, draft.intent_id)]
-    assert len(harness.grants.consumed) == 1 and harness.grants.calls == 1
+        world.submit(draft)
+    # The outcome is unknown to the grant: its use is unmeasured and blocks further uses.
+    assert world.uses() == ["UNMEASURED"]
+    world.revoke()
+    assert _hand_off(world, draft).sef_job_ref.intent_id == draft.intent_id
+    assert world.client.submits == [(s.TENANT, draft.intent_id)]
 
 
-def test_a_spent_budget_refuses_another_candidate() -> None:
-    harness = d.Harness()
-    harness.grants.consumed.add((s.TENANT, d.GRANT, "sfx-intent-earlier"))
-    with pytest.raises(GrantRefused):
-        harness.submit(harness.draft())
-    assert not harness.client.submits
+def test_a_later_revision_keeps_the_intent(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
+    world.iterate(2, phase="HANDOFF_PENDING")
+    assert world.draft() == draft
 
 
-def test_a_later_revision_keeps_the_intent() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
-    harness.missions.history = (d.iteration(), d.iteration(2, phase="HANDOFF_PENDING"))
-    assert harness.draft() == draft
-
-
-def test_another_tenant_gets_nothing() -> None:
-    harness = d.Harness()
-    draft = harness.draft()
+def test_another_tenant_gets_nothing(tmp_path: Path) -> None:
+    world = d.World(tmp_path)
+    draft = world.draft()
     with pytest.raises(TenantMismatch):
-        harness.draft(tenant_id="tenant-other")
+        world.draft(tenant_id="tenant-other")
     with pytest.raises(TenantMismatch):
-        harness.submit(draft, tenant_id="tenant-other")
-    _nothing_sent(harness)
+        world.submit(draft, tenant_id="tenant-other")
+    _nothing_sent(world)
