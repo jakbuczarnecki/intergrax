@@ -2,7 +2,7 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-"""Shipped Legal host: a tenant key cannot act on `/runs` for another tenant."""
+"""Shipped Legal host serves one tenant; a key cannot act on `/runs` for another tenant."""
 
 from __future__ import annotations
 
@@ -77,7 +77,10 @@ def test_runs_are_bound_to_the_authenticated_tenant(monkeypatch: pytest.MonkeyPa
         run_id = own.json()["run_id"]
         read = client("key-a").get(f"/runs/{run_id}")
         assert read.json()["status"] == "completed"
-        assert client("key-b").post("/runs", json=_body("tenant-b", "ub")).status_code == 201
+        foreign = client("key-b").post("/runs", json=_body("tenant-b", "ub"))
+        assert foreign.status_code == 201
+        refused_run = client("key-b").get(f"/runs/{foreign.json()['run_id']}").json()
+        assert refused_run["status"] == "failed"
         assert executed == [("tenant-a", "ua"), ("tenant-b", "ub")]
 
         assert client("key-b").post("/runs", json=_body("tenant-a", "ua")).status_code == 403

@@ -29,6 +29,11 @@ class LkwTenantAuthority:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="authenticated_principal_required",
             )
+        if verified and self.host_bound_tenant_id and verified != self.host_bound_tenant_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="principal_tenant_not_host_tenant",
+            )
         asserted = [value.strip() for value in asserted_tenant_ids if value and value.strip()]
         tenant_id = verified or self.host_bound_tenant_id or (asserted[0] if asserted else laboratory_default)
         if not tenant_id:

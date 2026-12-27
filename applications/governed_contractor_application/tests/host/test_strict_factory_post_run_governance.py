@@ -11,6 +11,7 @@ import pytest
 from intergrax.applications._shared.harness_host_orchestration_topology_wiring import (
     HarnessHostOrchestrationTopologyReliabilityCompositionError,
 )
+from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime
 from starlette.testclient import TestClient
 from tests.qualification.prod_q import _prod_q_strict_http_invocation_identity_support as support
 
@@ -116,3 +117,34 @@ def test_strict_factory_shares_one_authorization_boundary_evaluator_and_stores(
         assert production.orchestrator._receipt_store is stores.receipt_store
         assert production.orchestrator._bundle_store is stores.bundle_store
         assert production.orchestrator._continuation_store is stores.continuation_store
+
+
+def test_strict_factory_gates_tools_and_execution_on_the_bound_run_tenant(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Strict runs execute under the environment tenant, not ``app_id``: that is what is gated."""
+    captured: list[dict[str, object]] = []
+    runtimes: list[HarnessHostRuntime] = []
+    build = factory.build_harness_host_runtime
+
+    def _capture(*args: object, **kwargs: object) -> object:
+        captured.append(kwargs)
+        runtimes.append(build(*args, **kwargs))
+        return runtimes[-1]
+
+    monkeypatch.setattr(factory, "build_harness_host_runtime", _capture)
+    monkeypatch.setattr(support, "register_owned_strict_http_invocation_session", lambda session: session)
+    fixture = support.build_strict_http_invocation_qual_fixture(
+        monkeypatch,
+        tmp_path,
+        revision_id="rev-w7-05-run-tenant",
+        default_agent_id="external_contractor_adapter",
+    )
+    with TestClient(fixture.app):
+        wiring_tenant = runtimes[-1].env_wiring.tool_wiring.wiring_context.tenant_id
+
+    binding = captured[-1]["strict_production_serving_execution_tenant_binding"]
+    assert wiring_tenant == binding.authoritative_execution_tenant_id
+    assert wiring_tenant != captured[-1]["tenant_id"]
+    assert captured[-1]["gate_execution_tenant"] is True

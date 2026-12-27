@@ -385,6 +385,14 @@ def create_governed_contractor_backend_app(
         env,
         settings=settings,
         tenant_id=resolved_tenant_id,
+        # ``app_id`` is not a run tenant: strict serving runs execute under the bound environment
+        # tenant; without that binding the host names no run tenant to gate on.
+        execution_tenant_id=(
+            strict_serving_tenant_binding.authoritative_execution_tenant_id
+            if strict_serving_tenant_binding is not None
+            else None
+        ),
+        gate_execution_tenant=strict_serving_tenant_binding is not None,
         trace_db_path=trace_db_path,
         trace_store=post_run_trace_store,
         runtime_events_db_path=runtime_events_db_path or settings.runtime_events_db_path,
