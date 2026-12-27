@@ -327,6 +327,7 @@ async def _run_acp_session_bound(
     if isinstance(declarative_invoker, DeclarativeToolInvokerWithRunBinding):
         declarative_invoker.bind_run(
             user_id=str(request.identity.user_id or ""),
+            canonical_identity=request.canonical_identity,
         )
 
     from intergrax.runtime.policy.pre_model_principal import (

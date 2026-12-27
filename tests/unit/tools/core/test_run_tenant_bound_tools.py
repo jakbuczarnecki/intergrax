@@ -283,3 +283,17 @@ def test_feature_flag_never_evaluates_a_caller_named_user(
         _flag("user-2", identity_user, wired_user=wired_user)
 
     assert refused.value.reason == reason
+
+
+def test_feature_flag_refuses_an_identity_of_another_tenant() -> None:
+    backend = MagicMock()
+    params = PlatformEvaluateFeatureFlagInput(flag_key="f", tenant_id="tenant-a", user_id="user-1")
+    identity = RequestIdentity(tenant_id="tenant-b", user_id="user-1")
+    request = replace(_request(params, "tenant-a"), run_identity=identity)
+    handler = PlatformEvaluateFeatureFlagHandler(ToolWiringContext(feature_flag_backend=backend))
+
+    with pytest.raises(RunTenantRefusedError) as refused:
+        handler.execute(request)
+
+    assert refused.value.reason == "user_identity_mismatch"
+    backend.evaluate.assert_not_called()

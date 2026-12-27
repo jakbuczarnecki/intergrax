@@ -12,9 +12,12 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from fastapi import FastAPI, HTTPException, Request, status
-from intergrax.contracts.agent_run import RequestIdentity
+from intergrax.contracts.agent_run import PrincipalType, RequestIdentity
 from intergrax.fastapi_core.context import get_request_context
 from intergrax.http_auth.harness_auth import HarnessAuthState
+
+# Host-owned job accounts: service principals, never human approvers.
+_LKW_TECHNICAL_ACCOUNTS = frozenset({"lkw.managed_workspace", "background_ingest"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +60,9 @@ def lkw_request_identity(tenant_id: str, user_id: str | None = None) -> RequestI
     Callers pass the tenant the host authority (verified principal or host-bound tenant) or the
     host-owned job resolved, never a raw client assertion.
     """
-    return RequestIdentity(tenant_id=tenant_id, user_id=(user_id or "").strip() or None)
+    account = (user_id or "").strip() or None
+    principal_type = PrincipalType.SERVICE if account in _LKW_TECHNICAL_ACCOUNTS else PrincipalType.USER
+    return RequestIdentity(tenant_id=tenant_id, user_id=account, principal_type=principal_type)
 
 
 def bind_lkw_tenant_authority(app: FastAPI, authority: LkwTenantAuthority) -> None:

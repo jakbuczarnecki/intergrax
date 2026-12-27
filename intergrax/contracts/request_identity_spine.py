@@ -62,6 +62,20 @@ def verified_request_identity_for_memory_recall(
     return canonical_identity
 
 
+def require_identity_of_request(
+    identity: RequestIdentity | None,
+    *,
+    tenant_id: str,
+    user_id: str,
+) -> RequestIdentity | None:
+    """A carried canonical identity must name the tenant and user of the request it travels with."""
+    if identity is None:
+        return None
+    if identity.tenant_id != tenant_id or (identity.user_id or "") != user_id:
+        raise ValueError("request tenant_id or user_id conflicts with the carried canonical identity")
+    return identity
+
+
 def assert_untrusted_metadata_identity_compatible(
     canonical: RequestIdentity,
     metadata: Mapping[str, Any],

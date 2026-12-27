@@ -69,7 +69,7 @@ def runtime_request_to_agent_run(
     if isinstance(raw_options, dict):
         execution_options = AgentExecutionOptions.model_validate(raw_options)
 
-    return AgentRunRequest(
+    agent_run = AgentRunRequest(
         input=input_payload,
         identity=identity,
         session_id=str(request.session_id or "") or None,
@@ -81,6 +81,8 @@ def runtime_request_to_agent_run(
         ),
         execution_options=execution_options,
     )
+    agent_run.carry_canonical_identity(request.canonical_identity)
+    return agent_run
 
 
 def agent_run_result_from_runtime_answer(

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SkipValidation, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SkipValidation, field_validator, model_validator
 
 from intergrax.contracts.agent_run_enums import (
     AgentRunAutonomyLevel,
@@ -145,6 +145,18 @@ class AgentRunRequest(BaseModel):
     state: dict[str, Any] | None = None
     environment_overrides: AgentEnvironmentOverrides | None = None
     execution_options: AgentExecutionOptions | None = None
+
+    # Origin marker: not a field, so neither a payload nor metadata can set it.
+    _canonical_identity: RequestIdentity | None = PrivateAttr(default=None)
+
+    @property
+    def canonical_identity(self) -> RequestIdentity | None:
+        """The run's ingress identity; None when unknown, e.g. ``identity`` was built from a user id."""
+        return self._canonical_identity
+
+    def carry_canonical_identity(self, identity: RequestIdentity | None) -> None:
+        """Runtime-only: record the ingress identity this request was derived from."""
+        self._canonical_identity = identity
 
     @field_validator("workspace_id")
     @classmethod

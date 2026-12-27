@@ -15,6 +15,7 @@ from intergrax.contracts.agent_run import AgentRunRequest
 from intergrax.contracts.agent_run_enums import StepNextAction, TerminalReason
 from intergrax.contracts.agent_step import AgentStep, StepOutput
 from intergrax.contracts.agent_step_context import AgentStepContext
+from intergrax.contracts.request_identity_spine import require_identity_of_request
 from intergrax.contracts.runtime_execution_context import RuntimeExecutionContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.execution.budget.step_usage import (
@@ -134,16 +135,20 @@ def attach_acp_catalog_exec_ctx(
         raise ValueError("ACP AgentRunRequest identity tenant_id conflicts with AgentStepContext tenant_id")
     if step_tenant != kernel_tenant:
         raise ValueError("AgentStepContext tenant_id conflicts with StepKernelContext tenant_id")
+    user_id = str(request.identity.user_id or "")
     runtime_request = RuntimeRequest(
         agent_id=contract.id,
         tenant_id=request_tenant,
-        user_id=str(request.identity.user_id or ""),
+        user_id=user_id,
         session_id=str(request.session_id or resolved_run_id),
         message=str(request.input or step_ctx.message or ""),
         task_id=resolved_task_id,
         run_id=resolved_run_id,
         workspace_id=request.workspace_id or step_ctx.workspace_id,
         metadata=dict(request.metadata),
+        canonical_identity=require_identity_of_request(
+            request.canonical_identity, tenant_id=request_tenant, user_id=user_id
+        ),
     )
     runtime_request.metadata.setdefault("run_id", resolved_run_id)
     runtime_request.metadata.setdefault("task_id", resolved_task_id)

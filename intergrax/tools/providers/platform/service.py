@@ -107,7 +107,11 @@ def platform_evaluate_feature_flag(
     user_id = params.user_id.strip()
     if user_id:
         identity = trusted_request_identity(ctx)
-        if identity is None or (identity.user_id or "").strip() != user_id:
+        if (
+            identity is None
+            or (identity.user_id or "").strip() != user_id
+            or identity.tenant_id != params.tenant_id.strip()
+        ):
             raise RunTenantRefusedError(USER_IDENTITY_MISMATCH)
     evaluation = backend.evaluate(
         params.flag_key.strip(),
