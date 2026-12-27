@@ -27,6 +27,10 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     AgentCandidateEvaluationResult,
     SearchSelectionOutcome,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
+)
 from intergrax.runtime.adaptive.agent_design_search.economic_evaluation import (
     AdasBenefitInterval,
     AdasEconomicEvaluation,
@@ -295,6 +299,7 @@ class SQLiteAdasTrialJournal:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
         held_candidate_ids: frozenset[str] | None = None,
@@ -306,6 +311,12 @@ class SQLiteAdasTrialJournal:
         ``only_candidate_ids``. With held runs and no ``held_candidate_ids`` every trial is kept.
         """
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         scope = (tenant_id, workspace_id)
         where = " WHERE tenant_id = ? AND workspace_id = ?"
         limited = only_search_run_ids is not None or only_candidate_ids is not None

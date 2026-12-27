@@ -28,6 +28,11 @@ from intergrax.runtime.adaptive.agent_design_search.contracts import (
     validate_w1_candidate_record_state,
     verify_evidence_bundle_digest,
 )
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAction,
+    AdasDataAuthorization,
+    require_data_authorization,
+)
 from intergrax.runtime.adaptive.agent_design_search.secret_rule import find_secret_locations
 
 _W1_STATUS_TRANSITIONS: dict[AgentCandidateStatus, frozenset[AgentCandidateStatus]] = {
@@ -190,13 +195,18 @@ def purge_selects(search_run_id: str, held: frozenset[str], only: frozenset[str]
 
 
 class AgentDesignArchiveRetention(Protocol):
-    def place_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool: ...
+    def place_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool: ...
 
-    def release_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool: ...
+    def release_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool: ...
 
     def compact(
         self,
         *,
+        authorization: AdasDataAuthorization,
         tenant_id: str,
         workspace_id: str,
         policy: AdasRetentionPolicy,
@@ -208,6 +218,7 @@ class AgentDesignArchiveRetention(Protocol):
     def purge_scope(
         self,
         *,
+        authorization: AdasDataAuthorization,
         tenant_id: str,
         workspace_id: str,
         protected_search_run_ids: frozenset[str] = frozenset(),
@@ -755,14 +766,32 @@ class InMemoryAgentDesignArchive:
         self._removed: set[tuple[str, str, str]] = set()
         self._removed_runs: set[tuple[str, str, str, str]] = set()
 
-    def place_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool:
+    def place_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PLACE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
         if not self.get_candidate_history(candidate_id, tenant_id=tenant_id, workspace_id=workspace_id):
             return False
         self._holds.add((tenant_id, workspace_id, candidate_id))
         return True
 
-    def release_legal_hold(self, candidate_id: str, *, tenant_id: str, workspace_id: str) -> bool:
+    def release_legal_hold(
+        self, candidate_id: str, *, authorization: AdasDataAuthorization, tenant_id: str, workspace_id: str
+    ) -> bool:
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_data_authorization(
+            authorization,
+            AdasDataAction.RELEASE_LEGAL_HOLD,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            candidate_id=candidate_id,
+        )
         key = (tenant_id, workspace_id, candidate_id)
         held = key in self._holds
         self._holds.discard(key)
@@ -771,6 +800,7 @@ class InMemoryAgentDesignArchive:
     def compact(
         self,
         *,
+        authorization: AdasDataAuthorization,
         tenant_id: str,
         workspace_id: str,
         policy: AdasRetentionPolicy,
@@ -778,6 +808,12 @@ class InMemoryAgentDesignArchive:
         protected_search_run_ids: frozenset[str] = frozenset(),
         unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.COMPACT,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
         return self._remove(
             tenant_id=tenant_id,
             workspace_id=workspace_id,
@@ -790,11 +826,18 @@ class InMemoryAgentDesignArchive:
     def purge_scope(
         self,
         *,
+        authorization: AdasDataAuthorization,
         tenant_id: str,
         workspace_id: str,
         protected_search_run_ids: frozenset[str] = frozenset(),
         unfinished_promotion_candidate_ids: frozenset[str] = frozenset(),
     ) -> AdasArchiveRemovalReport:
+        require_data_authorization(
+            authorization,
+            AdasDataAction.PURGE,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+        )
         return self._remove(
             tenant_id=tenant_id,
             workspace_id=workspace_id,

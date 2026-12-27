@@ -172,7 +172,7 @@ def export_search_evidence(
         raise AdasEvidenceExportError("no authoriser: the export is refused")
     action = AdasDataAction.EXPORT_EVIDENCE
     try:
-        actor = authorizer.authorize(action, identity, tenant_id, workspace_id, operation_id)
+        actor = authorizer.authorize(action, identity, tenant_id, workspace_id, operation_id).actor
     except AdasDataLifecycleRefused as error:
         raise AdasEvidenceExportError("the export is not authorised") from error
     scope = {"tenant_id": tenant_id, "workspace_id": workspace_id}

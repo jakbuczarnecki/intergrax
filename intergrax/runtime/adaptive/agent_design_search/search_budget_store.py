@@ -17,6 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from intergrax.runtime.adaptive.agent_design_search.archive import purge_selects, require_archive_read_scope
+from intergrax.runtime.adaptive.agent_design_search.data_authorization import (
+    AdasDataAuthorization,
+    require_run_purge_authorization,
+)
 from intergrax.runtime.adaptive.agent_design_search.experiment_budget import (
     AdasAccountingRecordsPort,
     AdasAggregateAccountingPort,
@@ -229,11 +233,18 @@ class SQLiteAdasSearchBudgetStore:
         tenant_id: str,
         workspace_id: str,
         *,
+        authorization: AdasDataAuthorization,
         held_search_run_ids: frozenset[str] = frozenset(),
         only_search_run_ids: frozenset[str] | None = None,
     ) -> int:
         """Remove ADAS's own budget reports; the accounting owner's records are not touched."""
         require_archive_read_scope(tenant_id=tenant_id, workspace_id=workspace_id)
+        require_run_purge_authorization(
+            authorization,
+            tenant_id=tenant_id,
+            workspace_id=workspace_id,
+            only_search_run_ids=only_search_run_ids,
+        )
         scope = (tenant_id, workspace_id)
         connection = self._connection
         connection.execute("PRAGMA secure_delete = ON")
