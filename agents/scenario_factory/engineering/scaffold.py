@@ -22,6 +22,8 @@ from intergrax.scaffold.application_names import app_slug
 from intergrax.scaffold.new_agent import create_agent
 from intergrax.scaffold.new_application import create_application
 
+from agents.scenario_factory.blueprint.approval import require_covering_approval
+from agents.scenario_factory.blueprint.errors import ApprovalError
 from agents.scenario_factory.canonical import CanonicalizationError, canonical_json_bytes
 from agents.scenario_factory.contracts import (
     EngineeringHandoffRequest,
@@ -49,6 +51,9 @@ SCAFFOLD_PACKAGE_VERSION = "0.0.0-scaffold"
 # The platform doc templates stamp the current day into their text.
 _SCAFFOLD_DATE_STAMP = re.compile(rb"(Scaffold baseline(?: \(|: )|Working draft \()\d{4}-\d{2}-\d{2}")
 
+# The platform agent template leaves ``get_contract`` to the authoring base, which reports
+# PRODUCTION while the generated contract.py declares DEVELOPMENT.
+_RUNTIME_CONTRACT_METHOD = "    def get_contract(self) -> AgentContract:\n        return build_agent_contract()\n\n"
 _AGENT_SLUG = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 _RESERVED_PACKAGES = frozenset({"agents", "applications", "intergrax", "scripts", "tests"})
 
@@ -143,19 +148,12 @@ class DeterministicScaffoldAdapter:
             raise ApprovalRefused("no recorded approval for this reference")
         if approval.tenant_id != tenant_id:
             raise TenantMismatch("the approval belongs to another tenant")
+        if approval.binding_id != request.approval_ref:
+            raise ApprovalRefused("the approval is not the one referenced")
         try:
-            approval.verify_digest()
-        except CanonicalizationError as exc:
-            raise ApprovalRefused("the approval does not match its canonical digest") from exc
-        if (
-            approval.binding_id != request.approval_ref
-            or approval.approval_kind != "BLUEPRINT_APPROVAL"
-            or approval.workspace_id != blueprint.workspace_id
-            or approval.work_item_id != blueprint.work_item_id
-        ):
-            raise ApprovalRefused("the approval is not a blueprint approval of this work item")
-        if approval.approved_artifact_digest != blueprint.canonical_digest:
-            raise ApprovalRefused("the approved digest is not the digest of this blueprint")
+            require_covering_approval(approval, blueprint, approval_kind="BLUEPRINT_APPROVAL")
+        except (ApprovalError, CanonicalizationError) as exc:
+            raise ApprovalRefused("the approval does not cover this exact blueprint") from exc
 
 
 def _application_package(blueprint: ScenarioBlueprint) -> str:
@@ -244,6 +242,9 @@ def _generate(staging: Path, blueprint: ScenarioBlueprint, package: str, agent_s
         normalized = _SCAFFOLD_DATE_STAMP.sub(rb"\1undated", data.replace(b"\r\n", b"\n"))
         if normalized != data:
             path.write_bytes(normalized)
+    for slug_name in agent_slugs:
+        if slug_name not in BUILTIN_AGENTS:
+            _bind_runtime_contract(staging, slug_name)
 
     report = validate_scenario_application_architecture(
         repo_root=staging,
@@ -254,6 +255,23 @@ def _generate(staging: Path, blueprint: ScenarioBlueprint, package: str, agent_s
     if report.skipped or not report.ok:
         details = "; ".join(violation.message for violation in report.violations) or report.skip_reason
         raise ScaffoldFailed(f"scenario architecture conformance failed: {details}")
+
+
+def _bind_runtime_contract(staging: Path, agent_slug: str) -> None:
+    """Make the runtime contract of a generated agent the one its contract.py declares."""
+    path = staging / "agents" / agent_slug / f"{agent_slug}_agent.py"
+    text = path.read_bytes().decode("utf-8")
+    capabilities_import = f"from {agent_slug}.capabilities import CAPABILITIES\n"
+    edits = {
+        capabilities_import: f"{capabilities_import}from {agent_slug}.contract import build_agent_contract\n",
+        "import AgentRiskLevel\n": "import AgentContract, AgentRiskLevel\n",
+        "    async def perceive(": f"{_RUNTIME_CONTRACT_METHOD}    async def perceive(",
+    }
+    for anchor, replacement in edits.items():
+        if text.count(anchor) != 1:
+            raise ScaffoldFailed(f"the platform agent template changed: {agent_slug}")
+        text = text.replace(anchor, replacement)
+    path.write_bytes(text.encode("utf-8"))
 
 
 def _publish(staging: Path, workspace: Path, files: dict[str, Path], units: list[str]) -> None:

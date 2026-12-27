@@ -3,8 +3,7 @@
 """REF-1 scaffold as the clean reference, and test doubles of the external scanners.
 
 ``FakeScanners`` is a test double: it runs the real ruff and answers for semgrep and
-pip-audit with canned reports. The clean reference is the real scaffold output plus the
-``get_contract`` override the platform scaffold does not emit yet.
+pip-audit with canned reports. The clean reference is the real scaffold output.
 """
 
 from __future__ import annotations
@@ -25,11 +24,6 @@ from agents.scenario_factory.tests.ref1_fixtures import payloads
 
 AGENT_MODULE = "agents/matcher/matcher_agent.py"
 DOMAIN_MODULE = "agents/matcher/steps/domain_job.py"
-_OVERRIDE_ANCHOR = "    async def perceive("
-_OVERRIDE = """    def get_contract(self) -> AgentContract:
-        return build_agent_contract()
-
-"""
 
 
 class _Approvals:
@@ -79,22 +73,9 @@ def _scaffold_files() -> tuple[tuple[str, bytes], ...]:
         return tuple((name, (root / name).read_bytes()) for name in result.generated_files)
 
 
-def scaffold_files() -> dict[str, bytes]:
-    return dict(_scaffold_files())
-
-
 def reference_files() -> dict[str, bytes]:
-    files = scaffold_files()
-    text = files[AGENT_MODULE].decode("utf-8")
-    text = text.replace(_OVERRIDE_ANCHOR, _OVERRIDE + _OVERRIDE_ANCHOR, 1)
-    text = text.replace(
-        "from matcher.capabilities import CAPABILITIES\n",
-        "from matcher.capabilities import CAPABILITIES\nfrom matcher.contract import build_agent_contract\n"
-        "from intergrax.contracts.agent_contract_meta import AgentContract\n",
-        1,
-    )
-    files[AGENT_MODULE] = text.encode("utf-8")
-    return files
+    """The clean reference: the unmodified scaffold output."""
+    return dict(_scaffold_files())
 
 
 def appended(path: str, code: str) -> dict[str, bytes]:
