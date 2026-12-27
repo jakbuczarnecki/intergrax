@@ -31,7 +31,7 @@ def _dispute_sim_strict_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     # The STRICT host takes identity from the request context only: tests name one API key identity.
     monkeypatch.setenv(
         "DISPUTE_SIM_BACKEND_API_KEYS_JSON",
-        json.dumps({DISPUTE_SIM_TEST_API_KEY: {"tenant_id": "tenant-1", "user_id": "user-1"}}),
+        json.dumps({DISPUTE_SIM_TEST_API_KEY: {"tenant_id": DISPUTE_SIM_TEST_TENANT_ID, "user_id": "user-1"}}),
     )
     monkeypatch.setenv("DISPUTE_SIM_HOST_TENANT_ID", DISPUTE_SIM_TEST_TENANT_ID)
     monkeypatch.setenv("DISPUTE_SIM_OBSERVABILITY_OTLP_ENDPOINT", DISPUTE_SIM_TEST_OTLP_ENDPOINT)

@@ -4,19 +4,16 @@
 
 from __future__ import annotations
 
-import logging
-
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from intergrax.contracts.execution_identity import AttemptId, ExecutionId, RunId
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.long_running.models import TaskCheckpoint
+from intergrax.runtime.task.host_tenant_gate import HostTenantRefused, refuse_foreign_host_tenant
 from intergrax.runtime.task.task import Task, TaskResult
 
-_LOGGER = logging.getLogger(__name__)
 
-
-class LabHostTenantRefused(PermissionError):
+class LabHostTenantRefused(HostTenantRefused):
     """A task of another tenant; the message never names the host's tenant."""
 
 
@@ -46,9 +43,13 @@ class LabHostTenantExecutionPort:
         resume_checkpoint: TaskCheckpoint | None = None,
         restore_existing_execution: bool = False,
     ) -> TaskResult:
-        if task.tenant_id != self._tenant_id:
-            _LOGGER.warning("lab run refused: lab_host_tenant_mismatch (task_id=%s)", task.task_id)
-            raise LabHostTenantRefused("lab_host_tenant_mismatch")
+        refuse_foreign_host_tenant(
+            task_tenant_id=task.tenant_id,
+            host_tenant_id=self._tenant_id,
+            task_id=task.task_id,
+            code="lab_host_tenant_mismatch",
+            refusal=LabHostTenantRefused,
+        )
         return await self._inner.execute(
             task,
             run_id=run_id,

@@ -17,6 +17,7 @@ from intergrax.http_auth.harness_principal import (
     reject_identity_assertion_conflicts,
 )
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.task.host_tenant_gate import HostTenantRefused
 from intergrax.runtime.task.task import Task, TaskContext
 
 from research_application.serving.schemas import ResearchRunRequestV1, ResearchRunResponseV1
@@ -105,7 +106,7 @@ def mount_research_routes(
                 body,
                 authenticated_principal=authenticated_principal,
             )
-        except HTTPException:
+        except (HTTPException, HostTenantRefused):
             raise
         except Exception as exc:
             raise HTTPException(

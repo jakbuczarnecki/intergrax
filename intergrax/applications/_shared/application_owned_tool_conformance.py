@@ -2,7 +2,7 @@
 
 """Conformance checks for application-owned tool declarations (PLATFORM-5B)."""
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 from intergrax.applications._shared.registry_snapshot import HarnessRegistrySnapshot
 from intergrax.applications.contracts.application_owned_tools import ApplicationOwnedToolDeclaration
@@ -41,6 +41,7 @@ def merge_application_owned_tool_registry(
     catalog_registry: ToolRegistry,
     application_registry: ToolRegistry,
     declared_tool_ids: frozenset[str],
+    wiring_tenant_id: str | None = None,
 ) -> ToolRegistry:
     """Merge declared application-owned tools into the catalog-backed registry."""
     for tool_id in application_registry.tool_ids():
@@ -61,6 +62,7 @@ def merge_application_owned_tool_registry(
             registered.contract,
             registered.handler,
             activation=registered.activation,
+            wiring_tenant_id=wiring_tenant_id or registered.wiring_tenant_id,
         )
     return catalog_registry
 

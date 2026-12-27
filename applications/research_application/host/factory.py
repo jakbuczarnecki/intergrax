@@ -13,6 +13,7 @@ from intergrax.applications._shared.harness_host_composition import (
     bootstrap_harness_host_platform,
 )
 from intergrax.applications._shared.harness_host_runtime import build_harness_host_runtime
+from intergrax.applications._shared.host_tenant_refusal import register_host_tenant_refusal
 from intergrax.applications._shared.identity_wiring import bind_fail_closed_harness_identity, wire_application_identity
 from intergrax.applications._shared.interaction_wiring import wire_interaction_intake_service
 from intergrax.applications._shared.notification_wiring import resolve_host_notification_adapter
@@ -78,6 +79,7 @@ def create_research_backend_app(
             "Remove RESEARCH_USE_LEGACY_AGENT_ENGINE or set RESEARCH_USE_NEXUS_LOOP=true."
         )
     app = create_app(ApiConfig(environment=ApiEnvironment.DEV))
+    register_host_tenant_refusal(app)
 
     manifest = RESEARCH_APPLICATION_MANIFEST
     env = build_research_environment_profile(settings)
