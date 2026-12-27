@@ -3835,7 +3835,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.tools.execution_models.py::module_level.model_dump_json:79:1",
+      "id": "exclusion.wire.intergrax.tools.execution_models.py::module_level.model_dump_json:82:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
