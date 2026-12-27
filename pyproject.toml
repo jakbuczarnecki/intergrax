@@ -144,6 +144,7 @@ members = [
   "agents/research",
   "agents/signoff_probe",
   "agents/vendor_discovery",
+  "agents/scenario_factory",
 ]
 
 [[tool.uv.index]]

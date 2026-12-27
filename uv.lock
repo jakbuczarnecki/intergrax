@@ -40,6 +40,7 @@ members = [
     "intergrax-problem-radar-agent",
     "intergrax-research-agent",
     "intergrax-research-application",
+    "intergrax-scenario-factory-agent",
     "intergrax-signoff-probe-agent",
     "intergrax-tool-selection-qualifier-agent",
     "intergrax-vendor-discovery-agent",
@@ -2629,6 +2630,17 @@ requires-dist = [
     { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
     { name = "intergrax-research-agent", editable = "agents/research" },
 ]
+
+[[package]]
+name = "intergrax-scenario-factory-agent"
+version = "0.1.0"
+source = { editable = "agents/scenario_factory" }
+dependencies = [
+    { name = "intergrax-ai" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "intergrax-ai", editable = "." }]
 
 [[package]]
 name = "intergrax-signoff-probe-agent"
