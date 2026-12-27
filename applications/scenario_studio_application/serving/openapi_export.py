@@ -11,8 +11,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+from agents.scenario_factory.contracts import CONTRACTS_BY_SCHEMA_ID
 from agents.scenario_factory.services import SFX_API_VERSION
-from agents.scenario_factory.services.operations import COMMAND_TYPES, build_service_layer
+from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from fastapi import FastAPI
 from intergrax.http_auth.harness_auth import HarnessAuthState
@@ -28,8 +29,9 @@ def openapi_document() -> dict[str, Any]:
     app = FastAPI(title="Scenario Studio SFX API", version=SFX_API_VERSION)
     register_sfx_routes(app, build_service_layer(SfxPorts()), HarnessAuthState())
     document = app.openapi()
+    contracts = [contract for _, contract in sorted(CONTRACTS_BY_SCHEMA_ID.items())]
     mapping, definitions = models_json_schema(
-        [(command, "validation") for command in COMMAND_TYPES.values()], ref_template=_REF
+        [(model, "validation") for model in (*COMMAND_TYPES.values(), *contracts)], ref_template=_REF
     )
     components = document.setdefault("components", {})
     components.setdefault("schemas", {}).update(definitions.get("$defs", {}))
@@ -41,6 +43,12 @@ def openapi_document() -> dict[str, Any]:
     for operation_id, command in COMMAND_TYPES.items():
         body = document["paths"][route_path(operation_id)]["post"]["requestBody"]
         body["content"]["application/json"]["schema"] = mapping[(command, "validation")]
+    # An artifact operation takes any canonical contract; the service layer selects it by schema_version.
+    artifacts = {"type": "object", "anyOf": [mapping[(contract, "validation")] for contract in contracts]}
+    for operation in SERVICE_CATALOG.operations:
+        if operation.operation_id not in COMMAND_TYPES:
+            body = document["paths"][route_path(operation.operation_id)]["post"]["requestBody"]
+            body["content"]["application/json"]["schema"] = artifacts
     return document
 
 

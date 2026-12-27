@@ -8,10 +8,13 @@ FastMCP is imported only when the server is composed.
 from __future__ import annotations
 
 import asyncio
+import inspect
+import json
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
-from agents.scenario_factory.services import OperationCatalog, SfxError, SfxServiceLayer
+from agents.scenario_factory.services import SFX_API_VERSION, OperationCatalog, SfxError, SfxServiceLayer
+from agents.scenario_factory.services.operations import COMMAND_TYPES
 from intergrax.contracts.mcp_server_definition import (
     McpExposurePolicy,
     McpHostCustomBinding,
@@ -20,6 +23,9 @@ from intergrax.contracts.mcp_server_definition import (
 from intergrax.http_auth.harness_auth import HarnessAuthState
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from pydantic import BaseModel
+from pydantic.experimental.missing_sentinel import MISSING
+from pydantic.functional_validators import SkipValidation
 
 from scenario_studio_application.serving.door import error_body, invoke, request_context
 
@@ -41,7 +47,7 @@ def build_sfx_mcp_definition(catalog: OperationCatalog) -> McpServerDefinition:
     )
     return McpServerDefinition(
         server_id="scenario_studio.sfx",
-        display_name="Scenario Studio MCP",
+        display_name=f"Scenario Studio MCP (SFX API {SFX_API_VERSION})",
         default_capability="echo.basic",
         bindings=bindings,
         exposure_policy=McpExposurePolicy(
@@ -50,29 +56,100 @@ def build_sfx_mcp_definition(catalog: OperationCatalog) -> McpServerDefinition:
     )
 
 
-def _tool(layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState) -> McpTool:
+async def _invoke(
+    layer: SfxServiceLayer,
+    operation_id: str,
+    harness_auth: HarnessAuthState,
+    content: bytes,
+    *,
+    mode: str,
+    level: str | None,
+    workspace: str | None,
+) -> dict[str, object]:
+    from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_caller_principal
+    from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
+
+    principal = resolve_mcp_caller_principal(harness_auth=harness_auth, identity_mode=McpIdentityMode.HARNESS_BOUND)
+    try:
+        context = request_context(principal, door="MCP", mode=mode, level=level, workspace=workspace)
+        return await asyncio.to_thread(invoke, layer, operation_id, content, context)
+    except SfxError as error:
+        return error_body(error)
+
+
+def _artifact_tool(layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState) -> McpTool:
     async def call(
         content: str, mode: str = "MANUAL", level: str | None = None, workspace: str | None = None
     ) -> dict[str, object]:
-        from intergrax.applications._shared.mcp_harness_principal import resolve_mcp_caller_principal
-        from intergrax.applications._shared.mcp_identity_mode import McpIdentityMode
-
-        principal = resolve_mcp_caller_principal(harness_auth=harness_auth, identity_mode=McpIdentityMode.HARNESS_BOUND)
-        try:
-            context = request_context(principal, door="MCP", mode=mode, level=level, workspace=workspace)
-            return await asyncio.to_thread(invoke, layer, operation_id, content.encode("utf-8"), context)
-        except SfxError as error:
-            return error_body(error)
+        return await _invoke(
+            layer,
+            operation_id,
+            harness_auth,
+            content.encode("utf-8"),
+            mode=mode,
+            level=level,
+            workspace=workspace,
+        )
 
     call.__name__ = tool_name(operation_id)
     call.__doc__ = f"{operation_id}: content is the operation input as a JSON object."
     return call
 
 
+def _parameter(name: str, annotation: Any, default: object) -> inspect.Parameter:
+    return inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, default=default, annotation=annotation)
+
+
+def _published(annotation: Any) -> Any:
+    """``SkipValidation[annotation]`` for an annotation known only at run time."""
+    return cast(Any, SkipValidation).__class_getitem__(annotation)
+
+
+def _command_tool(
+    layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState, command: type[BaseModel]
+) -> McpTool:
+    """One tool parameter per command member.
+
+    The published schema is the member's; nothing is validated or defaulted here, so the service
+    layer parses and refuses exactly as on the API. An omitted member stays omitted.
+    """
+
+    async def call(**arguments: Any) -> dict[str, object]:
+        supplied = {name: value for name, value in arguments.items() if value is not MISSING}
+        mode = supplied.pop("mode", "MANUAL")
+        level = supplied.pop("level", None)
+        workspace = supplied.pop("workspace", None)
+        # A lone surrogate reaches the strict parser and is refused there.
+        content = json.dumps(supplied, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "surrogatepass")
+        return await _invoke(layer, operation_id, harness_auth, content, mode=mode, level=level, workspace=workspace)
+
+    parameters = [
+        _parameter(name, _published(field.rebuild_annotation()), MISSING)
+        for name, field in command.model_fields.items()
+    ]
+    parameters += [
+        _parameter("mode", str, "MANUAL"),
+        _parameter("level", str | None, None),
+        _parameter("workspace", str | None, None),
+    ]
+    required = ", ".join(name for name, field in command.model_fields.items() if field.is_required())
+    call.__name__ = tool_name(operation_id)
+    call.__doc__ = f"{operation_id} ({command.__name__}). Required members: {required}."
+    call.__signature__ = inspect.Signature(parameters, return_annotation=dict[str, object])  # type: ignore[attr-defined]
+    call.__annotations__ = {item.name: item.annotation for item in parameters} | {"return": dict[str, object]}
+    return call
+
+
 def sfx_mcp_tools(layer: SfxServiceLayer, harness_auth: HarnessAuthState) -> dict[str, McpTool]:
-    return {
-        tool_name(item.operation_id): _tool(layer, item.operation_id, harness_auth) for item in layer.catalog.operations
-    }
+    tools: dict[str, McpTool] = {}
+    for item in layer.catalog.operations:
+        command = COMMAND_TYPES.get(item.operation_id)
+        tools[tool_name(item.operation_id)] = (
+            _artifact_tool(layer, item.operation_id, harness_auth)
+            if command is None
+            else _command_tool(layer, item.operation_id, harness_auth, command)
+        )
+    return tools
 
 
 def build_sfx_mcp_server(

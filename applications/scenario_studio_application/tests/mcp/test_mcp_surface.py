@@ -67,7 +67,8 @@ async def test_errors_equal_the_api_errors(monkeypatch: pytest.MonkeyPatch, oper
     )
     tool = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth())[tool_name(operation_id)]
 
-    over_mcp = await tool(content)
+    # A command tool takes the members of its command; an artifact tool takes the document.
+    over_mcp = await (tool(content) if operation_id == "sfx.validate" else tool(**json.loads(content)))
     over_api = api_client().post(route_path(operation_id), content=content, headers=bearer()).json()
 
     assert json.dumps(over_mcp, sort_keys=True) == json.dumps(over_api, sort_keys=True)
