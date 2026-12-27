@@ -7,6 +7,14 @@ from __future__ import annotations
 import io
 import zipfile
 
+from intergrax.collaborative_work.content_storage import (
+    GetArtifactContentRequest,
+    StoreArtifactContentRequest,
+    StoredArtifactContent,
+)
+from intergrax.contracts.collaborative_work import ArtifactContentRef
+from intergrax.contracts.validation import compute_sha256_content_digest
+
 from agents.scenario_factory.intake import (
     IntakeOutcome,
     IntakeScope,
@@ -15,13 +23,6 @@ from agents.scenario_factory.intake import (
     SourceIntakeService,
     SourceUpload,
 )
-from intergrax.collaborative_work.content_storage import (
-    GetArtifactContentRequest,
-    StoreArtifactContentRequest,
-    StoredArtifactContent,
-)
-from intergrax.contracts.collaborative_work import ArtifactContentRef
-from intergrax.contracts.validation import compute_sha256_content_digest
 
 SCOPE = IntakeScope(tenant_id="tenant-a", workspace_id="ws-1", mission_id="mission-ref-1")
 

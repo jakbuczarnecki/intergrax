@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
+
 from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.intake import (
     IntakeRefusalCode,
@@ -19,7 +21,6 @@ from agents.scenario_factory.intake import (
     SourceRecord,
     require_released_source,
 )
-from pydantic import ValidationError
 
 from .support import SCOPE, MarkerScannerDouble, content_store, run_intake, upload
 

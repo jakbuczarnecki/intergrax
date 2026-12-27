@@ -8,6 +8,7 @@ import io
 import zipfile
 
 import pytest
+
 from agents.scenario_factory.intake import (
     MalwareVerdict,
     ScreeningLimits,
