@@ -23,6 +23,7 @@ from intergrax.contracts.runtime_execution_context import RuntimeExecutionContex
 from intergrax.runtime.execution.active_execution_resume import (
     peek_active_execution_resume_plan,
 )
+from intergrax.runtime.execution.host_tenant_gate import HostTenantRefused
 from intergrax.runtime.execution.lineage.persistence import (
     InMemoryExecutionLineagePersistence,
 )
@@ -291,3 +292,47 @@ async def test_host_task_resume_same_attempt_persists_two_segment_roots() -> Non
         first_segment.root_execution_id,
         second_segment.root_execution_id,
     }
+
+
+@pytest.mark.asyncio
+async def test_host_bound_resume_serves_only_the_host_tenant() -> None:
+    persistence = InMemoryExecutionLineagePersistence()
+    task_id = mint_task_id()
+    run_id = mint_run_id()
+    attempt_id = mint_attempt_id()
+    checkpoint_root = mint_execution_id()
+    task = Task(
+        task_id=task_id,
+        tenant_id="tenant-a",
+        user_id="user-a",
+        message="resume on a tenant bound host",
+        context=TaskContext(capability="agent.demo"),
+        agent_id="demo-agent",
+    )
+    checkpoint = _checkpoint(
+        task_id=task_id,
+        run_id=run_id,
+        attempt_id=attempt_id,
+        root_execution_id=checkpoint_root,
+        task=task,
+    )
+    scope = build_execution_lineage_attempt_scope(
+        tenant_id="tenant-a",
+        task_id=task_id,
+        run_id=run_id,
+        attempt_id=attempt_id,
+    )
+    register_v1_attempt(persistence, scope)
+    persistence.open_segment(scope, checkpoint_root)
+    before = persistence.read_attempt_lineage_state(scope)
+    captured: dict[str, ExecutionId] = {}
+    host_execution = _build_host_execution(persistence, captured=captured)
+
+    with pytest.raises(HostTenantRefused, match="host_tenant_mismatch"):
+        await host_execution.bound_to_host_tenant("tenant-b").execute(task, resume_checkpoint=checkpoint)
+    assert captured == {}
+    assert persistence.read_attempt_lineage_state(scope) == before
+
+    result = await host_execution.bound_to_host_tenant("tenant-a").execute(task, resume_checkpoint=checkpoint)
+
+    assert result.state is TaskState.COMPLETED
