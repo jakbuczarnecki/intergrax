@@ -277,7 +277,20 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
         _APP,
         _T_LEGAL,
     ),
-    (_T_LEGAL, _H_1D22698FF1, "now asserts one host serves one tenant", "the row is the test itself", _T_LEGAL),
+    (
+        _T_LEGAL,
+        _H_A1C5CB6D0F,
+        "records at the host execution subclass that carries the tenant gate",
+        "the row is the test itself",
+        _T_LEGAL,
+    ),
+    (
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+        _H_A1C5CB6D0F,
+        "the test key and request name the host tenant",
+        "the row is the test itself",
+        "applications/legal_application/tests/host/test_legal_host_app.py",
+    ),
     (
         "applications/local_workspace_application/host/factory.py",
         _H_1D22698FF1,
@@ -292,7 +305,13 @@ _ENTRIES: Final[tuple[tuple[str, str, str, str, str], ...]] = (
         _APP,
         _T_LKW,
     ),
-    (_T_LKW, _H_1D22698FF1, "added the LKW host tenant gate test", "the row is the test itself", _T_LKW),
+    (
+        _T_LKW,
+        _H_A1C5CB6D0F,
+        "imports the refusal from the host layer",
+        "the row is the test itself",
+        _T_LKW,
+    ),
     (
         "applications/research_application/host/factory.py",
         _H_1D22698FF1,
