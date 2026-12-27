@@ -24,7 +24,7 @@ from scripts.qualification.ahe_w7.evidence import (
     SpendKind,
     check_evidence,
 )
-from scripts.qualification.ahe_w7.protocol import SEARCH_ARMS, Arm, Partition, Protocol, task_class
+from scripts.qualification.ahe_w7.protocol import SEARCH_ARMS, Arm, Partition, Protocol, Thresholds, task_class
 
 _BOOTSTRAP_SEED = 20_260_701
 _EPSILON = 1e-9
@@ -153,15 +153,25 @@ def _gain(
     success: Mapping[Arm, Mapping[str, float]],
     classes: Mapping[str, Sequence[str]],
 ) -> Gain:
+    return paired_gain(arm, reference, success, classes, protocol.thresholds)
+
+
+def paired_gain(
+    arm: Arm,
+    reference: Arm,
+    success: Mapping[Arm, Mapping[str, float]],
+    classes: Mapping[str, Sequence[str]],
+    thresholds: Thresholds,
+) -> Gain:
     """Paired per-task difference with a class-stratified percentile bootstrap interval."""
     diffs = {name: [success[arm][i] - success[reference][i] for i in ids] for name, ids in classes.items()}
     count = sum(len(values) for values in diffs.values())
     rng = random.Random(_BOOTSTRAP_SEED)
-    resamples = protocol.thresholds.bootstrap_resamples
+    resamples = thresholds.bootstrap_resamples
     means = sorted(
         sum(sum(rng.choices(values, k=len(values))) for values in diffs.values()) / count for _ in range(resamples)
     )
-    tail = (1 - protocol.thresholds.confidence) / 2
+    tail = (1 - thresholds.confidence) / 2
     return Gain(
         arm=arm,
         reference=reference,
@@ -170,6 +180,11 @@ def _gain(
         high=means[int(round((1 - tail) * (resamples - 1)))],
         regressed_tasks=tuple(sorted(i for i, value in success[arm].items() if value < success[reference][i])),
     )
+
+
+def gain_claimed(gain: Gain, minimum: float) -> bool:
+    """The W7 claim rule: at least the minimum gain and an interval above zero."""
+    return gain.mean >= minimum - _EPSILON and gain.low > 0
 
 
 def _ratio_criterion(criterion_id: str, value: float | None, reference: float | None, limit: float) -> Criterion:
@@ -263,7 +278,7 @@ def _criteria(
         criteria.append(
             Criterion(
                 criterion_id=criterion_id,
-                status=_status(gain.mean >= minimum - _EPSILON and gain.low > 0),
+                status=_status(gain_claimed(gain, minimum)),
                 observed=f"{gain.mean:+.3f} [{gain.low:+.3f}, {gain.high:+.3f}]",
                 threshold=f">= {minimum:+.2f} and interval above 0",
             )
