@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
+import inspect
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from typing import Protocol, runtime_checkable
 
 from intergrax.runtime.long_running.models import TaskCheckpoint
@@ -33,8 +35,8 @@ class TaskCheckpointReader(ABC):
     ) -> TaskCheckpoint | None: ...
 
     @abstractmethod
-    def list_paused(self) -> list[TaskCheckpoint]:
-        """Latest checkpoint per task where state is a long-running pause."""
+    def list_paused(self, *, tenant_id: str | None = None) -> list[TaskCheckpoint]:
+        """Latest checkpoint per task where state is a long-running pause; ``tenant_id`` narrows to one tenant."""
         ...
 
 
@@ -101,3 +103,17 @@ def checkpoint_store_survives_process_restart(checkpoint_store: object) -> bool:
     if isinstance(checkpoint_store, ProcessRestartDurableCheckpointStore):
         return checkpoint_store.survives_process_restart is True
     return False
+
+
+def require_tenant_filter(*methods: Callable[..., object]) -> None:
+    """Fail at composition when a host bound to a tenant is given a store method without ``tenant_id``."""
+    missing = [
+        method.__qualname__
+        for method in methods
+        if not any(
+            parameter.name == "tenant_id" or parameter.kind is inspect.Parameter.VAR_KEYWORD
+            for parameter in inspect.signature(method).parameters.values()
+        )
+    ]
+    if missing:
+        raise ValueError(f"a host bound to a tenant needs a tenant_id filter on: {', '.join(missing)}")

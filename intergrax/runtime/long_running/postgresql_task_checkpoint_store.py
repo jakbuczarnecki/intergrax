@@ -396,9 +396,12 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
             ).fetchall()
         return [self._row_to_checkpoint(row) for row in rows]
 
-    def list_paused(self) -> list[TaskCheckpoint]:
+    def list_paused(self, *, tenant_id: str | None = None) -> list[TaskCheckpoint]:
         paused_states = _PAUSED_TASK_STATES
         placeholders = ",".join("%s" for _ in paused_states)
+        # A host bound to a tenant does not even read rows of another one.
+        tenant_clause = "" if tenant_id is None else " AND TRIM(tenant_id) = %s"
+        tenant_params: tuple[str, ...] = () if tenant_id is None else (tenant_id.strip(),)
         query = f"""
             SELECT c.store_sequence, c.checkpoint_id, c.task_id, c.tenant_id, c.resume_token,
                    c.task_state, c.task_snapshot_json, c.progress_message, c.notify_channel,
@@ -407,7 +410,7 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
             INNER JOIN (
                 SELECT task_id, tenant_id, MAX(checkpoint_revision) AS max_revision
                 FROM task_checkpoints
-                WHERE task_state IN ({placeholders})
+                WHERE task_state IN ({placeholders}){tenant_clause}
                 GROUP BY task_id, tenant_id
             ) latest
             ON c.task_id = latest.task_id
@@ -415,7 +418,7 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
             AND c.checkpoint_revision = latest.max_revision
             WHERE c.task_state IN ({placeholders})
         """
-        params = paused_states + paused_states
+        params = paused_states + tenant_params + paused_states
         with self._provider.connection() as session:
             rows = session.execute(query, params).fetchall()
         return read_paused_checkpoints(rows, self._row_to_checkpoint, logger)
@@ -627,10 +630,10 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         """UNCERTAIN rows, oldest first (``UncertainScheduleSource``); ``tenant_id`` narrows to one tenant."""
         if limit < 1:
             return []
-        clause = "" if tenant_id is None else " AND tenant_id = %s"
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = %s"
         base: tuple[object, ...] = (ScheduledResumeStatus.UNCERTAIN.value,)
         if tenant_id is not None:
-            base += (tenant_id,)
+            base += (tenant_id.strip(),)
 
         def fetch_page(offset: int, size: int) -> list[Mapping[str, Any]]:
             with self._provider.connection() as session:
@@ -697,7 +700,7 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
     ) -> bool:
         """Fenced transition out of UNCERTAIN; False (nothing changed) when the race was lost."""
         target = uncertain_target_status(outcome)
-        clause = "" if tenant_id is None else " AND tenant_id = %s"
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = %s"
         params: tuple[object, ...] = (
             target.value,
             schedule_id,
@@ -705,7 +708,7 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
             expected_fence,
         )
         if tenant_id is not None:
-            params += (tenant_id,)
+            params += (tenant_id.strip(),)
         with self._provider.transaction() as session:
             updated = session.execute(
                 "UPDATE scheduled_resumes SET status = %s, owner_id = NULL, lease_expires_at_utc = NULL "
@@ -768,11 +771,13 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
                 WHERE status = %s
                   AND lease_expires_at_utc IS NOT NULL
                   AND lease_expires_at_utc < %s
+                  AND ledger_key = %s
                 """,
                 (
                     _SCHEDULER_LEDGER_UNCERTAIN,
                     _SCHEDULER_LEDGER_STARTED,
                     now.isoformat(),
+                    ledger_key,
                 ),
             )
             row = session.execute(

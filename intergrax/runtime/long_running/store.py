@@ -457,15 +457,18 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
             ).fetchall()
         return [self._row_to_checkpoint(row) for row in rows]
 
-    def list_paused(self) -> list[TaskCheckpoint]:
+    def list_paused(self, *, tenant_id: str | None = None) -> list[TaskCheckpoint]:
         paused_states = _PAUSED_TASK_STATES
         placeholders = ",".join("?" for _ in paused_states)
+        # A host bound to a tenant does not even read rows of another one.
+        tenant_clause = "" if tenant_id is None else " AND TRIM(tenant_id) = ?"
+        tenant_params: tuple[str, ...] = () if tenant_id is None else (tenant_id.strip(),)
         query = f"""
             SELECT c.rowid, c.* FROM task_checkpoints c
             INNER JOIN (
                 SELECT task_id, tenant_id, MAX(checkpoint_revision) AS max_revision
                 FROM task_checkpoints
-                WHERE task_state IN ({placeholders})
+                WHERE task_state IN ({placeholders}){tenant_clause}
                 GROUP BY task_id, tenant_id
             ) latest
             ON c.task_id = latest.task_id
@@ -473,7 +476,7 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
             AND c.checkpoint_revision = latest.max_revision
             WHERE c.task_state IN ({placeholders})
         """
-        params = paused_states + paused_states
+        params = paused_states + tenant_params + paused_states
         with self._connection() as conn:
             rows = conn.execute(query, params).fetchall()
         return read_paused_checkpoints(rows, self._row_to_checkpoint, logger)
@@ -691,10 +694,10 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
         """UNCERTAIN rows, oldest first (``UncertainScheduleSource``); ``tenant_id`` narrows to one tenant."""
         if limit < 1:
             return []
-        clause = "" if tenant_id is None else " AND tenant_id = ?"
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = ?"
         base: tuple[object, ...] = (ScheduledResumeStatus.UNCERTAIN.value,)
         if tenant_id is not None:
-            base += (tenant_id,)
+            base += (tenant_id.strip(),)
 
         def fetch_page(offset: int, size: int) -> list[sqlite3.Row]:
             with self._connection() as conn:
@@ -764,7 +767,7 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
     ) -> bool:
         """Fenced transition out of UNCERTAIN; False (nothing changed) when the race was lost."""
         target = uncertain_target_status(outcome)
-        clause = "" if tenant_id is None else " AND tenant_id = ?"
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = ?"
         params: tuple[object, ...] = (
             target.value,
             schedule_id,
@@ -772,7 +775,7 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
             expected_fence,
         )
         if tenant_id is not None:
-            params += (tenant_id,)
+            params += (tenant_id.strip(),)
         with self._connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             updated = conn.execute(
@@ -845,11 +848,13 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
                 WHERE status = ?
                   AND lease_expires_at_utc IS NOT NULL
                   AND lease_expires_at_utc < ?
+                  AND ledger_key = ?
                 """,
                 (
                     _SCHEDULER_LEDGER_UNCERTAIN,
                     _SCHEDULER_LEDGER_STARTED,
                     now.isoformat(),
+                    ledger_key,
                 ),
             )
             row = conn.execute(

@@ -38,6 +38,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
+from intergrax.runtime.long_running.persistence_contract import require_tenant_filter
 from intergrax.runtime.long_running.scheduled_resume import ScheduledResume
 
 if TYPE_CHECKING:
@@ -246,6 +247,8 @@ class UncertainReconciler:
         self._batch_limit = batch_limit
         # A host bound to a tenant judges only that tenant's rows: its evidence says nothing about others.
         self._tenant_id = (tenant_id or "").strip() or None
+        if self._tenant_id is not None:
+            require_tenant_filter(source.list_uncertain, source.resolve_uncertain)
         # schedule_id -> fence of entries already recorded UNPROVEN (process-local, pruned per pass).
         self._recorded_unproven: dict[str, int] = {}
 
