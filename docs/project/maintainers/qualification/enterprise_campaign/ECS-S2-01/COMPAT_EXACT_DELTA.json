@@ -337,7 +337,7 @@
       "repin": "ECS-S2-01 RP15",
       "repin_commit": "the commit that adds this entry, on ecs-s2-01-rp15",
       "decision": "Accepted by the Operator by name as a heuristic false hit, OD-AF-93 (2026-12-27); the member list in the ECS-S2-01 acceptance text of the specification is not amended yet and needs its own specification change; see REPIN_15.md",
-      "measured_at_sha": "2ce3be06a484612b5b151c47a57e52b5339827c7",
+      "measured_at_sha": "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
       "added": [
         {
           "path": "intergrax/applications/_shared/host_tenant_refusal.py",

@@ -3,8 +3,8 @@
 """ECS-S2-01-RP15 production delta dispositions: product paths whose combined content no earlier row head holds.
 
 The merge f284dc39c4 combines development commit 7f6de042 (PR 2361) with the campaign branch, which carries the
-scheduler tenant work (SCH, SCH2), the MIN fixes and the RP15 follow-up 2ce3be06a4. One path-exact row per path,
-head = 2ce3be06a4. Each description was written from the diff. The witness is a test file that exists and
+scheduler tenant work (SCH, SCH2), the MIN fixes and the RP15 follow-up 00349f4ae3. One path-exact row per path,
+head = 00349f4ae3. Each description was written from the diff. The witness is a test file that exists and
 exercises the change; its run is recorded in ``REPIN_15.md``, which is not a ``witness=PASS`` claim. Produced by
 the implementer; not an independent verification.
 """
@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Final
 
 # Branch `ecs-s2-01-rp15`: the last product commit after the merge.
-ECS_S2_01_RP15_QUALIFICATION_HEAD: Final[str] = "2ce3be06a484612b5b151c47a57e52b5339827c7"
+ECS_S2_01_RP15_QUALIFICATION_HEAD: Final[str] = "00349f4ae3edc0b8f4e5dc045f86f374e779814f"
 
 ECS_S2_01_RP15_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
@@ -73,7 +73,7 @@ ECS_S2_01_RP15_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
         "intergrax/runtime/long_running/scheduler.py",
         (
-            "4f4247d8df, 807539b774, 2ce3be06a4: a bound scheduler acts only on rows of its tenant; "
+            "4f4247d8df, 807539b774, 00349f4ae3: a bound scheduler acts only on rows of its tenant; "
             "schedule_resume requires the exact tenant id."
         ),
         "tests/unit/runtime/long_running/test_scheduler_host_tenant_gaps.py",
@@ -89,7 +89,7 @@ ECS_S2_01_RP15_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
         "intergrax/runtime/long_running/uncertain_reconciler.py",
         (
-            "4f4247d8df, 807539b774, 2ce3be06a4: the reconciler is tenant-bound; the docstring states when a "
+            "4f4247d8df, 807539b774, 00349f4ae3: the reconciler is tenant-bound; the docstring states when a "
             "lease-expired ledger action ends UNCERTAIN."
         ),
         "tests/unit/runtime/long_running/test_scheduler_host_tenant.py",
