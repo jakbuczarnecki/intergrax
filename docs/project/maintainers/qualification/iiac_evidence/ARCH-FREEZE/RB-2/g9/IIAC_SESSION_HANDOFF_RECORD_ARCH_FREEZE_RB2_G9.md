@@ -13,7 +13,7 @@
 - **Previous audited G:** `75879377930b61c29c420ae3ab7aad2db47abc4e`
 - **auditor_session_id:** `a72fedbe2adc2de34` (sub-agent; differs from the implementation session)
 - **implementation_session_id:** `local_2e2df04f-45b2-4ee3-8bba-79fe950ca07e` (recorded in the descriptions of PR 2357 and PR 2361)
-- **certifier_session_id:** ________
+- **certifier_session_id:** `a54e70f22dfe60e47` (sub-agent; bound by the certifier, AFS-W4-02-P389)
 - **activation delegate:** to be named in the OD record; must differ from the certifier and every implementer session
 
 ## Operator attestation
@@ -28,7 +28,7 @@
 |------|-------------------|----------|
 | Implementer | `local_2e2df04f-45b2-4ee3-8bba-79fe950ca07e` | not recorded |
 | Independent auditor | worktree `agent-a72fedbe2adc2de34` | `a72fedbe2adc2de34` |
-| Certification agent | not assigned | |
+| Certification agent | worktree `agent-a54e70f22dfe60e47` | `a54e70f22dfe60e47` |
 
 ## Limitations
 
