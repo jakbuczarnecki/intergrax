@@ -136,7 +136,10 @@ def test_lkw_selects_slack_and_related_extras() -> None:
 
 @pytest.mark.gate
 def test_legal_selects_extras_of_its_shipped_default_providers(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.applications._shared.runtime_event_delivery_wiring import resolve_observability_export_profile
+    from intergrax.contracts.observability_export import ExporterKind
     from intergrax.integrations.contracts.base import IntegrationCategory
+    from intergrax.runtime.observability.exporters.otlp.otlp_dependency import OTLP_OBSERVABILITY_PROFILE_EXTRA
 
     from legal_application.host.settings import LegalBackendSettings
     from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
@@ -154,6 +157,12 @@ def test_legal_selects_extras_of_its_shipped_default_providers(monkeypatch: pyte
         {"ollama": "rag-langchain-embeddings"}[str(embedding)],
         f"vector-{vector_store}",
     }
+    # The product host runs STRICT, so an OTLP export profile needs the OTLP packages at startup.
+    if resolve_observability_export_profile(environment).exporter_kind in {
+        ExporterKind.OTLP,
+        ExporterKind.DISTRIBUTED_OTLP,
+    }:
+        needed.add(OTLP_OBSERVABILITY_PROFILE_EXTRA)
 
     data = _load_toml(REPO / "applications" / "legal_application" / "pyproject.toml")
     declared: set[str] = set()

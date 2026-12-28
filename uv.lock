@@ -2476,13 +2476,13 @@ name = "intergrax-legal-application"
 version = "0.1.0"
 source = { virtual = "applications/legal_application" }
 dependencies = [
-    { name = "intergrax-ai", extra = ["llm-ollama", "rag-langchain-embeddings", "vector-qdrant"] },
+    { name = "intergrax-ai", extra = ["llm-ollama", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"] },
     { name = "intergrax-legal-agent" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", extras = ["llm-ollama", "rag-langchain-embeddings", "vector-qdrant"], editable = "." },
+    { name = "intergrax-ai", extras = ["llm-ollama", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"], editable = "." },
     { name = "intergrax-legal-agent", editable = "agents/legal" },
 ]
 

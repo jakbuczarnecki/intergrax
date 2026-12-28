@@ -229,7 +229,7 @@ Compose uses docker/runtime-context/ produced by the same builder (--context-dir
 
 ## Vector store (self-hosted Qdrant, default)
 
-The product integration profile binds `vector_store=qdrant`. The application depends on `Intergrax-ai[llm-ollama,rag-langchain-embeddings,vector-qdrant]` (the default chat provider, the manifest embedding provider and the vector store) and `docker/docker-compose.yml` runs a local `qdrant` service.
+The product integration profile binds `vector_store=qdrant`. The application depends on `Intergrax-ai[llm-ollama,observability-otlp,rag-langchain-embeddings,vector-qdrant]` (the default chat provider, OTLP export, the manifest embedding provider and the vector store) and `docker/docker-compose.yml` runs a local `qdrant` service.
 
 - `INTERGRAX_QDRANT_TENANT_ID` is required when the host does not pass a tenant; composition is refused without it. Each tenant has its own collection (`<collection>__tenant__<tenant>`).
 - Where compose declares `${INTERGRAX_QDRANT_TENANT_ID}`, it is interpolated from the shell or `--env-file`, not from the service `env_file: ../.env`. Export it first, or run `docker compose --env-file applications/legal_application/.env -f applications/legal_application/docker/docker-compose.yml up --build`.
