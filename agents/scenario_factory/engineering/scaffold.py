@@ -11,9 +11,12 @@ no business logic and is never a POC.
 from __future__ import annotations
 
 import keyword
+import os
 import re
 import shutil
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -39,6 +42,7 @@ from .errors import (
     EngineeringModeNotSupported,
     ScaffoldFailed,
     TenantMismatch,
+    WorkspacePathTooLong,
     WorkspaceRefused,
 )
 from .port import BlueprintApprovalSource
@@ -89,7 +93,7 @@ class DeterministicScaffoldAdapter:
         package = _application_package(blueprint)
         agent_slugs = _agent_slugs(blueprint, package)
         workspace = _workspace(workspace_root)
-        with tempfile.TemporaryDirectory(prefix=".sfx-staging-", dir=workspace) as staging_dir:
+        with _path_limit(), tempfile.TemporaryDirectory(prefix=".stg-", dir=workspace) as staging_dir:
             staging = Path(staging_dir)
             _generate(staging, blueprint, package, agent_slugs)
             application_digest = generated_tree_digest(staging / "applications" / package)
@@ -184,7 +188,26 @@ def _is_platform_checkout(directory: Path) -> bool:
     return (directory / "pyproject.toml").is_file() and (directory / "intergrax").is_dir()
 
 
+#: Longest path Windows accepts for a directory without long-path support; files get a little more.
+_WINDOWS_PATH_LIMIT = 248
+
+
+@contextmanager
+def _path_limit() -> Iterator[None]:
+    """Name the real cause when the platform writers fail on a path beyond the Windows limit."""
+    try:
+        yield
+    except OSError as error:
+        if os.name == "nt" and len(str(error.filename or "")) >= _WINDOWS_PATH_LIMIT:
+            raise WorkspacePathTooLong(
+                "a generated path exceeds the Windows path limit; use a shorter workspace root"
+            ) from error
+        raise
+
+
 def _workspace(workspace_root: Path) -> Path:
+    if os.name == "nt" and len(str(workspace_root)) >= _WINDOWS_PATH_LIMIT:
+        raise WorkspacePathTooLong("the workspace root exceeds the Windows path limit")
     if not workspace_root.is_absolute() or not workspace_root.is_dir():
         raise WorkspaceRefused("the workspace must be an existing absolute directory")
     workspace = workspace_root.resolve()

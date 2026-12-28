@@ -11,6 +11,7 @@ Everything else is the composed product.
 
 from __future__ import annotations
 
+import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
@@ -173,6 +174,8 @@ class Studio:
     """The composed ports and one scenario walked through the API door."""
 
     def __init__(self, root: Path) -> None:
+        # Outside ``root``: a test directory is too deep for the generated tree on Windows.
+        self._generated = tempfile.TemporaryDirectory(prefix="sfx-", ignore_cleanup_errors=True)
         artifacts = open_in_memory_artifact_repositories()
         work_items = InMemoryWorkItemRepository()
         bindings = InMemoryCollaborativeDecisionBindingRepository()
@@ -246,7 +249,7 @@ class Studio:
         jobs_resources = resources.jobs
         composed = compose_ports(
             resources,
-            workspace_root=str(root / "generated"),
+            workspace_root=self._generated.name,
             job_worker_principal_id="worker-1",
             sandbox_budgets=execution.BUDGETS.model_dump_json(),
         )

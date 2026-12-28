@@ -11,6 +11,7 @@ from .errors import (
     EngineeringModeNotSupported,
     ScaffoldFailed,
     TenantMismatch,
+    WorkspacePathTooLong,
     WorkspaceRefused,
 )
 from .port import BlueprintApprovalSource, EngineeringHandoffPort, EngineeringHandoffResult
@@ -36,6 +37,7 @@ __all__ = [
     "ScaffoldFailed",
     "ScaffoldHandoffResult",
     "TenantMismatch",
+    "WorkspacePathTooLong",
     "WorkspaceRefused",
     "generated_tree_digest",
 ]

@@ -38,6 +38,12 @@ class WorkspaceRefused(EngineeringHandoffError):
     code = "sfx.engineering.workspace_refused"
 
 
+class WorkspacePathTooLong(WorkspaceRefused):
+    """A generated file would exceed the Windows path limit; a shorter workspace root is needed."""
+
+    code = "sfx.engineering.workspace_path_too_long"
+
+
 class ScaffoldFailed(EngineeringHandoffError):
     """The platform scaffold or the architecture conformance check did not succeed."""
 

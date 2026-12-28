@@ -121,7 +121,8 @@ def blueprint_approval(
 
 def job_workspace(ports: SfxPorts, scope: SfxScope, job_id: str) -> Path:
     """The server-configured directory of one job; a caller never names a path."""
-    key = canonical_digest([scope.tenant_id, scope.workspace_id, job_id]).partition(":")[2]
+    # 128 bits keep jobs apart and leave path room for the generated tree on Windows.
+    key = canonical_digest([scope.tenant_id, scope.workspace_id, job_id]).partition(":")[2][:32]
     return bound(ports.workspace_root, "workspace root") / key
 
 
