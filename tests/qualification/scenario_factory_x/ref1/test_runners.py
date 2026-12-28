@@ -6,10 +6,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..common.driver import HumanStep, ScriptedHumanActions
 from ..common.run_bundle import TreeState
 from . import run_assisted, run_bounded, run_full
 from .reporting import percentile, roi_estimate
-from .run_bounded import StopObservation, judge_regression, judge_stops
+from .run_bounded import (
+    BoundedObservations,
+    StopObservation,
+    judge_regression,
+    judge_revocation,
+    judge_stops,
+    stop_observations,
+)
 
 
 def _clean(_: Path) -> TreeState:
@@ -42,3 +50,19 @@ def test_no_percentile_or_estimate_without_data() -> None:
         assumptions_owner=None,
     )
     assert estimate["status"] == "NOT ESTIMATED"
+
+
+def test_stop_and_revocation_are_judged_only_from_what_was_read() -> None:
+    view = {"stop_code": "STOP-REVOKE", "state": "PAUSED", "canonical_digest": "sha256:" + "0" * 64}
+    assert [item.rule for item in stop_observations((None, {"stop_code": None}, view, view))] == ["STOP-REVOKE"]
+    assert judge_revocation(BoundedObservations()).result == "INSUFFICIENT_EVIDENCE"
+    accepted = BoundedObservations(
+        revocation=view, grant_after_revocation={"state": "REVOKED"}, refused_after_revocation=False
+    )
+    assert judge_revocation(accepted).result == "FAIL"
+
+
+def test_scripted_double_performs_no_human_act() -> None:
+    double = ScriptedHumanActions({}, answers={"q.actors": "Analyst"})
+    assert double.answer("q.actors", "") == "Analyst"
+    assert double.performed(HumanStep.SUBMIT_ENGINEERING, {}) is False

@@ -73,3 +73,16 @@ GATES: dict[str, tuple[Condition, ...]] = {
         _c("FULL-OD-ECAP16", "SFS-W5-08", "OD-ECAP-16 is signed", True),
     ),
 }
+
+#: Task acceptances the runners need. They are not gates: each is one signed condition that the
+#: evaluator judges from the same evidence file. None is recorded until its owner records it.
+ACCEPTANCES: dict[str, Condition] = {
+    condition_id: _c(condition_id, "delivery specification", f"{condition_id} is accepted", True)
+    for condition_id in (
+        *(f"SFS-W1-{n:02d}" for n in range(1, 7)),
+        *(f"SFS-W2-{n:02d}" for n in range(2, 13)),
+        *(f"SFS-W3-{n:02d}" for n in range(1, 5)),
+        *(f"SFS-W4-{n:02d}" for n in (2, 4, 5)),
+        "SEF-GRANT-VALIDATION-ACCEPTANCE",
+    )
+}
