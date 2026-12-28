@@ -51,7 +51,7 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | TRACE-X, 43 files in three runs, rerun | `1c5093886d` | 277, 237 and 229 passed |
 | replay ledger, six files without row-head freshness | `03b4f6ff9b` | 408 passed |
 | complete row-head freshness file | FRESHREV | FRESHRESULT |
-| `cross-cutting register` test | REGREV | REGRESULT |
+| cross-cutting register test and `tests/unit/applications/test_application_dependency_model.py`, one run | `4306fef70f` | 36 passed |
 | unit: long_running, nexus/tools, human grant lifecycle, cost providers, cost quota scope kind | before merge | 992 passed, 11 skipped |
 | NPSC-5E files and the engine certification | before merge | 156 passed |
 | 23 other qualification files naming a changed product file | before merge | 250 passed |
@@ -61,7 +61,6 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | `tests/unit/runtime/architecture`, first 187 files | `84c7be4cc2` | 928 passed |
 | `tests/unit/runtime/architecture`, next 93 files | `6fbbc39ba2` | 1044 passed, 1 skipped |
 | `tests/unit/runtime/architecture`, last 94 files, ten groups | `6fbbc39ba2`, `03b4f6ff9b` (record only between them) | 737 passed, 4 failed (below) |
-| `tests/unit/applications/test_application_dependency_model.py` | DEPREV | DEPRESULT |
 | `applications/legal_application/tests` | product commit `af3f1ae0d0` | 44 passed, run by the independent check |
 
 The legal application tests were not run here, and the cited run is before FIXD, which changed the legal router and
