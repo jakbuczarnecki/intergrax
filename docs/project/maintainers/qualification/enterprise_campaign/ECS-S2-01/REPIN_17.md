@@ -53,7 +53,11 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | the 16th freshness test, run alone | after merge | 1 passed |
 | other replay ledger files | after merge | pending |
 | COMPAT-X, three groups | after merge, `9aacedd6d1` and `2c4f0e4361` (the commits between them change only this record) | 150, 159 and 127 passed |
-| `tests/unit/skills` and `tests/unit/runtime/architecture` | after merge | pending |
+| `tests/unit/skills` | `2c4f0e4361` | 416 passed |
+| `tests/unit/runtime/architecture`, first 187 files | `5d6e699d20` | 928 passed (before the FIXD merge) |
+| the same files again | `6fbbc39ba2` or later | pending |
+| `tests/unit/runtime/architecture`, next 93 files | `6fbbc39ba2` | 1044 passed, 1 skipped |
+| `tests/unit/runtime/architecture`, last 94 files, ten groups | `6fbbc39ba2`, `03b4f6ff9b` (record only between them) | 737 passed, 4 failed (below) |
 | `applications/legal_application/tests` | product commit `af3f1ae0d0` | 44 passed, run by the independent check |
 
 The legal application tests were not run here. The source is the independent check of the second batch, item
@@ -85,6 +89,17 @@ are disabled on this machine). Rerun of the two nodes with `--basetemp=D:/Projek
   (`...dg005-empty0\seed\...\execution_records\synthetic_pass.post.json`). Cause not confirmed by a passing run.
 
 The unpacked files named in the errors date from before the repair batches.
+
+## Architecture tests that are not green
+
+The whole second half in one or two runs reached the 3400 s limit; those timed-out runs count as no result.
+
+- `test_npsc5f_final_head_matches_origin_development`: outside a CI candidate run it requires HEAD to equal
+  `origin/development`, so it fails on any feature branch. Reasoning from the test code, not a baseline run.
+- `test_unit_tests_collect_without_errors`: 19 collection errors, all under
+  `tests/unit/platform_proofs/scenarios/verified_product_identification`; the tracebacks in the log report that
+  `pyarrow` is not installed. This branch changes nothing under `platform_proofs`.
+- the two `dg005` tests (next section).
 
 ## Publication condition
 
