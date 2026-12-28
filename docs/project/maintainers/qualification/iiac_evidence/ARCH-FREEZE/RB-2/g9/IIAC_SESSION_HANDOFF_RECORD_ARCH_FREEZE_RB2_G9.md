@@ -5,7 +5,7 @@
 | `independent-quality-auditor` (Session B) | Certifier, then Operator / activation delegate |
 
 - **Stage ID:** `IIAC-GOV-1`
-- **Verdict:** CONDITIONAL (current, not certifying; see the last section). Earlier: FAIL after the first and second replays.
+- **Verdict:** PASS (current, Session B only; see the last section). Earlier: FAIL after the first and second replays, CONDITIONAL after the segments.
 - **Policy Version:** `IIAC-2026-11-05.1`
 - **Date (ISO8601):** 2026-12-28
 - **Audited Implementation SHA:** `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` (tree `94974dc4f2505c42326b859f217c6225c450f12a`)
@@ -57,3 +57,11 @@
 - Segmented evidence, not one complete replay; runbook step 11 is not satisfied as written.
 - Condition: the Operator records, naming G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`, that the segmented evidence satisfies step 11, or one complete run of the single command is green.
 - Consent relayed by the orchestrator (OD-AF-102, not in the repository at this head). Details: dossier section 12.
+
+## Final verdict 2026-12-28 (AFS-W4-02-P387)
+
+- **Verdict:** PASS on G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. It replaces the CONDITIONAL above; the earlier sections stay as history.
+- Basis: the condition of F-G9-01 is met by OD-AF-103 (Operator statement naming G2, transcribed by an agent; transcript not seen by the auditor). No new test or CI run.
+- Open: BLOCKER 0, CRITICAL 0, MAJOR 0, MINOR 3 (F-G9-03, F-G9-04, F-G9-06), INFO 1 (F-G9-05).
+- For the certifier: segmented evidence, not one complete replay; reading limits of dossier section 9; PT-Q02 for this G2 reads NOT PASS (evidence incomplete) and AFS-W4-02 names AFS-W4-01 PASS as an input.
+- Not certification and not activation authority by itself. Details: dossier section 13.

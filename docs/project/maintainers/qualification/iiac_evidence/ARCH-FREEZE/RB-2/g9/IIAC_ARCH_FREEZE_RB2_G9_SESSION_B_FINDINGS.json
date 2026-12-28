@@ -6,7 +6,7 @@
   "auditor_role": "independent-quality-auditor",
   "auditor_session_id": "a72fedbe2adc2de34",
   "policy_version": "IIAC-2026-11-05.1",
-  "verdict": "CONDITIONAL",
+  "verdict": "PASS",
   "candidate": {
     "audited_implementation_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
     "audited_tree": "94974dc4f2505c42326b859f217c6225c450f12a",
@@ -134,7 +134,8 @@
   "verdict_history": [
     "FAIL (first replay)",
     "FAIL (second replay)",
-    "CONDITIONAL (segments A and B)"
+    "CONDITIONAL (segments A and B)",
+    "PASS (final ruling after OD-AF-103)"
   ],
   "segmented_replay": {
     "date": "2026-12-28",
@@ -196,5 +197,42 @@
       "INFO": 1
     },
     "verdict": "CONDITIONAL"
+  },
+  "final_ruling": {
+    "date": "2026-12-28",
+    "item": "AFS-W4-02-P387",
+    "head": "5f882096f4406e19890f25b515efee3e3b23b122",
+    "operator_decision": "docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-103-RB2-G9-SEGMENTED-EVIDENCE-SATISFIES-STEP-11-2026-12-28.md",
+    "operator_decision_verification": "Read in the repository; agent transcription of a chat answer, transcript not seen; process_enforced.",
+    "condition": "Met: the Operator's statement naming G2 accepts the segmented evidence as satisfying runbook step 11.",
+    "single_complete_replay": false,
+    "tests_or_ci_run": false,
+    "activation_validator": {
+      "command": "uv run python -m scripts.governance.verify_iiac_policy_activation",
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "IN_FORCE @ IIAC-2026-11-05.1 from 70e2f27fbcbf79b807cb9bf04ec0fcdb15e8d745; IN_FORCE_PRODUCT_NOT_CERTIFIED (55 product paths since 75879377930b61c29c420ae3ab7aad2db47abc4e)"
+    },
+    "finding_states": {
+      "F-G9-01": "closed by Operator disposition (OD-AF-103), not by a complete run",
+      "F-G9-02": "closed: not reproduced",
+      "F-G9-03": "open",
+      "F-G9-04": "open",
+      "F-G9-05": "unchanged",
+      "F-G9-06": "open"
+    },
+    "open_counts": {
+      "BLOCKER": 0,
+      "CRITICAL": 0,
+      "MAJOR": 0,
+      "MINOR": 3,
+      "INFO": 1
+    },
+    "not_covered": [
+      "certification, OD-AF-12 activation, ENTRY, admission, CLOSED",
+      "PT-Q02 (AFS-W4-01), which reads NOT PASS (evidence incomplete) for this G2 and is an evidence input of AFS-W4-02",
+      "the limits of dossier section 9"
+    ],
+    "verdict": "PASS"
   }
 }
