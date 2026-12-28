@@ -69,7 +69,8 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
     artifact_retention_tenant_ids: tuple[str, ...] = ()
     artifact_store_sqlite_path: str | None = None
     legal_product_profile: str = "strict_legal"
-    legal_llm_provider: str = "ollama"
+    # Unset means the legal host selects no provider of its own (see ``resolve_legal_llm_profile``).
+    legal_llm_provider: str | None = None
     legal_default_agent_id: str = "legal"
     identity_source: LegalIdentitySource = "body_or_context"
     cors_allow_origins: frozenset[str] = field(default_factory=frozenset)
@@ -121,7 +122,7 @@ class LegalBackendSettings(ApplicationSettingsEnvHost, IntergraxApplicationSetti
         environment = ApiEnvironment(env_raw)
 
         profile = env.str("PRODUCT_PROFILE", default="strict_legal")
-        llm = env.str("LLM_PROVIDER", default="ollama").lower()
+        llm = env.optional_str("LLM_PROVIDER")
         llm_model = env.optional_str("LLM_MODEL")
         agent_id = env.str("DEFAULT_AGENT_ID", default="legal")
 

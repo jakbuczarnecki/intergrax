@@ -430,6 +430,17 @@ def test_search_of_own_workspace_never_returns_another_tenants_corpus(
 
     monkeypatch.setattr(qdrant_opens, "_open_rag_store", _open_on_shared_storage)
 
+    # The tenants of the stored records that each vector query really returned.
+    returned_tenants: list[str] = []
+    query = InMemoryVectorStore.query
+
+    def _recorded_query(store: InMemoryVectorStore, *args: object, **kwargs: object) -> object:
+        hits = query(store, *args, **kwargs)
+        returned_tenants.extend(shared.__dict__["_payloads"][hit.vector_id]["tenant_id"] for hit in hits)
+        return hits
+
+    monkeypatch.setattr(InMemoryVectorStore, "query", _recorded_query)
+
     with ExitStack() as hosts:
         marker = f"LKW_TWO_TENANT_MARKER_{uuid.uuid4().hex[:8]}"
         corpora: list[tuple[TestClient, str, str, str]] = []
@@ -460,6 +471,9 @@ def test_search_of_own_workspace_never_returns_another_tenants_corpus(
             assert operation["status"] == "completed", operation
             assert operation["documents_indexed"] == 1, operation
             corpora.append((client, tenant, workspace["workspace_id"], source["source_id"]))
+            # A worker claims queued jobs of every tenant on the shared document store, and its host then refuses a
+            # foreign one (ECS-S5-42 register, FIXE-LKW-QUEUE). Stop this host's worker before the next host syncs.
+            app.state.lkw_managed_workspace_sync_runtime.stop()
 
         stored = [document.content for document in shared.__dict__["_documents"].values()]
         assert sum(marker in content for content in stored) == 2, stored
@@ -475,3 +489,25 @@ def test_search_of_own_workspace_never_returns_another_tenants_corpus(
             results = search.json()["results"]
             assert any(marker in hit["snippet"] for hit in results), search.json()
             assert {hit["source_id"] for hit in results} == {source_id}
+
+        # Workspace ids are random per tenant, so the workspace filter alone would also separate the corpora.
+        # Store the other tenant's records under the owner's workspace id: only the tenant bound is left.
+        (client, tenant, workspace_id, source_id), (_, other_tenant, other_workspace_id, _) = corpora
+        relabelled = 0
+        for payload in shared.__dict__["_payloads"].values():
+            if payload["tenant_id"] != other_tenant:
+                continue
+            for key, value in list(payload.items()):
+                if value == other_workspace_id:
+                    payload[key] = workspace_id
+                    relabelled += 1
+        assert relabelled, shared.__dict__["_payloads"]
+        returned_tenants.clear()
+        search = client.post(
+            f"{_PREFIX}/workspaces/{workspace_id}/search",
+            headers=_headers(tenant),
+            json={"query": marker, "limit": 10},
+        )
+        assert search.status_code == 200, search.text
+        assert returned_tenants and set(returned_tenants) == {tenant}, returned_tenants
+        assert {hit["source_id"] for hit in search.json()["results"]} == {source_id}

@@ -20,6 +20,7 @@ from intergrax.applications.contracts.manifest import ApplicationManifest
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.registry.factory import build_profile_from_env
 from intergrax.integrations.registry.profile import IntegrationProfile
+from intergrax.llm_adapters.registry.profile import LLMProfile, llm_profile_from_env
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.skills.providers.legal.plugin import LegalSkillPlugin
 from intergrax.skills.registry.profile import SkillProfile
@@ -36,13 +37,33 @@ class LegalHostConfigurationError(ValueError):
     """The Legal host composition lacks a required operator or process input."""
 
 
+def resolve_legal_llm_profile(settings: LegalBackendSettings) -> LLMProfile | None:
+    """``LEGAL_LLM_PROVIDER`` wins, else ``INTERGRAX_LLM_*``, else no selection."""
+    provider = settings.legal_llm_provider
+    if provider is not None and provider.strip():
+        return LLMProfile(provider=provider.strip(), model=settings.legal_llm_model)
+    return llm_profile_from_env(prefix="INTERGRAX_LLM")
+
+
+def apply_legal_llm_profile(
+    env: ApplicationEnvironmentProfile, settings: LegalBackendSettings
+) -> ApplicationEnvironmentProfile:
+    llm_profile = resolve_legal_llm_profile(settings)
+    if llm_profile is None:
+        return env
+    return env.model_copy(update={"llm_profile": llm_profile})
+
+
 def build_legal_manifest(settings: LegalBackendSettings) -> ApplicationManifest:
-    """Legal manifest with runtime contract id from settings."""
+    """Legal manifest with runtime contract id and LLM selection from settings."""
     from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
 
     base = LEGAL_APPLICATION_MANIFEST.agents[0]
     binding = base.model_copy(update={"contract_id": settings.legal_default_agent_id})
-    return LEGAL_APPLICATION_MANIFEST.model_copy(update={"agents": [binding]})
+    update: dict[str, object] = {"agents": [binding]}
+    if LEGAL_APPLICATION_MANIFEST.environment is not None:
+        update["environment"] = apply_legal_llm_profile(LEGAL_APPLICATION_MANIFEST.environment, settings)
+    return LEGAL_APPLICATION_MANIFEST.model_copy(update=update)
 
 
 def apply_operator_notification_channel(env: ApplicationEnvironmentProfile) -> ApplicationEnvironmentProfile:
@@ -150,7 +171,7 @@ def build_legal_environment_profile(settings: LegalBackendSettings) -> Applicati
                 ),
             },
         )
-    return profile.with_reference_host_platform_defaults()
+    return apply_legal_llm_profile(profile, settings).with_reference_host_platform_defaults()
 
 
 def build_legal_registry(settings: LegalBackendSettings) -> AgentRegistry:
