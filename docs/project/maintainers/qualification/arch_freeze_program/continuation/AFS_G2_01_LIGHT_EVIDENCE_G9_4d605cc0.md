@@ -9,6 +9,7 @@ Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It
 | G2 | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
 | HEAD of the first runs | `6c0f71a0014a360bcf2464deeff20b237d054874` |
 | HEAD of the second replay attempt (i13b) | `eb45053084c9762141db4c59477e6f00c04580e6` |
+| HEAD of the third replay attempt (i13c) | `50990b91afcb2f3a196851c4fb91ab4f5b6cc74e` |
 | G2 to HEAD | every changed path is under `docs/` |
 | Obligation list | the (c) list of `audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md` section 7 (50 obligations) |
 | Proof | `.tmp/proof/afs-g2-01/light/` (log and exit record per command; local, not committed) |
@@ -17,9 +18,9 @@ Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It
 
 | evidenced | red | not run | all |
 | --- | --- | --- | --- |
-| 21 | 13 | 16 | 50 |
+| 32 | 2 | 16 | 50 |
 
-Red: R17, PT-V04, replay rows 34, 35, 37-40, 43-45, 49 and 50. Replay rows 28-33, 41, 42 and 46-48 are evidenced by the second attempt.
+Red: R17 and PT-V04. Replay rows 28-35 and 37-50 are evidenced: rows 28-33, 41, 42 and 46-48 by the second attempt, rows 34, 35, 37-40, 43-45, 49 and 50 by the third (with the second for the nodes that already passed).
 
 "Not run" covers two kinds: obligations never started, and two commands started but stopped at the time limit (R03, closed-world strict-certify).
 
@@ -28,7 +29,8 @@ Red: R17, PT-V04, replay rows 34, 35, 37-40, 43-45, 49 and 50. Replay rows 28-33
 - R17: exit 1 `STALE`, the result the audit expected. It still needs a disposition.
 - PT-V04: the runner reports `complete: false` only because its first step is the same F10 check (exit 1 `STALE`). Its pytest step (190 passed) and traceability step (exit 0) were green, and the tracked tree and HEAD were unchanged.
 - Replay rows, first attempt (i13): the command stopped at collection with `ModuleNotFoundError: No module named 'celery'`. No test ran. The attempt is kept below as it was.
-- Replay rows, second attempt (i13b): 55 tests ran, 45 passed, 8 failed, 2 errors. All 10 non-passing nodes end in `ModuleNotFoundError: No module named 'qdrant_client'` and `IntegrationConfigurationError` (the `vector-qdrant` extra was not part of the command). That is again an environment miss, but these tests did run, so the rows of the affected files are red. Not rerun.
+- Replay rows, second attempt (i13b): 55 tests ran, 45 passed, 8 failed, 2 errors. All 10 non-passing nodes end in `ModuleNotFoundError: No module named 'qdrant_client'` and `IntegrationConfigurationError` (the `vector-qdrant` extra was not part of the command). That is again an environment miss, but these tests did run, so the rows of the affected files were recorded red after this attempt.
+- Replay rows, third attempt (i13c): only those 10 nodes, with the CI shard extras; 10 passed. No assertion failure was seen in any attempt.
 - R03 and strict-certify: exit 124 after 1200 s with no output. Nothing is known about their result.
 
 Head of the collection traceback of the first attempt:
@@ -44,7 +46,7 @@ E   ModuleNotFoundError: No module named 'celery'
 
 ## Run conditions
 
-- Each command ran once (item 13 twice, see below), through `python scripts/hooks/igx_bounded.py run --name <id> --limit 1200 --dir .tmp/proof/afs-g2-01/light -- <command>`, without xdist and without `IGX_OPERATOR_HEAVY_TESTS`. No CI run was dispatched.
+- Each command ran once (item 13 in three attempts, see below), through `python scripts/hooks/igx_bounded.py run --name <id> --limit 1200 --dir .tmp/proof/afs-g2-01/light -- <command>`, without xdist and without `IGX_OPERATOR_HEAVY_TESTS`. No CI run was dispatched.
 - Extras: `llm-ollama` for every pytest command and for PT-V04, plus `mcp` for R06. The script commands (i05 to i09) used no extra.
 - Deviation from the sequential order: i06, i07, i08 and i09 overlapped (each call moved to the background while the next one started). Contention may have lengthened i06, i07 and i09; this was not measured. The other commands ran one at a time.
 - Order of execution: i05, i06, i07, i08, i09, i10, i11 (R07, R09, R11, R12, R14, R22, R13), i13, i12.
@@ -79,9 +81,25 @@ E           ModuleNotFoundError: No module named 'qdrant_client'
 E           intergrax.integrations.contracts.base.IntegrationConfigurationError: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].
 ```
 
+## Third replay attempt, 2026-12-28
+
+Ordered by the coordinator. Only the 10 nodes that had not reached their assertions, same 1200 s limit, nothing else of this task running.
+
+Extras set, taken from the CI install of the `gate-tests-shard` job, `.github/workflows/unit-tests.yml:480-483` (job starts at line 394): `--extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --group platform-proofs-vpi-dataset`. `qdrant-client` comes from `dev-unit-cert` (`pyproject.toml:346`), `fastmcp` from the same extra (`pyproject.toml:344`), `celery` from `dev-ci` (`pyproject.toml:324`). This is an inference for this matrix: no shard of that workflow runs `applications/*/tests` (its targets are under `tests/unit`, lines 405-443), so CI defines no environment for the matrix as a whole.
+
+The environment was installed first as a separate step (`uv sync --frozen` with the same set, exit 0, i13c-sync), outside the test limit.
+
+| Date and time (UTC) | Command id | Exit | Duration (s) | Counts |
+| --- | --- | --- | --- | --- |
+| 2026-12-28 08:41:36 to 08:48:16 | i13c-replay | 0 | 399.8 | 10 passed, 1 warning in 319.95s |
+
+Exact command: `uv run --frozen --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --group platform-proofs-vpi-dataset pytest applications/research_application/tests/host/test_research_host_tenant_gate.py::test_research_host_serves_only_its_tenant[research-test-tenant-True] applications/research_application/tests/host/test_research_host_tenant_gate.py::test_research_host_serves_only_its_tenant[tenant-foreign-False] applications/legal_application/tests/host/test_legal_runs_tenant_binding.py::test_runs_are_bound_to_the_authenticated_tenant applications/legal_application/tests/host/test_legal_host_app.py::test_legal_backend_exposes_health_and_openapi applications/legal_application/tests/host/test_legal_host_app.py::test_legal_backend_chat_with_host_execution applications/legal_application/tests/host/test_legal_host_app.py::test_legal_host_hands_runtime_durable_human_decision_store applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py::test_dispute_sim_backend_health applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py::test_dispute_sim_backend_lists_agents applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py::test_dispute_sim_backend_run applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py::test_dispute_sim_backend_refuses_a_run_of_another_tenant`
+
 ## RB-2 g9 matrix command
 
 The task order for this item states an earlier diagnosis that the replay failure on `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` (result 222) is a missing `ollama` package. In the second attempt that file passed (2 of 2, the file includes `test_host_execution_serves_only_the_host_tenant`, the node the dossier names) with `llm-ollama` installed. This is consistent with the diagnosis; it does not isolate it, because no run without `ollama` was made and Session B dossier section 10 records the cause as not determined. The same section records 1124 collected tests and a projected duration of about 4100 s (about 70 minutes, a rough figure).
+
+Recommended command prefix for a full replay: `uv run --frozen --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --group platform-proofs-vpi-dataset pytest`. The full matrix has not been run with it.
 
 ## Commands
 
@@ -136,22 +154,22 @@ The task order for this item states an earlier diagnosis that the replay failure
 | Replay row 31 `intergrax/runtime/task/host_tenant_gate.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
 | Replay row 32 `intergrax/runtime/execution/host_task.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
 | Replay row 33 `intergrax/applications/_shared/harness_host_runtime.py` | i13b-replay | eb45053084 | 1 | 11 passed | evidenced |
-| Replay row 34 `applications/research_application/serving/fastapi_router.py` | i13b-replay | eb45053084 | 1 | 2 failed (qdrant_client missing) | red |
-| Replay row 35 `intergrax/applications/_shared/host_tenant_refusal.py` | i13b-replay | eb45053084 | 1 | 1 failed (qdrant_client missing); reach of a node not established in the data file | red |
-| Replay row 37 `applications/dispute_sim_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
-| Replay row 38 `applications/dispute_sim_application/serving/fastapi_router.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
-| Replay row 39 `applications/dispute_sim_application/tests/host/conftest.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
-| Replay row 40 `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
+| Replay row 34 `applications/research_application/serving/fastapi_router.py` | i13c-replay | 50990b91af | 0 | 2 passed (i13c) | evidenced |
+| Replay row 35 `intergrax/applications/_shared/host_tenant_refusal.py` | i13c-replay | 50990b91af | 0 | 1 passed (i13c); reach of a node not established in the data file | evidenced |
+| Replay row 37 `applications/dispute_sim_application/host/factory.py` | i13c-replay | 50990b91af | 0 | 5 of 5 passed: 1 in i13b, 4 in i13c | evidenced |
+| Replay row 38 `applications/dispute_sim_application/serving/fastapi_router.py` | i13c-replay | 50990b91af | 0 | 5 of 5 passed: 1 in i13b, 4 in i13c | evidenced |
+| Replay row 39 `applications/dispute_sim_application/tests/host/conftest.py` | i13c-replay | 50990b91af | 0 | 5 of 5 passed: 1 in i13b, 4 in i13c | evidenced |
+| Replay row 40 `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | i13c-replay | 50990b91af | 0 | 5 of 5 passed: 1 in i13b, 4 in i13c | evidenced |
 | Replay row 41 `applications/governed_contractor_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 11 passed | evidenced |
 | Replay row 42 `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py` | i13b-replay | eb45053084 | 1 | 11 passed | evidenced |
-| Replay row 43 `applications/legal_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 1 failed (qdrant_client missing) | red |
-| Replay row 44 `applications/legal_application/tests/host/test_legal_runs_tenant_binding.py` | i13b-replay | eb45053084 | 1 | 1 failed (qdrant_client missing) | red |
-| Replay row 45 `applications/legal_application/tests/host/test_legal_host_app.py` | i13b-replay | eb45053084 | 1 | 1 passed, 1 failed, 2 errors (qdrant_client missing) | red |
+| Replay row 43 `applications/legal_application/host/factory.py` | i13c-replay | 50990b91af | 0 | 1 passed (i13c) | evidenced |
+| Replay row 44 `applications/legal_application/tests/host/test_legal_runs_tenant_binding.py` | i13c-replay | 50990b91af | 0 | 1 passed (i13c) | evidenced |
+| Replay row 45 `applications/legal_application/tests/host/test_legal_host_app.py` | i13c-replay | 50990b91af | 0 | 4 of 4 passed: 1 in i13b, 3 in i13c | evidenced |
 | Replay row 46 `applications/local_workspace_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
 | Replay row 47 `applications/local_workspace_application/serving/tenant_authority.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
 | Replay row 48 `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
-| Replay row 49 `applications/research_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 2 failed (qdrant_client missing) | red |
-| Replay row 50 `applications/research_application/tests/host/test_research_host_tenant_gate.py` | i13b-replay | eb45053084 | 1 | 2 failed (qdrant_client missing) | red |
+| Replay row 49 `applications/research_application/host/factory.py` | i13c-replay | 50990b91af | 0 | 2 passed (i13c) | evidenced |
+| Replay row 50 `applications/research_application/tests/host/test_research_host_tenant_gate.py` | i13c-replay | 50990b91af | 0 | 2 passed (i13c) | evidenced |
 | Replay row 12 `intergrax/tools/providers/rag/USAGE.md` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
 | Replay row 52 `intergrax/applications/_shared/application_owned_tool_wiring.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
 | Replay row 53 `intergrax/applications/_shared/mcp_server_engine.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
