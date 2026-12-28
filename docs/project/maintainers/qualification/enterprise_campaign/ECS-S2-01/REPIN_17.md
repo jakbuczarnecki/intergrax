@@ -74,6 +74,18 @@ Skips: PostgreSQL, Redis, an execution budget binding and a baseline worktree we
 Not green: pending. Known red before this batch and not run here: three KR-31 nodes under `tests/qualification/pdc_x`
 and two EBH-7 F10 nodes.
 
+## The two `dg005` tests
+
+`test_obs_dg005_distributed_topology_qualification.py` unpacks an archive of the repository under its pytest
+basetemp. In this worktree both tests failed with `FileNotFoundError` on paths of 264 to 267 characters (long paths
+are disabled on this machine). Rerun of the two nodes with `--basetemp=D:/Projekty/intergrax/.tmp/b5`:
+
+- `test_dg005_process_isolated_topology_qualification` passed (its longest path becomes 257 characters).
+- `test_dg005_empty_backend_sees_no_writer_evidence` still failed: `FileNotFoundError` on a path of 267 characters
+  (`...dg005-empty0\seed\...\execution_records\synthetic_pass.post.json`). Cause not confirmed by a passing run.
+
+The unpacked files named in the errors date from before the repair batches.
+
 ## Publication condition
 
 The row heads must stay reachable from `development` after publication: merge by merge commit, not squash.
