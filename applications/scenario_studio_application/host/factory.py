@@ -55,6 +55,13 @@ def create_scenario_studio_application(
     environment = manifest.environment
     if environment is None:
         raise RuntimeError("the scenario_studio manifest declares no environment")
+    runtime = build_harness_host_runtime(
+        manifest,
+        environment,
+        settings=settings,
+        tenant_id=tenant_id,
+        use_in_memory_trace=True,
+    )
     harness_auth = build_harness_auth(
         environment, identity_provider_slug=settings.identity_provider, identity_provider=identity_provider
     )
@@ -65,13 +72,6 @@ def create_scenario_studio_application(
             "scenario_studio_application serves one tenant: INTERGRAX_HARNESS_TENANT_ID, the tenant of the "
             "API key, must be unset or equal SCENARIO_STUDIO_HOST_TENANT_ID"
         )
-    runtime = build_harness_host_runtime(
-        manifest,
-        environment,
-        settings=settings,
-        tenant_id=tenant_id,
-        use_in_memory_trace=True,
-    )
     app = create_app(
         ApiConfig(
             environment=settings.environment,
