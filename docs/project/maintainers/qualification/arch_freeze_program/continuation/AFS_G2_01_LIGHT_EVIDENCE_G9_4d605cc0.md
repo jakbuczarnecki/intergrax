@@ -7,7 +7,8 @@ Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It
 | Name | Value |
 | --- | --- |
 | G2 | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
-| HEAD of every run | `6c0f71a0014a360bcf2464deeff20b237d054874` |
+| HEAD of the first runs | `6c0f71a0014a360bcf2464deeff20b237d054874` |
+| HEAD of the second replay attempt (i13b) | `eb45053084c9762141db4c59477e6f00c04580e6` |
 | G2 to HEAD | every changed path is under `docs/` |
 | Obligation list | the (c) list of `audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md` section 7 (50 obligations) |
 | Proof | `.tmp/proof/afs-g2-01/light/` (log and exit record per command; local, not committed) |
@@ -16,9 +17,9 @@ Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It
 
 | evidenced | red | not run | all |
 | --- | --- | --- | --- |
-| 10 | 24 | 16 | 50 |
+| 21 | 13 | 16 | 50 |
 
-Red: R17, PT-V04, replay rows 28-35 and 37-50.
+Red: R17, PT-V04, replay rows 34, 35, 37-40, 43-45, 49 and 50. Replay rows 28-33, 41, 42 and 46-48 are evidenced by the second attempt.
 
 "Not run" covers two kinds: obligations never started, and two commands started but stopped at the time limit (R03, closed-world strict-certify).
 
@@ -26,10 +27,11 @@ Red: R17, PT-V04, replay rows 28-35 and 37-50.
 
 - R17: exit 1 `STALE`, the result the audit expected. It still needs a disposition.
 - PT-V04: the runner reports `complete: false` only because its first step is the same F10 check (exit 1 `STALE`). Its pytest step (190 passed) and traceability step (exit 0) were green, and the tracked tree and HEAD were unchanged.
-- Replay rows: the command stopped at collection with `ModuleNotFoundError: No module named 'celery'` (imported by `intergrax/queueing/providers/celery/celery_task_queue.py`, reached from `tests/unit/queueing/providers/test_celery_task_queue.py`). No test ran, so this is neither a product test failure nor a product pass. `celery` is declared in the `dev` and `dev-ci` extras, which were not part of the command. It was not rerun (one run per command).
+- Replay rows, first attempt (i13): the command stopped at collection with `ModuleNotFoundError: No module named 'celery'`. No test ran. The attempt is kept below as it was.
+- Replay rows, second attempt (i13b): 55 tests ran, 45 passed, 8 failed, 2 errors. All 10 non-passing nodes end in `ModuleNotFoundError: No module named 'qdrant_client'` and `IntegrationConfigurationError` (the `vector-qdrant` extra was not part of the command). That is again an environment miss, but these tests did run, so the rows of the affected files are red. Not rerun.
 - R03 and strict-certify: exit 124 after 1200 s with no output. Nothing is known about their result.
 
-Head of the replay collection traceback:
+Head of the collection traceback of the first attempt:
 
 ```text
 ImportError while importing test module '...\tests\unit\queueing\providers\test_celery_task_queue.py'.
@@ -42,15 +44,44 @@ E   ModuleNotFoundError: No module named 'celery'
 
 ## Run conditions
 
-- Each command ran once, through `python scripts/hooks/igx_bounded.py run --name <id> --limit 1200 --dir .tmp/proof/afs-g2-01/light -- <command>`, without xdist and without `IGX_OPERATOR_HEAVY_TESTS`. No CI run was dispatched.
+- Each command ran once (item 13 twice, see below), through `python scripts/hooks/igx_bounded.py run --name <id> --limit 1200 --dir .tmp/proof/afs-g2-01/light -- <command>`, without xdist and without `IGX_OPERATOR_HEAVY_TESTS`. No CI run was dispatched.
 - Extras: `llm-ollama` for every pytest command and for PT-V04, plus `mcp` for R06. The script commands (i05 to i09) used no extra.
 - Deviation from the sequential order: i06, i07, i08 and i09 overlapped (each call moved to the background while the next one started). Contention may have lengthened i06, i07 and i09; this was not measured. The other commands ran one at a time.
 - Order of execution: i05, i06, i07, i08, i09, i10, i11 (R07, R09, R11, R12, R14, R22, R13), i13, i12.
 - PT-V04 was run after reading its script: it starts three local subprocesses (F10 check, six test files, traceability verifier), with no vendor call and no CI dispatch in the script.
 
+## Second replay attempt, 2026-12-28
+
+Ordered by the coordinator after the first attempt executed no test. Same files, same 1200 s limit, nothing else of this task running. `celery>=5.3` comes from the `dev-ci` extra (`pyproject.toml`; `dev` also carries it).
+
+| Date and time (UTC) | Command id | Extras | Exit | Duration (s) | Counts |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-28 08:09:42 to 08:12:46 | i13b-replay | `llm-ollama`, `dev-ci` | 1 | 183.6 | 55 collected: 45 passed, 8 failed, 2 errors |
+
+Exact command: `uv run --extra llm-ollama --extra dev-ci pytest tests/unit/queueing/providers/test_celery_task_queue.py tests/unit/applications/test_queue_worker_active_work_wiring.py applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py applications/research_application/tests/host/test_research_host_tenant_gate.py applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py applications/legal_application/tests/host/test_legal_runs_tenant_binding.py applications/legal_application/tests/host/test_legal_host_app.py applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py`
+
+| Test file | Passed | Failed | Errors | Replay rows |
+| --- | --- | --- | --- | --- |
+| `tests/unit/queueing/providers/test_celery_task_queue.py` | 23 | 0 | 0 | 28, 29 |
+| `tests/unit/applications/test_queue_worker_active_work_wiring.py` | 7 | 0 | 0 | 30 |
+| `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` | 2 | 0 | 0 | 31, 32, 46-48 |
+| `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py` | 11 | 0 | 0 | 33, 41, 42 |
+| `applications/research_application/tests/host/test_research_host_tenant_gate.py` | 0 | 2 | 0 | 34, 49, 50 |
+| `applications/legal_application/tests/host/test_legal_runs_tenant_binding.py` | 0 | 1 | 0 | 35, 43, 44 |
+| `applications/legal_application/tests/host/test_legal_host_app.py` | 1 | 1 | 2 | 45 |
+| `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | 1 | 4 | 0 | 37-40 |
+
+Head of the first error:
+
+```text
+_______ ERROR at setup of test_legal_backend_exposes_health_and_openapi _______
+E           ModuleNotFoundError: No module named 'qdrant_client'
+E           intergrax.integrations.contracts.base.IntegrationConfigurationError: Qdrant integration requires qdrant-client. Install with: Intergrax-ai[vector-qdrant].
+```
+
 ## RB-2 g9 matrix command
 
-The task order for this item states an earlier diagnosis that the replay failure on `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` (result 222) is a missing `ollama` package. This run does not confirm or refute it: that file was not executed here, and Session B dossier section 10 records the cause as not determined. The same section records 1124 collected tests and a projected duration of about 4100 s (about 70 minutes, a rough figure).
+The task order for this item states an earlier diagnosis that the replay failure on `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` (result 222) is a missing `ollama` package. In the second attempt that file passed (2 of 2, the file includes `test_host_execution_serves_only_the_host_tenant`, the node the dossier names) with `llm-ollama` installed. This is consistent with the diagnosis; it does not isolate it, because no run without `ollama` was made and Session B dossier section 10 records the cause as not determined. The same section records 1124 collected tests and a projected duration of about 4100 s (about 70 minutes, a rough figure).
 
 ## Commands
 
@@ -99,28 +130,28 @@ The task order for this item states an earlier diagnosis that the replay failure
 | R16 | part of `pt_b01 or pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
 | S03 | part of `pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
 | PT-V04 | i12-ptv04 | 6c0f71a001 | 1 | F10 check exit 1; 190 passed; traceability OK | red |
-| Replay row 28 `intergrax/queueing/providers/celery/celery_task_queue.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 29 `intergrax/queueing/task_index.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 30 `intergrax/applications/_shared/queue_worker_wiring.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 31 `intergrax/runtime/task/host_tenant_gate.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 32 `intergrax/runtime/execution/host_task.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 33 `intergrax/applications/_shared/harness_host_runtime.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 34 `applications/research_application/serving/fastapi_router.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 35 `intergrax/applications/_shared/host_tenant_refusal.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error); reach of a node not established in the data file | red |
-| Replay row 37 `applications/dispute_sim_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 38 `applications/dispute_sim_application/serving/fastapi_router.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 39 `applications/dispute_sim_application/tests/host/conftest.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 40 `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 41 `applications/governed_contractor_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 42 `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 43 `applications/legal_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 44 `applications/legal_application/tests/host/test_legal_runs_tenant_binding.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 45 `applications/legal_application/tests/host/test_legal_host_app.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 46 `applications/local_workspace_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 47 `applications/local_workspace_application/serving/tenant_authority.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 48 `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 49 `applications/research_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
-| Replay row 50 `applications/research_application/tests/host/test_research_host_tenant_gate.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 28 `intergrax/queueing/providers/celery/celery_task_queue.py` | i13b-replay | eb45053084 | 1 | 23 passed | evidenced |
+| Replay row 29 `intergrax/queueing/task_index.py` | i13b-replay | eb45053084 | 1 | 23 passed | evidenced |
+| Replay row 30 `intergrax/applications/_shared/queue_worker_wiring.py` | i13b-replay | eb45053084 | 1 | 7 passed | evidenced |
+| Replay row 31 `intergrax/runtime/task/host_tenant_gate.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
+| Replay row 32 `intergrax/runtime/execution/host_task.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
+| Replay row 33 `intergrax/applications/_shared/harness_host_runtime.py` | i13b-replay | eb45053084 | 1 | 11 passed | evidenced |
+| Replay row 34 `applications/research_application/serving/fastapi_router.py` | i13b-replay | eb45053084 | 1 | 2 failed (qdrant_client missing) | red |
+| Replay row 35 `intergrax/applications/_shared/host_tenant_refusal.py` | i13b-replay | eb45053084 | 1 | 1 failed (qdrant_client missing); reach of a node not established in the data file | red |
+| Replay row 37 `applications/dispute_sim_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
+| Replay row 38 `applications/dispute_sim_application/serving/fastapi_router.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
+| Replay row 39 `applications/dispute_sim_application/tests/host/conftest.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
+| Replay row 40 `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | i13b-replay | eb45053084 | 1 | 1 passed, 4 failed (qdrant_client missing) | red |
+| Replay row 41 `applications/governed_contractor_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 11 passed | evidenced |
+| Replay row 42 `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py` | i13b-replay | eb45053084 | 1 | 11 passed | evidenced |
+| Replay row 43 `applications/legal_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 1 failed (qdrant_client missing) | red |
+| Replay row 44 `applications/legal_application/tests/host/test_legal_runs_tenant_binding.py` | i13b-replay | eb45053084 | 1 | 1 failed (qdrant_client missing) | red |
+| Replay row 45 `applications/legal_application/tests/host/test_legal_host_app.py` | i13b-replay | eb45053084 | 1 | 1 passed, 1 failed, 2 errors (qdrant_client missing) | red |
+| Replay row 46 `applications/local_workspace_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
+| Replay row 47 `applications/local_workspace_application/serving/tenant_authority.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
+| Replay row 48 `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
+| Replay row 49 `applications/research_application/host/factory.py` | i13b-replay | eb45053084 | 1 | 2 failed (qdrant_client missing) | red |
+| Replay row 50 `applications/research_application/tests/host/test_research_host_tenant_gate.py` | i13b-replay | eb45053084 | 1 | 2 failed (qdrant_client missing) | red |
 | Replay row 12 `intergrax/tools/providers/rag/USAGE.md` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
 | Replay row 52 `intergrax/applications/_shared/application_owned_tool_wiring.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
 | Replay row 53 `intergrax/applications/_shared/mcp_server_engine.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |

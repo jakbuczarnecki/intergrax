@@ -84,4 +84,4 @@ Expected skip in (A), observed at G7 only: tests/unit/governance/test_iiac_activ
 unavailable). EBH-7 nodes are not in this list; replay-X and compat-X helper modules are consumed by suites
 that the full CI run of the runbook covers.
 
-Note 2026-12-28 (AFS-G2-01-P379): the command needs `--extra llm-ollama` (diagnosis of result 222, not confirmed by a run) and celery (extra `dev-ci`) in a fresh environment, and the 1124 tests need about 70 minutes; see Session B dossier section 10 and continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md.
+Note 2026-12-28 (AFS-G2-01-P379): the command needs `--extra llm-ollama` (the LKW tenant gate file of result 222 passed with it) and, in a fresh environment, celery (extra `dev-ci`) and qdrant-client (extra `vector-qdrant`), and the 1124 tests need about 70 minutes; see Session B dossier section 10 and continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md.
