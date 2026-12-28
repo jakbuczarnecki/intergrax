@@ -89,7 +89,7 @@ def test_cli_and_studio_give_the_same_artifact(
     )
     path = tmp_path / "artifact.json"
     path.write_bytes(content)
-    context = request_context(principal(), door="MCP", mode="MANUAL", level=None)
+    context = request_context(principal(), door="MCP", host_tenant_id="tenant-a", mode="MANUAL", level=None)
     studio = invoke(build_service_layer(SfxPorts()), operation_id, content, context)
     assert main([operation_id.removeprefix("sfx."), str(path)]) == 0
     output = capsysbinary.readouterr().out

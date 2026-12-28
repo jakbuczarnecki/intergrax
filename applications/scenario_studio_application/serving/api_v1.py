@@ -18,6 +18,7 @@ from scenario_studio_application.serving.door import (
     error_status,
     invoke,
     request_context,
+    require_host_tenant,
 )
 
 API_PREFIX = "/v1/sfx"
@@ -38,7 +39,7 @@ async def _read_bounded(request: Request) -> bytes:
 
 
 def _endpoint(
-    layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState
+    layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState, host_tenant_id: str
 ) -> Callable[..., Awaitable[JSONResponse]]:
     async def endpoint(
         request: Request, mode: str = "MANUAL", level: str | None = None, workspace: str | None = None
@@ -50,7 +51,14 @@ def _endpoint(
             principal = await run_in_threadpool(
                 authenticate, harness_auth, x_api_key=x_api_key, authorization=authorization
             )
-            context = request_context(principal, door="STUDIO", mode=mode, level=level, workspace=workspace)
+            context = request_context(
+                principal,
+                door="STUDIO",
+                host_tenant_id=host_tenant_id,
+                mode=mode,
+                level=level,
+                workspace=workspace,
+            )
             content = await _read_bounded(request)
             body = await run_in_threadpool(invoke, layer, operation_id, content, context)
         except SfxError as error:
@@ -60,11 +68,14 @@ def _endpoint(
     return endpoint
 
 
-def register_sfx_routes(app: FastAPI, layer: SfxServiceLayer, harness_auth: HarnessAuthState) -> None:
+def register_sfx_routes(
+    app: FastAPI, layer: SfxServiceLayer, harness_auth: HarnessAuthState, *, host_tenant_id: str
+) -> None:
+    require_host_tenant(host_tenant_id)
     for operation in layer.catalog.operations:
         app.add_api_route(
             route_path(operation.operation_id),
-            _endpoint(layer, operation.operation_id, harness_auth),
+            _endpoint(layer, operation.operation_id, harness_auth, host_tenant_id),
             methods=["POST"],
             operation_id=operation.operation_id,
             summary=f"{operation.operation_id} ({operation.level})",

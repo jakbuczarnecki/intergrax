@@ -27,7 +27,7 @@ from pydantic import BaseModel
 from pydantic.experimental.missing_sentinel import MISSING
 from pydantic.functional_validators import SkipValidation
 
-from scenario_studio_application.serving.door import error_body, invoke, request_context
+from scenario_studio_application.serving.door import error_body, invoke, request_context, require_host_tenant
 
 if TYPE_CHECKING:
     from fastmcp import FastMCP
@@ -62,6 +62,7 @@ async def _invoke(
     harness_auth: HarnessAuthState,
     content: bytes,
     *,
+    host_tenant_id: str,
     mode: str,
     level: str | None,
     workspace: str | None,
@@ -71,13 +72,17 @@ async def _invoke(
 
     principal = resolve_mcp_caller_principal(harness_auth=harness_auth, identity_mode=McpIdentityMode.HARNESS_BOUND)
     try:
-        context = request_context(principal, door="MCP", mode=mode, level=level, workspace=workspace)
+        context = request_context(
+            principal, door="MCP", host_tenant_id=host_tenant_id, mode=mode, level=level, workspace=workspace
+        )
         return await asyncio.to_thread(invoke, layer, operation_id, content, context)
     except SfxError as error:
         return error_body(error)
 
 
-def _artifact_tool(layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState) -> McpTool:
+def _artifact_tool(
+    layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState, host_tenant_id: str
+) -> McpTool:
     async def call(
         content: str, mode: str = "MANUAL", level: str | None = None, workspace: str | None = None
     ) -> dict[str, object]:
@@ -86,6 +91,7 @@ def _artifact_tool(layer: SfxServiceLayer, operation_id: str, harness_auth: Harn
             operation_id,
             harness_auth,
             content.encode("utf-8"),
+            host_tenant_id=host_tenant_id,
             mode=mode,
             level=level,
             workspace=workspace,
@@ -106,7 +112,11 @@ def _published(annotation: Any) -> Any:
 
 
 def _command_tool(
-    layer: SfxServiceLayer, operation_id: str, harness_auth: HarnessAuthState, command: type[BaseModel]
+    layer: SfxServiceLayer,
+    operation_id: str,
+    harness_auth: HarnessAuthState,
+    host_tenant_id: str,
+    command: type[BaseModel],
 ) -> McpTool:
     """One tool parameter per command member.
 
@@ -121,7 +131,16 @@ def _command_tool(
         workspace = supplied.pop("workspace", None)
         # A lone surrogate reaches the strict parser and is refused there.
         content = json.dumps(supplied, ensure_ascii=False, separators=(",", ":")).encode("utf-8", "surrogatepass")
-        return await _invoke(layer, operation_id, harness_auth, content, mode=mode, level=level, workspace=workspace)
+        return await _invoke(
+            layer,
+            operation_id,
+            harness_auth,
+            content,
+            host_tenant_id=host_tenant_id,
+            mode=mode,
+            level=level,
+            workspace=workspace,
+        )
 
     parameters = [
         _parameter(name, _published(field.rebuild_annotation()), MISSING)
@@ -140,14 +159,15 @@ def _command_tool(
     return call
 
 
-def sfx_mcp_tools(layer: SfxServiceLayer, harness_auth: HarnessAuthState) -> dict[str, McpTool]:
+def sfx_mcp_tools(layer: SfxServiceLayer, harness_auth: HarnessAuthState, *, host_tenant_id: str) -> dict[str, McpTool]:
+    require_host_tenant(host_tenant_id)
     tools: dict[str, McpTool] = {}
     for item in layer.catalog.operations:
         command = COMMAND_TYPES.get(item.operation_id)
         tools[tool_name(item.operation_id)] = (
-            _artifact_tool(layer, item.operation_id, harness_auth)
+            _artifact_tool(layer, item.operation_id, harness_auth, host_tenant_id)
             if command is None
-            else _command_tool(layer, item.operation_id, harness_auth, command)
+            else _command_tool(layer, item.operation_id, harness_auth, host_tenant_id, command)
         )
     return tools
 
@@ -156,6 +176,7 @@ def build_sfx_mcp_server(
     *,
     layer: SfxServiceLayer,
     harness_auth: HarnessAuthState,
+    host_tenant_id: str,
     host_execution: HostTaskExecutionPort,
     registry: AgentRegistryRead,
 ) -> FastMCP:
@@ -168,7 +189,7 @@ def build_sfx_mcp_server(
         McpServerCompositionDeps(
             host_execution=host_execution,
             registry=registry,
-            custom_host_tools=sfx_mcp_tools(layer, harness_auth),
+            custom_host_tools=sfx_mcp_tools(layer, harness_auth, host_tenant_id=host_tenant_id),
             identity_mode=McpIdentityMode.HARNESS_BOUND,
             fails_closed=True,
             harness_auth=harness_auth,

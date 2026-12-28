@@ -82,7 +82,7 @@ def members() -> InMemoryWorkspaceMembershipRepository:
     return repository
 
 
-def api_client(ports: SfxPorts | None = None) -> TestClient:
+def api_client(ports: SfxPorts | None = None, *, host_tenant_id: str = "tenant-a") -> TestClient:
     app = FastAPI()
-    register_sfx_routes(app, build_service_layer(ports or SfxPorts()), harness_auth())
+    register_sfx_routes(app, build_service_layer(ports or SfxPorts()), harness_auth(), host_tenant_id=host_tenant_id)
     return TestClient(app)

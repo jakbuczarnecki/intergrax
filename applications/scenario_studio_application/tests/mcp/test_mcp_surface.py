@@ -34,7 +34,7 @@ def test_the_allowlist_equals_the_operation_set() -> None:
 
 
 def test_every_tool_is_one_catalog_operation() -> None:
-    tools = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth())
+    tools = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth(), host_tenant_id="tenant-a")
     assert set(tools) == {tool_name(operation_id) for operation_id in OPERATION_IDS}
 
 
@@ -43,6 +43,7 @@ async def test_the_composed_server_lists_no_further_tool() -> None:
     server = build_sfx_mcp_server(
         layer=build_service_layer(SfxPorts()),
         harness_auth=harness_auth(),
+        host_tenant_id="tenant-a",
         host_execution=object(),  # type: ignore[arg-type]
         registry=object(),  # type: ignore[arg-type]
     )
@@ -65,7 +66,8 @@ async def test_errors_equal_the_api_errors(monkeypatch: pytest.MonkeyPatch, oper
         "intergrax.applications._shared.mcp_harness_principal.resolve_mcp_caller_principal",
         lambda **_: principal(),
     )
-    tool = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth())[tool_name(operation_id)]
+    tools = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth(), host_tenant_id="tenant-a")
+    tool = tools[tool_name(operation_id)]
 
     # A command tool takes the members of its command; an artifact tool takes the document.
     over_mcp = await (tool(content) if operation_id == "sfx.validate" else tool(**json.loads(content)))

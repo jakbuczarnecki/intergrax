@@ -18,6 +18,8 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
 
     env_prefix: ClassVar[str] = "SCENARIO_STUDIO_"
     route_prefix: str = "/v1/scenario_studio"
+    #: The one tenant this host serves; required to start and by the local operator commands.
+    host_tenant_id: str = ""
     backend_port: int = 8097
     include_mcp: bool = True
     #: Integration slug of the identity provider that verifies bearer tokens; required to start.
@@ -37,9 +39,17 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
     #: Source checkout whose commit a sandbox run is measured against.
     measurement_repo_root: str | None = None
 
+    def require_host_tenant(self) -> str:
+        """The host tenant; there is no default and a blank one is refused."""
+        tenant_id = self.host_tenant_id.strip()
+        if not tenant_id:
+            raise RuntimeError("scenario_studio_application serves one tenant: set SCENARIO_STUDIO_HOST_TENANT_ID")
+        return tenant_id
+
     @classmethod
     def _load_app_env(cls, env: EnvReader) -> dict[str, object]:
         return {
+            "host_tenant_id": (env.optional_str("HOST_TENANT_ID") or "").strip(),
             "identity_provider": env.optional_str("IDENTITY_PROVIDER"),
             "cors_allow_origins": env.csv_set("CORS_ALLOW_ORIGINS"),
             "data_dir": env.optional_str("DATA_DIR"),

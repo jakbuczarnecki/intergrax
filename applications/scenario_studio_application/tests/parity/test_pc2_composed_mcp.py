@@ -27,6 +27,7 @@ async def _call(operation_id: str, content: bytes) -> dict[str, Any]:
     server = build_sfx_mcp_server(
         layer=build_service_layer(SfxPorts()),
         harness_auth=harness_auth(),
+        host_tenant_id="tenant-a",
         host_execution=object(),  # type: ignore[arg-type]
         registry=object(),  # type: ignore[arg-type]
     )

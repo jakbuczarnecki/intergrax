@@ -59,7 +59,8 @@ def test_identity_in_a_command_body_is_refused(member: str) -> None:
 
 def test_an_artifact_of_another_tenant_is_refused() -> None:
     content = blueprint(1).model_dump_json()
-    response = api_client().post(route_path("sfx.validate"), content=content, headers=bearer("tenant-b"))
+    client = api_client(host_tenant_id="tenant-b")
+    response = client.post(route_path("sfx.validate"), content=content, headers=bearer("tenant-b"))
     assert response.status_code == 403
     assert response.json()["sfx.error"]["code"] == "sfx.policy.tenant_mismatch"
 
@@ -72,7 +73,11 @@ def test_a_session_is_invisible_to_another_tenant(tmp_path: Path) -> None:
     )
     assert client.post(route_path("sfx.open_session"), json=_open_body(), headers=bearer()).status_code == 200
 
-    response = client.post(
+    other = api_client(
+        SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records), memberships=members()),
+        host_tenant_id="tenant-b",
+    )
+    response = other.post(
         route_path("sfx.resume_session"),
         json={"workspace_id": "workspace-a", "scenario_id": "ref1"},
         headers=bearer("tenant-b"),

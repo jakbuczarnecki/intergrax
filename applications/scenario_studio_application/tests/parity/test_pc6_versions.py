@@ -22,7 +22,7 @@ _IDS = [item.operation_id for item in SERVICE_CATALOG.operations]
 
 def test_api_and_mcp_are_one_to_one_with_the_catalog() -> None:
     paths = openapi_document()["paths"]
-    tools = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth())
+    tools = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth(), host_tenant_id="tenant-a")
 
     assert set(paths) == {route_path(item) for item in _IDS}
     assert {paths[route_path(item)]["post"]["operationId"] for item in _IDS} == set(_IDS)

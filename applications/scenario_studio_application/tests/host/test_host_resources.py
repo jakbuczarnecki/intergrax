@@ -189,7 +189,7 @@ def test_a_membership_survives_a_restart_and_other_tenants_are_not_members(tmp_p
 
 def _open_scenario(built: HostResources, tenant_id: str, user_id: str) -> int:
     app = create_scenario_studio_application(
-        settings=ScenarioStudioApplicationSettings(include_mcp=False),
+        settings=ScenarioStudioApplicationSettings(include_mcp=False, host_tenant_id="tenant-a"),
         resources=built.resources,
         identity_provider=FakeIdentityProvider(),
     )

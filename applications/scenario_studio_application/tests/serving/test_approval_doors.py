@@ -46,7 +46,7 @@ def _approval_body() -> bytes:
 def _refusal(door: Door, caller: object) -> str:
     layer = build_service_layer(SfxPorts())
     with pytest.raises(SfxError) as refused:
-        context = request_context(caller, door=door, mode="MANUAL", level=None)  # type: ignore[arg-type]
+        context = request_context(caller, door=door, host_tenant_id="tenant-a", mode="MANUAL", level=None)  # type: ignore[arg-type]
         invoke(layer, "sfx.approve_blueprint", _approval_body(), context)
     return refused.value.code
 

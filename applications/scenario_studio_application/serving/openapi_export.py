@@ -27,7 +27,7 @@ _REF = "#/components/schemas/{model}"
 
 def openapi_document() -> dict[str, Any]:
     app = FastAPI(title="Scenario Studio SFX API", version=SFX_API_VERSION)
-    register_sfx_routes(app, build_service_layer(SfxPorts()), HarnessAuthState())
+    register_sfx_routes(app, build_service_layer(SfxPorts()), HarnessAuthState(), host_tenant_id="openapi-export")
     document = app.openapi()
     contracts = [contract for _, contract in sorted(CONTRACTS_BY_SCHEMA_ID.items())]
     mapping, definitions = models_json_schema(

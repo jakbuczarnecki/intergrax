@@ -50,7 +50,9 @@ def test_an_artifact_body_is_typed_by_the_contracts(operation_id: str) -> None:
 
 @pytest.mark.parametrize("operation_id", sorted(COMMAND_TYPES))
 def test_an_mcp_tool_schema_names_the_command_members(operation_id: str) -> None:
-    tool = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth())[tool_name(operation_id)]
+    tool = sfx_mcp_tools(build_service_layer(SfxPorts()), harness_auth(), host_tenant_id="tenant-a")[
+        tool_name(operation_id)
+    ]
 
     parameters = set(inspect.signature(tool).parameters)
     assert parameters == set(COMMAND_TYPES[operation_id].model_fields) | {"mode", "level", "workspace"}

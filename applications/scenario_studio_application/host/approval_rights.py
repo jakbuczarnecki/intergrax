@@ -180,7 +180,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--principal", required=True)
     parser.add_argument("--revoke", action="store_true")
     args = parser.parse_args(argv)
-    data_dir = ScenarioStudioApplicationSettings.from_env().data_dir
+    settings = ScenarioStudioApplicationSettings.from_env()
+    try:
+        host_tenant_id = settings.require_host_tenant()
+    except RuntimeError as error:
+        parser.error(str(error))
+    if args.tenant != host_tenant_id:
+        parser.error("--tenant must be the host tenant (SCENARIO_STUDIO_HOST_TENANT_ID)")
+    data_dir = settings.data_dir
     if data_dir is None:
         parser.error("SCENARIO_STUDIO_DATA_DIR is not set")
     command = revoke_approval_rights if args.revoke else grant_approval_rights

@@ -16,6 +16,11 @@ from fastapi import HTTPException
 from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.http_auth.harness_auth import HarnessAuthState, resolve_harness_authenticated_principal_for_state
 from intergrax.http_auth.harness_principal import HarnessAuthenticatedPrincipal
+from intergrax.runtime.task.host_tenant_gate import (
+    HOST_TENANT_MISMATCH,
+    HostTenantRefused,
+    refuse_foreign_host_tenant,
+)
 from pydantic import ValidationError
 
 _STATUS = {
@@ -40,17 +45,34 @@ def authenticate(
         return None
 
 
+def require_host_tenant(host_tenant_id: str) -> None:
+    """A door is composed for one named tenant; the platform gate admits every tenant of a blank one."""
+    if not host_tenant_id.strip():
+        raise ValueError("a Scenario Studio door needs the host tenant")
+
+
 def request_context(
     principal: HarnessAuthenticatedPrincipal | None,
     *,
     door: Door,
+    host_tenant_id: str,
     mode: str,
     level: str | None,
     workspace: str | None = None,
 ) -> SfxRequestContext:
-    """Tenant and principal come from the verified credential only; ``level`` can only restrict."""
+    """Admission of both doors: tenant and principal come from the verified credential only.
+
+    A credential of another tenant than the host's is refused here, before the input is parsed and
+    before any record is touched. ``level`` can only restrict.
+    """
     if principal is None or not principal.tenant_id or not principal.auth_subject:
         raise SfxPolicyError("sfx.policy.principal_required", "an authenticated principal with a tenant is required")
+    try:
+        refuse_foreign_host_tenant(task_tenant_id=principal.tenant_id, host_tenant_id=host_tenant_id, task_id=door)
+    except HostTenantRefused as refusal:
+        raise SfxPolicyError(
+            f"sfx.policy.{HOST_TENANT_MISMATCH}", "this host does not serve the caller's tenant"
+        ) from refusal
     bearer = principal.auth_mode == "identity_provider"
     human = bearer and principal.principal_type is PrincipalType.USER
     try:

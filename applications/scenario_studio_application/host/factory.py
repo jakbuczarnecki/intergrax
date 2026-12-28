@@ -40,26 +40,38 @@ def create_scenario_studio_application(
     resources: StudioResources | None = None,
     identity_provider: IdentityProviderBackend | None = None,
 ) -> FastAPI:
-    """Build the host; non-DEV (LAB) environments, no identity provider or ``*`` CORS are refused."""
+    """Build the host of one tenant; a configuration it cannot serve safely is refused.
+
+    Refused: a non-DEV (LAB) environment, ``*`` CORS, no identity provider, no host tenant, and an
+    API key that names another tenant or several.
+    """
     settings = settings or ScenarioStudioApplicationSettings.from_env()
     if settings.environment is not ApiEnvironment.DEV:
         raise RuntimeError("scenario_studio_application runs in LAB only")
     if any("*" in origin for origin in settings.cors_allow_origins):
         raise RuntimeError("SCENARIO_STUDIO_CORS_ALLOW_ORIGINS takes exact origins, never a wildcard")
+    tenant_id = settings.require_host_tenant()
     manifest = build_scenario_studio_manifest()
     environment = manifest.environment
     if environment is None:
         raise RuntimeError("the scenario_studio manifest declares no environment")
-    runtime = build_harness_host_runtime(
-        manifest,
-        environment,
-        settings=settings,
-        use_in_memory_trace=True,
-    )
     harness_auth = build_harness_auth(
         environment, identity_provider_slug=settings.identity_provider, identity_provider=identity_provider
     )
     assert harness_auth.identity_provider is not None
+    # The host's only API key takes its tenant from INTERGRAX_HARNESS_TENANT_ID; a list is another tenant too.
+    if harness_auth.api_key_principal_tenant_id not in (None, tenant_id):
+        raise RuntimeError(
+            "scenario_studio_application serves one tenant: INTERGRAX_HARNESS_TENANT_ID, the tenant of the "
+            "API key, must be unset or equal SCENARIO_STUDIO_HOST_TENANT_ID"
+        )
+    runtime = build_harness_host_runtime(
+        manifest,
+        environment,
+        settings=settings,
+        tenant_id=tenant_id,
+        use_in_memory_trace=True,
+    )
     app = create_app(
         ApiConfig(
             environment=settings.environment,
@@ -96,7 +108,7 @@ def create_scenario_studio_application(
         measurement_repo_root=settings.measurement_repo_root,
     )
     layer = build_service_layer(ports)
-    register_sfx_routes(app, layer, harness_auth)
+    register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)
     lifespans = build_factory_lifespans(runtime)
     if not settings.include_mcp:
         apply_lifespans(app, *lifespans)
@@ -107,7 +119,11 @@ def create_scenario_studio_application(
     from scenario_studio_application.mcp.server import build_sfx_mcp_server
 
     mcp = build_sfx_mcp_server(
-        layer=layer, harness_auth=harness_auth, host_execution=runtime.execution, registry=runtime.registry
+        layer=layer,
+        harness_auth=harness_auth,
+        host_tenant_id=tenant_id,
+        host_execution=runtime.execution,
+        registry=runtime.registry,
     )
     host = couple_mcp_fastmcp_on_harness_host(
         app,

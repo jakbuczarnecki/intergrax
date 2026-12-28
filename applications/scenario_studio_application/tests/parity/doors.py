@@ -56,13 +56,18 @@ def via_api(
     workspace: str | None = None,
 ) -> dict[str, Any]:
     app = FastAPI()
-    register_sfx_routes(app, layer, harness_auth())
+    register_sfx_routes(app, layer, harness_auth(), host_tenant_id=_host_tenant(caller))
     options = {"mode": mode, "level": level, "workspace": workspace}
     params = {name: value for name, value in options.items() if value is not None}
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_API_AUTHENTICATE, lambda *_, **__: caller)
         response = TestClient(app).post(route_path(operation_id), content=content, params=params)
     return response.json()
+
+
+def _host_tenant(caller: HarnessAuthenticatedPrincipal | None) -> str:
+    """The doors serve the caller's own tenant here, so the record scoping behind them is compared."""
+    return caller.tenant_id if caller is not None and caller.tenant_id else "tenant-a"
 
 
 def via_mcp(
@@ -77,7 +82,8 @@ def via_mcp(
 ) -> dict[str, Any]:
     """An artifact tool takes ``content``; a command tool takes one argument per member."""
     require_fastmcp()
-    tool = sfx_mcp_tools(layer, harness_auth())[tool_name(operation_id)]
+    tools = sfx_mcp_tools(layer, harness_auth(), host_tenant_id=_host_tenant(caller))
+    tool = tools[tool_name(operation_id)]
     arguments = json.loads(content) if operation_id in COMMAND_TYPES else {"content": content.decode("utf-8")}
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(_MCP_PRINCIPAL, lambda **_: caller)

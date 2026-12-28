@@ -29,7 +29,8 @@ ORIGIN = "http://studio.lab.test"
 
 
 def _settings(**changes: object) -> ScenarioStudioApplicationSettings:
-    return replace(ScenarioStudioApplicationSettings(include_mcp=False), **changes)  # type: ignore[arg-type]
+    base = ScenarioStudioApplicationSettings(include_mcp=False, host_tenant_id="tenant-a")
+    return replace(base, **changes)  # type: ignore[arg-type]
 
 
 def _app(**changes: object) -> FastAPI:

@@ -37,7 +37,7 @@ def test_a_session_resumes_in_the_other_door(tmp_path: Path, first: Door, second
     layer = build_service_layer(
         SfxPorts(sessions=ScenarioSessionStore(backend.sessions, backend.records), memberships=members())
     )
-    started = request_context(principal(), door=first, mode="MANUAL", level=None)
+    started = request_context(principal(), door=first, host_tenant_id="tenant-a", mode="MANUAL", level=None)
     scenario = {"workspace_id": "workspace-a", "scenario_id": "ref1"}
     opening = {**scenario, "session_id": "chat-1", "work_item_id": "work-item-ref1"}
     invoke(layer, "sfx.open_session", json.dumps(opening).encode(), started)
@@ -49,7 +49,7 @@ def test_a_session_resumes_in_the_other_door(tmp_path: Path, first: Door, second
         layer,
         "sfx.resume_session",
         json.dumps(scenario).encode(),
-        request_context(principal(), door=second, mode="MANUAL", level=None),
+        request_context(principal(), door=second, host_tenant_id="tenant-a", mode="MANUAL", level=None),
     )
 
     assert resumed["canonical_digest"] == state.canonical_digest
@@ -63,5 +63,10 @@ def test_a_state_in_another_door_or_name_is_refused(state: SfxSessionState, code
     layer = build_service_layer(SfxPorts(memberships=members()))
     body = json.dumps({"workspace_id": "workspace-a", "state": state.model_dump(mode="json")}).encode()
     with pytest.raises(SfxError) as refused:
-        invoke(layer, "sfx.save_session", body, request_context(principal(), door="STUDIO", mode="MANUAL", level=None))
+        invoke(
+            layer,
+            "sfx.save_session",
+            body,
+            request_context(principal(), door="STUDIO", host_tenant_id="tenant-a", mode="MANUAL", level=None),
+        )
     assert refused.value.code == code
