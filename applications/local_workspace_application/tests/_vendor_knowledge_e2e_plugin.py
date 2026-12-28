@@ -91,7 +91,8 @@ from .workspaces.rag_e2e_support import (
 class _EvidenceCitingFakeLLM(_RecordingFakeLLM):
     """Answers with a fixed text and cites the prompt evidence that contains it, whatever its rank.
 
-    Scenarios whose evidence does not contain that text cite the top-ranked item.
+    Scenarios whose evidence does not contain that text cite the top-ranked item. A scenario that
+    scripts its own response through ``_fixed_text`` gets exactly that response.
     """
 
     def __init__(self, *, answer: str) -> None:
@@ -106,7 +107,9 @@ class _EvidenceCitingFakeLLM(_RecordingFakeLLM):
         max_tokens: int | None = None,
         run_id: str | None = None,
     ) -> LLMAdapterResponse:
-        super().generate_messages(messages, temperature=temperature, max_tokens=max_tokens, run_id=run_id)
+        scripted = super().generate_messages(messages, temperature=temperature, max_tokens=max_tokens, run_id=run_id)
+        if self._fixed_text:
+            return scripted
         evidence = json.loads(messages[-1].content)["evidence"]
         used = [item["evidence_id"] for item in evidence if self._answer in item["snippet"]] or ["E1"]
         return build_adapter_response(

@@ -15,7 +15,7 @@ from intergrax.applications.contracts.execution_mode import ExecutionMode
 from intergrax.applications.contracts.org_policy import lab_strict_org_envelope
 from intergrax.contracts.acp_metadata_keys import AcpMetadataKey
 from intergrax.contracts.agent_contract_meta import AgentRiskLevel
-from intergrax.contracts.agent_run import AgentRunRequest, RequestIdentity
+from intergrax.contracts.agent_run import AgentRunRequest, PrincipalType, RequestIdentity
 from intergrax.contracts.agent_run_enums import AgentRunErrorCode, AgentRunStatus, TerminalReason
 from intergrax.contracts.agent_step_context import AgentStepContext
 from intergrax.contracts.execution_identity import (
@@ -343,13 +343,14 @@ async def test_acp_binds_and_resets_active_execution_identity() -> None:
 async def test_acp_run_binds_the_declarative_invoker_with_the_ingress_identity() -> None:
     invoker = CatalogDeclarativeToolInvoker(tool_invoker=MagicMock())
     request = _request(**{AcpMetadataKey.DECLARATIVE_TOOL_INVOKER: invoker})
-    request.carry_canonical_identity(request.identity)
+    carried = request.identity.model_copy(update={"principal_type": PrincipalType.SERVICE})
+    request.carry_canonical_identity(carried)
 
     with _acp_success_path_scope("decl-bind"):
         result = await run_acp_session(_IdentityProbeAgent(), request)
 
     assert result.status is AgentRunStatus.SUCCEEDED, result
-    assert invoker.run_binding().canonical_identity == request.identity
+    assert invoker.run_binding().canonical_identity == carried
 
 
 @pytest.mark.asyncio
