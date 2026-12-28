@@ -75,6 +75,7 @@ from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_pro
 )
 from tests.unit.runtime.nexus.tools.test_gr10_r9_orchestration_mse import _RecordingMseBoundary
 from tests.unit.runtime.nexus.tools.test_harness_w4_r1_production_tool_admission_behavior import (
+    _identity_scope,
     _reset_identity,
     _state,
 )
@@ -229,8 +230,8 @@ def _host_tenant_state(run_id: str) -> Any:
     return state
 
 
-def _host_tenant_governance(*capabilities: str) -> AgentRuntimeGovernanceBoundary:
-    grant = CapabilityGrant(tenant_id=_GCA_ENV, agent_id="agent-1", allowed_capabilities=frozenset(capabilities))
+def _tenant_governance(tenant_id: str, *capabilities: str) -> AgentRuntimeGovernanceBoundary:
+    grant = CapabilityGrant(tenant_id=tenant_id, agent_id="agent-1", allowed_capabilities=frozenset(capabilities))
     pipeline = AgentRuntimeGovernancePipeline(
         capability_resolver=InMemoryCapabilityGrantResolver((grant,)),
         policy_engine=AgentRuntimePolicyEngine((AllowAllPolicyProvider(),)),
@@ -263,7 +264,7 @@ def live_invoker(live: _Live, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
     monkeypatch.setattr(
         invoker,
         "_agent_runtime_governance",
-        _host_tenant_governance("workspace", _UNDECLARED_TOOL),
+        _tenant_governance(_GCA_ENV, "workspace", _UNDECLARED_TOOL),
     )
     invoker.registry.register(
         contract=ToolContract(
@@ -371,7 +372,15 @@ def test_tool_invocation_of_another_tenant_is_refused_before_admission(
     run_id = str(canonical_run_id_for_tests("ecs-s1-05-foreign-tenant"))
     state = _state(run_id)
     assert state.tenant_id != _GCA_ENV
-    exec_token, gov_token = _host_tenant_identity_scope(run_id)
+    asyncio.run(
+        ActiveTaskRegistry.register(
+            Task(task_id=state.task_id, tenant_id=state.tenant_id, user_id="u", message="m", agent_id="agent-1"),
+            validate_run_id(run_id),
+        )
+    )
+    # Identity and capability grant agree with the run's own tenant: only the host tenant check refuses.
+    monkeypatch.setattr(live_invoker, "_agent_runtime_governance", _tenant_governance(state.tenant_id, "workspace"))
+    exec_token, gov_token = _identity_scope(run_id)
     try:
         with pytest.raises(ToolHostTenantViolationError):
             _invoke(live_invoker, _DECLARED_TOOL, run_id, state)
