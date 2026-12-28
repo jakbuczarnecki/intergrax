@@ -6,6 +6,9 @@ Only the identity provider is the local test one (``lab_host``). Started by an e
 command, never by test collection. The installed PostgreSQL service is never addressed.
 """
 
+# The host imports itself by its application name, which only the run's path resolves.
+# pyright: reportMissingImports=false
+
 from __future__ import annotations
 
 import json
@@ -73,7 +76,10 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
     sys.path.extend(root for root in roots if root not in sys.path)
     from scenario_studio_application.manifest import build_scenario_studio_manifest
 
-    key_name = build_scenario_studio_manifest().environment.identity_profile.api_key_env
+    profile = build_scenario_studio_manifest().environment
+    if profile is None:
+        raise RuntimeError("the scenario_studio manifest declares no environment")
+    key_name = profile.identity_profile.api_key_env
     python_path = os.pathsep.join([*roots, *filter(None, [os.environ.get("PYTHONPATH")])])
     return {
         **os.environ,
