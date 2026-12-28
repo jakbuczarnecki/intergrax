@@ -51,9 +51,18 @@ AUTHOR = c.PrincipalRef(principal_id="user-author", actor_kind="HUMAN")
 AGENT = c.PrincipalRef(principal_id="agent-sfx", actor_kind="AGENT")
 
 
+def specification() -> c.BusinessScenarioSpecification:
+    # A storable id, so a door that reads the record from the store can resolve it.
+    return s.specification(artifact_id=sfx_artifact_id(s.blueprint().scenario_id, "specification"))
+
+
 def blueprint() -> c.ScenarioBlueprint:
     scenario_id = s.blueprint().scenario_id
-    return s.blueprint(artifact_id=sfx_artifact_id(scenario_id, "blueprint"), version=1)
+    return s.blueprint(
+        artifact_id=sfx_artifact_id(scenario_id, "blueprint"),
+        version=1,
+        specification_ref=specification().artifact_ref(),
+    )
 
 
 def approval() -> c.ScenarioApprovalRef:
@@ -61,7 +70,9 @@ def approval() -> c.ScenarioApprovalRef:
 
 
 def test_plan() -> c.ScenarioTestPlan:
-    return s.test_plan(blueprint_ref=blueprint().artifact_ref())
+    return s.test_plan(
+        artifact_id=sfx_artifact_id(blueprint().scenario_id, "test-plan"), blueprint_ref=blueprint().artifact_ref()
+    )
 
 
 def request(draft: c.SefIntentDraft) -> c.EngineeringHandoffRequest:
@@ -273,6 +284,6 @@ class World:
             "mission_id": MISSION,
             "candidate_id": CANDIDATE,
             "blueprint": blueprint(),
-            "specification": s.specification(),
+            "specification": specification(),
             "test_plan": test_plan(),
         }

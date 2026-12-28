@@ -30,7 +30,7 @@ from ..contracts import (
     ScenarioBlueprint,
     ScenarioTestPlan,
 )
-from ..discovery.errors import DiscoveryError, Scope
+from ..discovery.errors import DiscoveryError
 from ..dossier.errors import DossierError
 from ..engineering import EngineeringHandoffError, generated_tree_digest
 from ..engineering.agentic.adapter import SubmitEvidence
@@ -215,7 +215,7 @@ def _plan_tests(ports: SfxPorts, command: c.PlanTestsCommand, context: SfxReques
     c.require_own_authorship(command.planning.created_by, principal_of(context))
     stored_record(records, scope, blueprint.scenario_id, blueprint.artifact_ref(), ScenarioBlueprint)
     blueprint_approval(ports, scope, command.approval_ref, blueprint)
-    plan = plan_scenario_tests(Scope(scope.tenant_id, scope.workspace_id), command.planning)
+    plan = plan_scenario_tests(scope, command.planning)
     records.append(scope, plan)
     return record_result("sfx.plan_tests", plan)
 
@@ -225,6 +225,8 @@ def _plan_tests(ports: SfxPorts, command: c.PlanTestsCommand, context: SfxReques
 
 def _submit_engineering(ports: SfxPorts, command: c.SubmitEngineeringCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    # Only an attributable human starts engineering work: no system actor, no API key.
+    human_approver(context, scope.tenant_id)
     request = command.request
     scope.require(tenant_id=request.tenant_id, workspace_id=request.workspace_id)
     c.require_own_authorship(request.created_by, principal_of(context))
@@ -338,7 +340,7 @@ def _run_sandbox(ports: SfxPorts, command: c.RunSandboxCommand, context: SfxRequ
         package_root=job.root,
         result_label="SCAFFOLD_NOT_A_POC" if job.job.mode == "DETERMINISTIC_SCAFFOLD" else None,
     )
-    result = asyncio.run(runner.run(Scope(scope.tenant_id, scope.workspace_id), order, runtime))
+    result = asyncio.run(runner.run(scope, order, runtime))
     return record_result("sfx.run_sandbox", result)
 
 

@@ -16,14 +16,21 @@ from the mission record, the candidate revisions, the run receipt and the grant 
 * The champion is written only by the comparison owner.
 
 One scheduler drives one mission; a second concurrent driver stops the mission.
+
+A lost connection or a timeout is retried a bounded number of times, then the mission is
+escalated. Every attempt reads the grant and the stop rules again, and nothing is retried
+once a paid effect has been closed without a measured cost.
 """
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final, Literal
+
+from intergrax.runtime.nexus.policies.policy_enforcer import TransientOperationError
 
 from ..autonomy import AutonomyGrantService, AutonomyRefused, EffectClass, GrantUse, SfxGrantRecord, UseRequest
 from ..autonomy.enforcement import charged_cost
@@ -103,6 +110,10 @@ _FINISHED_REVISIONS: Final = frozenset({"EVALUATED", "ARCHIVED"})
 _VIOLATIONS: Final = frozenset({SECURITY_REGRESSION, POLICY_REGRESSION, SAFETY_REJECTED})
 #: A comparison whose champion write was lost is repeated under the next id, this often.
 _COMPARE_ATTEMPTS: Final = 3
+#: Infrastructure failures that may pass on their own; every other failure stops at once.
+_TRANSIENT: Final = (ConnectionError, TimeoutError, TransientOperationError)
+TRANSIENT_ATTEMPTS: Final = 3
+_PAUSE_SECONDS: Final = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +140,7 @@ class MissionDriver:
         runner: CandidateRunner,
         delegation: DelegationAcceptance | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        pause: Callable[[float], None] = time.sleep,
     ) -> None:
         self._records = records
         self._missions = MissionStore(records)
@@ -141,24 +153,43 @@ class MissionDriver:
         self._comparisons = CandidateComparisonService(records)
         self._delegation: DelegationAcceptance = delegation or UnsignedDelegation()
         self._clock = clock
+        self._pause = pause
 
     def step(self, scope: SfxScope, order: MissionOrder) -> StepResult:
         """Advance the mission by at most one step; a refusal to start writes nothing."""
-        try:
-            blocked = self._gate(scope, order)
-            if blocked is not None:
-                return blocked
-            return self._advance(scope, order)
-        except MissionRefused:
-            raise
-        except SfxConflict:
-            return StepResult("CONFLICT", None)
-        except AutonomyRefused as refusal:
-            if refusal.reason in ("use_replayed", "contended"):
+        failure: Exception | None = None
+        attempt = 1
+        while True:
+            try:
+                blocked = self._gate(scope, order)
+                if blocked is not None:
+                    return blocked
+                return self._advance(scope, order)
+            except MissionRefused:
+                if failure is None:
+                    raise
+                return self._stop(scope, order, unreadable(type(failure).__name__))
+            except SfxConflict:
                 return StepResult("CONFLICT", None)
-            return self._stop(scope, order, stop_refusal(refusal.reason))
-        except Exception as error:  # noqa: BLE001 - an unknown failure stops the mission
-            return self._stop(scope, order, unreadable(type(error).__name__))
+            except AutonomyRefused as refusal:
+                if refusal.reason in ("use_replayed", "contended"):
+                    return StepResult("CONFLICT", None)
+                return self._stop(scope, order, stop_refusal(refusal.reason))
+            except _TRANSIENT as error:
+                if attempt >= TRANSIENT_ATTEMPTS or not self._consumption_known(scope, order):
+                    return self._stop(scope, order, unreadable(type(error).__name__))
+                failure = error
+                self._pause(_PAUSE_SECONDS * attempt)
+                attempt += 1
+            except Exception as error:  # noqa: BLE001 - an unknown failure stops the mission
+                return self._stop(scope, order, unreadable(type(error).__name__))
+
+    def _consumption_known(self, scope: SfxScope, order: MissionOrder) -> bool:
+        """False once a use was closed unmeasured; unreadable is left to the next gate."""
+        try:
+            return self._grants.status(scope, order.scenario_id, order.mission_id).consumption_known
+        except _TRANSIENT:
+            return True
 
     # The gate read before the step and before every effect.
 
@@ -339,11 +370,9 @@ class MissionDriver:
         blocked = self._gate(scope, order)
         if blocked is not None:
             return blocked
-        try:
-            outcome = self._engineering.advance(scope, work)
-        except Exception:
-            self._settle_job(scope, order, candidate_id, None)
-            raise
+        outcome = self._send(scope, order, work)
+        if isinstance(outcome, StepResult):
+            return outcome
         if _job_use(self._grants.read(scope, order.scenario_id, order.mission_id), candidate_id) is None:
             return self._stop(scope, order, unreadable("job_without_grant_use"))
         if outcome.state == "PENDING":
@@ -363,6 +392,31 @@ class MissionDriver:
         )
         action: StepAction = "ENGINEERED" if built else "BUILD_FAILED"
         return self._after_effect(scope, order, StepResult(action, "ACTIVE", candidate_id))
+
+    def _send(self, scope: SfxScope, order: MissionOrder, work: CandidateWork) -> EngineeringOutcome | StepResult:
+        """Engineering is idempotent on its use, so a transient failure leaves the use open and repeats."""
+        failure: Exception | None = None
+        attempt = 1
+        while True:
+            try:
+                return self._engineering.advance(scope, work)
+            except _TRANSIENT as error:
+                failure = error
+                if attempt >= TRANSIENT_ATTEMPTS:
+                    # Stopped here, so the step does not start a second round of attempts.
+                    self._settle_job(scope, order, work.candidate_id, None)
+                    return self._stop(scope, order, unreadable(type(error).__name__))
+            except Exception:
+                self._settle_job(scope, order, work.candidate_id, None)
+                if failure is not None:
+                    return self._stop(scope, order, unreadable(type(failure).__name__))
+                raise
+            self._pause(_PAUSE_SECONDS * attempt)
+            attempt += 1
+            blocked = self._gate(scope, order)
+            if blocked is not None:
+                self._settle_job(scope, order, work.candidate_id, None)
+                return blocked
 
     def _build_bound(
         self,

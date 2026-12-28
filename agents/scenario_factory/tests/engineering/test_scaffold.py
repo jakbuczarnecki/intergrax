@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 import tempfile
@@ -31,6 +32,7 @@ from agents.scenario_factory.engineering import (
     EngineeringModeNotSupported,
     ScaffoldHandoffResult,
     TenantMismatch,
+    WorkspacePathTooLong,
     WorkspaceRefused,
     generated_tree_digest,
 )
@@ -138,7 +140,7 @@ def test_generated_text_is_lf_without_dates_or_machine_paths(workspace: Path) ->
         data = (workspace / name).read_bytes()
         assert b"\r\n" not in data, name
         assert workspace.name.encode() not in data, name
-        assert b".sfx-staging-" not in data, name
+        assert b".stg-" not in data, name
         assert not re.search(rb"20\d\d-\d\d-\d\d", data), name
 
 
@@ -272,6 +274,17 @@ def test_relative_or_missing_workspace_is_refused(workspace: Path) -> None:
     for root in (Path("relative"), workspace / "missing"):
         with pytest.raises(WorkspaceRefused):
             _build(root, _blueprint())
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the path limit is a Windows rule")
+@pytest.mark.parametrize("depth", [180, 250])
+def test_too_deep_workspace_is_refused_with_the_path_limit(workspace: Path, depth: int) -> None:
+    deep = workspace / ("x" * max(1, depth - len(str(workspace)) - 1))
+    if depth < 248:
+        deep.mkdir()
+
+    with pytest.raises(WorkspacePathTooLong):
+        _build(deep, _blueprint())
 
 
 def _link_directory(link: Path, target: Path) -> None:

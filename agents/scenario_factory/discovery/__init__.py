@@ -5,8 +5,10 @@
 The runnable agent lives in ``.agent`` (imported explicitly, it pulls in the runtime).
 """
 
+from agents.scenario_factory.persistence import SfxScope
+
 from .completeness import answered_groups, completeness_bp
-from .errors import DiscoveryError, Scope, ScopeMismatchError
+from .errors import DiscoveryError, ScopeMismatchError
 from .evaluation import (
     DiscoveryCompletenessPolicy,
     DiscoveryEvaluationCase,
@@ -32,7 +34,7 @@ __all__ = [
     "DiscoveryEvaluationReport",
     "DiscoveryRecords",
     "Question",
-    "Scope",
+    "SfxScope",
     "ScopeMismatchError",
     "answered_groups",
     "completeness_bp",

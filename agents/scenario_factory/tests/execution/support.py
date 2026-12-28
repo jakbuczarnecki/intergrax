@@ -36,7 +36,6 @@ from intergrax.runtime.task.task_state import TaskState
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.blueprint import SandboxBudgets, compose_sandbox_profile
-from agents.scenario_factory.discovery.errors import Scope
 from agents.scenario_factory.engineering import SCAFFOLD_LABEL, DeterministicScaffoldAdapter
 from agents.scenario_factory.execution import (
     ApprovedPackageRun,
@@ -49,7 +48,7 @@ from agents.scenario_factory.tests.persistence.support import Platform
 from agents.scenario_factory.tests.ref1_fixtures import HUMAN, SHA, payloads
 from agents.scenario_factory.tests.testplan.support import case_input, payload
 
-SCOPE = Scope(tenant_id="tenant-lab", workspace_id="ws-1")
+SCOPE = SfxScope(tenant_id="tenant-lab", workspace_id="ws-1")
 BUDGETS = SandboxBudgets(
     max_llm_calls=10,
     max_tool_calls=10,
@@ -267,7 +266,7 @@ class World:
             ),
         )
 
-    async def run(self, scope: Scope = SCOPE) -> Any:
+    async def run(self, scope: SfxScope = SCOPE) -> Any:
         binding = SandboxRuntimeBinding(self.composition)  # type: ignore[arg-type]
         return await self.runner().run(scope, self.order, binding)
 

@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
+import json
 from unittest.mock import patch
 
 import pytest
 from intergrax.contracts.collaborative_work import PrincipalKind
 
-from agents.scenario_factory.canonical import canonical_json_bytes
 from agents.scenario_factory.mission import (
     MISSION_OPERATIONS,
     MissionCommand,
@@ -102,14 +102,15 @@ def test_operations_extend_the_catalog_and_check_the_tenant(world: World) -> Non
     }
     pause = handlers["sfx.mission_pause"]
     assert pause.run is not None
-    result = pause.run(pause.load(canonical_json_bytes(MissionCommand.sealed(**fields))))
+    content = json.dumps(MissionCommand.sealed(**fields).model_dump(mode="json")).encode()
+    result = pause.run(pause.load(content))
     assert result.record is not None and result.record["state"] == "PAUSED"
     with pytest.raises(SfxError):
         pause.run(MissionCommand.sealed(**{**fields, "tenant_id": "tenant-other"}))
 
 
 def test_a_stop_between_the_run_reservation_and_the_runner_runs_nothing(world: World) -> None:
-    world.steps(2)
+    world.steps(3)  # planned, engineered, gated; the next step runs
     authorize = world.grants.authorize
 
     def authorize_then_pause(scope, request, **keywords):  # type: ignore[no-untyped-def]

@@ -42,10 +42,11 @@ from intergrax.utils.time_provider import SystemTimeProvider
 
 from agents.scenario_factory.canonical import CanonicalizationError, parse_json_strict
 from agents.scenario_factory.contracts import ActorKind, PrincipalRef
+from agents.scenario_factory.persistence import SfxScope, SfxScopeViolation
 
 from .assumptions import propose_assumptions
 from .contract import AGENT_ID, CAPABILITY, build_agent_contract
-from .errors import DiscoveryError, Scope, ScopeMismatchError
+from .errors import DiscoveryError, ScopeMismatchError, require_records
 from .interview import next_question, require_admissible_answer, start_discovery, submit_answer
 from .ports import DiscoveryRecords
 
@@ -122,7 +123,10 @@ class DiscoveryAgent(ReflexAgent):
             raise ScopeMismatchError("no active execution identity for this tenant")
         if step_ctx.workspace_id not in (None, identity.workspace_id):
             raise ScopeMismatchError("step workspace differs from the execution workspace")
-        scope = Scope(identity.tenant_id, identity.workspace_id)
+        try:
+            scope = SfxScope(identity.tenant_id, identity.workspace_id)
+        except SfxScopeViolation as exc:
+            raise ScopeMismatchError("tenant_id and workspace_id are required") from exc
         principal = PrincipalRef(principal_id=identity.principal_id, actor_kind=self._answering_actor_kind)
 
         command = _parse_command(raw_command)
@@ -130,7 +134,7 @@ class DiscoveryAgent(ReflexAgent):
         problem = self._records.load_problem(artifact_id=command["problem_id"], **location)
         if problem is None:
             raise DiscoveryError("sfx.discovery.not_found", "problem statement not found")
-        scope.require(problem)
+        require_records(scope, problem)
         record = self._records.load_discovery(artifact_id=command["discovery_id"], **location)
 
         if command["action"] == "start":

@@ -19,9 +19,10 @@ from agents.scenario_factory.contracts import (
     InferredFact,
     PrincipalRef,
 )
+from agents.scenario_factory.persistence import SfxScope
 
 from .completeness import completeness_bp
-from .errors import DiscoveryError, Scope
+from .errors import DiscoveryError, require_records
 from .facts import (
     ASSUMPTION_PREFIX,
     GOAL_PREFIX,
@@ -78,7 +79,7 @@ class Assumption:
 
 
 def start_discovery(
-    scope: Scope,
+    scope: SfxScope,
     problem: BusinessProblemStatement,
     *,
     artifact_id: str,
@@ -86,7 +87,7 @@ def start_discovery(
     created_at: str,
 ) -> DiscoveryRecord:
     """Version 1 of the record; the problem's own success criteria are already goals."""
-    scope.require(problem)
+    require_records(scope, problem)
     facts = tuple(
         InferredFact(
             fact_id=f"{GOAL_PREFIX}{item.criterion_id}",
@@ -108,7 +109,7 @@ def start_discovery(
     )
 
 
-def next_question(scope: Scope, problem: BusinessProblemStatement, record: DiscoveryRecord) -> Question | None:
+def next_question(scope: SfxScope, problem: BusinessProblemStatement, record: DiscoveryRecord) -> Question | None:
     """The next unasked gap, or ``None`` when every gap is answered or already asked."""
     _require_pair(scope, problem, record)
     asked = {turn.question_id for turn in record.turns}
@@ -138,7 +139,7 @@ def next_question(scope: Scope, problem: BusinessProblemStatement, record: Disco
 
 
 def submit_answer(
-    scope: Scope,
+    scope: SfxScope,
     problem: BusinessProblemStatement,
     record: DiscoveryRecord,
     *,
@@ -199,7 +200,7 @@ def require_admissible_answer(answered_by: PrincipalRef, question_id: str, answe
 
 
 def confirm_assumption(
-    scope: Scope,
+    scope: SfxScope,
     problem: BusinessProblemStatement,
     record: DiscoveryRecord,
     *,
@@ -233,7 +234,7 @@ def confirm_assumption(
 
 
 def edit_record(
-    scope: Scope,
+    scope: SfxScope,
     problem: BusinessProblemStatement,
     record: DiscoveryRecord,
     *,
@@ -269,8 +270,8 @@ def edit_record(
     )
 
 
-def _require_pair(scope: Scope, problem: BusinessProblemStatement, record: DiscoveryRecord) -> None:
-    scope.require(problem, record)
+def _require_pair(scope: SfxScope, problem: BusinessProblemStatement, record: DiscoveryRecord) -> None:
+    require_records(scope, problem, record)
     if record.problem_statement_ref != problem.artifact_ref():
         raise DiscoveryError(
             "sfx.discovery.problem_mismatch", "the record was made for another problem statement version"

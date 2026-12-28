@@ -1,0 +1,274 @@
+{
+  "$defs": {
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "PackageIdentity": {
+      "additionalProperties": false,
+      "description": "ApplicationPackage identity; the checksum must be non-empty.",
+      "properties": {
+        "package_checksum": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Package Checksum",
+          "type": "string"
+        },
+        "package_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Package Id",
+          "type": "string"
+        },
+        "package_version": {
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$",
+          "title": "Package Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package_id",
+        "package_version",
+        "package_checksum"
+      ],
+      "title": "PackageIdentity",
+      "type": "object"
+    },
+    "ShownRun": {
+      "additionalProperties": false,
+      "properties": {
+        "business_verdict": {
+          "title": "Business Verdict",
+          "type": "string"
+        },
+        "numbers": {
+          "items": {
+            "$ref": "#/$defs/SourcedNumber"
+          },
+          "title": "Numbers",
+          "type": "array"
+        },
+        "package": {
+          "$ref": "#/$defs/PackageIdentity"
+        },
+        "run_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "technical_outcome": {
+          "enum": [
+            "SUCCEEDED",
+            "FAILED",
+            "PARTIAL",
+            "ABORTED"
+          ],
+          "title": "Technical Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "run_id",
+        "technical_outcome",
+        "business_verdict",
+        "numbers"
+      ],
+      "title": "ShownRun",
+      "type": "object"
+    },
+    "SourcedNumber": {
+      "additionalProperties": false,
+      "description": "One number with what it was computed from.",
+      "properties": {
+        "formula": {
+          "title": "Formula",
+          "type": "string"
+        },
+        "inputs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "unit",
+        "formula",
+        "inputs",
+        "sources"
+      ],
+      "title": "SourcedNumber",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.commercial_handoff.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Delivery briefing. It states no price, credential, address or production commitment.",
+  "properties": {
+    "authority_level": {
+      "const": "L2",
+      "title": "Authority Level",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "environment_profile": {
+      "const": "LAB",
+      "title": "Environment Profile",
+      "type": "string"
+    },
+    "is_production_commitment": {
+      "const": false,
+      "title": "Is Production Commitment",
+      "type": "boolean"
+    },
+    "open_conditions": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Open Conditions",
+      "type": "array"
+    },
+    "production_statement": {
+      "title": "Production Statement",
+      "type": "string"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.commercial_handoff.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shown": {
+      "items": {
+        "$ref": "#/$defs/ShownRun"
+      },
+      "minItems": 1,
+      "title": "Shown",
+      "type": "array"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "value_numbers": {
+      "items": {
+        "$ref": "#/$defs/SourcedNumber"
+      },
+      "title": "Value Numbers",
+      "type": "array"
+    },
+    "value_report_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "value_statement": {
+      "title": "Value Statement",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "scenario_id",
+    "authority_level",
+    "environment_profile",
+    "shown",
+    "value_report_ref",
+    "value_statement",
+    "value_numbers",
+    "open_conditions",
+    "production_statement",
+    "is_production_commitment"
+  ],
+  "title": "CommercialHandoff",
+  "type": "object"
+}

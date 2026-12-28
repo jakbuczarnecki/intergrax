@@ -107,8 +107,11 @@ class SfxArtifactStore:
         except WorkItemAlreadyExists as exc:
             raise SfxConflict("work item already exists") from exc
 
-    def is_unused_work_item(self, scope: SfxScope, work_item_id: str, *, principal_id: str) -> bool:
-        """Whether ``work_item_id`` is as :meth:`open_scenario` of this principal left it, still empty."""
+    def is_unused_work_item(self, scope: SfxScope, work_item_id: str, *, principal_id: str, title: str) -> bool:
+        """Whether ``work_item_id`` is as :meth:`open_scenario` of this principal and request left it, still empty.
+
+        ``title`` is the mark of the request that opened it: a work item made for anything else is not reused.
+        """
         found = self._work_items.get(
             tenant_id=scope.tenant_id,
             workspace_id=scope.workspace_id,
@@ -119,7 +122,7 @@ class SfxArtifactStore:
             and found.created_by_principal_id == principal_id
             and found.state is WorkItemState.OPEN
             and found.revision == INITIAL_RECORD_REVISION
-            and found.title is None
+            and found.title == title
             and found.description is None
             and not self.artifact_ids(scope, work_item_id)
         )

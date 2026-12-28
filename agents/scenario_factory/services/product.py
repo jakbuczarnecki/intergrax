@@ -23,7 +23,6 @@ from ..contracts import (
     ScenarioLifecycleRecord,
     SfxContractModel,
 )
-from ..discovery.errors import Scope
 from ..discovery.interview import next_question, start_discovery, submit_answer
 from ..dossier.export import DossierExportService
 from ..intake import IntakeScope, SourceIntakeService, SourceUpload
@@ -152,9 +151,12 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
     )
     if stored is None:
         principal_id = principal_of(context)
-        # An interrupted opening of this principal leaves an empty work item; any other one is refused.
-        if not records.is_unused_work_item(scope, command.work_item_id, principal_id=principal_id):
-            records.open_scenario(scope, work_item_id=command.work_item_id, principal_id=principal_id, at=at)
+        # An interrupted opening with this request leaves an empty work item; any other one is refused.
+        mark = f"sfx.open_scenario:{canonical_digest(command.model_dump(mode='json'))}"
+        if not records.is_unused_work_item(scope, command.work_item_id, principal_id=principal_id, title=mark):
+            records.open_scenario(
+                scope, work_item_id=command.work_item_id, principal_id=principal_id, at=at, title=mark
+            )
         records.append(scope, problem)
     elif problem.canonical_digest != stored.canonical_digest or stored.created_by != actor:
         # Only the author finishes an interrupted opening, and only with the same statement.
@@ -223,7 +225,7 @@ def _intake_sources(ports: SfxPorts, command: c.IntakeSourcesCommand, context: S
 def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: SfxRequestContext) -> SfxResult:
     """The deterministic interview; a model-assisted turn is not composed."""
     scope = scope_of(context, command.workspace_id)
-    interview_scope = Scope(scope.tenant_id, scope.workspace_id)
+    interview_scope = scope
     stored = bound(ports.discovery_records, "discovery records")
     problem = _current_problem(ports, scope, command.scenario_id)
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
@@ -278,12 +280,12 @@ def _store_specification(
         raise SfxError("sfx.persistence.not_found", "discovery has not started")
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
     head = progress.head()
-    interview_scope = Scope(scope.tenant_id, scope.workspace_id)
+    interview_scope = scope
     if head is not None and head.to == "DRAFT" and next_question(interview_scope, problem, discovery) is not None:
         raise SfxTransitionRejected("discovery is not complete")
     artifact_id = sfx_artifact_id(command.scenario_id, SPECIFICATION_KIND)
     specification = compose_specification(
-        Scope(scope.tenant_id, scope.workspace_id),
+        scope,
         problem,
         discovery,
         artifact_id=artifact_id,

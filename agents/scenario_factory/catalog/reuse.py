@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import ClassVar, Final, Literal
 
+from ..canonical import canonical_digest
 from ..contracts import (
     ArtifactVersionRef,
     BusinessProblemStatement,
@@ -100,10 +101,14 @@ class ScenarioReuse:
         problem_id = sfx_artifact_id(scenario_id, PROBLEM_KIND)
         stored = self._records.current(scope, problem_id, BusinessProblemStatement)
         if stored is None:
-            # An interrupted clone of this actor leaves an empty work item; any other existing one is
+            # An interrupted clone with this request leaves an empty work item; any other existing one is
             # refused, so a clone never writes into a running scenario.
-            if not self._records.is_unused_work_item(scope, work_item_id, principal_id=actor.principal_id):
-                self._records.open_scenario(scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at)
+            request = {"package_id": package_id, "package_version": package_version, "scenario_id": scenario_id}
+            mark = f"sfx.scenario_clone:{canonical_digest(request)}"
+            if not self._records.is_unused_work_item(scope, work_item_id, principal_id=actor.principal_id, title=mark):
+                self._records.open_scenario(
+                    scope, work_item_id=work_item_id, principal_id=actor.principal_id, at=at, title=mark
+                )
         elif (stored.work_item_id, stored.created_by) != (work_item_id, actor):
             raise CatalogError("a clone needs a new scenario and work item", code="sfx.catalog.not_new")
         envelope = {

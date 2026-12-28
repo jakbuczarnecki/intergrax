@@ -20,7 +20,6 @@ from intergrax.runtime.task.task_state import TaskState
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.blueprint import compose_sandbox_profile
-from agents.scenario_factory.discovery.errors import Scope
 from agents.scenario_factory.engineering import SCAFFOLD_LABEL
 from agents.scenario_factory.execution import (
     DigestRefused,
@@ -150,12 +149,12 @@ async def test_open_egress_is_refused(world: World, runtime: Runtime) -> None:
 
 async def test_tenant_isolation(world: World, runtime: Runtime) -> None:
     with pytest.raises(TenantScopeRefused):
-        await world.run(Scope(tenant_id="tenant-other", workspace_id="ws-1"))
+        await world.run(SfxScope(tenant_id="tenant-other", workspace_id="ws-1"))
     world.composition = Composition(environment(), tenant_id="tenant-other")
     with pytest.raises(TenantScopeRefused):
         await world.run()
     with pytest.raises(TenantScopeRefused):
-        await world.run(Scope(tenant_id="tenant-other", workspace_id="ws-1"))
+        await world.run(SfxScope(tenant_id="tenant-other", workspace_id="ws-1"))
     world.composition = Composition(environment())
     world.requests = Requests(tenant_id="tenant-other")
     with pytest.raises(TenantScopeRefused):

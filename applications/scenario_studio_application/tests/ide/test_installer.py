@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from agents.scenario_factory.services import SfxError, SfxPolicyError
 
-from scenario_studio_application.ide import RECORD_NAME, extension_files, install, status, uninstall
+from scenario_studio_application.ide import RECORD_NAME, extension_files, install, installer, status, uninstall
 from scenario_studio_application.ide.__main__ import main
 
 pytestmark = pytest.mark.unit
@@ -119,3 +120,33 @@ def test_the_command_reports_status_and_refusal(tmp_path: Path, capsys: pytest.C
     assert main(["status", str(tmp_path)]) == 0
     assert json.loads(capsys.readouterr().out)["installed"] is False
     assert main(["install", str(REPOSITORY / "agent-env")]) == 3
+
+
+@pytest.mark.parametrize("finish", [installer.install, installer.uninstall])
+def test_an_interrupted_upgrade_is_recoverable(
+    finish: Callable[[str], object], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    current = installer.extension_files()
+    monkeypatch.setattr(installer, "extension_files", lambda: {name: b"older\n" for name in current})
+    installer.install(str(tmp_path))
+    monkeypatch.setattr(installer, "extension_files", lambda: current)
+    write = installer._write  # pyright: ignore[reportPrivateUsage]
+    written: list[Path] = []
+
+    def dies_after_two_files(path: Path, content: bytes) -> None:
+        if len(written) == 3:  # the record and two files
+            raise OSError("the disk is gone")
+        written.append(path)
+        write(path, content)
+
+    monkeypatch.setattr(installer, "_write", dies_after_two_files)
+    with pytest.raises(SfxError):
+        installer.install(str(tmp_path))
+    monkeypatch.setattr(installer, "_write", write)
+    assert set(installer.status(str(tmp_path)).files.values()) == {"installed", "outdated"}
+
+    finish(str(tmp_path))
+
+    found = installer.status(str(tmp_path))
+    assert set(found.files.values()) <= {"installed"}
+    assert found.installed or list(tmp_path.iterdir()) == []

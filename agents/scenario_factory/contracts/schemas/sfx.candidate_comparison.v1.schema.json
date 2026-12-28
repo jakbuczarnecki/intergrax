@@ -1,0 +1,199 @@
+{
+  "$defs": {
+    "BusinessMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "acceptance_pass_rate_bp": {
+          "anyOf": [
+            {
+              "maximum": 10000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acceptance Pass Rate Bp"
+        },
+        "cost_total_minor": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Total Minor"
+        },
+        "runtime_ms_p50": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Ms P50"
+        }
+      },
+      "title": "BusinessMetrics",
+      "type": "object"
+    },
+    "ComparedCandidate": {
+      "additionalProperties": false,
+      "properties": {
+        "business_metrics": {
+          "$ref": "#/$defs/BusinessMetrics"
+        },
+        "candidate_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "security_regression_ref": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Security Regression Ref"
+        },
+        "verdict_ref": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Verdict Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "verdict_ref",
+        "business_metrics"
+      ],
+      "title": "ComparedCandidate",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.candidate_comparison.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "CON-R2-06. Champion selection input and its outcome.",
+  "properties": {
+    "acceptance_suite_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Acceptance Suite Digest",
+      "type": "string"
+    },
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/ComparedCandidate"
+      },
+      "minItems": 1,
+      "title": "Candidates",
+      "type": "array"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "default": [],
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "goal_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Goal Digest",
+      "type": "string"
+    },
+    "mission_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.candidate_comparison.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "selected_champion_candidate_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selected Champion Candidate Id"
+    },
+    "selection_rationale": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selection Rationale"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "mission_id",
+    "goal_digest",
+    "acceptance_suite_digest",
+    "candidates"
+  ],
+  "title": "CandidateComparison",
+  "type": "object"
+}

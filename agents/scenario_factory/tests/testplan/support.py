@@ -8,11 +8,11 @@ import hashlib
 from typing import Any
 
 from agents.scenario_factory import contracts as c
-from agents.scenario_factory.discovery.errors import Scope
+from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.testplan import CaseInput, CaseInputRef
 from agents.scenario_factory.tests.ref1_fixtures import HUMAN, NOW, payloads
 
-SCOPE = Scope(tenant_id="tenant-lab", workspace_id="ws-1")
+SCOPE = SfxScope(tenant_id="tenant-lab", workspace_id="ws-1")
 
 # criterion_id: (statement, oracle kind, fixture, expected outcome)
 REF1_ORACLES: dict[str, tuple[str, str, str, str]] = {

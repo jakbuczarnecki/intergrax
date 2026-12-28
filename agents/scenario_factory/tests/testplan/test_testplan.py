@@ -16,7 +16,8 @@ from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer, RuntimeR
 
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.canonical import CanonicalizationError, canonical_json_bytes
-from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.discovery.errors import ScopeMismatchError
+from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.testplan import (
     CONFORMANCE_ENTRY_POINT,
     PROOF_SUITE_ENTRY_POINT,
@@ -167,7 +168,7 @@ def test_stale_blueprint_and_l0_are_refused() -> None:
 def test_tenant_isolation() -> None:
     request = parse_planning_request(payload())
     with pytest.raises(ScopeMismatchError):
-        plan_scenario_tests(Scope(tenant_id="tenant-other", workspace_id="ws-1"), request)
+        plan_scenario_tests(SfxScope(tenant_id="tenant-other", workspace_id="ws-1"), request)
     foreign = blueprint(specification(), tenant_id="tenant-other")
     with pytest.raises(ScopeMismatchError):
         plan(blueprint=foreign)

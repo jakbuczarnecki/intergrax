@@ -24,9 +24,10 @@ from agents.scenario_factory.contracts import (
     NonNegativeInt,
     SfxContractModel,
 )
+from agents.scenario_factory.persistence import SfxScope
 
 from .completeness import completeness_bp
-from .errors import DiscoveryError, Scope
+from .errors import DiscoveryError, require_records
 
 Verdict = Literal["PASS", "FAIL", "TARGET_NOT_SET"]
 
@@ -66,7 +67,7 @@ class DiscoveryEvaluationCase:
 
 
 def run_discovery_evaluation(
-    scope: Scope,
+    scope: SfxScope,
     cases: Sequence[DiscoveryEvaluationCase],
     *,
     policy: DiscoveryCompletenessPolicy,
@@ -80,7 +81,7 @@ def run_discovery_evaluation(
         raise DiscoveryError("sfx.discovery.target_without_decision", "a target needs the decision that set it")
     results = []
     for case in cases:
-        scope.require(case.problem, case.record)
+        require_records(scope, case.problem, case.record)
         if case.record.problem_statement_ref != case.problem.artifact_ref():
             raise DiscoveryError(
                 "sfx.discovery.problem_mismatch", "a case pairs a record with another problem statement"

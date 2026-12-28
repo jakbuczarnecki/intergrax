@@ -10,7 +10,6 @@ from typing import Any
 
 from intergrax.collaborative_work.content_storage import ObjectStorageArtifactContentStore
 from intergrax.collaborative_work.in_memory_repository import (
-    InMemoryCollaborativeDecisionBindingRepository,
     InMemoryWorkItemRepository,
 )
 
@@ -63,7 +62,7 @@ class World:
             versions=artifacts.version,
             publication=artifacts.publication,
             content=ObjectStorageArtifactContentStore(self.content),
-            decision_bindings=InMemoryCollaborativeDecisionBindingRepository(),
+            decision_bindings=self.harness.bindings,
         )
         self.records.open_scenario(SCOPE, work_item_id=WORK_ITEM, principal_id="user-author", at=AT)
 
@@ -174,18 +173,28 @@ class World:
         )
         chain = Chain(r)
         chain.verdict = self._evaluate(r, identity, verdict)
-        if certified:
-            self.records.append_envelope(
-                SCOPE,
-                build(
-                    c.ScenarioLifecycleRecord,
-                    artifact_id=aid("lifecycle"),
-                    **{"from": "SANDBOX_TESTED"},
-                    to="SANDBOX_CERTIFIED",
-                    decision_binding_ref="binding-certification",
-                ),
-            )
+        self._lifecycle(r, certified=certified)
         return chain
+
+    def _lifecycle(self, r: dict[str, Any], *, certified: bool) -> None:
+        """The whole chain up to the sandbox state, so ``LifecycleStore.history`` verifies it."""
+        states = ("DRAFT", "DISCOVERED", "SPECIFIED", "BLUEPRINTED", "APPROVED", "BUILDING", "BUILT", "SANDBOX_TESTED")
+        previous: c.ScenarioLifecycleRecord | None = None
+        for sequence, state in enumerate((*states, *(("SANDBOX_CERTIFIED",) if certified else ())), start=1):
+            gated = state in ("APPROVED", "SANDBOX_CERTIFIED")
+            record = build(
+                c.ScenarioLifecycleRecord,
+                artifact_id=aid("lifecycle"),
+                version=sequence,
+                sequence=sequence,
+                previous_record_digest=None if previous is None else previous.canonical_digest,
+                **{"from": None if previous is None else previous.to},
+                to=state,
+                subject_artifact_ref=r["blueprint"].artifact_ref() if state == "APPROVED" else None,
+                decision_binding_ref=f"binding-{state.lower()}" if gated else None,
+            )
+            self.records.append_envelope(SCOPE, record)
+            previous = record
 
     def _evaluate(self, r: dict[str, Any], identity: dict[str, str], result: str) -> ScenarioEvaluationVerdict:
         mission_id, candidate_id, run_id = RUN

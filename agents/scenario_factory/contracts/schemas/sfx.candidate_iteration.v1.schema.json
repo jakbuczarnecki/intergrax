@@ -1,0 +1,162 @@
+{
+  "$id": "sfx.candidate_iteration.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "CON-R2-04. One revision of one candidate; the revision is its version number.",
+  "properties": {
+    "blueprint_digest": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Blueprint Digest"
+    },
+    "candidate_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Candidate Id",
+      "type": "string"
+    },
+    "candidate_revision": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "title": "Candidate Revision",
+      "type": "integer"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "cost_counters": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cost Counters"
+    },
+    "engineering_job_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Engineering Job Id"
+    },
+    "evaluation_suite_digest": {
+      "anyOf": [
+        {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evaluation Suite Digest"
+    },
+    "goal_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Goal Digest",
+      "type": "string"
+    },
+    "handoff_request_ref": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Handoff Request Ref"
+    },
+    "improvement_hypothesis": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Improvement Hypothesis"
+    },
+    "mission_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "phase": {
+      "enum": [
+        "PLAN",
+        "HANDOFF_PENDING",
+        "BUILD_BOUND",
+        "EVAL_PENDING",
+        "EVALUATED",
+        "ARCHIVED"
+      ],
+      "title": "Phase",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.candidate_iteration.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "verdict_ref": {
+      "anyOf": [
+        {
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Verdict Ref"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "mission_id",
+    "candidate_id",
+    "candidate_revision",
+    "phase",
+    "goal_digest"
+  ],
+  "title": "CandidateIteration",
+  "type": "object"
+}

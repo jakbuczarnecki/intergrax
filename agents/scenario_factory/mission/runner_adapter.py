@@ -14,7 +14,6 @@ from typing import Protocol
 from ..autonomy import AutonomyGrantService
 from ..canonical import canonical_digest
 from ..contracts import EngineeringJobOutput, PrincipalRef, ScenarioBlueprint, ScenarioTestPlan
-from ..discovery.errors import Scope
 from ..engineering.port import BlueprintApprovalSource
 from ..execution import (
     ApprovedPackageRun,
@@ -88,7 +87,7 @@ class SandboxCandidateRunner:
         run_key = canonical_digest([order.mission_id, work.candidate_id]).removeprefix("sha256:")
         result = asyncio.run(
             self._runner.run(
-                Scope(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id),
+                scope,
                 ApprovedPackageRun(
                     run_id=f"sfx-run-{run_key}",
                     blueprint=read_pinned(self._records, scope, order.blueprint_ref, ScenarioBlueprint),

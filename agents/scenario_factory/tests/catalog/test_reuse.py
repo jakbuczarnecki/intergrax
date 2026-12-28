@@ -134,6 +134,15 @@ def test_another_actor_does_not_take_over_an_interrupted_clone(monkeypatch: pyte
     assert world.records.artifact_ids(SCOPE, "wi-copy") == ()
 
 
+def test_a_clone_interrupted_for_another_request_is_not_reused(monkeypatch: pytest.MonkeyPatch) -> None:
+    world = listed_world()
+    interrupted_before_the_problem(world, monkeypatch)
+
+    with pytest.raises(SfxConflict):
+        clone(world, scenario_id="ref1-other")
+    assert world.records.artifact_ids(SCOPE, "wi-copy") == ()
+
+
 def test_a_work_item_that_holds_records_takes_no_second_clone() -> None:
     world = listed_world()
     clone(world)

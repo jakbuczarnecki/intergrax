@@ -23,11 +23,15 @@ from typing import Any, Literal
 from intergrax.collaborative_work.repository import (
     AssignmentAlreadyExists,
     AssignmentRepository,
+    AssignmentRevisionConflict,
+    AssignmentScopeKey,
     CreateAssignmentCommand,
     CreateWorkItemExecutionLinkCommand,
+    UpdateAssignmentCommand,
     WorkItemExecutionLinkAlreadyExists,
     WorkItemExecutionLinkRepository,
 )
+from intergrax.contracts.collaborative_work import AssignmentState
 from intergrax.contracts.execution_provenance import ExecutionProvenanceRef
 from intergrax.contracts.lease_claim import LeaseOwnership, StaleClaimError
 from intergrax.integrations.contracts.document_store import ConditionalDocumentStore
@@ -72,6 +76,7 @@ from agents.scenario_factory.persistence import (
 from agents.scenario_factory.persistence.scope import ENGINEERING_JOB_KIND
 
 from .errors import ATTEMPT_FAILED, DEAD_LETTER_PREFIX, EFFECT_UNCERTAIN, SfxJobConfigurationError
+from .lease import LeaseKeeper
 from .progress import JobCheckpoint, JobProgress, read_progress, save_progress
 
 JOB_KIND = ENGINEERING_JOB_KIND
@@ -195,6 +200,7 @@ class EngineeringJobService:
         if existing is not None:
             if existing.handoff_request_ref != handoff_request_ref or existing.job_state not in _TERMINAL_JOB_STATES:
                 raise SfxConflict("another job is open for this handoff request")
+            self._complete_assignment(scope, existing)
             return existing
         assignment_id = f"sfx:{job_id}"
         self._assign(scope, request, assignment_id, recorded_by, assignee_principal_id)
@@ -226,6 +232,7 @@ class EngineeringJobService:
             self._records.append_envelope(scope, record)
         except SfxConflict:
             return self._require(scope, scenario_id, job_id)
+        self._complete_assignment(scope, record)
         return record
 
     @staticmethod
@@ -256,6 +263,7 @@ class EngineeringJobService:
         """
         record = self._require(scope, scenario_id, job_id)
         if record.job_state in _TERMINAL_JOB_STATES or record.job_state == "WAITING":
+            self._complete_assignment(scope, record)
             return record
         request = self._load_request(scope, scenario_id, record.handoff_request_ref)
         blueprint = self._load_blueprint(scope, scenario_id, request)
@@ -311,13 +319,15 @@ class EngineeringJobService:
             failure=None,
         )
 
+        lease = LeaseKeeper(self._queue, handle, claim.presented_claim, lease_seconds=self._lease_seconds)
         try:
-            result = self._port.hand_off(
-                tenant_id=scope.tenant_id,
-                request=request,
-                blueprint=blueprint,
-                workspace_root=workspace_root,
-            )
+            with lease:
+                result = self._port.hand_off(
+                    tenant_id=scope.tenant_id,
+                    request=request,
+                    blueprint=blueprint,
+                    workspace_root=workspace_root,
+                )
         except EngineeringHandoffError as refusal:
             # The port is injected and its text may quote a provider or the caller: never persisted.
             message = _port_failure(refusal, "the handoff was refused")
@@ -329,11 +339,11 @@ class EngineeringJobService:
         except Exception as error:  # an unknown failure of the port: the effect may or may not exist
             message = _port_failure(error, "the handoff failed")
             if record.mode in _REPLAY_SAFE_MODES:
-                return self._retry(scope, record, handle, claim.presented_claim, message, worker)
+                return self._retry(scope, record, handle, lease.claim, message, worker)
             outcome = self._uncertain(attempt, message)
         else:
             outcome = self._outcome_of(result, record, attempt)
-        return self._finish(scope, record, handle, claim.presented_claim, known, outcome, worker)
+        return self._finish(scope, record, handle, lease.claim, known, outcome, worker)
 
     # Outcomes.
 
@@ -538,6 +548,7 @@ class EngineeringJobService:
             self._records.append_envelope(scope, updated)
         except SfxConflict:
             return self._require(scope, record.scenario_id, job_id)
+        self._complete_assignment(scope, updated)
         return updated
 
     def _load_request(self, scope: SfxScope, scenario_id: str, ref: ArtifactVersionRef) -> EngineeringHandoffRequest:
@@ -578,6 +589,31 @@ class EngineeringJobService:
                     created_by_principal_id=submitted_by.principal_id,
                     created_at=at,
                     updated_at=at,
+                )
+            )
+
+    def _complete_assignment(self, scope: SfxScope, record: EngineeringJobRecord) -> None:
+        """A succeeded job completes its assignment; repeated by any later call after a crash."""
+        if record.job_state != "SUCCEEDED" or record.assignment_id is None:
+            return
+        assignment = self._assignments.get(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            assignment_id=record.assignment_id,
+        )
+        if assignment is None or assignment.state is not AssignmentState.ACTIVE:
+            return
+        with suppress(AssignmentRevisionConflict):  # another worker settled it first
+            self._assignments.update(
+                UpdateAssignmentCommand(
+                    scope=AssignmentScopeKey(
+                        tenant_id=scope.tenant_id,
+                        workspace_id=scope.workspace_id,
+                        assignment_id=record.assignment_id,
+                    ),
+                    expected_revision=assignment.revision,
+                    state=AssignmentState.COMPLETED,
+                    updated_at=self._clock(),
                 )
             )
 

@@ -4,8 +4,10 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import zipfile
+import zlib
 
 import pytest
 
@@ -120,6 +122,47 @@ def test_credential_inside_content_fails() -> None:
     secret = ("gh" + "p_" + "a1B2" * 10).encode()
     for content in (b"token " + secret, zip_bytes({"a.txt": secret})):
         assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+def _pdf(filters: bytes, body: bytes) -> bytes:
+    return b"%PDF-1.7\n1 0 obj\n<< " + filters + b" >>\nstream\n" + body + b"\nendstream\nendobj\n"
+
+
+def test_encoded_credential_fails() -> None:
+    secret = ("gh" + "p_" + "a1B2" * 10).encode()
+    flate = _pdf(b"/Filter /FlateDecode", zlib.compress(b"(" + secret + b") Tj"))
+    for content in (
+        flate,
+        _pdf(b"/Filter /Fl#61teDecode", zlib.compress(secret)),
+        _pdf(b"/Filter [/ASCII85Decode /FlateDecode]", base64.a85encode(zlib.compress(secret)) + b"~>"),
+        _pdf(b"", b"<" + secret.hex().encode() + b"> Tj"),
+        b"note: " + base64.b64encode(secret),
+        base64.b64encode(base64.b64encode(secret)),
+        zip_bytes({"a.pdf": flate}),
+    ):
+        assert _reasons(content) == ("SCAN_FAIL", ScreeningReason.SECRET_IN_CONTENT)
+
+
+def test_content_that_cannot_be_decoded_is_quarantined() -> None:
+    for content in (
+        _pdf(b"/Filter /LZWDecode", b"x"),
+        _pdf(b"/Filter /FlateDecode", b"not compressed"),
+        _pdf(b"/Filter 5 0 R", b"x"),
+        b"%PDF-1.7\ntrailer\n<< /Encrypt 3 0 R >>\n",
+    ):
+        assert _reasons(content) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT)
+    bomb = _pdf(b"/Filter /FlateDecode", zlib.compress(b"a" * 4096))
+    limits = ScreeningLimits(max_total_uncompressed_bytes=1024)
+    assert _reasons(bomb, limits=limits) == ("QUARANTINED", ScreeningReason.UNDECODABLE_CONTENT)
+
+
+def test_clean_encoded_documents_pass() -> None:
+    for content in (
+        _pdf(b"/Filter /FlateDecode", zlib.compress(b"(Invoice 1) Tj <48656c6c6f> Tj")),
+        _pdf(b"/Subtype /Image /Filter /DCTDecode", b"\xff\xd8\xff\xe0 pixels"),
+        b"id;hash\n1;" + base64.b64encode(b"an ordinary value of a column"),
+    ):
+        assert _reasons(content) == ("SCAN_PASS", "")
 
 
 def test_malware_verdict_quarantines_and_stores_nothing() -> None:
