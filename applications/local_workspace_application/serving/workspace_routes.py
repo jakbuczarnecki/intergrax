@@ -523,6 +523,7 @@ def mount_managed_workspace_routes(
     host_lifecycle: LocalWorkspaceHostLifecycle | None = None,
     source_scope_authority: LkwSourceScopeAuthority | None = None,
     on_workspace_created: Callable[[str, str], None] | None = None,
+    host_tenant_id: str | None = None,
 ) -> ManagedWorkspaceService:
     from pathlib import Path
 
@@ -738,6 +739,7 @@ def mount_managed_workspace_routes(
             sync_service=sync_service,
             repository=repository,
             connected_source_recovery_tenant_ids=recovery_tenant_ids,
+            host_tenant_id=host_tenant_id,
         )
         app.state.lkw_managed_workspace_sync_runtime = sync_runtime
         # Hosted shutdown stops this worker's intake and drains its claimed tasks (WL-K1-A-07).

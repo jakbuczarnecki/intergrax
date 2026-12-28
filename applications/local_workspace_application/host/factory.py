@@ -351,6 +351,8 @@ def create_local_workspace_backend_app(
         task_executor=lkw_task_executor,
         settings=resolved_settings,
         prefix=resolved_settings.route_prefix,
+        # Only a fail-closed host refuses other tenants at its boundary, so only its worker claims one tenant.
+        host_tenant_id=tenant_authority.host_bound_tenant_id,
         vectorstore_manager=runtime.env_wiring.tool_wiring.wiring_context.vectorstore_manager,
         tenant_vectorstore_cache=(
             runtime.env_wiring.tool_wiring.wiring_context.extras.get("tenant_vectorstore_managers")

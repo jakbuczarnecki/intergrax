@@ -15,6 +15,7 @@ from intergrax.contracts.agent_run import PrincipalType
 from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
 from intergrax.integrations.providers.vector_store.qdrant import opens as qdrant_opens
 from intergrax.integrations.providers.vector_store.qdrant.config import QdrantIntegrationConfig
+from intergrax.queueing.contracts.task_queue import TaskRequest, TaskStatus
 from intergrax.runtime.task.task import Task
 
 from local_workspace_application.host import host_runtime_composition
@@ -33,6 +34,7 @@ from local_workspace_application.tests.lkw_test_composition import (
     use_lkw_strict_composition,
 )
 from local_workspace_application.workspaces.repository import ManagedWorkspaceRepository
+from local_workspace_application.workspaces.sync_runtime import ManagedWorkspaceSyncRuntime
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
@@ -444,6 +446,7 @@ def test_search_of_own_workspace_never_returns_another_tenants_corpus(
     with ExitStack() as hosts:
         marker = f"LKW_TWO_TENANT_MARKER_{uuid.uuid4().hex[:8]}"
         corpora: list[tuple[TestClient, str, str, str]] = []
+        runtimes: list[ManagedWorkspaceSyncRuntime] = []
         for tenant in (LKW_TEST_HOST_TENANT_ID, "lkw-second-tenant"):
             monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", tenant)
             app = create_local_workspace_backend_app(
@@ -471,9 +474,17 @@ def test_search_of_own_workspace_never_returns_another_tenants_corpus(
             assert operation["status"] == "completed", operation
             assert operation["documents_indexed"] == 1, operation
             corpora.append((client, tenant, workspace["workspace_id"], source["source_id"]))
-            # A worker claims queued jobs of every tenant on the shared document store, and its host then refuses a
-            # foreign one (ECS-S5-42 register, FIXE-LKW-QUEUE). Stop this host's worker before the next host syncs.
-            app.state.lkw_managed_workspace_sync_runtime.stop()
+            runtimes.append(app.state.lkw_managed_workspace_sync_runtime)
+
+        # Both workers share one queue: the first host must leave the second tenant's job to its own host.
+        for runtime in runtimes:
+            runtime.stop()
+        handle = runtimes[0].message_bus.enqueue(
+            TaskRequest(tenant_id="lkw-second-tenant", run_id="claim-check", task_name="claim.check", payload=b"{}")
+        )
+        assert runtimes[0].worker.drain_once() == 0
+        assert runtimes[0].message_bus.get_status(handle) is TaskStatus.PENDING
+        assert runtimes[1].worker.drain_once() == 1
 
         stored = [document.content for document in shared.__dict__["_documents"].values()]
         assert sum(marker in content for content in stored) == 2, stored
