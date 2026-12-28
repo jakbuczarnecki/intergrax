@@ -32,6 +32,7 @@ from .models import AcceptanceTruth, CriterionTruth, PlanningRequest, TruthCase
 
 TEST_PLAN_KIND = "test-plan"
 _NEGATIVE_KINDS = frozenset({"NEGATIVE", "SECURITY"})
+_FURTHER_KINDS = frozenset({"POSITIVE", "EVAL", "PERFORMANCE"})
 
 
 def parse_planning_request(payload: Mapping[str, object]) -> PlanningRequest:
@@ -90,8 +91,9 @@ def _cases(truth: CriterionTruth) -> tuple[TruthCase, ...]:
                 "sfx.testplan.adversarial_kind",
                 "an adversarial case must be NEGATIVE or SECURITY",
             )
-    oracle = () if truth.oracle is None else (truth.oracle,)
-    cases = oracle + truth.adversarial_cases
+    if any(case.kind not in _FURTHER_KINDS for case in truth.further_cases):
+        raise PlanningInputError("sfx.testplan.further_kind", "a further case must be POSITIVE, EVAL or PERFORMANCE")
+    cases = truth.stated_cases()
     if len({case.case_id for case in cases}) != len(cases):
         raise PlanningInputError("sfx.testplan.case_duplicate", "a criterion repeats a case_id")
     return cases

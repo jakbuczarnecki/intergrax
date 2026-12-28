@@ -108,8 +108,7 @@ def _planned_cases(truth: AcceptanceTruth, plan: ScenarioTestPlan) -> dict[str, 
     """Cases rebuilt from the truth, refused unless the plan states exactly them."""
     expected: dict[str, tuple[str, TestCase]] = {}
     for criterion in truth.criteria:
-        oracle = () if criterion.oracle is None else (criterion.oracle,)
-        for case in oracle + criterion.adversarial_cases:
+        for case in criterion.stated_cases():
             test_id = f"{criterion.criterion_id}:{case.case_id}"
             if test_id in expected:
                 raise EvaluationInputError("sfx.evaluation.case_duplicate", f"truth repeats case {test_id}")
@@ -176,6 +175,9 @@ def _judge(case: TestCase, observation: RunObservation | None, run: RunUnderEval
         return "INSUFFICIENT_EVIDENCE", "EVIDENCE", "evidence_missing", None
     if observation.status == "FAILED":
         return "FAIL", "CASE_EXECUTION", "case_failed", FailureClass.RUNTIME_ERROR
+    received = tuple(item.fixture_ref for item in observation.inputs)
+    if received != (() if case.fixture_ref is None else (case.fixture_ref,)):
+        return "INSUFFICIENT_EVIDENCE", "EVIDENCE", "input_not_recorded", None
     if case.kind == "PERFORMANCE":
         # No approved target exists (OD-SFX-07); a performance case is measured, not matched.
         return "INSUFFICIENT_EVIDENCE", "ORACLE_COMPARISON", "performance_not_judged", None
@@ -203,6 +205,7 @@ def _case_evaluation(
             reason=reason,
             failure_class=failure_class,
             evidence_refs=() if observation is None else tuple(set(observation.evidence_refs)),
+            inputs=() if observation is None else tuple(observation.inputs),
         )
     except ValidationError as error:
         raise EvaluationInputError("sfx.evaluation.evidence_invalid", f"bad evidence of {case.test_id}") from error

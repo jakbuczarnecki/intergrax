@@ -44,7 +44,7 @@ from agents.scenario_factory.testplan import parse_planning_request, plan_scenar
 from agents.scenario_factory.tests.persistence.support import Platform
 from agents.scenario_factory.tests.ref1_fixtures import DIGEST, HUMAN, NOW, PACKAGE, SHA, payloads
 from agents.scenario_factory.tests.testplan.support import SCOPE as PLANNING_SCOPE
-from agents.scenario_factory.tests.testplan.support import blueprint, payload, specification
+from agents.scenario_factory.tests.testplan.support import blueprint, input_refs, payload, specification
 
 SCOPE = SfxScope(PLANNING_SCOPE.tenant_id, PLANNING_SCOPE.workspace_id)
 OTHER_TENANT = SfxScope("tenant-other", SCOPE.workspace_id)
@@ -211,6 +211,7 @@ def world(tmp_path: Path) -> World:
                 "ACCEPTED" if case.test_id == WRONG_CASE else case.expected_outcome
             ).decode("utf-8"),
             evidence_refs=(case_ref(case.test_id),),
+            inputs=input_refs(case),
         )
         for case in plan.test_cases
     )

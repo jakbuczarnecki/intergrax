@@ -62,7 +62,7 @@ from agents.scenario_factory.tests.blueprint.support import (
 from agents.scenario_factory.tests.persistence.support import Platform
 from agents.scenario_factory.tests.ref1_fixtures import PACKAGE
 from agents.scenario_factory.tests.testplan.support import SCOPE as PLANNING_SCOPE
-from agents.scenario_factory.tests.testplan.support import payload
+from agents.scenario_factory.tests.testplan.support import input_refs, payload
 
 SCOPE = SfxScope(TENANT, WORKSPACE)
 OTHER_TENANT = SfxScope("tenant-other", WORKSPACE)
@@ -236,6 +236,7 @@ class FakeRunner:
             CaseObservation(
                 case_id=case.test_id,
                 status="COMPLETED",
+                inputs=input_refs(case),
                 output_json=canonical_json_bytes(
                     "WRONG" if case.test_id in self.failing else case.expected_outcome
                 ).decode("utf-8"),

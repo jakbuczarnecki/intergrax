@@ -11,6 +11,7 @@ Everything else is the composed product.
 
 from __future__ import annotations
 
+import base64
 import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -31,6 +32,7 @@ from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.blueprint.support import _UnusedRuntimeEvaluator
 from agents.scenario_factory.tests.execution import support as execution
+from agents.scenario_factory.tests.intake import support as intake
 from agents.scenario_factory.tests.persistence.support import DictObjectStorage
 from agents.scenario_factory.tests.resolution import support as resolution
 from agents.scenario_factory.tests.safety.support import FakeScanners
@@ -271,6 +273,7 @@ class Studio:
         self.ports: SfxPorts = replace(
             composed,
             jobs=jobs,
+            malware_scanner=intake.MarkerScannerDouble(),
             # semgrep and pip-audit are external tools: canned answers, real ruff.
             safety=SafetyGateService(runner=FakeScanners()),
             sandbox_runtime=lambda tenant, _delivered: SandboxRuntimeDouble(
@@ -372,6 +375,19 @@ class Studio:
 
     def mission(self) -> None:
         self.on("sfx.store_mission", mission_id=MISSION_ID, execution_mode="MANUAL", acceptance_truth=self.truth())
+        self.intake_fixture()
+
+    def intake_fixture(self) -> dict[str, Any]:
+        """The released input every case of the truth names."""
+        source = {
+            "source_id": "fixture.invoice",
+            "source_kind": "JSON",
+            "origin": "upload",
+            "data_classification": "SYNTHETIC_LAB",
+            "allowed_use_scope": "FIXTURE_ONLY",
+            "content_base64": base64.b64encode(b'{"invoice":"1","total":"10.00"}').decode("ascii"),
+        }
+        return self.on("sfx.intake_sources", mission_id=MISSION_ID, sources=[source])
 
     def design_body(self) -> dict[str, Any]:
         return {"claims": _claims(), "agents": _agents(), "tools": _tools()}

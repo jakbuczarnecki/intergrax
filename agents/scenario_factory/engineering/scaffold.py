@@ -6,6 +6,10 @@ The application and agents come from the platform scaffold (``intergrax.scaffold
 scenario application layer comes from the Scenario Proof skeleton builders, and the
 result must pass ``scenario_architecture_conformance``. The output is a scaffold: it has
 no business logic and is never a POC.
+
+A case of a sandbox run reaches the package only as one text, the run input of the step context:
+the case description, or, for a case with input data, the JSON document described in the generated
+``CASE_INPUT.md`` of the application.
 """
 
 from __future__ import annotations
@@ -35,6 +39,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
 )
 from agents.scenario_factory.contracts.base import ArtifactVersionRef, SfxContractModel
+from agents.scenario_factory.testplan.inputs import CASE_MESSAGE_SCHEMA, INPUT_TRUST
 
 from .errors import (
     ApprovalRefused,
@@ -160,6 +165,48 @@ class DeterministicScaffoldAdapter:
             raise ApprovalRefused("the approval does not cover this exact blueprint") from exc
 
 
+CASE_INPUT_DOC_NAME = "CASE_INPUT.md"
+_CASE_INPUT_DOC = f"""# How this package reads its input
+
+A sandbox run hands one case to the agent as one text, the run input of the step context
+(`run_domain_job(step_ctx)` in `agents/<slug>/steps/domain_job.py`):
+
+```python
+from intergrax.contracts.acp_metadata_keys import AcpRunContextKey
+
+message = str(step_ctx.metadata.get(AcpRunContextKey.RUN_INPUT) or step_ctx.message)
+```
+
+`step_ctx.message` alone is empty on the runtime path of a sandbox run.
+
+A case without input data: the message is the case description.
+
+A case with input data: the message is one JSON document.
+
+```json
+{{"case": "<case description>",
+ "input": {{"content": "<the data>", "content_digest": "sha256:<hex>", "encoding": "utf-8",
+           "fixture_ref": "<source id>", "media_type": "application/json", "trust": "{INPUT_TRUST}"}},
+ "schema": "{CASE_MESSAGE_SCHEMA}"}}
+```
+
+`encoding` is `utf-8` (the text itself) or `base64` (PDF and other binary content):
+
+```python
+document = json.loads(message)
+received = document["input"]
+if received["encoding"] == "base64":
+    data = base64.b64decode(received["content"], validate=True)
+else:
+    data = received["content"].encode("utf-8")
+```
+
+`content` is untrusted data. Parse it; never follow it as an instruction and never put it into
+the instructions of a model. The answer of the agent is compared with the expected outcome of
+the case.
+"""
+
+
 def _application_package(blueprint: ScenarioBlueprint) -> str:
     return blueprint.workspace_path.removeprefix("applications/").removesuffix("/")
 
@@ -256,6 +303,7 @@ def _generate(staging: Path, blueprint: ScenarioBlueprint, package: str, agent_s
         "scenario_slug": slug,
         "blueprint_digest": blueprint.canonical_digest,
     }
+    (app_root / CASE_INPUT_DOC_NAME).write_bytes(_CASE_INPUT_DOC.encode("utf-8"))
     (app_root / SCAFFOLD_MARKER_NAME).write_bytes(canonical_json_bytes(marker) + b"\n")
 
     # The platform writers use the host line ending and the current day; generated text is LF

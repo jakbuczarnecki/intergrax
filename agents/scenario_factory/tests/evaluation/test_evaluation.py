@@ -220,3 +220,13 @@ def test_an_unrecorded_run_is_refused(ref1: World) -> None:
     with pytest.raises(RunRecordRefused):
         ScenarioEvaluationService(records).evaluate(SCOPE, ref1.request(), ref1.run())
     assert ref1.service.verdict(SCOPE, "ref1", MISSION_ID, CANDIDATE_ID, "run-1") is None
+
+
+def test_a_completed_case_without_its_input_digest_is_insufficient(ref1: World) -> None:
+    test_id = ref1.plan.test_cases[0].test_id
+    run = ref1.with_observation(test_id, inputs=())
+
+    result = ref1.service.evaluate(SCOPE, ref1.request(), run)
+
+    case = next(item for item in result.report.cases if item.test_id == test_id)
+    assert (case.result, case.reason) == ("INSUFFICIENT_EVIDENCE", "input_not_recorded")

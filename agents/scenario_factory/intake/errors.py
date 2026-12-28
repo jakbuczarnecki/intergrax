@@ -15,6 +15,8 @@ class IntakeRefusalCode(StrEnum):
     SIZE_LIMIT = "sfx.intake.size_limit"
     NOT_RELEASED = "sfx.intake.not_released"
     STORAGE_INTEGRITY = "sfx.intake.storage_integrity"
+    NOT_FIXTURE_USE = "sfx.intake.use_not_fixture"
+    SOURCE_CHANGED = "sfx.intake.source_changed"
 
 
 class IntakeRefused(Exception):

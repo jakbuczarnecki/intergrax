@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
+from pydantic import SerializerFunctionWrapHandler, model_serializer
+
 from agents.scenario_factory.contracts import (
     ArrayOf,
     ArtifactVersionRef,
@@ -40,11 +42,26 @@ class TruthCase(SfxContractModel):
 
 
 class CriterionTruth(SfxContractModel):
-    """Business oracle of one acceptance criterion plus its negative and adversarial cases."""
+    """Business oracle of one acceptance criterion plus its further, negative and adversarial cases."""
 
     criterion_id: Identifier
     oracle: TruthCase | None
     adversarial_cases: Annotated[ArrayOf[TruthCase], sorted_set("case_id")] = ()
+    #: More measured inputs of the same criterion: POSITIVE, EVAL or PERFORMANCE cases.
+    further_cases: Annotated[ArrayOf[TruthCase], sorted_set("case_id")] = ()
+
+    def stated_cases(self) -> tuple[TruthCase, ...]:
+        oracle = () if self.oracle is None else (self.oracle,)
+        return oracle + self.further_cases + self.adversarial_cases
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_no_further_cases(self, handler: SerializerFunctionWrapHandler):
+        # A truth without further cases keeps the canonical digest it had before the member.
+        data = handler(self)
+        if not self.further_cases:
+            data.pop("further_cases", None)
+        return data
 
 
 class AcceptanceTruth(SfxContractModel):
