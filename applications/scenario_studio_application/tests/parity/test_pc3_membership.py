@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
-from agents.scenario_factory.tests.parity.samples import encode, sample
+from agents.scenario_factory.tests.parity.samples import WORKSPACE, encode, sample
 from intergrax.collaborative_work.in_memory_repository import InMemoryWorkspaceMembershipRepository
 
 from scenario_studio_application.tests.parity.doors import DOORS
@@ -24,8 +24,6 @@ def test_a_non_member_changes_nothing(operation_id: str, door: str) -> None:
     """No port is composed but the memberships: a handler that ran would not answer this code."""
     layer = build_service_layer(SfxPorts(memberships=InMemoryWorkspaceMembershipRepository()))
 
-    body = DOORS[door](
-        layer, operation_id, encode(sample(operation_id, door)), principal(), workspace="workspace-outside"
-    )
+    body = DOORS[door](layer, operation_id, encode(sample(operation_id, door)), principal(), workspace=WORKSPACE)
 
     assert body["sfx.error"]["code"] == "sfx.policy.not_a_workspace_member", body
