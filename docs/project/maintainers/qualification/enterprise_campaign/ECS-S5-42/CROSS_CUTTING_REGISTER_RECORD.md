@@ -391,3 +391,32 @@ Analysis: `RESIDUALS_RES2.md`. Input revision `daa0ea37e8a909b4bfaad88b9fbaf2fe7
 - `build_cross_cutting_register.py` (write, then `--check`) and `tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py`.
 
 Nothing here is independently verified.
+
+## ECS-S5-42-FIXB: product repairs of the residual rows
+
+Input revision `4ce53fc64b01ad1cc05a0db0f2002e3d058ee256` (the repair commit).
+
+### Changed rows
+
+- To FIXED: SCH2-4-7, R-REG6-SCH-EXACT-TENANT, REC-5, SCH2-10, RP16V-C3, S34-TS-SK-INFO, R-REG6-LKW-E2E.
+
+### Choices and limits
+
+- SCH2-10: the legal application passes the identity authenticated on the request, not a harness service principal.
+- SCH2-4-7 point 7: no product code calls `list_due` or `cancel`, so no wiring guard requires the tenant filter.
+- The PostgreSQL change was not run against a PostgreSQL server.
+- SK-4 adds version 2 of the two skill prompts under `prompts/`. The `scripts/docs/generate_sk_exp*_usage.py`
+  generators still write version 1.0.0 and were not changed.
+
+### Totals
+
+- Before: 416 rows: FIXED 124, DISPOSITIONED 143, EXACT_BLOCKED 115, OPEN_EC 34.
+- After: 416 rows: FIXED 131, DISPOSITIONED 143, EXACT_BLOCKED 115, OPEN_EC 27.
+
+### Runs
+
+- New and changed tests with the direct unit tests of the changed modules (30 files): 485 passed, 7 skipped.
+- After the lint and format changes, the legal serving tests and the cross-provider e2e file: 20 passed.
+- `build_cross_cutting_register.py` (write, then `--check`) and `tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py`: 19 passed.
+
+Nothing here is independently verified.
