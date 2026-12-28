@@ -1,6 +1,6 @@
 # PT-Q02 formal verdict: AFS-W4-01, range a73d15ab3..4d605cc0ce7ed1a469ee4b9a42441a91e411d999
 
-**Updated 2026-12-28 (second ruling): section 12 replaces the verdict, the counts and the closing conditions above and in sections 7, 10 and 11. Current verdict: NOT PASS (two red obligations, R17 and PT-V04, without a disposition).**
+**Updated 2026-12-28 (third ruling): the current verdict is PASS, section 13. It replaces the verdicts above and in section 12. R17 and PT-V04 are not green; they are accepted as red by OD-AF-104.**
 
 **Verdict: NOT PASS (evidence incomplete)** for G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. It is not a FAIL on a defect: the reading of the delta found no violated mandatory condition (blocking findings: 0). It is not a PASS: 50 of the 98 obligations in section 7 are neither covered by evidence at this G2 nor carried by equivalence. AFS-W4-01 accepts exactly PASS, so this record does not satisfy it.
 
@@ -314,3 +314,59 @@ One of the two paths of section 12.4 is taken for R17 and PT-V04, and the audito
 ### 12.7 Proposed register row
 
 `| AFS-W4-01 PT-Q02 audit, second ruling | a73d15ab3..4d605cc0ce7ed1a469ee4b9a42441a91e411d999 (G2) | NOT PASS (R17 and PT-V04 red without disposition; 86 evidenced, 3 by equivalence, 7 accepted by OD-AF-101; 0 blocking findings) | audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md |`
+
+## 13 Third ruling, 2026-12-28 (item AFS-W4-01-P391)
+
+### 13.1 Verdict
+
+**PASS** for AFS-W4-01 (PT-Q02) at G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. Blocking findings: 0. The verdict is not conditional.
+
+R17 and PT-V04 are **not green**. The F10 `--check` and the two `test_b6_f10_*` nodes stay red. The PASS rests on the Operator's acceptance of them, and of seven rows not run or not demonstrated, not on a passing result.
+
+### 13.2 OD-AF-104, checked
+
+Read at `development` `3160397b021740080c1e226ad10889b481ad75de` (PR 2379): the record `operator_decisions/OD-AF-104-PT-Q02-R17-PT-V04-RED-UNTIL-M3-REPIN-2026-12-28.md`, its register row and section 2c of `KNOWN_RED_REGISTER.md`. `git diff` from G2 to that head outside `docs/` is empty. No pytest and no CI run by the auditor.
+
+| Test | Result |
+| --- | --- |
+| A real Operator act | yes. Checked in the session transcript `c1bf33ea`, not only in the record: the question at 2026-12-28T19:51:07Z, then a message of human origin at 19:51:12Z, main chain, reading `Opcja A` |
+| Names this G2 | yes: the closing question carries the full SHA `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
+| Covers what section 12.4 asked | yes: R17 and PT-V04, that is the F10 `--check` and the two `test_b6_f10_*` nodes, red for PT-Q02 until the M3 re-pin |
+| Tree | identical to G2 outside `docs/` |
+
+The condition of section 12.5 is met.
+
+### 13.3 Obligations
+
+Only R17 and PT-V04 change: from (R), red without a disposition, to accepted red.
+
+| State | Count | Content |
+| --- | --- | --- |
+| (a) evidenced at this G2 or on a tree identical outside `docs/` | 86 | section 12.3 |
+| (b) carried by equivalence | 3 | section 12.3 |
+| (W) not run or not demonstrated, accepted by OD-AF-101 | 7 | probe, R04, R24, R25, replay rows 12, 52, 53 |
+| (RA) run and red, accepted by OD-AF-104 | 2 | R17, PT-V04 |
+| (R) red without a disposition | 0 | none |
+| Total | 98 | |
+
+The (W) and (RA) rows are dispositions for PT-Q02 and are not a PASS of the rows themselves. In the table of section 8, "Evidence at final G2" now reads: no violated condition on this basis.
+
+### 13.4 Open, not blocking this verdict
+
+| Item | State | Who and when |
+| --- | --- | --- |
+| R17 and PT-V04 green | required by I-8 at M3; OD-AF-104 gives no tolerance there | agent work at AFS-W6-11 (re-pin and replay), with the consent its run needs |
+| KR-09 row and JSON twin | still say FIXED; section 2c records the recurrence and changes neither | agent work; before FCS or M3 relies on the register |
+| RB-2 COND-1 | the certifier record of AFS-W4-02-P389 is CONDITIONAL on this verdict | a certifier, by a new dated entry; this ruling certifies nothing |
+| RB-2 order | step 10 reads PASS only after steps 11 and 12 were performed | for the certifier to state |
+| FOLLOW-UP and RESIDUAL observations of section 8 | unchanged; D-5 (G2 not ratified, OD-AF-99) is no condition of this verdict | as recorded there |
+
+### 13.5 Independence and limits
+
+- Same auditor as sections 1 to 12. The certifier record discloses that one desktop session is recorded as implementation session and as campaign orchestrator. That session also launched this auditor and put the OD-AF-104 question. The separation is between sub-agent identities.
+- The limits of sections 10 and 12.6 are unchanged.
+- The verdict holds for G2 and for trees identical to it outside `docs/`. A later product change voids it.
+
+### 13.6 Proposed register row
+
+`| AFS-W4-01 PT-Q02 audit, third ruling | a73d15ab3..4d605cc0ce7ed1a469ee4b9a42441a91e411d999 (G2) | PASS (R17 and PT-V04 red, accepted by OD-AF-104; 86 evidenced, 3 by equivalence, 7 accepted by OD-AF-101; 0 blocking findings) | audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md |`
