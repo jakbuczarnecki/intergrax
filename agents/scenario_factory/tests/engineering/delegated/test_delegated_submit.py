@@ -175,7 +175,7 @@ def test_no_bypass_of_the_human_submit(tmp_path: Path) -> None:
             tenant_id=s.TENANT,
             request=d.request(draft),
             blueprint=d.blueprint(),
-            specification=s.specification(),
+            specification=d.specification(),
             test_plan=d.test_plan(),
             evidence=s.evidence(),
             delegation_grant_ref="grant-1",
@@ -184,7 +184,7 @@ def test_no_bypass_of_the_human_submit(tmp_path: Path) -> None:
         tenant_id=s.TENANT,
         approval_ref="approval-1",
         blueprint=d.blueprint(),
-        specification=s.specification(),
+        specification=d.specification(),
         test_plan=d.test_plan(),
     )
     with pytest.raises(DraftRefused):
@@ -245,7 +245,7 @@ def _human_draft(world: d.World) -> Any:
         tenant_id=s.TENANT,
         approval_ref="approval-1",
         blueprint=d.blueprint(),
-        specification=s.specification(),
+        specification=d.specification(),
         test_plan=d.test_plan(),
     )
 
@@ -255,7 +255,7 @@ def _human_submit(world: d.World) -> Any:
         tenant_id=s.TENANT,
         request=d.request(_human_draft(world)),
         blueprint=d.blueprint(),
-        specification=s.specification(),
+        specification=d.specification(),
         test_plan=d.test_plan(),
         evidence=s.evidence(),
     )

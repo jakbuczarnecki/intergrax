@@ -14,9 +14,11 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
+from itertools import count
 from pathlib import Path
 from typing import Any, cast
 from unittest.mock import MagicMock
+from uuid import UUID
 
 import pytest
 from agents.scenario_factory import contracts as c
@@ -28,6 +30,7 @@ from agents.scenario_factory.catalog.operations import (
 )
 from agents.scenario_factory.dossier.operations import DossierExportRequest
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter, AgenticEngineeringSettings
+from agents.scenario_factory.engineering.delegated import DelegatedUse
 from agents.scenario_factory.execution.runner import SandboxScenarioRunner
 from agents.scenario_factory.jobs import EngineeringJobService
 from agents.scenario_factory.jobs import service as jobs_service
@@ -51,7 +54,9 @@ from agents.scenario_factory.tests.blueprint.support import APPROVER
 from agents.scenario_factory.tests.candidates import support as candidates
 from agents.scenario_factory.tests.catalog import support as catalog
 from agents.scenario_factory.tests.catalog.test_reuse import list_ref1_entry, listed_world
+from agents.scenario_factory.tests.engineering.agentic import support as delegated_parts
 from agents.scenario_factory.tests.engineering.agentic.support import Gates, Ledger, SefClient
+from agents.scenario_factory.tests.engineering.delegated import support as delegated
 from agents.scenario_factory.tests.intake import support as intake
 from agents.scenario_factory.tests.jobs.test_job_lifecycle import _Port
 from agents.scenario_factory.tests.parity.samples import AUTHOR, TENANT, WORKSPACE, sample
@@ -74,10 +79,12 @@ from intergrax.collaborative_work.in_memory_repository import (
     InMemoryWorkspaceMembershipRepository,
 )
 from intergrax.collaborative_work.repository import CreateWorkspaceMembershipCommand
+from intergrax.contracts import execution_identity
 from intergrax.contracts.collaborative_work import MembershipStatus, WorkspaceMembershipRole
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.providers.document_store.document_store_task_queue import DocumentStoreTaskQueue
 from intergrax.queueing.worker.retry_policy import RetryPolicy
+from intergrax.runtime.long_running import models as checkpoint_models
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from pydantic import BaseModel
 
@@ -412,9 +419,12 @@ def _candidate_world(operation_id: str) -> Callable[[Path], World]:
                 return {**address, "candidate_id": "candidate-1", "run_id": run_id}
             declared = invoke("sfx.declare_metrics", declaration)
             evaluated()
+            now[0] = datetime.fromisoformat(candidates.COMPARED_AT)
             return {**ranked, "comparison_id": "cmp-1", "declaration_digest": declared["canonical_digest"]}
 
-        ports = {"records": records, "evaluation": case.world.service, "clock": lambda: at(5)}
+        # Metrics are declared before the evaluated runs and compared after them.
+        now = [datetime.fromisoformat(candidates.DECLARED_AT)]
+        ports = {"records": records, "evaluation": case.world.service, "clock": lambda: now[0]}
         return _world(
             candidates.SCOPE,
             ports,
@@ -442,8 +452,6 @@ def _autonomy_world(operation_id: str) -> Callable[[Path], World]:
                 return _data(GrantQuery.sealed(**address))
             if operation_id == "sfx.autonomy_revoke":
                 return _data(GrantRevocation.sealed(**address, reason="stop"))
-            if operation_id == "sfx.mission_resume":
-                invoke("sfx.mission_pause", _data(command))
             return _data(command)
 
         records = case.backend.records
@@ -495,9 +503,18 @@ def _catalog_world(operation_id: str) -> Callable[[Path], World]:
 def _planning_world(_: Path) -> World:
     case = catalog.World()
     author = {"principal_id": APPROVER, "actor_kind": "HUMAN"}
-    planning = testplan.payload(created_by=author)
-    case.put(planning["specification"])
-    design = case.put(planning["blueprint"])
+    # The contract fixtures belong to another tenant and use free artifact ids.
+    owned = {
+        "tenant_id": catalog.SCOPE.tenant_id,
+        "workspace_id": catalog.SCOPE.workspace_id,
+        "work_item_id": catalog.WORK_ITEM,
+    }
+    spec = testplan.specification(**owned, artifact_id=catalog.aid("specification"))
+    draft = testplan.blueprint(spec, **owned, artifact_id=catalog.aid("blueprint"))
+    truth = {**testplan.payload()["acceptance_truth"], "specification_ref": spec.artifact_ref()}
+    planning = testplan.payload(specification=spec, blueprint=draft, acceptance_truth=truth, created_by=author)
+    case.put(spec)
+    design = case.put(draft)
     approval = {
         "workspace_id": catalog.SCOPE.workspace_id,
         "scenario_id": design.scenario_id,
@@ -516,6 +533,45 @@ def _planning_world(_: Path) -> World:
     ports = {"records": case.records, "approvals": case.harness.service, "clock": lambda: catalog.later(5)}
     stored = lambda: _bodies(case.content.objects)  # noqa: E731
     return _world(catalog.SCOPE, ports, prepare, stored, objects=lambda: case.content.objects, user_id=APPROVER)
+
+
+# Delegated submission.
+
+
+def _delegated_world(root: Path) -> World:
+    """The delegated adapter of its own tests: its approval double, grant, capability and SEF-X client."""
+    case = delegated.World(root)
+    records = case.missions._records  # pyright: ignore[reportPrivateUsage]
+    specification, test_plan = delegated.specification(), delegated.test_plan()
+    records.append(delegated.scope(), specification)
+    records.append(delegated.scope(), test_plan)
+    author = {"principal_id": APPROVER, "actor_kind": "HUMAN"}
+    request = delegated_parts.request(
+        case.draft(),
+        blueprint_ref=delegated.blueprint().artifact_ref(),
+        blueprint_digest=delegated.blueprint().canonical_digest,
+        created_by=author,
+    )
+    command = {
+        "workspace_id": request.workspace_id,
+        "mission_id": delegated.MISSION,
+        "candidate_id": delegated.CANDIDATE,
+        "request": _data(request),
+        "specification_ref": _data(specification.artifact_ref()),
+        "test_plan_ref": _data(test_plan.artifact_ref()),
+        "use": _data(
+            DelegatedUse(iteration_id="iteration-1", asset_refs=(delegated.ASSET,), currency="PLN", estimated_cost=1)
+        ),
+    }
+    ports = {"records": records, "delegated": lambda _: case.adapter, "clock": case.clock}
+    return _world(
+        delegated.scope(),
+        ports,
+        _given(command),
+        lambda: _record_bodies(records),
+        objects=lambda: _objects(records),
+        user_id=APPROVER,
+    )
 
 
 # Recorded run: report and value.
@@ -570,10 +626,13 @@ class _FrozenTime(datetime):
 
 
 def _freeze() -> pytest.MonkeyPatch:
-    """Fixes every clock the composed Studio reads and the measured case runtimes."""
+    """Fixes every clock the composed Studio reads, the checkpoint ids and the measured case runtimes."""
     patch = pytest.MonkeyPatch()
     for module in (composition, jobs_service, service_ports, decision_binding_application, decision_binding_service):
         patch.setattr(module, "datetime", _FrozenTime)
+    ids = count(1)
+    for module in (checkpoint_models, execution_identity):
+        patch.setattr(module, "uuid4", lambda: UUID(int=next(ids) << 64))
     defaults = SandboxScenarioRunner.__init__.__kwdefaults__
     assert defaults is not None
     patch.setitem(defaults, "monotonic", lambda: 0.0)
@@ -822,7 +881,6 @@ WORLDS: dict[str, Callable[[Path], World]] = {
             "sfx.autonomy_revoke",
             "sfx.mission_status",
             "sfx.mission_pause",
-            "sfx.mission_resume",
             "sfx.mission_revoke_grant",
             "sfx.mission_stop",
         )
@@ -850,15 +908,15 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.submit_agentic_handoff": _studio_world(_seed_agentic_submission, user_id=studio_support.APPROVER),
     "sfx.verify_delivery": _studio_world(_seed_delivery, user_id=studio_support.APPROVER),
     "sfx.plan_tests": _planning_world,
+    "sfx.submit_delegated": _delegated_world,
     "sfx.run_report": _report_world,
     "sfx.value_estimate": _value_world("sfx.value_estimate"),
     "sfx.value_handoff": _value_world("sfx.value_handoff"),
 }
 
 NO_WORLD: dict[str, str] = {
-    "sfx.submit_delegated": "the composed Studio binds the delegated submission disabled "
-    "(DelegatedSubmitSettings(enabled=False)); the delegated test adapter is bound to its own approval "
-    "double and grant, not to the stored records of a walked scenario",
+    "sfx.mission_resume": "resume needs an activated grant; the composed Studio wires no autonomy "
+    "activation, so bounded autonomy stays off and the operation only refuses",
 }
 
 #: Core operations read one artifact and write nothing.

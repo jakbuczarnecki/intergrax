@@ -10,7 +10,6 @@ from typing import Any
 
 from intergrax.collaborative_work.content_storage import ObjectStorageArtifactContentStore
 from intergrax.collaborative_work.in_memory_repository import (
-    InMemoryCollaborativeDecisionBindingRepository,
     InMemoryWorkItemRepository,
 )
 
@@ -63,7 +62,7 @@ class World:
             versions=artifacts.version,
             publication=artifacts.publication,
             content=ObjectStorageArtifactContentStore(self.content),
-            decision_bindings=InMemoryCollaborativeDecisionBindingRepository(),
+            decision_bindings=self.harness.bindings,
         )
         self.records.open_scenario(SCOPE, work_item_id=WORK_ITEM, principal_id="user-author", at=AT)
 
