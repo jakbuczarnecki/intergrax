@@ -2,10 +2,11 @@
 """One-shot generator for SK-EXP4 per-skill USAGE.md files."""
 
 from __future__ import annotations
-from intergrax.utils import attribute_access
 
 import importlib
 from pathlib import Path
+
+from intergrax.utils import attribute_access
 
 ROOT = Path(__file__).resolve().parents[2] / "intergrax" / "skills" / "providers"
 
@@ -57,7 +58,7 @@ PRESETS: dict[str, str] = {
 
 TEMPLATE = """# `{skill_id}`
 
-**Bundle:** `{bundle}` · **Version:** 1.0.0 · **Risk:** `{risk}`
+**Bundle:** `{bundle}` · **Version:** {version} · **Risk:** `{risk}`
 
 ## Purpose
 
@@ -65,7 +66,8 @@ TEMPLATE = """# `{skill_id}`
 
 ## How it works
 
-Resolves registered `tool_id`s at agent bind time via `SkillResolver`; tools execute through `ToolRuntime` under host policy.
+Resolves registered `tool_id`s at agent bind time via `SkillResolver`; \
+tools execute through `ToolRuntime` under host policy.
 
 ## How to use
 
@@ -109,6 +111,7 @@ def main() -> None:
             TEMPLATE.format(
                 skill_id=skill_id,
                 bundle=bundle,
+                version=m.version,
                 risk=risk,
                 purpose=m.description,
                 preset_hint=f"Use `{preset}`; " if bundle in PRESETS else "",

@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import importlib
 from pathlib import Path
+
+from intergrax.utils import attribute_access
 
 ROOT = Path(__file__).resolve().parents[2] / "intergrax" / "skills" / "providers"
 
@@ -265,7 +268,7 @@ SKILLS: dict[str, dict[str, object]] = {
 
 TEMPLATE = """# `{skill_id}`
 
-**Bundle:** `{bundle}` · **Version:** 1.0.0 · **Risk:** `{risk}`
+**Bundle:** `{bundle}` · **Version:** {version} · **Risk:** `{risk}`
 
 ## Purpose
 
@@ -295,6 +298,11 @@ TEMPLATE = """# `{skill_id}`
 """
 
 
+def _manifest_version(bundle: str, skill_id: str) -> str:
+    mod = importlib.import_module(f"intergrax.skills.providers.{bundle}.manifests")
+    return attribute_access.optional(mod, skill_id.replace(".", "_").upper()).version
+
+
 def main() -> None:
     bundle_skills: dict[str, list[str]] = {}
     for skill_id, meta in SKILLS.items():
@@ -311,6 +319,7 @@ def main() -> None:
             TEMPLATE.format(
                 skill_id=skill_id,
                 bundle=bundle,
+                version=_manifest_version(bundle, skill_id),
                 risk=meta["risk"],
                 purpose=meta["purpose"],
                 works=meta["works"],

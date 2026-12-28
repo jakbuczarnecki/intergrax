@@ -95,15 +95,17 @@ class _MemoryTaskCheckpointStore(TaskCheckpointPersistence):
         self._latest[stream_key] = stored
         return stored
 
-    def cancel(self, schedule_id: str) -> None:
+    def cancel(self, schedule_id: str, *, tenant_id: str | None = None) -> None:
         _ = schedule_id
+        _ = tenant_id
 
     def schedule(self, entry: object) -> object:
         return entry
 
-    def list_due(self, *, before_utc_iso: str, limit: int = 100) -> list:
+    def list_due(self, *, before_utc_iso: str, limit: int = 100, tenant_id: str | None = None) -> list:
         _ = before_utc_iso
         _ = limit
+        _ = tenant_id
         return []
 
     def claim_due(

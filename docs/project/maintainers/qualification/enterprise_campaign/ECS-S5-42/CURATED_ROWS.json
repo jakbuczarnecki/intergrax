@@ -64,7 +64,8 @@
     "ECS-S2-01/REPIN_13.md": {"disposition": "covered_by_rows", "statement": "Read (scan). Its open points are carried by the inputs rows and the REC rows.", "rows": ["R-REG6-LKW-E2E", "R-REG6-LKW-TASKID", "REC-E2-G3", "REC-E3"]},
     "ECS-S2-01/REPIN_14.md": {"disposition": "covered_by_rows", "statement": "Read (scan). Its open point is the missing TRACE-X inventory entry.", "rows": ["R-REG6-TRACEX-GATE"]},
     "ECS-S2-01/REPIN_15.md": {"disposition": "covered_by_rows", "statement": "Read (scan). Its open points are the SCH2 findings and the clause 1 wait.", "rows": ["SCH2-4-7", "SCH2-10", "S2-D-CLAUSE1"]},
-    "ECS-S2-01/REPIN_16.md": {"disposition": "covered_by_rows", "statement": "Read (scan). Its repairs are the state_x and TRACE-X rows; the register tests it records red are repaired by this refresh.", "rows": ["R-REG6-STATEX-PARSER", "V4D-4"]}
+    "ECS-S2-01/REPIN_16.md": {"disposition": "covered_by_rows", "statement": "Read (scan). Its repairs are the state_x and TRACE-X rows; the register tests it records red are repaired by this refresh.", "rows": ["R-REG6-STATEX-PARSER", "V4D-4"]},
+    "ECS-S2-01/REPIN_17.md": {"disposition": "no_finding", "statement": "Read (scan). Implementer re-pin record; it lists the tests it left not green with their causes as far as known, and no row is opened for them."}
   },
   "rows": [
     {"id": "V4-1", "src": "ECS-S5-27/INDEPENDENT_VERDICT_4.md", "q": "| V4-1 | MEDIUM |", "sev": "MEDIUM", "title": "B1 count wrong", "st": "DISPOSITIONED", "kind": "owner_decision", "basis": "Verdict 5 measured B1 itself and accepted the correction (V4-1 Yes).", "refs": [{"src": "ECS-S5-27/INDEPENDENT_VERDICT_5.md", "q": "| V4-1 B1 count | Yes |"}]},

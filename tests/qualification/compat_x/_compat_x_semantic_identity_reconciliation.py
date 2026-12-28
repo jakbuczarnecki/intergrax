@@ -106,6 +106,8 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "47c7841f5dc50630ffdec4fc572177406e20cc69"
 # RP14 one compat.shim heuristic hit more (host_tenant_refusal.py, OD-AF-93), six wire exclusion ids moved by line.
 # ECS-S2-01 RP16 re-pin at 47c7841f5d: the one stored task snapshot parse of checkpoint_resume_validation.py is on
 # another line of that module; one exclusion id follows it, no count changes.
+# ECS-S2-01 RP17 re-pin at 4ce53fc64b: five wire exclusion ids moved by line (tool invoker, both task checkpoint
+# stores, checkpoint_resume_validation.py), no count or fingerprint changes.
 REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7648
 REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456"
 ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7649
