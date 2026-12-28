@@ -1,0 +1,66 @@
+{
+  "schema_version": "sfx.gate_evidence.v1",
+  "conditions": {
+    "ENTRY-FREEZE": {
+      "state": "NOT_MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_ENTRY_READINESS.md",
+      "note": "recorded 2026-12-13: ARCH-FREEZE is not CLOSED"
+    },
+    "ENTRY-ADR": {
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-06.md",
+      "signed_by": "Operator (chat answer of 2026-12-13, as recorded in the link)",
+      "note": "ADRs recorded as Accepted as amended"
+    },
+    "ENTRY-OD05": {
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-05.md",
+      "signed_by": "Operator (chat answer of 2026-12-13, as recorded in the link)"
+    },
+    "ENTRY-OD09": {
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-09.md",
+      "signed_by": "Operator (chat answer of 2026-12-13, as recorded in the link)"
+    },
+    "ENTRY-OD14": {
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-14.md",
+      "signed_by": "Operator (chat answer of 2026-12-13, as recorded in the link)"
+    },
+    "ENTRY-INVENTORY": {
+      "state": "NOT_MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md",
+      "note": "pinned by delegate, not ratified by the Operator"
+    },
+    "ENTRY-GEN": {
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_GEN_SET_SEAL.md",
+      "note": "sealed as SFX-GEN-SEAL-02"
+    },
+    "ENTRY-PF3": {
+      "state": "NOT_MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md",
+      "note": "the recorded walkthrough is a simulated agent dry run"
+    },
+    "ENTRY-PF4": {
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-23.md",
+      "note": "recorded as an Operator instruction, not signed"
+    },
+    "SEF-ADR": {
+      "state": "NOT_MET",
+      "link": "docs/project/technical/adr/entries/2026-11-05/ADR-SEF-001.md",
+      "note": "ADR-SEF-001 is Proposed"
+    },
+    "SEF-OD04": {
+      "state": "NOT_MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/SFX_ENTRY_READINESS.md",
+      "note": "OD-SEF-04 is open"
+    },
+    "SEF-OD10": {
+      "state": "MET",
+      "link": "docs/project/maintainers/qualification/scenario_factory_x/operator_decisions/OD-SFX-10.md",
+      "signed_by": "Operator (chat answer of 2026-12-13, as recorded in the link)"
+    }
+  }
+}
