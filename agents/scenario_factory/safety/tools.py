@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,44 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from .results import GateError
+
+#: What a scanner needs to start and find its caches and the network. Nothing else is handed down,
+#: so credentials of the host process never reach a subprocess.
+_ENVIRONMENT = frozenset(
+    {
+        "PATH",
+        "PATHEXT",
+        "SYSTEMROOT",
+        "SYSTEMDRIVE",
+        "WINDIR",
+        "COMSPEC",
+        "NUMBER_OF_PROCESSORS",
+        "PROCESSOR_ARCHITECTURE",
+        "PROGRAMDATA",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "USERPROFILE",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "HOME",
+        "TEMP",
+        "TMP",
+        "TMPDIR",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "REQUESTS_CA_BUNDLE",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+    }
+)
+
+
+def _minimal_environment() -> dict[str, str]:
+    return {name: value for name, value in os.environ.items() if name.upper() in _ENVIRONMENT}
 
 
 @dataclass(frozen=True)
@@ -43,6 +82,7 @@ class SubprocessToolRunner:
             completed = subprocess.run(
                 list(argv),
                 cwd=cwd,
+                env=_minimal_environment(),
                 timeout=timeout,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,

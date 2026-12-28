@@ -121,3 +121,12 @@ def test_a_stderr_message_in_another_code_page_does_not_disturb_the_report(tmp_p
     script = "import sys; sys.stderr.buffer.write(b'Odmowa dost\\xeapu'); sys.stderr.flush(); print('{}')"
     output = SubprocessToolRunner().run([sys.executable, "-c", script], cwd=tmp_path, timeout=60)
     assert output == ToolOutput(returncode=0, stdout="{}\n")
+
+
+def test_a_scanner_subprocess_gets_no_credential_of_the_host(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("SFX_HOST_CREDENTIAL", "not-for-the-scanner")
+    script = "import os; print(sorted(k for k in os.environ if k.startswith('SFX_')), 'PATH' in os.environ)"
+
+    output = SubprocessToolRunner().run([sys.executable, "-c", script], cwd=tmp_path, timeout=60)
+
+    assert output.stdout.strip() == "[] True"
