@@ -12,7 +12,10 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
 from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.run_trace_store import RunTraceWriter
 from intergrax.fastapi_core.context import RequestContext, get_request_context
-from intergrax.http_auth.harness_principal import reject_identity_assertion_conflicts
+from intergrax.http_auth.harness_principal import (
+    api_key_service_harness_principal,
+    harness_principal_to_request_identity,
+)
 from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer
 from intergrax.runtime.execution.host_task import HostTaskExecutionPort
 from intergrax.runtime.policy.data_compliance_policy import DataCompliancePolicy
@@ -118,17 +121,28 @@ class DefaultLegalAgentService:
         body: LegalChatRequestV1,
         http_ctx: RequestContext,
     ) -> RequestIdentity | None:
-        """The authenticated caller, or ``None`` for a request the host did not authenticate."""
+        """The authenticated caller, or ``None`` without both an authenticated tenant and user.
+
+        A body value that differs from an authenticated one is refused. ``AuthContext`` does not say how
+        the caller authenticated, so every caller is a service principal, never a human approver.
+        """
         auth = http_ctx.auth
-        if auth is None or not auth.is_authenticated or not auth.tenant_id or not auth.user_id:
+        if auth is None or not auth.is_authenticated:
             return None
-        canonical = RequestIdentity(tenant_id=auth.tenant_id, user_id=auth.user_id)
-        reject_identity_assertion_conflicts(
-            canonical=canonical,
-            asserted_tenant_id=body.tenant_id,
-            asserted_user_id=body.user_id,
+        for name, verified, asserted in (
+            ("tenant_id", auth.tenant_id, body.tenant_id),
+            ("user_id", auth.user_id, body.user_id),
+        ):
+            if verified and asserted is not None and asserted != verified:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"{name} in request body conflicts with authenticated principal.",
+                )
+        if not auth.tenant_id or not auth.user_id:
+            return None
+        return harness_principal_to_request_identity(
+            api_key_service_harness_principal(tenant_id=auth.tenant_id, service_id=auth.user_id)
         )
-        return canonical
 
     def _resolve_identity(
         self,

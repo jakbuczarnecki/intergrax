@@ -7,6 +7,9 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from urllib.parse import quote
 
@@ -39,6 +42,7 @@ from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_
     MsGraphTeamsIdentity,
     MsGraphTeamsIdentityKind,
 )
+from intergrax.rag.retrieval.retrieval_service import RetrievalService
 from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
 from intergrax.runtime.vendor_knowledge.live import (
     EffectiveLiveCallBudgetV1,
@@ -758,8 +762,46 @@ def single_source_score_threshold(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INTERGRAX_RAG_SCORE_THRESHOLD", "0.5")
 
 
+@contextmanager
+def _score_threshold_off(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Searches inside this block rank with no score threshold, as a host without the variable does."""
+    single_pass = RetrievalService.retrieve_single_pass
+    with monkeypatch.context() as patch:
+
+        def unthresholded(self: RetrievalService, *args, **kwargs):
+            patch.setattr(self, "_profile", replace(self._profile, score_threshold=None))
+            return single_pass(self, *args, **kwargs)
+
+        patch.setattr(RetrievalService, "retrieve_single_pass", unthresholded)
+        yield
+
+
+def _assert_searched_source_ranks_first_among_own_documents(
+    client: TestClient, repo, monkeypatch: pytest.MonkeyPatch, *, query: str, source_id: str
+) -> None:
+    """Without the threshold: the top hit is of the searched source, every hit of this tenant's workspace.
+
+    Other sources of the same workspace are returned too, by design. The fixture indexes no document of
+    another tenant or workspace, so the bound is that every hit is one of this workspace's documents.
+    """
+    with _score_threshold_off(monkeypatch):
+        response = client.post(
+            f"/v1/local_workspace/workspaces/{_WORKSPACE}/search",
+            headers={"X-Tenant-Id": _TENANT},
+            json={"query": query, "limit": 10},
+        )
+    assert response.status_code == 200, response.text
+    hits = response.json()["results"]
+    assert hits[0]["source_id"] == source_id
+    # More than one source proves the threshold was off.
+    assert len({hit["source_id"] for hit in hits}) > 1
+    own = {ref.document_id for ref in repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)}
+    assert {hit["document_id"] for hit in hits} <= own
+    assert {hit["workspace_id"] for hit in hits} == {_WORKSPACE}
+
+
 @pytest.mark.usefixtures("single_source_score_threshold")
-def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
+def test_cross_provider_three_mode_e2e(rag_e2e_env, monkeypatch: pytest.MonkeyPatch) -> None:
     client: TestClient = rag_e2e_env["client"]
     backend = rag_e2e_env["backend"]
     wiring = rag_e2e_env["wiring"]
@@ -939,6 +981,10 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     assert graph_search.json()["results"]
     assert all(hit["source_id"] == slack["source_id"] for hit in slack_search.json()["results"])
     assert all(hit["source_id"] == graph["source_id"] for hit in graph_search.json()["results"])
+    for query, source in ((_SLACK_MARKER, slack), (_GRAPH_MARKER, graph)):
+        _assert_searched_source_ranks_first_among_own_documents(
+            client, repo, monkeypatch, query=query, source_id=source["source_id"]
+        )
 
     llm._fixed_text = '{"status":"completed","answer":"graph","used_evidence_ids":["E1"]}'
     graph_ask = client.post(
@@ -1301,6 +1347,7 @@ def test_graph_teams_channel_application_lkw_e2e(rag_e2e_env) -> None:
 @pytest.mark.usefixtures("single_source_score_threshold")
 def test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifecycles(
     rag_e2e_env,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     client, wiring, repo, runtime, llm, graph_client = _prepare_graph_family_e2e(rag_e2e_env)
     response = client.get(
@@ -1373,6 +1420,9 @@ def test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifec
     assert search.status_code == 200, search.text
     assert search.json()["results"]
     assert all(hit["source_id"] == primary["source_id"] for hit in search.json()["results"])
+    _assert_searched_source_ranks_first_among_own_documents(
+        client, repo, monkeypatch, query="calendar-primary-lkw-marker", source_id=primary["source_id"]
+    )
 
     llm._fixed_text = '{"status":"completed","answer":"calendar","used_evidence_ids":["E1"]}'
     ask = client.post(
