@@ -50,7 +50,7 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | 23 other qualification files naming a changed product file | before merge | 250 passed |
 | `plug_03` gates, rerun (they load the changed skills factory) | after merge | pending |
 | replay freshness file (limit 5400 s reached) | after merge | 15 of 16 passed, no failure; not a finished run |
-| the 16th freshness test, run alone | after merge | pending |
+| the 16th freshness test, run alone | after merge | 1 passed |
 | other replay ledger files | after merge | pending |
 | COMPAT-X, three groups | after merge | pending |
 | `tests/unit/skills` and `tests/unit/runtime/architecture` | after merge | pending |
