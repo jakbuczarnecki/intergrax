@@ -10,7 +10,7 @@
   "certifier_agent_id": "certification-governance-agent",
   "audited_implementation_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
   "test_execution_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
-  "evidence_publication_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
+  "evidence_publication_sha": "5fb67accd5bd26ef3334b133da28e271c9683e1e",
   "audit_execution_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
   "audit_report_digest": "c31376717e7b95020d81ced5229e208f02c079cd9fafed7196e72b9ee11036da",
   "audit_scope_manifest_digest": "8ce2b387cb996d3aafc7c310f27bdab6d1621c829a8b9277c8c114321d6434de",
@@ -30,9 +30,9 @@
     "LIM-reading: the certifier did not re-audit the product; the reading limits of dossier section 9 stand",
     "LIM-tests: the certifier ran no tests; it checked the auditor's local logs, task records and two JUnit files, which are not committed",
     "LIM-handoff: the certifier bound certifier_session_id in the handoff record (two lines); sha256 before 36fa5205ad7f86747dfbbe2f47821a69e55471f3812de31cfd9ad64d71efedce, after e11a8653b81ef5bef1abedd90c5b3df54077cd5afaa51bf0ad36e3c14923da76",
-    "LIM-publication: evidence_publication_sha and certification_publication_sha hold the audited SHA as placeholders; the activation delegate must rebind both to the publication commit before activation"
+    "LIM-publication: evidence_publication_sha and certification_publication_sha held the audited SHA as placeholders; the activation delegate rebound both to the publication commit 5fb67accd5bd26ef3334b133da28e271c9683e1e; audit_execution_sha stays at the audited G2 commit"
   ],
-  "certification_publication_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
+  "certification_publication_sha": "5fb67accd5bd26ef3334b133da28e271c9683e1e",
   "assurance_level": "process_enforced",
   "product_qualification_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
   "handoff_record_path": "docs/project/maintainers/qualification/iiac_evidence/ARCH-FREEZE/RB-2/g9/IIAC_SESSION_HANDOFF_RECORD_ARCH_FREEZE_RB2_G9.md",
