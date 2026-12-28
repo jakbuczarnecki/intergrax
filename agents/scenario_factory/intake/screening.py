@@ -2,7 +2,9 @@
 
 """Deterministic upload screening (threat T-R2-07): type, archive and secret checks.
 
-Content is only read, never executed or extracted to disk. Archive members are streamed in
+Content is only read, never executed or extracted to disk. Encoded text (see :mod:`.decoding`) is
+decoded within the size limit for the secret check; instruction-like text is not judged here,
+because every upload stays untrusted data. Archive members are streamed in
 fixed-size pieces and limits are applied to the bytes actually produced, not to declared sizes.
 Malware detection is not done here: see :mod:`.scanner`.
 """
@@ -19,6 +21,7 @@ from enum import StrEnum
 
 from agents.scenario_factory.canonical import CanonicalizationError, parse_json_strict
 
+from .decoding import DecodeBudget, Undecodable, encoded_readings
 from .manifest import SourceKind, ValidationStatus
 from .secrets import content_holds_secret
 
@@ -51,6 +54,7 @@ class ScreeningReason(StrEnum):
     NESTED_ARCHIVE = "NESTED_ARCHIVE"
     PATH_TRAVERSAL = "PATH_TRAVERSAL"
     MALWARE_DETECTED = "MALWARE_DETECTED"
+    UNDECODABLE_CONTENT = "UNDECODABLE_CONTENT"
     SCANNER_ABSENT = "SCANNER_ABSENT"
     SCANNER_FAILED = "SCANNER_FAILED"
     SCANNER_UNCERTAIN = "SCANNER_UNCERTAIN"
@@ -104,7 +108,9 @@ def _unsafe_entry_name(info: zipfile.ZipInfo) -> bool:
     return stat.S_ISLNK(info.external_attr >> 16)
 
 
-def _screen_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, used: int, limits: ScreeningLimits) -> int:
+def _screen_member(
+    archive: zipfile.ZipFile, info: zipfile.ZipInfo, used: int, limits: ScreeningLimits, budget: DecodeBudget
+) -> int:
     """Stream one member; return its expanded size."""
     size = 0
     is_pdf = False
@@ -136,11 +142,12 @@ def _screen_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, used: int, l
             text.decode(b"", final=True)
         except UnicodeDecodeError as exc:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL") from exc
-    _screen_secrets(b"".join(pieces))
+    _screen_document(b"".join(pieces), budget)
     return size
 
 
 def _screen_zip(content: bytes, limits: ScreeningLimits) -> None:
+    budget = DecodeBudget(limits.max_total_uncompressed_bytes)
     try:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             members = archive.infolist()
@@ -164,7 +171,7 @@ def _screen_zip(content: bytes, limits: ScreeningLimits) -> None:
                 raise _Rejected(ScreeningReason.TOTAL_SIZE)
             total = 0
             for info in members:
-                total += _screen_member(archive, info, total, limits)
+                total += _screen_member(archive, info, total, limits, budget)
             if total > limits.ratio_floor_bytes and total > len(content) * limits.max_compression_ratio:
                 raise _Rejected(ScreeningReason.COMPRESSION_RATIO)
             # Raw bytes: local headers and whatever lies before, between or after the entries.
@@ -176,6 +183,16 @@ def _screen_zip(content: bytes, limits: ScreeningLimits) -> None:
 def _screen_secrets(content: bytes) -> None:
     if content_holds_secret(content):
         raise _Rejected(ScreeningReason.SECRET_IN_CONTENT, "SCAN_FAIL")
+
+
+def _screen_document(content: bytes, budget: DecodeBudget) -> None:
+    """The secret check of one document as it is and in every decoded reading of it."""
+    _screen_secrets(content)
+    try:
+        for reading in encoded_readings(content, budget):
+            _screen_secrets(reading)
+    except Undecodable as exc:
+        raise _Rejected(ScreeningReason.UNDECODABLE_CONTENT) from exc
 
 
 def _screen(content: bytes, kind: SourceKind, limits: ScreeningLimits) -> str:
@@ -195,7 +212,7 @@ def _screen(content: bytes, kind: SourceKind, limits: ScreeningLimits) -> str:
     if content.startswith(_PDF_MAGIC):
         if kind != "PDF" and kind not in _ARCHIVE_KINDS:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
-        _screen_secrets(content)
+        _screen_document(content, DecodeBudget(limits.max_total_uncompressed_bytes))
         return "application/pdf"
     if kind == "PDF":
         raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL")
@@ -205,7 +222,7 @@ def _screen(content: bytes, kind: SourceKind, limits: ScreeningLimits) -> str:
             parse_json_strict(text)
         except (CanonicalizationError, RecursionError) as exc:
             raise _Rejected(ScreeningReason.TYPE_MISMATCH, "SCAN_FAIL") from exc
-    _screen_secrets(content)
+    _screen_document(content, DecodeBudget(limits.max_total_uncompressed_bytes))
     return _TEXT_MEDIA_TYPES.get(kind, "text/plain")
 
 
