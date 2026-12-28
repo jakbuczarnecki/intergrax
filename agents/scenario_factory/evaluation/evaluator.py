@@ -170,7 +170,8 @@ def _judge(case: TestCase, observation: RunObservation | None, run: RunUnderEval
     if observation.status == "BLOCKED":
         if run.blocked_reason is not None:
             return _blocked(run.blocked_reason, "CASE_EXECUTION")
-        return "INSUFFICIENT_EVIDENCE", "CASE_EXECUTION", "block_reason_missing", None
+        # A run that also failed states no run-level block reason; the case may still state its own.
+        return "INSUFFICIENT_EVIDENCE", "CASE_EXECUTION", observation.failure_cause or "block_reason_missing", None
     if not observation.evidence_refs:
         return "INSUFFICIENT_EVIDENCE", "EVIDENCE", "evidence_missing", None
     if observation.status == "FAILED":

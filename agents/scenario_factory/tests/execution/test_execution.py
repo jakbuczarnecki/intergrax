@@ -298,9 +298,11 @@ async def test_a_preparation_over_its_limit_blocks_on_the_environment(
     assert (result.code_verdict, result.blocked_reason) == ("BLOCKED", "ENVIRONMENT")
     assert latency is None
     assert not runtime.requests
+    assert result.observations[0].failure_cause == "sfx.execution.preparation_timeout"
 
 
 async def test_work_over_the_approved_time_blocks_on_policy(world: World, runtime: Runtime) -> None:
     result, latency = await _run_preparing(world, work_seconds=5)
     assert (result.code_verdict, result.blocked_reason) == ("BLOCKED", "POLICY")
+    assert result.observations[0].failure_cause == "sfx.execution.case_time_limit"
     assert latency is not None

@@ -34,6 +34,7 @@ from agents.scenario_factory.execution import (
     DigestRefused,
     PackageRefused,
 )
+from intergrax.agents.acp_budget_enforcement_bridge import AcpBudgetExceededError
 from intergrax.applications._shared.cost_wiring import wire_application_cost
 from intergrax.contracts.execution_identity import RunId, TaskId, validate_run_id
 from intergrax.contracts.persisted_run_trace import (
@@ -75,9 +76,11 @@ class SandboxChildError(CodedSandboxFailure, RuntimeError):
 
 
 class _ChildPolicyRefused(CodedSandboxFailure, PermissionError):
-    def __init__(self, detail_code: str) -> None:
+    def __init__(self, error_type: str, detail_code: str) -> None:
         super().__init__("the sandbox child stopped on a policy refusal")
-        self.code, self.detail_code = "sfx.sandbox.child_policy", detail_code
+        budget = error_type == AcpBudgetExceededError.__name__
+        self.code = "sfx.sandbox.child_budget_exceeded" if budget else "sfx.sandbox.child_policy"
+        self.detail_code = detail_code
 
 
 class _ChildEnvironmentFailed(CodedSandboxFailure, OSError):
@@ -244,7 +247,7 @@ class ScaffoldSandboxRuntime:
                 "sandbox child did not finish a case: %s %s %s", answer.reason, answer.error_type, answer.detail_code
             )
             if answer.reason == "POLICY":
-                raise _ChildPolicyRefused(answer.detail_code)
+                raise _ChildPolicyRefused(answer.error_type, answer.detail_code)
             if answer.reason == "ENVIRONMENT":
                 raise _ChildEnvironmentFailed(answer.detail_code)
             raise SandboxChildError(f"sfx.sandbox.child_{answer.reason.lower()}", answer.detail_code)

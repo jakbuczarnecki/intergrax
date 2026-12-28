@@ -204,10 +204,10 @@ def _not_run(case_id: str, finding: CaseFinding | None = None) -> CaseObservatio
     return CaseObservation(case_id=case_id, status="NOT_RUN", output_json=None, evidence_refs=(), finding=finding)
 
 
-def _failure_of(error: BaseException) -> CaseFailure | None:
-    """The codes a sandbox failure states; any other exception names none."""
+def _failure_of(error: BaseException, code: str) -> CaseFailure:
+    """The codes a sandbox failure states; any other exception has only the runner's ``code``."""
     if not isinstance(error, CodedSandboxFailure):
-        return None
+        return CaseFailure(code=code)
     try:
         return CaseFailure(code=error.code, detail_code=error.detail_code or None)
     except ValidationError:  # a detail that is no code is not recorded; the sandbox code still is
@@ -425,7 +425,7 @@ class SandboxScenarioRunner:
                 evaluated = await runner.run_case(case)
             executed = runtime.executed
             if executed is None or evaluated.error is not None:
-                outcome = _ERROR
+                outcome, failure = _ERROR, CaseFailure(code="sfx.execution.error")
             else:
                 status, outcome = _STATES.get(executed.task_result.state, ("FAILED", _FAILED))
                 if status == "COMPLETED":
@@ -434,14 +434,24 @@ class SandboxScenarioRunner:
                         status, outcome, finding = "FAILED", _FAILED, "DOMAIN_JOB_NOT_IMPLEMENTED"
                     else:
                         output = _output_json(answer)
+                else:
+                    failure = CaseFailure(code=f"sfx.execution.task_{executed.task_result.state.value}")
         except TimeoutError:
-            status, outcome = ("BLOCKED", _POLICY) if limit.expired() else ("BLOCKED", _ENVIRONMENT)
-        except (AcpBudgetExceededError, PermissionError) as error:
-            status, outcome, failure = "BLOCKED", _POLICY, _failure_of(error)
+            if limit.expired():
+                status, outcome, code = "BLOCKED", _POLICY, "sfx.execution.case_time_limit"
+            else:
+                # No work time was measured only when the runtime was still being started.
+                phase = "preparation" if runtime.work_ms is None else "environment"
+                status, outcome, code = "BLOCKED", _ENVIRONMENT, f"sfx.execution.{phase}_timeout"
+            failure = CaseFailure(code=code)
+        except AcpBudgetExceededError as error:
+            status, outcome, failure = "BLOCKED", _POLICY, _failure_of(error, "sfx.execution.budget_exceeded")
+        except PermissionError as error:
+            status, outcome, failure = "BLOCKED", _POLICY, _failure_of(error, "sfx.execution.policy_refused")
         except OSError as error:
-            status, outcome, failure = "BLOCKED", _ENVIRONMENT, _failure_of(error)
+            status, outcome, failure = "BLOCKED", _ENVIRONMENT, _failure_of(error, "sfx.execution.environment_error")
         except Exception as error:  # noqa: BLE001 - any platform failure is recorded as ERROR, never as a pass
-            status, outcome, failure = "FAILED", _ERROR, _failure_of(error)
+            status, outcome, failure = "FAILED", _ERROR, _failure_of(error, "sfx.execution.error")
         observation = CaseObservation(
             case_id=case.case_id,
             status=status,
