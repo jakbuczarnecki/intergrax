@@ -1,5 +1,5 @@
 {
-  "input_revision": "131143c2f8b768d2b308108e448db84894bbed77",
+  "input_revision": "daa0ea37e8a909b4bfaad88b9fbaf2fe71d5b618",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -4869,10 +4869,13 @@
       "title": "RP16 check C-2, C-4, C-5: run before its commit, logger name changed, q22 alone does not prove one parse"
     },
     {
+      "files": [
+        "intergrax/runtime/long_running/checkpoint_resume_validation.py"
+      ],
       "group": "curated",
       "id": "RP16V-C3",
       "refs": [],
-      "settle": "Move the two imports to module level together with the line pin in the next EC re-pin; no gate is weakened and behaviour is unaffected until then.",
+      "settle": "RES2: no behaviour effect. Move the two imports to module level and move the line pin 45 in _compat_x_persisted_schema_reconciliation.py with them. See ECS-S5-42/RESIDUALS_RES2.md.",
       "severity": "LOW",
       "source": {
         "line": 90,
@@ -4880,8 +4883,9 @@
         "quote": "| C-3 | LOW |"
       },
       "status": "OPEN_EC",
+      "test": "tests/qualification/compat_x",
       "title": "Function-local imports in checkpoint_resume_validation.py keep a COMPAT-X line pin",
-      "work": "waits"
+      "work": "now"
     },
     {
       "basis": "INFO observations; F6 was corrected by ac98db7051 as the verdict records; F5 and F7 state limits of the evidence and ask no change.",
@@ -5095,6 +5099,11 @@
       "title": "Tool without side effects raising the boundary-closed error is reported with the wrong certainty"
     },
     {
+      "files": [
+        "intergrax/skills/registry/factory.py",
+        "intergrax/skills/providers/platform/manifests.py",
+        "intergrax/runtime/nexus/tools/invoker.py"
+      ],
       "group": "curated",
       "id": "S34-TS-SK-INFO",
       "refs": [
@@ -5119,7 +5128,7 @@
           "quote": "| SK-4 | INFO |"
         }
       ],
-      "settle": "No record settles these notes. The TOOL-LIFE-X and SKILL-X owner records each as not needing a change, or repairs it before the lifecycle verbs are composed (OPD-106 trigger).",
+      "settle": "RES2: TS-3 needs no change (retry only where the contract allows it). Open: SK-3 guard misses removed skills, SK-4 missing version bumps, TS-2 swap of a retired invoker, TS-4 upgrade note. See ECS-S5-42/RESIDUALS_RES2.md.",
       "severity": "INFO",
       "source": {
         "line": 55,
@@ -5127,8 +5136,9 @@
         "quote": "| TS-2 | INFO |"
       },
       "status": "OPEN_EC",
+      "test": "tests/unit/skills/test_skill_bundle_removal_refused.py",
       "title": "Tool and skill INFO notes TS-2, TS-3, TS-4, SK-3, SK-4 of the final review",
-      "work": "waits"
+      "work": "now"
     },
     {
       "basis": "Not new findings: SK-1 is R8 (row SKX-R6 family) and SK-2 is D7, carried with D8 and D9 under OPD-106.",
@@ -5367,8 +5377,10 @@
       "title": "memory.semantic_search: no run tenant check before the long-term branch"
     },
     {
+      "commit": "7ef26c3072889f451f265037e30be9e0e720f1a9",
       "group": "curated",
       "id": "REC-3-D2",
+      "note": "RES2: host technical accounts are SERVICE and hitl refuses them as approver. An unauthenticated caller naming itself like one is row REC-E2-G3. See ECS-S5-42/RESIDUALS_RES2.md.",
       "refs": [
         {
           "line": 12,
@@ -5376,18 +5388,21 @@
           "quote": "| 3 | LOW |"
         }
       ],
-      "settle": "Partly closed (RECV2, RECV3): E1 is closed, but no record read states D2 closed. A check by a non-author confirms that no technical account typed USER can be stored as approver, or it is repaired.",
       "severity": "LOW",
       "source": {
         "line": 36,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
         "quote": "| D2 | LOW, latent |"
       },
-      "status": "OPEN_EC",
-      "title": "hitl.submit_response can record the run starter or a technical account as approver",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+      "title": "hitl.submit_response can record the run starter or a technical account as approver"
     },
     {
+      "files": [
+        "intergrax/runtime/architecture/cost_quota.py",
+        "intergrax/tools/providers/cost/service.py"
+      ],
       "group": "curated",
       "id": "REC-5",
       "refs": [
@@ -5397,7 +5412,7 @@
           "quote": "| D6 | INFO |"
         }
       ],
-      "settle": "Residual after the REC repair (RECV2 finding 5 closed with a residual, D6): the quota owner gives scope ids a kind or checks ownership; no decision accepts it.",
+      "settle": "RES2: latent, no shipped host configures cost quotas. Give ResourceQuota a scope kind and evaluate a quota only under its own kind; ownership of non-tenant scopes within one host stays a host configuration matter. See ECS-S5-42/RESIDUALS_RES2.md.",
       "severity": "LOW",
       "source": {
         "line": 14,
@@ -5405,8 +5420,9 @@
         "quote": "| 5 | LOW |"
       },
       "status": "OPEN_EC",
+      "test": "tests/unit/tools/providers/test_cost_quota_scope_kind.py",
       "title": "Quota scope ids have no kind: agent:, application:, model: and tool: scopes have no ownership check",
-      "work": "waits"
+      "work": "now"
     },
     {
       "basis": "INFO, existed before the change, within one tenant; the RECV2 verdict leaves it INFO.",
@@ -5553,8 +5569,10 @@
       "title": "Declarative run binding not reset; queued task keeps its payload identity"
     },
     {
+      "commit": "daa0ea37e8a909b4bfaad88b9fbaf2fe71d5b618",
       "group": "curated",
       "id": "REC-G1-G2",
+      "note": "RES2: the six call-site tests exist (b6e8c0931ca81d6b3720e01240f9d4bcc2617b43); the ACP test now fails on a rebuilt identity. Each shown to fail under a local mutation. See ECS-S5-42/RESIDUALS_RES2.md.",
       "refs": [
         {
           "line": 73,
@@ -5562,16 +5580,15 @@
           "quote": "| G2 | LOW |"
         }
       ],
-      "settle": "Tests by the RP13 author. No record read states they were added and this item did not verify it.",
       "severity": "LOW",
       "source": {
         "line": 72,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
         "quote": "| G1 | LOW |"
       },
-      "status": "OPEN_EC",
-      "title": "Missing principal-type tests at five host call sites; ACP test cannot tell a rebuilt identity",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/agents/authoring/test_acp_session_identity.py",
+      "title": "Missing principal-type tests at five host call sites; ACP test cannot tell a rebuilt identity"
     },
     {
       "commit": "807539b774b4b6c79c31c241aae1d77048059183",
@@ -5620,8 +5637,10 @@
       "title": "Comment said redrive skips the earlier authorization"
     },
     {
+      "commit": "2ff335eab4734237d8bc883d5701109ea9330e99",
       "group": "curated",
       "id": "TEN3-F2-F3",
+      "note": "RES2: both tests fail when the protection is removed; F3 test is test_nexus_worker_governance_admission.py. Direct ToolRegistry.register without a wiring tenant is row TSEL-A. See ECS-S5-42/RESIDUALS_RES2.md.",
       "refs": [
         {
           "line": 55,
@@ -5629,16 +5648,15 @@
           "quote": "| F3 | LOW |"
         }
       ],
-      "settle": "Closed only by reading (RP15 implementer): F2 for application-owned and MCP registrations (residual: row TSEL-A), F3 closed. An independent reading or a test settles them.",
       "severity": "LOW",
       "source": {
         "line": 54,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
         "quote": "| F2 | LOW |"
       },
-      "status": "OPEN_EC",
-      "title": "Tool without wiring context gets empty wiring (F2); standalone worker accepts any tenant (F3)",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/tools/core/test_tool_tenant_isolation_gates.py",
+      "title": "Tool without wiring context gets empty wiring (F2); standalone worker accepts any tenant (F3)"
     },
     {
       "group": "curated",
@@ -5794,6 +5812,12 @@
       "title": "TRACE-X comment still said the log names the tenant"
     },
     {
+      "files": [
+        "intergrax/runtime/long_running/wiring.py",
+        "intergrax/runtime/long_running/store.py",
+        "intergrax/runtime/long_running/postgresql_task_checkpoint_store.py",
+        "intergrax/runtime/long_running/scheduled_resume.py"
+      ],
       "group": "curated",
       "id": "SCH2-4-7",
       "refs": [
@@ -5813,7 +5837,7 @@
           "quote": "| 7 | INFO |"
         }
       ],
-      "settle": "Recorded open by the check; the scheduler owner repairs or records why not needed. No shipped store or caller is affected per the check.",
+      "settle": "RES2: 4 and 6 need no change. 5 is reachable through a tab-padded recurrence rule tenant: repair wiring.py:109 to compare exactly. 7: list_due and cancel have no product caller and no tenant filter; add one. See ECS-S5-42/RESIDUALS_RES2.md.",
       "severity": "LOW",
       "source": {
         "line": 22,
@@ -5821,14 +5845,19 @@
         "quote": "| 4 | LOW |"
       },
       "status": "OPEN_EC",
+      "test": "tests/unit/runtime/long_running/test_scheduler_host_tenant_gaps.py",
       "title": "SCH2 4-7: filter-ignoring store, tab-padded ids, wrapper signature check, unfiltered list_due and cancel",
-      "work": "waits"
+      "work": "now"
     },
     {
+      "files": [
+        "applications/legal_application/serving/fastapi_router.py",
+        "applications/legal_application/serving/runtime_bridge.py"
+      ],
       "group": "curated",
       "id": "SCH2-10",
       "refs": [],
-      "settle": "The legal_application owner passes the verified identity through to_task, or records why tools needing it are not offered there.",
+      "settle": "RES2: reachable only when the operator enables an identity-bound tool through ENABLED_TOOLS; refused then (fails closed). Carry the verified harness principal into Task.canonical_identity as the research router does. See ECS-S5-42/RESIDUALS_RES2.md.",
       "severity": "LOW",
       "source": {
         "line": 28,
@@ -5836,8 +5865,9 @@
         "quote": "| 10 | LOW |"
       },
       "status": "OPEN_EC",
+      "test": "tests/unit/applications/test_legal_verified_identity_carried.py",
       "title": "legal_application to_task drops the verified identity",
-      "work": "waits"
+      "work": "now"
     },
     {
       "commit": "120b41a11ff6496ca22edb5e80e297701e9a0c0a",
@@ -6224,10 +6254,13 @@
       "title": "LKW model runtime proof passed a run id as Task.task_id"
     },
     {
+      "files": [
+        "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py"
+      ],
       "group": "curated",
       "id": "R-REG6-LKW-E2E",
       "refs": [],
-      "settle": "The LKW owner analyses test_cross_provider_three_mode_e2e and test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifecycles; the RECV record shows them red without the EC change.",
+      "settle": "RES2: cause found. Search returns the whole workspace corpus without a relevance cutoff, so the all-hits-one-source assertions fail; a second test fault in the fake LLM is repaired. The orchestrator chooses the assertion repair or a product cutoff. See ECS-S5-42/RESIDUALS_RES2.md.",
       "severity": "UNRATED",
       "source": {
         "line": 324,
@@ -6235,8 +6268,9 @@
         "quote": "- R-REG6-LKW-E2E (UNRATED)"
       },
       "status": "OPEN_EC",
+      "test": "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py",
       "title": "two LKW cross-provider e2e nodes red, also red on development 5ddf7cc80b; cause not analysed",
-      "work": "waits"
+      "work": "now"
     },
     {
       "decision": [],
@@ -6437,10 +6471,13 @@
       "unblock": "The two hosts pass a tenant id, or ARCH-FREEZE records why not needed."
     },
     {
+      "files": [
+        "intergrax/runtime/long_running/wiring.py"
+      ],
       "group": "curated",
       "id": "R-REG6-SCH-EXACT-TENANT",
       "refs": [],
-      "settle": "The scheduler owner decides whether the execution gate should normalise tenant ids like the store does; today a padded row is claimed and then refused (fails closed).",
+      "settle": "RES2: keep the exact gate; repair wiring.py:109 to compare the rule tenant exactly, so a padded rule is refused at composition instead of never running. See ECS-S5-42/RESIDUALS_RES2.md.",
       "severity": "INFO",
       "source": {
         "line": 337,
@@ -6448,8 +6485,9 @@
         "quote": "- R-REG6-SCH-EXACT-TENANT (INFO)"
       },
       "status": "OPEN_EC",
+      "test": "tests/unit/runtime/long_running/test_scheduler_host_tenant_gaps.py",
       "title": "execution gate compares tenant ids exactly; a lab recurrence rule of another tenant fails at wiring",
-      "work": "waits"
+      "work": "now"
     },
     {
       "commit": "0d44a9b34bd5b5686b982b1c6587e17ae6fcb3a9",
@@ -8608,7 +8646,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "37 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "34 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -8626,11 +8664,19 @@
     "by_status": {
       "DISPOSITIONED": 143,
       "EXACT_BLOCKED": 115,
-      "FIXED": 121,
-      "OPEN_EC": 37
+      "FIXED": 124,
+      "OPEN_EC": 34
     },
     "ec_owned_unresolved_blocker": [],
-    "open_ec_now": [],
+    "open_ec_now": [
+      "R-REG6-LKW-E2E",
+      "R-REG6-SCH-EXACT-TENANT",
+      "REC-5",
+      "RP16V-C3",
+      "S34-TS-SK-INFO",
+      "SCH2-10",
+      "SCH2-4-7"
+    ],
     "open_ec_waits": [
       "A2-001",
       "A2-017",
@@ -8652,20 +8698,10 @@
       "R-J-REUSE-STALE",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
-      "R-REG6-LKW-E2E",
-      "R-REG6-SCH-EXACT-TENANT",
-      "REC-3-D2",
-      "REC-5",
       "REC-E2-G3",
-      "REC-G1-G2",
-      "RP16V-C3",
       "S2-D-F4",
       "S2-F3-RP7",
       "S2-R8-V4",
-      "S34-TS-SK-INFO",
-      "SCH2-10",
-      "SCH2-4-7",
-      "TEN3-F2-F3",
       "TEN3-F5",
       "TEN3-F6-F8",
       "TLXV3-NV-7"
@@ -8691,14 +8727,14 @@
       "FIXED": {
         "HIGH": 4,
         "INFO": 7,
-        "LOW": 42,
+        "LOW": 45,
         "MEDIUM": 14,
         "UNRATED": 54
       },
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 5,
-        "LOW": 10,
+        "LOW": 7,
         "MEDIUM": 3,
         "UNRATED": 17
       }
