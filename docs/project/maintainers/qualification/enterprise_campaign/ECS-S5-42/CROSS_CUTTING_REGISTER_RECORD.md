@@ -362,3 +362,9 @@ here so that their rows have a source; the state and reason of each are on the r
 - `build_cross_cutting_register.py` (write, then `--check`) and `tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py`.
 
 Nothing here is independently verified.
+
+## Addition after the merge of ECS-S2-01-RP16V
+
+Three rows for `ECS-S2-01/INDEPENDENT_CHECK_RP16.md`: RP16V-C1 and RP16V-C2C4C5 (DISPOSITIONED), RP16V-C3 (OPEN_EC). Totals: 416 rows: FIXED 121, DISPOSITIONED 143, EXACT_BLOCKED 115, OPEN_EC 37. Register test file: 19 passed.
+
+Nothing here is independently verified.

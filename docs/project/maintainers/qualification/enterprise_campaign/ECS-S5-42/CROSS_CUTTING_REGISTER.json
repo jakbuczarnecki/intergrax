@@ -4839,6 +4839,51 @@
       "work": "waits"
     },
     {
+      "basis": "Repaired by the register refresh ECS-S5-42-REG (33024f41874070e47d7967853c25f0cd105617c4, 19 passed). Not independently verified.",
+      "group": "curated",
+      "id": "RP16V-C1",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 88,
+        "path": "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
+        "quote": "| C-1 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Five tests of the cross-cutting register test file red on the RP16 batch"
+    },
+    {
+      "basis": "C-2: the check's own run at the candidate (12 passed) covers the result. C-4 and C-5 are INFO observations that ask no change; the check read the single parse call in the source.",
+      "group": "curated",
+      "id": "RP16V-C2C4C5",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 89,
+        "path": "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
+        "quote": "| C-2 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "RP16 check C-2, C-4, C-5: run before its commit, logger name changed, q22 alone does not prove one parse"
+    },
+    {
+      "group": "curated",
+      "id": "RP16V-C3",
+      "refs": [],
+      "settle": "Move the two imports to module level together with the line pin in the next EC re-pin; no gate is weakened and behaviour is unaffected until then.",
+      "severity": "LOW",
+      "source": {
+        "line": 90,
+        "path": "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
+        "quote": "| C-3 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Function-local imports in checkpoint_resume_validation.py keep a COMPAT-X line pin",
+      "work": "waits"
+    },
+    {
       "basis": "INFO observations; F6 was corrected by ac98db7051 as the verdict records; F5 and F7 state limits of the evidence and ask no change.",
       "group": "curated",
       "id": "S2-D-F5F7",
@@ -8112,6 +8157,7 @@
       "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_V2_JOINT_QUAL_ALIGNMENT.md",
       "ECS-S2-01/GATE_VERDICT.md",
+      "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
       "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
       "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
       "ECS-S2-01/REPIN_10.md",
@@ -8148,6 +8194,7 @@
     "read": [
       "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_VERDICT.md",
+      "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
       "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
       "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
       "ECS-S2-01/REPIN_5.md",
@@ -8561,7 +8608,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "36 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "37 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -8571,16 +8618,16 @@
       "BLOCKER": 2,
       "HIGH": 17,
       "INFO": 35,
-      "LOW": 87,
-      "MEDIUM": 38,
+      "LOW": 89,
+      "MEDIUM": 39,
       "MEDIUM-LOW": 1,
       "UNRATED": 233
     },
     "by_status": {
-      "DISPOSITIONED": 141,
+      "DISPOSITIONED": 143,
       "EXACT_BLOCKED": 115,
       "FIXED": 121,
-      "OPEN_EC": 36
+      "OPEN_EC": 37
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [],
@@ -8611,6 +8658,7 @@
       "REC-5",
       "REC-E2-G3",
       "REC-G1-G2",
+      "RP16V-C3",
       "S2-D-F4",
       "S2-F3-RP7",
       "S2-R8-V4",
@@ -8627,8 +8675,8 @@
         "BLOCKER": 1,
         "HIGH": 5,
         "INFO": 20,
-        "LOW": 22,
-        "MEDIUM": 11,
+        "LOW": 23,
+        "MEDIUM": 12,
         "MEDIUM-LOW": 1,
         "UNRATED": 81
       },
@@ -8650,12 +8698,12 @@
       "OPEN_EC": {
         "HIGH": 2,
         "INFO": 5,
-        "LOW": 9,
+        "LOW": 10,
         "MEDIUM": 3,
         "UNRATED": 17
       }
     },
-    "total": 413
+    "total": 416
   },
   "version": 1
 }
