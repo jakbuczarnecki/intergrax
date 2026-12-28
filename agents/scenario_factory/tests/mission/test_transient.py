@@ -67,7 +67,12 @@ def test_a_revocation_stops_the_retry(make: Callable[..., World]) -> None:
     world = make()
     _until_engineering(world)
     pauses = _flaky(world, TRANSIENT_ATTEMPTS)
-    world.driver._pause = lambda seconds: (pauses.append(seconds), world.revoke())
+
+    def revoke_while_waiting(seconds: float) -> None:
+        pauses.append(seconds)
+        world.revoke()
+
+    world.driver._pause = revoke_while_waiting
 
     result = world.step()
 
