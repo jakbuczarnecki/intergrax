@@ -10,7 +10,7 @@
 | Replay head | `924360fe6139d3e9dbb49d865108dfbc734cca14` (differs from the audited commit under `docs/` only) |
 | Pin state | G2 pinned by the delegate under OD-AF-51 (record OD-AF-99); not ratified by the Operator; merged to `development` as `7f6de042208e7b643574bd4dbd73933fe78269f2` |
 | Policy | IIAC-2026-11-05.1 (IIAC-GOV-1) |
-| Verdict | **FAIL** (no PASS can be given: the replay did not complete and recorded one failure; neither establishes a product defect) |
+| Verdict | **CONDITIONAL** (current, section 12; not certifying). The FAIL of the first and second replays stays as history (sections 6 and 11) |
 
 ## 1. Authority and independence
 
@@ -172,3 +172,91 @@ Skips (node by position in the collection of section 10; reason read from the so
 Open: BLOCKER 0, CRITICAL 0, MAJOR 1, MINOR 3, INFO 1.
 
 **Verdict of the second replay: FAIL.** Nothing that reported was red, and that is not a PASS: 463 of 1124 tests gave no result, so the replay condition of runbook step 11 is not met at this G2. No third run was made.
+
+## 12. Segments A and B 2026-12-28 (AFS-W4-02-P383)
+
+**Authority.** Relayed by the orchestrator: after the second replay the Operator consented in chat on 2026-12-28, in substance to continue autonomously to the end without waiting for further consents; being recorded as OD-AF-102. That record is not in the repository at the head of these segments and the auditor did not verify it. OD-AF-101, which records the consent to the second replay, is in the repository at this head. The Operator-mode heavy-test variable was not set.
+
+**Head.** `fc9519902616f9195cc7382af756571713f06754`. It differs from G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`, from the first replay head and from the second (`886c25762a32ae13bf083ad886615fc153e47075`) under `docs/` only, so product and test trees were identical in every run that counts here. The virtual environment is the one synced for the second replay (`uv run --no-sync`, same extras).
+
+**Runs.** Two bounded background runs, one after the other, each once, no xdist, `-q -rfEs`, JUnit under `.tmp/proof/rb2-g9-3/` (not committed). Other sessions' pytest runs were on the machine (eight at the start of segment A, 5.7 GB free).
+
+| Segment | Content | Started / ended (UTC) | Duration | Exit | Passed | Failed | Errors | Skipped |
+|---|---|---|---|---|---|---|---|---|
+| A | the 25 matrix files after the freshness file, matrix order, limit 7200 s | 2026-12-28T14:51:49Z / 2026-12-28T15:00:53Z | 543.5 s | 0 | 460 | 0 | 0 | 0 |
+| B | nodes 662-664 of the freshness file by node id, limit 2400 s | 2026-12-28T15:01:40Z / 2026-12-28T15:24:47Z | 1387.0 s | 0 | 3 | 0 | 0 | 0 |
+
+Failed or errored nodes: none. Skips: none. The JUnit cases of each segment equal, in number, identity and order, the collected nodes 665-1124 (A) and 662-664 (B).
+
+**Coverage.** Positions are those of the collection of section 10 (1124 distinct nodes). Results 1-661 of the second replay have no JUnit: their identity rests on collection order.
+
+| Nodes | Count | File | Reported by | Head |
+|---|---|---|---|---|
+| 1-20 | 20 | `tests/unit/governance/test_iiac_negative_guards.py` | replay 2 | `886c25762a` |
+| 21-51 | 31 | `tests/unit/governance/test_e05_role_separation_identity.py` | replay 2 | `886c25762a` |
+| 52-89 | 38 | `tests/unit/governance/test_iiac_activation_gate.py` | replay 2 | `886c25762a` |
+| 90-118 | 29 | `tests/unit/governance/test_held_paths.py` | replay 2 | `886c25762a` |
+| 119-200 | 82 | `tests/unit/governance/test_iiac_new_verifiers.py` | replay 2 | `886c25762a` |
+| 201-205 | 5 | `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | replay 2 | `886c25762a` |
+| 206-216 | 11 | `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py` | replay 2 | `886c25762a` |
+| 217-220 | 4 | `applications/legal_application/tests/host/test_legal_host_app.py` | replay 2 | `886c25762a` |
+| 221-221 | 1 | `applications/legal_application/tests/host/test_legal_runs_tenant_binding.py` | replay 2 | `886c25762a` |
+| 222-223 | 2 | `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` | replay 2 | `886c25762a` |
+| 224-225 | 2 | `applications/research_application/tests/host/test_research_host_tenant_gate.py` | replay 2 | `886c25762a` |
+| 226-228 | 3 | `tests/integration/applications/test_unified_execution_entry_j3.py` | replay 2 | `886c25762a` |
+| 229-254 | 26 | `tests/qualification/compat_x/test_compat_x_pdc_x_p7_repin_delta.py` | replay 2 | `886c25762a` |
+| 255-291 | 37 | `tests/qualification/prod_q/test_prod_q_p0_integrity.py` | replay 2 | `886c25762a` |
+| 292-648 | 357 | `tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py` | replay 2 | `886c25762a` |
+| 649-661 | 13 | `tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py` | replay 2 | `886c25762a` |
+| 662-664 | 3 | `tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py` | segment B | `fc95199026` |
+| 665-679 | 15 | `tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py` | segment A | `fc95199026` |
+| 680-684 | 5 | `tests/unit/applications/test_fc2_queue_worker_fail_closed.py` | segment A | `fc95199026` |
+| 685-688 | 4 | `tests/unit/applications/test_host_tenant_bound_execution.py` | segment A | `fc95199026` |
+| 689-695 | 7 | `tests/unit/applications/test_queue_worker_active_work_wiring.py` | segment A | `fc95199026` |
+| 696-751 | 56 | `tests/unit/contracts/test_ecs_s5_42_p34_frozen_exception_interpreter_attributes.py` | segment A | `fc95199026` |
+| 752-847 | 96 | `tests/unit/governance/test_igx_goal_spec.py` | segment A | `fc95199026` |
+| 848-870 | 23 | `tests/unit/queueing/providers/test_celery_task_queue.py` | segment A | `fc95199026` |
+| 871-881 | 11 | `tests/unit/runtime/architecture/test_gr10_r12_r2_worker_continuation_durability_mode.py` | segment A | `fc95199026` |
+| 882-902 | 21 | `tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py` | segment A | `fc95199026` |
+| 903-911 | 9 | `tests/unit/runtime/architecture/test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation.py` | segment A | `fc95199026` |
+| 912-918 | 7 | `tests/unit/runtime/background_execution/test_background_execution_bootstrap.py` | segment A | `fc95199026` |
+| 919-919 | 1 | `tests/unit/runtime/background_execution/test_ue_11e_redelivery_recovery.py` | segment A | `fc95199026` |
+| 920-932 | 13 | `tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py` | segment A | `fc95199026` |
+| 933-941 | 9 | `tests/unit/runtime/capacity/test_capacity_events_gate.py` | segment A | `fc95199026` |
+| 942-951 | 10 | `tests/unit/runtime/execution/deadline_authority/test_harness_02_r1a_qualification.py` | segment A | `fc95199026` |
+| 952-963 | 12 | `tests/unit/runtime/long_running/test_pba_fix_a_checkpoint_port_consumption.py` | segment A | `fc95199026` |
+| 964-967 | 4 | `tests/unit/runtime/nexus/test_ecs_x_prodv_r2_production_paths.py` | segment A | `fc95199026` |
+| 968-972 | 5 | `tests/unit/runtime/task/test_nexus_worker_governance_admission.py` | segment A | `fc95199026` |
+| 973-986 | 14 | `tests/unit/testing_support/test_npsc5f_final_protected_drift.py` | segment A | `fc95199026` |
+| 987-988 | 2 | `tests/unit/tools/core/test_handler.py` | segment A | `fc95199026` |
+| 989-1028 | 40 | `tests/unit/tools/core/test_run_tenant_bound_tools.py` | segment A | `fc95199026` |
+| 1029-1047 | 19 | `tests/unit/tools/core/test_tool_tenant_isolation_gates.py` | segment A | `fc95199026` |
+| 1048-1052 | 5 | `tests/unit/tools/providers/message_bus/test_message_bus_extensions.py` | segment A | `fc95199026` |
+| 1053-1067 | 15 | `tests/unit/tools/providers/rag/test_rag_retrieve.py` | segment A | `fc95199026` |
+| 1068-1124 | 57 | `tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py` | segment A | `fc95199026` |
+
+Total: each of the 1124 nodes is reported exactly once: 1121 passed, 3 skipped (69, 267, 271; reasons in section 11), 0 failed, 0 errors.
+
+**This is segmented evidence, not one complete replay.** It was produced by three runs at two heads; the first of them was stopped at its limit.
+
+**Ruling on runbook step 11.** Step 11 as written is not satisfied: it names the single command of `test_matrix.txt` and the Operator-mode flag set by the Operator, and neither was met. The substance is met in my judgement: every node of the matrix has a result on an identical product and test tree, and none is red. The limits of that judgement: no single process ran the whole list, so order or state effects across the two boundaries were not exercised, and 661 results are identified by position only. Accepting segmented evidence in place of the single command changes a requirement. That is the Operator's decision, not the auditor's.
+
+**Verdict: CONDITIONAL.** It is not a PASS and it is not activation authority (`iiac_activation_gate.py` refuses CONDITIONAL, ACT-N05). The condition, either of:
+
+- the Operator records, naming G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`, that this segmented evidence satisfies step 11; or
+- one complete run of the single command at a head with the same product and test tree reports all 1124 nodes with none red (the Operator's act; at the observed pace the eight real-ledger tests alone need about an hour).
+
+I found no other reason to withhold a PASS; the open MINOR findings do not block one in my judgement. A change of verdict after the condition is met needs a new dated entry by a Session B auditor.
+
+**Findings after the segments.**
+
+| Id | Severity | State |
+|---|---|---|
+| F-G9-01 | MAJOR | open as the condition above: every node now has a result, but not from one complete run of the single command |
+| F-G9-02 | MAJOR | closed: not reproduced (section 11) |
+| F-G9-03 | MINOR | open, unchanged |
+| F-G9-04 | MINOR | open, unchanged |
+| F-G9-05 | INFO | unchanged |
+| F-G9-06 | MINOR | open: slow, not hung. The three nodes of segment B passed in 1380 s. `_row_head_freshness.py:69-84` starts up to four git processes for one row head and path. No workflow under `.github/` names the file |
+
+Open: BLOCKER 0, CRITICAL 0, MAJOR 1, MINOR 3, INFO 1.
