@@ -131,7 +131,15 @@
             "$ref": "#/components/schemas/ArtifactVersionRef"
           },
           "decision_proposal": {
-            "$ref": "#/components/schemas/DecisionProposalRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionProposalRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "reviewed_digest": {
             "pattern": "^sha256:[0-9a-f]{64}$",
@@ -157,8 +165,7 @@
           "workspace_id",
           "scenario_id",
           "blueprint_ref",
-          "reviewed_digest",
-          "decision_proposal"
+          "reviewed_digest"
         ],
         "title": "ApproveBlueprintCommand",
         "type": "object"
@@ -168,7 +175,15 @@
         "description": "A human releases one dossier for export (OD-SFX-18, a decision of its own).",
         "properties": {
           "decision_proposal": {
-            "$ref": "#/components/schemas/DecisionProposalRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionProposalRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "dossier_ref": {
             "$ref": "#/components/schemas/ArtifactVersionRef"
@@ -197,8 +212,7 @@
           "workspace_id",
           "scenario_id",
           "dossier_ref",
-          "reviewed_digest",
-          "decision_proposal"
+          "reviewed_digest"
         ],
         "title": "ApproveDossierExportCommand",
         "type": "object"
@@ -1242,7 +1256,15 @@
         "description": "A human who is not the implementer certifies one reviewed qualification (OD-SFX-18).",
         "properties": {
           "decision_proposal": {
-            "$ref": "#/components/schemas/DecisionProposalRef"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionProposalRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "qualification_ref": {
             "$ref": "#/components/schemas/ArtifactVersionRef"
@@ -1271,8 +1293,7 @@
           "workspace_id",
           "scenario_id",
           "qualification_ref",
-          "reviewed_digest",
-          "decision_proposal"
+          "reviewed_digest"
         ],
         "title": "CertifySandboxCommand",
         "type": "object"
