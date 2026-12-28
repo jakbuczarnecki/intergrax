@@ -1,0 +1,128 @@
+# AFS-G2-01 light evidence for G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999
+
+Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It does not change the PT-Q02 audit (NOT PASS) or the Session B records.
+
+## Subject
+
+| Name | Value |
+| --- | --- |
+| G2 | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` |
+| HEAD of every run | `6c0f71a0014a360bcf2464deeff20b237d054874` |
+| G2 to HEAD | every changed path is under `docs/` |
+| Obligation list | the (c) list of `audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md` section 7 (50 obligations) |
+| Proof | `.tmp/proof/afs-g2-01/light/` (log and exit record per command; local, not committed) |
+
+## Totals
+
+| evidenced | red | not run | all |
+| --- | --- | --- | --- |
+| 10 | 24 | 16 | 50 |
+
+Red: R17, PT-V04, replay rows 28-35 and 37-50.
+
+"Not run" includes three kinds: never started, and two commands started but stopped at the time limit (R03, closed-world strict-certify).
+
+## What the red and incomplete results mean
+
+- R17: exit 1 `STALE`, the result the audit expected. It still needs a disposition.
+- PT-V04: the runner reports `complete: false` only because its first step is the same F10 check (exit 1 `STALE`). Its pytest step (190 passed) and traceability step (exit 0) were green, and the tracked tree and HEAD were unchanged.
+- Replay rows: the command stopped at collection with `ModuleNotFoundError: No module named 'celery'` (imported by `intergrax/queueing/providers/celery/celery_task_queue.py`, reached from `tests/unit/queueing/providers/test_celery_task_queue.py`). No test ran, so this is neither a product test failure nor a product pass. `celery` is declared in the `dev` and `dev-ci` extras, which were not part of the command. It was not rerun (one run per command).
+- R03 and strict-certify: exit 124 after 1200 s with no output. Nothing is known about their result.
+
+Head of the replay collection traceback:
+
+```text
+ImportError while importing test module '...\tests\unit\queueing\providers\test_celery_task_queue.py'.
+tests\unit\queueing\providers\test_celery_task_queue.py:15: in <module>
+    from intergrax.queueing.providers.celery.celery_task_queue import CeleryTaskQueue
+intergrax\queueing\providers\celery\celery_task_queue.py:10: in <module>
+    from celery import Celery
+E   ModuleNotFoundError: No module named 'celery'
+```
+
+## Run conditions
+
+- Each command ran once, through `python scripts/hooks/igx_bounded.py run --name <id> --limit 1200 --dir .tmp/proof/afs-g2-01/light -- <command>`, without xdist and without `IGX_OPERATOR_HEAVY_TESTS`. No CI run was dispatched.
+- Extras: `llm-ollama` for every pytest command and for PT-V04, plus `mcp` for R06. The script commands (i05 to i09) used no extra.
+- Deviation from the sequential order: i06, i07, i08 and i09 overlapped (each call moved to the background while the next one started). Contention may have lengthened i06, i07 and i09; this was not measured. The other commands ran one at a time.
+- Order of execution: i05, i06, i07, i08, i09, i10, i11 (R07, R09, R11, R12, R14, R22, R13), i13, i12.
+- PT-V04 was run after reading its script: it starts three local subprocesses (F10 check, six test files, traceability verifier), with no vendor call and no CI dispatch in the script.
+
+## RB-2 g9 matrix command
+
+The audit and the brief for this item refer to an earlier diagnosis that the replay failure on `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` (result 222) is a missing `ollama` package. This run does not confirm or refute it: that file was not executed here, and Session B dossier section 10 records the cause as not determined. The same section records 1124 collected tests and a projected duration of about 4100 s (about 70 minutes, a rough figure).
+
+## Commands
+
+| Id | Exact command | Exit | Duration (s) | Start to end (UTC, 2026-12-28) | Summary line |
+| --- | --- | --- | --- | --- | --- |
+| i05-pre-g2 | `uv run python scripts/governance/verify_rw_plan_phase_check3.py --pre-g2` | 0 | 53.4 | 07:16:43 to 07:17:37 | CHECK3_STRUCTURE_GREEN=YES; PRE_G2_OP_B_SETTLEMENT=PASS; RW_PLAN_AUDIT=NOT_PERFORMED |
+| i06-strict-certify | `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/proof/afs-g2-01/b1` | 124 | 1200.7 | 07:18:07 to 07:38:07 | no output; ended at the 20 minute limit |
+| i07-r03 | `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --report-only --output-dir .tmp/session/w2-recovery-01/b1/closed-world` | 124 | 1200.9 | 07:21:32 to 07:41:33 | no output; ended at the 20 minute limit |
+| i08-r05 | `uv run python scripts/governance/lint_iiac_closure_regex.py` | 0 | 1.9 | 07:25:00 to 07:25:02 | scanned 16 file(s), 0 match(es) |
+| i09-r17 | `uv run python scripts/qualification/render_ebh7_f10_normative_matrix.py --check` | 1 | 405.3 | 07:25:41 to 07:32:26 | STALE |
+| i10-r06 | `uv run --extra llm-ollama --extra mcp python -m pytest tests/qualification/mcp_server_x/test_mcp_server_x_p7_l2_security_trace.py tests/qualification/mcp_server_x/test_mcp_server_x_p7_l3_invoke_security.py -q --tb=line` | 0 | 145.8 | 07:42:17 to 07:44:43 | 41 passed, 19 warnings in 103.44s |
+| i11-r07 | `uv run --extra llm-ollama python -m pytest tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q02_restart_resume_closed_world_parity tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py::test_txp6_q10_semantic_owner_discovery_exact_parity tests/qualification/trace_x/test_trace_x_p5_r2_closed_world_gates.py::test_txp5cw_q03_configured_execution_paths_closed_world_parity tests/qualification/trace_x/test_trace_x_p5_r2_closed_world_gates.py::test_txp5cw_q13_semantic_owner_duplicate_matrix -q --tb=line` | 0 | 191.2 | 07:44:44 to 07:47:55 | 4 passed in 38.28s |
+| i11-r09 | `uv run --extra llm-ollama python -m pytest tests/qualification/tenant_x/test_tenant_x_p0_fast.py -q --tb=line` | 0 | 6.4 | 07:47:56 to 07:48:02 | 64 passed in 1.20s |
+| i11-r11 | `uv run --extra llm-ollama python -m pytest tests/qualification/trace_x/test_trace_x_p0_baseline.py -q --tb=line` | 0 | 97.1 | 07:48:03 to 07:49:40 | 48 passed in 30.99s |
+| i11-r12 | `uv run --extra llm-ollama python -m pytest tests/integration/decision_system/test_concurrent_finalization.py -q --tb=line` | 0 | 14.6 | 07:49:40 to 07:49:55 | 1 passed in 3.73s |
+| i11-r14 | `uv run --extra llm-ollama python -m pytest tests/qualification/state_x/test_state_x_p0_baseline.py -q --tb=line` | 0 | 8.3 | 07:49:55 to 07:50:04 | 37 passed in 2.60s |
+| i11-r22 | `uv run --extra llm-ollama python -m pytest tests/qualification/roadmap_replay_x/test_roadmap_replay_x_scoped_path_net_zero.py -q --tb=line` | 0 | 11.6 | 07:50:04 to 07:50:16 | 8 passed in 5.92s |
+| i11-r13 | `uv run --extra llm-ollama python -m pytest tests/qualification/ent_audit_x/unit/test_od_ent_02_verifiers.py tests/qualification/ent_audit_x/unit/test_changed_since_impact_map.py -q --tb=line` | 0 | 12.0 | 07:50:16 to 07:50:28 | 38 passed in 6.21s |
+| i13-replay | `uv run --extra llm-ollama pytest tests/unit/queueing/providers/test_celery_task_queue.py tests/unit/applications/test_queue_worker_active_work_wiring.py applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py applications/research_application/tests/host/test_research_host_tenant_gate.py applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py applications/legal_application/tests/host/test_legal_runs_tenant_binding.py applications/legal_application/tests/host/test_legal_host_app.py applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | 2 | 37.5 | 07:50:30 to 07:51:07 | 1 warning, 1 error in 3.78s (collection error, 0 tests executed) |
+| i12-ptv04 | `uv run --extra llm-ollama python scripts/qualification/run_pt_v04_s1_baseline.py` | 1 | 237.2 | 07:51:08 to 07:55:05 | "complete": false (F10 check exit 1 STALE; pytest 190 passed; traceability all checks passed) |
+
+## Obligations
+
+| Obligation | Command | HEAD | Exit | Counts or reason | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Expected-red probe | draft PR, one Regression gate run | 6c0f71a001 | - | CI; outside this task | not run |
+| pt_b01 | `ci-run --profile pt_b01` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| pt_b02 | `ci-run --profile pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| pt_v03 | `ci-run --profile pt_v03` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| R03 | i07-r03 | 6c0f71a001 | 124 | not completed: 20 minute limit, no output | not run |
+| R05 | i08-r05 | 6c0f71a001 | 0 | 16 files scanned, 0 matches | evidenced |
+| R17 | i09-r17 | 6c0f71a001 | 1 | STALE (expected until the M3 rebinding; needs a disposition) | red |
+| R04 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; Operator disposition | not run |
+| R24 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; Operator disposition | not run |
+| R25 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; Operator disposition | not run |
+| R06 (two mcp_server_x files) | i10-r06 | 6c0f71a001 | 0 | 41 passed | evidenced |
+| R07 | i11-r07 | 6c0f71a001 | 0 | 4 passed | evidenced |
+| R09 | i11-r09 | 6c0f71a001 | 0 | 64 passed | evidenced |
+| R11 | i11-r11 | 6c0f71a001 | 0 | 48 passed | evidenced |
+| R12 | i11-r12 | 6c0f71a001 | 0 | 1 passed | evidenced |
+| R14 | i11-r14 | 6c0f71a001 | 0 | 37 passed | evidenced |
+| R22 | i11-r22 | 6c0f71a001 | 0 | 8 passed | evidenced |
+| R13 (two ent_audit_x files) | i11-r13 | 6c0f71a001 | 0 | 38 passed | evidenced |
+| R08 | part of `pt_b01 or pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| R15 | part of `pt_b01 or pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| R16 | part of `pt_b01 or pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| S03 | part of `pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| PT-V04 | i12-ptv04 | 6c0f71a001 | 1 | F10 check exit 1; 190 passed; traceability OK | red |
+| Replay row 28 `intergrax/queueing/providers/celery/celery_task_queue.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 29 `intergrax/queueing/task_index.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 30 `intergrax/applications/_shared/queue_worker_wiring.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 31 `intergrax/runtime/task/host_tenant_gate.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 32 `intergrax/runtime/execution/host_task.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 33 `intergrax/applications/_shared/harness_host_runtime.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 34 `applications/research_application/serving/fastapi_router.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 35 `intergrax/applications/_shared/host_tenant_refusal.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error); reach of a node not established in the data file | red |
+| Replay row 37 `applications/dispute_sim_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 38 `applications/dispute_sim_application/serving/fastapi_router.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 39 `applications/dispute_sim_application/tests/host/conftest.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 40 `applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 41 `applications/governed_contractor_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 42 `applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 43 `applications/legal_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 44 `applications/legal_application/tests/host/test_legal_runs_tenant_binding.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 45 `applications/legal_application/tests/host/test_legal_host_app.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 46 `applications/local_workspace_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 47 `applications/local_workspace_application/serving/tenant_authority.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 48 `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 49 `applications/research_application/host/factory.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 50 `applications/research_application/tests/host/test_research_host_tenant_gate.py` | i13-replay | 6c0f71a001 | 2 | 0 tests executed (collection error) | red |
+| Replay row 12 `intergrax/tools/providers/rag/USAGE.md` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
+| Replay row 52 `intergrax/applications/_shared/application_owned_tool_wiring.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
+| Replay row 53 `intergrax/applications/_shared/mcp_server_engine.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
+| Pre-G2 phase check | i05-pre-g2 | 6c0f71a001 | 0 | CODE_FIX_OWNERSHIP 39/39; NAMED_NEGATIVE_TESTS 39/39 | evidenced |
+| Closed-world strict-certify | i06-strict-certify | 6c0f71a001 | 124 | not completed: 20 minute limit, no output | not run |
