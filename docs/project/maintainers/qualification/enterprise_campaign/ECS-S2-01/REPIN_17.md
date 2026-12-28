@@ -49,7 +49,8 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | NPSC-5E files and the engine certification | before merge | 156 passed |
 | 23 other qualification files naming a changed product file | before merge | 250 passed |
 | `plug_03` gates, rerun (they load the changed skills factory) | after merge | pending |
-| replay freshness file | after merge | pending |
+| replay freshness file (limit 5400 s reached) | after merge | 15 of 16 passed, no failure; not a finished run |
+| the 16th freshness test, run alone | after merge | pending |
 | other replay ledger files | after merge | pending |
 | COMPAT-X, three groups | after merge | pending |
 | `tests/unit/skills` and `tests/unit/runtime/architecture` | after merge | pending |
@@ -65,7 +66,7 @@ Not rerun after the merge: TRACE-X, NPSC-5E and certification, and the other qua
 their files names a file changed by `af3f1ae0d0`; the unit group of the first batch, because the second batch changed
 only a comment in `cost_quota.py` among the files it covers.
 
-Deviations: the freshness file has a limit of 5400 s (3400 s stopped it after 13 of 16 tests); TRACE-X was split
+Deviations: the freshness file has a limit of 5400 s (3400 s stopped it after 13 of 16 tests, 5400 s after 15, so the last test was run alone); TRACE-X was split
 into three runs after one run over 22 files reached its limit; runs waited for memory admission.
 
 Skips: PostgreSQL, Redis, an execution budget binding and a baseline worktree were not available.
