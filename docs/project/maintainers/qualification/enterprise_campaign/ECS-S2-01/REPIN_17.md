@@ -51,11 +51,11 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | `plug_03` gates, rerun (they load the changed skills factory) | after merge, `9aacedd6d1` | 14 passed |
 | replay freshness file (limit 5400 s reached) | after merge | 15 of 16 passed, no failure; not a finished run |
 | the 16th freshness test, run alone | after merge | 1 passed |
-| other replay ledger files | after merge | pending |
+| other replay ledger files (six) | `03b4f6ff9b` | 408 passed |
 | COMPAT-X, three groups | after merge, `9aacedd6d1` and `2c4f0e4361` (the commits between them change only this record) | 150, 159 and 127 passed |
 | `tests/unit/skills` | `2c4f0e4361` | 416 passed |
 | `tests/unit/runtime/architecture`, first 187 files | `5d6e699d20` | 928 passed (before the FIXD merge) |
-| the same files again | `6fbbc39ba2` or later | pending |
+| the same files again | `84c7be4cc2` | 928 passed |
 | `tests/unit/runtime/architecture`, next 93 files | `6fbbc39ba2` | 1044 passed, 1 skipped |
 | `tests/unit/runtime/architecture`, last 94 files, ten groups | `6fbbc39ba2`, `03b4f6ff9b` (record only between them) | 737 passed, 4 failed (below) |
 | `applications/legal_application/tests` | product commit `af3f1ae0d0` | 44 passed, run by the independent check |
