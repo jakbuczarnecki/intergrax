@@ -9,7 +9,9 @@
 | Audited G2 | `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` (tree `94974dc4f2505c42326b859f217c6225c450f12a`) |
 | Prior audited G | `75879377930b61c29c420ae3ab7aad2db47abc4e` |
 | Head read | `14172bf64cfb24a3e7c6005d33649a62a9f47800` (differs from G2 under `docs/` only) |
-| Verdict certified | **CONDITIONAL** |
+| Verdict certified | entry 1: CONDITIONAL; **current: PASS** (entry 2 at the end) |
+
+Entry 1 below is kept as written; its COND-1 is closed and its manifest is superseded by entry 2.
 
 This certifier authored none of the audited changes and is not the Session B auditor, the PT-Q02 auditor or the activation delegate. This record activates nothing and states no OD-AF-12 decision.
 
@@ -87,3 +89,43 @@ The evidence tree is `-text` in `.gitattributes`; these files hold no CR bytes.
 - The certifier ran no tests, dispatched no CI and did not re-audit the product.
 - G2 is not ratified by the Operator (OD-AF-99; runbook step 13 is optional).
 - Steps 13 to 18 are not performed. The record sets no ARCH-FREEZE ladder rung.
+
+## Entry 2, 2026-12-28 (AFS-W4-02-P392): PASS
+
+Same certifier (`a54e70f22dfe60e47`). Head read: `c28f5bfeeb88a0712cf6e643e621bbcddf7e3047`. **Verdict certified: PASS.** COND-1 is closed. This replaces the verdict of entry 1; it activates nothing and states no OD-AF-12 decision.
+
+### COND-1, checked
+
+| Test | Result |
+| --- | --- |
+| PT-Q02 verdict for this G2 | PASS, not conditional, 0 blocking findings (`PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md`, section 13; PR 2380) |
+| By its auditor | section 13.5: same auditor as sections 1 to 12, a sub-agent other than this certifier |
+| Operator disposition | OD-AF-104 (PR 2379) names the full G2 SHA and covers R17 and PT-V04. Own check of session transcript `c1bf33ea`: the closing question with that SHA at 2026-12-28T19:51:07Z, then a human-origin message `Opcja A` at 19:51:12Z |
+| Tree | `git diff --name-only <G2> <head> -- . ':!docs'` empty |
+
+This is the first path named under "What closes it" in entry 1.
+
+### What the PASS rests on, and what it does not say
+
+- R17 and PT-V04 are **not green**. They are accepted red for PT-Q02 only, for this G2 only; OD-AF-104 gives no tolerance at M3. Seven more PT-Q02 rows are accepted by OD-AF-101 without a run or demonstration.
+- The KR-09 row and its JSON twin still say FIXED; section 2c of `KNOWN_RED_REGISTER.md` records the recurrence. KR-09 is no row of class EXPECTED-RED-UNTIL for AFS-W4-02.
+- Order: runbook g9 puts step 10 before step 11. PT-Q02 reads PASS only after the replay and after entry 1. It is in place before this certification. The replay does not consume the PT-Q02 verdict and the tree is unchanged, so no replay or audit is repeated.
+
+### Checks carried and repeated
+
+Entry 1 checks 1 to 10 are carried: G2 and the tree outside `docs/` are unchanged, and the auditor artifacts have the sha256 values listed above (handoff record at its "after" value; recomputed). No new audit, replay, test or CI run. In the manifest LIM-operator-statement, LIM-launcher and LIM-publication are updated, LIM-accepted-red and LIM-order added, COND-1 removed.
+
+The independence limits of entry 1 stand. The same desktop session also launched the PT-Q02 auditor and put the OD-AF-104 question.
+
+### Manifest and verifiers (own runs)
+
+`<M>` as above, re-issued, sha256 `87e5b5a982378f4f5e76a9f030ecd916f750969220d00d09a647eb2a13c8cbf3` (entry 1 value `0bece9c7...` is superseded).
+
+- `uv run python scripts/governance/verify_iiac_audit_manifest.py <M> --require-handoff-template --repo .` : exit 0, `verify_iiac_audit_manifest: PASS`.
+- `uv run python scripts/governance/verify_iiac_role_separation.py <M> --strict-product-diff --repo .` : exit 0, `verify_iiac_role_separation: PASS`.
+- `verify_iiac_manifest_artifacts.py` and the activation gate were not run; nothing is claimed for them.
+
+### Next, not performed here
+
+- Operator: the OD-AF-12 statement of `continuation/IIAC_OD_ACTIVATION_ARCH_FREEZE_RB2_G9_DRAFT.md` (step 14). Step 13 (ratify the G2 pin) is optional.
+- Activation delegate (not this certifier, not the auditor, not an implementer, not the launching session under either id): steps 15 to 17, including the rebind of `evidence_publication_sha` and `certification_publication_sha` in the manifest to the commit that publishes this evidence. The rebind changes the manifest sha256; the activation record takes the new value.
