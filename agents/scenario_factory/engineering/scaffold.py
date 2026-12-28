@@ -7,8 +7,8 @@ scenario application layer comes from the Scenario Proof skeleton builders, and 
 result must pass ``scenario_architecture_conformance``. The output is a scaffold: it has
 no business logic and is never a POC.
 
-A case of a sandbox run reaches the package only as the text of ``step_ctx.message``: the case
-description, or, for a case with input data, the JSON document described in the generated
+A case of a sandbox run reaches the package only as one text, the run input of the step context:
+the case description, or, for a case with input data, the JSON document described in the generated
 ``CASE_INPUT.md`` of the application.
 """
 
@@ -164,8 +164,16 @@ class DeterministicScaffoldAdapter:
 CASE_INPUT_DOC_NAME = "CASE_INPUT.md"
 _CASE_INPUT_DOC = f"""# How this package reads its input
 
-A sandbox run hands one case to the agent as the text of `step_ctx.message`
-(`run_domain_job(step_ctx)` in `agents/<slug>/steps/domain_job.py`).
+A sandbox run hands one case to the agent as one text, the run input of the step context
+(`run_domain_job(step_ctx)` in `agents/<slug>/steps/domain_job.py`):
+
+```python
+from intergrax.contracts.acp_metadata_keys import AcpRunContextKey
+
+message = str(step_ctx.metadata.get(AcpRunContextKey.RUN_INPUT) or step_ctx.message)
+```
+
+`step_ctx.message` alone is empty on the runtime path of a sandbox run.
 
 A case without input data: the message is the case description.
 
@@ -181,7 +189,7 @@ A case with input data: the message is one JSON document.
 `encoding` is `utf-8` (the text itself) or `base64` (PDF and other binary content):
 
 ```python
-document = json.loads(step_ctx.message)
+document = json.loads(message)
 received = document["input"]
 if received["encoding"] == "base64":
     data = base64.b64decode(received["content"], validate=True)
