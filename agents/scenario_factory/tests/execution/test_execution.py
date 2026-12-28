@@ -217,8 +217,8 @@ async def test_the_run_is_recorded_once_and_only_as_it_ran(world: World, runtime
     record = runs.get(scope, result.scenario_id, result.run_id)
     assert record is not None and record.run == result
     measured = record.measurements.model_dump()
-    assert measured.pop("latency_p50_ms") is not None
-    assert all(value is None for value in measured.values())
+    assert measured["latency_p50_ms"] is not None and measured["latency_p95_ms"] is not None
+    assert (measured["tokens_total"], measured["cost_minor_units"], measured["currency"]) == (None, None, None)
     runs.require_recorded(scope, result)
     fields = result.model_dump(exclude={"canonical_digest"})
     with pytest.raises(RunRecordRefused):
