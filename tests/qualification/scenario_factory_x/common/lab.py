@@ -70,9 +70,18 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
         "max_cost_minor_units": 1,
         "currency": "USD",
     }
+    # The application packages live under ``applications/``; the host processes and this one need it.
+    applications = str(repo_root / "applications")
+    if applications not in sys.path:
+        sys.path.append(applications)
+
     key_name = build_scenario_studio_manifest().environment.identity_profile.api_key_env
+    python_path = os.pathsep.join(
+        item for item in (str(repo_root), applications, os.environ.get("PYTHONPATH", "")) if item
+    )
     return {
         **os.environ,
+        "PYTHONPATH": python_path,
         "SCENARIO_STUDIO_BACKEND_ENV": "dev",
         "SCENARIO_STUDIO_IDENTITY_PROVIDER": "auth0",
         "SCENARIO_STUDIO_DATA_DIR": str(directory / "data"),
