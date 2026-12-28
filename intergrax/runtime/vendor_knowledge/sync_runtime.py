@@ -375,6 +375,7 @@ def build_vendor_knowledge_sync_runtime(
         registry,
         poll_interval_seconds=poll_interval_seconds,
         claim_limit=claim_limit,
+        tenant_id=tenant_id.strip(),
         on_interrupted=_on_interrupted,
         identity_persistence=admission.identity_persistence,
         attempt_lifecycle=admission.attempt_lifecycle,

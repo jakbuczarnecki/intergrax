@@ -189,22 +189,40 @@ for app in sys.argv[2:]:
         "embedding": str(integration.slug_for_category(IntegrationCategory.EMBEDDING_PROVIDER) or "") or None,
         "vector": str(integration.slug_for_category(IntegrationCategory.VECTOR_STORE) or "") or None,
         "otlp": export in (ExporterKind.OTLP, ExporterKind.DISTRIBUTED_OTLP),
+        "providers": sorted(
+            str(slug)
+            for slug in (
+                integration.slug_for_category(category)
+                for category in (
+                    IntegrationCategory.RELATIONAL_STORE,
+                    IntegrationCategory.RERANK_PROVIDER,
+                    IntegrationCategory.SEARCH_PROVIDER,
+                    IntegrationCategory.DOCUMENT_PARSER,
+                )
+            )
+            if slug
+        ),
     }
 print("BOUND=" + json.dumps(bound))
 """
 
 _EMBEDDING_EXTRAS = {"ollama": "rag-langchain-embeddings"}
 
+# Extra of the root project that carries each other bound provider's client. None: there is nothing to
+# declare. SQLite is in the standard library; ``jina_rerank`` and ``google_cse`` use ``requests``, which no
+# extra names; ``docling`` is carried only by the ``dev`` extra, so no runtime extra can be declared.
+_PROVIDER_EXTRAS: dict[str, str | None] = {
+    "cohere_rerank": "llm-cohere-native",
+    "docling": None,
+    "google_cse": None,
+    "jina_rerank": None,
+    "postgresql": "integrations-postgresql",
+    "sqlite": None,
+}
+
 # Applications whose shipped profile binds a provider their dependency project does not declare. Each entry
 # is the exact gap, so the test fails when it grows and when it is repaired.
-_UNDECLARED_EXTRAS: dict[str, tuple[set[str], str]] = {
-    "attestation_demo": ({"llm-ollama"}, "lab defaults bind the Ollama LLM; not repaired here"),
-    "governed_contractor_application": ({"observability-otlp"}, "strict profile exports OTLP; not repaired here"),
-    "intergrax_assistant_application": ({"llm-ollama"}, ".env.example selects Ollama; not repaired here"),
-    "lab_application": ({"llm-ollama"}, "lab defaults bind the Ollama LLM; not repaired here"),
-    "local_workspace_application": ({"observability-otlp"}, "strict profile exports OTLP; not repaired here"),
-    "poc_template_application": ({"llm-ollama"}, "lab defaults bind the Ollama LLM; not repaired here"),
-}
+_UNDECLARED_EXTRAS: dict[str, tuple[set[str], str]] = {}
 
 
 @pytest.fixture(scope="module")
@@ -236,6 +254,7 @@ def test_application_declares_extras_of_its_shipped_providers(app_pkg: str, boun
         needed.add(f"vector-{bound['vector']}")
     if bound["otlp"]:
         needed.add(OTLP_OBSERVABILITY_PROFILE_EXTRA)
+    needed.update(extra for slug in bound["providers"] if (extra := _PROVIDER_EXTRAS[slug]))
     assert needed <= set(_load_toml(REPO / "pyproject.toml")["project"]["optional-dependencies"])
 
     data = _load_toml(REPO / "applications" / app_pkg / "pyproject.toml")

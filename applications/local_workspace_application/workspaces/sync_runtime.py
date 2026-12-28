@@ -128,6 +128,22 @@ class ManagedWorkspaceSyncRuntime:
         self.worker.stop()
 
 
+def _worker_tenant_id(
+    host_tenant_id: str | None,
+    connected_source_recovery_tenant_ids: tuple[str, ...],
+) -> str | None:
+    """Tenant the sync worker claims for; None keeps it serving every tenant.
+
+    The host execution gate refuses another tenant's job, so a bound host must not claim it.
+    Connected-source sync does not pass that gate: a host that also recovers other tenants stays unbound.
+    """
+    if not host_tenant_id:
+        return None
+    if set(connected_source_recovery_tenant_ids) - {host_tenant_id}:
+        return None
+    return host_tenant_id
+
+
 def build_managed_workspace_sync_runtime(
     *,
     document_store: DocumentStore,
@@ -135,6 +151,7 @@ def build_managed_workspace_sync_runtime(
     repository: ManagedWorkspaceRepository,
     existing_message_bus: MessageBus | None = None,
     connected_source_recovery_tenant_ids: tuple[str, ...] = (),
+    host_tenant_id: str | None = None,
 ) -> ManagedWorkspaceSyncRuntime:
     """Prefer an injected MessageBus; otherwise use durable DocumentStoreTaskQueue."""
     runtime_holder: dict[str, ManagedWorkspaceSyncRuntime] = {}
@@ -155,6 +172,7 @@ def build_managed_workspace_sync_runtime(
     admission = wire_background_execution_admission_dependencies(
         document_store=document_store,
     )
+    worker_tenant_id = _worker_tenant_id(host_tenant_id, connected_source_recovery_tenant_ids)
 
     def _on_interrupted(_handle: TaskHandle, request: TaskRequest) -> None:
         if request.task_name != LKW_MANAGED_WORKSPACE_SYNC_TASK_NAME:
@@ -205,6 +223,7 @@ def build_managed_workspace_sync_runtime(
         worker = DocumentStoreTaskWorker(
             placeholder,
             registry,
+            tenant_id=worker_tenant_id,
             on_interrupted=_on_interrupted,
             on_terminal_failure=_on_terminal_failure,
             identity_persistence=admission.identity_persistence,
@@ -240,6 +259,7 @@ def build_managed_workspace_sync_runtime(
     worker = DocumentStoreTaskWorker(
         durable_queue,
         registry,
+        tenant_id=worker_tenant_id,
         on_interrupted=_on_interrupted,
         on_terminal_failure=_on_terminal_failure,
         identity_persistence=admission.identity_persistence,

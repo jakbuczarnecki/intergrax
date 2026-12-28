@@ -9,7 +9,7 @@ version = "0.1.0"
 description = "PoC template Tier-3 application"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "Intergrax-ai",
+  "Intergrax-ai[llm-ollama]",
   "intergrax-echo-agent",
 ]
 

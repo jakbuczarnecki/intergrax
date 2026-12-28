@@ -801,7 +801,14 @@ class DocumentStoreTaskQueue(TaskQueue):
             page_size = max(limit * 4, 32)
             cursor: str | None = None
             for _ in range(_PENDING_SCAN_PAGES):
-                pending = self._store.query(_PENDING_INDEX_PARTITION, limit=page_size, cursor=cursor)
+                # Row keys are ``<tenant>:<task>``: a tenant claim reads its own rows only, so foreign
+                # rows never use up the scan bound.
+                pending = self._store.query(
+                    _PENDING_INDEX_PARTITION,
+                    limit=page_size,
+                    cursor=cursor,
+                    row_key_prefix=None if tenant_id is None else f"{tenant_id}:",
+                )
                 for doc in pending.documents:
                     tid = str(doc.data.get("tenant_id") or "").strip()
                     task_id = str(doc.data.get("task_id") or "").strip()
@@ -1368,10 +1375,12 @@ class DocumentStoreTaskQueue(TaskQueue):
         *,
         error_message: str = "interrupted_by_host_restart",
         max_retries: int | None = None,
+        tenant_id: str | None = None,
     ) -> list[tuple[TaskHandle, TaskRequest]]:
         """Fail-closed recovery: RUNNING messages cannot remain permanently running.
 
         Returns the interrupted requests so product workers can update domain state.
+        With ``tenant_id`` only that tenant's rows are read; other tenants' rows are not touched.
 
         With ``max_retries=None`` (default) interrupted tasks become ``FAILED``. With a
         budget, a crash-looping (poison) task is redelivered until the budget is spent
@@ -1388,11 +1397,17 @@ class DocumentStoreTaskQueue(TaskQueue):
 
         with self._lock:
             interrupted: list[tuple[TaskHandle, TaskRequest]] = []
-            running = self._store.query(_RUNNING_INDEX_PARTITION, limit=500)
+            running = self._store.query(
+                _RUNNING_INDEX_PARTITION,
+                limit=500,
+                row_key_prefix=None if tenant_id is None else f"{tenant_id}:",
+            )
             for doc in running.documents:
                 tid = str(doc.data.get("tenant_id") or "").strip()
                 task_id = str(doc.data.get("task_id") or "").strip()
                 if not tid or not task_id:
+                    continue
+                if tenant_id is not None and tid != tenant_id:
                     continue
                 handle = TaskHandle(
                     task_id=task_id,
