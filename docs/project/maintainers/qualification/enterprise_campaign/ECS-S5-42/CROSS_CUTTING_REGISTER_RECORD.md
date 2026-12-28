@@ -576,3 +576,63 @@ Runs: `tests/unit/queueing` with vendor knowledge `test_sync_*` (650 passed); th
 passed); build context, runtime graph and proof ownership tests (32 passed); five `pdc_x` files, read only (34
 passed), all at the library commit. After the LKW wiring: the LKW host, workspace and hosting files that build or
 reach the worker (215 passed). Nothing here is independently verified.
+
+## Repair of the FIXF check findings (FIXG)
+
+Product commit `0ba068ebe0de1992df233e1575f820695c2d2395`. Findings from `INDEPENDENT_CHECK_FIXF.md`. Nothing here is
+independently verified.
+
+### V1 repaired (MEDIUM): startup ingestion recovery stays inside the host's tenant
+
+`KnowledgeIngestionRecoveryService` takes the tenant the sync worker is bound to. A bound host does not fail, requeue,
+reconcile or remove another tenant's operation or locator, nor a locator whose tenant cannot be read. The scan pages
+with the store cursor, so foreign rows ahead do not use up its limit. A laboratory host behaves as before.
+
+### V2 repaired (MEDIUM): a recovery list that names another tenant stops the start
+
+A fail-closed host now raises `local_workspace_host_recovery_tenant_mismatch` with the setting name, not the values,
+before connected-source rehydration, the worker or recovery. This replaces the FIXF residual on the recovery list. The
+rule is written in `.env.example` and the README. A laboratory host is unchanged. Two connected-source wiring tests and
+one Slack lifecycle test relied on a mixed pair; their fixtures now name one tenant, with the same assertions. No
+shipped configuration sets either value.
+
+### V4: tests for the surviving mutations
+
+New tests each failed under one temporary mutation (recovery prefix removed, claim tenant comparison, recovery tenant
+comparison, vendor knowledge binding); the files were restored.
+
+### Other all-tenant passes of the application (read, not run)
+
+- Connected-source recovery and rehydration: limited to the listed tenants; covered by the V2 refusal.
+- Sync worker claim and recovery: bound since FIXF.
+- Artifact retention sweep: configured tenants of the host's own local artifact store only.
+- Governance provisioning at startup: host tenant only.
+- Authorization transaction cleanup and `recover_running_operations_for_tenant`: per tenant, no production caller.
+- Slack companion start and file watcher sidecar: no store pass at startup.
+- Background ingest Kafka consumer: not a startup pass; its tenant handling was not traced.
+
+### V3 open (LOW)
+
+Not repaired; it needs a change under `intergrax/`. The new tests show that rows of `tenant-a:b` are not claimed or
+recovered by the worker of `tenant-a`; they can still fill its bounded scans.
+
+### V5 open (LOW): confirmed by reading, not run
+
+`intergrax/integrations/_shared/p2/clients.py:70` (`DynamoDBDocumentStore.query`) accepts `partition_key`, `limit` and
+`row_key_prefix` only. `document_store_task_queue.py:806` to `810` passes `cursor=cursor` on every claim, also when it
+is `None`, and line 1072 passes `row_key_upper_bound` from `_promote_due_delayed`; both raise `TypeError` on this
+store. Both arguments came with commit `ce6fbf67ca`; its parent passes neither. The bound recovery passes only
+supported arguments. A search of `applications/` found no setting or profile that selects DynamoDB. The provider stays
+selectable: it is in the integration catalog, and the cloud platform default for `aws` maps the document store to it.
+
+### V6 open (INFO)
+
+Not repaired; both observations need a change under `intergrax/`.
+
+### Runs
+
+LKW tests: 16 host and hosting files (106 passed, 4 failed before the last format and fixture changes), the Slack
+lifecycle, host binding and recovery files after them (13 passed), 17 `tests/workspaces` files (167 passed) and
+`test_managed_workspace_api.py` (7 passed). The two unit files for the queue binding and vendor knowledge sync (20
+passed). One of the 4 failures was the Slack fixture, repaired. The other 3 stop on
+`ModuleNotFoundError: langchain_ollama` in this environment and were not run on the base commit.

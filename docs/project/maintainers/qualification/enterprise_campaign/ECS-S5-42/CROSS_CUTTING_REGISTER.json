@@ -1,5 +1,5 @@
 {
-  "input_revision": "acfa19f27d9166dbe380e25507d53bfb160a69c1",
+  "input_revision": "0ba068ebe0de1992df233e1575f820695c2d2395",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -6817,23 +6817,93 @@
       "title": "A composition whose tenant authority binds no tenant keeps a worker that claims every tenant's jobs"
     },
     {
-      "files": [
-        "applications/local_workspace_application/workspaces/sync_runtime.py",
-        "applications/local_workspace_application/host/settings.py"
-      ],
+      "commit": "0ba068ebe0de1992df233e1575f820695c2d2395",
       "group": "curated",
       "id": "FIXF-RECOVERY-LIST",
+      "note": "Check finding V2. A fail-closed host now refuses to start (local_workspace_host_recovery_tenant_mismatch) when either setting names another tenant; a laboratory host is unchanged. Not independently checked.",
       "refs": [],
-      "settle": "Refuse a recovery or Slack tenant other than the host tenant at startup, or run connected-source sync behind the execution gate and claim only the host tenant.",
       "severity": "MEDIUM",
       "source": {
         "line": 554,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "### Residual (MEDIUM): a recovery list"
       },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "title": "A fail-closed LKW host whose recovery list names another tenant stays unbound and can fail that tenant's folder job"
+    },
+    {
+      "commit": "0ba068ebe0de1992df233e1575f820695c2d2395",
+      "group": "curated",
+      "id": "FIXF-V1",
+      "note": "A tenant-bound host recovers its own tenant's locators only; a locator with no readable tenant is left in place by it. Not independently checked.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 23,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V1 (MEDIUM"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_host_ingestion_recovery_tenant.py",
+      "title": "LKW startup ingestion recovery fails, requeues and removes other tenants' operations"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
+      ],
+      "group": "curated",
+      "id": "FIXF-V3",
+      "refs": [],
+      "settle": "Refuse ':' in a tenant id, or encode the tenant in the queue row key.",
+      "severity": "LOW",
+      "source": {
+        "line": 47,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V3 (LOW)"
+      },
       "status": "OPEN_EC",
-      "test": "applications/local_workspace_application/tests/workspaces/test_sync_worker_tenant_binding.py",
-      "title": "A fail-closed LKW host whose recovery list names another tenant stays unbound and can fail that tenant's folder job",
+      "test": "tests/unit/queueing/test_document_store_worker_tenant_binding.py",
+      "title": "A tenant id containing ':' shares the row key prefix of a shorter tenant, whose bounded claim and recovery scans its rows can fill",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/integrations/_shared/p2/clients.py",
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
+      ],
+      "group": "curated",
+      "id": "FIXF-V5",
+      "refs": [],
+      "settle": "Give DynamoDBDocumentStore.query the DocumentStore arguments the queue passes, or refuse the store when the queue is composed.",
+      "severity": "LOW",
+      "source": {
+        "line": 62,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V5 (LOW"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/test_document_store_worker_tenant_binding.py",
+      "title": "The DynamoDB document store rejects the cursor and row_key_upper_bound arguments of the queue claim",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
+      ],
+      "group": "curated",
+      "id": "FIXF-V6",
+      "refs": [],
+      "settle": "Limit the delayed promotion to the worker's tenant, and strip or refuse a padded tenant id when a worker is bound.",
+      "severity": "INFO",
+      "source": {
+        "line": 68,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V6 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/test_document_store_worker_tenant_binding.py",
+      "title": "Delayed promotion has no tenant, and a padded tenant id is claimed by no bound worker",
       "work": "now"
     },
     {
@@ -8267,6 +8337,7 @@
       "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
       "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
@@ -8833,7 +8904,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "31 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "33 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -8842,22 +8913,24 @@
     "by_severity": {
       "BLOCKER": 2,
       "HIGH": 17,
-      "INFO": 37,
-      "LOW": 90,
-      "MEDIUM": 42,
+      "INFO": 38,
+      "LOW": 92,
+      "MEDIUM": 43,
       "MEDIUM-LOW": 1,
       "UNRATED": 238
     },
     "by_status": {
       "DISPOSITIONED": 145,
       "EXACT_BLOCKED": 115,
-      "FIXED": 136,
-      "OPEN_EC": 31
+      "FIXED": 138,
+      "OPEN_EC": 33
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
       "FIXF-NO-EXTRA",
-      "FIXF-RECOVERY-LIST"
+      "FIXF-V3",
+      "FIXF-V5",
+      "FIXF-V6"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -8912,18 +8985,18 @@
         "HIGH": 4,
         "INFO": 9,
         "LOW": 50,
-        "MEDIUM": 16,
+        "MEDIUM": 18,
         "UNRATED": 57
       },
       "OPEN_EC": {
         "HIGH": 2,
-        "INFO": 4,
-        "LOW": 3,
-        "MEDIUM": 4,
+        "INFO": 5,
+        "LOW": 5,
+        "MEDIUM": 3,
         "UNRATED": 18
       }
     },
-    "total": 427
+    "total": 431
   },
   "version": 1
 }
