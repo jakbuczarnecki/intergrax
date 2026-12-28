@@ -1,5 +1,7 @@
 # PT-Q02 formal verdict: AFS-W4-01, range a73d15ab3..4d605cc0ce7ed1a469ee4b9a42441a91e411d999
 
+**Updated 2026-12-28 (second ruling): section 12 replaces the verdict, the counts and the closing conditions above and in sections 7, 10 and 11. Current verdict: NOT PASS (two red obligations, R17 and PT-V04, without a disposition).**
+
 **Verdict: NOT PASS (evidence incomplete)** for G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. It is not a FAIL on a defect: the reading of the delta found no violated mandatory condition (blocking findings: 0). It is not a PASS: 50 of the 98 obligations in section 7 are neither covered by evidence at this G2 nor carried by equivalence. AFS-W4-01 accepts exactly PASS, so this record does not satisfy it.
 
 Condition under which the verdict can be re-issued as PASS: every obligation marked (c) is run at this G2 with no new red result, or is dispositioned by the Operator in a decision that names this G2, and the auditor confirms the result. OD-AF-76 covered the previous G2 only.
@@ -208,3 +210,94 @@ I am the auditor session of goal item AFS-W4-01-P377. I wrote none of the produc
 ## 11 Proposed register row
 
 `| AFS-W4-01 PT-Q02 audit | a73d15ab3..4d605cc0ce7ed1a469ee4b9a42441a91e411d999 (G2) | NOT PASS (evidence incomplete: 50 of 98 obligations not covered; 0 blocking findings in the delta read) | audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md |`
+
+## 12 Second ruling, 2026-12-28 (item AFS-W4-02-P388)
+
+### 12.1 Verdict
+
+**NOT PASS** for G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`. It is no longer a verdict of missing evidence. Every obligation now has a result or an Operator acceptance, and two results are red: PT-B row R17 and PT-V04, both from the STALE F10 matrix. Neither is dispositioned by a decision that names this G2, and no known-red register row carries their recurrence. OD-AF-101 says that it gives no disposition for them. It is not a FAIL on a product defect: blocking findings in the delta read remain 0.
+
+### 12.2 New evidence and how it was checked
+
+Read at `development` `2a4f4f1747608dc2f80400f4eddb203d7f3afded`; `git diff` from G2 outside `docs/` is empty. No pytest and no CI run by the auditor.
+
+| Evidence | Check by the auditor |
+| --- | --- |
+| Full CI 52233897973 | success (read with `gh run view`; already counted in section 7.1) |
+| pt_b01 52265229407, pt_b02 52265251696, pt_v03 52268007694 | success; qualification SHA `6c0f71a001` in the three logs; no diff outside `docs/` from G2; pt_b01 1, 238, 44 and 743 passed with its mechanical exit gates, pt_b02 134 passed, pt_v03 134 and 248 passed |
+| `continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md` (PR 2376) | logs and task records of the local commands found on the machine and read: exit codes and result lines agree with the document |
+| P385 `strict-certify` and R03 | exit 0; `strict_pass: true` in both logs, `execution_sha` `55d4d99d62` |
+| OD-AF-101, OD-AF-102, OD-AF-103 | read |
+| IIAC g9 Session B dossier sections 10 to 13 (PR 2375) | read: second replay incomplete; segments A and B 1121 passed, 3 skipped, 0 failed; final verdict PASS. It is RB-2 evidence and decides no obligation here (OD-AF-103 concerns RB-2 runbook step 11 only) |
+| Replay row 35 reach (`intergrax/applications/_shared/host_tenant_refusal.py`) | the data file records reach as not established. Established here by reading: `applications/legal_application/host/factory.py` uses `TenantBoundRunService` and registers the refusal, and `test_legal_runs_tenant_binding.py` asserts the 403 `host_tenant_mismatch`, run in i13c |
+
+The light-evidence document records no artifact digests, which C-RUN asks for. The auditor computed them over the logs as they lie on the machine (the logs are local and not committed):
+
+| Log | SHA-256 |
+| --- | --- |
+| i05-pre-g2.log | `8270371f7baed5262d677d44d560c6ab80e91b67e7d029dea1456d2859fb58da` |
+| i08-r05.log | `064da83d43fcac2b640b3687e8773557440e3cabd824d7c82e9ffe18124a0b09` |
+| i09-r17.log | `69869d5af939fc2bbd7bbfeeff469ecfaf3f82b8179e8f8eea0bfecd9b6fc434` |
+| i10-r06.log | `318dee816b2e696bff400993d6518719666afeed511dd81b50bcab90df642f1b` |
+| i11-r07.log | `c7fcfcc95f56196e3d197ead209075acbb29466ade7d4c3ee7a39e080f2e3a96` |
+| i11-r09.log | `9e7fa70c557e11a147088228bb0e6efd79fa6b9052008f061b92faf06a8d6778` |
+| i11-r11.log | `a91fab4ac0869f46dbcb57b4ed6f9e90616a24b64f5aa5f3ff6ee8d85b668031` |
+| i11-r12.log | `e7c96cbf8643fb358467d26b067d6c1a813c605a78776ade8803019775135628` |
+| i11-r13.log | `3b2c2d7486efdd63a35c8d0c10d7dd83f49139d2592e67dd7fec1735ceae8626` |
+| i11-r14.log | `9762d71bde913008d93a79eef087761a6f87428c69b6b0fe918404834cf7f652` |
+| i11-r22.log | `bd8936f24580ecd9d7028ea8ccea32d0601db291485bfea99bc1f73d4c8777a0` |
+| i12-ptv04.log | `88f06b83299a806ca9eabbb5a3e208367b32190e7fcf4f17d1ff9d6cbcac87f0` |
+| i13b-replay.log | `08e530252594c18f876f310efcbe7c021e51351e63bdb7b03b537fafdcf96c76` |
+| i13c-replay.log | `6f75da6438fe74cab236b0e804cdd7900851fa8ab993d60b10a9dec5e486f579` |
+| p385/r03.log | `ca5695a50b2b0184e0067356c583fa0ee1978a31c831e6d1f48af7f6ad72bd35` |
+| p385/strict-certify.log | `ca5695a50b2b0184e0067356c583fa0ee1978a31c831e6d1f48af7f6ad72bd35` |
+
+### 12.3 Obligations, re-ruled
+
+All 98 obligations of section 7. (a) evidenced at this G2 or on a tree identical outside `docs/`; (b) carried by equivalence; (W) not run or not demonstrated, accepted by the Operator for this G2 (OD-AF-101), which is not a PASS of the obligation; (R) run and red, without a disposition.
+
+| Block | Total | (a) | (b) | (W) | (R) |
+| --- | --- | --- | --- | --- | --- |
+| CI and governance (7.1) | 7 | 6: governance-fast, CI head green, expected-red set, pt_b01, pt_b02, pt_v03 | 0 | 1: expected-red probe | 0 |
+| PT-B (7.2) | 28 | 24: R00, R01a, R01b, R02, R03, R05, R06, R07, R08, R09, R10, R11, R12, R13, R14, R15, R16, R20, R21, R22, R23, S01, S02, S03 | 0 | 3: R04, R24, R25 | 1: R17 |
+| PT-V04 | 1 | 0 | 0 | 0 | 1: PT-V04 |
+| Replay-X (7.3) | 56 | 53: rows 1 to 11, 13 to 51, 54 to 56 | 0 | 3: rows 12, 52, 53 | 0 |
+| Other AFS-G2-01 (7.4) | 6 | 3: PT-G01, pre-G2 phase check, strict-certify | 3: S1.6, absorbed scope, W3 and W3G landing | 0 | 0 |
+| Total | 98 | 86 | 3 | 7 | 2 |
+
+Notes on the (a) rows. The pre-G2 phase check rests on exit 0 with `PRE_G2_OP_B_SETTLEMENT=PASS`; its output does not print the 12 rows and states `RW_PLAN_AUDIT=NOT_PERFORMED`. Replay rows are executed evidence, composed of several runs on trees identical outside `docs/`; this is not an independent per-row disposition. The expected-red set rests on the green CI head run; the probe itself was waived.
+
+The seven (W) rows are accepted by the auditor as dispositions, because OD-AF-101 names this G2 and lists each of them. A PASS would rest on that decision for these seven, not on evidence.
+
+### 12.4 R17 and PT-V04
+
+**Facts.** `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; i09, and the first step of i12). The other parts of PT-V04 passed (190 pytest, traceability). A read-only recomputation by the auditor shows the F10 certification gates C1 to C5 computed BLOCKED with every obligation missing, against PASS in the committed report. The executed tree differs from `TEST_EXECUTION_SHA` `277d417a70050850833c078bab1818be92d36145` in 83 non-allowlisted executable paths. Whether anything besides that identity gate would block after a re-pin is not established. The green CI head run does not stand for these checks: the F10 `--check` and PT-V04 are red on the same tree.
+
+**Why the schedule does not remove them.** The F10 pin is bound to the final ladder and its last rebinding is M3 (AFS-W6-11), which comes after PT-Q02; specification lines 149 and 153 put such proof at its real trigger. AFS-W2-08 does not ask for green: it asks that each run is recorded and each failure classified or assigned. The runs are recorded. The failure is not classified at this G2: register row KR-09 covers these nodes, says FIXED with 0 red (after the re-pin of AFS-W3-22-P3), and nothing records that they are red again. An expected mechanism is not a disposition. OD-AF-76, which left the same nodes to the M3 rebind, did not count R17 among its points and covered the previous G2 only.
+
+**What closes them** (either one, then the auditor confirms):
+
+| Path | Who | Content | Cost and limit |
+| --- | --- | --- | --- |
+| Operator disposition (recommended) | Operator | a decision naming G2 `4d605cc0` that accepts R17 and PT-V04 (the F10 `--check` and the two `test_b6_f10_*` nodes) as red for PT-Q02 until the M3 re-pin | one decision; no run; the nodes stay red and I-8 still requires them green at M3 |
+| Re-pin before PT-Q02 | agent work, with the Operator's consent for the run | move `TEST_EXECUTION_SHA` to the G2 content, L3 replay of EBH-7, re-render; F10 `--check` IN SYNC and PT-V04 `complete: true` | a CI run that is not consented today; changes files under `tests/qualification`, so its effect on G2 and the held paths has to be ruled first; M3 pins again later |
+
+Not sufficient: an agent-written register row of class EXPECTED-RED-UNTIL. The specification allows that class for a red that only a named later task removes, but AFS-W3-22 limits the reclassification to KR-08 ("no other row may"), and FCS requires that no such row is left unfixed. The M3 re-pin itself cannot close PT-Q02, because it comes after it.
+
+Agent work that is due in any case and does not by itself change this verdict: record the recurrence against KR-09.
+
+### 12.5 Condition for PASS
+
+One of the two paths of section 12.4 is taken for R17 and PT-V04, and the auditor confirms it on a tree identical to G2 outside `docs/` (or, for the second path, on the tree that the ruling on G2 allows). Nothing else in section 7 is open. A later product change voids this.
+
+### 12.6 Observations and limits
+
+- The dossier notes that the RB-2 order (step 10 before step 11) is not met as a PASS while this verdict is NOT PASS. That is an input for RB-2 activation, not for this verdict.
+- A waiver or a RESIDUAL acceptance is not a PASS of the row. FCS, M3 and ENTRY have their own conditions and OD-AF-101 does not cover them.
+- The local logs exist only on one machine; if they are removed, the digests above cannot be checked again.
+- The mapping of nodes to rows for the local pytest commands and the CI jobs rests on the commands as recorded; the output of the CI jobs was checked as counts, not node by node.
+- The limits of section 10 on the delta reading are unchanged.
+
+### 12.7 Proposed register row
+
+`| AFS-W4-01 PT-Q02 audit, second ruling | a73d15ab3..4d605cc0ce7ed1a469ee4b9a42441a91e411d999 (G2) | NOT PASS (R17 and PT-V04 red without disposition; 86 evidenced, 3 by equivalence, 7 accepted by OD-AF-101; 0 blocking findings) | audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md |`
