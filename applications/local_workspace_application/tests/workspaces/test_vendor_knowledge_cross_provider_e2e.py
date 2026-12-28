@@ -12,13 +12,6 @@ from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
-
-from applications.local_workspace_application.tests.workspaces.rag_e2e_support import (
-    _CONNECTION,
-    _NOW,
-    _TENANT,
-    _WORKSPACE,
-)
 from intergrax.integrations.contracts.base import IntegrationCategory
 from intergrax.integrations.providers.collaboration_suite.ms365_graph.config import (
     DEFAULT_GRAPH_BASE_URL,
@@ -33,19 +26,20 @@ from intergrax.integrations.providers.collaboration_suite.ms365_graph.knowledge_
     MSGRAPH_TEAMS_CHAT_SOURCE_KIND,
     MsGraphCalendarPage,
     MsGraphKnowledgeContinuation,
-    MsGraphTeamsChannel,
-    MsGraphTeamsChannelMembershipType,
-    MsGraphTeamsChannelPage,
+    MsGraphKnowledgeContinuationKind,
     MsGraphMailFolder,
     MsGraphMailFolderPage,
     MsGraphMailMessageDeltaPage,
-    MsGraphKnowledgeContinuationKind,
+    MsGraphTeamsChannel,
+    MsGraphTeamsChannelMembershipType,
+    MsGraphTeamsChannelPage,
     MsGraphTeamsChat,
     MsGraphTeamsChatPage,
     MsGraphTeamsChatType,
     MsGraphTeamsIdentity,
     MsGraphTeamsIdentityKind,
 )
+from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
 from intergrax.runtime.vendor_knowledge.live import (
     EffectiveLiveCallBudgetV1,
     KnowledgeQueryAudienceV1,
@@ -62,7 +56,6 @@ from intergrax.runtime.vendor_knowledge.live.ms365_graph import (
     MsGraphTeamsChannelListLiveRequestV1,
     MsGraphTeamsChatListLiveRequestV1,
 )
-from intergrax.runtime.vendor_knowledge.errors import VendorKnowledgeError
 from intergrax.runtime.vendor_knowledge.plugin import VendorKnowledgeMode
 from intergrax.runtime.vendor_knowledge.provider_composition import (
     build_default_vendor_knowledge_connection_factory_registry,
@@ -79,6 +72,49 @@ from intergrax.runtime.vendor_knowledge.tenant_connections import (
     TenantConnectionAdministrativeStatus,
     TenantConnectionService,
 )
+from tests.unit.runtime.vendor_knowledge.test_msgraph_calendar_knowledge_sync import (
+    _CK_1,
+    _DEFAULT_CALENDAR_ID,
+    _DELTA_CHECKPOINT_URL,
+    _EVT_1,
+    _active_event,
+    _CalendarFakeCollaborationSuite,
+    _default_calendar,
+    _delta_page,
+    _event_content,
+    _other_calendar,
+)
+from tests.unit.runtime.vendor_knowledge.test_msgraph_calendar_knowledge_sync import (
+    _snapshot_page as _calendar_snapshot_page,
+)
+from tests.unit.runtime.vendor_knowledge.test_msgraph_mail_knowledge_sync import (
+    _FOLDER_ID,
+    _MailFakeCollaborationSuite,
+)
+from tests.unit.runtime.vendor_knowledge.test_msgraph_teams_channel_knowledge_sync import (
+    _CHANNEL_ID,
+    _ETAG_ROOT_1,
+    _ROOT_1,
+    _active_root,
+    _reply_page,
+    _root_page,
+    _TeamsChannelFakeCollaborationSuite,
+)
+from tests.unit.runtime.vendor_knowledge.test_msgraph_teams_chat_knowledge_sync import (
+    _CHAT_ID,
+    _ETAG_1,
+    _active_message,
+    _snapshot_page,
+    _TeamsChatFakeCollaborationSuite,
+    _TeamsChatTestIntegration,
+)
+
+from applications.local_workspace_application.tests.workspaces.rag_e2e_support import (
+    _CONNECTION,
+    _NOW,
+    _TENANT,
+    _WORKSPACE,
+)
 from local_workspace_application.serving.workspace_routes import (
     KnowledgeConnectionRegistryIntegrationResolverV1,
 )
@@ -92,40 +128,6 @@ from local_workspace_application.workspaces.hybrid_ask_policy import (
 from local_workspace_application.workspaces.knowledge_configuration_models import (
     WorkspaceConnectionAttachment,
     WorkspaceConnectionAttachmentStatusV1,
-)
-from tests.unit.runtime.vendor_knowledge.test_msgraph_teams_chat_knowledge_sync import (
-    _CHAT_ID,
-    _ETAG_1,
-    _TeamsChatFakeCollaborationSuite,
-    _TeamsChatTestIntegration,
-    _active_message,
-    _snapshot_page,
-)
-from tests.unit.runtime.vendor_knowledge.test_msgraph_mail_knowledge_sync import (
-    _FOLDER_ID,
-    _MailFakeCollaborationSuite,
-)
-from tests.unit.runtime.vendor_knowledge.test_msgraph_teams_channel_knowledge_sync import (
-    _CHANNEL_ID,
-    _ETAG_ROOT_1,
-    _ROOT_1,
-    _TeamsChannelFakeCollaborationSuite,
-    _active_root,
-    _reply_page,
-    _root_page,
-)
-from tests.unit.runtime.vendor_knowledge.test_msgraph_calendar_knowledge_sync import (
-    _CK_1,
-    _DEFAULT_CALENDAR_ID,
-    _DELTA_CHECKPOINT_URL,
-    _EVT_1,
-    _CalendarFakeCollaborationSuite,
-    _active_event,
-    _default_calendar,
-    _delta_page,
-    _event_content,
-    _other_calendar,
-    _snapshot_page as _calendar_snapshot_page,
 )
 
 pytestmark = pytest.mark.unit
@@ -207,9 +209,7 @@ class _GraphFamilyClient(_CrossProviderGraphClient):
                 )
             ]
         }
-        self.channel._reply_pages_backup = {
-            key: list(pages) for key, pages in self.channel._reply_pages.items()
-        }
+        self.channel._reply_pages_backup = {key: list(pages) for key, pages in self.channel._reply_pages.items()}
         self.channel._content = {(_ROOT_1, _ETAG_ROOT_1): root}
 
         primary_event = _active_event(
@@ -372,10 +372,7 @@ class _MailApplicationGraphClient(_MailFakeCollaborationSuite):
         )
         return page.model_copy(
             update={
-                "items": tuple(
-                    item.model_copy(update={"mailbox_user_id": mailbox_user_id})
-                    for item in page.items
-                ),
+                "items": tuple(item.model_copy(update={"mailbox_user_id": mailbox_user_id}) for item in page.items),
                 "continuation": continuation_url,
             }
         )
@@ -442,8 +439,7 @@ def _discover(
     resource_type: str,
 ) -> dict[str, object]:
     response = client.get(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/"
-        f"{connection}/remote-resources",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/{connection}/remote-resources",
         headers={"X-Tenant-Id": _TENANT},
         params={"resource_type": resource_type, "limit": 10},
     )
@@ -531,9 +527,7 @@ async def _run_live(
     )
     return await LiveCapabilityExecutorV1(
         published_registration=published,
-        integration_resolver=KnowledgeConnectionRegistryIntegrationResolverV1(
-            wiring.connection_registry
-        ),
+        integration_resolver=KnowledgeConnectionRegistryIntegrationResolverV1(wiring.connection_registry),
     ).execute(
         run_id="vk8-graph-live-run",
         tenant_id=tenant_id,
@@ -585,9 +579,7 @@ async def _run_mail_live(*, wiring, binding_id: str, tenant_id: str = _TENANT) -
     )
     return await LiveCapabilityExecutorV1(
         published_registration=published,
-        integration_resolver=KnowledgeConnectionRegistryIntegrationResolverV1(
-            wiring.connection_registry
-        ),
+        integration_resolver=KnowledgeConnectionRegistryIntegrationResolverV1(wiring.connection_registry),
     ).execute(
         run_id="mail-lkw-live-run",
         tenant_id=tenant_id,
@@ -649,9 +641,7 @@ async def _run_graph_kind_live(
     )
     return await LiveCapabilityExecutorV1(
         published_registration=published,
-        integration_resolver=KnowledgeConnectionRegistryIntegrationResolverV1(
-            wiring.connection_registry
-        ),
+        integration_resolver=KnowledgeConnectionRegistryIntegrationResolverV1(wiring.connection_registry),
     ).execute(
         run_id=run_id,
         tenant_id=tenant_id,
@@ -716,9 +706,7 @@ def _prepare_graph_family_e2e(rag_e2e_env):
         )
     )
     _attach_graph_connection(repo)
-    graph_runtime_instances: list[
-        tuple[_GraphFamilyClient, _GraphFamilyTestIntegration]
-    ] = []
+    graph_runtime_instances: list[tuple[_GraphFamilyClient, _GraphFamilyTestIntegration]] = []
 
     def build_graph_runtime(config):
         assert config.client_id == "graph-client-id"
@@ -742,22 +730,15 @@ def _prepare_graph_family_e2e(rag_e2e_env):
         integration_factory=factory_registry,
         connection_registry=wiring.connection_registry,
     ).rehydrate_tenant(tenant_id=_TENANT)
-    graph_rehydration = next(
-        result
-        for result in rehydration
-        if result.connection.connection_ref == _GRAPH_CONNECTION
-    )
+    graph_rehydration = next(result for result in rehydration if result.connection.connection_ref == _GRAPH_CONNECTION)
     assert graph_rehydration.status is TenantConnectionRehydrationStatus.REGISTERED
     assert graph_secrets.calls.count(_GRAPH_CREDENTIAL_REF) == 1
     assert len(graph_runtime_instances) == 1
     graph_client, graph_integration = graph_runtime_instances[0]
-    assert (
-        connection_repository.get(
-            tenant_id=_TENANT,
-            connection_ref=_GRAPH_CONNECTION,
-        ).validated_secret_free_config
-        == {"client_id": "graph-client-id", "default_user": "user-abc-123"}
-    )
+    assert connection_repository.get(
+        tenant_id=_TENANT,
+        connection_ref=_GRAPH_CONNECTION,
+    ).validated_secret_free_config == {"client_id": "graph-client-id", "default_user": "user-abc-123"}
     assert graph_integration is wiring.connection_registry.resolve(
         tenant_id=_TENANT,
         connection_ref=_GRAPH_CONNECTION,
@@ -767,6 +748,17 @@ def _prepare_graph_family_e2e(rag_e2e_env):
     return client, wiring, repo, runtime, llm, graph_client
 
 
+@pytest.fixture
+def single_source_score_threshold(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RAG score threshold for the host of a test that asks for hits of one source only.
+
+    Without it every indexed chunk is returned. Observed with the offline lexical embedding: the searched
+    source scores 1.0 on its own query, a chunk of another source at most 0.36. Request it before the host.
+    """
+    monkeypatch.setenv("INTERGRAX_RAG_SCORE_THRESHOLD", "0.5")
+
+
+@pytest.mark.usefixtures("single_source_score_threshold")
 def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     client: TestClient = rag_e2e_env["client"]
     backend = rag_e2e_env["backend"]
@@ -807,9 +799,7 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     )
     _attach_graph_connection(repo)
 
-    graph_runtime_instances: list[
-        tuple[_CrossProviderGraphClient, _TeamsChatTestIntegration]
-    ] = []
+    graph_runtime_instances: list[tuple[_CrossProviderGraphClient, _TeamsChatTestIntegration]] = []
 
     def build_graph_runtime(config):
         assert config.client_id == "graph-client-id"
@@ -833,23 +823,16 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
         integration_factory=factory_registry,
         connection_registry=wiring.connection_registry,
     ).rehydrate_tenant(tenant_id=_TENANT)
-    graph_rehydration = next(
-        result
-        for result in rehydration
-        if result.connection.connection_ref == _GRAPH_CONNECTION
-    )
+    graph_rehydration = next(result for result in rehydration if result.connection.connection_ref == _GRAPH_CONNECTION)
     assert graph_rehydration.status is TenantConnectionRehydrationStatus.REGISTERED
     assert graph_rehydration.error_code is None
     assert graph_secrets.calls.count(_GRAPH_CREDENTIAL_REF) == 1
     assert len(graph_runtime_instances) == 1
     graph_client, graph_integration = graph_runtime_instances[0]
-    assert (
-        connection_repository.get(
-            tenant_id=_TENANT,
-            connection_ref=_GRAPH_CONNECTION,
-        ).validated_secret_free_config
-        == {"client_id": "graph-client-id", "default_user": "user-abc-123"}
-    )
+    assert connection_repository.get(
+        tenant_id=_TENANT,
+        connection_ref=_GRAPH_CONNECTION,
+    ).validated_secret_free_config == {"client_id": "graph-client-id", "default_user": "user-abc-123"}
     assert graph_integration is wiring.connection_registry.resolve(
         tenant_id=_TENANT,
         connection_ref=_GRAPH_CONNECTION,
@@ -862,8 +845,7 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
         connection_ref=_GRAPH_CONNECTION,
     )
     graph_teams_chat = next(
-        item for item in graph_capabilities
-        if item.identity.source_kind == MSGRAPH_TEAMS_CHAT_SOURCE_KIND
+        item for item in graph_capabilities if item.identity.source_kind == MSGRAPH_TEAMS_CHAT_SOURCE_KIND
     )
     assert set(graph_teams_chat.modes) == {
         VendorKnowledgeMode.DURABLE,
@@ -924,16 +906,8 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     refs = repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)
     assert len(refs) >= 4
     assert len({ref.document_id for ref in refs}) == len(refs)
-    assert any(
-        ref.source_id == slack["source_id"]
-        and ref.materialization_ownership is not None
-        for ref in refs
-    )
-    assert any(
-        ref.source_id == graph["source_id"]
-        and ref.materialization_ownership is not None
-        for ref in refs
-    )
+    assert any(ref.source_id == slack["source_id"] and ref.materialization_ownership is not None for ref in refs)
+    assert any(ref.source_id == graph["source_id"] and ref.materialization_ownership is not None for ref in refs)
     healthy_graph_pages = list(graph_client._snapshot_pages_backup)
     graph_client._snapshot_pages = []
     graph_client._snapshot_pages_backup = []
@@ -944,10 +918,9 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     )
     assert failed_graph_sync.status_code == 202, failed_graph_sync.text
     runtime.worker.drain_once()
-    assert {
-        ref.document_id
-        for ref in repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)
-    } == {ref.document_id for ref in refs}
+    assert {ref.document_id for ref in repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)} == {
+        ref.document_id for ref in refs
+    }
     graph_client._snapshot_pages_backup = healthy_graph_pages
     graph_client._snapshot_pages = list(healthy_graph_pages)
 
@@ -962,6 +935,8 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
         json={"query": _GRAPH_MARKER, "limit": 10},
     )
     assert slack_search.status_code == graph_search.status_code == 200
+    assert slack_search.json()["results"]
+    assert graph_search.json()["results"]
     assert all(hit["source_id"] == slack["source_id"] for hit in slack_search.json()["results"])
     assert all(hit["source_id"] == graph["source_id"] for hit in graph_search.json()["results"])
 
@@ -999,8 +974,7 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     assert isolated_live.normalized_outcome is LiveExecutionOutcomeV1.FAILED
 
     other_management = client.delete(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/"
-        f"{graph['indexed_source_binding_id']}",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{graph['indexed_source_binding_id']}",
         headers={
             "X-Tenant-Id": "tenant-other",
             "If-Match": "WKC/3",
@@ -1018,8 +992,7 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     assert graph["safe_display_label"] in labels
 
     stale = client.delete(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/"
-        f"{graph['indexed_source_binding_id']}",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{graph['indexed_source_binding_id']}",
         headers={
             "X-Tenant-Id": _TENANT,
             "If-Match": "WKC/2",
@@ -1028,8 +1001,7 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     )
     assert stale.status_code == 409, stale.text
     slack_disable = client.delete(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/"
-        f"{slack['indexed_source_binding_id']}",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{slack['indexed_source_binding_id']}",
         headers={
             "X-Tenant-Id": _TENANT,
             "If-Match": "WKC/3",
@@ -1038,8 +1010,7 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
     )
     assert slack_disable.status_code == 200, slack_disable.text
     graph_disable = client.delete(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/"
-        f"{graph['indexed_source_binding_id']}",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{graph['indexed_source_binding_id']}",
         headers={
             "X-Tenant-Id": _TENANT,
             "If-Match": "WKC/4",
@@ -1052,13 +1023,10 @@ def test_cross_provider_three_mode_e2e(rag_e2e_env) -> None:
         workspace_id=_WORKSPACE,
     )
     graph_item = next(
-        item for item in inventory_after_disable.items
-        if item.display_label == graph["safe_display_label"]
+        item for item in inventory_after_disable.items if item.display_label == graph["safe_display_label"]
     )
     assert graph_item.lifecycle_state == "disabled"
-    assert "enable" in {
-        getattr(action, "value", action) for action in graph_item.available_actions
-    }
+    assert "enable" in {getattr(action, "value", action) for action in graph_item.available_actions}
     other_tenant = client.post(
         f"/v1/local_workspace/workspaces/{_WORKSPACE}/search",
         headers={"X-Tenant-Id": "tenant-other"},
@@ -1130,11 +1098,7 @@ def test_graph_mail_application_lkw_e2e(rag_e2e_env) -> None:
         integration_factory=factory_registry,
         connection_registry=wiring.connection_registry,
     ).rehydrate_tenant(tenant_id=_TENANT)
-    graph_rehydration = next(
-        result
-        for result in rehydration
-        if result.connection.connection_ref == _GRAPH_CONNECTION
-    )
+    graph_rehydration = next(result for result in rehydration if result.connection.connection_ref == _GRAPH_CONNECTION)
     assert graph_rehydration.status is TenantConnectionRehydrationStatus.REGISTERED
     assert graph_secrets.calls.count(_GRAPH_CREDENTIAL_REF) == 1
     assert len(graph_runtime_instances) == 1
@@ -1143,9 +1107,7 @@ def test_graph_mail_application_lkw_e2e(rag_e2e_env) -> None:
         tenant_id=_TENANT,
         connection_ref=_GRAPH_CONNECTION,
     )
-    mail = next(
-        item for item in mail_capabilities if item.identity.source_kind == MSGRAPH_MAIL_SOURCE_KIND
-    )
+    mail = next(item for item in mail_capabilities if item.identity.source_kind == MSGRAPH_MAIL_SOURCE_KIND)
     assert set(mail.modes) == {
         VendorKnowledgeMode.DURABLE,
         VendorKnowledgeMode.INDEXED,
@@ -1184,15 +1146,8 @@ def test_graph_mail_application_lkw_e2e(rag_e2e_env) -> None:
 
     refs = repo.list_document_refs(tenant_id=_TENANT, workspace_id=_WORKSPACE)
     assert refs
-    assert any(
-        ref.source_id == created["source_id"]
-        and ref.materialization_ownership is not None
-        for ref in refs
-    )
-    assert any(
-        call["folder_id"] == _FOLDER_ID
-        for call in graph_runtime_instances[0]._client.delta_calls
-    )
+    assert any(ref.source_id == created["source_id"] and ref.materialization_ownership is not None for ref in refs)
+    assert any(call["folder_id"] == _FOLDER_ID for call in graph_runtime_instances[0]._client.delta_calls)
 
     search = client.post(
         f"/v1/local_workspace/workspaces/{_WORKSPACE}/search",
@@ -1201,9 +1156,7 @@ def test_graph_mail_application_lkw_e2e(rag_e2e_env) -> None:
     )
     assert search.status_code == 200, search.text
     assert search.json()["results"]
-    assert all(
-        hit["source_id"] == created["source_id"] for hit in search.json()["results"]
-    )
+    assert all(hit["source_id"] == created["source_id"] for hit in search.json()["results"])
 
     llm._fixed_text = '{"status":"completed","answer":"mail","used_evidence_ids":["E1"]}'
     ask = client.post(
@@ -1235,17 +1188,13 @@ def test_graph_mail_application_lkw_e2e(rag_e2e_env) -> None:
 
 
 def test_graph_teams_channel_application_lkw_e2e(rag_e2e_env) -> None:
-    client, wiring, repo, runtime, llm, graph_client = _prepare_graph_family_e2e(
-        rag_e2e_env
-    )
+    client, wiring, repo, runtime, llm, graph_client = _prepare_graph_family_e2e(rag_e2e_env)
     capabilities = rag_e2e_env["source_catalog"].list_source_kind_capabilities(
         tenant_id=_TENANT,
         connection_ref=_GRAPH_CONNECTION,
     )
     channel_capability = next(
-        item
-        for item in capabilities
-        if item.identity.source_kind == MSGRAPH_TEAMS_CHANNEL_SOURCE_KIND
+        item for item in capabilities if item.identity.source_kind == MSGRAPH_TEAMS_CHANNEL_SOURCE_KIND
     )
     assert set(channel_capability.modes) == {
         VendorKnowledgeMode.DURABLE,
@@ -1298,9 +1247,7 @@ def test_graph_teams_channel_application_lkw_e2e(rag_e2e_env) -> None:
     )
     assert search.status_code == 200, search.text
     assert search.json()["results"]
-    assert all(
-        hit["source_id"] == created["source_id"] for hit in search.json()["results"]
-    )
+    assert all(hit["source_id"] == created["source_id"] for hit in search.json()["results"])
 
     llm._fixed_text = '{"status":"completed","answer":"channel","used_evidence_ids":["E1"]}'
     ask = client.post(
@@ -1341,8 +1288,7 @@ def test_graph_teams_channel_application_lkw_e2e(rag_e2e_env) -> None:
     )
     assert current_head is not None
     disabled = client.delete(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/"
-        f"{created['indexed_source_binding_id']}",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/indexed-sources/{created['indexed_source_binding_id']}",
         headers={
             "X-Tenant-Id": _TENANT,
             "If-Match": f"WKC/{current_head.committed_revision}",
@@ -1352,15 +1298,13 @@ def test_graph_teams_channel_application_lkw_e2e(rag_e2e_env) -> None:
     assert disabled.status_code == 200, disabled.text
 
 
+@pytest.mark.usefixtures("single_source_score_threshold")
 def test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifecycles(
     rag_e2e_env,
 ) -> None:
-    client, wiring, repo, runtime, llm, graph_client = _prepare_graph_family_e2e(
-        rag_e2e_env
-    )
+    client, wiring, repo, runtime, llm, graph_client = _prepare_graph_family_e2e(rag_e2e_env)
     response = client.get(
-        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/"
-        f"{_GRAPH_CONNECTION}/remote-resources",
+        f"/v1/local_workspace/workspaces/{_WORKSPACE}/knowledge/connections/{_GRAPH_CONNECTION}/remote-resources",
         headers={"X-Tenant-Id": _TENANT},
         params={"resource_type": "calendar", "limit": 10},
     )
@@ -1370,14 +1314,8 @@ def test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifec
         "Calendar",
         "Other Calendar",
     }
-    primary_candidate = next(
-        item for item in calendar_candidates if item["safe_display_label"] == "Calendar"
-    )
-    other_candidate = next(
-        item
-        for item in calendar_candidates
-        if item["safe_display_label"] == "Other Calendar"
-    )
+    primary_candidate = next(item for item in calendar_candidates if item["safe_display_label"] == "Calendar")
+    other_candidate = next(item for item in calendar_candidates if item["safe_display_label"] == "Other Calendar")
     head = repo.get_knowledge_configuration_head(
         tenant_id=_TENANT,
         workspace_id=_WORKSPACE,
@@ -1434,9 +1372,7 @@ def test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifec
     )
     assert search.status_code == 200, search.text
     assert search.json()["results"]
-    assert all(
-        hit["source_id"] == primary["source_id"] for hit in search.json()["results"]
-    )
+    assert all(hit["source_id"] == primary["source_id"] for hit in search.json()["results"])
 
     llm._fixed_text = '{"status":"completed","answer":"calendar","used_evidence_ids":["E1"]}'
     ask = client.post(

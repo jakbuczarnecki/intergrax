@@ -8,8 +8,10 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+from intergrax.runtime.architecture.cost_budget import BudgetScope
 
-class QuotaResourceType(str, Enum):
+
+class QuotaResourceType(str, Enum):  # noqa: UP042
     TOKENS = "tokens"
     TOOL_CALLS = "tool_calls"
     RUNTIME_SECONDS = "runtime_seconds"
@@ -18,7 +20,7 @@ class QuotaResourceType(str, Enum):
     CONCURRENT_RUNS = "concurrent_runs"
 
 
-class QuotaEnforcementAction(str, Enum):
+class QuotaEnforcementAction(str, Enum):  # noqa: UP042
     ALLOW = "allow"
     DEGRADE = "degrade"
     DENY = "deny"
@@ -27,6 +29,7 @@ class QuotaEnforcementAction(str, Enum):
 class ResourceQuota(BaseModel):
     resource_type: QuotaResourceType
     scope_id: str
+    scope_kind: BudgetScope | None = None
     limit: int
     used: int
 

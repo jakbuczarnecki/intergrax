@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from intergrax.runtime.architecture.cost_budget import BudgetScope
 from intergrax.runtime.architecture.cost_quota import (
     QuotaGovernanceReport,
     QuotaResourceType,
@@ -45,6 +46,7 @@ def build_tenant_fairness_quotas(pools: list[TenantFairnessPool]) -> TenantFairn
                 ResourceQuota(
                     resource_type=pool.resource_type,
                     scope_id=tenant_id,
+                    scope_kind=BudgetScope.TENANT,
                     limit=limit,
                     used=0,
                 )

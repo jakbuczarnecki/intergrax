@@ -32,7 +32,7 @@ def build_registry_from_profile(
 
 
 def _register_within_manifest(entry: SkillBundleEntry, target: SkillRegistry) -> None:
-    """Run a bundle registration; refuse skills added or replaced beyond its manifest."""
+    """Run a bundle registration; refuse skills added, replaced or removed beyond its manifest."""
     before = {skill_id: target.get(skill_id) for skill_id in target.skill_ids()}
     entry.register_bundle(target)
     beyond = [
@@ -45,16 +45,19 @@ def _register_within_manifest(entry: SkillBundleEntry, target: SkillRegistry) ->
         for skill_id in entry.skill_ids
         if skill_id in before and target.has(skill_id) and before[skill_id] is not target.get(skill_id)
     ]
-    if not beyond and not replaced:
+    removed = [skill_id for skill_id in before if skill_id not in entry.skill_ids and not target.has(skill_id)]
+    refused = beyond + replaced + removed
+    if not refused:
         return
-    for skill_id in beyond + replaced:
+    added = [skill_id for skill_id in target.skill_ids() if skill_id not in before]
+    for skill_id in dict.fromkeys(refused + added):
         previous = before.get(skill_id)
         if previous is None:
             target.unregister(skill_id)
         else:
             target.register_or_replace(previous.manifest, binding=previous.binding)
     raise SkillBundleManifestViolation(
-        f"Skill bundle '{entry.bundle_id}' registered skills beyond its manifest: {beyond + replaced}"
+        f"Skill bundle '{entry.bundle_id}' changed skills beyond its manifest: {refused}"
     )
 
 

@@ -1,6 +1,6 @@
 # `platform.secret_admin`
 
-**Bundle:** `platform` · **Version:** 1.0.0 · **Risk:** `high`
+**Bundle:** `platform` · **Version:** 1.0.1 · **Risk:** `high`
 
 ## Purpose
 

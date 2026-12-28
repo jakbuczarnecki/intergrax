@@ -6,14 +6,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, Optional, Protocol
+from typing import Literal, Protocol
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
-
-LegalIdentitySource = Literal["body_or_context", "context_only"]
-
-from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.run_trace_store import RunTraceWriter
+from intergrax.fastapi_core.context import RequestContext, get_request_context
+from intergrax.http_auth.harness_principal import reject_identity_assertion_conflicts
+from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer
+from intergrax.runtime.execution.host_task import HostTaskExecutionPort
+from intergrax.runtime.policy.data_compliance_policy import DataCompliancePolicy
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
 from intergrax.runtime.task.task import Task
 
@@ -23,9 +25,8 @@ from legal_application.serving.schemas import (
     LegalChatRequestV1,
     LegalChatResponseV1,
 )
-from intergrax.fastapi_core.context import RequestContext, get_request_context
-from intergrax.runtime.policy.data_compliance_policy import DataCompliancePolicy
-from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer
+
+LegalIdentitySource = Literal["body_or_context", "context_only"]
 
 
 class LegalAgentService(Protocol):
@@ -35,8 +36,7 @@ class LegalAgentService(Protocol):
         self,
         body: LegalChatRequestV1,
         http_ctx: RequestContext,
-    ) -> LegalChatResponseV1:
-        ...
+    ) -> LegalChatResponseV1: ...
 
 
 @dataclass(frozen=True)
@@ -47,13 +47,12 @@ class LegalAgentServingConfig:
     default_agent_id: str
     host_execution: HostTaskExecutionPort = field(repr=False)
     identity_source: LegalIdentitySource = "body_or_context"
-    trace_store: Optional[RunTraceWriter] = None
+    trace_store: RunTraceWriter | None = None
 
     def __post_init__(self) -> None:
         if not self.registry.has(self.default_agent_id):
             raise ValueError(
-                f"default_agent_id {self.default_agent_id!r} not in registry: "
-                f"{self.registry.list_agent_ids()!r}"
+                f"default_agent_id {self.default_agent_id!r} not in registry: {self.registry.list_agent_ids()!r}"
             )
 
 
@@ -76,6 +75,9 @@ class DefaultLegalAgentService:
         http_ctx: RequestContext,
     ) -> LegalChatResponseV1:
         tenant, user = self._resolve_identity(body, http_ctx)
+        canonical = self._verified_identity(body, http_ctx)
+        if canonical is not None:
+            tenant, user = canonical.tenant_id, canonical.user_id or user
 
         task = self.mapper.to_task(
             body,
@@ -84,6 +86,7 @@ class DefaultLegalAgentService:
             tenant_id=tenant,
             user_id=user,
             capability="legal.contract_review",
+            canonical_identity=canonical,
         )
 
         try:
@@ -109,6 +112,23 @@ class DefaultLegalAgentService:
             include_trace=body.include_trace,
             data_compliance=self._data_compliance_for_task(task),
         )
+
+    def _verified_identity(
+        self,
+        body: LegalChatRequestV1,
+        http_ctx: RequestContext,
+    ) -> RequestIdentity | None:
+        """The authenticated caller, or ``None`` for a request the host did not authenticate."""
+        auth = http_ctx.auth
+        if auth is None or not auth.is_authenticated or not auth.tenant_id or not auth.user_id:
+            return None
+        canonical = RequestIdentity(tenant_id=auth.tenant_id, user_id=auth.user_id)
+        reject_identity_assertion_conflicts(
+            canonical=canonical,
+            asserted_tenant_id=body.tenant_id,
+            asserted_user_id=body.user_id,
+        )
+        return canonical
 
     def _resolve_identity(
         self,
@@ -205,13 +225,13 @@ def mount_legal_agent_routes(
     prefix: str = "/v1/legal",
     mapper: LegalApiV1RuntimeMapper | None = None,
     identity_source: LegalIdentitySource = "body_or_context",
-    trace_store: Optional[RunTraceWriter] = None,
+    trace_store: RunTraceWriter | None = None,
     host_execution: HostTaskExecutionPort,
 ) -> DefaultLegalAgentService:
     """Register legal routes on ``app`` via ``dependency_overrides``.
 
-  Production hosts must pass the active ``MaterializedRegistryProjection.agent_registry``
-  (or equivalent canonical projection read surface); local registry assembly is forbidden.
+    Production hosts must pass the active ``MaterializedRegistryProjection.agent_registry``
+    (or equivalent canonical projection read surface); local registry assembly is forbidden.
     """
     config = LegalAgentServingConfig(
         registry=registry,

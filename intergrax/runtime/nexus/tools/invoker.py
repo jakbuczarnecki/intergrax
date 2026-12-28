@@ -354,6 +354,7 @@ class RuntimeToolInvoker:
         """Return an invoker with pre-effect idempotency; idempotent when already configured."""
         if self._pre_effect_coordinator is not None:
             return self
+        self._refuse_swap_if_retired()
         from intergrax.runtime.nexus.tools.runtime_tool_invoker_composition import (
             build_production_runtime_tool_invoker,
         )
@@ -386,6 +387,10 @@ class RuntimeToolInvoker:
             raise
         return replacement
 
+    def _refuse_swap_if_retired(self) -> None:
+        if self._admission_stopped:
+            raise _RuntimeToolInvokerNotAcceptingAttemptsError("tool invoker is closed or retired; store swap refused")
+
     def _drain_and_retire_for_swap(self) -> None:
         """Wait (bounded) until no attempt is in flight, then atomically retire this invoker.
 
@@ -395,6 +400,7 @@ class RuntimeToolInvoker:
         deadline = time.monotonic() + self._close_drain_timeout_seconds
         while True:
             with self._inflight_lock:
+                self._refuse_swap_if_retired()
                 pending = {f for f in self._inflight_attempts if not f.done()}
                 if not pending:
                     self._admission_stopped = True

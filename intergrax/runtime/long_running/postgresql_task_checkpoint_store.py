@@ -612,17 +612,22 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
         *,
         before_utc_iso: str,
         limit: int = 100,
+        tenant_id: str | None = None,
     ) -> list[ScheduledResume]:
         before_utc_iso = normalize_utc_iso(before_utc_iso, label="before_utc_iso")
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = %s"
+        params: tuple[object, ...] = (ScheduledResumeStatus.PENDING.value, before_utc_iso)
+        if tenant_id is not None:
+            params += (tenant_id.strip(),)
         with self._provider.connection() as session:
             rows = session.execute(
-                """
+                f"""
                 SELECT * FROM scheduled_resumes
-                WHERE status = %s AND run_at_utc <= %s
+                WHERE status = %s AND run_at_utc <= %s{clause}
                 ORDER BY run_at_utc ASC, schedule_id ASC
                 LIMIT %s
                 """,
-                (ScheduledResumeStatus.PENDING.value, before_utc_iso, limit),
+                (*params, limit),
             ).fetchall()
         return [self._row_to_scheduled_resume(row) for row in rows]
 
@@ -718,11 +723,15 @@ class PostgreSQLTaskCheckpointStore(TaskCheckpointPersistence):
             applied = updated.rowcount == 1
         return applied
 
-    def cancel(self, schedule_id: str) -> None:
+    def cancel(self, schedule_id: str, *, tenant_id: str | None = None) -> None:
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = %s"
+        params: tuple[object, ...] = (schedule_id,)
+        if tenant_id is not None:
+            params += (tenant_id.strip(),)
         with self._provider.transaction() as session:
             row = session.execute(
-                "SELECT status FROM scheduled_resumes WHERE schedule_id = %s",
-                (schedule_id,),
+                f"SELECT status FROM scheduled_resumes WHERE schedule_id = %s{clause}",
+                params,
             ).fetchone()
             if row is None:
                 raise ScheduledResumeCancellationError(

@@ -80,9 +80,20 @@ def test_run_budget_envelope_is_the_run_tenants(argument: str) -> None:
     assert out.remaining_amount == 6.0
 
 
+def _declared_kind(scope_id: str) -> BudgetScope | None:
+    prefix = scope_id.partition(":")[0]
+    return BudgetScope(prefix) if ":" in scope_id and prefix in {scope.value for scope in BudgetScope} else None
+
+
 def _quota_handler(*scope_ids: str) -> CostCheckQuotaHandler:
     quotas = tuple(
-        ResourceQuota(resource_type=QuotaResourceType.TOKENS, scope_id=scope_id, limit=100, used=10)
+        ResourceQuota(
+            resource_type=QuotaResourceType.TOKENS,
+            scope_id=scope_id,
+            scope_kind=_declared_kind(scope_id),
+            limit=100,
+            used=10,
+        )
         for scope_id in scope_ids
     )
     return CostCheckQuotaHandler(ToolWiringContext(cost_quotas=quotas))

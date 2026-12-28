@@ -539,3 +539,18 @@ def test_stop_after_an_attempt_ran_is_uncertain(stop: str, monkeypatch: pytest.M
     assert result.success is False
     assert executor.effects == [2]
     assert result.effect_certainty is ToolEffectCertainty.UNCERTAIN
+
+
+@pytest.mark.parametrize("retire", ["swap", "close"])
+def test_store_swap_on_a_retired_invoker_is_refused(retire: str) -> None:
+    invoker, boundary = _invoker_with_boundary()
+    if retire == "swap":
+        replacement = invoker.with_idempotency_store(InMemoryIdempotencyStore())
+    else:
+        replacement = invoker
+        invoker.close()
+
+    with pytest.raises(invoker_module._RuntimeToolInvokerNotAcceptingAttemptsError, match="store swap refused"):
+        invoker.with_idempotency_store(InMemoryIdempotencyStore())
+
+    replacement.close()

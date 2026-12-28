@@ -106,3 +106,17 @@ Every changed product file needs a row in a prod-delta ledger under `tests/quali
 | R-REG6-LKW-E2E | e2e test, or product search cutoff | decide: top-hit assertion plus "no foreign hit carries the marker", or a relevance threshold | the two nodes | whether LKW search honours `INTERGRAX_RAG_SCORE_THRESHOLD` was not checked |
 
 "Further pins" comes from a path grep, not from a run.
+
+## TS-4 upgrade note
+
+The repository has no release or upgrade notes file, so the note is kept here.
+
+The records tools and the platform secret tools now key stored data by the run's tenant:
+
+- records: partition `intergrax.records.tenant.v1:<percent-encoded tenant>:<caller partition key>`;
+- secrets: path `tenants/<percent-encoded tenant>/<caller path>`.
+
+Records and secrets written earlier under the unprefixed partition key or path are not returned, listed or
+deleted by these tools after the upgrade. Nothing moves them. Before the upgrade, or directly after it, the
+operator of a store that holds such data moves each record and secret to the prefixed key of the tenant that
+owns it, with the store's own administration tools. The encoding is Python `urllib.parse.quote(tenant, safe="")`.
