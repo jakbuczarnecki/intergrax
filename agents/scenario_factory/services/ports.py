@@ -21,6 +21,7 @@ from ..evaluation import ScenarioEvaluationService
 from ..execution import DeliveredPackage, SandboxRuntime, SandboxScenarioRunner
 from ..intake import MalwareScanner
 from ..jobs import EngineeringJobService
+from ..mission.step_job import MissionStepService
 from ..persistence import ScenarioSessionStore, SfxArtifactStore
 from ..persistence.lifecycle import DecisionApprovalReader
 from ..reporting import EvidenceResolver
@@ -41,6 +42,8 @@ class SfxPorts:
     sessions: ScenarioSessionStore | None = None
     approvals: ScenarioApprovalService | None = None
     jobs: EngineeringJobService | None = None
+    #: One mission step of one caller as a queued job.
+    mission_steps: MissionStepService | None = None
     #: The worker principal that engineering jobs are assigned to and run as.
     job_worker_principal_id: str | None = None
     #: Server-configured directory of generated trees; a caller never names a path.

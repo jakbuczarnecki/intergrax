@@ -7,6 +7,11 @@ case, the platform conformance check and proof runner check the package. There i
 execution loop, retry or tool dispatch of SFX. ``EvalResult.success`` is not read: judging
 the business outcome belongs to SFS-W2-07.
 
+A ``PERFORMANCE`` case runs like any other case and is measured, not matched. An answer of the
+platform scaffold's unimplemented domain job fails the case with a finding of its own. Besides
+the limit per case, the work of one run has a total bound: a case that could pass it does not
+start.
+
 The approved ``max_wall_time_seconds`` limits the scenario's work. A runtime that must first be
 started (``PreparingSandboxRuntime``) has ``PREPARATION_LIMIT_SECONDS`` for that, and passing it
 is ``BLOCKED`` / ``ENVIRONMENT``. The recorded case runtime covers the work only.
@@ -15,6 +20,7 @@ is ``BLOCKED`` / ``ENVIRONMENT``. The recorded case runtime covers the work only
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 from collections.abc import Callable, Mapping
 from contextlib import AsyncExitStack
@@ -22,12 +28,20 @@ from dataclasses import dataclass
 from typing import cast
 
 from intergrax.agents.acp_budget_enforcement_bridge import AcpBudgetExceededError
+from intergrax.contracts.execution_identity import RunId
 from intergrax.eval.eval_case import EvalCase
 from intergrax.eval.eval_runner import EvalRunner
 from intergrax.runtime.execution.agent_runtime_io import RuntimeAnswer, RuntimeRequest
+from intergrax.runtime.execution.budget.aggregate_accounting import (
+    ExecutionUsageRecords,
+    ModelUsage,
+    PriceSource,
+    price_usages,
+)
 from intergrax.runtime.replay.metrics import ExecutionMetricsEngine
 from intergrax.runtime.replay.models import ReconstructedRun
 from intergrax.runtime.replay.replay_engine import ReplayEngine
+from intergrax.runtime.task.root_execution_port import execution_id_for_run
 from intergrax.runtime.task.task_state import TaskState
 
 from agents.scenario_factory.canonical import canonical_json_bytes, parse_json_strict
@@ -46,7 +60,7 @@ from agents.scenario_factory.testplan import (
 from .admission import ApprovedPackageRun, PackageProof, admit, application_root, require_unchanged_tree
 from .bytecode import no_bytecode
 from .errors import PackageRefused, TenantScopeRefused
-from .models import BlockedReason, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
+from .models import BlockedReason, CaseFinding, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
 from .ports import (
     BlueprintApprovalCheck,
     PreparingSandboxRuntime,
@@ -54,11 +68,19 @@ from .ports import (
     SafetyGateSource,
     SandboxRuntime,
 )
-from .recorded import SandboxRunRecorder
+from .recorded import RunUsage, SandboxRunRecorder
 
 #: Fixed limit of starting a runtime for one case: package copy, interpreter and platform imports.
 #: It is not part of the approved wall time and no scenario or caller can change it.
 PREPARATION_LIMIT_SECONDS = 180
+
+#: Default bound on the scenario work of one run, all cases together. One hour: several cases of
+#: the usual limits fit, and a plan cannot grow a run without end. A composition may set another.
+RUN_WALL_TIME_LIMIT_SECONDS = 3600
+
+#: How the answer of the platform scaffold's unimplemented domain job ends
+#: (``intergrax.scaffold.new_agent``); the text before it names the generated agent.
+UNIMPLEMENTED_ANSWER_SUFFIX = ": domain job not implemented"
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,17 +192,41 @@ def _platform_refs(executed: RuntimeExecution | None) -> tuple[str, ...]:
     return (f"intergrax-run:{executed.run_id}", f"intergrax-task:{executed.task_id}")
 
 
-def _not_run(case_id: str) -> CaseObservation:
-    return CaseObservation(case_id=case_id, status="NOT_RUN", output_json=None, evidence_refs=())
+def _not_run(case_id: str, finding: CaseFinding | None = None) -> CaseObservation:
+    return CaseObservation(case_id=case_id, status="NOT_RUN", output_json=None, evidence_refs=(), finding=finding)
 
 
 def _fed_cases(plan: ScenarioTestPlan) -> dict[str, str]:
-    """``test_id`` to ``fixture_ref`` of the cases that run; ``PERFORMANCE`` cases are not executed."""
-    return {
-        test.test_id: test.fixture_ref
-        for test in plan.test_cases
-        if test.fixture_ref is not None and test.kind != "PERFORMANCE"
-    }
+    """``test_id`` to ``fixture_ref`` of the cases that receive a released input."""
+    return {test.test_id: test.fixture_ref for test in plan.test_cases if test.fixture_ref is not None}
+
+
+def _run_usage(
+    records: ExecutionUsageRecords | None,
+    prices: PriceSource | None,
+    currency: str | None,
+    run_ids: list[str | None],
+) -> RunUsage:
+    """What the owner's usage records state for the whole run; any gap leaves it not measured."""
+    if records is None or not run_ids:
+        return RunUsage()
+    usages: list[ModelUsage] = []
+    for run_id in run_ids:
+        found = None if run_id is None else records.usages_for_execution(execution_id_for_run(RunId(run_id)))
+        if found is None:
+            return RunUsage()
+        usages.extend(found)
+    # A record with no model call at all does not show that nothing was spent.
+    if not usages:
+        return RunUsage()
+    tokens = sum(item.input_tokens + item.output_tokens for item in usages)
+    if prices is None or currency is None:
+        return RunUsage(tokens_total=tokens)
+    cost, _ = price_usages(tuple(usages), prices)
+    if cost is None:
+        return RunUsage(tokens_total=tokens)
+    # Rounded up to whole hundredths of the currency unit, never down.
+    return RunUsage(tokens_total=tokens, cost_minor_units=math.ceil(round(cost * 100, 6)), currency=currency)
 
 
 class SandboxScenarioRunner:
@@ -197,8 +243,18 @@ class SandboxScenarioRunner:
         recorder: SandboxRunRecorder,
         monotonic: Callable[[], float] = time.monotonic,
         inputs: CaseInputSource | None = None,
+        usage: ExecutionUsageRecords | None = None,
+        prices: PriceSource | None = None,
+        currency: str | None = None,
+        total_wall_time_seconds: int = RUN_WALL_TIME_LIMIT_SECONDS,
     ) -> None:
+        if total_wall_time_seconds <= 0:
+            raise ValueError("the total wall time of a run is positive")
         self._inputs = inputs
+        self._usage = usage
+        self._prices = prices
+        self._currency = currency
+        self._total_wall_time_ms = total_wall_time_seconds * 1000
         self._approvals = approvals
         self._safety_gates = safety_gates
         self._requests = requests
@@ -232,24 +288,31 @@ class SandboxScenarioRunner:
         observations: dict[str, CaseObservation] = {test.test_id: _not_run(test.test_id) for test in plan.test_cases}
         outcomes = [_PASSED]
         evidence: list[str] = []
-        case_runtimes_ms: list[int] = []
+        case_latencies_ms: dict[str, int] = {}
+        usage_run_ids: list[str | None] = []
+        case_limit_ms = order.sandbox_profile.budgets.max_wall_time_seconds * 1000
         with no_bytecode():
             conformance = self._check_conformance(order)
             outcomes.append(conformance)
             if conformance is _PASSED:
                 for case_id, case in cases.items():
-                    observations[case_id], outcome, work_ms = await self._run_case(
+                    if sum(case_latencies_ms.values()) + case_limit_ms > self._total_wall_time_ms:
+                        observations[case_id] = _not_run(case_id, "RUN_BUDGET_EXHAUSTED")
+                        outcomes.append(_POLICY)
+                        continue
+                    observations[case_id], outcome, work_ms, run_id = await self._run_case(
                         order, runtime, case, received.get(case_id)
                     )
                     if work_ms is not None:
-                        case_runtimes_ms.append(work_ms)
+                        case_latencies_ms[case_id] = work_ms
+                        usage_run_ids.append(run_id)
                     outcomes.append(outcome)
                 if order.proof is not None:
                     outcome, reference = await self._run_proof(order.proof)
                     outcomes.append(outcome)
                     evidence.extend(reference)
         if any(item.status == "NOT_RUN" for item in observations.values()):
-            # PERFORMANCE cases are measured, not matched, and no platform runner measures them.
+            # A planned case that did not run is never a pass.
             outcomes.append(_ENVIRONMENT)
         require_unchanged_tree(order)
 
@@ -271,7 +334,12 @@ class SandboxScenarioRunner:
             evidence_refs=tuple(evidence),
         )
         self._recorder.record(
-            records_scope, start, result, work_item_id=work_item_id, case_runtimes_ms=tuple(case_runtimes_ms)
+            records_scope,
+            start,
+            result,
+            work_item_id=work_item_id,
+            case_latencies_ms=case_latencies_ms,
+            usage=_run_usage(self._usage, self._prices, self._currency, usage_run_ids),
         )
         return result
 
@@ -320,7 +388,7 @@ class SandboxScenarioRunner:
         sandbox: SandboxRuntime,
         case: EvalCase,
         received: CaseInputRef | None,
-    ) -> tuple[CaseObservation, _Outcome, int | None]:
+    ) -> tuple[CaseObservation, _Outcome, int | None, str | None]:
         seconds = order.sandbox_profile.budgets.max_wall_time_seconds
         preparation = PREPARATION_LIMIT_SECONDS if isinstance(sandbox, PreparingSandboxRuntime) else 0
         limit = asyncio.timeout(preparation + seconds)
@@ -332,6 +400,7 @@ class SandboxScenarioRunner:
         )
         output: str | None = None
         status: CaseStatus = "FAILED"
+        finding: CaseFinding | None = None
         try:
             async with limit:
                 evaluated = await runner.run_case(case)
@@ -341,7 +410,11 @@ class SandboxScenarioRunner:
             else:
                 status, outcome = _STATES.get(executed.task_result.state, ("FAILED", _FAILED))
                 if status == "COMPLETED":
-                    output = _output_json(executed.task_result.answer)
+                    answer = executed.task_result.answer
+                    if answer.strip().endswith(UNIMPLEMENTED_ANSWER_SUFFIX):
+                        status, outcome, finding = "FAILED", _FAILED, "DOMAIN_JOB_NOT_IMPLEMENTED"
+                    else:
+                        output = _output_json(answer)
         except TimeoutError:
             status, outcome = ("BLOCKED", _POLICY) if limit.expired() else ("BLOCKED", _ENVIRONMENT)
         except (AcpBudgetExceededError, PermissionError):
@@ -357,8 +430,10 @@ class SandboxScenarioRunner:
             evidence_refs=_platform_refs(runtime.executed),
             # Work that never started received nothing.
             inputs=() if received is None or runtime.work_ms is None else (received,),
+            finding=finding,
         )
-        return observation, outcome, runtime.work_ms
+        run_id = None if runtime.executed is None else runtime.executed.run_id
+        return observation, outcome, runtime.work_ms, run_id
 
     @staticmethod
     async def _run_proof(proof: PackageProof) -> tuple[_Outcome, tuple[str, ...]]:

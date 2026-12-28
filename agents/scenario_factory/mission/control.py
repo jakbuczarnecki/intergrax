@@ -20,6 +20,7 @@ from ..autonomy import AutonomyGrantService
 from ..contracts import PrincipalRef
 from ..persistence import MissionRecord, MissionStore, SfxArtifactStore, SfxScope
 from .errors import MissionRefused
+from .interventions import MissionIntervention, mission_interventions
 from .ports import DelegationAcceptance, UnsignedDelegation
 from .state import MissionStatus, change_status, decode_status
 from .stops import StopCode
@@ -70,6 +71,9 @@ class MissionControlService:
         if status is None:
             raise MissionRefused("state_unreadable", "the mission state cannot be read")
         return status
+
+    def interventions(self, scope: SfxScope, address: MissionAddress) -> tuple[MissionIntervention, ...]:
+        return mission_interventions(self._missions.mission_history(scope, address.scenario_id, address.mission_id))
 
     def pause(self, scope: SfxScope, address: MissionAddress, *, reason: str, by: PrincipalRef) -> MissionStatus:
         """Refuses new effects from the next check on; admitted work is not undone."""

@@ -42,6 +42,7 @@ from ..value.service import ScenarioValueService
 from .approvals import blueprint_contributors
 from .catalog import SfxOperation
 from .layer import OperationHandler, SfxResult
+from .lifecycle_read import LIFECYCLE_READ, LifecycleQuery, read_lifecycle
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 from .support import Operation, actor_of, human_approver, scope_of, stored_record, workspace_of
@@ -133,6 +134,7 @@ PACKAGE_OPERATIONS: tuple[Operation, ...] = (
         for item in AUTONOMY_OPERATIONS
     ),
     *(_operation(item, MissionCommand, load_mission_command, _mission) for item in MISSION_OPERATIONS),
+    Operation(LIFECYCLE_READ, LifecycleQuery, request_loader(LifecycleQuery), read_lifecycle),
     *(_operation(item, record, request_loader(record), _catalog) for item, record in _CATALOG_INPUTS),
     *(_operation(item, record, request_loader(record), _dossier) for item, record in _DOSSIER_INPUTS),
     *(

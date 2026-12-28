@@ -42,7 +42,8 @@ def _approve(harness: Harness, item: Composed, **overrides: Any) -> c.ScenarioAp
         "contributors": (item.spec.created_by,),
         **overrides,
     }
-    arguments.setdefault("version_ref", harness.publish(item.blueprint))
+    if "version_ref" not in arguments:  # publishing one version twice is refused
+        arguments["version_ref"] = harness.publish(item.blueprint)
     return harness.service.approve(**arguments)
 
 

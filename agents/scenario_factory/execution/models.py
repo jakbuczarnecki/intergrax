@@ -26,6 +26,8 @@ from agents.scenario_factory.testplan import CaseInputRef
 CodeVerdict = Literal["PASSED", "FAILED", "BLOCKED", "ERROR"]
 BlockedReason = Literal["POLICY", "ENVIRONMENT"]
 CaseStatus = Literal["COMPLETED", "FAILED", "BLOCKED", "NOT_RUN"]
+#: Why a case has its status, where the status alone does not say it. Neither one can pass.
+CaseFinding = Literal["DOMAIN_JOB_NOT_IMPLEMENTED", "RUN_BUDGET_EXHAUSTED"]
 
 
 class CaseObservation(SfxContractModel):
@@ -38,12 +40,22 @@ class CaseObservation(SfxContractModel):
     #: Digests of the sources handed to the candidate with this case; absent when none was.
     inputs: Annotated[ArrayOf[CaseInputRef], sorted_set("fixture_ref")] = ()
 
+    finding: CaseFinding | None = None
+
     @model_serializer(mode="wrap")
-    def _omit_no_inputs(self, handler: SerializerFunctionWrapHandler):
+    def _omit_empty(self, handler: SerializerFunctionWrapHandler):
         data = handler(self)
         if not self.inputs:
             data.pop("inputs", None)
+        if self.finding is None:
+            data.pop("finding", None)
         return data
+
+    @model_validator(mode="after")
+    def _finding_never_completes(self) -> CaseObservation:
+        if self.finding is not None and self.status == "COMPLETED":
+            raise ValueError("a case with a finding did not complete")
+        return self
 
     @model_validator(mode="after")
     def _output_only_when_completed(self) -> CaseObservation:
