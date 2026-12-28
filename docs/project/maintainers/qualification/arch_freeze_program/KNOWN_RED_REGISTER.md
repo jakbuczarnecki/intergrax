@@ -153,6 +153,10 @@ Source: OD-AF-29 R21h. These five entries are outside the numbered KR table and 
 - Rows FRZ-STA-04, FRZ-STA-05, FRZ-REC-01, FRZ-REC-04 and FRZ-REC-06 are mapped to non-Redis nodes that passed in P18; the map is in `w7_records/AFS_W7_D1_R21_RULING_RECORDS.md` (R21h). ENV is provisional until a proving run; no PASS is claimed by this section.
 - KR-15 note (G-24, kept out of the row): closing G-24 needs one single-process run of `tests/qualification/compat_x` together with `tests/contract/core`; that run was not made at M3'''' (OPEN - E).
 
+## 2c. Recurrence against KR-09 at G2 4d605cc0
+
+Recorded 2026-12-28 (AFS-W4-01-P390) from [`PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md`](audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md), section 12.4. At G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` KR-09 nodes are red again: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1) and the two `test_b6_f10_*` nodes are red. The row of KR-09 in sections 2 and 2a and the JSON twin still say FIXED, which describes the earlier re-pin; this note changes neither. OD-AF-104 ([record](operator_decisions/OD-AF-104-PT-Q02-R17-PT-V04-RED-UNTIL-M3-REPIN-2026-12-28.md)) accepts these reds for PT-Q02 only, until the M3 re-pin, for this G2 only; they must be green at M3 (I-8).
+
 ## 3. Open points
 
 1. **Hidden reds.** At baseline `gate-tests` aborted at collection (`5 skipped, 40 errors`), so no test body ran in that job. Any red behind KR-01 to KR-03 is unmeasured; the register must be re-measured once the collection errors are removed.
