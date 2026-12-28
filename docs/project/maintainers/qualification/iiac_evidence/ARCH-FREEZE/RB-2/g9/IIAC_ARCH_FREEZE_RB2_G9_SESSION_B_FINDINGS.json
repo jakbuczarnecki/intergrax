@@ -1,0 +1,94 @@
+{
+  "schema": "iiac_w3_session_b_findings.v1",
+  "stage_id": "IIAC-GOV-1",
+  "item": "AFS-W4-02-P375",
+  "audit_type": "arch_freeze_rb2_g9_audit_scope",
+  "auditor_role": "independent-quality-auditor",
+  "auditor_session_id": "a72fedbe2adc2de34",
+  "policy_version": "IIAC-2026-11-05.1",
+  "verdict": "FAIL",
+  "candidate": {
+    "audited_implementation_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
+    "audited_tree": "94974dc4f2505c42326b859f217c6225c450f12a",
+    "prior_audited_sha": "75879377930b61c29c420ae3ab7aad2db47abc4e"
+  },
+  "proofs": [
+    {
+      "id": "P1",
+      "title": "Held paths changed since g8 read against tenant isolation",
+      "result": "PASS",
+      "evidence": "55 files, +957/-140 (intergrax 39, applications 16; 5 added, 50 modified). Net diff read line by line; no bypass of an added gate found on a host that names its tenant. Reading result only; see findings F-G9-03 to F-G9-05."
+    },
+    {
+      "id": "P2",
+      "title": "IIAC governance material paths unchanged since g8",
+      "result": "PASS",
+      "evidence": "git diff 75879377..4d605cc0: scripts, agents, .github, pyproject.toml and uv.lock do not differ (audit_scope.json)."
+    },
+    {
+      "id": "P3",
+      "title": "Replay of the g9 test matrix",
+      "result": "FAIL",
+      "evidence": "Replay head 924360fe6139d3e9dbb49d865108dfbc734cca14 (docs-only delta from G2). Exit 124 (timeout at 2400 s), 2400.5 s. 658 results: 654 passed, 1 failed, 3 skipped; about 465 tests not reported. No JUnit."
+    },
+    {
+      "id": "P4",
+      "title": "verify_iiac_policy_activation at G2",
+      "result": "NOT_RUN",
+      "evidence": "Not part of the single command authorized for this session."
+    }
+  ],
+  "commands": [
+    {
+      "command": "python scripts/hooks/igx_bounded.py run --name rb2-g9-replay --limit 2400 --dir .tmp/proof/rb2-g9 -- uv run pytest <the 41 files of test_matrix.txt> -q --basetemp .tmp/pt/rb2g9 --junitxml=.tmp/proof/rb2-g9/junit.xml",
+      "exit_code": 124,
+      "passed": 654,
+      "failed": 1,
+      "skipped": 3
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-G9-01",
+      "severity": "MAJOR",
+      "title": "Session B replay incomplete: stopped by the 2400 s limit",
+      "mandatory_condition": "Session B replay at the pinned G2 (runbook step 11).",
+      "evidence": ".tmp/proof/rb2-g9/rb2-g9-replay.task.json: state timeout, exit 124; progress output ends at 658 results, printed 57% before the last partial line."
+    },
+    {
+      "id": "F-G9-02",
+      "severity": "MAJOR",
+      "title": "One replayed test failed and is not identified or classified",
+      "mandatory_condition": "Session B replay at the pinned G2 is green.",
+      "evidence": ".tmp/proof/rb2-g9/rb2-g9-replay.log:4, result 222. Quiet output, no summary and no JUnit; no second run was permitted."
+    },
+    {
+      "id": "F-G9-03",
+      "severity": "MINOR",
+      "title": "Execution and tool tenant gates are inactive on a host that names no tenant",
+      "mandatory_condition": "Tenant isolation of a composed host.",
+      "evidence": "intergrax/runtime/task/host_tenant_gate.py:33; intergrax/runtime/nexus/tools/invoker.py:685-687; intergrax/applications/_shared/harness_host_runtime.py:857-861; composed without tenant_id: applications/intergrax_assistant_application/host/factory.py:64, applications/poc_template_application/host/factory.py:62, intergrax/applications/harness/app.py:170."
+    },
+    {
+      "id": "F-G9-04",
+      "severity": "MINOR",
+      "title": "Cost and feature flag tools take the tenant from tool input (outside the audited delta)",
+      "mandatory_condition": "Tenant isolation of catalog tools.",
+      "evidence": "intergrax/tools/providers/cost/service.py:42-46; intergrax/tools/providers/platform/service.py:103-107; git diff 75879377..4d605cc0 over both providers is empty."
+    },
+    {
+      "id": "F-G9-05",
+      "severity": "INFO",
+      "title": "Cloud queue and Celery by-id operations are refused where no store is composed (disclosed, fail closed)",
+      "mandatory_condition": "Availability limit; not a tenant isolation defect.",
+      "evidence": "intergrax/integrations/_shared/cloud_task_queue.py:79-80; intergrax/queueing/providers/celery/celery_task_queue.py; OD-AF-99."
+    }
+  ],
+  "counts": {
+    "BLOCKER": 0,
+    "CRITICAL": 0,
+    "MAJOR": 2,
+    "MINOR": 2,
+    "INFO": 1
+  }
+}
