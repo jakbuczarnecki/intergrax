@@ -226,7 +226,7 @@ Read at `development` `2a4f4f1747608dc2f80400f4eddb203d7f3afded`; `git diff` fro
 | Full CI 52233897973 | success (read with `gh run view`; already counted in section 7.1) |
 | pt_b01 52265229407, pt_b02 52265251696, pt_v03 52268007694 | success; qualification SHA `6c0f71a001` in the three logs; no diff outside `docs/` from G2; pt_b01 1, 238, 44 and 743 passed with its mechanical exit gates, pt_b02 134 passed, pt_v03 134 and 248 passed |
 | `continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md` (PR 2376) | logs and task records of the local commands found on the machine and read: exit codes and result lines agree with the document |
-| P385 `strict-certify` and R03 | exit 0; `strict_pass: true` in both logs, `execution_sha` `55d4d99d62` |
+| P385 `strict-certify` and R03 | two different commands, both exit 0 at `execution_sha` `55d4d99d62`; task records and output summaries read (below) |
 | OD-AF-101, OD-AF-102, OD-AF-103 | read |
 | IIAC g9 Session B dossier sections 10 to 13 (PR 2375) | read: second replay incomplete; segments A and B 1121 passed, 3 skipped, 0 failed; final verdict PASS. It is RB-2 evidence and decides no obligation here (OD-AF-103 concerns RB-2 runbook step 11 only) |
 | Replay row 35 reach (`intergrax/applications/_shared/host_tenant_refusal.py`) | the data file records reach as not established. Established here by reading: `applications/legal_application/host/factory.py` uses `TenantBoundRunService` and registers the refusal, and `test_legal_runs_tenant_binding.py` asserts the 403 `host_tenant_mismatch`, run in i13c |
@@ -251,6 +251,19 @@ The light-evidence document records no artifact digests, which C-RUN asks for. T
 | i13c-replay.log | `6f75da6438fe74cab236b0e804cdd7900851fa8ab993d60b10a9dec5e486f579` |
 | p385/r03.log | `ca5695a50b2b0184e0067356c583fa0ee1978a31c831e6d1f48af7f6ad72bd35` |
 | p385/strict-certify.log | `ca5695a50b2b0184e0067356c583fa0ee1978a31c831e6d1f48af7f6ad72bd35` |
+
+**The two P385 logs are byte-identical.** `p385/r03.log` and `p385/strict-certify.log` carry the same digest. They are not one run recorded twice:
+
+- The task records name different commands, output directories, processes and times: `--strict-certify` into `.tmp/proof/afs-g2-01/b1`, 18:49:00Z to 18:55:08Z; `--report-only` into `.tmp/session/w2-recovery-01/b1/closed-world`, 18:55:29Z to 18:57:42Z.
+- The cause is in `scripts/governance/arch_freeze_b1_closed_world_inventory.py`: the single line it prints carries `ok`, `execution_sha`, `strict_pass` and the classification counts, and neither the mode nor the output directory. On one tree both modes print the same line.
+- The two output summaries differ in one field, `strict_certify` (`true` and `false`). The module inventories are byte-identical, as expected for one tree.
+
+Ruling: the log line alone is not sufficient for either obligation, and it does not distinguish them. `strict-certify` rests on its task record (exit 0 in the mode that fails closed) and its summary (`strict_certify: true`, `strict_fail_reasons: []`). R03 rests on its task record and its own summary (`closed_world_gates_pass: true`, no gate failures, 0 mandatory undisposed). In report-only mode the exit code is always 0 and `strict_pass: true` is vacuous, because strict failure reasons are collected only in strict mode; neither is counted for R03. On that basis both rows stay (a) and no count changes.
+
+| P385 run | SHA-256 of the task record | SHA-256 of the output summary |
+| --- | --- | --- |
+| strict-certify | `d42c4f0ba99b16b4a127c6ab855d696933005685fa449220674acfbbb5fee2d4` | `65fd097e1c7d136ff39672cde1aa1b690171e170ede9fa488349311a92f9fc59` |
+| r03 | `b4e2fcabcbb37909540874554def38d0577363617c168084815bbe5f7f8644ee` | `cdc14032aaf72bd1c2b4a39f619605f499548084e1a47e255919e9e2433b9e0c` |
 
 ### 12.3 Obligations, re-ruled
 
