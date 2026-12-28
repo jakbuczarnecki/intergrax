@@ -79,6 +79,8 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
         **os.environ,
         "PYTHONPATH": python_path,
         "SCENARIO_STUDIO_BACKEND_ENV": "dev",
+        # The development check drives API v1 only; it needs no MCP server.
+        "SCENARIO_STUDIO_INCLUDE_MCP": "false",
         "SCENARIO_STUDIO_IDENTITY_PROVIDER": "auth0",
         "SCENARIO_STUDIO_DATA_DIR": str(directory / "data"),
         "SCENARIO_STUDIO_WORKSPACE_ROOT": str(directory / "work"),
