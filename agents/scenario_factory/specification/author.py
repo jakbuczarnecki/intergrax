@@ -21,8 +21,9 @@ from agents.scenario_factory.contracts import (
     DiscoveryRecord,
     PrincipalRef,
 )
-from agents.scenario_factory.discovery.errors import DiscoveryError, Scope
+from agents.scenario_factory.discovery.errors import DiscoveryError, require_records
 from agents.scenario_factory.discovery.facts import acceptance_truth, answer_lines, goals, group_answers
+from agents.scenario_factory.persistence import SfxScope
 
 from .validator import require_valid_specification
 
@@ -42,7 +43,7 @@ EDITABLE_FIELDS = (
 
 
 def draft_specification(
-    scope: Scope,
+    scope: SfxScope,
     problem: BusinessProblemStatement,
     discovery: DiscoveryRecord,
     *,
@@ -54,7 +55,7 @@ def draft_specification(
     edits: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """The editable, possibly invalid document; its digest is set only when it is well formed."""
-    scope.require(problem, discovery)
+    require_records(scope, problem, discovery)
     edits = dict(edits or {})
     unknown = set(edits) - set(EDITABLE_FIELDS)
     if unknown:
@@ -125,7 +126,7 @@ def draft_specification(
 
 
 def compose_specification(
-    scope: Scope,
+    scope: SfxScope,
     problem: BusinessProblemStatement,
     discovery: DiscoveryRecord,
     *,

@@ -31,7 +31,7 @@ from intergrax.runtime.replay.replay_engine import ReplayEngine
 from intergrax.runtime.task.task_state import TaskState
 
 from agents.scenario_factory.canonical import canonical_json_bytes, parse_json_strict
-from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.discovery.errors import ScopeMismatchError
 from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.testplan import RuntimeRequestFactory, to_eval_cases
 
@@ -190,7 +190,7 @@ class SandboxScenarioRunner:
 
     async def run(
         self,
-        scope: Scope,
+        scope: SfxScope,
         order: ApprovedPackageRun,
         runtime: SandboxRuntime,
     ) -> SandboxRunResult:

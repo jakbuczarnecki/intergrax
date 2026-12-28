@@ -18,7 +18,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     ScenarioTestPlan,
 )
-from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.discovery.errors import ScopeMismatchError, require_records
 from agents.scenario_factory.engineering import (
     SCAFFOLD_LABEL,
     SCAFFOLD_MARKER_NAME,
@@ -26,6 +26,7 @@ from agents.scenario_factory.engineering import (
     generated_tree_digest,
 )
 from agents.scenario_factory.engineering.scaffold import SCAFFOLD_PACKAGE_VERSION
+from agents.scenario_factory.persistence import SfxScope
 
 from .errors import (
     DigestRefused,
@@ -97,10 +98,10 @@ def require_unchanged_tree(order: ApprovedPackageRun) -> None:
         raise DigestRefused("sfx.execution.package_checksum", "the application package differs from its checksum")
 
 
-def _require_records(scope: Scope, order: ApprovedPackageRun) -> None:
+def _require_records(scope: SfxScope, order: ApprovedPackageRun) -> None:
     blueprint, plan = order.blueprint, order.test_plan
     try:
-        scope.require(blueprint, plan)
+        require_records(scope, blueprint, plan)
     except ScopeMismatchError as exc:
         raise TenantScopeRefused("sfx.execution.scope", str(exc)) from exc
     except CanonicalizationError as exc:
@@ -180,7 +181,7 @@ def _require_safety(gates: SafetyGateSource, order: ApprovedPackageRun) -> None:
 
 
 def admit(
-    scope: Scope,
+    scope: SfxScope,
     order: ApprovedPackageRun,
     runtime: SandboxRuntime,
     *,

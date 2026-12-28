@@ -19,9 +19,10 @@ from agents.scenario_factory.contracts import (
     BusinessScenarioSpecification,
     DiscoveryRecord,
 )
-from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.discovery.errors import ScopeMismatchError, require_records
 from agents.scenario_factory.discovery.facts import goals
 from agents.scenario_factory.error_location import schema_message, schema_pointer
+from agents.scenario_factory.persistence import SfxScope
 
 SCHEMA_CODES = {
     "missing": "sfx.spec.field_missing",
@@ -56,14 +57,14 @@ def pointer(*parts: object) -> str:
 
 
 def validate_specification(
-    scope: Scope,
+    scope: SfxScope,
     document: Mapping[str, Any],
     *,
     problem: BusinessProblemStatement,
     discovery: DiscoveryRecord,
 ) -> tuple[ValidationIssue, ...]:
     """All findings, sorted; an empty tuple means valid. A foreign tenant is refused."""
-    scope.require(problem, discovery)
+    require_records(scope, problem, discovery)
     owner = {
         "tenant_id": discovery.tenant_id,
         "workspace_id": discovery.workspace_id,
@@ -115,7 +116,7 @@ def validate_specification(
 
 
 def require_valid_specification(
-    scope: Scope,
+    scope: SfxScope,
     document: Mapping[str, Any],
     *,
     problem: BusinessProblemStatement,

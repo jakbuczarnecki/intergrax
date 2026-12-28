@@ -9,7 +9,6 @@ from agents.scenario_factory.discovery import (
     DiscoveryCompletenessPolicy,
     DiscoveryError,
     DiscoveryEvaluationCase,
-    Scope,
     ScopeMismatchError,
     confirm_assumption,
     edit_record,
@@ -19,12 +18,13 @@ from agents.scenario_factory.discovery import (
     submit_answer,
 )
 from agents.scenario_factory.discovery.assumptions import SYSTEM_PROMPT, propose_assumptions
+from agents.scenario_factory.persistence import SfxScope
 
 from .conftest import HUMAN, NOW, REF1_ANSWERS, ScriptedLLM, build_problem
 
 pytestmark = pytest.mark.unit
 
-SCOPE = Scope("tenant-a", "ws-a")
+SCOPE = SfxScope("tenant-a", "ws-a")
 SHA = "a" * 40
 
 
@@ -191,7 +191,7 @@ def test_model_reply_outside_the_schema_is_refused(problem, reply):
     assert error.value.code == "sfx.discovery.model_output_invalid"
 
 
-@pytest.mark.parametrize("scope", [Scope("tenant-b", "ws-a"), Scope("tenant-a", "ws-b")])
+@pytest.mark.parametrize("scope", [SfxScope("tenant-b", "ws-a"), SfxScope("tenant-a", "ws-b")])
 def test_foreign_tenant_or_workspace_is_refused(problem, scope):
     record = _start(problem)
 
@@ -201,7 +201,7 @@ def test_foreign_tenant_or_workspace_is_refused(problem, scope):
 
 def test_record_of_another_tenant_cannot_be_combined_with_a_problem(problem):
     foreign = build_problem(tenant_id="tenant-b")
-    record = start_discovery(Scope("tenant-b", "ws-a"), foreign, artifact_id="d", created_by=HUMAN, created_at=NOW)
+    record = start_discovery(SfxScope("tenant-b", "ws-a"), foreign, artifact_id="d", created_by=HUMAN, created_at=NOW)
 
     with pytest.raises(ScopeMismatchError):
         next_question(SCOPE, problem, record)

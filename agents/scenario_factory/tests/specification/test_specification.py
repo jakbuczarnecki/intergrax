@@ -10,12 +10,12 @@ import pytest
 from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import PrincipalRef
 from agents.scenario_factory.discovery import (
-    Scope,
     ScopeMismatchError,
     next_question,
     start_discovery,
     submit_answer,
 )
+from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.specification import (
     SpecificationInvalidError,
     compose_specification,
@@ -25,7 +25,7 @@ from agents.scenario_factory.specification import (
 
 pytestmark = pytest.mark.unit
 
-SCOPE = Scope("tenant-a", "ws-a")
+SCOPE = SfxScope("tenant-a", "ws-a")
 
 
 @pytest.fixture
@@ -143,4 +143,4 @@ def test_specification_of_another_tenant_is_refused(ref1, human, now):
     with pytest.raises(ScopeMismatchError):
         validate_specification(SCOPE, document, problem=problem, discovery=record)
     with pytest.raises(ScopeMismatchError):
-        compose_specification(Scope("tenant-b", "ws-a"), *ref1, **_compose_args(human, now))
+        compose_specification(SfxScope("tenant-b", "ws-a"), *ref1, **_compose_args(human, now))

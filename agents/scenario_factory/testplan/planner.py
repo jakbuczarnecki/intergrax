@@ -18,9 +18,9 @@ from agents.scenario_factory.contracts import (
     ScenarioTestPlan,
     TestCase,
 )
-from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.discovery.errors import ScopeMismatchError, require_records
 from agents.scenario_factory.error_location import schema_pointer
-from agents.scenario_factory.persistence import sfx_artifact_id
+from agents.scenario_factory.persistence import SfxScope, sfx_artifact_id
 
 from .errors import (
     AcceptanceTruthError,
@@ -56,9 +56,9 @@ def _require_exact_types(request: PlanningRequest) -> None:
         raise PlanningInputError("sfx.testplan.input_invalid", "planner inputs must be the exact contract types")
 
 
-def _require_consistent(scope: Scope, request: PlanningRequest) -> None:
+def _require_consistent(scope: SfxScope, request: PlanningRequest) -> None:
     specification, blueprint = request.specification, request.blueprint
-    scope.require(specification, blueprint)
+    require_records(scope, specification, blueprint)
     if blueprint.scenario_slug != specification.scenario_slug:
         raise ScopeMismatchError("blueprint and specification describe different scenarios")
     if blueprint.specification_ref != specification.artifact_ref():
@@ -97,7 +97,7 @@ def _cases(truth: CriterionTruth) -> tuple[TruthCase, ...]:
     return cases
 
 
-def plan_scenario_tests(scope: Scope, request: PlanningRequest) -> ScenarioTestPlan:
+def plan_scenario_tests(scope: SfxScope, request: PlanningRequest) -> ScenarioTestPlan:
     """Build the sealed test plan, or refuse with a typed error."""
     _require_exact_types(request)
     _require_consistent(scope, request)

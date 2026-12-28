@@ -14,8 +14,8 @@ from intergrax.runtime.task.task import Task, TaskContext
 
 from agents.scenario_factory.contracts import ActorKind
 from agents.scenario_factory.discovery.agent import CAPABILITY, DiscoveryAgent
-from agents.scenario_factory.discovery.errors import Scope
 from agents.scenario_factory.discovery.interview import next_question, start_discovery, submit_answer
+from agents.scenario_factory.persistence import SfxScope
 from agents.scenario_factory.specification.author import draft_specification
 from agents.scenario_factory.tests.adversarial.synthetic import INJECTION
 from agents.scenario_factory.tests.discovery.conftest import (
@@ -30,7 +30,7 @@ from agents.scenario_factory.tests.discovery.test_agent import _root_execution
 
 pytestmark = pytest.mark.integration
 
-SCOPE = Scope("tenant-a", "ws-a")
+SCOPE = SfxScope("tenant-a", "ws-a")
 
 
 def _started(records: InMemoryRecords):
