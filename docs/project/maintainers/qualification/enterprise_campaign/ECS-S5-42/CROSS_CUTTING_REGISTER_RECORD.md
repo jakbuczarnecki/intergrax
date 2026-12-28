@@ -310,3 +310,55 @@ Totals: 315 rows (before 304): FIXED 87 (before 87), DISPOSITIONED 101 (before 9
 Runs by REG5: builder run and --check, register test file (see the PR). The only other run was a probe of bootstrap_catalogs in fresh processes (row R-REG5-CATALOG-BOOTSTRAP-PARTIAL). Nothing here is independently verified; the PR texts are cited as written.
 
 Left out, because it could not be confirmed: the brief's 'redis registered first gives a loud ValueError' measurement (not reproduced); a count of LKW test functions or of files without a result (not counted); the order of integration_health_debug_router.py and package_wiring.py against bootstrap_catalogs (not established); the content of the PR 2046 test diffs (not read); the independence of any delivered fix (none claimed). Rows not changed although touched by the brief: B:W2:ECS-S5-13 (outside its items). Contradicted rows found: A4-027 and A4-015 named branch commits that are not in the history (corrected to the PR 2029 merge); R-LKW-ATTEMPT-LIFECYCLE-RED named a suspicion that the PR 2013 body replaces with a stated cause.
+
+## 25. REG6: register refresh to candidate 131143c2f8 (ECS-S5-42-REG)
+
+`INPUT_REVISION` is `131143c2f8b768d2b308108e448db84894bbed77`. Producer work by one AI session. Findings that exist only in the refresh inputs are listed
+here so that their rows have a source; the state and reason of each are on the row.
+
+- R-REG6-LOW-ITEM1 (LOW): host_task.py:489-494 publishes a terminal FAILED event when a resume is refused with CheckpointResumeValidationError.
+- R-REG6-LOW-ITEM13 (LOW): build_harness environment: checked, every caller restores os.environ; not a defect.
+- R-REG6-LOW-ITEM15 (LOW): invoker certainty after a handler was entered.
+- R-REG6-RAG-RETRIEVE (HIGH): rag.retrieve tenant argument not bound to the run tenant (FRZ-TEN-04, FRZ-TEN-11, FRZ-HRN-08 at bff06c0269).
+- R-REG6-LKW-TASKID (LOW): LKW model runtime proof passed a run id as Task.task_id.
+- R-REG6-LKW-E2E (UNRATED): two LKW cross-provider e2e nodes red, also red on development 5ddf7cc80b; cause not analysed.
+- R-REG6-KR31 (UNRATED): three pdc_x impact-map nodes red (46 modules unmapped).
+- R-REG6-REG07-NODE (UNRATED): red node test_the_shipped_context_entry_point_does_not_block_a_strict_catalog.
+- R-REG6-EBH7-F10 (UNRATED): ebh7 F10 test pair red.
+- R-REG6-STATEX-PARSER (UNRATED): raw snapshot parser in intergrax/debug/progress_service.py (state_x q02, q39, q40 red).
+- R-REG6-S105-TENANT (UNRATED): default tenant on a wired host in the S1-05 check.
+- R-REG6-PPTEN-DOC (INFO): outdated line number in the docstring of campaign_b_w2_alpha probes pp_ten.py.
+- R-REG6-TRACEX-GATE (UNRATED): host_tenant_gate.py was absent from the TRACE-X P6 restart/resume inventory.
+- R-REG6-A5006-PATH (UNRATED): A5-006 stale path network_egress.py.
+- R-REG6-FRZ-EVOL (UNRATED): FRZ-EVOL-01/06/07/08/09/10 status qualifiers (A3-001, OPD-123) need the closure publication preflight change B-06, B-11 first.
+- R-REG6-A2029-CITING (UNRATED): A2-029 (OPD-120): documents citing the three EBH-6 records are not edited.
+- R-REG6-PR2361-OPEN (UNRATED): open points of PR 2357 and PR 2361 (Celery and cloud queue by-id paths, rag.delete_documents graph unlink, toc store, local contractor mode, 56 replay-X rows, no RB-2).
+- R-REG6-HOSTS-NO-TENANT (LOW): intergrax_assistant and poc_template hosts pass no tenant to build_harness_host_runtime.
+- R-REG6-SCH-EXACT-TENANT (INFO): execution gate compares tenant ids exactly; a lab recurrence rule of another tenant fails at wiring.
+- R-REG6-PAUSED-LOG (INFO): the unreadable paused-row log named the tenant of the row.
+- R-REG6-OLLAMA-NODE (INFO): test_scenario_runtime_close_releases_the_admission_thread fails only without the ollama extra.
+
+### Changed rows
+
+- To FIXED: V4-R3 (OPD-134), S2-F1 (clause 1 is now its own row, S2-D-CLAUSE1), R-REG5-HYBRID-PROOF-RESIDUALS, R-REG5-DG001-INMEMORY-VECTOR (commit ea7018d1f7; its tests were not re-run).
+- To DISPOSITIONED: V4-R2, V4-R8, DSX-N4-RES, DSX-F6, DSX-F12, TLX-R2, TLXV3-R2, SKX-O1, SKX-PROMPT, SKX-D8, SKX-D9, RP5-5b-5 (Operator decisions), CUR-B1, CUR-B2 (OPD-116), A1-017 (OPD-121).
+- To OPEN_EC: A2-001 (waits for CUR-B3 and CUR-B5), A2-017 (OPD-122 not yet carried out).
+- Text only: C-VERIF-READING (OPD-118), A2-002 (OPD-116 note), B:EQOA-A2-030, B:EQOA-A4-031, B:EQOA-A4-040, B:EQOA-A2-049.
+- 98 new rows: 30 FIXED, 25 DISPOSITIONED, 27 EXACT_BLOCKED, 16 OPEN_EC. Seven ECS-S2-01 re-pin records are listed in `read_no_row`.
+
+### Totals
+
+- Before: 315 rows: FIXED 87, DISPOSITIONED 101, EXACT_BLOCKED 107, OPEN_EC 20.
+- After: 413 rows: FIXED 121, DISPOSITIONED 141, EXACT_BLOCKED 115, OPEN_EC 36.
+
+### Limits
+
+- B:EQOA-A4-031, B:EQOA-A4-040 and B:EQOA-A2-049 stay EXACT_BLOCKED although OPD-134, OPD-135 and OPD-136 decide them: a Campaign B row takes its status from `ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl`, which is outside this refresh. The builder rule was not changed.
+- FIXED rows rest on the cited records and on an existing test file; this refresh did not re-run those tests. Several closures are static readings by an AI session, as the row notes say.
+- The seven re-pin records were scanned, not read in full.
+
+### Runs
+
+- `build_cross_cutting_register.py` (write, then `--check`) and `tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py`.
+
+Nothing here is independently verified.
