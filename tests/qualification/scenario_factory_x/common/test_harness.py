@@ -5,11 +5,20 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from .dataset import ReferenceCase, ReferenceDataset
-from .driver import ConsoleHumanActions, HttpTransport, HumanStep, HumanUnavailable
+from .driver import (
+    ApiReply,
+    ConsoleHumanActions,
+    FlowResult,
+    HttpTransport,
+    HumanStep,
+    HumanUnavailable,
+    StudioDriver,
+)
 from .oracle import OracleResult, judged
 from .preconditions import missing_preconditions
 from .run_bundle import RunBundle, RunBundleRefused, TreeState
@@ -69,3 +78,27 @@ def test_console_never_answers_without_a_person() -> None:
 def test_transport_is_loopback_only() -> None:
     with pytest.raises(ValueError):
         HttpTransport("http://example.com")
+
+
+class _Replies:
+    """Answers ``lifecycle_read`` with one fixed reply."""
+
+    def __init__(self, status: int, body: dict[str, object]) -> None:
+        self.reply = ApiReply(status, body)
+
+    def post(self, operation: str, **request: object) -> ApiReply:
+        return self.reply
+
+
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [(404, {"code": "sfx.not_found"}), (200, {}), (200, {"record": {"events": []}})],
+)
+def test_an_unread_lifecycle_is_never_an_empty_stream(status: int, body: dict[str, object]) -> None:
+    driver = StudioDriver(
+        _Replies(status, body), workspace_id="w", scenario_id="s", operator_token="t", humans=ConsoleHumanActions()
+    )
+    inputs = SimpleNamespace(tenant_id="t", workspace_id="w", scenario_id="s")
+    result = FlowResult()
+    driver._read_lifecycle(inputs, result)  # type: ignore[arg-type]
+    assert result.lifecycle is None and result.lifecycle_gap

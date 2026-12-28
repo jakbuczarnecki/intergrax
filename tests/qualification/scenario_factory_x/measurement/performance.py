@@ -4,12 +4,23 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from agents.scenario_factory import contracts as c
 
 from . import timeline
 from .generalization import conformance_status, reuse_counts
 from .records import ScenarioRecords
-from .values import Metric, RunContext, composite, measured, missing, percentile, sampled
+from .values import (
+    INSUFFICIENT_SAMPLES,
+    MIN_PERCENTILE_SAMPLES,
+    Metric,
+    RunContext,
+    composite,
+    measured,
+    missing,
+    sampled,
+)
 
 _BP = "basis_points"
 
@@ -89,22 +100,41 @@ def _m5(records: ScenarioRecords) -> tuple[Metric, ...]:
     )
 
 
+def _cases_run(report: c.ScenarioRunReport) -> int:
+    return sum(result.status != "SKIPPED" for result in report.test_results)
+
+
+def _product_values(metric_id: str, unit: str, found: Sequence[tuple[int, str]], reason: str) -> Metric:
+    """The product's own number of one run as it is; several runs as their distribution."""
+    if not found:
+        return missing(metric_id, unit, reason)
+    digests = [digest for _, digest in found]
+    if len(found) == 1:
+        return measured(metric_id, unit, found[0][0], *digests)
+    return sampled(metric_id, unit, [value for value, _ in found], *digests)
+
+
 def _m6(records: ScenarioRecords) -> tuple[Metric, ...]:
-    latencies = records.observations.case_latencies_ms
+    reports = records.of(c.ScenarioRunReport)
     values: list[Metric] = []
-    for name, percent in (("M-6.p50", 50), ("M-6.p95", 95)):
-        if not latencies:
-            values.append(missing(name, "milliseconds", "no per-case latency was observed"))
-        else:
-            values.append(
-                composite(name, "milliseconds", {"n": len(latencies), "value": percentile(latencies, percent)})
-            )
+    for name, read in (
+        ("M-6.p50", lambda m: m.latency_p50_ms),
+        ("M-6.p95", lambda m: m.latency_p95_ms),
+    ):
+        timed = [r for r in reports if read(r.measurements) is not None]
+        found = [(read(r.measurements), r.canonical_digest) for r in timed if _cases_run(r) >= MIN_PERCENTILE_SAMPLES]
+        reason = (
+            f"{INSUFFICIENT_SAMPLES}: fewer than {MIN_PERCENTILE_SAMPLES} cases in every timed run"
+            if timed
+            else "no run report holds a latency"
+        )
+        values.append(_product_values(name, "milliseconds", found, reason))
     throughput = [
-        r.measurements.throughput_per_minute
-        for r in records.of(c.ScenarioRunReport)
+        (r.measurements.throughput_per_minute, r.canonical_digest)
+        for r in reports
         if r.measurements.throughput_per_minute is not None
     ]
-    values.append(sampled("M-6.throughput", "cases_per_minute", throughput))
+    values.append(_product_values("M-6.throughput", "cases_per_minute", throughput, "no run report holds a throughput"))
     return tuple(values)
 
 

@@ -14,6 +14,7 @@ import json
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
+from ..measurement.values import MIN_PERCENTILE_SAMPLES
 from .dataset import ReferenceCase
 from .driver import record_ref
 
@@ -58,10 +59,20 @@ def truth_case(case_id: str, *, kind: str, description: str, expected_outcome: s
     }
 
 
+def performance_cases(cases: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """The positive inputs repeated to the MS-8 sample count; the product times these, never matches."""
+    positive = [case for case in cases if case["kind"] == "POSITIVE"]
+    return [
+        {**positive[index % len(positive)], "case_id": f"perf_{index + 1:02d}", "kind": "PERFORMANCE"}
+        for index in range(MIN_PERCENTILE_SAMPLES)
+    ]
+
+
 def acceptance_truth(specification: Mapping[str, Any], cases: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """The first positive case is every criterion's oracle; all other cases go with the first one."""
     oracle, *further = [dict(case) for case in cases if case["kind"] == "POSITIVE"]
     negatives = [dict(case) for case in cases if case["kind"] != "POSITIVE"]
+    further += performance_cases(cases)
     return {
         "specification_ref": record_ref(specification, "sfx.business_scenario_specification.v1"),
         "criteria": [

@@ -16,7 +16,9 @@ from typing import Any, TypeVar
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.candidates.contracts import CandidateComparisonReport
 from agents.scenario_factory.evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
+from agents.scenario_factory.mission.operations import MissionStatusView
 from agents.scenario_factory.persistence.contracts import CandidateIteration, MissionRecord
+from agents.scenario_factory.specification.validation_record import SpecificationValidationRecord
 from pydantic import BaseModel, ConfigDict, Field
 
 from .values import MeasurementRefused
@@ -40,6 +42,8 @@ RECORD_TYPES: dict[str, Any] = {
         ScenarioEvaluationVerdict,
         ScenarioEvaluationReport,
         CandidateComparisonReport,
+        SpecificationValidationRecord,
+        MissionStatusView,
     )
 }
 OBSERVATIONS_SCHEMA = "sfx.measurement_observations.v1"
@@ -47,13 +51,6 @@ OBSERVATIONS_SCHEMA = "sfx.measurement_observations.v1"
 
 class _Observed(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class SpecValidation(_Observed):
-    """Verdict of the deterministic validator on one specification version."""
-
-    canonical_digest: str
-    passed: bool
 
 
 class TreeDiff(_Observed):
@@ -121,16 +118,13 @@ class CommercialObservation(_Observed):
 
 
 class Observations(_Observed):
-    spec_validations: tuple[SpecValidation, ...] | None = None
     certified_tree_digest: str | None = None
     tree_diff: TreeDiff | None = None
     usage: tuple[UsageEntry, ...] | None = None
     quality_scores: tuple[QualityScore, ...] | None = None
-    case_latencies_ms: tuple[int, ...] | None = None
     budget_cap_minor: int | None = Field(default=None, ge=0)
     operations: tuple[OperationAttempts, ...] | None = None
     side_effects: tuple[SideEffect, ...] | None = None
-    escalations: int | None = Field(default=None, ge=0)
     avoided_trivial_approvals: int | None = Field(default=None, ge=0)
     human_time: tuple[HumanTime, ...] | None = None
     crash_trials: tuple[CrashTrial, ...] | None = None

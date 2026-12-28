@@ -3,55 +3,54 @@
 """W5-01 report parts: receipts, cost and latency, ROI estimate, HTML report.
 
 A value without a measurement stays ``None`` and is shown as NOT MEASURED; nothing is filled
-in. Percentiles are nearest rank and need 20 samples (MS-8).
+in. The product computes the percentiles; they are stated only from 20 case runs on (MS-8).
 """
 
 from __future__ import annotations
 
 import html
-import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from ..common.dataset import ReferenceDataset, bytes_digest
 from ..common.oracle import OracleResult
+from ..measurement.values import MIN_PERCENTILE_SAMPLES
 
-MIN_PERCENTILE_SAMPLES = 20
 NOT_MEASURED = "NOT MEASURED"
 
 
-@dataclass(frozen=True)
-class Measurement:
-    """One invoice, from the product's usage and runtime records."""
+def cost_and_latency(run_report: Mapping[str, Any] | None, *, invoices: int) -> dict[str, Any]:
+    """The numbers of the product's run report; an empty one stays ``None`` with its reason."""
+    report = run_report or {}
+    found = report.get("measurements") or {}
+    runs = sum(item["status"] != "SKIPPED" for item in report.get("test_results", ()))
+    absent = "no run report" if run_report is None else "the run report leaves it empty"
+    not_measured: dict[str, str] = {}
 
-    case_id: str
-    latency_ms: int | None = None
-    total_tokens: int | None = None
-    cost_minor_units: int | None = None
+    def stated(name: str, key: str, reason: str) -> Any:
+        if found.get(key) is None:
+            not_measured[name] = f"{absent}: {reason}"
+        return found.get(key)
 
+    def latency(name: str, key: str) -> Any:
+        value = stated(name, key, "no case was timed")
+        if value is not None and runs < MIN_PERCENTILE_SAMPLES:
+            not_measured[name] = f"insufficient_samples: {runs} case runs"
+            return None
+        return value
 
-def percentile(values: Sequence[int], rank: int) -> int | str:
-    if len(values) < MIN_PERCENTILE_SAMPLES:
-        return "insufficient_samples"
-    ordered = sorted(values)
-    return ordered[math.ceil(rank / 100 * len(ordered)) - 1]
-
-
-def cost_and_latency(measurements: Sequence[Measurement]) -> dict[str, Any]:
-    latency = [m.latency_ms for m in measurements if m.latency_ms is not None]
-    tokens = [m.total_tokens for m in measurements if m.total_tokens is not None]
-    costs = [m.cost_minor_units for m in measurements if m.cost_minor_units is not None]
-    complete = bool(measurements)
+    tokens = stated("tokens_total", "tokens_total", "no usage was recorded")
+    cost = stated("cost_per_run_minor_units", "cost_minor_units", "no price source or no priced usage")
     return {
-        "invoices": len(measurements),
-        "latency_samples": len(latency),
-        "latency_p50_ms": percentile(latency, 50),
-        "latency_p95_ms": percentile(latency, 95),
-        "tokens_per_invoice": round(sum(tokens) / len(tokens))
-        if complete and len(tokens) == len(measurements)
-        else None,
-        "cost_per_run_minor_units": sum(costs) if complete and len(costs) == len(measurements) else None,
+        "invoices": invoices,
+        "case_runs": runs,
+        "latency_p50_ms": latency("latency_p50_ms", "latency_p50_ms"),
+        "latency_p95_ms": latency("latency_p95_ms", "latency_p95_ms"),
+        "throughput_per_minute": stated("throughput_per_minute", "throughput_per_minute", "no case was timed"),
+        "tokens_total": tokens,
+        "cost_per_run_minor_units": cost,
+        "currency": found.get("currency"),
+        "not_measured": not_measured,
     }
 
 

@@ -27,7 +27,7 @@ from .dataset import build_dataset
 from .flow import flow_inputs
 from .oracles import Matching, evaluate, extraction_accuracy
 from .outputs import CaseRun, runs_from_sandbox
-from .reporting import Measurement, cost_and_latency, html_report, receipts, roi_estimate
+from .reporting import cost_and_latency, html_report, receipts, roi_estimate
 
 MATCHING: Matching = "THREE_WAY"
 TASKS = ("SFS-W2-10", "SFS-W2-12", "SFS-W3-01", "SFS-W4-02", "SFS-W4-04", "SFS-W4-05")
@@ -53,7 +53,7 @@ def write_report(
     bundle: RunBundle,
     dataset: ReferenceDataset,
     runs: Mapping[str, CaseRun],
-    measurements: Sequence[Measurement],
+    run_report: Mapping[str, Any] | None,
     *,
     data_source: str,
     accuracy_target_bp: int | None,
@@ -62,14 +62,14 @@ def write_report(
     """Receipts, oracles, accuracy, cost and latency, ROI and the HTML report of one run."""
     oracles = evaluate(dataset, runs, matching=MATCHING)
     accuracy = extraction_accuracy(dataset, runs, data_source=data_source, target_bp=accuracy_target_bp)
-    costs = cost_and_latency(measurements)
+    costs = cost_and_latency(run_report, invoices=len(dataset.cases))
     cost = costs["cost_per_run_minor_units"]
     stated = dict(roi_inputs or {})
     roi = roi_estimate(
         invoices_per_month=stated.get("invoices_per_month"),
         manual_minutes_per_invoice=stated.get("manual_minutes_per_invoice"),
         hourly_cost_minor_units=stated.get("hourly_cost_minor_units"),
-        cost_per_invoice_minor_units=None if cost is None else cost / len(measurements),
+        cost_per_invoice_minor_units=None if cost is None or not costs["case_runs"] else cost / costs["case_runs"],
         assumptions_owner=stated.get("assumptions_owner"),
     )
     bundle.add_json("receipts.json", receipts(dataset))
@@ -86,14 +86,14 @@ def write_report(
 def write_full(
     bundle: RunBundle, dataset: ReferenceDataset, flow: FlowResult, *, accuracy_target_bp: int
 ) -> dict[str, Any]:
-    """The report of one driven flow. Nothing measured cost or latency, so none is stated."""
+    """The report of one driven flow; cost and latency are those of the product's run report."""
     sandbox = flow.records.get("sandbox") or {}
     bundle.add_json("flow_records.json", flow.records)
     write_report(
         bundle,
         dataset,
         runs_from_sandbox(sandbox),
-        (),
+        flow.records.get("run_report"),
         data_source=str(sandbox.get("canonical_digest", "no sandbox run")),
         accuracy_target_bp=accuracy_target_bp,
     )

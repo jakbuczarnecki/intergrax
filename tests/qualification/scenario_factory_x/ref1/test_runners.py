@@ -9,7 +9,7 @@ from pathlib import Path
 from ..common.driver import HumanStep, ScriptedHumanActions
 from ..common.run_bundle import TreeState
 from . import run_assisted, run_bounded, run_full
-from .reporting import percentile, roi_estimate
+from .reporting import cost_and_latency, roi_estimate
 from .run_bounded import (
     BoundedObservations,
     StopObservation,
@@ -39,9 +39,18 @@ def test_unobserved_stop_rules_are_insufficient_and_wrong_end_fails() -> None:
     assert judge_regression((), ()).result == "INSUFFICIENT_EVIDENCE"
 
 
-def test_no_percentile_or_estimate_without_data() -> None:
-    assert percentile([1] * 19, 95) == "insufficient_samples"
-    assert percentile(list(range(1, 21)), 95) == 19
+def test_cost_and_latency_are_the_products_numbers_or_not_measured() -> None:
+    report = {"measurements": {"latency_p50_ms": 7, "latency_p95_ms": 9, "throughput_per_minute": 30}}
+    few = cost_and_latency({**report, "test_results": [{"status": "PASS"}] * 19}, invoices=4)
+    assert few["latency_p95_ms"] is None and "insufficient_samples" in few["not_measured"]["latency_p95_ms"]
+    enough = cost_and_latency({**report, "test_results": [{"status": "PASS"}] * 20}, invoices=4)
+    assert (enough["latency_p50_ms"], enough["latency_p95_ms"], enough["throughput_per_minute"]) == (7, 9, 30)
+    assert enough["tokens_total"] is None and enough["cost_per_run_minor_units"] is None
+    assert set(enough["not_measured"]) == {"tokens_total", "cost_per_run_minor_units"}
+    assert cost_and_latency(None, invoices=4)["not_measured"]["latency_p50_ms"].startswith("no run report")
+
+
+def test_no_estimate_without_data() -> None:
     estimate = roi_estimate(
         invoices_per_month=None,
         manual_minutes_per_invoice=None,

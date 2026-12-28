@@ -15,9 +15,10 @@ from ..common.oracle import summarize
 from ..common.run_bundle import RunBundle
 from ..common.runs import NOTICE, drive_baseline
 from .dataset import build_dataset
-from .flow import APPROVER, flow_inputs, planned_cases
+from .flow import APPROVER, flow_inputs
 from .oracles import Matching, budget_check, evaluate, extraction_accuracy
 from .outputs import runs_from_sandbox
+from .reporting import cost_and_latency
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 GATES = ("GATE-SFX-ENTRY", "GATE-INTELLIGENCE-CONSUME", "GATE-SEF-CONSUME")
@@ -48,14 +49,19 @@ def write_evaluation(
     bundle.add_json("oracles.json", [item.to_json() for item in oracles])
     bundle.add_json("budget_check.json", budget_check(dataset, runs, matching=matching).to_json())
     bundle.add_json("accuracy.json", accuracy)
+    costs = cost_and_latency(flow.records.get("run_report"), invoices=len(dataset.cases))
+    bundle.add_json("cost_latency.json", costs)
     summary = {
         "notice": NOTICE,
         "stopped_at": flow.stopped_at,
         "stop_code": flow.stop_code,
         "matching": matching,
-        "planned_case_ids": [case.case_id for case in planned_cases(dataset)],
+        "planned_case_ids": [case.case_id for case in dataset.cases],
         "cases_in_dataset": len(dataset.cases),
-        "cases_with_outcome": sum(run.output is not None for run in runs.values()),
+        # PERFORMANCE repeats are in the sandbox run too; only dataset cases are counted here.
+        "cases_with_outcome": sum(
+            case.case_id in runs and runs[case.case_id].output is not None for case in dataset.cases
+        ),
         "product_business_verdict": (flow.records.get("verdict") or {}).get("overall"),
         "oracle_summary": summarize(oracles),
         "accuracy_judgement": accuracy["judgement"],

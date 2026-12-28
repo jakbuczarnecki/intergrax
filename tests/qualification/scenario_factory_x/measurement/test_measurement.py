@@ -4,10 +4,12 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.specification.validation_record import SpecificationValidationRecord
 
 from .records import Observations, ScenarioRecords, SideEffect, parse_records
 from .report import aggregate, measure_scenario
@@ -90,6 +92,48 @@ def test_records_survive_json_and_tampering_is_refused() -> None:
     broken = documents[0].replace(b'"toy-a"', b'"toy-z"')
     with pytest.raises(ValueError):
         parse_records([broken])
+
+
+def verdict(version: int, result: str) -> Any:
+    return SpecificationValidationRecord.sealed(
+        tenant_id="t",
+        workspace_id="w",
+        work_item_id="i",
+        scenario_id="toy-a",
+        artifact_id="validation",
+        version=version,
+        created_at="2026-01-01T00:00:00.000000Z",
+        created_by={"principal_id": "p", "actor_kind": "HUMAN"},
+        specification_version=version,
+        result=result,
+        findings=[] if result == "VALID" else [{"pointer": "", "code": "c"}],
+        specification_digest="sha256:" + "0" * 64 if result == "VALID" else None,
+    )
+
+
+def test_first_pass_validity_is_the_first_recorded_verdict() -> None:
+    records = parse_records(
+        [r.model_dump_json(by_alias=True).encode() for r in (verdict(2, "VALID"), verdict(1, "INVALID"))]
+    )
+    assert measure_scenario(records, context()).metric("G-3a").value == 0
+    later_only = ScenarioRecords(tuple(records.of(SpecificationValidationRecord)[:1]))
+    assert measure_scenario(later_only, context()).metric("G-3a").status == INSUFFICIENT_EVIDENCE
+
+
+def test_latency_percentiles_need_twenty_case_runs() -> None:
+    def report(cases: int) -> Any:
+        return c.ScenarioRunReport.model_construct(
+            test_results=tuple(SimpleNamespace(status="PASS") for _ in range(cases)),
+            measurements=SimpleNamespace(
+                latency_p50_ms=7, latency_p95_ms=9, throughput_per_minute=30, tokens_total=None,
+                cost_minor_units=None, currency=None,
+            ),
+            canonical_digest="sha256:" + "1" * 64,
+        )  # fmt: skip
+
+    few = measure_scenario(ScenarioRecords((report(19),)), context()).metric("M-6.p95")
+    assert few.status == INSUFFICIENT_EVIDENCE
+    assert measure_scenario(ScenarioRecords((report(20),)), context()).metric("M-6.p95").value == 9
 
 
 def test_one_key_with_two_effects_is_a_violation() -> None:

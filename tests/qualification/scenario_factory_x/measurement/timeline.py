@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.specification.validation_record import SpecificationValidationRecord
 
 from .records import ScenarioRecords
 
@@ -63,11 +64,13 @@ def approved_blueprint(records: ScenarioRecords) -> c.ScenarioBlueprint | None:
 
 
 def first_passing_specification(records: ScenarioRecords) -> c.BusinessScenarioSpecification | None:
-    verdicts = {v.canonical_digest: v.passed for v in records.observations.spec_validations or ()}
+    passed = {
+        verdict.specification_digest
+        for verdict in records.of(SpecificationValidationRecord)
+        if verdict.result == "VALID"
+    }
     ordered = sorted(records.of(c.BusinessScenarioSpecification), key=lambda s: s.version)
-    for specification in ordered:
-        if specification.canonical_digest not in verdicts:
-            return None  # an earlier version without a verdict leaves "first passing" unknown
-        if verdicts[specification.canonical_digest]:
-            return specification
+    # Only a valid draft is stored, so an earliest stored version without its verdict is unknown.
+    if ordered and ordered[0].canonical_digest in passed:
+        return ordered[0]
     return None
