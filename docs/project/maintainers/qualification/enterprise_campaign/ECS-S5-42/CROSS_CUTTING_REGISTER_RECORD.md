@@ -368,3 +368,26 @@ Nothing here is independently verified.
 Three rows for `ECS-S2-01/INDEPENDENT_CHECK_RP16.md`: RP16V-C1 and RP16V-C2C4C5 (DISPOSITIONED), RP16V-C3 (OPEN_EC). Totals: 416 rows: FIXED 121, DISPOSITIONED 143, EXACT_BLOCKED 115, OPEN_EC 37. Register test file: 19 passed.
 
 Nothing here is independently verified.
+
+## ECS-S5-42-RES2: residual rows
+
+Analysis: `RESIDUALS_RES2.md`. Input revision `daa0ea37e8a909b4bfaad88b9fbaf2fe71d5b618`. No product code changed.
+
+### Changed rows
+
+- To FIXED: REC-G1-G2, REC-3-D2, TEN3-F2-F3.
+- Still OPEN_EC with a new settle text, now work `now`: SCH2-4-7, R-REG6-SCH-EXACT-TENANT, REC-5, SCH2-10, RP16V-C3,
+  S34-TS-SK-INFO, R-REG6-LKW-E2E.
+
+### Totals
+
+- Before: 416 rows: FIXED 121, DISPOSITIONED 143, EXACT_BLOCKED 115, OPEN_EC 37.
+- After: 416 rows: FIXED 124, DISPOSITIONED 143, EXACT_BLOCKED 115, OPEN_EC 34.
+
+### Runs
+
+- The changed identity, ACP, tool-gate and worker tests: 46 passed. Their mutation runs failed as expected.
+- The cross-provider e2e file: 2 passed, the 2 nodes of R-REG6-LKW-E2E failed.
+- `build_cross_cutting_register.py` (write, then `--check`) and `tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py`.
+
+Nothing here is independently verified.
