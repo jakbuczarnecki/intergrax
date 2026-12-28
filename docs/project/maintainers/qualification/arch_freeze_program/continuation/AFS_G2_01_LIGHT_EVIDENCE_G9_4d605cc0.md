@@ -1,6 +1,6 @@
 # AFS-G2-01 light evidence for G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999
 
-Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It does not change the PT-Q02 audit (NOT PASS) or the Session B records.
+Item AFS-G2-01-P379, updated by AFS-G2-01-P385 (see the update section below). This is an evidence run, not an audit and not a verdict. It does not change the PT-Q02 audit (NOT PASS) or the Session B records.
 
 ## Subject
 
@@ -10,19 +10,47 @@ Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It
 | HEAD of the first runs | `6c0f71a0014a360bcf2464deeff20b237d054874` |
 | HEAD of the second replay attempt (i13b) | `eb45053084c9762141db4c59477e6f00c04580e6` |
 | HEAD of the third replay attempt (i13c) | `50990b91afcb2f3a196851c4fb91ab4f5b6cc74e` |
+| HEAD of the P385 runs (i14, i15) | `55d4d99d6211fde10008c9ed4659009337bd09e4` |
 | G2 to HEAD | every changed path is under `docs/` |
 | Obligation list | the (c) list of `audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md` section 7 (50 obligations) |
-| Proof | `.tmp/proof/afs-g2-01/light/` (log and exit record per command; local, not committed) |
+| Proof | `.tmp/proof/afs-g2-01/light/` (log and exit record per command; local, not committed); P385: `.tmp/proof/p385/` |
 
 ## Totals
 
 | evidenced | red | not run | all |
 | --- | --- | --- | --- |
-| 32 | 2 | 16 | 50 |
+| 41 | 2 | 7 | 50 |
 
 Red: R17 and PT-V04. Replay rows 28-35 and 37-50 are evidenced: rows 28-33, 41, 42 and 46-48 by the second attempt, rows 34, 35, 37-40, 43-45, 49 and 50 by the third (with the second for the nodes that already passed).
 
-"Not run" covers two kinds: obligations never started, and two commands started but stopped at the time limit (R03, closed-world strict-certify).
+"Not run" (7): the expected-red probe (waived by OD-AF-101) and six rows accepted as RESIDUAL by OD-AF-101 (R04, R24, R25, replay rows 12, 52, 53). A waiver or RESIDUAL acceptance is not a PASS.
+
+## Update AFS-G2-01-P385, 2026-12-28
+
+The two commands that had not finished were run again at HEAD `55d4d99d6211fde10008c9ed4659009337bd09e4` (`git diff --stat` from G2 outside `docs/` is empty). One at a time, each once, under `igx_bounded.py run --limit 5400 --dir .tmp/proof/p385`, after `uv sync --frozen --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --group platform-proofs-vpi-dataset` (exit 0). Local preparatory scripts: consent in OD-AF-102.
+
+| Id | Exact command | Exit | Duration (s) | Start to end (UTC) |
+| --- | --- | --- | --- | --- |
+| i14-strict-certify | `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --strict-certify --output-dir .tmp/proof/afs-g2-01/b1` | 0 | 368.6 | 18:49:00 to 18:55:08 |
+| i15-r03 | `uv run python scripts/governance/arch_freeze_b1_closed_world_inventory.py --report-only --output-dir .tmp/session/w2-recovery-01/b1/closed-world` | 0 | 133.0 | 18:55:29 to 18:57:42 |
+
+Output line, identical for both (each printed it once):
+
+```text
+{"ok": true, "execution_sha": "55d4d99d6211fde10008c9ed4659009337bd09e4", "strict_pass": true, "PRODUCTION_ELIGIBLE_UNVERIFIED": 8707, "LAB_ONLY": 675, "PRODUCTION_EFFECTIVE": 12}
+```
+
+From the two `arch_freeze_b1_inventory_summary.json` files: `closed_world_gates_pass: true`, `closed_world_gate_failures: []`, `strict_fail_reasons: []`, `mandatory_undisposed_count: 0`, `module_count: 9394`, `inventory_digest: 7a6050324141f9aff7a40995d4a29661628596443b0460bb5e2a1493303c4a30` in both. `strict_certify` is true for i14 and false for i15 (report-only mode always exits 0, so the R03 reading rests on the summary fields, not on the exit code).
+
+Other records taken into this document:
+
+- CI profile runs under OD-AF-101, all `success` (`gh run view <id> --json conclusion,headSha`): `pt_b01` [52265229407](https://github.com/jakbuczarnecki/intergrax/actions/runs/52265229407) and `pt_b02` [52265251696](https://github.com/jakbuczarnecki/intergrax/actions/runs/52265251696) at `6c0f71a0014a360bcf2464deeff20b237d054874`; `pt_v03` [52268007694](https://github.com/jakbuczarnecki/intergrax/actions/runs/52268007694) with run head `886c25762a32ae13bf083ad886615fc153e47075`. Its log shows the qualified tree is `6c0f71a001` (`QUALIFICATION_SHA`); `886c25762a` was checked out only for `scripts/ci` (`.trusted-ci`).
+- R08, R15, R16 and S03 are counted as carried by the `pt_b01` and `pt_b02` job results, following audit section 7.5; no per-node output of those runs was inspected here.
+- OD-AF-101: the expected-red probe is waived; R04, R24, R25 and replay rows 12, 52, 53 are accepted as RESIDUAL.
+- OD-AF-103 (segmented RB-2 g9 evidence accepted for runbook step 11), merged as `5f882096f4`. It concerns RB-2 and closes no obligation of this table.
+- RB-2 g9 Session B final verdict PASS, merged as `55d4d99d62`. It concerns RB-2 and closes no obligation of this table.
+
+R17 and PT-V04 stay red (F10 matrix `STALE`); nothing run here bears on them.
 
 ## What the red and incomplete results mean
 
@@ -31,7 +59,7 @@ Red: R17 and PT-V04. Replay rows 28-35 and 37-50 are evidenced: rows 28-33, 41, 
 - Replay rows, first attempt (i13): the command stopped at collection with `ModuleNotFoundError: No module named 'celery'`. No test ran. The attempt is kept below as it was.
 - Replay rows, second attempt (i13b): 55 tests ran, 45 passed, 8 failed, 2 errors. All 10 non-passing nodes end in `ModuleNotFoundError: No module named 'qdrant_client'` and `IntegrationConfigurationError` (the `vector-qdrant` extra was not part of the command). That is again an environment miss, but these tests did run, so the rows of the affected files were recorded red after this attempt.
 - Replay rows, third attempt (i13c): only those 10 nodes, with the CI shard extras; 10 passed. No assertion failure was seen in any attempt.
-- R03 and strict-certify: exit 124 after 1200 s with no output. Nothing is known about their result.
+- R03 and strict-certify, first attempts (i06, i07): exit 124 after 1200 s with no output, so no result. Both completed with exit 0 in the P385 runs (i14, i15).
 
 Head of the collection traceback of the first attempt:
 
@@ -125,16 +153,16 @@ Recommended command prefix for a full replay: `uv run --frozen --extra dev-ci --
 
 | Obligation | Command | HEAD | Exit | Counts or reason | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| Expected-red probe | draft PR, one Regression gate run | 6c0f71a001 | - | CI; outside this task | not run |
-| pt_b01 | `ci-run --profile pt_b01` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
-| pt_b02 | `ci-run --profile pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
-| pt_v03 | `ci-run --profile pt_v03` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
-| R03 | i07-r03 | 6c0f71a001 | 124 | not completed: 20 minute limit, no output | not run |
+| Expected-red probe | none | 6c0f71a001 | - | waived by OD-AF-101; no run | not run |
+| pt_b01 | CI run 52265229407, job `pt-b01-qualification` | 6c0f71a001 | success | run dispatched under OD-AF-101 | evidenced |
+| pt_b02 | CI run 52265251696, job `pt-b02-qualification` | 6c0f71a001 | success | run dispatched under OD-AF-101 | evidenced |
+| pt_v03 | CI run 52268007694, job `pt-v03-qualification` | 6c0f71a001 (run head 886c25762a) | success | run dispatched under OD-AF-101 | evidenced |
+| R03 | i15-r03 | 55d4d99d62 | 0 | `strict_pass: true`, no gate failures (report-only) | evidenced |
 | R05 | i08-r05 | 6c0f71a001 | 0 | 16 files scanned, 0 matches | evidenced |
 | R17 | i09-r17 | 6c0f71a001 | 1 | STALE (expected until the M3 rebinding; needs a disposition) | red |
-| R04 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; Operator disposition | not run |
-| R24 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; Operator disposition | not run |
-| R25 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; Operator disposition | not run |
+| R04 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; RESIDUAL per OD-AF-101 | not run |
+| R24 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; RESIDUAL per OD-AF-101 | not run |
+| R25 | manifest command | 6c0f71a001 | - | overlay `.tmp/campaign-b-overlay` absent; RESIDUAL per OD-AF-101 | not run |
 | R06 (two mcp_server_x files) | i10-r06 | 6c0f71a001 | 0 | 41 passed | evidenced |
 | R07 | i11-r07 | 6c0f71a001 | 0 | 4 passed | evidenced |
 | R09 | i11-r09 | 6c0f71a001 | 0 | 64 passed | evidenced |
@@ -143,10 +171,10 @@ Recommended command prefix for a full replay: `uv run --frozen --extra dev-ci --
 | R14 | i11-r14 | 6c0f71a001 | 0 | 37 passed | evidenced |
 | R22 | i11-r22 | 6c0f71a001 | 0 | 8 passed | evidenced |
 | R13 (two ent_audit_x files) | i11-r13 | 6c0f71a001 | 0 | 38 passed | evidenced |
-| R08 | part of `pt_b01 or pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
-| R15 | part of `pt_b01 or pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
-| R16 | part of `pt_b01 or pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
-| S03 | part of `pt_b02` | 6c0f71a001 | - | CI dispatch; outside this task | not run |
+| R08 | part of `pt_b01 or pt_b02` (runs 52265229407, 52265251696) | 6c0f71a001 | success | carried by the job result, audit section 7.5 | evidenced |
+| R15 | part of `pt_b01 or pt_b02` (runs 52265229407, 52265251696) | 6c0f71a001 | success | carried by the job result, audit section 7.5 | evidenced |
+| R16 | part of `pt_b01 or pt_b02` (runs 52265229407, 52265251696) | 6c0f71a001 | success | carried by the job result, audit section 7.5 | evidenced |
+| S03 | part of `pt_b02` (run 52265251696) | 6c0f71a001 | success | carried by the job result, audit section 7.5 | evidenced |
 | PT-V04 | i12-ptv04 | 6c0f71a001 | 1 | F10 check exit 1; 190 passed; traceability OK | red |
 | Replay row 28 `intergrax/queueing/providers/celery/celery_task_queue.py` | i13b-replay | eb45053084 | 1 | 23 passed | evidenced |
 | Replay row 29 `intergrax/queueing/task_index.py` | i13b-replay | eb45053084 | 1 | 23 passed | evidenced |
@@ -170,8 +198,8 @@ Recommended command prefix for a full replay: `uv run --frozen --extra dev-ci --
 | Replay row 48 `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` | i13b-replay | eb45053084 | 1 | 2 passed | evidenced |
 | Replay row 49 `applications/research_application/host/factory.py` | i13c-replay | 50990b91af | 0 | 2 passed (i13c) | evidenced |
 | Replay row 50 `applications/research_application/tests/host/test_research_host_tenant_gate.py` | i13c-replay | 50990b91af | 0 | 2 passed (i13c) | evidenced |
-| Replay row 12 `intergrax/tools/providers/rag/USAGE.md` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
-| Replay row 52 `intergrax/applications/_shared/application_owned_tool_wiring.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
-| Replay row 53 `intergrax/applications/_shared/mcp_server_engine.py` | none recorded | 6c0f71a001 | - | needs a named node or an Operator disposition | not run |
+| Replay row 12 `intergrax/tools/providers/rag/USAGE.md` | none recorded | 6c0f71a001 | - | no named node; RESIDUAL per OD-AF-101 | not run |
+| Replay row 52 `intergrax/applications/_shared/application_owned_tool_wiring.py` | none recorded | 6c0f71a001 | - | no named node; RESIDUAL per OD-AF-101 | not run |
+| Replay row 53 `intergrax/applications/_shared/mcp_server_engine.py` | none recorded | 6c0f71a001 | - | no named node; RESIDUAL per OD-AF-101 | not run |
 | Pre-G2 phase check | i05-pre-g2 | 6c0f71a001 | 0 | CODE_FIX_OWNERSHIP 39/39; NAMED_NEGATIVE_TESTS 39/39 | evidenced |
-| Closed-world strict-certify | i06-strict-certify | 6c0f71a001 | 124 | not completed: 20 minute limit, no output | not run |
+| Closed-world strict-certify | i14-strict-certify | 55d4d99d62 | 0 | `strict_pass: true`, no strict fail reasons | evidenced |
