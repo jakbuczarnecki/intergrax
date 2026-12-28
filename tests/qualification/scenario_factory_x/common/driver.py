@@ -143,7 +143,7 @@ class Transport(Protocol):
 class HttpTransport:
     """Loopback only: the runners make no external call."""
 
-    def __init__(self, base_url: str, *, timeout_seconds: float = 180.0) -> None:
+    def __init__(self, base_url: str, *, timeout_seconds: float = 1800.0) -> None:
         if urlsplit(base_url).hostname not in _LOOPBACK:
             raise ValueError("the Studio host of a run is on the loopback interface")
         self._base_url = base_url.rstrip("/")

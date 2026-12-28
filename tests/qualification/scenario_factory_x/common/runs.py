@@ -13,7 +13,8 @@ import argparse
 import getpass
 import json
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -112,6 +113,15 @@ def drive_agentic(
     return 2
 
 
+@contextmanager
+def _keeping(bundle: RunBundle, host_log: Path) -> Iterator[None]:
+    try:
+        yield
+    finally:
+        if host_log.exists():
+            bundle.add_artifact("host.log", host_log.read_bytes())
+
+
 def drive_baseline(
     repo_root: Path,
     inputs: FlowInputs,
@@ -149,7 +159,8 @@ def drive_baseline(
     with tempfile.TemporaryDirectory(prefix="r1", ignore_cleanup_errors=True) as scratch:
         directory = Path(scratch)
         host_log = directory / "host.log"
-        with throwaway_postgres(directory, port=pg_port) as dsn:
+        # The host log is kept in the run folder also when the run stops, so a failure can be read.
+        with _keeping(bundle, host_log), throwaway_postgres(directory, port=pg_port) as dsn:
             env = lab_environment(repo_root, directory, dsn=dsn, tenant_id=tenant)
             grant_principals(repo_root, env, tenant_id=tenant, workspace_id=inputs.workspace_id,
                              members=(operator, approver), approvers=(operator, approver))  # fmt: skip
@@ -173,7 +184,6 @@ def drive_baseline(
                     lifecycle_reader=lifecycle,
                 )
                 flow = driver.run_flow(inputs)
-        bundle.add_artifact("host.log", host_log.read_bytes())
     record_flow(bundle, driver, flow)
     summary = dict(write(bundle, flow))
     digest = bundle.seal()
