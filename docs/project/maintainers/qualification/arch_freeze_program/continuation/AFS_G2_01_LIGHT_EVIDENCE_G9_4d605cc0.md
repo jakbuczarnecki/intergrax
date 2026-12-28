@@ -20,7 +20,7 @@ Item AFS-G2-01-P379. This is an evidence run, not an audit and not a verdict. It
 
 Red: R17, PT-V04, replay rows 28-35 and 37-50.
 
-"Not run" includes three kinds: never started, and two commands started but stopped at the time limit (R03, closed-world strict-certify).
+"Not run" covers two kinds: obligations never started, and two commands started but stopped at the time limit (R03, closed-world strict-certify).
 
 ## What the red and incomplete results mean
 
@@ -50,7 +50,7 @@ E   ModuleNotFoundError: No module named 'celery'
 
 ## RB-2 g9 matrix command
 
-The audit and the brief for this item refer to an earlier diagnosis that the replay failure on `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` (result 222) is a missing `ollama` package. This run does not confirm or refute it: that file was not executed here, and Session B dossier section 10 records the cause as not determined. The same section records 1124 collected tests and a projected duration of about 4100 s (about 70 minutes, a rough figure).
+The task order for this item states an earlier diagnosis that the replay failure on `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py` (result 222) is a missing `ollama` package. This run does not confirm or refute it: that file was not executed here, and Session B dossier section 10 records the cause as not determined. The same section records 1124 collected tests and a projected duration of about 4100 s (about 70 minutes, a rough figure).
 
 ## Commands
 
