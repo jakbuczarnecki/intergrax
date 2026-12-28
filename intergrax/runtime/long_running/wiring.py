@@ -106,7 +106,7 @@ def wire_long_running_scheduler_with_host_execution(
         return None
     tenant_id = (host_tenant_id or "").strip() or None
     if tenant_id is not None:
-        foreign = [rule.rule_id for rule in rules if rule.tenant_id.strip() != tenant_id]
+        foreign = [rule.rule_id for rule in rules if rule.tenant_id != tenant_id]
         if foreign:
             raise RecurrenceError(f"recurrence rules name a tenant this host does not serve: {', '.join(foreign)}")
     recurrence = RecurrenceMaterializer(checkpoint_store) if rules else None

@@ -3,18 +3,20 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import HTTPException
 from intergrax.agents.agent_contract import Agent
 from intergrax.contracts.agent_contract_meta import AgentContract
-from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult
+from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult, RequestIdentity
+from intergrax.fastapi_core.auth.context import AuthContext
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
-from intergrax.runtime.task.task import TaskResult, TaskState
+from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
@@ -134,3 +136,63 @@ async def test_context_only_400_on_tenant_body_mismatch() -> None:
     with pytest.raises(HTTPException) as ei:
         await svc.run_legal_chat(body, _http_ctx(tenant="ten-a", user="user-a"))
     assert ei.value.status_code == 400
+
+
+async def _executed_task(*, identity_source: str, http_ctx: RequestContext, **body_identity: str) -> Task:
+    body = LegalChatRequestV1(message="ping", session_id="s1", **body_identity)
+    task_result = TaskResult(
+        authoritative_decision_exposure=terminal_task_result_exposure_no_decision_gate(),
+        task_id="r1",
+        run_id="r1",
+        state=TaskState.COMPLETED,
+        answer="ok",
+    )
+    with patch(
+        "intergrax.runtime.execution.host_task.HostTaskExecution.execute",
+        new_callable=AsyncMock,
+        return_value=task_result,
+    ) as run_mock:
+        await _service(identity_source=identity_source).run_legal_chat(body, http_ctx)
+    return run_mock.await_args.args[0]
+
+
+def _authenticated_ctx(*, tenant: str, user: str) -> RequestContext:
+    return replace(
+        _http_ctx(tenant=tenant, user=user),
+        auth=AuthContext(is_authenticated=True, tenant_id=tenant, user_id=user, scopes=()),
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("identity_source", ["context_only", "body_or_context"])
+async def test_authenticated_request_carries_the_verified_identity(identity_source: str) -> None:
+    task = await _executed_task(
+        identity_source=identity_source, http_ctx=_authenticated_ctx(tenant="ten-a", user="u-a")
+    )
+
+    assert task.canonical_identity == RequestIdentity(tenant_id="ten-a", user_id="u-a")
+    assert (task.tenant_id, task.user_id) == ("ten-a", "u-a")
+
+
+@pytest.mark.asyncio
+async def test_unauthenticated_request_carries_no_verified_identity() -> None:
+    task = await _executed_task(
+        identity_source="body_or_context",
+        http_ctx=_http_ctx(tenant="ten-a", user="u-a"),
+        tenant_id="from-body",
+        user_id="body-user",
+    )
+
+    assert task.canonical_identity is None
+    assert (task.tenant_id, task.user_id) == ("from-body", "body-user")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asserted", [{"tenant_id": "ten-b"}, {"user_id": "u-b"}])
+async def test_body_identity_conflicting_with_the_verified_identity_is_refused(asserted: dict[str, str]) -> None:
+    with pytest.raises(HTTPException) as refused:
+        await _executed_task(
+            identity_source="body_or_context", http_ctx=_authenticated_ctx(tenant="ten-a", user="u-a"), **asserted
+        )
+
+    assert refused.value.status_code == 400

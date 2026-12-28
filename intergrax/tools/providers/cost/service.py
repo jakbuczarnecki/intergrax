@@ -37,8 +37,8 @@ from intergrax.tools.registry.wiring import ToolWiringContext
 
 def names_only_the_run_tenant(scope_id: str, run_tenant: str) -> bool:
     """
-    A quota ``scope_id`` carries no scope kind of its own, so a bare id is read as a tenant id
-    (tenant fairness quotas use exactly that). Other scopes are named ``<budget scope>:<id>``.
+    A bare ``scope_id`` is read as a tenant id (tenant fairness quotas use exactly that). Other
+    scopes are named ``<budget scope>:<id>``.
     """
     if scope_id == run_tenant:
         return True
@@ -54,6 +54,13 @@ def assert_run_tenant_is_not_scope_like(run_tenant: str) -> None:
     """A tenant id such as ``agent:x`` cannot be told from a quota or envelope of that scope."""
     if run_tenant.startswith(tuple(f"{scope.value}:" for scope in BudgetScope)):
         raise RunTenantRefusedError("run_tenant_reads_as_budget_scope")
+
+
+def _asked_scope_kind(scope_id: str) -> BudgetScope:
+    kind, _, name = scope_id.partition(":")
+    if name and kind in {scope.value for scope in BudgetScope}:
+        return BudgetScope(kind)
+    return BudgetScope.TENANT
 
 
 def cost_get_run_budget(ctx: ToolWiringContext, params: CostGetRunBudgetInput) -> CostGetRunBudgetOutput:
@@ -96,12 +103,14 @@ def cost_check_quota(ctx: ToolWiringContext, params: CostCheckQuotaInput) -> Cos
         resource_type = QuotaResourceType(params.resource_type.strip().lower())
     except ValueError as exc:
         raise RuntimeError("quota_resource_type_invalid") from exc
+    scope_id = params.scope_id.strip()
+    kind = _asked_scope_kind(scope_id)
     report = evaluate_quota_enforcement(
-        quotas=list(ctx.cost_quotas),
+        quotas=[quota for quota in ctx.cost_quotas if (quota.scope_kind or BudgetScope.TENANT) == kind],
         requests=[
             QuotaUsageRequest(
                 resource_type=resource_type,
-                scope_id=params.scope_id.strip(),
+                scope_id=scope_id,
                 requested_units=params.requested_units,
             )
         ],

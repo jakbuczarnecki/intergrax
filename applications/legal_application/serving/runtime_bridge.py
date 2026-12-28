@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.contracts.execution_identity import RunId, TaskId
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.llm.messages import AttachmentRef
@@ -47,6 +48,7 @@ class LegalApiV1RuntimeMapper:
         tenant_id: str,
         user_id: str,
         capability: str = "legal.contract_review",
+        canonical_identity: RequestIdentity | None = None,
     ) -> Task:
         """Build a host-execution Task without minting execution identity at intake."""
         agent_id = (body.agent_id or default_agent_id).strip()
@@ -79,6 +81,7 @@ class LegalApiV1RuntimeMapper:
             message=body.message,
             context=TaskContext(capability=capability),
             metadata=meta,
+            canonical_identity=canonical_identity,
         )
 
     def to_runtime_request(

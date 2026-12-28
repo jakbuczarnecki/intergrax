@@ -15,7 +15,7 @@ PLATFORM_CONCIERGE = SkillManifest(
 
 PLATFORM_SECRETS_FLAGS = SkillManifest(
     skill_id="platform.secrets_flags",
-    version="1.0.0",
+    version="1.0.1",
     description="Secret presence checks (never values) and feature-flag evaluation for governed platform agents.",
     tool_ids=("platform.get_secret", "platform.evaluate_feature_flag"),
     prompt_instruction_ids=("platform.secrets_flags.system",),
@@ -41,7 +41,7 @@ PLATFORM_CICD_INSPECTOR = SkillManifest(
 
 PLATFORM_SECRET_ADMIN = SkillManifest(
     skill_id="platform.secret_admin",
-    version="1.0.0",
+    version="1.0.1",
     description="Secret lifecycle admin: put, delete, and check presence of runtime secrets (never their values).",
     tool_ids=("platform.put_secret", "platform.delete_secret", "platform.get_secret"),
     prompt_instruction_ids=("platform.secret_admin.system",),

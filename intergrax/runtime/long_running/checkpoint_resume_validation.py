@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import logging
+import traceback
 from dataclasses import is_dataclass
 from enum import StrEnum
 from functools import cache
@@ -829,10 +831,6 @@ def _validated_task_snapshot(snapshot: object) -> Task:
 
 def task_snapshot_error(checkpoint: TaskCheckpoint) -> str | None:
     """Why the stored task snapshot cannot be read, or ``None`` when it can."""
-    # Imported here: a persisted-schema reconciliation pins a line number near the top of this module.
-    import logging
-    import traceback
-
     try:
         _validated_task_snapshot(checkpoint.task_snapshot)
     except ValidationError as error:

@@ -16,7 +16,9 @@ from intergrax.runtime.execution.execution_terminal.persistence import InMemoryE
 from intergrax.runtime.execution.execution_terminal.service import ExecutionTerminalService
 from intergrax.runtime.long_running.paused_row_isolation import UNREADABLE_PAUSED_CHECKPOINT_LOG_CODE
 from intergrax.runtime.long_running.postgresql_task_checkpoint_store import PostgreSQLTaskCheckpointStore
+from intergrax.runtime.long_running.recurrence import RecurrenceError
 from intergrax.runtime.long_running.scheduler import LongRunningScheduler
+from intergrax.runtime.long_running.scheduler_claim import ScheduledResumeCancellationError
 from intergrax.runtime.long_running.store import SQLiteTaskCheckpointStore
 from intergrax.runtime.long_running.uncertain_reconciler import UncertainOutcome, UncertainReconciler
 from intergrax.runtime.long_running.wiring import wire_long_running_scheduler_with_host_execution
@@ -27,6 +29,7 @@ from tests.unit.runtime.long_running.test_scheduler_host_tenant import (
     _FilterIgnoringStore,
     _Host,
     _rows,
+    _rule,
     _Session,
 )
 
@@ -302,3 +305,62 @@ def test_postgresql_resolve_uncertain_is_scoped_to_the_host_tenant(tenant_id: st
     else:
         assert sql.endswith("AND TRIM(tenant_id) = %s")
         assert params[4:] == (_A,)
+
+
+def test_bound_host_refuses_a_rule_with_a_padded_id_of_its_own_tenant(tmp_path: Path) -> None:
+    store = _sqlite(tmp_path)
+
+    with pytest.raises(RecurrenceError):
+        wire_long_running_scheduler_with_host_execution(
+            checkpoint_store=store,
+            host_execution=MagicMock(),
+            recurrence_rules=[_rule(f" {_A} ", "padded")],
+            host_tenant_id=_A,
+        )
+
+    assert _rows(store, "SELECT schedule_id FROM scheduled_resumes") == []
+
+
+def test_due_listing_is_narrowed_to_the_requested_tenant(tmp_path: Path) -> None:
+    store = _sqlite(tmp_path)
+    own, padded, foreign = _due(store, _A), _due(store, f" {_A} "), _due(store, _B)
+    now = datetime.now(UTC).isoformat()
+
+    listed = {entry.schedule_id for entry in store.list_due(before_utc_iso=now, tenant_id=_A)}
+
+    assert listed == {own.schedule_id, padded.schedule_id}
+    assert foreign.schedule_id in {entry.schedule_id for entry in store.list_due(before_utc_iso=now)}
+
+
+def test_cancel_with_a_tenant_filter_does_not_find_another_tenants_row(tmp_path: Path) -> None:
+    store = _sqlite(tmp_path)
+    own, foreign = _due(store, _A), _due(store, _B)
+
+    with pytest.raises(ScheduledResumeCancellationError, match="not found"):
+        store.cancel(foreign.schedule_id, tenant_id=_A)
+    store.cancel(own.schedule_id, tenant_id=_A)
+
+    assert sorted(_rows(store, "SELECT tenant_id, status FROM scheduled_resumes")) == [
+        (_A, "cancelled"),
+        (_B, "pending"),
+    ]
+
+
+@pytest.mark.parametrize("tenant_id", [None, " tenant-a "])
+def test_postgresql_due_listing_and_cancel_are_scoped_to_the_tenant(tenant_id: str | None) -> None:
+    """SQL text and parameters only; no PostgreSQL server is involved."""
+    session = _WriteSession()
+    store = _recording_postgresql_store(session)
+    store._provider.connection = store._provider.transaction
+
+    store.list_due(before_utc_iso=datetime.now(UTC).isoformat(), tenant_id=tenant_id)
+    with pytest.raises(ScheduledResumeCancellationError):
+        store.cancel("schedule-1", tenant_id=tenant_id)
+
+    for sql, params in session.statements:
+        assert sql.count("%s") == len(params)
+        if tenant_id is None:
+            assert "tenant_id) = %s" not in sql
+        else:
+            assert "AND TRIM(tenant_id) = %s" in sql
+            assert _A in params

@@ -676,17 +676,22 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
         *,
         before_utc_iso: str,
         limit: int = 100,
+        tenant_id: str | None = None,
     ) -> list[ScheduledResume]:
         before_utc_iso = normalize_utc_iso(before_utc_iso, label="before_utc_iso")
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = ?"
+        params: tuple[object, ...] = (ScheduledResumeStatus.PENDING.value, before_utc_iso)
+        if tenant_id is not None:
+            params += (tenant_id.strip(),)
         with self._connection() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT * FROM scheduled_resumes
-                WHERE status = ? AND run_at_utc <= ?
+                WHERE status = ? AND run_at_utc <= ?{clause}
                 ORDER BY run_at_utc ASC, schedule_id ASC
                 LIMIT ?
                 """,
-                (ScheduledResumeStatus.PENDING.value, before_utc_iso, limit),
+                (*params, limit),
             ).fetchall()
         return [self._row_to_scheduled_resume(row) for row in rows]
 
@@ -790,12 +795,16 @@ class SQLiteTaskCheckpointStore(TaskCheckpointPersistence):
                 conn.rollback()
         return applied
 
-    def cancel(self, schedule_id: str) -> None:
+    def cancel(self, schedule_id: str, *, tenant_id: str | None = None) -> None:
+        clause = "" if tenant_id is None else " AND TRIM(tenant_id) = ?"
+        params: tuple[object, ...] = (schedule_id,)
+        if tenant_id is not None:
+            params += (tenant_id.strip(),)
         with self._connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.execute(
-                "SELECT status FROM scheduled_resumes WHERE schedule_id = ?",
-                (schedule_id,),
+                f"SELECT status FROM scheduled_resumes WHERE schedule_id = ?{clause}",
+                params,
             ).fetchone()
             if row is None:
                 conn.rollback()

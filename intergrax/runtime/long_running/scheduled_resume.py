@@ -105,8 +105,12 @@ class ScheduledResumePersistence:
         *,
         before_utc_iso: str,
         limit: int = 100,
+        tenant_id: str | None = None,
     ) -> list[ScheduledResume]:
-        """Read-only due listing — scheduler execution must use ``claim_due``."""
+        """Read-only due listing — scheduler execution must use ``claim_due``.
+
+        With ``tenant_id`` only rows of that tenant are returned.
+        """
         raise NotImplementedError
 
     def claim_due(
@@ -142,5 +146,6 @@ class ScheduledResumePersistence:
         """
         raise NotImplementedError
 
-    def cancel(self, schedule_id: str) -> None:
+    def cancel(self, schedule_id: str, *, tenant_id: str | None = None) -> None:
+        """Cancel a PENDING entry. With ``tenant_id`` a row of another tenant is reported as not found."""
         raise NotImplementedError
