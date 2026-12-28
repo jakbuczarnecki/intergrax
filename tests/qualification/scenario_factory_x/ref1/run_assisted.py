@@ -30,8 +30,8 @@ TASKS = (
 )
 
 
-def missing(repo_root: Path, *, tree_state: TreeReader = read_tree_state) -> list[str]:
-    return missing_preconditions(repo_root, records=(*GATES, *TASKS), tree_state=tree_state)
+def missing(repo_root: Path, *, tree_state: TreeReader = read_tree_state, base_url: str | None = None) -> list[str]:
+    return missing_preconditions(repo_root, records=(*GATES, *TASKS), tree_state=tree_state, base_url=base_url)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -47,7 +47,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     baseline.add_argument("--person", action="store_true", help="ask a person for the human steps")
     args = parser.parse_args(argv)
     if args.command == "qualify":
-        found = missing(REPO_ROOT)
+        found = missing(REPO_ROOT, base_url=args.base_url)
         found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not getattr(args, n)]
         if found:
             return refuse("SFS-W2-12", found)

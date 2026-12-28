@@ -25,6 +25,8 @@ from pathlib import Path
 
 import httpx
 
+from .doubles import TEST_SCANNER_ENV
+
 DEFAULT_PG_BIN = Path("C:/Program Files/PostgreSQL/17/bin")
 _HOST_MODULE = "tests.qualification.scenario_factory_x.common.lab_host"
 
@@ -87,6 +89,8 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
         "SCENARIO_STUDIO_BACKEND_ENV": "dev",
         # The development check drives API v1 only; it needs no MCP server.
         "SCENARIO_STUDIO_INCLUDE_MCP": "false",
+        # Without a scanner every upload stays quarantined; the double is named in the bundle.
+        TEST_SCANNER_ENV: "1",
         "SCENARIO_STUDIO_IDENTITY_PROVIDER": "auth0",
         "SCENARIO_STUDIO_DATA_DIR": str(directory / "data"),
         "SCENARIO_STUDIO_WORKSPACE_ROOT": str(directory / "work"),

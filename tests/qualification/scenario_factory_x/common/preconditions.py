@@ -16,6 +16,7 @@ from pathlib import Path
 
 from ..gates.definitions import GATES
 from ..gates.evaluator import MET, EvidenceError, evaluate, evaluate_acceptance, load_evidence
+from .doubles import composed_doubles
 from .run_bundle import RunBundleRefused, TreeReader, read_tree_state
 
 QUALIFICATION_DOCS = Path("docs/project/maintainers/qualification/scenario_factory_x")
@@ -53,8 +54,9 @@ def missing_preconditions(
     records: Sequence[str],
     decisions: Sequence[str] = (),
     tree_state: TreeReader = read_tree_state,
+    base_url: str | None = None,
 ) -> list[str]:
-    missing: list[str] = []
+    missing = composed_doubles(base_url)
     try:
         dirty = tree_state(repo_root).dirty_paths
         if dirty:

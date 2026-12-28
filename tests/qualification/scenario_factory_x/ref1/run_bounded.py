@@ -248,8 +248,10 @@ def judge_champions(comparisons: Sequence[Any], results: Mapping[str, Sequence[O
     return judgements or [insufficient("REGRESSION", "no replaced champion has both oracle sets observed")]
 
 
-def missing(repo_root: Path, *, tree_state: TreeReader = read_tree_state) -> list[str]:
-    return missing_preconditions(repo_root, records=RECORDS, decisions=DECISIONS, tree_state=tree_state)
+def missing(repo_root: Path, *, tree_state: TreeReader = read_tree_state, base_url: str | None = None) -> list[str]:
+    return missing_preconditions(
+        repo_root, records=RECORDS, decisions=DECISIONS, tree_state=tree_state, base_url=base_url
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -260,7 +262,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     qualify.add_argument("--run-id")
     qualify.add_argument("--base-url")
     args = parser.parse_args(argv)
-    found = missing(REPO_ROOT)
+    found = missing(REPO_ROOT, base_url=args.base_url)
     found += [f"input --{name.replace('_', '-')}" for name in ("plan", "run_id", "base_url") if not getattr(args, name)]
     if found:
         return refuse("SFS-W3-05", found)

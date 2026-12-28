@@ -3,8 +3,7 @@
 """What REF-1 gives the factory: the problem, the acceptance truth and declared claims.
 
 These are inputs through the public door, as a user would state them; the factory has no
-REF-1 template. A criterion holds one positive case, so only a representative case per
-outcome can be planned; ``planned_cases`` names them and every other case stays undriven.
+REF-1 template. Every case of the dataset is planned and declared as a fixture source.
 """
 
 from __future__ import annotations
@@ -20,16 +19,11 @@ from .outputs import OUTPUT_CONTRACT
 
 TENANT, WORKSPACE, SCENARIO, WORK_ITEM = "tenant-a", "workspace-a", "ref1", "work-item-ref1"
 OPERATOR, APPROVER = "user-operator", "user-approver"
-#: One per outcome class: match, duplicate, missing and unknown PO, malformed, mismatch, VAT, injection.
-PLANNED_CASE_IDS = (
-    "correct_pl_table_00", "duplicate_1", "missing_po_1", "unknown_po_1",
-    "malformed_1", "unit_price_1", "vat_1", "injection_price",
-)  # fmt: skip
 CREATED_AT = "2026-01-01T00:00:00Z"
 
 
 def planned_cases(dataset: ReferenceDataset) -> tuple[ReferenceCase, ...]:
-    return tuple(dataset.case(case_id) for case_id in PLANNED_CASE_IDS)
+    return tuple(dataset.cases)
 
 
 def _truth_case(case: ReferenceCase) -> dict[str, Any]:
@@ -72,6 +66,7 @@ def flow_inputs(dataset: ReferenceDataset, *, run_id: str) -> FlowInputs:
         mission_id="mission-1",
         acceptance_truth=lambda spec: acceptance_truth(spec, cases),
         sources=[
+            *(truth.case_source(case, origin="REF-1 synthetic case input") for case in cases),
             {
                 "source_id": "src-1",
                 "source_kind": "TEXT",
@@ -79,7 +74,7 @@ def flow_inputs(dataset: ReferenceDataset, *, run_id: str) -> FlowInputs:
                 "data_classification": "SYNTHETIC_LAB",
                 "allowed_use_scope": "DISCOVERY_ONLY",
                 "content_base64": sample,
-            }
+            },
         ],
         claims=[truth.claim("BR-001", "document.parse")],
         agents=[{"agent_id": "matcher", "role": "matches", "lifecycle_state": "experimental"}],

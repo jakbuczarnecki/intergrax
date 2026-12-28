@@ -15,7 +15,7 @@ from ..common.oracle import summarize
 from ..common.run_bundle import RunBundle
 from ..common.runs import NOTICE, drive_baseline
 from .dataset import build_dataset
-from .flow import APPROVER, PLANNED_CASE_IDS, flow_inputs
+from .flow import APPROVER, flow_inputs, planned_cases
 from .oracles import Matching, budget_check, evaluate, extraction_accuracy
 from .outputs import runs_from_sandbox
 
@@ -53,7 +53,7 @@ def write_evaluation(
         "stopped_at": flow.stopped_at,
         "stop_code": flow.stop_code,
         "matching": matching,
-        "planned_case_ids": list(PLANNED_CASE_IDS),
+        "planned_case_ids": [case.case_id for case in planned_cases(dataset)],
         "cases_in_dataset": len(dataset.cases),
         "cases_with_outcome": sum(run.output is not None for run in runs.values()),
         "product_business_verdict": (flow.records.get("verdict") or {}).get("overall"),

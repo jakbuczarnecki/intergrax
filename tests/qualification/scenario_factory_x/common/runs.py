@@ -21,6 +21,7 @@ from typing import Any
 import httpx
 from agents.scenario_factory.dossier.models import DossierRequest
 
+from .doubles import DOUBLES_ROUTE
 from .driver import (
     ConsoleHumanActions,
     FlowInputs,
@@ -183,11 +184,14 @@ def drive_baseline(
                     humans=humans,
                     lifecycle_reader=lifecycle,
                 )
+                doubles = httpx.get(f"{base_url}{DOUBLES_ROUTE}", timeout=60).raise_for_status().json()
                 flow = driver.run_flow(inputs)
     record_flow(bundle, driver, flow)
+    bundle.add_json("test_doubles.json", doubles)
     summary = dict(write(bundle, flow))
     digest = bundle.seal()
-    print(json.dumps({**summary, "bundle": str(bundle.directory), "bundle_digest": digest}, indent=1))
+    print(json.dumps({**summary, "test_doubles": doubles, "bundle": str(bundle.directory),
+                      "bundle_digest": digest}, indent=1))  # fmt: skip
     return 0
 
 
@@ -239,7 +243,7 @@ def reference_flow_main(
             person=args.person,
             write=plain_writer,
         )
-    found = missing_preconditions(repo_root, records=records, decisions=decisions)
+    found = missing_preconditions(repo_root, records=records, decisions=decisions, base_url=args.base_url)
     found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not getattr(args, n)]
     if found:
         print(json.dumps({"runner": runner_id, "status": "REFUSED", "result": "INSUFFICIENT_EVIDENCE",

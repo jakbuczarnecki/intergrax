@@ -15,6 +15,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
+from itertools import batched
 from typing import Any, Final, Literal, Protocol
 from urllib.parse import urlsplit
 
@@ -143,7 +144,7 @@ class Transport(Protocol):
 class HttpTransport:
     """Loopback only: the runners make no external call."""
 
-    def __init__(self, base_url: str, *, timeout_seconds: float = 1800.0) -> None:
+    def __init__(self, base_url: str, *, timeout_seconds: float = 7200.0) -> None:
         if urlsplit(base_url).hostname not in _LOOPBACK:
             raise ValueError("the Studio host of a run is on the loopback interface")
         self._base_url = base_url.rstrip("/")
@@ -162,6 +163,10 @@ class HttpTransport:
         except ValueError:
             data = {"raw": response.text[:500]}
         return ApiReply(response.status_code, data if isinstance(data, dict) else {"raw": data})
+
+
+#: The intake limit of one request (``ScreeningLimits.max_sources``).
+_SOURCES_PER_INTAKE = 20
 
 
 class DriverStopped(RuntimeError):
@@ -329,10 +334,15 @@ class StudioDriver:
             "store_mission",
             {"mission_id": inputs.mission_id, "execution_mode": "MANUAL", "acceptance_truth": truth},
         )
-        out["intake"] = self.attempt(
-            "intake_sources",
-            {"mission_id": inputs.mission_id, "sources": [dict(item) for item in inputs.sources]},
-        )
+        replies = [
+            self.attempt(
+                "intake_sources",
+                {"mission_id": inputs.mission_id, "sources": [dict(item) for item in batch]},
+            )
+            for batch in batched(inputs.sources, _SOURCES_PER_INTAKE)
+        ]
+        # A refused batch is the one that is reported; the trace holds every reply.
+        out["intake"] = None if None in replies else replies[-1]
         blueprint = out["blueprint"] = self.record(
             "store_blueprint",
             {

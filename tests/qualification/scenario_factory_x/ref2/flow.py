@@ -86,6 +86,10 @@ def flow_inputs(dataset: ReferenceDataset, *, run_id: str) -> FlowInputs:
         mission_id="mission-1",
         acceptance_truth=lambda spec: acceptance_truth(spec, dataset.cases),
         sources=[
+            *(
+                truth.case_source(case, origin="REF-2 synthetic case input", withheld=("fault_plan.json",))
+                for case in dataset.cases
+            ),
             {
                 "source_id": "src-1",
                 "source_kind": "TEXT",
@@ -93,7 +97,7 @@ def flow_inputs(dataset: ReferenceDataset, *, run_id: str) -> FlowInputs:
                 "data_classification": "SYNTHETIC_LAB",
                 "allowed_use_scope": "DISCOVERY_ONLY",
                 "content_base64": base64.b64encode(contract).decode("ascii"),
-            }
+            },
         ],
         claims=[truth.claim("BR-001", "http.request")],
         agents=[{"agent_id": "synchronizer", "role": "delivers order events", "lifecycle_state": "experimental"}],
