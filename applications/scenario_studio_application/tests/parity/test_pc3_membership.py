@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 import pytest
 from agents.scenario_factory.services.operations import SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
@@ -20,7 +22,7 @@ _WRITING = [item.operation_id for item in SERVICE_CATALOG.operations if item.wri
 
 @pytest.mark.parametrize("door", ["STUDIO", "MCP"])
 @pytest.mark.parametrize("operation_id", _WRITING)
-def test_a_non_member_changes_nothing(operation_id: str, door: str) -> None:
+def test_a_non_member_changes_nothing(operation_id: str, door: Literal["STUDIO", "MCP"]) -> None:
     """No port is composed but the memberships: a handler that ran would not answer this code."""
     layer = build_service_layer(SfxPorts(memberships=InMemoryWorkspaceMembershipRepository()))
 
