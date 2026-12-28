@@ -83,3 +83,5 @@ Part (B) has no measured duration; no estimate is made.
 Expected skip in (A), observed at G7 only: tests/unit/governance/test_iiac_activation_gate.py (symlink creation
 unavailable). EBH-7 nodes are not in this list; replay-X and compat-X helper modules are consumed by suites
 that the full CI run of the runbook covers.
+
+Note 2026-12-28 (AFS-G2-01-P379): run the full replay with the prefix `uv run --frozen --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --group platform-proofs-vpi-dataset pytest` (extras of the CI gate-tests-shard job; the full matrix has not been run with it); the 1124 tests need about 70 minutes, see Session B dossier section 10 and continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md.
