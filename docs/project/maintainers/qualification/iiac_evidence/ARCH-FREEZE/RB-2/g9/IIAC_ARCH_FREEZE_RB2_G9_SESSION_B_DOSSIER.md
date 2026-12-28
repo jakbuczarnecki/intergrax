@@ -124,3 +124,51 @@ Identification by collection only: the matrix command was run with `--collect-on
 - Timeout: at result 658/659. Projected full duration at the observed pace: about 4100 s (a rough figure; the unmeasured tests were not timed).
 - No shard of CI run 52233897973 (at `924360fe61`) runs `applications/*/tests`, so that run gives no result for this test.
 - Cause of the failure: not determined. F-G9-01 and F-G9-02 stay open.
+
+## 11. Second replay 2026-12-28 (AFS-W4-02-P381)
+
+Sections 1 to 10, including the first replay and its FAIL, stay as history.
+
+**Authority.** Relayed by the orchestrator: the Operator consented on 2026-12-28 to one second full local replay for this G2, being recorded as OD-AF-101. That record is not in the repository at the replay head and the auditor did not verify the consent. OD-AF-100 covers the first replay only. The Operator-mode heavy-test variable was not set: the consent is the Operator's own act and an agent does not set it.
+
+**Head and environment.** Replay head `886c25762a32ae13bf083ad886615fc153e47075`; every path that differs from G2 is under `docs/`. Installed first: `uv sync --frozen --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --group platform-proofs-vpi-dataset` (the sync installed `ollama` and `langchain-ollama`, which were absent before). `qdrant_client`, `celery`, `ollama`, `mcp`, `chromadb`, `langchain_ollama`, `langchain_core`, `bs4`, `psycopg` and `pyarrow` imported afterwards.
+
+**Command.** The 41 files of `test_matrix.txt`, in order, once: `python scripts/hooks/igx_bounded.py run --name rb2-g9-replay-2 --limit 7200 --dir .tmp/proof/rb2-g9-2 -- uv run --no-sync pytest <41 files> -q -rfEs --basetemp .tmp/pt/rb2g9-2 --junitxml=.tmp/proof/rb2-g9-2/junit.xml`.
+
+| Item | Value |
+|---|---|
+| Started / ended (UTC) | 2026-12-28T09:38:13Z / 2026-12-28T11:38:14Z |
+| Duration | 7201.0 s |
+| State / exit code | timeout / 124 |
+| Results printed | 661 of 1124: 658 passed, 0 failed, 0 errors, 3 skipped |
+| Not reported | 463 tests (results 662 to 1124) |
+| Summary, `-rfEs` lines, JUnit | none: the run was stopped before pytest wrote them |
+
+Failed or errored nodes: none among the 661 printed results, so there is no traceback to give.
+
+Skips (node by position in the collection of section 10; reason read from the source, because `-rfEs` printed nothing):
+
+- 69 `tests/unit/governance/test_iiac_activation_gate.py::test_act_n14_symlink_escape`: symlink creation is unavailable.
+- 267 `tests/qualification/prod_q/test_prod_q_p0_integrity.py::test_prod_q_p0_int_d7_owned_pgid_is_popen_pid_without_getpgid_lookup`: POSIX-only process-group check.
+- 271 `tests/qualification/prod_q/test_prod_q_p0_integrity.py::test_prod_q_p0_int_d7_timeout_terminates_owned_child_after_parent_exits`: on Windows, descendant termination cannot be verified without a job object.
+
+**Result 222** (`test_lkw_host_tenant_gate.py::test_host_execution_serves_only_the_host_tenant`) passed this time. With `ollama` newly installed, this agrees with the diagnosis of AFS-G2-01-P379 relayed by the orchestrator (see `continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md`): an environment miss in the first replay's venv. The first traceback was never captured, so the cause of that red stays an inference.
+
+**Where it stopped.** Result 662, by collection order `tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py::test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths`, was running. From file times: results up to about 656 took about 67 minutes (about 35 minutes in the first replay); results 657 to 661, which read the real repository history, took about 45 minutes; the last result was written about 7 minutes before the stop. Seven pytest runs of other sessions were on the machine when this one started (5.9 GB free); this audit ran nothing else alongside. The cause of the slowness was not determined.
+
+**Never executed in either replay:** the last three tests of the freshness file and all 25 files that follow it in the matrix, among them the run-tenant binding, tool isolation gate, message bus, RAG, Celery queue and host tenant bound execution tests of the delta.
+
+**Findings after the second replay** (ids of section 7):
+
+| Id | Severity | State |
+|---|---|---|
+| F-G9-01 | MAJOR | open: the replay is incomplete again (exit 124 at 7200 s) |
+| F-G9-02 | MAJOR | not reproduced: result 222 passed; closed as an environment miss by inference |
+| F-G9-03 | MINOR | open, unchanged |
+| F-G9-04 | MINOR | open, unchanged |
+| F-G9-05 | INFO | unchanged |
+| F-G9-06 | MINOR | new: the matrix did not finish within 7200 s on this machine; the real-ledger tests of the freshness file take minutes each |
+
+Open: BLOCKER 0, CRITICAL 0, MAJOR 1, MINOR 3, INFO 1.
+
+**Verdict of the second replay: FAIL.** Nothing that reported was red, and that is not a PASS: 463 of 1124 tests gave no result, so the replay condition of runbook step 11 is not met at this G2. No third run was made.

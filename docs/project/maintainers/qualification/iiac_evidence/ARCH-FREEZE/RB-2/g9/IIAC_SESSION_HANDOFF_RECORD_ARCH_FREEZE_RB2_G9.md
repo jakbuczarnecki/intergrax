@@ -41,3 +41,11 @@
 ## Operator signature line
 
 `Approved handoff: operator @ ________________`
+
+## Second replay 2026-12-28 (AFS-W4-02-P381)
+
+- **Verdict:** FAIL. The text above records the first replay and stays as history.
+- Replay head `886c25762a32ae13bf083ad886615fc153e47075` (`docs/` only after G2); exit 124 at 7200 s; 661 of 1124 reported: 658 passed, 0 failed, 3 skipped; 463 not reported; no JUnit.
+- Consent relayed by the orchestrator (OD-AF-101, not in the repository at the replay head).
+- The first replay's failed result 222 passed after `ollama` was installed (environment miss by inference).
+- A certifier cannot rely on either replay for a complete green run. Details: dossier section 11.

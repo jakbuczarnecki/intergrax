@@ -90,5 +90,45 @@
     "MAJOR": 2,
     "MINOR": 2,
     "INFO": 1
+  },
+  "second_replay": {
+    "date": "2026-12-28",
+    "item": "AFS-W4-02-P381",
+    "authority": "relayed by the orchestrator (OD-AF-101, not in the repository at the replay head, not verified)",
+    "replay_head": "886c25762a32ae13bf083ad886615fc153e47075",
+    "command": "python scripts/hooks/igx_bounded.py run --name rb2-g9-replay-2 --limit 7200 --dir .tmp/proof/rb2-g9-2 -- uv run --no-sync pytest <the 41 files of test_matrix.txt> -q -rfEs --basetemp .tmp/pt/rb2g9-2 --junitxml=.tmp/proof/rb2-g9-2/junit.xml",
+    "exit_code": 124,
+    "duration_s": 7201.0,
+    "collected": 1124,
+    "reported": 661,
+    "passed": 658,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 3,
+    "not_reported": 463,
+    "finding_states": {
+      "F-G9-01": "open",
+      "F-G9-02": "not reproduced (environment miss by inference)",
+      "F-G9-03": "open",
+      "F-G9-04": "open",
+      "F-G9-05": "unchanged"
+    },
+    "new_findings": [
+      {
+        "id": "F-G9-06",
+        "severity": "MINOR",
+        "title": "The matrix did not finish within 7200 s; the real-ledger freshness tests take minutes each (cause not determined)",
+        "mandatory_condition": "Session B replay at the pinned G2 completes.",
+        "evidence": ".tmp/proof/rb2-g9-2/rb2-g9-replay-2.task.json and .log; tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py."
+      }
+    ],
+    "open_counts": {
+      "BLOCKER": 0,
+      "CRITICAL": 0,
+      "MAJOR": 1,
+      "MINOR": 3,
+      "INFO": 1
+    },
+    "verdict": "FAIL"
   }
 }
