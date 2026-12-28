@@ -5,15 +5,18 @@
 Only the extension's own files are written, and each is recorded with its digest. A file that
 the record does not name, or whose content no longer matches, is never overwritten or removed.
 Every check runs before the first write, and the shared Execution Environment folders of an
-Intergrax checkout are refused (D1). Nothing here starts a process or opens a connection.
+Intergrax checkout are refused (D1). Each file is replaced as a whole, and while an upgrade runs the
+record also names the digests it replaces, so an interrupted one is finished or removed by the next call.
+Nothing here starts a process or opens a connection.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Final, Literal
 
@@ -26,7 +29,9 @@ _PATTERNS: Final = ("*.md", "mcp.json", "personas/*.md", "steps/*.md")
 _REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 _SHARED_FOLDERS: Final = frozenset({"agent-env", ".claude", ".cursor", ".codex"})
 
-FileState = Literal["installed", "changed", "missing"]
+#: ``outdated`` is a file of the version that an interrupted upgrade was replacing.
+FileState = Literal["installed", "outdated", "changed", "missing"]
+_STAGED_SUFFIX: Final = ".sfx-new"
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +53,11 @@ class _Record:
     files: Mapping[str, str]
     #: Subfolders that the installer created, relative to the target; ``"."`` is the target.
     directories: tuple[str, ...]
+    #: Digests being replaced; only the record of an unfinished upgrade has them.
+    previous: Mapping[str, str]
+
+    def owns(self, relative: str, digest: str) -> bool:
+        return digest in (self.files.get(relative), self.previous.get(relative))
 
     def dump(self) -> bytes:
         body = {
@@ -56,6 +66,8 @@ class _Record:
             "files": dict(self.files),
             "directories": list(self.directories),
         }
+        if self.previous:
+            body["previous"] = dict(self.previous)
         return (json.dumps(body, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
@@ -114,14 +126,17 @@ def _read_record(target: Path) -> _Record | None:
     known = set(extension_files())
     try:
         body = json.loads(path.read_bytes())
-        record = _Record(body["api_version"], dict(body["files"]), tuple(body["directories"]))
+        record = _Record(
+            body["api_version"], dict(body["files"]), tuple(body["directories"]), dict(body.get("previous", {}))
+        )
         # A record can never name a path outside the extension, so uninstall cannot be steered.
         valid = (
             body["extension"] == _EXTENSION_NAME
             and isinstance(record.api_version, str)
             and set(record.files) <= known
             and set(record.directories) <= {".", *(Path(item).parent.as_posix() for item in known)}
-            and all(isinstance(value, str) for value in record.files.values())
+            and set(record.previous) <= set(record.files)
+            and all(isinstance(value, str) for value in (*record.files.values(), *record.previous.values()))
         )
     except (OSError, ValueError, TypeError, KeyError) as error:
         raise SfxPolicyError("sfx.ide.foreign_file", f"{RECORD_NAME} is not a record of this extension") from error
@@ -130,21 +145,30 @@ def _read_record(target: Path) -> _Record | None:
     return record
 
 
+def _write(path: Path, content: bytes) -> None:
+    """Replace ``path`` as a whole: an interrupted write leaves the earlier content."""
+    staged = path.with_name(path.name + _STAGED_SUFFIX)
+    staged.write_bytes(content)
+    os.replace(staged, path)
+
+
 def install(target_name: str) -> ExtensionStatus:
     """Write the extension into ``target_name``; repeating it restores missing files."""
     target = _target(target_name)
     payload = extension_files()
     previous = _read_record(target) if target.is_dir() else None
-    recorded = {} if previous is None else previous.files
     writes: list[tuple[Path, bytes]] = []
+    replaced: dict[str, str] = {}
     for relative, content in payload.items():
         path = _destination(target, relative)
         current = _current_digest(path, relative)
-        if current is not None and relative not in recorded:
+        if current is not None and (previous is None or relative not in previous.files):
             raise SfxPolicyError("sfx.ide.foreign_file", f"{relative} exists and this extension did not write it")
-        if current is not None and current != recorded[relative]:
+        if current is not None and previous is not None and not previous.owns(relative, current):
             raise SfxPolicyError("sfx.ide.changed_file", f"{relative} was changed after installation")
         writes.append((path, content))
+        if current is not None and current != _digest(content):
+            replaced[relative] = current
     created = set(() if previous is None else previous.directories)
     for folder in {".", *(Path(relative).parent.as_posix() for relative in payload)}:
         if not (target / folder).exists():
@@ -153,14 +177,17 @@ def install(target_name: str) -> ExtensionStatus:
         SFX_API_VERSION,
         {relative: _digest(content) for relative, content in payload.items()},
         tuple(sorted(created)),
+        replaced,
     )
     try:
         target.mkdir(parents=True, exist_ok=True)
         # The record comes first, so an interrupted installation stays removable.
-        (target / RECORD_NAME).write_bytes(record.dump())
+        _write(target / RECORD_NAME, record.dump())
         for path, content in writes:
             path.parent.mkdir(exist_ok=True)
-            path.write_bytes(content)
+            _write(path, content)
+        if replaced:
+            _write(target / RECORD_NAME, replace(record, previous={}).dump())
     except OSError as error:
         raise SfxError("sfx.ide.io_failed", "the target folder cannot be written") from error
     return status(target_name)
@@ -174,7 +201,12 @@ def status(target_name: str) -> ExtensionStatus:
     files: dict[str, FileState] = {}
     for relative, digest in sorted(record.files.items()):
         current = _current_digest(_destination(target, relative), relative)
-        files[relative] = "missing" if current is None else "installed" if current == digest else "changed"
+        if current is None:
+            files[relative] = "missing"
+        elif current == digest:
+            files[relative] = "installed"
+        else:
+            files[relative] = "outdated" if record.owns(relative, current) else "changed"
     return ExtensionStatus(str(target), True, record.api_version, files)
 
 
@@ -191,8 +223,10 @@ def uninstall(target_name: str) -> ExtensionStatus:
     assert record is not None
     try:
         for relative, state in found.files.items():
-            if state == "installed":
+            (target / (relative + _STAGED_SUFFIX)).unlink(missing_ok=True)
+            if state in ("installed", "outdated"):
                 (target / relative).unlink()
+        (target / (RECORD_NAME + _STAGED_SUFFIX)).unlink(missing_ok=True)
         (target / RECORD_NAME).unlink()
         # Deepest first; a folder that holds anything else stays.
         for folder in sorted(record.directories, key=lambda item: item == "."):
