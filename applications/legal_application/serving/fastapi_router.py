@@ -123,12 +123,15 @@ class DefaultLegalAgentService:
     ) -> RequestIdentity | None:
         """The authenticated caller, or ``None`` without both an authenticated tenant and user.
 
-        A body value that differs from an authenticated one is refused. ``AuthContext`` does not say how
+        A body value that differs from an authenticated one is refused, and so is an authenticated caller
+        without a tenant, who would otherwise choose one in the body. ``AuthContext`` does not say how
         the caller authenticated, so every caller is a service principal, never a human approver.
         """
         auth = http_ctx.auth
         if auth is None or not auth.is_authenticated:
             return None
+        if not auth.tenant_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="authenticated principal has no tenant.")
         for name, verified, asserted in (
             ("tenant_id", auth.tenant_id, body.tenant_id),
             ("user_id", auth.user_id, body.user_id),
@@ -138,7 +141,7 @@ class DefaultLegalAgentService:
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=f"{name} in request body conflicts with authenticated principal.",
                 )
-        if not auth.tenant_id or not auth.user_id:
+        if not auth.user_id:
             return None
         return harness_principal_to_request_identity(
             api_key_service_harness_principal(tenant_id=auth.tenant_id, service_id=auth.user_id)

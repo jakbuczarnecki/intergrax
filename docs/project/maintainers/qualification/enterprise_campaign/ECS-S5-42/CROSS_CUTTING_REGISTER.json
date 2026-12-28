@@ -1,5 +1,5 @@
 {
-  "input_revision": "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
+  "input_revision": "7a842b01db769a8dc3bbdbb6932a17d426b51bda",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -5850,14 +5850,15 @@
       "title": "SCH2 4-7: filter-ignoring store, tab-padded ids, wrapper signature check, unfiltered list_due and cancel"
     },
     {
-      "commit": "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
+      "commit": "7a842b01db769a8dc3bbdbb6932a17d426b51bda",
       "files": [
         "applications/legal_application/serving/fastapi_router.py",
-        "applications/legal_application/serving/runtime_bridge.py"
+        "applications/legal_application/serving/runtime_bridge.py",
+        "applications/legal_application/pyproject.toml"
       ],
       "group": "curated",
       "id": "SCH2-10",
-      "note": "The identity is the one authenticated on the request context, stored as a SERVICE principal with the same tenant and user (FIXC F1): AuthContext does not say how the caller authenticated, so no authenticated caller of this router is a human approver. A body tenant or user that differs from any authenticated value is refused with 400 (F2). An API key without user_id still takes the user from the body in body_or_context; that user is not stored as verified. An unauthenticated request carries no identity. Also held by applications/legal_application/tests/host/test_legal_runs_tenant_binding.py (real HTTP request).",
+      "note": "The identity is the one authenticated on the request context, stored as a SERVICE principal with the same tenant and user (FIXC F1): AuthContext does not say how the caller authenticated, so no authenticated caller of this router is a human approver. A body tenant or user that differs from any authenticated value is refused with 400 (F2). An API key without user_id still takes the user from the body in body_or_context; that user is not stored as verified. An unauthenticated request carries no identity. Also held by applications/legal_application/tests/host/test_legal_runs_tenant_binding.py (real HTTP request). FIXD: an authenticated context without a tenant is refused with 403 instead of taking the tenant from the body (FIXC G3). A verified identity runs memory recall, so the application now declares llm-ollama, observability-otlp and rag-langchain-embeddings (FIXC G1, held by tests/unit/applications/test_application_dependency_model.py).",
       "refs": [],
       "severity": "LOW",
       "source": {
@@ -6260,7 +6261,7 @@
       ],
       "group": "curated",
       "id": "R-REG6-LKW-E2E",
-      "note": "Test only. LKW search honours INTERGRAX_RAG_SCORE_THRESHOLD; the two nodes set 0.5 and keep the all-hits assertions. They also search with the threshold off (FIXC F3): the top hit is of the searched source and every hit is a document of the searched tenant's workspace. No document of another tenant or workspace is indexed in these nodes. The shipped default stays without a cutoff, so other sources of the same workspace are returned.",
+      "note": "Test only. LKW search honours INTERGRAX_RAG_SCORE_THRESHOLD; the two nodes set 0.5 and keep the all-hits assertions. They also search with the threshold off (FIXC F3): the top hit is of the searched source and every hit is a document of the searched tenant's workspace. No document of another tenant or workspace is indexed in these nodes. The shipped default stays without a cutoff, so other sources of the same workspace are returned. FIXD: two tenants indexed over one physical storage, each search returns only its own source, in applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py (FIXC G2).",
       "refs": [],
       "severity": "UNRATED",
       "source": {
