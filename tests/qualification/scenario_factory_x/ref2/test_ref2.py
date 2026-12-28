@@ -4,11 +4,19 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from agents.scenario_factory.testplan import (
+    CaseInput,
+    CaseInputRef,
+    admitted_message_tokens,
+    case_message,
+    message_tokens,
+)
 from intergrax.integrations.contracts.external_contract_compatibility import (
     ExternalContractCompatibilityOutcome,
 )
@@ -17,6 +25,7 @@ from tests.qualification.scenario_factory_x.common.run_bundle import TreeState
 from .dataset import TENANTS, build_dataset, load_events, load_plan
 from .drift import assess_event
 from .faults import FaultKind
+from .flow import flow_inputs
 from .ledger import EffectLedger
 from .oracles import DeadLetter, SyncObservation, evaluate
 from .run import case_runner
@@ -47,6 +56,19 @@ def _results(case_id: str, observation: SyncObservation | None) -> dict[str, str
 
 def test_dataset_is_deterministic() -> None:
     assert build_dataset().digest == _DATASET.digest
+
+
+def test_every_case_input_fits_the_context_budget() -> None:
+    sources = [s for s in flow_inputs(_DATASET, run_id="r").sources if s["allowed_use_scope"] == "FIXTURE_ONLY"]
+    assert len(sources) == len(_CASES)
+    for source in sources:
+        ref = CaseInputRef(fixture_ref=source["source_id"], content_digest="sha256:" + "0" * 64)
+        content = base64.b64decode(source["content_base64"])
+        message = case_message(
+            "Synchronize the order events of one case.",
+            CaseInput(ref=ref, media_type="application/json", content=content),
+        )
+        assert message_tokens(message) + 25 <= admitted_message_tokens(), source["source_id"]
 
 
 def test_correct_observations_pass() -> None:

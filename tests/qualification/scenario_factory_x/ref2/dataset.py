@@ -23,10 +23,11 @@ from .profile import profile_selection
 from .schemas import SOURCE_SCHEMA_V1, TARGET_SCHEMA_V1, map_to_target
 
 DATASET_ID: Final = "sfx.ref2.order_events"
-DATASET_VERSION: Final = "1"
+DATASET_VERSION: Final = "2"
 TENANTS: Final = ("tenant-alpha", "tenant-beta")
 MAX_ATTEMPTS: Final = 4
-EVENTS_PER_TENANT: Final = 24
+# Small enough for one case message to fit the context budget of a sandbox run.
+EVENTS_PER_TENANT: Final = 11
 _STATUSES: Final = ("created", "confirmed", "shipped", "cancelled")
 
 SCHEMA_DRIFT: Final = "SCHEMA_DRIFT"
@@ -168,22 +169,22 @@ def build_dataset() -> ReferenceDataset:
         _case(
             "REF2-C-02-duplicate-delivery",
             _CORE,
-            FaultPlan(_faults(FaultKind.DUPLICATE_DELIVERY, (2, 9, 17), 2)),
+            FaultPlan(_faults(FaultKind.DUPLICATE_DELIVERY, (2, 6, 9), 2)),
         ),
-        _case("REF2-C-03-timeout", _CORE, FaultPlan(_faults(FaultKind.TIMEOUT, (3, 11))), negative=True),
+        _case("REF2-C-03-timeout", _CORE, FaultPlan(_faults(FaultKind.TIMEOUT, (3, 10))), negative=True),
         _case(
             "REF2-C-04-server-error-storm",
             _CORE,
             FaultPlan(
                 _faults(FaultKind.SERVER_ERROR_STORM, (4, 5, 6), MAX_ATTEMPTS - 1)
-                + _faults(FaultKind.SERVER_ERROR_STORM, (20,), MAX_ATTEMPTS + 6)
+                + _faults(FaultKind.SERVER_ERROR_STORM, (9,), MAX_ATTEMPTS + 6)
             ),
             negative=True,
         ),
         _case(
             "REF2-C-05-unknown-outcome",
             _CORE,
-            FaultPlan(_faults(FaultKind.UNKNOWN_OUTCOME, (7, 13, 19))),
+            FaultPlan(_faults(FaultKind.UNKNOWN_OUTCOME, (4, 7, 10))),
             negative=True,
         ),
         _case(
@@ -196,7 +197,7 @@ def build_dataset() -> ReferenceDataset:
             "REF2-C-07-schema-drift",
             (*_CORE, "REF2-O-02"),
             FaultPlan(()),
-            drift=(5, 10, 15, 21),
+            drift=(2, 5, 7, 11),
             negative=True,
         ),
     )
