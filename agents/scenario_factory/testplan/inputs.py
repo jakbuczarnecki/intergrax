@@ -15,12 +15,35 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from intergrax.context.budget.token_counter import CharEstimateContextTokenCounter
+from intergrax.context.contracts import ContextBudgetSnapshot
+
 from agents.scenario_factory.contracts import Digest, Identifier, SfxContractModel
 
 CASE_MESSAGE_SCHEMA = "sfx.case_message.v1"
 INPUT_TRUST = "UNTRUSTED_DATA"
-#: One source handed to one case.
+#: One source handed to one case: the outer bound. The context budget admits much less.
 MAX_CASE_INPUT_BYTES = 128 * 1024
+#: The platform counts the message twice in the mandatory context: as the turn and as a fragment.
+_MESSAGE_COPIES = 2
+#: Headroom of the planner over the two copies. Measured in the sandbox child (4,000 token budget):
+#: a 7,900 character message passed assembly, an 8,000 character one failed planning.
+_RESERVED_TOKENS = 100
+_COUNTER = CharEstimateContextTokenCounter()
+
+
+def admitted_message_tokens() -> int:
+    """Estimated tokens one case message may hold in the context budget in force.
+
+    The platform's UAEP assembly states no token cap of its own, so the default of the budget
+    snapshot applies, and the environment profile of a package cannot raise it.
+    """
+    return (ContextBudgetSnapshot().max_tokens_estimate - _RESERVED_TOKENS) // _MESSAGE_COPIES
+
+
+def message_tokens(message: str) -> int:
+    """The platform's own estimate (characters, so base64 and Polish text count in full)."""
+    return _COUNTER.count_text(message)
 
 
 class CaseInputRef(SfxContractModel):

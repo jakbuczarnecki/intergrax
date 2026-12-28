@@ -3,7 +3,7 @@
 """Command of the independent evaluator, given at the reveal:
 
 ``python -m tests.qualification.scenario_factory_x.gen --reveal-record F --custody-record F
---set F --runner module:factory --run-id ID --mode MODE``
+--set F --runner module:factory --run-id ID --mode MODE --base-url URL``
 
 ``factory`` takes no argument and returns a ``ProblemRunner``; it is imported only after the
 reveal, custody and seal records agree. Exit 0 reported, 2 refused, 3 void or incomplete.
@@ -45,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--runner", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--mode", choices=get_args(EngineeringMode), required=True)
+    parser.add_argument("--base-url", help="the product host; without it the run is refused")
     args = parser.parse_args(argv)
     request = GenRequest(
         repo_root=_ROOT,
@@ -53,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         set_path=args.set_path,
         run_id=args.run_id,
         engineering_mode=args.mode,
+        base_url=args.base_url,
     )
     try:
         report = run_sealed_set(request, _factory(args.runner))

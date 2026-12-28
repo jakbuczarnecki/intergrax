@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from ..common.doubles import TEST_SCANNER_ENV
 from ..common.run_bundle import TreeState
 from .runner import GenRequest, ProblemOutcome, run_sealed_set
 from .seal import GenRefused, Problem
@@ -41,6 +42,11 @@ class _Runner:
 
 def _clean(root: Path) -> TreeState:
     return TreeState(_SHA, ())
+
+
+def _ready(request: GenRequest, tree_state: object) -> list[str]:
+    """The refusals below start after the preconditions, which are tested on their own."""
+    return []
 
 
 def _request(root: Path, *, digest: str | None = None) -> GenRequest:
@@ -78,20 +84,20 @@ def test_without_a_reveal_record_nothing_is_loaded(tmp_path: Path) -> None:
     (tmp_path / "set.json").unlink()
     loaded: list[int] = []
     with pytest.raises(GenRefused, match="reveal"):
-        run_sealed_set(request, lambda: loaded.append(1) or _Runner(), tree_state=_clean)
+        run_sealed_set(request, lambda: loaded.append(1) or _Runner(), tree_state=_clean, preconditions=_ready)
     assert not loaded
 
 
 def test_digest_mismatch_runs_nothing(tmp_path: Path) -> None:
     runner = _Runner()
     with pytest.raises(GenRefused, match="digest mismatch"):
-        run_sealed_set(_request(tmp_path, digest="0" * 64), lambda: runner, tree_state=_clean)
+        run_sealed_set(_request(tmp_path, digest="0" * 64), lambda: runner, tree_state=_clean, preconditions=_ready)
     assert not runner.seen
     assert not (tmp_path / ".tmp").exists()
 
 
 def test_every_problem_is_reported(tmp_path: Path) -> None:
-    report = run_sealed_set(_request(tmp_path), _Runner, tree_state=_clean)
+    report = run_sealed_set(_request(tmp_path), _Runner, tree_state=_clean, preconditions=_ready)
     assert [row["status"] for row in report["problems"]] == ["STOPPED", "FAILED", "STOPPED", "STOPPED", "STOPPED"]
     assert report["result"] == "REPORTED"
 
@@ -102,6 +108,23 @@ def test_factory_change_voids_the_result(tmp_path: Path) -> None:
     def tree_state(root: Path) -> TreeState:
         return TreeState(_SHA, ("agents/scenario_factory/x.py",) if runner.seen else ())
 
-    report = run_sealed_set(_request(tmp_path), lambda: runner, tree_state=tree_state)
+    report = run_sealed_set(_request(tmp_path), lambda: runner, tree_state=tree_state, preconditions=_ready)
     assert report["result"] == "VOID"
     assert not (tmp_path / ".tmp" / "proof" / "sfx" / "toy-run" / "bundle.json").exists()
+
+
+@pytest.mark.parametrize("double_set", [False, True])
+def test_an_unready_run_reads_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, double_set: bool) -> None:
+    if double_set:
+        monkeypatch.setenv(TEST_SCANNER_ENV, "1")
+    request = _request(tmp_path)
+    request.reveal_record.unlink()
+    (tmp_path / "set.json").unlink()
+    loaded: list[int] = []
+
+    with pytest.raises(GenRefused, match="preconditions are not met") as refused:
+        run_sealed_set(request, lambda: loaded.append(1) or _Runner(), tree_state=_clean)
+
+    assert not loaded
+    assert "GATE-SFX-ENTRY" in str(refused.value)
+    assert (TEST_SCANNER_ENV in str(refused.value)) is double_set

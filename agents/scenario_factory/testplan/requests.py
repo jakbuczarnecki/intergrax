@@ -11,14 +11,15 @@ from agents.scenario_factory.contracts import ScenarioTestPlan, TestCase
 from agents.scenario_factory.discovery.errors import ScopeMismatchError
 
 from .errors import PlanningInputError
-from .inputs import CaseInput, case_message
+from .inputs import CaseInput, admitted_message_tokens, case_message, message_tokens
 
 
 class TenantRuntimeRequests:
     """Requests of one tenant for the given agent and user; anything outside the plan is refused.
 
     A case without ``fixture_ref`` sends its description; a case with one sends the description
-    and the resolved source content, and is refused without it.
+    and the resolved source content, and is refused without it, or when the message is larger
+    than the context budget of the sandbox holds. Nothing is shortened.
     """
 
     def __init__(self, *, tenant_id: str, agent_id: str, user_id: str) -> None:
@@ -36,11 +37,21 @@ class TenantRuntimeRequests:
         received = None if case_input is None else case_input.ref.fixture_ref
         if received != case.fixture_ref:
             raise PlanningInputError("sfx.testplan.input_missing", "the case input is not the one the case names")
+        message = case.description
+        if case_input is not None:
+            message = case_message(case.description, case_input)
+            tokens, admitted = message_tokens(message), admitted_message_tokens()
+            if tokens > admitted:
+                raise PlanningInputError(
+                    "sfx.testplan.input_too_large",
+                    f"case {case.test_id}: input of {len(case_input.content)} bytes makes a message of "
+                    f"{tokens} estimated tokens; the context budget admits {admitted}",
+                )
         return RuntimeRequest(
             agent_id=self._agent_id,
             user_id=self._user_id,
             session_id=f"sandbox:{plan.artifact_ref().artifact_id}:{case.test_id}",
-            message=case.description if case_input is None else case_message(case.description, case_input),
+            message=message,
             task_id=mint_task_id(),
             run_id=mint_run_id(),
             tenant_id=plan.tenant_id,

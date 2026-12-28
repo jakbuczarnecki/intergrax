@@ -90,6 +90,8 @@ class ChildFailure(_Wire):
     environment_names: tuple[str, ...]
     reason: Literal["REQUEST", "MISMATCH", "PACKAGE", "POLICY", "ENVIRONMENT", "OVERSIZED", "ERROR"]
     error_type: str = ""
+    #: The platform's own code of the failure, where it has one; never its message.
+    detail_code: str = Field(default="", max_length=200)
 
 
 CHILD_RESPONSE: TypeAdapter[ChildAnswer | ChildFailure] = TypeAdapter(
