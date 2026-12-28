@@ -100,6 +100,11 @@ class AutonomyGrantService:
         self._activation = activation or AutonomyActivation()
         self._clock = clock
 
+    @property
+    def activated(self) -> bool:
+        """Whether this composition switched ``BOUNDED_AUTONOMOUS`` on; no grant does."""
+        return self._activation.bounded_autonomous_enabled
+
     def record(
         self,
         scope: SfxScope,

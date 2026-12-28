@@ -39,6 +39,7 @@ from ..evaluation import EvaluationError, EvaluationRequest
 from ..execution import ApprovedPackageRun, DeliveredPackage, ExecutionRefused, RecordedSandboxRuns
 from ..intake import IntakeRefused
 from ..jobs import SfxJobConfigurationError
+from ..mission.step_job import MISSION_STEP_PREFIX, MissionStepView
 from ..persistence import (
     MissionStore,
     SfxArtifactStore,
@@ -254,8 +255,32 @@ def _show_job(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext
     return record_result("sfx.show_job", job)
 
 
+def _run_mission_step(ports: SfxPorts, command: c.JobCommand, scope: SfxScope) -> SfxResult:
+    steps = bound(ports.mission_steps, "mission steps")
+    worker = bound(ports.job_worker_principal_id, "engineering job worker")
+    mission_id = command.job_id.removeprefix(MISSION_STEP_PREFIX)
+    result = steps.step(
+        scope,
+        command.scenario_id,
+        mission_id,
+        worker=PrincipalRef(principal_id=worker, actor_kind="SYSTEM"),
+    )
+    view = MissionStepView.sealed(
+        tenant_id=scope.tenant_id,
+        scenario_id=command.scenario_id,
+        mission_id=mission_id,
+        action=result.action,
+        state=result.state,
+        candidate_id=result.candidate_id,
+        stop_code=None if result.decision is None else result.decision.code.value,
+    )
+    return record_result("sfx.run_job", view)
+
+
 def _run_job(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    if command.job_id.startswith(MISSION_STEP_PREFIX):
+        return _run_mission_step(ports, command, scope)
     jobs = bound(ports.jobs, "engineering jobs")
     worker = bound(ports.job_worker_principal_id, "engineering job worker")
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))

@@ -37,6 +37,12 @@ from ..persistence import (
 )
 from ..resolution.resolver import resolve_capabilities
 from ..specification.author import compose_specification
+from ..specification.validation_record import (
+    SpecificationFinding,
+    SpecificationValidationRecord,
+    validation_artifact_id,
+)
+from ..specification.validator import SpecificationInvalidError
 from . import commands as c
 from .errors import SfxError, SfxPolicyError
 from .layer import SfxResult
@@ -269,6 +275,38 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
     return view_result("sfx.discovery_turn", "sfx.discovery_turn_view.v1", view)
 
 
+def _record_validation(
+    ports: SfxPorts,
+    context: SfxRequestContext,
+    scope: SfxScope,
+    problem: BusinessProblemStatement,
+    specification_version: int,
+    error: SpecificationInvalidError | None,
+    digest: str | None,
+) -> None:
+    """Append the verdict of one validation attempt; the draft itself is not stored here."""
+    records = bound(ports.records, "records")
+    artifact_id = validation_artifact_id(problem.scenario_id)
+    issues = () if error is None else error.issues
+    records.append_envelope(
+        scope,
+        SpecificationValidationRecord.sealed(
+            tenant_id=scope.tenant_id,
+            workspace_id=scope.workspace_id,
+            work_item_id=problem.work_item_id,
+            scenario_id=problem.scenario_id,
+            artifact_id=artifact_id,
+            version=records.current_version_number(scope, artifact_id) + 1,
+            created_at=ports.clock().isoformat(),
+            created_by=actor_of(context),
+            specification_version=specification_version,
+            result="VALID" if error is None else "INVALID",
+            findings=tuple(SpecificationFinding(pointer=item.pointer, code=item.code) for item in issues),
+            specification_digest=digest,
+        ),
+    )
+
+
 def _store_specification(
     ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
 ) -> SfxResult:
@@ -284,18 +322,24 @@ def _store_specification(
     if head is not None and head.to == "DRAFT" and next_question(interview_scope, problem, discovery) is not None:
         raise SfxTransitionRejected("discovery is not complete")
     artifact_id = sfx_artifact_id(command.scenario_id, SPECIFICATION_KIND)
-    specification = compose_specification(
-        scope,
-        problem,
-        discovery,
-        artifact_id=artifact_id,
-        version=records.current_version_number(scope, artifact_id) + 1,
-        scenario_slug=command.scenario_slug,
-        created_by=actor_of(context),
-        created_at=ports.clock().isoformat(),
-        edits=command.edits,
-    )
+    version = records.current_version_number(scope, artifact_id) + 1
+    try:
+        specification = compose_specification(
+            scope,
+            problem,
+            discovery,
+            artifact_id=artifact_id,
+            version=version,
+            scenario_slug=command.scenario_slug,
+            created_by=actor_of(context),
+            created_at=ports.clock().isoformat(),
+            edits=command.edits,
+        )
+    except SpecificationInvalidError as error:
+        _record_validation(ports, context, scope, problem, version, error, None)
+        raise
     records.append(scope, specification)
+    _record_validation(ports, context, scope, problem, version, None, specification.canonical_digest)
     if head is not None:
         if head.to == "DRAFT":
             head = _discovered(ports, progress, head, scope, command.scenario_id)

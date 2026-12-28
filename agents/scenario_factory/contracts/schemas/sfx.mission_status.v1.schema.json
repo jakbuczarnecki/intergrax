@@ -1,4 +1,84 @@
 {
+  "$defs": {
+    "MissionIntervention": {
+      "additionalProperties": false,
+      "properties": {
+        "mission_version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Mission Version",
+          "type": "integer"
+        },
+        "raised_at": {
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+          "title": "Raised At",
+          "type": "string"
+        },
+        "reason_code": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Reason Code",
+          "type": "string"
+        },
+        "requested_by": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Requested By",
+          "type": "string"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resolved At"
+        },
+        "resolved_by": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resolved By"
+        },
+        "state": {
+          "enum": [
+            "ACTIVE",
+            "PAUSED",
+            "STOPPED",
+            "BOUND_REACHED",
+            "ESCALATED",
+            "ACCEPTANCE_MET"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mission_version",
+        "state",
+        "requested_by",
+        "reason_code",
+        "raised_at",
+        "resolved_by",
+        "resolved_at"
+      ],
+      "title": "MissionIntervention",
+      "type": "object"
+    }
+  },
   "$id": "sfx.mission_status.v1",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
@@ -8,6 +88,14 @@
       "pattern": "^sha256:[0-9a-f]{64}$",
       "title": "Canonical Digest",
       "type": "string"
+    },
+    "interventions": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/MissionIntervention"
+      },
+      "title": "Interventions",
+      "type": "array"
     },
     "mission_id": {
       "maxLength": 256,
