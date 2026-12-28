@@ -522,28 +522,42 @@ removed); the legal dependency case with `llm-ollama` removed (failed). Nothing 
 
 Product commit `c0974cee9580ca492a00534da2f9f546859cd30c`.
 
-### X1 in part (MEDIUM): the worker can be bound, the LKW host does not bind it yet
+### X1 repaired (MEDIUM): the worker claims for the host's tenant and the LKW host binds it
 
-Proposed severity: MEDIUM. A tenant reads no other tenant's data (the execution gate fails closed), but one tenant's
-host can make another tenant's job fail. It needs two tenant-bound hosts on one durable store.
+Severity MEDIUM: a tenant reads no other tenant's data (the execution gate fails closed), but one tenant's host can
+make another tenant's job fail. It needs two tenant-bound hosts on one durable store. Library change in `c0974cee9580ca492a00534da2f9f546859cd30c`, LKW
+wiring in `acfa19f27d9166dbe380e25507d53bfb160a69c1`.
 
 - `DocumentStoreTaskWorker` takes an optional `tenant_id`. Bound, it claims and recovers that tenant's rows only;
   unbound, it behaves as before. Both scans read by the `<tenant>:` row key prefix, so foreign rows do not use up the
   bounded pending scan (tested with 1100 foreign rows). A tenant id containing `:` would share a prefix; the row's
   tenant is still compared.
 - Queue passes: the claim and the recovery of interrupted running rows are filtered. The promotion of due delayed rows
-  stays shared: it moves rows to the pending index and settles nothing. Stale index cleanup inside a claim now reads the
+  stays shared: it moves rows to the pending index and settles nothing. Stale index cleanup inside a claim reads the
   bound tenant's rows only. Dead-lettering happens only when a claimed or recovered row is settled. Wake republishing
   claims nothing.
 - The vendor knowledge sync worker is bound. Its queue was already namespaced per tenant.
-- LKW: `build_managed_workspace_sync_runtime` takes `host_tenant_id` and stays unbound when the host also recovers
-  connected sources of another tenant, because connected-source sync does not pass the execution gate. **The LKW host
-  does not pass it yet**: `serving/workspace_routes.py` and `host/factory.py` were outside this item's write set. The
-  defect is therefore still present in LKW, and the two-tenant node keeps its worker stop.
-- A trial that passed the tenant from the test made the two-tenant node pass without that stop. The trial change is not
-  committed.
-- Open with the wiring: a multi-tenant connected-source configuration stays unbound; a LAB host that binds the tenant
-  would leave pending a job of a client-named tenant outside its recovery list.
+- LKW: the factory passes the tenant authority's `host_bound_tenant_id`, which is set on a fail-closed posture only,
+  through `mount_managed_workspace_routes` to `build_managed_workspace_sync_runtime`. The raw configured tenant is not
+  passed: an authority that accepts client-named tenants must have a worker that serves them.
+- The two-tenant node is a strict composition. Its worker stop is removed, and it checks that the first host leaves a
+  job of the second tenant pending. It and the new host test failed before the wiring.
+
+### Residual: a host whose authority binds no tenant stays unbound
+
+The LKW factory always passes a registry projection, and manifest development assembly (any environment that is not
+strict) refuses one, so the factory composed no laboratory host in a test run. The test of the unbound case therefore
+makes only the posture read by the tenant authority laboratory. A composition that calls
+`mount_managed_workspace_routes` without the tenant stays unbound as before; `model_runtime_proof` builds its own
+runtime that way.
+
+### Residual (MEDIUM): a recovery list that names another tenant leaves the worker unbound
+
+When `LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS` or `LOCAL_WORKSPACE_SLACK_TENANT_ID` names a tenant other
+than the host's, the worker stays unbound, because connected-source sync does not pass the execution gate and those
+jobs must still run. Such a host can still claim another host's folder job on a shared store and fail it. The shipped
+settings and `.env.example` leave both values empty, so no shipped configuration produces this; an operator can, and
+nothing compares either value with the host tenant.
 
 ### Extras
 
@@ -559,5 +573,6 @@ host can make another tenant's job fail. It needs two tenant-bound hosts on one 
 The test records them as having nothing to declare. No image was built.
 
 Runs: `tests/unit/queueing` with vendor knowledge `test_sync_*` (650 passed); the application dependency test (25
-passed); build context, runtime graph and proof ownership tests (32 passed); LKW workspace and hosting files that build
-the worker (180 passed); five `pdc_x` files, read only (34 passed). Nothing here is independently verified.
+passed); build context, runtime graph and proof ownership tests (32 passed); five `pdc_x` files, read only (34
+passed), all at the library commit. After the LKW wiring: the LKW host, workspace and hosting files that build or
+reach the worker (215 passed). Nothing here is independently verified.

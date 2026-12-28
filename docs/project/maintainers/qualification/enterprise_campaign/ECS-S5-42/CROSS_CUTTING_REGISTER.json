@@ -1,5 +1,5 @@
 {
-  "input_revision": "c0974cee9580ca492a00534da2f9f546859cd30c",
+  "input_revision": "acfa19f27d9166dbe380e25507d53bfb160a69c1",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -6776,7 +6776,7 @@
       "settle": "Add runtime extras to the root project for docling and requests and declare them, or change what the profiles bind.",
       "severity": "UNRATED",
       "source": {
-        "line": 556,
+        "line": 570,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "### Providers with no runtime extra to declare"
       },
@@ -6786,23 +6786,54 @@
       "work": "now"
     },
     {
-      "files": [
-        "applications/local_workspace_application/host/factory.py",
-        "applications/local_workspace_application/serving/workspace_routes.py"
-      ],
+      "commit": "acfa19f27d9166dbe380e25507d53bfb160a69c1",
       "group": "curated",
       "id": "FIXE-LKW-QUEUE",
+      "note": "The two-tenant node runs both workers again. Residuals: rows FIXF-UNBOUND-AUTHORITY and FIXF-RECOVERY-LIST.",
       "refs": [],
-      "settle": "The queue and worker can be bound (c0974cee). Pass the host tenant from host/factory.py through mount_managed_workspace_routes to build_managed_workspace_sync_runtime(host_tenant_id=...), then drop the worker stop from the two-tenant node. A multi-tenant connected-source configuration stays unbound.",
       "severity": "MEDIUM",
       "source": {
         "line": 525,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
-        "quote": "### X1 in part (MEDIUM)"
+        "quote": "### X1 repaired (MEDIUM)"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "title": "With two tenant-bound LKW hosts on one durable store, a worker claims the other tenant's sync job and the sync fails"
+    },
+    {
+      "basis": "The authority then accepts client-named tenants, so the worker has to serve them; the LKW factory composed no such host in a test run.",
+      "group": "curated",
+      "id": "FIXF-UNBOUND-AUTHORITY",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 546,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Residual: a host whose authority binds no tenant stays unbound"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A composition whose tenant authority binds no tenant keeps a worker that claims every tenant's jobs"
+    },
+    {
+      "files": [
+        "applications/local_workspace_application/workspaces/sync_runtime.py",
+        "applications/local_workspace_application/host/settings.py"
+      ],
+      "group": "curated",
+      "id": "FIXF-RECOVERY-LIST",
+      "refs": [],
+      "settle": "Refuse a recovery or Slack tenant other than the host tenant at startup, or run connected-source sync behind the execution gate and claim only the host tenant.",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 554,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Residual (MEDIUM): a recovery list"
       },
       "status": "OPEN_EC",
-      "test": "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
-      "title": "With two tenant-bound LKW hosts on one durable store, a worker claims the other tenant's sync job and the sync fails",
+      "test": "applications/local_workspace_application/tests/workspaces/test_sync_worker_tenant_binding.py",
+      "title": "A fail-closed LKW host whose recovery list names another tenant stays unbound and can fail that tenant's folder job",
       "work": "now"
     },
     {
@@ -8813,20 +8844,20 @@
       "HIGH": 17,
       "INFO": 37,
       "LOW": 90,
-      "MEDIUM": 41,
+      "MEDIUM": 42,
       "MEDIUM-LOW": 1,
-      "UNRATED": 237
+      "UNRATED": 238
     },
     "by_status": {
-      "DISPOSITIONED": 144,
+      "DISPOSITIONED": 145,
       "EXACT_BLOCKED": 115,
-      "FIXED": 135,
+      "FIXED": 136,
       "OPEN_EC": 31
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXE-LKW-QUEUE",
-      "FIXF-NO-EXTRA"
+      "FIXF-NO-EXTRA",
+      "FIXF-RECOVERY-LIST"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -8867,7 +8898,7 @@
         "LOW": 23,
         "MEDIUM": 12,
         "MEDIUM-LOW": 1,
-        "UNRATED": 81
+        "UNRATED": 82
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -8881,7 +8912,7 @@
         "HIGH": 4,
         "INFO": 9,
         "LOW": 50,
-        "MEDIUM": 15,
+        "MEDIUM": 16,
         "UNRATED": 57
       },
       "OPEN_EC": {
@@ -8892,7 +8923,7 @@
         "UNRATED": 18
       }
     },
-    "total": 425
+    "total": 427
   },
   "version": 1
 }
