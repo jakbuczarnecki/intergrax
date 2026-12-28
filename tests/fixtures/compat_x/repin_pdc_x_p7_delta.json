@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
+  "measured_at_sha": "c24f140c160a91f2c3a0035ac7a8667f5c5818eb",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -40,12 +40,12 @@
     ]
   },
   "repinned": {
-    "raw_candidates": 7649,
-    "remainder_raw_candidates": 7648,
-    "remainder_fingerprint_sha256": "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456",
+    "raw_candidates": 7650,
+    "remainder_raw_candidates": 7649,
+    "remainder_fingerprint_sha256": "ccb215ce053d82d13ed2c18567e09ede5bd6850aadaea23c917503f9f9335327",
     "semantic_surfaces": 2139,
     "legacy_projected_semantic_surfaces": 2042,
-    "exclusions": 5510,
+    "exclusions": 5511,
     "shim_delta_added_paths": [
       "intergrax/agent_distribution/activation_domain_coordinator.py",
       "intergrax/agent_distribution/admin_service.py",
@@ -196,7 +196,8 @@
     "G-9d0e184a1": "9d0e184a1d AFS-W7-05: FRZ-DEBT-03 remove the marketplace tenant isolation facade",
     "G-120b41a11": "120b41a11f fix(rag-tools): bind RAG tool tenant to the run tenant (fail-closed) (#2357)",
     "G-b3eacb8fc": "b3eacb8fcc fix(tools): tenant-bind records, vector store, SQL, graph, document and codecraft tools",
-    "G-2ff335eab": "2ff335eab4 fix(tenant): gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant"
+    "G-2ff335eab": "2ff335eab4 fix(tenant): gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant",
+    "G-c24f140c1": "c24f140c16 fix(long-running): check the stored task snapshot in the canonical validation module"
   },
   "added_candidate_ids": [
     {
@@ -2217,6 +2218,12 @@
       "kind": "compat.shim",
       "group": "G-2ff335eab",
       "owning_change": "2ff335eab4 fix(tenant): gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant"
+    },
+    {
+      "id": "wire:intergrax/runtime/long_running/checkpoint_resume_validation.py:module_level:model_validate:2",
+      "kind": "wire.persistence",
+      "group": "G-c24f140c1",
+      "owning_change": "c24f140c16 fix(long-running): check the stored task snapshot in the canonical validation module"
     }
   ],
   "removed_candidate_ids": [
@@ -3990,6 +3997,10 @@
     {
       "id": "exclusion.wire.intergrax.tools.core.run_tenant_handler.py::module_level.model_dump:65:1",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.long_running.checkpoint_resume_validation.py::module_level.model_validate:832:2",
+      "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
   "removed_exclusion_ids": [
@@ -5033,7 +5044,8 @@
     "ECS-S2-01 RP13",
     "ECS-S2-01 RP14",
     "AFS-W7-05-P359",
-    "ECS-S2-01 RP15"
+    "ECS-S2-01 RP15",
+    "ECS-S2-01 RP16"
   ],
   "compat_preserved": [
     {
