@@ -11,15 +11,20 @@ from fastapi import HTTPException
 from intergrax.agents.agent_contract import Agent
 from intergrax.contracts.agent_contract_meta import AgentContract
 from intergrax.contracts.agent_run import AgentRunRequest, AgentRunResult, RequestIdentity
+from intergrax.contracts.agent_run_enums import PrincipalType
 from intergrax.fastapi_core.auth.context import AuthContext
 from intergrax.fastapi_core.context import RequestContext
 from intergrax.runtime.execution.agent_runtime_io import RuntimeRequest
+from intergrax.runtime.human.persistence_contract import InMemoryHumanDecisionPersistence
 from intergrax.runtime.nexus.engine.runtime_context import RuntimeContext
 from intergrax.runtime.nexus.nexus_loop import NexusLoop
 from intergrax.runtime.task.task import Task, TaskResult, TaskState
 from intergrax.runtime.task.task_result_authoritative_exposure_defaults import (
     terminal_task_result_exposure_no_decision_gate,
 )
+from intergrax.tools.providers.hitl.contracts import HitlSubmitResponseInput
+from intergrax.tools.providers.hitl.service import hitl_submit_response
+from intergrax.tools.registry.wiring import ToolWiringContext
 from testing_support.agent_registry_bootstrap import bootstrap_agent_registry_from_agents
 from tests.fixtures.harness_host_task_execution import (
     build_harness_host_task_execution,
@@ -170,7 +175,9 @@ async def test_authenticated_request_carries_the_verified_identity(identity_sour
         identity_source=identity_source, http_ctx=_authenticated_ctx(tenant="ten-a", user="u-a")
     )
 
-    assert task.canonical_identity == RequestIdentity(tenant_id="ten-a", user_id="u-a")
+    assert task.canonical_identity == RequestIdentity(
+        tenant_id="ten-a", user_id="u-a", principal_type=PrincipalType.SERVICE, auth_subject="u-a"
+    )
     assert (task.tenant_id, task.user_id) == ("ten-a", "u-a")
 
 
@@ -196,3 +203,50 @@ async def test_body_identity_conflicting_with_the_verified_identity_is_refused(a
         )
 
     assert refused.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_authenticated_key_is_not_a_human_approver() -> None:
+    task = await _executed_task(
+        identity_source="body_or_context", http_ctx=_authenticated_ctx(tenant="ten-a", user="u-a")
+    )
+    store = InMemoryHumanDecisionPersistence()
+    wiring = ToolWiringContext(
+        human_decision_store=store, run_tenant_id=task.tenant_id, run_identity=task.canonical_identity
+    )
+
+    out = hitl_submit_response(
+        wiring, HitlSubmitResponseInput(tenant_id="ten-a", task_id="task-1", user_id="u-a", verdict="approve")
+    )
+
+    assert (out.recorded, out.reason) == (False, "approver_identity_not_human")
+    assert store.list_for_task("task-1", "ten-a") == []
+
+
+def _key_without_user_ctx(*, tenant: str) -> RequestContext:
+    return replace(
+        _http_ctx(tenant=tenant, user="unused"),
+        user_id=None,
+        auth=AuthContext(is_authenticated=True, tenant_id=tenant, user_id=None, scopes=()),
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asserted", [{"tenant_id": "ten-b", "user_id": "u-b"}, {"tenant_id": "ten-b"}])
+async def test_key_without_user_refuses_a_conflicting_body_tenant(asserted: dict[str, str]) -> None:
+    with pytest.raises(HTTPException) as refused:
+        await _executed_task(
+            identity_source="body_or_context", http_ctx=_key_without_user_ctx(tenant="ten-a"), **asserted
+        )
+
+    assert refused.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_key_without_user_takes_an_unverified_user_from_the_body() -> None:
+    task = await _executed_task(
+        identity_source="body_or_context", http_ctx=_key_without_user_ctx(tenant="ten-a"), user_id="body-user"
+    )
+
+    assert (task.tenant_id, task.user_id) == ("ten-a", "body-user")
+    assert task.canonical_identity is None

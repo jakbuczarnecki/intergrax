@@ -39,3 +39,51 @@ def test_bundle_removing_another_bundles_skill_is_refused(monkeypatch: pytest.Mo
 
     # As it was before the refused bundle ran.
     assert target.skill_ids() == ["owned.skill"]
+
+
+def _own_skill(registry: SkillRegistry) -> None:
+    registry.register(_manifest("owned.skill"))
+
+
+def _catalog_of(monkeypatch: pytest.MonkeyPatch, *entries: SkillBundleEntry) -> SkillProfile:
+    monkeypatch.setattr(catalog, "_CATALOG", {entry.bundle_id: entry for entry in entries})
+    return SkillProfile(enabled_bundles=[entry.bundle_id for entry in entries])
+
+
+def test_bundle_that_raises_leaves_the_registry_as_before(monkeypatch: pytest.MonkeyPatch) -> None:
+    failure = RuntimeError("bundle failed")
+
+    def _fail(registry: SkillRegistry) -> None:
+        registry.unregister("owned.skill")
+        registry.register(_manifest("mine.skill"))
+        raise failure
+
+    profile = _catalog_of(
+        monkeypatch,
+        SkillBundleEntry(bundle_id="a_owner", skill_ids=("owned.skill",), register=_own_skill),
+        SkillBundleEntry(bundle_id="b_failing", skill_ids=("mine.skill",), register=_fail),
+    )
+    target = SkillRegistry()
+
+    with pytest.raises(RuntimeError) as raised:
+        build_registry_from_profile(profile, registry=target)
+
+    assert raised.value is failure
+    assert target.skill_ids() == ["owned.skill"]
+
+
+def test_bundle_removing_an_earlier_skill_of_its_own_manifest_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _remove(registry: SkillRegistry) -> None:
+        registry.unregister("owned.skill")
+
+    profile = _catalog_of(
+        monkeypatch,
+        SkillBundleEntry(bundle_id="a_owner", skill_ids=("owned.skill",), register=_own_skill),
+        SkillBundleEntry(bundle_id="b_remover", skill_ids=("owned.skill",), register=_remove),
+    )
+    target = SkillRegistry()
+
+    with pytest.raises(SkillBundleManifestViolation, match="owned.skill"):
+        build_registry_from_profile(profile, registry=target)
+
+    assert target.skill_ids() == ["owned.skill"]
