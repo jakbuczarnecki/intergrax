@@ -1,0 +1,178 @@
+{
+  "$defs": {
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.dossier_request.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Which recorded artifacts to assemble. It carries references only, never content.",
+  "properties": {
+    "adversarial_result_refs": {
+      "items": {
+        "$ref": "#/$defs/ArtifactVersionRef"
+      },
+      "title": "Adversarial Result Refs",
+      "type": "array"
+    },
+    "candidate_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Candidate Id"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "engineering_job_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "integration_plan_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "mission_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Mission Id"
+    },
+    "qualification_record_refs": {
+      "items": {
+        "$ref": "#/$defs/ArtifactVersionRef"
+      },
+      "title": "Qualification Record Refs",
+      "type": "array"
+    },
+    "report_refs": {
+      "items": {
+        "$ref": "#/$defs/ArtifactVersionRef"
+      },
+      "title": "Report Refs",
+      "type": "array"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Run Id"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.dossier_request.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "scenario_id",
+    "engineering_job_ref",
+    "integration_plan_ref",
+    "qualification_record_refs",
+    "mission_id",
+    "candidate_id",
+    "run_id",
+    "report_refs",
+    "adversarial_result_refs"
+  ],
+  "title": "DossierRequest",
+  "type": "object"
+}

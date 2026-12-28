@@ -2,6 +2,9 @@
 
 """Deterministic JSON Schema export of the SFX contracts and drift checks.
 
+One schema set (PC-1): the design contracts of this package and the records their owners declare
+elsewhere in the factory. Only the design contracts have accepted design schemas to agree with.
+
 Write the committed schemas::
 
     python -m agents.scenario_factory.contracts.schema_export
@@ -19,12 +22,68 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, Final
 
+from ..autonomy.contracts import (
+    AutonomyEnvelope,
+    GrantQuery,
+    GrantRequest,
+    GrantRevocation,
+    GrantStatus,
+    SfxGrantRecord,
+)
+from ..candidates.contracts import CandidateComparison, CandidateComparisonReport, MetricDeclaration
+from ..catalog.operations import CatalogListRequest, CatalogLookupRequest, ScenarioCloneRequest
+from ..catalog.reuse import ScenarioCloneLineage
+from ..dossier.models import DossierRequest
+from ..dossier.operations import DossierExportRequest
+from ..evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
+from ..execution.models import SandboxRunResult
+from ..execution.recorded import SandboxRunRecord
+from ..intake.manifest import SourceIntakeManifest
+from ..mission.operations import MissionCommand, MissionStatusView
+from ..mission.receipts import MissionRunReceipt
+from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..safety.recorded import SafetyReportRecord
+from ..value.contracts import CommercialHandoff, HandoffRequest, ValueRequest
 from . import CONTRACTS, SfxRecord
 
 SCHEMA_DIR: Final = Path(__file__).parent / "schemas"
 _DIALECT = "https://json-schema.org/draft/2020-12/schema"
 _ANNOTATIONS = frozenset({"$schema", "$id", "$defs", "$comment", "title", "description", "default"})
 _NAMED_SUBSCHEMAS = frozenset({"properties", "patternProperties"})
+
+#: Records declared by their owners outside this package: R2, request and handoff contracts.
+OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
+    AutonomyEnvelope,
+    CandidateComparison,
+    CandidateComparisonReport,
+    CandidateIteration,
+    CatalogListRequest,
+    CatalogLookupRequest,
+    CommercialHandoff,
+    DossierExportRequest,
+    DossierRequest,
+    GrantQuery,
+    GrantRequest,
+    GrantRevocation,
+    GrantStatus,
+    HandoffRequest,
+    MetricDeclaration,
+    MissionCommand,
+    MissionRecord,
+    MissionRunReceipt,
+    MissionStatusView,
+    SafetyReportRecord,
+    SandboxRunRecord,
+    SandboxRunResult,
+    ScenarioCloneLineage,
+    ScenarioCloneRequest,
+    ScenarioEvaluationReport,
+    ScenarioEvaluationVerdict,
+    SfxGrantRecord,
+    SourceIntakeManifest,
+    ValueRequest,
+)
+SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
 
 #: Deliberate differences from the design schemas: (schema_id, JSON path) -> reason.
 DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {}
@@ -50,7 +109,7 @@ def export_schemas(directory: Path = SCHEMA_DIR) -> list[Path]:
     """Write every contract schema into ``directory``."""
     directory.mkdir(parents=True, exist_ok=True)
     written = []
-    for contract in CONTRACTS:
+    for contract in SCHEMA_CONTRACTS:
         path = directory / schema_file_name(contract)
         path.write_text(render_schema(contract), encoding="utf-8", newline="\n")
         written.append(path)
@@ -59,7 +118,7 @@ def export_schemas(directory: Path = SCHEMA_DIR) -> list[Path]:
 
 def drifted_schemas(directory: Path = SCHEMA_DIR) -> list[str]:
     """File names that are missing, stale or unexpected in ``directory``."""
-    expected = {schema_file_name(contract): render_schema(contract) for contract in CONTRACTS}
+    expected = {schema_file_name(contract): render_schema(contract) for contract in SCHEMA_CONTRACTS}
     actual = {path.name: path.read_text(encoding="utf-8") for path in directory.glob("*.schema.json")}
     return sorted(name for name in expected.keys() | actual.keys() if expected.get(name) != actual.get(name))
 

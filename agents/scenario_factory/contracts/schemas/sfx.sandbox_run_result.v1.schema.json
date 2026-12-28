@@ -1,0 +1,235 @@
+{
+  "$defs": {
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "CaseObservation": {
+      "additionalProperties": false,
+      "description": "What one test case produced; ``output_json`` is canonical JSON, so it cannot be mutated.",
+      "properties": {
+        "case_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "output_json": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Output Json"
+        },
+        "status": {
+          "enum": [
+            "COMPLETED",
+            "FAILED",
+            "BLOCKED",
+            "NOT_RUN"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "case_id",
+        "status",
+        "output_json",
+        "evidence_refs"
+      ],
+      "title": "CaseObservation",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.sandbox_run_result.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Code-level outcome of running one approved package against one test plan at L2.",
+  "properties": {
+    "blocked_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "POLICY",
+            "ENVIRONMENT"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Blocked Reason"
+    },
+    "blueprint_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Blueprint Digest",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "code_verdict": {
+      "enum": [
+        "PASSED",
+        "FAILED",
+        "BLOCKED",
+        "ERROR"
+      ],
+      "title": "Code Verdict",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "observations": {
+      "items": {
+        "$ref": "#/$defs/CaseObservation"
+      },
+      "minItems": 1,
+      "title": "Observations",
+      "type": "array"
+    },
+    "package_tree_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Package Tree Digest",
+      "type": "string"
+    },
+    "result_label": {
+      "anyOf": [
+        {
+          "const": "SCAFFOLD_NOT_A_POC",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Result Label"
+    },
+    "run_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "sandbox_profile_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Sandbox Profile Digest",
+      "type": "string"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.sandbox_run_result.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "test_plan_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Test Plan Digest",
+      "type": "string"
+    },
+    "test_plan_ref": {
+      "$ref": "#/$defs/ArtifactVersionRef"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "run_id",
+    "tenant_id",
+    "workspace_id",
+    "scenario_id",
+    "blueprint_digest",
+    "test_plan_ref",
+    "test_plan_digest",
+    "package_tree_digest",
+    "sandbox_profile_digest",
+    "result_label",
+    "code_verdict",
+    "blocked_reason",
+    "observations",
+    "evidence_refs"
+  ],
+  "title": "SandboxRunResult",
+  "type": "object"
+}

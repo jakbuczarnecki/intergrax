@@ -1,0 +1,111 @@
+{
+  "$defs": {
+    "CriterionVerdict": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "result": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "INSUFFICIENT_EVIDENCE",
+            "BLOCKED_POLICY",
+            "BLOCKED_ENVIRONMENT"
+          ],
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "criterion_id",
+        "result"
+      ],
+      "title": "CriterionVerdict",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.scenario_evaluation_verdict.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "CON-R2-05. Business verdict of one run; it states nothing about the code.",
+  "properties": {
+    "candidate_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Candidate Id",
+      "type": "string"
+    },
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "criteria": {
+      "items": {
+        "$ref": "#/$defs/CriterionVerdict"
+      },
+      "minItems": 1,
+      "title": "Criteria",
+      "type": "array"
+    },
+    "mission_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "overall": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "INSUFFICIENT_EVIDENCE",
+        "BLOCKED_POLICY",
+        "BLOCKED_ENVIRONMENT"
+      ],
+      "title": "Overall",
+      "type": "string"
+    },
+    "run_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.scenario_evaluation_verdict.v1",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "mission_id",
+    "candidate_id",
+    "run_id",
+    "criteria",
+    "overall"
+  ],
+  "title": "ScenarioEvaluationVerdict",
+  "type": "object"
+}

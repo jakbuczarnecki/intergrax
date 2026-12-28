@@ -12,6 +12,7 @@ from tests.unit.architecture import test_tier_dependency_boundaries as tiers
 from agents.scenario_factory.contracts import CONTRACTS
 from agents.scenario_factory.contracts.schema_export import (
     DESIGN_DIFFERENCES,
+    SCHEMA_CONTRACTS,
     SCHEMA_DIR,
     design_differences,
     drifted_schemas,
@@ -33,7 +34,7 @@ def test_export_is_deterministic(tmp_path: Path) -> None:
     export_schemas(tmp_path)
 
     assert drifted_schemas(tmp_path) == []
-    for contract in CONTRACTS:
+    for contract in SCHEMA_CONTRACTS:
         assert (tmp_path / schema_file_name(contract)).read_bytes() == render_schema(contract).encode("utf-8")
 
 

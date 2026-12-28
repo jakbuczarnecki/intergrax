@@ -1,0 +1,177 @@
+{
+  "$defs": {
+    "SourceRecord": {
+      "additionalProperties": false,
+      "description": "One source: provenance, classification, rights and screening state.",
+      "properties": {
+        "allowed_use_scope": {
+          "enum": [
+            "DISCOVERY_ONLY",
+            "FIXTURE_ONLY",
+            "READ_ONLY_SNAPSHOT"
+          ],
+          "title": "Allowed Use Scope",
+          "type": "string"
+        },
+        "artifact_ref": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artifact Ref"
+        },
+        "content_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Digest",
+          "type": "string"
+        },
+        "data_classification": {
+          "enum": [
+            "PUBLIC",
+            "INTERNAL",
+            "CONFIDENTIAL",
+            "SYNTHETIC_LAB"
+          ],
+          "title": "Data Classification",
+          "type": "string"
+        },
+        "integration_ref": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Integration Ref"
+        },
+        "origin": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Origin",
+          "type": "string"
+        },
+        "retention_policy_ref": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retention Policy Ref"
+        },
+        "source_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_kind": {
+          "enum": [
+            "TEXT",
+            "PDF",
+            "CSV",
+            "JSON",
+            "API_SAMPLE",
+            "SYNTHETIC_FIXTURE",
+            "OTHER"
+          ],
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "validation_status": {
+          "enum": [
+            "PENDING",
+            "SCAN_PASS",
+            "SCAN_FAIL",
+            "QUARANTINED"
+          ],
+          "title": "Validation Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_kind",
+        "origin",
+        "data_classification",
+        "allowed_use_scope",
+        "content_digest",
+        "validation_status"
+      ],
+      "title": "SourceRecord",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.source_intake_manifest.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "SFX-CON-R2-03. Every source of one mission with its provenance and screening state.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "mission_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.source_intake_manifest.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/SourceRecord"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "mission_id",
+    "sources"
+  ],
+  "title": "SourceIntakeManifest",
+  "type": "object"
+}

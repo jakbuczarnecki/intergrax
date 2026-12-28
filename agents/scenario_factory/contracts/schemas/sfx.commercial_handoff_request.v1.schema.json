@@ -1,0 +1,212 @@
+{
+  "$defs": {
+    "ArtifactVersionRef": {
+      "additionalProperties": false,
+      "description": "Immutable reference to one SFX artifact version (CW WorkArtifactVersion).",
+      "properties": {
+        "artifact_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Artifact Id",
+          "type": "string"
+        },
+        "canonical_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Canonical Digest",
+          "type": "string"
+        },
+        "schema_id": {
+          "pattern": "^sfx\\.[a-z_]+\\.v[0-9]+$",
+          "title": "Schema Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_id",
+        "artifact_id",
+        "version",
+        "canonical_digest"
+      ],
+      "title": "ArtifactVersionRef",
+      "type": "object"
+    },
+    "PilotTerms": {
+      "additionalProperties": false,
+      "description": "What a proposed commercial pilot would do; checked against the pilot limits.",
+      "properties": {
+        "authority_level": {
+          "enum": [
+            "L0",
+            "L1",
+            "L2",
+            "L3"
+          ],
+          "title": "Authority Level",
+          "type": "string"
+        },
+        "data_origins": {
+          "items": {
+            "enum": [
+              "REFERENCE",
+              "SYNTHETIC",
+              "SANITIZED",
+              "CLIENT",
+              "SEALED"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Data Origins",
+          "type": "array"
+        },
+        "environment": {
+          "enum": [
+            "LAB",
+            "PRODUCTION"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "human_submit": {
+          "title": "Human Submit",
+          "type": "boolean"
+        },
+        "self_service": {
+          "title": "Self Service",
+          "type": "boolean"
+        },
+        "states_a_price": {
+          "title": "States A Price",
+          "type": "boolean"
+        },
+        "uses_production_credentials": {
+          "title": "Uses Production Credentials",
+          "type": "boolean"
+        },
+        "writes_to_client_systems": {
+          "title": "Writes To Client Systems",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "environment",
+        "authority_level",
+        "data_origins",
+        "writes_to_client_systems",
+        "uses_production_credentials",
+        "human_submit",
+        "self_service",
+        "states_a_price"
+      ],
+      "title": "PilotTerms",
+      "type": "object"
+    },
+    "RunInput": {
+      "additionalProperties": false,
+      "description": "One recorded run report and the identifiers of its recorded business verdict.",
+      "properties": {
+        "candidate_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "mission_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Mission Id",
+          "type": "string"
+        },
+        "run_report_ref": {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        }
+      },
+      "required": [
+        "run_report_ref",
+        "mission_id",
+        "candidate_id"
+      ],
+      "title": "RunInput",
+      "type": "object"
+    }
+  },
+  "$id": "sfx.commercial_handoff_request.v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The runs to show, the recorded value report (if any) and the proposed pilot terms.",
+  "properties": {
+    "canonical_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Canonical Digest",
+      "type": "string"
+    },
+    "pilot_terms": {
+      "$ref": "#/$defs/PilotTerms"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/RunInput"
+      },
+      "minItems": 1,
+      "title": "Runs",
+      "type": "array"
+    },
+    "scenario_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "sfx.commercial_handoff_request.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "tenant_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "value_report_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ArtifactVersionRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "workspace_id": {
+      "maxLength": 256,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+      "title": "Workspace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "canonical_digest",
+    "schema_version",
+    "tenant_id",
+    "workspace_id",
+    "scenario_id",
+    "runs",
+    "pilot_terms"
+  ],
+  "title": "HandoffRequest",
+  "type": "object"
+}
