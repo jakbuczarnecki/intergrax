@@ -16,6 +16,7 @@ from agents.scenario_factory.canonical import parse_json_strict
 from agents.scenario_factory.contracts import (
     ArrayOf,
     ArtifactVersionRef,
+    CaseFailure,
     Identifier,
     NonEmptyArrayOf,
     SfxRecord,
@@ -41,6 +42,12 @@ class CaseObservation(SfxContractModel):
     inputs: Annotated[ArrayOf[CaseInputRef], sorted_set("fixture_ref")] = ()
 
     finding: CaseFinding | None = None
+    #: Stable codes of the failure; absent where the sandbox stated none.
+    failure: CaseFailure | None = None
+
+    @property
+    def failure_cause(self) -> str | None:
+        return None if self.failure is None else self.failure.cause
 
     @model_serializer(mode="wrap")
     def _omit_empty(self, handler: SerializerFunctionWrapHandler):
@@ -49,12 +56,20 @@ class CaseObservation(SfxContractModel):
             data.pop("inputs", None)
         if self.finding is None:
             data.pop("finding", None)
+        if self.failure is None:
+            data.pop("failure", None)
         return data
 
     @model_validator(mode="after")
     def _finding_never_completes(self) -> CaseObservation:
         if self.finding is not None and self.status == "COMPLETED":
             raise ValueError("a case with a finding did not complete")
+        return self
+
+    @model_validator(mode="after")
+    def _failure_never_completes(self) -> CaseObservation:
+        if self.failure is not None and self.status == "COMPLETED":
+            raise ValueError("a completed case has no failure")
         return self
 
     @model_validator(mode="after")

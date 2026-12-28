@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from .admission import ApprovedPackageRun, PackageProof
 from .errors import (
+    CodedSandboxFailure,
     DigestRefused,
     ExecutionRefused,
     PackageRefused,
@@ -42,6 +43,7 @@ __all__ = [
     "CaseObservation",
     "CaseStatus",
     "CodeVerdict",
+    "CodedSandboxFailure",
     "DeliveredPackage",
     "DigestRefused",
     "ExecutionRefused",

@@ -41,6 +41,7 @@ class FakeObservation:
     output: object | None = None
     evidence_refs: tuple[str, ...] = ("evidence-1",)
     inputs: tuple[CaseInputRef, ...] = ()
+    failure_cause: str | None = None
 
 
 @dataclass(frozen=True)

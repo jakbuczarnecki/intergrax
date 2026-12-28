@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, model_validator
+from pydantic import ConfigDict, SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from .base import (
     ArrayOf,
@@ -29,6 +29,29 @@ from .base import (
     sorted_set,
 )
 
+#: A code of the sandbox or the platform. Free text does not fit it, so none can be recorded.
+FailureCode = Annotated[str, bounded(200), matching(r"^[a-z0-9][a-z0-9_.]*(: [a-z0-9][a-z0-9_]*)?$")]
+
+
+class CaseFailure(SfxContractModel):
+    """Why the sandbox says a case did not complete."""
+
+    code: FailureCode
+    #: The platform's detail code; absent where the platform gave none.
+    detail_code: FailureCode | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_no_detail(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if self.detail_code is None:
+            data.pop("detail_code", None)
+        return data
+
+    @property
+    def cause(self) -> str:
+        """The most specific code, as one identifier."""
+        return self.code if self.detail_code is None else self.detail_code.rsplit(": ", 1)[-1]
+
 
 class TestResult(SfxContractModel):
     __test__: ClassVar[bool] = False
@@ -36,6 +59,15 @@ class TestResult(SfxContractModel):
     test_id: Identifier
     status: Literal["PASS", "FAIL", "SKIPPED", "ERROR"]
     evidence_ref: Identifier | None
+    #: Stable codes of why the case did not complete; absent where the sandbox stated none.
+    failure: CaseFailure | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_no_failure(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if self.failure is None:
+            data.pop("failure", None)
+        return data
 
 
 class RunMeasurements(SfxContractModel):

@@ -43,9 +43,10 @@ from intergrax.runtime.replay.models import ReconstructedRun
 from intergrax.runtime.replay.replay_engine import ReplayEngine
 from intergrax.runtime.task.root_execution_port import execution_id_for_run
 from intergrax.runtime.task.task_state import TaskState
+from pydantic import ValidationError
 
 from agents.scenario_factory.canonical import canonical_json_bytes, parse_json_strict
-from agents.scenario_factory.contracts import ScenarioTestPlan
+from agents.scenario_factory.contracts import CaseFailure, ScenarioTestPlan
 from agents.scenario_factory.discovery.errors import ScopeMismatchError
 from agents.scenario_factory.intake import IntakeRefusalCode, IntakeRefused
 from agents.scenario_factory.persistence import SfxScope
@@ -59,8 +60,15 @@ from agents.scenario_factory.testplan import (
 
 from .admission import ApprovedPackageRun, PackageProof, admit, application_root, require_unchanged_tree
 from .bytecode import no_bytecode
-from .errors import PackageRefused, TenantScopeRefused
-from .models import BlockedReason, CaseFinding, CaseObservation, CaseStatus, CodeVerdict, SandboxRunResult
+from .errors import CodedSandboxFailure, PackageRefused, TenantScopeRefused
+from .models import (
+    BlockedReason,
+    CaseFinding,
+    CaseObservation,
+    CaseStatus,
+    CodeVerdict,
+    SandboxRunResult,
+)
 from .ports import (
     BlueprintApprovalCheck,
     PreparingSandboxRuntime,
@@ -194,6 +202,16 @@ def _platform_refs(executed: RuntimeExecution | None) -> tuple[str, ...]:
 
 def _not_run(case_id: str, finding: CaseFinding | None = None) -> CaseObservation:
     return CaseObservation(case_id=case_id, status="NOT_RUN", output_json=None, evidence_refs=(), finding=finding)
+
+
+def _failure_of(error: BaseException) -> CaseFailure | None:
+    """The codes a sandbox failure states; any other exception names none."""
+    if not isinstance(error, CodedSandboxFailure):
+        return None
+    try:
+        return CaseFailure(code=error.code, detail_code=error.detail_code or None)
+    except ValidationError:  # a detail that is no code is not recorded; the sandbox code still is
+        return CaseFailure(code=error.code)
 
 
 def _fed_cases(plan: ScenarioTestPlan) -> dict[str, str]:
@@ -401,6 +419,7 @@ class SandboxScenarioRunner:
         output: str | None = None
         status: CaseStatus = "FAILED"
         finding: CaseFinding | None = None
+        failure: CaseFailure | None = None
         try:
             async with limit:
                 evaluated = await runner.run_case(case)
@@ -417,12 +436,12 @@ class SandboxScenarioRunner:
                         output = _output_json(answer)
         except TimeoutError:
             status, outcome = ("BLOCKED", _POLICY) if limit.expired() else ("BLOCKED", _ENVIRONMENT)
-        except (AcpBudgetExceededError, PermissionError):
-            status, outcome = "BLOCKED", _POLICY
-        except OSError:
-            status, outcome = "BLOCKED", _ENVIRONMENT
-        except Exception:  # noqa: BLE001 - any platform failure is recorded as ERROR, never as a pass
-            status, outcome = "FAILED", _ERROR
+        except (AcpBudgetExceededError, PermissionError) as error:
+            status, outcome, failure = "BLOCKED", _POLICY, _failure_of(error)
+        except OSError as error:
+            status, outcome, failure = "BLOCKED", _ENVIRONMENT, _failure_of(error)
+        except Exception as error:  # noqa: BLE001 - any platform failure is recorded as ERROR, never as a pass
+            status, outcome, failure = "FAILED", _ERROR, _failure_of(error)
         observation = CaseObservation(
             case_id=case.case_id,
             status=status,
@@ -431,6 +450,7 @@ class SandboxScenarioRunner:
             # Work that never started received nothing.
             inputs=() if received is None or runtime.work_ms is None else (received,),
             finding=finding,
+            failure=failure,
         )
         run_id = None if runtime.executed is None else runtime.executed.run_id
         return observation, outcome, runtime.work_ms, run_id

@@ -174,7 +174,7 @@ def _judge(case: TestCase, observation: RunObservation | None, run: RunUnderEval
     if not observation.evidence_refs:
         return "INSUFFICIENT_EVIDENCE", "EVIDENCE", "evidence_missing", None
     if observation.status == "FAILED":
-        return "FAIL", "CASE_EXECUTION", "case_failed", FailureClass.RUNTIME_ERROR
+        return "FAIL", "CASE_EXECUTION", observation.failure_cause or "case_failed", FailureClass.RUNTIME_ERROR
     received = tuple(item.fixture_ref for item in observation.inputs)
     if received != (() if case.fixture_ref is None else (case.fixture_ref,)):
         return "INSUFFICIENT_EVIDENCE", "EVIDENCE", "input_not_recorded", None

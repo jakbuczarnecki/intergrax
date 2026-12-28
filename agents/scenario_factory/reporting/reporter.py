@@ -158,13 +158,21 @@ class ScenarioRunReporter:
                 verdict_source,
                 criterion.evidence_refs,
             )
+        failures = {item.case_id: item.failure for item in run.observations}
         tests: list[TestResult] = []
         for case in evaluation.cases:
             if case.result in ("PASS", "FAIL") and not case.evidence_refs:
                 raise UntraceableFact("sfx.reporting.no_evidence", f"judged case {case.test_id}")
             state(f"business.case.{case.test_id}", case.result, evaluation_source, case.evidence_refs)
             first = case.evidence_refs[0] if case.evidence_refs else None
-            tests.append(TestResult(test_id=case.test_id, status=_STATUS[case.result], evidence_ref=first))
+            tests.append(
+                TestResult(
+                    test_id=case.test_id,
+                    status=_STATUS[case.result],
+                    evidence_ref=first,
+                    failure=failures.get(case.test_id),
+                )
+            )
 
         state("run.started_at", facts.started_at, run_source, (facts.timing_evidence_ref,))
         state("run.finished_at", facts.finished_at, run_source, (facts.timing_evidence_ref,))

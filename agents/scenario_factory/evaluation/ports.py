@@ -33,6 +33,11 @@ class RunObservation(Protocol):
         """The sources the case received."""
         ...
 
+    @property
+    def failure_cause(self) -> str | None:
+        """The stable code of why the sandbox failed the case, where it stated one."""
+        ...
+
 
 class RunUnderEvaluation(Protocol):
     @property

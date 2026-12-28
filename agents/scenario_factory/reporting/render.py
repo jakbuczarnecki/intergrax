@@ -4,8 +4,18 @@
 
 from __future__ import annotations
 
+from agents.scenario_factory.execution import CaseObservation
+
 from .reporter import BusinessRunReport
 from .verify_bundle import LABEL
+
+
+def _case_line(item: CaseObservation) -> str:
+    line = f"- case `{item.case_id}`: {item.status}"
+    if item.failure is None:
+        return line
+    codes = (item.failure.code, item.failure.detail_code)
+    return f"{line} ({'; '.join(f'`{code}`' for code in codes if code is not None)})"
 
 
 def render_markdown(report: BusinessRunReport) -> str:
@@ -26,7 +36,7 @@ def render_markdown(report: BusinessRunReport) -> str:
         "",
         f"Code verdict: **{report.run_result.code_verdict}** (run outcome {record.outcome})",
         "",
-        *(f"- case `{item.case_id}`: {item.status}" for item in report.run_result.observations),
+        *(_case_line(item) for item in report.run_result.observations),
         "",
         "## Measurements",
         "",

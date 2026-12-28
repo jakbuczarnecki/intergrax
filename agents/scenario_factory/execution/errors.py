@@ -16,6 +16,17 @@ class ExecutionRefused(ValueError):
         self.code = code
 
 
+class CodedSandboxFailure:
+    """A failure of a sandbox runtime that states its stable codes, never text or content.
+
+    A mixin, so the failure keeps the type the runner reads its case status from.
+    """
+
+    code: str
+    #: The platform's own code of the failure; empty where it gave none.
+    detail_code: str = ""
+
+
 class TenantScopeRefused(ExecutionRefused):
     """A record, request or runtime belongs to another tenant, workspace or scenario."""
 

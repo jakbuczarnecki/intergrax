@@ -28,7 +28,12 @@ from pathlib import Path
 
 from agents.scenario_factory.engineering import generated_tree_digest
 from agents.scenario_factory.engineering.tree_digest import tree_files
-from agents.scenario_factory.execution import DeliveredPackage, DigestRefused, PackageRefused
+from agents.scenario_factory.execution import (
+    CodedSandboxFailure,
+    DeliveredPackage,
+    DigestRefused,
+    PackageRefused,
+)
 from intergrax.applications._shared.cost_wiring import wire_application_cost
 from intergrax.contracts.execution_identity import RunId, TaskId, validate_run_id
 from intergrax.contracts.persisted_run_trace import (
@@ -60,13 +65,25 @@ _POLL_SECONDS = 0.05
 _END_SECONDS = 10
 
 
-class SandboxChildError(RuntimeError):
+class SandboxChildError(CodedSandboxFailure, RuntimeError):
     """The child process gave no usable answer; the case is a failed one, never a pass."""
 
     def __init__(self, code: str, detail_code: str = "") -> None:
         super().__init__(f"{code} ({detail_code})" if detail_code else code)
         self.code = code
         self.detail_code = detail_code
+
+
+class _ChildPolicyRefused(CodedSandboxFailure, PermissionError):
+    def __init__(self, detail_code: str) -> None:
+        super().__init__("the sandbox child stopped on a policy refusal")
+        self.code, self.detail_code = "sfx.sandbox.child_policy", detail_code
+
+
+class _ChildEnvironmentFailed(CodedSandboxFailure, OSError):
+    def __init__(self, detail_code: str) -> None:
+        super().__init__("the sandbox child could not use its environment")
+        self.code, self.detail_code = "sfx.sandbox.child_environment", detail_code
 
 
 class _ReplayRuns(RunRecordStore):
@@ -227,9 +244,9 @@ class ScaffoldSandboxRuntime:
                 "sandbox child did not finish a case: %s %s %s", answer.reason, answer.error_type, answer.detail_code
             )
             if answer.reason == "POLICY":
-                raise PermissionError("the sandbox child stopped on a policy refusal")
+                raise _ChildPolicyRefused(answer.detail_code)
             if answer.reason == "ENVIRONMENT":
-                raise OSError("the sandbox child could not use its environment")
+                raise _ChildEnvironmentFailed(answer.detail_code)
             raise SandboxChildError(f"sfx.sandbox.child_{answer.reason.lower()}", answer.detail_code)
         return answer
 

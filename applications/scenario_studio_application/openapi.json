@@ -1149,6 +1149,39 @@
         "title": "CapabilityResolutionReport",
         "type": "object"
       },
+      "CaseFailure": {
+        "additionalProperties": false,
+        "description": "Why the sandbox says a case did not complete.",
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_.]*(: [a-z0-9][a-z0-9_]*)?$",
+            "title": "Code",
+            "type": "string"
+          },
+          "detail_code": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "pattern": "^[a-z0-9][a-z0-9_.]*(: [a-z0-9][a-z0-9_]*)?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail Code"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "CaseFailure",
+        "type": "object"
+      },
       "CatalogListRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7145,6 +7178,17 @@
               }
             ],
             "title": "Evidence Ref"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaseFailure"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "status": {
             "enum": [

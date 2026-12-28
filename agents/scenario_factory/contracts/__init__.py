@@ -65,6 +65,7 @@ from .engineering import (
 )
 from .evidence import (
     Assumption,
+    CaseFailure,
     ProdQualificationNeed,
     QualificationCheck,
     QualificationCheckId,
@@ -235,6 +236,7 @@ __all__ = [
     "TIMESTAMP_PATTERN",
     "TaskCheckpointRef",
     "TestCase",
+    "CaseFailure",
     "TestResult",
     "Timestamp",
     "ValueBaseline",
