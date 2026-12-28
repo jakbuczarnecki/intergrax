@@ -14,7 +14,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from .definitions import GATES, Condition
+from .definitions import ACCEPTANCES, GATES, Condition
 
 MET = "MET"
 NOT_MET = "NOT MET"
@@ -35,7 +35,7 @@ class EvidenceError(ValueError):
 
 
 def load_evidence(path: Path) -> dict[str, EvidenceEntry]:
-    known = {c.condition_id for conditions in GATES.values() for c in conditions}
+    known = {c.condition_id for conditions in GATES.values() for c in conditions} | set(ACCEPTANCES)
     try:
         body = json.loads(path.read_text(encoding="utf-8"))
         if body["schema_version"] != EVIDENCE_SCHEMA:
@@ -84,6 +84,14 @@ def evaluate(gate_id: str, evidence: Mapping[str, EvidenceEntry], root: Path) ->
         )
     overall = MET if rows and all(row["result"] == MET for row in rows) else NOT_MET
     return {"gate_id": gate_id, "result": overall, "conditions": rows}
+
+
+def evaluate_acceptance(acceptance_id: str, evidence: Mapping[str, EvidenceEntry], root: Path) -> tuple[str, str]:
+    """Result and reason of one task acceptance; an id that is not defined is never met."""
+    condition = ACCEPTANCES.get(acceptance_id)
+    if condition is None:
+        return NOT_MET, "no such acceptance is defined"
+    return _judge(condition, evidence.get(acceptance_id), root)
 
 
 def evaluate_all(evidence: Mapping[str, EvidenceEntry], root: Path) -> list[dict[str, Any]]:

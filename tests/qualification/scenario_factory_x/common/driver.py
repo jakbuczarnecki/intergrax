@@ -51,6 +51,10 @@ class HumanActions(Protocol):
         """``None`` means the person did not agree; the step is then not taken."""
         ...
 
+    def performed(self, step: HumanStep, subject: Mapping[str, Any]) -> bool:
+        """The person does the step themselves and says so; the runner never does it for them."""
+        ...
+
 
 class HumanUnavailable(RuntimeError):
     """No person can be asked; nothing is answered in their place."""
@@ -91,18 +95,33 @@ class ConsoleHumanActions:
         token = self._ask_secret("Your bearer token: ").strip()
         return HumanConsent(token) if token else None
 
+    def performed(self, step: HumanStep, subject: Mapping[str, Any]) -> bool:
+        self._require_person()
+        print(f"\n{step.value}: do this yourself\n{json.dumps(dict(subject), indent=1, default=str)}")
+        return self._ask(f"Type {step.value} after you have done it\n> ").strip() == step.value
+
 
 class ScriptedHumanActions:
     """DEVELOPMENT DOUBLE: fixed answers and consents. Never a human decision."""
 
     kind: HumanKind = "SCRIPTED_DOUBLE"
 
-    def __init__(self, tokens: Mapping[HumanStep, str], *, answer: str = "one line") -> None:
+    def __init__(
+        self,
+        tokens: Mapping[HumanStep, str],
+        *,
+        answer: str = "one line",
+        answers: Mapping[str, str] | None = None,
+    ) -> None:
         self._tokens = dict(tokens)
         self._answer = answer
+        self._answers = dict(answers or {})
 
     def answer(self, question_id: str, prompt: str) -> str:
-        return self._answer
+        return self._answers.get(question_id, self._answer)
+
+    def performed(self, step: HumanStep, subject: Mapping[str, Any]) -> bool:
+        return False  # a double performs no human act
 
     def consent(self, step: HumanStep, subject: Mapping[str, Any]) -> HumanConsent | None:
         token = self._tokens.get(step)
@@ -152,6 +171,10 @@ class DriverStopped(RuntimeError):
         self.code = code
 
 
+def _operator(inputs: FlowInputs) -> dict[str, str]:
+    return {"principal_id": inputs.operator_principal, "actor_kind": "HUMAN"}
+
+
 def record_ref(record: Mapping[str, Any], schema_id: str) -> dict[str, Any]:
     return {
         "artifact_id": record["artifact_id"],
@@ -185,6 +208,8 @@ class FlowInputs:
     candidate_id: str
     run_id: str
     created_at: str
+    #: Prepared interview answers by question id. Only the development double reads them.
+    discovery_answers: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -193,6 +218,11 @@ class FlowResult:
     records: dict[str, Any] = field(default_factory=dict)
     stopped_at: str | None = None
     stop_code: str | None = None
+    #: The lifecycle stream of the scenario; ``None`` when nothing could read it.
+    lifecycle: tuple[Mapping[str, Any], ...] | None = None
+
+
+LifecycleReader = Callable[[], Sequence[Mapping[str, Any]]]
 
 
 class StudioDriver:
@@ -204,7 +234,10 @@ class StudioDriver:
         scenario_id: str,
         operator_token: str,
         humans: HumanActions,
+        lifecycle_reader: LifecycleReader | None = None,
     ) -> None:
+        """``lifecycle_reader`` is a LAB view: the public door has no operation for the stream."""
+        self._lifecycle_reader = lifecycle_reader
         self._transport = transport
         self._workspace_id = workspace_id
         self._scenario_id = scenario_id
@@ -221,9 +254,11 @@ class StudioDriver:
         token: str | None = None,
         scoped: bool = True,
         level: str | None = None,
+        sealed: bool = False,
     ) -> ApiReply:
-        content: dict[str, Any] = {"workspace_id": self._workspace_id, **body}
-        if scoped:
+        """``sealed`` posts ``body`` as it is: a sealed record takes no added member."""
+        content: dict[str, Any] = dict(body) if sealed else {"workspace_id": self._workspace_id, **body}
+        if scoped and not sealed:
             content["scenario_id"] = self._scenario_id
         params = {"workspace": self._workspace_id}
         if level:
@@ -255,13 +290,23 @@ class StudioDriver:
         return consent.token
 
     def run_flow(self, inputs: FlowInputs) -> FlowResult:
-        """Problem statement to evaluated sandbox run. A refusal ends it, honestly recorded."""
+        """Problem statement to evaluated scaffold run. A refusal ends it, honestly recorded."""
+        return self._run(inputs, self._scaffold_job)
+
+    def run_agentic_flow(self, inputs: FlowInputs) -> FlowResult:
+        """The same flow in agentic mode; the submit and the delivery are acts of a person."""
+        return self._run(inputs, self._agentic_job)
+
+    def _run(self, inputs: FlowInputs, job: Callable[[FlowInputs, dict[str, Any]], str]) -> FlowResult:
         result = FlowResult()
         try:
             self._design(inputs, result.records)
-            self._build_and_run(inputs, result.records)
+            self._plan(inputs, result.records)
+            self._evaluate_job(inputs, result.records, job(inputs, result.records))
         except DriverStopped as stopped:
             result.stopped_at, result.stop_code = stopped.step, stopped.code
+        if self._lifecycle_reader is not None:
+            result.lifecycle = tuple(self._lifecycle_reader())
         return result
 
     def _design(self, inputs: FlowInputs, out: dict[str, Any]) -> None:
@@ -322,10 +367,9 @@ class StudioDriver:
             "store_integration_plan", {"blueprint_ref": blueprint_ref, "integrations": integrations}
         )
 
-    def _build_and_run(self, inputs: FlowInputs, out: dict[str, Any]) -> None:
+    def _plan(self, inputs: FlowInputs, out: dict[str, Any]) -> None:
         spec, blueprint, approval = out["specification"], out["blueprint"], out["approval"]
-        who = {"principal_id": inputs.operator_principal, "actor_kind": "HUMAN"}
-        plan = out["test_plan"] = self.record(
+        out["test_plan"] = self.record(
             "plan_tests",
             {
                 "approval_ref": approval["binding_id"],
@@ -334,12 +378,17 @@ class StudioDriver:
                     "blueprint": blueprint,
                     "acceptance_truth": out["acceptance_truth"],
                     "created_at": inputs.created_at,
-                    "created_by": who,
+                    "created_by": _operator(inputs),
                 },
             },
             scoped=False,
         )
-        handoff = c.EngineeringHandoffRequest.sealed(
+
+    def _handoff(
+        self, inputs: FlowInputs, out: Mapping[str, Any], mode: str, draft: Mapping[str, Any] | None
+    ) -> dict[str, Any]:
+        blueprint = out["blueprint"]
+        return c.EngineeringHandoffRequest.sealed(
             tenant_id=inputs.tenant_id,
             workspace_id=inputs.workspace_id,
             work_item_id=inputs.work_item_id,
@@ -347,14 +396,18 @@ class StudioDriver:
             artifact_id=f"sfx:{inputs.scenario_id}:handoff-1",
             version=1,
             created_at=inputs.created_at,
-            created_by=who,
+            created_by=_operator(inputs),
             blueprint_ref=record_ref(blueprint, "sfx.scenario_blueprint.v1"),
             blueprint_digest=blueprint["canonical_digest"],
-            approval_ref=approval["binding_id"],
-            mode="DETERMINISTIC_SCAFFOLD",
+            approval_ref=out["approval"]["binding_id"],
+            mode=mode,
             workspace_path=blueprint["workspace_path"],
-            sef_intent_draft=None,
+            sef_intent_draft=draft,
         ).model_dump(mode="json")
+
+    def _scaffold_job(self, inputs: FlowInputs, out: dict[str, Any]) -> str:
+        blueprint = out["blueprint"]
+        handoff = self._handoff(inputs, out, "DETERMINISTIC_SCAFFOLD", None)
         submitter = self.consent(
             HumanStep.SUBMIT_ENGINEERING,
             {"blueprint_digest": blueprint["canonical_digest"], "handoff_digest": handoff["canonical_digest"]},
@@ -364,6 +417,41 @@ class StudioDriver:
         job_id = job["artifact_id"].rsplit(":", 1)[1]
         self.record("run_job", {"job_id": job_id})
         out["job"] = self.record("show_job", {"job_id": job_id})
+        return job_id
+
+    def _agentic_job(self, inputs: FlowInputs, out: dict[str, Any]) -> str:
+        """Draft, wait for the person to submit, read the delivery once. Nothing is polled."""
+        refs = {
+            "specification_ref": record_ref(out["specification"], "sfx.business_scenario_specification.v1"),
+            "test_plan_ref": record_ref(out["test_plan"], "sfx.scenario_test_plan.v1"),
+        }
+        draft = out["intent_draft"] = self.record(
+            "prepare_engineering_draft",
+            {
+                "approval_ref": out["approval"]["binding_id"],
+                "blueprint_ref": record_ref(out["blueprint"], "sfx.scenario_blueprint.v1"),
+                **refs,
+            },
+        )
+        handoff = out["handoff"] = self._handoff(inputs, out, "AGENTIC_ENGINEERING", draft)
+        submit = {"workspace_id": inputs.workspace_id, "request": handoff, **refs}
+        if not self.humans.performed(
+            HumanStep.SUBMIT_ENGINEERING, {"operation": "sfx.submit_agentic_handoff", "body": submit}
+        ):
+            raise DriverStopped("submit_agentic_handoff", "human.not_performed")
+        if self.humans.answer("agentic.delivery", "Type yes when the delivery is in place.") != "yes":
+            raise DriverStopped("verify_delivery", "delivery.not_confirmed")
+        view = out["delivery"] = self.record(
+            "verify_delivery",
+            {"handoff_request_ref": record_ref(handoff, "sfx.engineering_handoff_request.v1")},
+        )
+        if view["delivery_state"] != "SUCCEEDED" or not view.get("job"):
+            raise DriverStopped("verify_delivery", f"delivery.{str(view['delivery_state']).lower()}")
+        out["job"] = view["job"]
+        return str(view["job"]["artifact_id"]).rsplit(":", 1)[1]
+
+    def _evaluate_job(self, inputs: FlowInputs, out: dict[str, Any], job_id: str) -> None:
+        blueprint, plan = out["blueprint"], out["test_plan"]
         out["safety"] = self.record("check_safety", {"job_id": job_id})
         out["sandbox"] = self.record(
             "run_sandbox",

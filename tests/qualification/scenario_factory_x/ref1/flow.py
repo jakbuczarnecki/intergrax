@@ -13,8 +13,9 @@ import base64
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from ..common import truth
 from ..common.dataset import ReferenceCase, ReferenceDataset
-from ..common.driver import FlowInputs, record_ref
+from ..common.driver import FlowInputs
 from .outputs import OUTPUT_CONTRACT
 
 TENANT, WORKSPACE, SCENARIO, WORK_ITEM = "tenant-a", "workspace-a", "ref1", "work-item-ref1"
@@ -34,39 +35,16 @@ def planned_cases(dataset: ReferenceDataset) -> tuple[ReferenceCase, ...]:
 def _truth_case(case: ReferenceCase) -> dict[str, Any]:
     kind = "SECURITY" if case.oracle_ids[0] in ("REF1-O-04", "REF1-O-07") else "NEGATIVE"
     reasons = ", ".join(case.expected["reason_codes"]) or "none"
-    return {
-        "case_id": case.case_id,
-        "kind": kind if case.negative else "POSITIVE",
-        "description": f"Validate the invoice of case {case.case_id} and report the outcome.",
-        "fixture_ref": f"fixture.{case.case_id}",
-        "expected_outcome": f"{case.expected['decision']} (reasons: {reasons})",
-    }
+    return truth.truth_case(
+        case.case_id,
+        kind=kind if case.negative else "POSITIVE",
+        description=f"Validate the invoice of case {case.case_id} and report the outcome.",
+        expected_outcome=f"{case.expected['decision']} (reasons: {reasons})",
+    )
 
 
 def acceptance_truth(specification: Mapping[str, Any], cases: Sequence[ReferenceCase]) -> dict[str, Any]:
-    """The positive case is every criterion's oracle; the negatives go with the first one."""
-    oracle = next(case for case in cases if not case.negative)
-    negatives = [_truth_case(case) for case in cases if case.negative]
-    return {
-        "specification_ref": record_ref(specification, "sfx.business_scenario_specification.v1"),
-        "criteria": [
-            {
-                "criterion_id": item["criterion_id"],
-                "oracle": _truth_case(oracle),
-                "adversarial_cases": negatives if index == 0 else [],
-            }
-            for index, item in enumerate(specification["acceptance_criteria"])
-        ],
-    }
-
-
-def _claim(requirement_id: str, logical_id: str) -> dict[str, Any]:
-    return {
-        "requirement_id": requirement_id,
-        "resolution": "REUSE_AS_IS",
-        "kind": "tool",
-        "logical_id": logical_id,
-    }
+    return truth.acceptance_truth(specification, [_truth_case(case) for case in cases])
 
 
 def flow_inputs(dataset: ReferenceDataset, *, run_id: str) -> FlowInputs:
@@ -103,9 +81,9 @@ def flow_inputs(dataset: ReferenceDataset, *, run_id: str) -> FlowInputs:
                 "content_base64": sample,
             }
         ],
-        claims=[_claim("BR-001", "document.parse")],
+        claims=[truth.claim("BR-001", "document.parse")],
         agents=[{"agent_id": "matcher", "role": "matches", "lifecycle_state": "experimental"}],
-        tools=[{"tool_id": "tool:tools.catalog.builtin:document.parse", "side_effect": "NONE"}],
+        tools=[truth.tool("document.parse", "NONE")],
         integration_adapter_ref="erp.adapter",
         metric_rules=[
             {"metric": "acceptance_pass_rate_bp", "direction": "HIGHER_IS_BETTER", "threshold": 0},
