@@ -21,6 +21,9 @@ from urllib.parse import urlsplit
 
 import httpx
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.execution.runner import RUN_WALL_TIME_LIMIT_SECONDS
+from agents.scenario_factory.mission.operations import MissionCommand
+from agents.scenario_factory.services.lifecycle_read import LifecycleQuery
 
 HumanKind = Literal["REAL_PERSON", "SCRIPTED_DOUBLE"]
 _LOOPBACK: Final = ("127.0.0.1", "localhost", "::1")
@@ -144,7 +147,7 @@ class Transport(Protocol):
 class HttpTransport:
     """Loopback only: the runners make no external call."""
 
-    def __init__(self, base_url: str, *, timeout_seconds: float = 7200.0) -> None:
+    def __init__(self, base_url: str, *, timeout_seconds: float = RUN_WALL_TIME_LIMIT_SECONDS + 600) -> None:
         if urlsplit(base_url).hostname not in _LOOPBACK:
             raise ValueError("the Studio host of a run is on the loopback interface")
         self._base_url = base_url.rstrip("/")
@@ -223,11 +226,12 @@ class FlowResult:
     records: dict[str, Any] = field(default_factory=dict)
     stopped_at: str | None = None
     stop_code: str | None = None
-    #: The lifecycle stream of the scenario; ``None`` when nothing could read it.
+    #: The lifecycle stream of the scenario; ``None`` when it was not read, never an empty one.
     lifecycle: tuple[Mapping[str, Any], ...] | None = None
-
-
-LifecycleReader = Callable[[], Sequence[Mapping[str, Any]]]
+    #: Why ``lifecycle`` is ``None``.
+    lifecycle_gap: str | None = "lifecycle_read was not called"
+    #: Specification-validation verdicts, oldest first, as the same read returns them.
+    validations: tuple[Mapping[str, Any], ...] = ()
 
 
 class StudioDriver:
@@ -239,10 +243,7 @@ class StudioDriver:
         scenario_id: str,
         operator_token: str,
         humans: HumanActions,
-        lifecycle_reader: LifecycleReader | None = None,
     ) -> None:
-        """``lifecycle_reader`` is a LAB view: the public door has no operation for the stream."""
-        self._lifecycle_reader = lifecycle_reader
         self._transport = transport
         self._workspace_id = workspace_id
         self._scenario_id = scenario_id
@@ -310,9 +311,47 @@ class StudioDriver:
             self._evaluate_job(inputs, result.records, job(inputs, result.records))
         except DriverStopped as stopped:
             result.stopped_at, result.stop_code = stopped.step, stopped.code
-        if self._lifecycle_reader is not None:
-            result.lifecycle = tuple(self._lifecycle_reader())
+        if "mission" in result.records:
+            self._read_mission_status(inputs, result.records)
+        self._read_lifecycle(inputs, result)
         return result
+
+    def _read_mission_status(self, inputs: FlowInputs, out: dict[str, Any]) -> None:
+        """The product's own list of pauses, stops and escalations of the mission."""
+        command = MissionCommand.sealed(
+            tenant_id=inputs.tenant_id,
+            scenario_id=inputs.scenario_id,
+            mission_id=inputs.mission_id,
+            work_item_id=inputs.work_item_id,
+            reason="read the mission status of this run",
+        ).model_dump(mode="json", by_alias=True)
+        status = self.attempt("mission_status", command, sealed=True)
+        if status is not None:
+            out["mission_status"] = status
+
+    def _read_lifecycle(self, inputs: FlowInputs, result: FlowResult) -> None:
+        """Read as the operator, an ordinary workspace member. A gap stays a gap with its reason."""
+        query = LifecycleQuery.sealed(
+            tenant_id=inputs.tenant_id, workspace_id=inputs.workspace_id, scenario_id=inputs.scenario_id
+        ).model_dump(mode="json")
+        try:
+            reply = self.call("lifecycle_read", query, sealed=True)
+        except (httpx.HTTPError, ValueError) as error:
+            result.lifecycle_gap = f"lifecycle_read failed: {type(error).__name__}"
+            return
+        record = reply.body.get("record")
+        if reply.status != 200 or not isinstance(record, Mapping):
+            result.lifecycle_gap = f"lifecycle_read refused: {self.trace[-1]['code'] or 'no_record'}"
+            return
+        events, validations = record.get("events"), record.get("specification_validations")
+        if not isinstance(events, list) or not isinstance(validations, list):
+            result.lifecycle_gap = "lifecycle_read returned an incomplete record"
+            return
+        result.validations = tuple(validations)
+        if not events:
+            result.lifecycle_gap = "lifecycle_read returned no lifecycle event"
+            return
+        result.lifecycle, result.lifecycle_gap = tuple(events), None
 
     def _design(self, inputs: FlowInputs, out: dict[str, Any]) -> None:
         out["scenario"] = self.record("open_scenario", {"work_item_id": inputs.work_item_id, **inputs.open_fields})

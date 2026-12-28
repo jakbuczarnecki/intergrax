@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.specification.validation_record import SpecificationValidationRecord
 
 from . import timeline
 from .records import ScenarioRecords
@@ -56,13 +57,13 @@ def _rate(metric_id: str, passed: bool, source: str) -> Metric:
 
 
 def _g3a(records: ScenarioRecords) -> Metric:
-    first = timeline.first_version(records, c.BusinessScenarioSpecification)
-    verdicts = {v.canonical_digest: v.passed for v in records.observations.spec_validations or ()}
-    if first is None:
+    """The first validation attempt of the scenario, also one whose draft was refused and not stored."""
+    attempts = sorted(records.of(SpecificationValidationRecord), key=lambda verdict: verdict.version)
+    if not attempts and timeline.first_version(records, c.BusinessScenarioSpecification) is None:
         return missing("G-3a", _BP, "the specification stage was not reached")
-    if first.canonical_digest not in verdicts:
-        return missing("G-3a", _BP, "no validation verdict is recorded for specification version 1")
-    return _rate("G-3a", verdicts[first.canonical_digest], first.canonical_digest)
+    if not attempts or attempts[0].version != 1:
+        return missing("G-3a", _BP, "no validation verdict is recorded for the first attempt")
+    return _rate("G-3a", attempts[0].result == "VALID", attempts[0].canonical_digest)
 
 
 def _g3b(records: ScenarioRecords) -> Metric:

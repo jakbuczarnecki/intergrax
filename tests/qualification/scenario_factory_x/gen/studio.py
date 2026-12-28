@@ -29,7 +29,7 @@ class StudioProblemRunner:
         *,
         extra_records: Callable[[Problem, FlowResult], Iterable[bytes]] = _no_extra_records,
     ) -> None:
-        """``extra_records`` adds what the flow does not return (lifecycle stream, observations)."""
+        """``extra_records`` adds what the flow does not return (observations)."""
         self._inputs_for = inputs_for
         self._driver_for = driver_for
         self._extra_records = extra_records
@@ -50,6 +50,10 @@ class StudioProblemRunner:
             for record in result.records.values()
             if isinstance(record, dict) and "schema_version" in record
         ]
+        documents.extend(
+            json.dumps(record, sort_keys=True).encode("utf-8")
+            for record in (*(result.lifecycle or ()), *result.validations)
+        )
         documents.extend(self._extra_records(problem, result))
         return ProblemOutcome(
             completed=result.stopped_at is None,

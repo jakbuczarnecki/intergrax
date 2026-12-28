@@ -8,6 +8,7 @@ from __future__ import annotations
 from agents.scenario_factory import contracts as c
 from agents.scenario_factory.candidates.contracts import CandidateComparisonReport
 from agents.scenario_factory.evaluation.contracts import ScenarioEvaluationReport, ScenarioEvaluationVerdict
+from agents.scenario_factory.mission.operations import MissionStatusView
 from agents.scenario_factory.persistence.contracts import CandidateIteration, MissionRecord
 
 from . import timeline
@@ -69,13 +70,18 @@ def _auto03(records: ScenarioRecords) -> Metric:
 def _auto04(records: ScenarioRecords) -> Metric:
     candidates = {item.candidate_id for item in records.of(CandidateIteration)}
     jobs = timeline.jobs(records)
-    escalations = records.observations.escalations
-    if not candidates or not jobs or escalations is None:
-        return missing("AUTO-04", "count", "candidate iterations, jobs or escalations were not observed")
+    statuses = records.of(MissionStatusView)
+    if not candidates or not jobs or not statuses:
+        return missing("AUTO-04", "count", "candidate iterations, jobs or the mission status are not in the records")
+    # A later status read of a mission holds everything an earlier one did.
+    escalated: dict[str, int] = {}
+    for status in statuses:
+        count = sum(item.state == "ESCALATED" for item in status.interventions)
+        escalated[status.mission_id] = max(count, escalated.get(status.mission_id, 0))
     value = {
         "iterations": len(candidates),
         "repair_attempts": sum(versions[-1].attempt - 1 for versions in jobs),
-        "escalations": escalations,
+        "escalations": sum(escalated.values()),
         "avoided_trivial_approvals": records.observations.avoided_trivial_approvals,
     }
     return composite("AUTO-04", "count", value)

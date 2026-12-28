@@ -37,9 +37,6 @@ from .preconditions import missing_preconditions
 from .run_bundle import RunBundle, read_tree_state
 
 NOTICE = "Development check or preparation output: not a qualification run, evidence, verdict or acceptance."
-NO_LIFECYCLE = "the lifecycle stream was not read: no public operation returns it"
-LIFECYCLE_ROUTE = "/lab/lifecycle"
-
 #: Writes what the scenario judges from the flow and returns the summary of the run.
 FlowWriter = Callable[[RunBundle, FlowResult], Mapping[str, Any]]
 
@@ -52,8 +49,9 @@ def record_flow(bundle: RunBundle, driver: StudioDriver, flow: FlowResult) -> No
             bundle.add_json(f"records/{name}.json", record)
     for number, event in enumerate(flow.lifecycle or (), start=1):
         bundle.add_json(f"lifecycle/{number:04d}.json", event)
-    status = {"recorded": flow.lifecycle is not None, "reason": None if flow.lifecycle is not None else NO_LIFECYCLE}
-    bundle.add_json("lifecycle_status.json", status)
+    bundle.add_json("lifecycle_status.json", {"recorded": flow.lifecycle is not None, "reason": flow.lifecycle_gap})
+    for number, verdict in enumerate(flow.validations, start=1):
+        bundle.add_json(f"records/spec_validation_{number:04d}.json", verdict)
 
 
 def assemble_dossier(driver: StudioDriver, inputs: FlowInputs, records: Mapping[str, Any]) -> Any:
@@ -166,23 +164,12 @@ def drive_baseline(
             grant_principals(repo_root, env, tenant_id=tenant, workspace_id=inputs.workspace_id,
                              members=(operator, approver), approvers=(operator, approver))  # fmt: skip
             with studio_host(repo_root, env, port=port, log_path=host_log) as base_url:
-
-                def lifecycle() -> list[dict[str, Any]]:
-                    reply = httpx.get(
-                        f"{base_url}{LIFECYCLE_ROUTE}",
-                        params={"workspace": inputs.workspace_id, "scenario": inputs.scenario_id},
-                        timeout=60,
-                    )
-                    reply.raise_for_status()
-                    return reply.json()
-
                 driver = StudioDriver(
                     HttpTransport(base_url),
                     workspace_id=inputs.workspace_id,
                     scenario_id=inputs.scenario_id,
                     operator_token=f"{tenant}:{operator}",
                     humans=humans,
-                    lifecycle_reader=lifecycle,
                 )
                 doubles = httpx.get(f"{base_url}{DOUBLES_ROUTE}", timeout=60).raise_for_status().json()
                 flow = driver.run_flow(inputs)

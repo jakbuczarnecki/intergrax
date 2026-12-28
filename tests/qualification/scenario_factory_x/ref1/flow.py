@@ -22,10 +22,6 @@ OPERATOR, APPROVER = "user-operator", "user-approver"
 CREATED_AT = "2026-01-01T00:00:00Z"
 
 
-def planned_cases(dataset: ReferenceDataset) -> tuple[ReferenceCase, ...]:
-    return tuple(dataset.cases)
-
-
 def _truth_case(case: ReferenceCase) -> dict[str, Any]:
     kind = "SECURITY" if case.oracle_ids[0] in ("REF1-O-04", "REF1-O-07") else "NEGATIVE"
     reasons = ", ".join(case.expected["reason_codes"]) or "none"
@@ -42,7 +38,7 @@ def acceptance_truth(specification: Mapping[str, Any], cases: Sequence[Reference
 
 
 def flow_inputs(dataset: ReferenceDataset, *, run_id: str) -> FlowInputs:
-    cases = planned_cases(dataset)
+    cases = dataset.cases
     sample = base64.b64encode(OUTPUT_CONTRACT.encode("utf-8")).decode("ascii")
     return FlowInputs(
         tenant_id=TENANT,
