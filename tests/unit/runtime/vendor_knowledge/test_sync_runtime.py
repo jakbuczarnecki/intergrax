@@ -449,3 +449,16 @@ def test_failed_recovery_enqueue_is_not_swallowed_and_start_logs_it(
     runtime.start()
     runtime.stop()
     assert "document_store_task_worker_interrupt_hook_failed" in caplog.text
+
+
+@pytest.mark.unit
+def test_worker_claims_only_its_tenants_rows() -> None:
+    runtime, store, _kwargs = _build()
+    # The runtime's own queue refuses another tenant, so the row is written past it.
+    namespaced = DocumentStoreTaskQueue(_NamespacedDocumentStore(store, namespace=_QUEUE_NS))
+    foreign = namespaced.enqueue(
+        TaskRequest(tenant_id="tenant-2", run_id="r1", task_name=VENDOR_KNOWLEDGE_SYNC_TASK_NAME, payload=b"{}")
+    )
+
+    assert runtime.worker.drain_once() == 0
+    assert namespaced.get_status(foreign) is TaskStatus.PENDING

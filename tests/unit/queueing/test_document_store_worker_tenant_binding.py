@@ -164,3 +164,34 @@ def test_unbound_worker_start_recovers_every_tenant() -> None:
     assert worker.stop() is True
 
     assert sorted(interrupted) == ["tenant-a", "tenant-b"]
+
+
+def test_bound_recovery_reaches_its_row_behind_more_foreign_rows_than_one_read() -> None:
+    store = ProcessRestartQualificationDocumentStore()
+    queue = DocumentStoreTaskQueue(store)
+    # One recovery read takes 500 running-index rows.
+    for number in range(500):
+        queue.enqueue(_request("tenant-a", run_id=f"a{number}"))
+    own = queue.enqueue(_request("tenant-b"))
+    assert len(queue.claim_pending(limit=501)) == 501
+
+    assert [handle for handle, _ in queue.recover_interrupted_running(tenant_id="tenant-b")] == [own]
+
+
+def test_bound_claim_refuses_a_tenant_whose_id_starts_with_its_own() -> None:
+    store = ProcessRestartQualificationDocumentStore()
+    queue = DocumentStoreTaskQueue(store)
+    foreign = queue.enqueue(_request("tenant-a:b"))
+
+    assert queue.claim_pending(tenant_id="tenant-a") == []
+    assert queue.get_status(foreign) is TaskStatus.PENDING
+
+
+def test_bound_recovery_refuses_a_tenant_whose_id_starts_with_its_own() -> None:
+    store = ProcessRestartQualificationDocumentStore()
+    queue = DocumentStoreTaskQueue(store)
+    foreign = queue.enqueue(_request("tenant-a:b"))
+    assert len(queue.claim_pending()) == 1
+
+    assert queue.recover_interrupted_running(tenant_id="tenant-a") == []
+    assert queue.get_status(foreign) is TaskStatus.RUNNING

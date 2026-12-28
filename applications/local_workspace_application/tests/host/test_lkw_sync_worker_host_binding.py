@@ -13,6 +13,9 @@ from intergrax.contracts.execution_mode import ExecutionMode
 from intergrax.queueing.contracts.task_queue import TaskRequest
 
 from local_workspace_application.host import factory
+from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostRuntimeAuthorityError,
+)
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.serving.tenant_authority import LkwTenantAuthority
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
@@ -64,5 +67,32 @@ def test_laboratory_authority_leaves_the_worker_unbound(lkw_strict_host: str, mo
         return shipped(laboratory, host_tenant_id=host_tenant_id, api_key_configured=api_key_configured)
 
     monkeypatch.setattr(factory, "build_lkw_tenant_authority", _laboratory)
+    monkeypatch.setenv("LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS", "another-tenant")
+    monkeypatch.setenv("LOCAL_WORKSPACE_SLACK_TENANT_ID", "third-tenant")
 
     assert _claims_job_of(_build_host(), "another-tenant")
+
+
+@pytest.mark.parametrize(
+    "setting",
+    ["LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS", "LOCAL_WORKSPACE_SLACK_TENANT_ID"],
+)
+def test_fail_closed_host_refuses_a_recovery_list_naming_another_tenant(
+    lkw_strict_host: str, monkeypatch: pytest.MonkeyPatch, setting: str
+) -> None:
+    monkeypatch.setenv(setting, "another-tenant")
+
+    with pytest.raises(LocalWorkspaceHostRuntimeAuthorityError, match=setting) as refused:
+        _build_host()
+
+    assert "another-tenant" not in str(refused.value)
+    assert lkw_strict_host not in str(refused.value)
+
+
+def test_fail_closed_host_accepts_a_recovery_list_naming_its_own_tenant(
+    lkw_strict_host: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS", lkw_strict_host)
+    monkeypatch.setenv("LOCAL_WORKSPACE_SLACK_TENANT_ID", lkw_strict_host)
+
+    assert not _claims_job_of(_build_host(), "another-tenant")

@@ -23,7 +23,11 @@ from local_workspace_application.slack_companion.companion import (
     wire_slack_companion,
 )
 from local_workspace_application.tests.lkw_ac3_projection import build_lkw_test_registry_projection
-from local_workspace_application.tests.lkw_test_composition import lkw_strict_host, lkw_test_settings  # noqa: F401
+from local_workspace_application.tests.lkw_test_composition import (  # noqa: F401
+    LKW_TEST_HOST_TENANT_ID,
+    lkw_strict_host,
+    lkw_test_settings,
+)
 
 pytestmark = [pytest.mark.unit, pytest.mark.usefixtures("lkw_strict_host")]
 
@@ -90,7 +94,7 @@ def test_invalid_slack_config_does_not_block_core_readiness() -> None:
         slack_companion_enabled=True,
         slack_approved_team_id="",
         slack_approved_user_id="U1",
-        slack_tenant_id="t",
+        slack_tenant_id=LKW_TEST_HOST_TENANT_ID,
         slack_active_workspace_id="ws",
         slack_ask_base_url="http://localhost:8020",
     )

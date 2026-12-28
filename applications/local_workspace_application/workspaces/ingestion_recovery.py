@@ -34,9 +34,13 @@ class KnowledgeIngestionRecoveryService:
         self,
         repository: ManagedWorkspaceRepository,
         knowledge_intake: KnowledgeIntakeService,
+        *,
+        host_tenant_id: str | None = None,
     ) -> None:
         self._repository = repository
         self._knowledge_intake = knowledge_intake
+        # None: the host serves every tenant of the store.
+        self._host_tenant_id = host_tenant_id
 
     def recover_all(self) -> KnowledgeIngestionRecoveryResult:
         locators_seen = 0
@@ -45,7 +49,7 @@ class KnowledgeIngestionRecoveryService:
         processing_failed = 0
         reconcile_groups: dict[tuple[str, str], None] = {}
 
-        scan = self._repository.scan_active_ingestion_locators()
+        scan = self._repository.scan_active_ingestion_locators(tenant_id=self._host_tenant_id)
         stale_locators_removed = scan.malformed_removed
         errors = scan.malformed_seen
 
@@ -94,9 +98,7 @@ class KnowledgeIngestionRecoveryService:
                         source_id=operation.source_id,
                     )
                     if source is not None and source.status is WorkspaceSourceStatus.PROCESSING:
-                        self._repository.put_source(
-                            source.model_copy(update={"status": WorkspaceSourceStatus.ERROR})
-                        )
+                        self._repository.put_source(source.model_copy(update={"status": WorkspaceSourceStatus.ERROR}))
                     self._repository.delete_active_ingestion_locator(locator.operation_id)
                     processing_failed += 1
                     continue

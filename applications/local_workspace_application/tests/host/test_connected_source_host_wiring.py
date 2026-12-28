@@ -437,6 +437,8 @@ def test_create_local_workspace_backend_app_wires_connected_source(
         path.mkdir(parents=True, exist_ok=True)
 
     use_lkw_strict_composition(monkeypatch)
+    # The host names the same tenant as the connected source it recovers.
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", _TENANT)
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_MCP", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_SCHEDULER", "false")
     monkeypatch.setenv("DATA_HOME", str(data_home))
@@ -654,6 +656,8 @@ def test_create_local_workspace_backend_app_connected_source_readiness_states(
         path.mkdir(parents=True, exist_ok=True)
 
     use_lkw_strict_composition(monkeypatch)
+    # The host names the same tenant as the connected source it recovers.
+    monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", _TENANT)
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_MCP", "false")
     monkeypatch.setenv("LOCAL_WORKSPACE_INCLUDE_SCHEDULER", "false")
     monkeypatch.setenv("DATA_HOME", str(data_home))
