@@ -225,6 +225,8 @@ def _plan_tests(ports: SfxPorts, command: c.PlanTestsCommand, context: SfxReques
 
 def _submit_engineering(ports: SfxPorts, command: c.SubmitEngineeringCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
+    # Only an attributable human starts engineering work: no system actor, no API key.
+    human_approver(context, scope.tenant_id)
     request = command.request
     scope.require(tenant_id=request.tenant_id, workspace_id=request.workspace_id)
     c.require_own_authorship(request.created_by, principal_of(context))
