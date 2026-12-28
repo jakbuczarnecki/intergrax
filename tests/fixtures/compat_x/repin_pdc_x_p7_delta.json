@@ -2,7 +2,7 @@
   "ticket": "T-IGX-041-L",
   "purpose": "Id-exact evidence for the re-pin of the COMPAT-X counters (debt item Z-D1 of T-IGX-036-Z). Not a certification verdict.",
   "baseline_lineage_head_sha": "05549f9acb9ecedf910c7470d442bba5d0a27337",
-  "measured_at_sha": "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
+  "measured_at_sha": "47c7841f5dc50630ffdec4fc572177406e20cc69",
   "previous": {
     "raw_candidates": 7356,
     "remainder_raw_candidates": 7355,
@@ -3990,6 +3990,10 @@
     {
       "id": "exclusion.wire.intergrax.tools.core.run_tenant_handler.py::module_level.model_dump:65:1",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.long_running.checkpoint_resume_validation.py::module_level.model_validate:827:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
   "removed_exclusion_ids": [
@@ -4712,6 +4716,10 @@
     {
       "id": "exclusion.wire.intergrax.runtime.nexus.agents.uaep_step_bridge.py::module_level.model_validate:82:1",
       "reason": "internal_wire_call_not_public_compat_surface"
+    },
+    {
+      "id": "exclusion.wire.intergrax.runtime.long_running.checkpoint_resume_validation.py::module_level.model_validate:362:1",
+      "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
   "shim_heuristic_hits": [
@@ -5033,7 +5041,8 @@
     "ECS-S2-01 RP13",
     "ECS-S2-01 RP14",
     "AFS-W7-05-P359",
-    "ECS-S2-01 RP15"
+    "ECS-S2-01 RP15",
+    "ECS-S2-01 RP16"
   ],
   "compat_preserved": [
     {

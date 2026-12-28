@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import secrets
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +29,7 @@ from intergrax.applications._shared.strict_host_dependency_concurrency_admission
     resolve_dependency_concurrency_admission_configuration,
 )
 from intergrax.applications.contracts.execution_mode import ExecutionMode
+from intergrax.contracts.agent_runtime_governance import CapabilityGrant
 from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyAdmissionRequest,
     DependencyConcurrencyIdentity,
@@ -36,9 +37,24 @@ from intergrax.contracts.dependency_concurrency_admission import (
     DependencyConcurrencyPolicyMissingError,
     is_dependency_concurrency_admission_error,
 )
-from intergrax.contracts.execution_identity import validate_run_id
+from intergrax.contracts.execution_identity import (
+    bind_active_execution_identity,
+    mint_attempt_id,
+    mint_execution_id,
+    validate_run_id,
+)
 from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
+from intergrax.runtime.agent_governance.audit import GovernanceAuditRecorder, InMemoryGovernanceAuditSink
+from intergrax.runtime.agent_governance.authorization_boundary import AgentRuntimeGovernanceBoundary
+from intergrax.runtime.agent_governance.capability_resolver import InMemoryCapabilityGrantResolver
+from intergrax.runtime.agent_governance.pipeline import AgentRuntimeGovernancePipeline
+from intergrax.runtime.agent_governance.policy_engine import AgentRuntimePolicyEngine, AllowAllPolicyProvider
+from intergrax.runtime.governance.active_execution_governance_identity import (
+    ActiveExecutionGovernanceIdentity,
+    bind_active_execution_governance_identity,
+)
 from intergrax.runtime.nexus.errors.error_codes import RuntimeErrorCode
+from intergrax.runtime.nexus.errors.tool_scope_violation_error import ToolHostTenantViolationError
 from intergrax.runtime.resilience.dependency_attempt_boundary_composition import (
     ToolDependencyAttemptBoundaryMaterializationError,
     materialize_tool_dependency_attempt_boundary,
@@ -59,7 +75,6 @@ from tests.unit.applications.governed_contractor.test_prod_q_r1_r7_d4_strict_pro
 )
 from tests.unit.runtime.nexus.tools.test_gr10_r9_orchestration_mse import _RecordingMseBoundary
 from tests.unit.runtime.nexus.tools.test_harness_w4_r1_production_tool_admission_behavior import (
-    _governance_for_tool_capabilities,
     _identity_scope,
     _reset_identity,
     _state,
@@ -208,6 +223,35 @@ _UNDECLARED_TOOL = "ecs.s1_05.undeclared.tool"
 _DECLARED_TOOL = "workspace.list_files"
 
 
+def _host_tenant_state(run_id: str) -> Any:
+    """A run of the tenant the live strict host is wired to."""
+    state = _state(run_id)
+    state.request = replace(state.request, tenant_id=_GCA_ENV)
+    return state
+
+
+def _tenant_governance(tenant_id: str, *capabilities: str) -> AgentRuntimeGovernanceBoundary:
+    grant = CapabilityGrant(tenant_id=tenant_id, agent_id="agent-1", allowed_capabilities=frozenset(capabilities))
+    pipeline = AgentRuntimeGovernancePipeline(
+        capability_resolver=InMemoryCapabilityGrantResolver((grant,)),
+        policy_engine=AgentRuntimePolicyEngine((AllowAllPolicyProvider(),)),
+        audit_recorder=GovernanceAuditRecorder(InMemoryGovernanceAuditSink()),
+    )
+    return AgentRuntimeGovernanceBoundary(pipeline)
+
+
+def _host_tenant_identity_scope(run_id: str) -> tuple[Any, Any]:
+    exec_token = bind_active_execution_identity(
+        run_id=validate_run_id(run_id), attempt_id=mint_attempt_id(), execution_id=mint_execution_id()
+    )
+    gov_token = bind_active_execution_governance_identity(
+        ActiveExecutionGovernanceIdentity(
+            tenant_id=_GCA_ENV, workspace_id="test-workspace", principal_id="principal-A"
+        ),
+    )
+    return exec_token, gov_token
+
+
 @pytest.fixture
 def live_invoker(live: _Live, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
     """The live host's RuntimeToolInvoker, driven through its public ``invoke``.
@@ -220,7 +264,7 @@ def live_invoker(live: _Live, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
     monkeypatch.setattr(
         invoker,
         "_agent_runtime_governance",
-        _governance_for_tool_capabilities("workspace", _UNDECLARED_TOOL),
+        _tenant_governance(_GCA_ENV, "workspace", _UNDECLARED_TOOL),
     )
     invoker.registry.register(
         contract=ToolContract(
@@ -265,7 +309,7 @@ def test_tool_admission_through_live_invoker_grants_saturates_and_rejects_undecl
     capacity = boundary._admission._entries[identity].policy.max_concurrent_calls
 
     run_id = str(canonical_run_id_for_tests("ecs-s1-05-admission"))
-    state = _state(run_id)
+    state = _host_tenant_state(run_id)
     asyncio.run(
         ActiveTaskRegistry.register(
             Task(task_id=state.task_id, tenant_id=state.tenant_id, user_id="u", message="m", agent_id="agent-1"),
@@ -281,7 +325,7 @@ def test_tool_admission_through_live_invoker_grants_saturates_and_rejects_undecl
         return real_acquire(request, **kwargs)
 
     monkeypatch.setattr(boundary, "acquire", _recording_acquire)
-    exec_token, gov_token = _identity_scope(run_id)
+    exec_token, gov_token = _host_tenant_identity_scope(run_id)
     try:
         # 1) grant: the declared tool is admitted by the invoker; it reaches the physical executor
         #    (any failure there is not a dependency-admission refusal).
@@ -312,6 +356,37 @@ def test_tool_admission_through_live_invoker_grants_saturates_and_rejects_undecl
         assert is_dependency_concurrency_admission_error(exc.value)
     finally:
         _reset_identity(exec_token, gov_token)
+
+
+def test_tool_invocation_of_another_tenant_is_refused_before_admission(
+    live: _Live, live_invoker: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    boundary = _boundary(live.harness)
+    requests: list[DependencyConcurrencyAdmissionRequest] = []
+
+    def _recording_acquire(request: DependencyConcurrencyAdmissionRequest, **kwargs: Any) -> Any:
+        requests.append(request)
+        raise AssertionError("admission must not be requested")
+
+    monkeypatch.setattr(boundary, "acquire", _recording_acquire)
+    run_id = str(canonical_run_id_for_tests("ecs-s1-05-foreign-tenant"))
+    state = _state(run_id)
+    assert state.tenant_id != _GCA_ENV
+    asyncio.run(
+        ActiveTaskRegistry.register(
+            Task(task_id=state.task_id, tenant_id=state.tenant_id, user_id="u", message="m", agent_id="agent-1"),
+            validate_run_id(run_id),
+        )
+    )
+    # Identity and capability grant agree with the run's own tenant: only the host tenant check refuses.
+    monkeypatch.setattr(live_invoker, "_agent_runtime_governance", _tenant_governance(state.tenant_id, "workspace"))
+    exec_token, gov_token = _identity_scope(run_id)
+    try:
+        with pytest.raises(ToolHostTenantViolationError):
+            _invoke(live_invoker, _DECLARED_TOOL, run_id, state)
+    finally:
+        _reset_identity(exec_token, gov_token)
+    assert requests == []
 
 
 # --- no LAB / default authority reachable in STRICT -------------------------------------------

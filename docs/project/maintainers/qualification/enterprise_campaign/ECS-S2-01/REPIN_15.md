@@ -78,6 +78,9 @@ Six wire exclusion ids moved by line on identical calls:
 acceptance text of the specification is not amended yet and needs its own specification change.
 `intergrax/integrations/contracts/document_parser.py` stays pending. There is no other new hit.
 
+**Correction 2026-12-28:** `document_parser.py` is not pending. It is accepted by OD-AF-64 point 10, ratified by the
+Operator in OD-AF-67. The later "pending" notes in ARCH-FREEZE records are stale and belong to ARCH-FREEZE.
+
 ## TRACE-X
 
 The pins did not move. The restart/resume inventory names the gate at its new path `intergrax/runtime/task/`
