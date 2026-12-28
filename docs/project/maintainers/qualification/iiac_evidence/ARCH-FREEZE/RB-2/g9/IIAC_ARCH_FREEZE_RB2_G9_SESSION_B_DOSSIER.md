@@ -10,7 +10,7 @@
 | Replay head | `924360fe6139d3e9dbb49d865108dfbc734cca14` (differs from the audited commit under `docs/` only) |
 | Pin state | G2 pinned by the delegate under OD-AF-51 (record OD-AF-99); not ratified by the Operator; merged to `development` as `7f6de042208e7b643574bd4dbd73933fe78269f2` |
 | Policy | IIAC-2026-11-05.1 (IIAC-GOV-1) |
-| Verdict | **CONDITIONAL** (current, section 12; not certifying). The FAIL of the first and second replays stays as history (sections 6 and 11) |
+| Verdict | **PASS** (current, section 13; Session B only, not certification). Earlier: FAIL after the first and second replays (sections 6 and 11), CONDITIONAL after the segments (section 12) |
 
 ## 1. Authority and independence
 
@@ -260,3 +260,38 @@ I found no other reason to withhold a PASS; the open MINOR findings do not block
 | F-G9-06 | MINOR | open: slow, not hung. The three nodes of segment B passed in 1380 s. `_row_head_freshness.py:69-84` starts up to four git processes for one row head and path. No workflow under `.github/` names the file |
 
 Open: BLOCKER 0, CRITICAL 0, MAJOR 1, MINOR 3, INFO 1.
+
+## 13. Final verdict 2026-12-28 (AFS-W4-02-P387)
+
+**New input.** `arch_freeze_program/operator_decisions/OD-AF-103-RB2-G9-SEGMENTED-EVIDENCE-SATISFIES-STEP-11-2026-12-28.md`, in the repository at head `5f882096f4406e19890f25b515efee3e3b23b122` (merged by PR 2374). It quotes the Operator's chat statement of 2026-12-28, in Polish, which names G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` and accepts that the segmented evidence satisfies runbook step 11; the complete single-command run is not performed. The record states the limits: no JUnit for results 1-661, no single process, the Operator-mode flag not set.
+
+**How far the record is verified.** I read the file at this head. It is a transcription made by an agent (AFS-W4-02-P386, on the orchestrator's instruction) of a chat answer whose transcript I did not see. The repository does not prove that the Operator wrote the sentence. Assurance level: `process_enforced`, as for the rest of this round. The certifier should confirm the statement with the Operator if a stronger basis is needed.
+
+**Condition of section 12.** Met by its first branch: the Operator's statement, recorded with the G2 SHA, accepts the segmented evidence as satisfying step 11. The statement does not mention the Operator-mode flag separately; it accepts step 11 as a whole, and the record lists the unset flag among the limits it was given with. The requirement was changed by its owner for this G2 only. It does not turn the three runs into one complete replay.
+
+**Pin.** `git diff --name-only 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 5f882096f4406e19890f25b515efee3e3b23b122` lists nothing outside `docs/`, so the audited product and test tree is unchanged.
+
+**Activation record at this head.** `uv run python -m scripts.governance.verify_iiac_policy_activation` exits 0: IN_FORCE @ IIAC-2026-11-05.1 from `70e2f27fbc`; product qualification at head: IN_FORCE_PRODUCT_NOT_CERTIFIED (55 product paths since `7587937793`). The record still binds the previous G; this round does not move it.
+
+**Verdict: PASS.** It is the Session B verdict on G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`: the reading of the held delta found no bypass of an added tenant gate on a host that names its tenant, every one of the 1124 matrix nodes has a result (1121 passed, 3 skipped, 0 failed), and the one requirement not met as written has an Operator disposition. It replaces the CONDITIONAL of section 12. The FAIL verdicts of sections 6 and 11 stay as history. No pytest and no CI was run for this section.
+
+**What the PASS rests on and does not cover.**
+
+- The replay part is segmented evidence at two heads, 661 results identified by collection position only.
+- The reading limits of section 9 stand (not traced or not examined there is not covered here).
+- The three skips and the open MINOR findings are not accepted by OD-AF-103; in my judgement they do not block a Session B PASS.
+- It is not certification, not OD-AF-12 activation, not ENTRY, admission or CLOSED. `iiac_activation_gate.py` still needs the certifier record, the session manifest and the activation record.
+- It is not PT-Q02. `PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md`, filed since the first audit, reads **NOT PASS (evidence incomplete)**: no blocking finding, 50 of 98 obligations not evidenced. AFS-W4-02 names AFS-W4-01 PASS as an evidence input, so RB-2 activation has an open input that this verdict does not close. This also leaves the runbook order (step 10 before 11) unmet as a PASS.
+
+**Findings, final.**
+
+| Id | Severity | State |
+|---|---|---|
+| F-G9-01 | MAJOR | closed by the Operator's disposition (OD-AF-103), not by a complete run |
+| F-G9-02 | MAJOR | closed: not reproduced (section 11) |
+| F-G9-03 | MINOR | open |
+| F-G9-04 | MINOR | open |
+| F-G9-05 | INFO | unchanged |
+| F-G9-06 | MINOR | open |
+
+Open: BLOCKER 0, CRITICAL 0, MAJOR 0, MINOR 3, INFO 1.
