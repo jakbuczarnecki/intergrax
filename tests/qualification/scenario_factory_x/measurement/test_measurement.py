@@ -9,8 +9,11 @@ from typing import Any
 
 import pytest
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.mission.operations import MissionStatusView
+from agents.scenario_factory.persistence.contracts import CandidateIteration
 from agents.scenario_factory.specification.validation_record import SpecificationValidationRecord
 
+from . import autonomy
 from .records import Observations, ScenarioRecords, SideEffect, parse_records
 from .report import aggregate, measure_scenario
 from .tree_diff import diff_trees
@@ -183,3 +186,54 @@ def test_tree_diff_counts_lines_and_binaries(tmp_path: Any) -> None:
     diff = diff_trees(tmp_path / "before", tmp_path / "after")
     assert (diff.added_lines, diff.deleted_lines, diff.generated_total_lines) == (2, 1, 2)
     assert diff.binary_files_changed == 1
+
+
+def status_document(*states: str) -> bytes:
+    """A sealed ``mission_status`` view as the bundle holds it, with one intervention per state."""
+    view = MissionStatusView.sealed(
+        tenant_id="t",
+        scenario_id="toy-a",
+        mission_id="m",
+        state="ACTIVE",
+        stop_code=None,
+        reason=None,
+        interventions=[
+            {
+                "mission_version": number,
+                "state": state,
+                "requested_by": "p",
+                "reason_code": state,
+                "raised_at": f"2026-01-01T00:00:{number:02d}.000000Z",
+                "resolved_by": None,
+                "resolved_at": None,
+            }
+            for number, state in enumerate(states, start=1)
+        ],
+    )
+    return view.model_dump_json(by_alias=True).encode()
+
+
+class _Partial(ScenarioRecords):
+    """Holds job and iteration stubs that carry only what AUTO-04 reads, so no digest to verify."""
+
+    def __post_init__(self) -> None:
+        return None
+
+
+def test_escalations_are_the_recorded_interventions_of_the_mission() -> None:
+    work = (
+        CandidateIteration.model_construct(candidate_id="c1"),
+        c.EngineeringJobRecord.model_construct(artifact_id="job", version=1, attempt=1, created_at="1"),
+        c.EngineeringJobRecord.model_construct(artifact_id="job", version=2, attempt=3, created_at="1"),
+    )
+
+    def auto04(*documents: bytes) -> Any:
+        records = _Partial((*work, *parse_records(documents).records))
+        return autonomy._auto04(records)
+
+    # Two reads of one mission: the later one holds the earlier escalation too; a pause is none.
+    reads = (status_document("ESCALATED"), status_document("ESCALATED", "PAUSED", "ESCALATED"))
+    assert auto04(*reads).value["escalations"] == 2
+    assert auto04(*reads).value["repair_attempts"] == 2
+    assert auto04(status_document()).value["escalations"] == 0
+    assert auto04().status == INSUFFICIENT_EVIDENCE
