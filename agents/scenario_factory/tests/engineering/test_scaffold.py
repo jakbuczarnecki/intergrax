@@ -277,7 +277,7 @@ def test_relative_or_missing_workspace_is_refused(workspace: Path) -> None:
 
 
 @pytest.mark.skipif(os.name != "nt", reason="the path limit is a Windows rule")
-@pytest.mark.parametrize("depth", [100, 250])
+@pytest.mark.parametrize("depth", [180, 250])
 def test_too_deep_workspace_is_refused_with_the_path_limit(workspace: Path, depth: int) -> None:
     deep = workspace / ("x" * max(1, depth - len(str(workspace)) - 1))
     if depth < 248:
