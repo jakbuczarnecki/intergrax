@@ -19,6 +19,7 @@ from intergrax.collaborative_work.in_memory_repository import (
     InMemoryAssignmentRepository,
     InMemoryWorkItemExecutionLinkRepository,
 )
+from intergrax.contracts.collaborative_work import AssignmentState
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.queueing.providers.document_store.document_store_task_queue import (
     DocumentStoreTaskQueue,
@@ -292,6 +293,38 @@ def test_a_second_worker_does_nothing_while_the_first_holds_the_job(harness: _Ha
     assert seen[0].job_state == "RUNNING"
     assert harness.port.calls == 1
     assert final.job_state == ("SUCCEEDED" if mode == "DETERMINISTIC_SCAFFOLD" else "WAITING")
+
+
+def test_a_long_port_call_keeps_the_lease(harness: _Harness) -> None:
+    service = harness.service(lease_seconds=1)
+    job = harness.submit(service, harness.request_ref())
+    seen: list[c.EngineeringJobRecord] = []
+
+    def outlast_the_lease() -> None:
+        time.sleep(2.5)
+        seen.append(harness.run(service, job, OTHER_WORKER))
+
+    harness.port.during = outlast_the_lease
+
+    final = harness.run(service, job)
+
+    assert seen[0].job_state == "RUNNING"
+    assert harness.port.calls == 1
+    assert final.job_state == "SUCCEEDED"
+
+
+def test_a_succeeded_job_completes_its_assignment(harness: _Harness) -> None:
+    service = harness.service()
+    job = harness.submit(service, harness.request_ref())
+    assignments = service._assignments  # pyright: ignore[reportPrivateUsage]
+    key = {"tenant_id": SCOPE.tenant_id, "workspace_id": SCOPE.workspace_id, "assignment_id": job.assignment_id}
+    before = assignments.get(**key)
+
+    assert harness.run(service, job).job_state == "SUCCEEDED"
+
+    after = assignments.get(**key)
+    assert before is not None and before.state is AssignmentState.ACTIVE
+    assert after is not None and after.state is AssignmentState.COMPLETED
 
 
 def test_an_agentic_job_keeps_the_reference_only(harness: _Harness) -> None:
