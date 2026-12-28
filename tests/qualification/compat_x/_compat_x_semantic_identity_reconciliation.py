@@ -36,7 +36,7 @@ ACCEPTED_P0_STABLE_INVENTORY_SHA256 = "7a39eec8a37f4af21d9a6aca90981a4e6f5ed83fc
 # Current-head closed-world inventory after COMPAT-X-R3 envelope version authority (lineage preserved above).
 # ROADMAP-REPLAY-X L2 corrective wave @ 05549f9 — current-head replay remainder (historical P0 @ 0e526219 frozen).
 REPLAY_X_COMPAT_LINEAGE_HEAD_SHA = "05549f9acb9ecedf910c7470d442bba5d0a27337"
-PDC_X_P7_REPIN_MEASURED_AT_SHA = "c24f140c160a91f2c3a0035ac7a8667f5c5818eb"
+PDC_X_P7_REPIN_MEASURED_AT_SHA = "47c7841f5dc50630ffdec4fc572177406e20cc69"
 # T-IGX-041-L (debt item Z-D1): re-pinned at 63005e290 after the PDC-X product changes (D1, D4 to D8, MCP-SERVER-X).
 # Replay-accepted values at 05549f9: remainder 7355, raw 7356, semantic surfaces 2031, legacy-projected 1933,
 # exclusions 5325, remainder fingerprint 9dfd146f3b50bd56a8b997664569ac538396d322ceb21eb6682aa75a862716fa.
@@ -104,14 +104,14 @@ PDC_X_P7_REPIN_MEASURED_AT_SHA = "c24f140c160a91f2c3a0035ac7a8667f5c5818eb"
 # raw 7649, surfaces 2139; 2 wire exclusion ids moved by line in the tool invoker.
 # ECS-S2-01 RP15 re-pin at 00349f4ae3, the tree that combines PR 2361 (7f6de042) with the campaign branch: against
 # RP14 one compat.shim heuristic hit more (host_tenant_refusal.py, OD-AF-93), six wire exclusion ids moved by line.
-# ECS-S2-01 RP16 re-pin at c24f140c16: the stored task snapshot check moved from the debug progress service into
-# checkpoint_resume_validation.py, a scanned module: one wire call and its exclusion more.
-REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7649
-REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "ccb215ce053d82d13ed2c18567e09ede5bd6850aadaea23c917503f9f9335327"
-ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7650
+# ECS-S2-01 RP16 re-pin at 47c7841f5d: the one stored task snapshot parse of checkpoint_resume_validation.py is on
+# another line of that module; one exclusion id follows it, no count changes.
+REPLAY_X_ACCEPTED_REMAINDER_RAW_CANDIDATES = 7648
+REPLAY_X_ACCEPTED_REMAINDER_FINGERPRINT_SHA256 = "c3197abb1fea855596849f0d71c8cd2d1f87b2d2c616d329bdb1f5a614b06456"
+ACCEPTED_CURRENT_HEAD_RAW_CANDIDATES = 7649
 ACCEPTED_CURRENT_HEAD_SEMANTIC_SURFACES = 2139
 ACCEPTED_CURRENT_HEAD_LEGACY_PROJECTED_SEMANTIC_SURFACES = 2042
-ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5511
+ACCEPTED_CURRENT_HEAD_EXCLUSIONS = 5510
 R3_PRODUCTION_IMPLEMENTATION_SHA = "69f5e6fcb34918a43a602c1e00b079656c79c9a5"
 R3_RECONCILIATION_LINEAGE_HEAD_SHA = REPLAY_X_COMPAT_LINEAGE_HEAD_SHA
 R3_RUNTIME_EVENT_SCHEMA_VERSION_CANDIDATE_ID = (

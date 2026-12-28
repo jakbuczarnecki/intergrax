@@ -142,8 +142,6 @@ _KNOWN_GROUPS = frozenset(
         "G-120b41a11",
         # ECS-S2-01 RP14 re-pin: tenant binding of the tool handlers (PR 2361)
         "G-b3eacb8fc",
-        # ECS-S2-01 RP16 re-pin: stored task snapshot check in the canonical validation module
-        "G-c24f140c1",
     }
 )
 
