@@ -101,6 +101,10 @@ def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str
         ECS_S2_01_RP16_PROD_DELTA_BATCHES,
         ECS_S2_01_RP16_QUALIFICATION_HEAD,
     )
+    from tests.qualification.roadmap_replay_x._ecs_s2_01_rp17_prod_delta import (
+        ECS_S2_01_RP17_PROD_DELTA_BATCHES,
+        ECS_S2_01_RP17_QUALIFICATION_HEAD,
+    )
 
     p27_keys = {
         (head, path) for head, path, _, _ in (*AFS_W3_22_P27_PROD_DELTA_ROWS, *AFS_W7_PROD_DELTA_ROWS) if path in paths
@@ -111,7 +115,8 @@ def _without_p27_rows_for(rows: tuple[ProdDeltaDisposition, ...], paths: set[str
     rp14_keys = {(ECS_S2_01_RP14_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP14_PROD_DELTA_BATCHES if p in paths}
     rp15_keys = {(ECS_S2_01_RP15_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP15_PROD_DELTA_BATCHES if p in paths}
     rp16_keys = {(ECS_S2_01_RP16_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP16_PROD_DELTA_BATCHES if p in paths}
-    later_keys = p27_keys | rp11_keys | rp12_keys | rp13_keys | rp14_keys | rp15_keys | rp16_keys
+    rp17_keys = {(ECS_S2_01_RP17_QUALIFICATION_HEAD, p) for p, _, _ in ECS_S2_01_RP17_PROD_DELTA_BATCHES if p in paths}
+    later_keys = p27_keys | rp11_keys | rp12_keys | rp13_keys | rp14_keys | rp15_keys | rp16_keys | rp17_keys
     return tuple(r for r in rows if (r.qualification_head_sha, r.path) not in later_keys)
 
 

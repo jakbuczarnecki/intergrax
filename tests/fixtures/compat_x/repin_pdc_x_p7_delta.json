@@ -3616,7 +3616,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:907:1",
+      "id": "exclusion.wire.intergrax.runtime.long_running.postgresql_task_checkpoint_store.py::module_level.model_validate:916:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3660,7 +3660,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:993:1",
+      "id": "exclusion.wire.intergrax.runtime.long_running.store.py::module_level.model_validate:1002:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3792,11 +3792,11 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1499:2",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump:1505:2",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2731:1",
+      "id": "exclusion.wire.intergrax.runtime.nexus.tools.invoker.py::module_level.model_dump_json:2737:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
@@ -3992,7 +3992,7 @@
       "reason": "internal_wire_call_not_public_compat_surface"
     },
     {
-      "id": "exclusion.wire.intergrax.runtime.long_running.checkpoint_resume_validation.py::module_level.model_validate:827:1",
+      "id": "exclusion.wire.intergrax.runtime.long_running.checkpoint_resume_validation.py::module_level.model_validate:829:1",
       "reason": "internal_wire_call_not_public_compat_surface"
     }
   ],
