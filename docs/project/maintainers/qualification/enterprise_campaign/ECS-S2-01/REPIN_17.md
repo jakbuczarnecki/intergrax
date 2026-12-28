@@ -50,7 +50,7 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | TRACE-X, 43 files in three runs | before merge | 277, 237 and 229 passed |
 | TRACE-X, 43 files in three runs, rerun | `1c5093886d` | 277, 237 and 229 passed |
 | replay ledger, six files without row-head freshness | `03b4f6ff9b` | 408 passed |
-| complete row-head freshness file | FRESHREV | FRESHRESULT |
+| row-head freshness file, complete, one run (limit 9000 s) | `88aca50d76` | 16 passed (2563 s) |
 | cross-cutting register test and `tests/unit/applications/test_application_dependency_model.py`, one run | `4306fef70f` | 36 passed |
 | unit: long_running, nexus/tools, human grant lifecycle, cost providers, cost quota scope kind | before merge | 992 passed, 11 skipped |
 | NPSC-5E files and the engine certification | before merge | 156 passed |
@@ -65,7 +65,14 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 
 The legal application tests were not run here, and the cited run is before FIXD, which changed the legal router and
 its identity test. The source is the independent check of the second batch, item ECS-S5-42-FIXCV,
-`ECS-S5-42/INDEPENDENT_CHECK_FIXC.md`. The LKW test files that are row witnesses were not run here.
+`ECS-S5-42/INDEPENDENT_CHECK_FIXC.md`. Row witnesses not run by the implementer in this item: the legal serving identity test and the legal tenant binding
+test, and the three LKW files (`test_vendor_knowledge_cross_provider_e2e.py`,
+`test_lkw_technical_account_identity.py`, `test_managed_workspace_api.py`). Runs of the FIXDV checker, not of the
+implementer, at `88aca50d76` (`ECS-S5-42/INDEPENDENT_CHECK_FIXD.md`, commit `99e507d2af`, branch `ecs-s5-42-fixdv`,
+not part of this branch): legal serving tests and tenant binding 24 passed, and the new LKW node passed. The LKW
+cross-provider end-to-end and technical account identity witnesses have no run by either.
+
+The last commits of this branch change only this record, after the freshness run at `88aca50d76`.
 
 The gate's own functions, called directly on the committed state at `6fbbc39ba2`, found no stale row and no unrowed
 path beyond the known sets.
@@ -91,9 +98,22 @@ The whole second half in one or two runs reached the 3400 s limit; those timed-o
 - `test_npsc5f_final_head_matches_origin_development`: outside a CI candidate run it requires HEAD to equal
   `origin/development`, so it fails on any feature branch. Reasoning from the test code, not a baseline run.
 - `test_unit_tests_collect_without_errors`: 19 collection errors, all under
-  `tests/unit/platform_proofs/scenarios/verified_product_identification`; the tracebacks in the log report that
-  `pyarrow` is not installed. This branch changes nothing under `platform_proofs`.
+  `tests/unit/platform_proofs/scenarios/verified_product_identification`, all `ModuleNotFoundError: No module named
+  'pyarrow'` (optional extra `platform-proofs-vpi-dataset`, not installed here; confirmed by the coordinator's
+  collection of `tests/unit/platform_proofs` in this worktree). This branch changes nothing under `platform_proofs`.
 - the two `dg005` tests (next section).
+
+## The two `dg005` tests
+
+`test_obs_dg005_distributed_topology_qualification.py` unpacks an archive of the repository under its pytest
+basetemp. In this worktree both tests failed with `FileNotFoundError` on paths of 264 to 267 characters (long paths
+are disabled on this machine). Rerun of the two nodes with `--basetemp=D:/Projekty/intergrax/.tmp/b5`:
+
+- `test_dg005_process_isolated_topology_qualification` passed (its longest path becomes 257 characters).
+- `test_dg005_empty_backend_sees_no_writer_evidence` still failed: `FileNotFoundError` on a path of 267 characters
+  (`...dg005-empty0\seed\...\execution_records\synthetic_pass.post.json`). Cause not confirmed by a passing run.
+
+The unpacked files named in the errors date from before the repair batches.
 
 ## Publication condition
 
