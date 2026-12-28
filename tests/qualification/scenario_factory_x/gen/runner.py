@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
+from ..common.preconditions import missing_preconditions
 from ..common.run_bundle import (
     EngineeringMode,
     RunBundle,
@@ -65,6 +66,22 @@ class GenRequest:
     run_id: str
     engineering_mode: EngineeringMode
     seal_record: Path | None = None
+    #: The product host the runner drives; it is asked for its test doubles.
+    base_url: str | None = None
+
+
+#: A GEN run reveals the set, so it is gated in every engineering mode (SFS-W5-04 depends).
+RECORDS = ("GATE-SFX-ENTRY", "GATE-INTELLIGENCE-CONSUME", "GATE-SEF-CONSUME")
+DECISIONS = ("OD-SFX-07",)
+
+
+def missing_for(request: GenRequest, tree_state: TreeReader) -> list[str]:
+    found = missing_preconditions(
+        request.repo_root, records=RECORDS, decisions=DECISIONS, tree_state=tree_state, base_url=request.base_url
+    )
+    if request.base_url is None:
+        found.append("input --base-url")
+    return found
 
 
 @dataclass(frozen=True)
@@ -81,8 +98,12 @@ def run_sealed_set(
     runner_factory: Callable[[], ProblemRunner],
     *,
     tree_state: TreeReader = read_tree_state,
+    preconditions: Callable[[GenRequest, TreeReader], list[str]] = missing_for,
 ) -> dict[str, Any]:
-    # Order matters: without a reveal record nothing else is read.
+    # Order matters: an unready run reads nothing, and without a reveal record nothing else is read.
+    missing = preconditions(request, tree_state)
+    if missing:
+        raise GenRefused("preconditions are not met: " + "; ".join(missing))
     reveal = load_record(request.reveal_record, RevealRecord, "reveal")
     custody = load_record(request.custody_record, CustodyRecord, "custody")
     seal_path = request.seal_record or request.repo_root / SEAL_RECORD

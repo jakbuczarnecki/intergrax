@@ -22,6 +22,7 @@ ENVIRONMENT_NAMES = tuple(sorted(os.environ))
 
 import asyncio  # noqa: E402
 import importlib  # noqa: E402
+import re  # noqa: E402
 import secrets  # noqa: E402
 import socket  # noqa: E402
 import time  # noqa: E402
@@ -50,6 +51,9 @@ _REFUSED_EVENTS = frozenset(
         "_winapi.CreateProcess",
     }
 )
+
+#: What a failure code of the platform looks like; anything else could carry content.
+_PLATFORM_CODE = re.compile(r"[a-z0-9_.]+(?:: [a-z0-9_]+)?")
 
 
 def _in_socketpair() -> bool:
@@ -192,6 +196,20 @@ def _state_ready(channel: int) -> None:
         time.sleep(0.01)
 
 
+def _detail_code(error: BaseException | None) -> str:
+    """The stable code the platform gave a context failure; anything else is left out."""
+    from intergrax.context.budget.contracts import ContextBudgetUnsatisfiableError
+    from intergrax.context.planning import ContextPlanningError
+
+    if isinstance(error, ContextPlanningError):
+        code = error.reason
+    elif isinstance(error, ContextBudgetUnsatisfiableError):
+        code = str(error)
+    else:
+        return ""
+    return code if _PLATFORM_CODE.fullmatch(code) else ""
+
+
 def _answer(request_bytes: bytes, ready: Callable[[], None]) -> Any:
     from intergrax.agents.acp_budget_enforcement_bridge import AcpBudgetExceededError
 
@@ -202,6 +220,7 @@ def _answer(request_bytes: bytes, ready: Callable[[], None]) -> Any:
             environment_names=ENVIRONMENT_NAMES,
             reason=reason,  # type: ignore[arg-type]
             error_type="" if error is None else type(error).__name__,
+            detail_code=_detail_code(error),
         )
 
     if len(request_bytes) > wire.MAX_REQUEST_BYTES:

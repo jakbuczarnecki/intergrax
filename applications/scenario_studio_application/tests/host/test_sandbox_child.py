@@ -12,6 +12,8 @@ from typing import Any, Literal
 import pytest
 from agents.scenario_factory.execution import DeliveredPackage, DigestRefused, PackageRefused
 from agents.scenario_factory.tests.execution import support as execution
+from intergrax.context.budget.contracts import ContextBudgetUnsatisfiableError
+from intergrax.context.planning import ContextPlanningError
 from intergrax.contracts.execution_identity import mint_task_id
 from intergrax.runtime.events.stores.sqlite_runtime_event_store import SQLiteRuntimeEventStore
 from intergrax.runtime.task.task import TaskState
@@ -230,6 +232,30 @@ def test_the_child_refuses_a_composition_that_is_not_the_one_sent(
     answer = wire.CHILD_RESPONSE.validate_json(response)
 
     assert isinstance(answer, wire.ChildFailure) and answer.reason == "MISMATCH"
+
+
+def test_the_platform_code_of_a_context_failure_is_reported_without_content() -> None:
+    unsatisfiable = ContextBudgetUnsatisfiableError(detail="mandatory_reserve_exceeds_available_input")
+    planning = ContextPlanningError("mandatory_context_exceeds_model_limit")
+
+    assert sandbox_child._detail_code(unsatisfiable) == (
+        "budget.unsatisfiable.mandatory_overflow: mandatory_reserve_exceeds_available_input"
+    )
+    assert sandbox_child._detail_code(planning) == "mandatory_context_exceeds_model_limit"
+    assert sandbox_child._detail_code(ContextPlanningError("Invoice of Jan Kowalski")) == ""
+    assert sandbox_child._detail_code(ValueError("secret_code")) == ""
+
+
+def test_the_detail_code_of_a_failed_case_reaches_the_host(scaffold: _Scaffold, tmp_path: Path) -> None:
+    body = wire.ChildFailure(
+        environment_names=(), reason="ERROR", detail_code="mandatory_context_exceeds_model_limit"
+    ).model_dump_json()
+
+    with pytest.raises(SandboxChildError) as failed:
+        _run(scaffold.runtime(child=_child(tmp_path, f"print({body!r})\n")))
+
+    assert failed.value.code == "sfx.sandbox.child_error"
+    assert failed.value.detail_code == "mandatory_context_exceeds_model_limit"
 
 
 @pytest.mark.parametrize("event", ["socket.connect", "socket.getaddrinfo", "subprocess.Popen", "_winapi.CreateProcess"])

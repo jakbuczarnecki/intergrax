@@ -63,9 +63,10 @@ _END_SECONDS = 10
 class SandboxChildError(RuntimeError):
     """The child process gave no usable answer; the case is a failed one, never a pass."""
 
-    def __init__(self, code: str) -> None:
-        super().__init__(code)
+    def __init__(self, code: str, detail_code: str = "") -> None:
+        super().__init__(f"{code} ({detail_code})" if detail_code else code)
         self.code = code
+        self.detail_code = detail_code
 
 
 class _ReplayRuns(RunRecordStore):
@@ -222,12 +223,14 @@ class ScaffoldSandboxRuntime:
         if not {name.upper() for name in answer.environment_names} <= wire.CHILD_ENVIRONMENT_NAMES:
             raise SandboxChildError("sfx.sandbox.environment_not_minimal")
         if isinstance(answer, wire.ChildFailure):
-            _LOGGER.warning("sandbox child did not finish a case: %s %s", answer.reason, answer.error_type)
+            _LOGGER.warning(
+                "sandbox child did not finish a case: %s %s %s", answer.reason, answer.error_type, answer.detail_code
+            )
             if answer.reason == "POLICY":
                 raise PermissionError("the sandbox child stopped on a policy refusal")
             if answer.reason == "ENVIRONMENT":
                 raise OSError("the sandbox child could not use its environment")
-            raise SandboxChildError(f"sfx.sandbox.child_{answer.reason.lower()}")
+            raise SandboxChildError(f"sfx.sandbox.child_{answer.reason.lower()}", answer.detail_code)
         return answer
 
     def _accept(self, response: bytes, task_id: str) -> ChildExecution:
