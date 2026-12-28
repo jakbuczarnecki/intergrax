@@ -37,10 +37,10 @@ Reading method: the net diff `75879377..4d605cc0` over `intergrax` and `applicat
 | 1 | d02f5d3acc | 9 | bind RAG tool tenant to the run tenant (fail-closed) | RAG handlers take the tenant from the run | holds |
 | 2 | 7be44796b8 | 7 | refuse wired-store tools and job-key reuse across tenants | foreign tenant refused before the store | holds |
 | 3 | ab2b225b47 | 7 | bind message bus, interaction, notify and trajectory tools to the run tenant | `RunTenantBoundToolHandler`: input may only repeat the run tenant | holds |
-| 4 | 56fc54fb5c | 2 | refuse tool calls of a run whose tenant differs from the wiring tenant | invoker check on both call paths | holds; inactive without a wired tenant (F-G9-01) |
+| 4 | 56fc54fb5c | 2 | refuse tool calls of a run whose tenant differs from the wiring tenant | invoker check on both call paths | holds; inactive without a wired tenant (F-G9-03) |
 | 5 | b3eacb8fcc | 6 | tenant-bind records, vector store, SQL, graph, document and codecraft tools | run tenant replaces or is checked against the input | holds |
-| 6 | f7cb7cc146 | 1 | serve cloud task status and result only for a recorded tenant owner | owner check before the result cache | holds, fail closed (F-G9-03) |
-| 7 | af309f5fe4 | 3 | bind Celery by-id operations to the tenant task index | status, result and cancel need an index entry | holds, fail closed (F-G9-03) |
+| 6 | f7cb7cc146 | 1 | serve cloud task status and result only for a recorded tenant owner | owner check before the result cache | holds, fail closed (F-G9-05) |
+| 7 | af309f5fe4 | 3 | bind Celery by-id operations to the tenant task index | status, result and cancel need an index entry | holds, fail closed (F-G9-05) |
 | 8 | 1d22698ff1 | 18 | one host serves one tenant (M1, M2) | host tenant admission in hosts and routers | holds for hosts that name a tenant |
 | 9 | a1c5cb6d0f | 11 | bind the host tenant in the host layer, outside the execution core | `TenantBoundHostTaskExecution` | holds: the 25 parent fields are all carried over |
 | 10 | 2ff335eab4 | 19 | gate self-composed worker runs, application-owned tools, contractor hosts and /runs admission on the host tenant | workers pass the bound execution; registry copies keep the wiring tenant | holds |
@@ -96,9 +96,9 @@ By reading, no defect was found that lets a tenant pass a gate the delta adds on
 
 | Point | Session B position |
 |---|---|
-| Cloud queue status and result refused across instances, processes and restarts without a store | confirmed by reading; fail closed (F-G9-03) |
-| Celery by-id paths refused without a KV store | confirmed by reading; fail closed (F-G9-03) |
-| Unauthenticated non-strict local mode of the governed contractor not gated | confirmed by reading (F-G9-01) |
+| Cloud queue status and result refused across instances, processes and restarts without a store | confirmed by reading; fail closed (F-G9-05) |
+| Celery by-id paths refused without a KV store | confirmed by reading; fail closed (F-G9-05) |
+| Unauthenticated non-strict local mode of the governed contractor not gated | confirmed by reading (F-G9-03) |
 | `document_parser.py` COMPAT-X entry pending; OD-AF-90 and OD-AF-93 hits | not examined beyond the source-path read allowlist of the document handlers |
 | 56 replay-X rows PENDING VERIFICATION | not examined |
 | Only full CI run of the package red (run 52156543680 at `82c0e98eeb`) | not examined; no CI was dispatched |
@@ -112,3 +112,15 @@ By reading, no defect was found that lets a tenant pass a gate the delta adds on
 - Scaffold templates that compose a host were not examined.
 - No behaviour was exercised beyond the single replay. No CI, no other pytest run, no `verify_iiac_policy_activation` run.
 - No certifier record, no session manifest and no change to `IIAC_POLICY_ACTIVATION_RECORD.json`.
+
+## 10. Addendum 2026-12-28 (Session B, same auditor)
+
+Added after review of PR 2368 at `43f4f93a27`. The text above is kept as written, apart from six corrected finding citations (section 3, commits 4, 6 and 7; section 8, cloud queue, Celery and contractor rows). The verdict stays **FAIL**.
+
+Identification by collection only: the matrix command was run with `--collect-only -q`, a separate `--basetemp` and no `--junitxml`. No test was executed. Output: `.tmp/proof/rb2-g9/collect.txt` (not committed).
+
+- Collected: 1124 tests.
+- Result 222 (F-G9-02): `applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py::test_host_execution_serves_only_the_host_tenant`. The position is derived from collection order, which matches the three skip positions of the replay. The file is added in the audited delta.
+- Timeout: at result 658/659. Projected full duration at the observed pace: about 4100 s (a rough figure; the unmeasured tests were not timed).
+- No shard of CI run 52233897973 (at `924360fe61`) runs `applications/*/tests`, so that run gives no result for this test.
+- Cause of the failure: not determined. F-G9-01 and F-G9-02 stay open.
