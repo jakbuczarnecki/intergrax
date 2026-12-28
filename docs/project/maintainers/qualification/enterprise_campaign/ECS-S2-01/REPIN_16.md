@@ -6,33 +6,24 @@ allowlist changed. Branch `ecs-s2-01-rp16`, from `6a7888927e7b29e7e33d122019b6bf
 
 ## Product change
 
-Commit `c24f140c16`. The STATE-X gate reported a raw stored task snapshot parse in
+Commits `c24f140c16` and `47c7841f5d`. The STATE-X gate reported a raw stored task snapshot parse in
 `intergrax/debug/progress_service.py`. The check moved, with the same returned text and logging, to the public function
 `task_snapshot_error` at the end of `intergrax/runtime/long_running/checkpoint_resume_validation.py`.
-The warning is now logged under that module's logger.
+The warning is now logged under that module's logger. The second commit leaves one private function that parses the
+stored snapshot, used by both that check and the resume validation (STATE-X gate q22).
 
 ## Rows
 
 Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp16_prod_delta.py`, two path-exact rows, row head
-`c24f140c160a91f2c3a0035ac7a8667f5c5818eb`. `_without_p27_rows_for` also drops RP16 rows (no assertion changed).
+`47c7841f5dc50630ffdec4fc572177406e20cc69`. `_without_p27_rows_for` also drops RP16 rows (no assertion changed).
 
 ## COMPAT-X inventory re-pin
 
-Measured with the unchanged scanner.
-
-| Counter | Before (RP15) | After |
-|---|---|---|
-| raw candidates | 7649 | 7650 |
-| remainder | 7648 | 7649 |
-| semantic surfaces | 2139 | 2139 |
-| legacy-projected surfaces | 2042 | 2042 |
-| exclusions | 5510 | 5511 |
-| `compat.shim` | 534 | 534 |
-| remainder fingerprint | `c3197abb...6456` | `ccb215ce...5327` |
-| unclassified | none | none |
-
-The one new candidate and its exclusion are the `model_validate` call of the moved check: the debug module was not
-counted, the long-running module is. The reviewed shim list stays 34 added and 2 removed.
+Measured with the unchanged scanner at `47c7841f5d`. No counter changes (raw candidates 7649, remainder 7648, semantic
+surfaces 2139, legacy-projected surfaces 2042, exclusions 5510, `compat.shim` 534, remainder fingerprint
+`c3197abb...6456`, nothing unclassified). The one parse call of the long-running module moved to another line, so one
+exclusion id changed: `...model_validate:362:1` removed, `...model_validate:827:1` added. The reviewed shim list stays
+34 added and 2 removed.
 
 ## Other records of this batch
 
