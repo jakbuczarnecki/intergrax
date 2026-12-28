@@ -468,3 +468,52 @@ Observed while reading, not repaired (outside this item):
   by default. The missing extra is latent. Not run.
 
 Nothing here is independently verified.
+
+## Repair of the FIXD check findings and two further observations
+
+ECS-S5-42-FIXE, input revision `00a005f8990da328ec7aaa817e7944a0e121dc92` (the product commit). Findings of `INDEPENDENT_CHECK_FIXD.md`.
+
+| finding | repair | test | what is left |
+|---|---|---|---|
+| H1 | `LEGAL_LLM_PROVIDER` / `LEGAL_LLM_MODEL` select the legal host's LLM profile; else `INTERGRAX_LLM_*`; else no profile (refused). An unknown provider is refused. | `test_legal_llm_selection.py` (3 of its 5 cases failed before the change) | The adapter registry is replaced by a recorder; no model was called. The application declares `llm-ollama` only. |
+| H2 | Test only: after both owners search, the other tenant's vector records are stored under the owner's workspace id and the store may return the owner's records only. | `test_managed_workspace_api.py` | See below. |
+| H5 | Not repaired. | - | A decision is needed. |
+| H6 | The legal `BUILD_AND_DEPLOY.md` says that `LEGAL_INCLUDE_MCP=true` needs the `mcp` extra. | - | The extra is still not declared. The MCP host was not started. |
+| dispute_sim and research extras | Both declare `observability-otlp` and `rag-langchain-embeddings`. `uv.lock` changed only in their dependency edges. | `test_application_dependency_model.py` (now derived from each shipped environment profile) | Not run in a container. |
+
+H2 under mutation: with the tenant condition removed from `matches_payload`, the node fails at the store assertion: the
+store query returns nothing, because the reconstruction of a hit also checks the scope and refuses the foreign record
+(read from `native_provider_boundary.py`, not traced in the run). Workspace ids are server-generated `uuid4` values, so
+the product does not give two tenants the same id.
+
+H3 and H4 of the check are repaired in another item; no rows are added for them here.
+
+### X1: an LKW host's sync worker takes queued jobs of another tenant
+
+Cause of the `host_tenant_mismatch` seen while strengthening the test. It does not depend on the workspace id.
+
+- The LKW sync worker is built over the document store queue (`local_workspace_application/workspaces/sync_runtime.py`).
+  `DocumentStoreTaskWorker._drain` calls `claim_pending` without a tenant (`queueing/providers/document_store/colocated_worker.py:216`),
+  and `claim_pending` then takes pending rows of every tenant (`document_store_task_queue.py:785`, filter only when
+  `tenant_id` is given).
+- The claiming host runs the job through `TenantBoundHostTaskExecution`, which refuses another tenant
+  (`runtime/task/host_tenant_gate.py:35`). The operation ends `failed` with `host_tenant_mismatch`.
+- So with two hosts, one per tenant, on one durable store (the same `INTERGRAX_MONGODB_URI`), a tenant's own sync fails
+  whenever the other host's worker claims it first. Nothing foreign is executed or read: the gate fails closed.
+- Seen in two of three runs of the two-tenant node while both workers ran. The node now stops the first host's worker before
+  the second host syncs. Not run with MongoDB or two processes. Other users of the worker were not checked.
+
+### Container entry points and remaining extras
+
+- The `docker/Dockerfile` of legal, research, dispute_sim and governed_contractor starts `<app>.host.main:app`, a
+  `StrictProductionAsgiPlaceholder` that refuses every request, so the image `HEALTHCHECK` on `/health` cannot pass.
+  Read in each Dockerfile and `host/main.py`; no image was built.
+- The dependency test names the gaps it found outside this item in `_UNDECLARED_EXTRAS`: `observability-otlp` for
+  local_workspace_application and governed_contractor_application, `llm-ollama` for attestation_demo,
+  intergrax_assistant, lab and poc_template. The PostgreSQL store, rerank, search and document parser providers were not
+  checked.
+
+Runs: legal `tests/host` and `tests/serving` (51 passed); the dependency, env contract, LLM and read allowlist wiring and
+legal manifest and skill tests (60 passed); the LKW workspace API file with the dispute_sim and research host tests (38
+passed, the two-tenant node failed on X1 in its earlier form); the final node (passed; failed with the tenant condition
+removed); the legal dependency case with `llm-ollama` removed (failed). Nothing here is independently verified.
