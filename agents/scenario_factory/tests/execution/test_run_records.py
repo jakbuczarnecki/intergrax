@@ -90,6 +90,8 @@ async def test_an_unimplemented_domain_job_never_passes(world: World, runtime: R
     result = await world.run()
     observed = {item.case_id: item for item in result.observations}[first]
     assert (observed.status, observed.finding) == ("FAILED", "DOMAIN_JOB_NOT_IMPLEMENTED")
+    assert observed.failure is not None
+    assert observed.failure.code == "sfx.execution.domain_job_not_implemented"
     assert observed.output_json is None
     assert result.code_verdict == "FAILED"
 

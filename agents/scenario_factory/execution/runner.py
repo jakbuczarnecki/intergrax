@@ -432,6 +432,7 @@ class SandboxScenarioRunner:
                     answer = executed.task_result.answer
                     if answer.strip().endswith(UNIMPLEMENTED_ANSWER_SUFFIX):
                         status, outcome, finding = "FAILED", _FAILED, "DOMAIN_JOB_NOT_IMPLEMENTED"
+                        failure = CaseFailure(code="sfx.execution.domain_job_not_implemented")
                     else:
                         output = _output_json(answer)
                 else:
