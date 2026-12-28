@@ -1,8 +1,8 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ECS-S2-01-RP17 production delta dispositions: the product paths of ECS-S5-42-FIXB and FIXC, two test paths.
+"""ECS-S2-01-RP17 production delta dispositions: the product paths of ECS-S5-42-FIXB, FIXC and FIXD.
 
-One path-exact row per path, head = af3f1ae0d0. Each description was written from the diff. The witness is a test
+One path-exact row per path, head = 7a842b01db. Each description was written from the diff. The witness is a test
 file that exists and exercises the change; its run is recorded in ``REPIN_17.md``, which is not a ``witness=PASS``
 claim. The two LKW test files last changed by daa0ea37e8 (after RP16) had stale row heads.
 Produced by the implementer; not an independent verification.
@@ -12,16 +12,31 @@ from __future__ import annotations
 
 from typing import Final
 
-# The product commit of ECS-S5-42-FIXC, reachable through merge f0c15b6a1f; it contains 4ce53fc64b and daa0ea37e8.
-ECS_S2_01_RP17_QUALIFICATION_HEAD: Final[str] = "af3f1ae0d08dc9d59880bc7f724b561c1c697886"
+# The last product commit of ECS-S5-42-FIXD, reachable through merge 0d06ae4fdf; it contains af3f1ae0d0 and daa0ea37e8.
+ECS_S2_01_RP17_QUALIFICATION_HEAD: Final[str] = "7a842b01db769a8dc3bbdbb6932a17d426b51bda"
 
 ECS_S2_01_RP17_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
+        "applications/legal_application/pyproject.toml",
+        "203db66b3f, aa0cb9d9d6: the extras of the default providers and of OTLP are declared.",
+        "tests/unit/applications/test_application_dependency_model.py",
+    ),
+    (
+        "applications/legal_application/docs/BUILD_AND_DEPLOY.md",
+        "203db66b3f, aa0cb9d9d6: the build notes name the declared extras.",
+        "tests/unit/applications/test_application_dependency_model.py",
+    ),
+    (
+        "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+        "ad74bba74d: test file: two indexed tenants over one storage never see each other's source.",
+        "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+    ),
+    (
         "applications/legal_application/serving/fastapi_router.py",
         (
-            "4ce53fc64b, af3f1ae0d0: the router passes the authenticated caller to the task as a service "
-            "principal, never a human approver; a body value that conflicts with an authenticated one is "
-            "refused."
+            "4ce53fc64b, af3f1ae0d0, 7a842b01db: the router passes the authenticated caller to the task as a "
+            "service principal, never a human approver; a conflicting body value and an authenticated caller "
+            "without a tenant are refused."
         ),
         "applications/legal_application/tests/serving/test_legal_serving_identity.py",
     ),
@@ -38,8 +53,8 @@ ECS_S2_01_RP17_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
         "applications/legal_application/tests/serving/test_legal_serving_identity.py",
         (
-            "4ce53fc64b, af3f1ae0d0: test file: the authenticated identity reaches the task; a key is not a "
-            "human approver and a conflicting body tenant is refused."
+            "4ce53fc64b, af3f1ae0d0, 7a842b01db: test file: the authenticated identity reaches the task; a key "
+            "is not a human approver; a conflicting body tenant and a tenant-less caller are refused."
         ),
         "applications/legal_application/tests/serving/test_legal_serving_identity.py",
     ),
