@@ -6,7 +6,7 @@
   "auditor_role": "independent-quality-auditor",
   "auditor_session_id": "a72fedbe2adc2de34",
   "policy_version": "IIAC-2026-11-05.1",
-  "verdict": "FAIL",
+  "verdict": "CONDITIONAL",
   "candidate": {
     "audited_implementation_sha": "4d605cc0ce7ed1a469ee4b9a42441a91e411d999",
     "audited_tree": "94974dc4f2505c42326b859f217c6225c450f12a",
@@ -130,5 +130,71 @@
       "INFO": 1
     },
     "verdict": "FAIL"
+  },
+  "verdict_history": [
+    "FAIL (first replay)",
+    "FAIL (second replay)",
+    "CONDITIONAL (segments A and B)"
+  ],
+  "segmented_replay": {
+    "date": "2026-12-28",
+    "item": "AFS-W4-02-P383",
+    "authority": "relayed by the orchestrator (OD-AF-102, not in the repository at the segment head, not verified)",
+    "segment_head": "fc9519902616f9195cc7382af756571713f06754",
+    "single_complete_replay": false,
+    "segments": [
+      {
+        "id": "A",
+        "content": "25 matrix files after the freshness file",
+        "started": "2026-12-28T14:51:49Z",
+        "ended": "2026-12-28T15:00:53Z",
+        "duration_s": 543.5,
+        "exit_code": 0,
+        "passed": 460,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "id": "B",
+        "content": "freshness nodes 662-664",
+        "started": "2026-12-28T15:01:40Z",
+        "ended": "2026-12-28T15:24:47Z",
+        "duration_s": 1387.0,
+        "exit_code": 0,
+        "passed": 3,
+        "failed": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "coverage": {
+      "collected": 1124,
+      "replay_2_positions": "1-661",
+      "segment_b_positions": "662-664",
+      "segment_a_positions": "665-1124",
+      "passed": 1121,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 3
+    },
+    "runbook_step_11": "not satisfied as written (not one command, no Operator-set flag); substance evidenced",
+    "condition": "The Operator records, naming G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999, that the segmented evidence satisfies step 11, or one complete run of the single command reports all 1124 nodes with none red.",
+    "finding_states": {
+      "F-G9-01": "open as the condition",
+      "F-G9-02": "closed (not reproduced)",
+      "F-G9-03": "open",
+      "F-G9-04": "open",
+      "F-G9-05": "unchanged",
+      "F-G9-06": "open (slow, not hung)"
+    },
+    "open_counts": {
+      "BLOCKER": 0,
+      "CRITICAL": 0,
+      "MAJOR": 1,
+      "MINOR": 3,
+      "INFO": 1
+    },
+    "verdict": "CONDITIONAL"
   }
 }

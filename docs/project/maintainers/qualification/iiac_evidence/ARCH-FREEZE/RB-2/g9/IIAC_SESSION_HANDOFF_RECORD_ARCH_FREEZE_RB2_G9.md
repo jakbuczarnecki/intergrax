@@ -5,7 +5,7 @@
 | `independent-quality-auditor` (Session B) | Certifier, then Operator / activation delegate |
 
 - **Stage ID:** `IIAC-GOV-1`
-- **Verdict:** FAIL (no PASS: replay incomplete, one unidentified failure; see the findings JSON)
+- **Verdict:** CONDITIONAL (current, not certifying; see the last section). Earlier: FAIL after the first and second replays.
 - **Policy Version:** `IIAC-2026-11-05.1`
 - **Date (ISO8601):** 2026-12-28
 - **Audited Implementation SHA:** `4d605cc0ce7ed1a469ee4b9a42441a91e411d999` (tree `94974dc4f2505c42326b859f217c6225c450f12a`)
@@ -49,3 +49,11 @@
 - Consent relayed by the orchestrator (OD-AF-101, not in the repository at the replay head).
 - The first replay's failed result 222 passed after `ollama` was installed (environment miss by inference).
 - A certifier cannot rely on either replay for a complete green run. Details: dossier section 11.
+
+## Segments A and B 2026-12-28 (AFS-W4-02-P383)
+
+- **Verdict:** CONDITIONAL. Not a PASS and not activation authority.
+- Head `fc9519902616f9195cc7382af756571713f06754` (`docs/` only after G2). Segment A: 460 passed. Segment B: 3 passed. With replay 2: 1124 of 1124 reported, 1121 passed, 3 skipped, 0 failed.
+- Segmented evidence, not one complete replay; runbook step 11 is not satisfied as written.
+- Condition: the Operator records, naming G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`, that the segmented evidence satisfies step 11, or one complete run of the single command is green.
+- Consent relayed by the orchestrator (OD-AF-102, not in the repository at this head). Details: dossier section 12.

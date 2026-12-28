@@ -104,3 +104,11 @@ SECOND REPLAY 2026-12-28 (AFS-W4-02-P381), RUN ONCE, INCOMPLETE, VERDICT FAIL
 ........................................................................ [ 51%]
 ........................................................................ [ 57%]
 .............
+
+SEGMENTS A AND B 2026-12-28 (AFS-W4-02-P383), EACH RUN ONCE; SEGMENTED EVIDENCE, NOT ONE COMPLETE REPLAY
+  Head: fc9519902616f9195cc7382af756571713f06754 (docs/ only after the audited commit)
+  A: 25 files after the freshness file | 14:51:49Z .. 15:00:53Z | 543.5 s | exit 0 | 460 passed
+  B: freshness nodes 662-664 by node id | 15:01:40Z .. 15:24:47Z | 1387.0 s | exit 0 | 3 passed
+  Both: python scripts/hooks/igx_bounded.py run --name rb2-g9-seg-<a|b> --limit <7200|2400> --dir .tmp/proof/rb2-g9-3 --
+        uv run --no-sync pytest <targets> -q -rfEs --basetemp .tmp/pt/rb2g9-<a|b> --junitxml=.tmp/proof/rb2-g9-3/junit-<a|b>.xml
+  With replay 2 (nodes 1-661): 1124 of 1124 reported; 1121 passed, 3 skipped, 0 failed. Session B verdict: CONDITIONAL.
