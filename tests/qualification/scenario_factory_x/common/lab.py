@@ -22,8 +22,6 @@ from pathlib import Path
 
 import httpx
 
-from scenario_studio_application.manifest import build_scenario_studio_manifest
-
 DEFAULT_PG_BIN = Path("C:/Program Files/PostgreSQL/17/bin")
 _HOST_MODULE = "tests.qualification.scenario_factory_x.common.lab_host"
 
@@ -70,15 +68,13 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
         "max_cost_minor_units": 1,
         "currency": "USD",
     }
-    # The application packages live under ``applications/``; the host processes and this one need it.
-    applications = str(repo_root / "applications")
-    if applications not in sys.path:
-        sys.path.append(applications)
+    # Product roots as in the repository ``pythonpath``; the host processes and this one need them.
+    roots = [str(repo_root), str(repo_root / "agents"), str(repo_root / "applications")]
+    sys.path.extend(root for root in roots if root not in sys.path)
+    from scenario_studio_application.manifest import build_scenario_studio_manifest
 
     key_name = build_scenario_studio_manifest().environment.identity_profile.api_key_env
-    python_path = os.pathsep.join(
-        item for item in (str(repo_root), applications, os.environ.get("PYTHONPATH", "")) if item
-    )
+    python_path = os.pathsep.join([*roots, *filter(None, [os.environ.get("PYTHONPATH")])])
     return {
         **os.environ,
         "PYTHONPATH": python_path,
