@@ -85,3 +85,22 @@ unavailable). EBH-7 nodes are not in this list; replay-X and compat-X helper mod
 that the full CI run of the runbook covers.
 
 Note 2026-12-28 (AFS-G2-01-P379): run the full replay with the prefix `uv run --frozen --extra dev-ci --extra dev-unit-cert --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra parsing-web --group platform-proofs-vpi-dataset pytest` (extras of the CI gate-tests-shard job; the full matrix has not been run with it); the 1124 tests need about 70 minutes, see Session B dossier section 10 and continuation/AFS_G2_01_LIGHT_EVIDENCE_G9_4d605cc0.md.
+
+SECOND REPLAY 2026-12-28 (AFS-W4-02-P381), RUN ONCE, INCOMPLETE, VERDICT FAIL
+  Replay head: 886c25762a32ae13bf083ad886615fc153e47075 (docs/ only after the audited commit)
+  2026-12-28T09:38:13Z .. 11:38:14Z | 7201.0 s | state timeout | exit 124 (igx_bounded limit 7200 s)
+  661 of 1124 results printed: 658 passed, 0 failed, 0 errors, 3 skipped (69, 267, 271); 463 not reported
+  Command: python scripts/hooks/igx_bounded.py run --name rb2-g9-replay-2 --limit 7200 --dir .tmp/proof/rb2-g9-2 --
+           uv run --no-sync pytest <the 41 files above, in order> -q -rfEs --basetemp .tmp/pt/rb2g9-2
+           --junitxml=.tmp/proof/rb2-g9-2/junit.xml   (no JUnit written)
+  Progress output in full:
+....................................................................s... [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 19%]
+..................................................s...s................. [ 25%]
+........................................................................ [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 44%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+.............
