@@ -21,7 +21,7 @@ from pathlib import Path
 
 from agents.scenario_factory.contracts import ScenarioTestPlan, TestCase
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions, approval_payload_codecs
-from agents.scenario_factory.testplan import TenantRuntimeRequests
+from agents.scenario_factory.testplan import CaseInput, TenantRuntimeRequests
 from intergrax.applications.contracts.environment_profile import ApplicationEnvironmentProfile
 from intergrax.capability_catalog.adapters.skill import SkillBundleCatalogSource
 from intergrax.capability_catalog.adapters.tool import ToolBundleCatalogSource
@@ -188,11 +188,11 @@ def _sandbox_resources(events: SQLiteRuntimeEventStore, data: Path) -> SandboxRe
 class _HostRequests:
     """One platform request per case of the plan's tenant; the runner has checked the scope."""
 
-    def build(self, plan: ScenarioTestPlan, case: TestCase) -> RuntimeRequest:
+    def build(self, plan: ScenarioTestPlan, case: TestCase, case_input: CaseInput | None = None) -> RuntimeRequest:
         requests = TenantRuntimeRequests(
             tenant_id=plan.tenant_id, agent_id=RUN_RECORDER_PRINCIPAL_ID, user_id=RUN_RECORDER_PRINCIPAL_ID
         )
-        return requests.build(plan, case)
+        return requests.build(plan, case, case_input)
 
 
 def _approval_decisions(data: Path) -> PlatformApprovalDecisions:

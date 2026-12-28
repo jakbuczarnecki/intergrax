@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from typing import cast
@@ -31,9 +31,17 @@ from intergrax.runtime.replay.replay_engine import ReplayEngine
 from intergrax.runtime.task.task_state import TaskState
 
 from agents.scenario_factory.canonical import canonical_json_bytes, parse_json_strict
+from agents.scenario_factory.contracts import ScenarioTestPlan
 from agents.scenario_factory.discovery.errors import Scope, ScopeMismatchError
+from agents.scenario_factory.intake import IntakeRefusalCode, IntakeRefused
 from agents.scenario_factory.persistence import SfxScope
-from agents.scenario_factory.testplan import RuntimeRequestFactory, to_eval_cases
+from agents.scenario_factory.testplan import (
+    CaseInput,
+    CaseInputRef,
+    CaseInputSource,
+    RuntimeRequestFactory,
+    to_eval_cases,
+)
 
 from .admission import ApprovedPackageRun, PackageProof, admit, application_root, require_unchanged_tree
 from .bytecode import no_bytecode
@@ -166,6 +174,15 @@ def _not_run(case_id: str) -> CaseObservation:
     return CaseObservation(case_id=case_id, status="NOT_RUN", output_json=None, evidence_refs=())
 
 
+def _fed_cases(plan: ScenarioTestPlan) -> dict[str, str]:
+    """``test_id`` to ``fixture_ref`` of the cases that run; ``PERFORMANCE`` cases are not executed."""
+    return {
+        test.test_id: test.fixture_ref
+        for test in plan.test_cases
+        if test.fixture_ref is not None and test.kind != "PERFORMANCE"
+    }
+
+
 class SandboxScenarioRunner:
     """Runs an approved scenario package at autonomy level L2 and records what the code did."""
 
@@ -179,7 +196,9 @@ class SandboxScenarioRunner:
         metrics: ExecutionMetricsEngine,
         recorder: SandboxRunRecorder,
         monotonic: Callable[[], float] = time.monotonic,
+        inputs: CaseInputSource | None = None,
     ) -> None:
+        self._inputs = inputs
         self._approvals = approvals
         self._safety_gates = safety_gates
         self._requests = requests
@@ -197,8 +216,11 @@ class SandboxScenarioRunner:
         """Admit the order (``ExecutionRefused`` otherwise), run its test plan once and record the run."""
         admit(scope, order, runtime, approvals=self._approvals, safety_gates=self._safety_gates)
         plan = order.test_plan
+        # Before anything starts: an input that cannot be resolved refuses the whole run.
+        inputs = self._resolve_inputs(plan)
+        received = {test_id: inputs[ref].ref for test_id, ref in _fed_cases(plan).items()}
         try:
-            cases = {case.case_id: case for case in to_eval_cases(plan, self._requests)}
+            cases = {case.case_id: case for case in to_eval_cases(plan, self._requests, inputs)}
         except ScopeMismatchError as exc:
             raise TenantScopeRefused("sfx.execution.case_tenant", str(exc)) from exc
         records_scope = SfxScope(scope.tenant_id, scope.workspace_id)
@@ -216,7 +238,9 @@ class SandboxScenarioRunner:
             outcomes.append(conformance)
             if conformance is _PASSED:
                 for case_id, case in cases.items():
-                    observations[case_id], outcome, work_ms = await self._run_case(order, runtime, case)
+                    observations[case_id], outcome, work_ms = await self._run_case(
+                        order, runtime, case, received.get(case_id)
+                    )
                     if work_ms is not None:
                         case_runtimes_ms.append(work_ms)
                     outcomes.append(outcome)
@@ -251,6 +275,22 @@ class SandboxScenarioRunner:
         )
         return result
 
+    def _resolve_inputs(self, plan: ScenarioTestPlan) -> Mapping[str, CaseInput]:
+        refs = set(_fed_cases(plan).values())
+        if not refs:
+            return {}
+        if self._inputs is None:
+            raise IntakeRefused(IntakeRefusalCode.NOT_RELEASED, "no source of released fixtures is composed")
+        found = self._inputs.resolve(
+            tenant_id=plan.tenant_id,
+            workspace_id=plan.workspace_id,
+            scenario_id=plan.scenario_id,
+            fixture_refs=refs,
+        )
+        if set(found) != refs or any(item.ref.fixture_ref != ref for ref, item in found.items()):
+            raise IntakeRefused(IntakeRefusalCode.NOT_RELEASED, "not every fixture of the plan was resolved")
+        return found
+
     @staticmethod
     def _check_conformance(order: ApprovedPackageRun) -> _Outcome:
         """A package that does not use the canonical runtime is not executed."""
@@ -279,6 +319,7 @@ class SandboxScenarioRunner:
         order: ApprovedPackageRun,
         sandbox: SandboxRuntime,
         case: EvalCase,
+        received: CaseInputRef | None,
     ) -> tuple[CaseObservation, _Outcome, int | None]:
         seconds = order.sandbox_profile.budgets.max_wall_time_seconds
         preparation = PREPARATION_LIMIT_SECONDS if isinstance(sandbox, PreparingSandboxRuntime) else 0
@@ -314,6 +355,8 @@ class SandboxScenarioRunner:
             status=status,
             output_json=output,
             evidence_refs=_platform_refs(runtime.executed),
+            # Work that never started received nothing.
+            inputs=() if received is None or runtime.work_ms is None else (received,),
         )
         return observation, outcome, runtime.work_ms
 

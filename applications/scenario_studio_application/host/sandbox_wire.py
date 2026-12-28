@@ -16,7 +16,8 @@ from intergrax.applications.contracts.environment_profile import ApplicationEnvi
 from intergrax.applications.contracts.environment_profile.sub_profiles import CostProfile
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-MAX_REQUEST_BYTES = 256 * 1024
+#: Holds one case input of ``testplan.MAX_CASE_INPUT_BYTES`` after both JSON encodings.
+MAX_REQUEST_BYTES = 1024 * 1024
 MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 MAX_LOG_BYTES = 16 * 1024 * 1024
 MAX_EVENTS = 1000

@@ -21,6 +21,7 @@ from agents.scenario_factory.testplan import (
     CONFORMANCE_ENTRY_POINT,
     PROOF_SUITE_ENTRY_POINT,
     AcceptanceTruthError,
+    CaseInput,
     NegativeCasesMissingError,
     OracleMissingError,
     PlanningInputError,
@@ -183,7 +184,7 @@ def test_tampered_input_is_refused() -> None:
 class _Factory:
     tenant_id: str = "tenant-lab"
 
-    def build(self, plan: c.ScenarioTestPlan, case: c.TestCase) -> RuntimeRequest:
+    def build(self, plan: c.ScenarioTestPlan, case: c.TestCase, case_input: CaseInput | None = None) -> RuntimeRequest:
         return RuntimeRequest(
             agent_id="matcher",
             user_id="user-operator",

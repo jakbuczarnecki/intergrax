@@ -20,12 +20,12 @@ from agents.scenario_factory.persistence import (
     MissionStore,
     SfxScope,
 )
-from agents.scenario_factory.testplan import AcceptanceTruth, plan_scenario_tests
+from agents.scenario_factory.testplan import AcceptanceTruth, CaseInputRef, plan_scenario_tests
 from agents.scenario_factory.testplan.models import PlanningRequest
 from agents.scenario_factory.tests.persistence.support import Platform
 from agents.scenario_factory.tests.ref1_fixtures import DIGEST, HUMAN, NOW, PACKAGE
 from agents.scenario_factory.tests.testplan.support import SCOPE as PLANNING_SCOPE
-from agents.scenario_factory.tests.testplan.support import payload
+from agents.scenario_factory.tests.testplan.support import input_refs, payload
 
 SCOPE = SfxScope(PLANNING_SCOPE.tenant_id, PLANNING_SCOPE.workspace_id)
 OTHER_TENANT = SfxScope("tenant-other", SCOPE.workspace_id)
@@ -40,6 +40,7 @@ class FakeObservation:
     status: ObservationStatus = "COMPLETED"
     output: object | None = None
     evidence_refs: tuple[str, ...] = ("evidence-1",)
+    inputs: tuple[CaseInputRef, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,8 @@ class World:
             test_plan_ref=self.plan.artifact_ref(),
             test_plan_digest=self.plan.canonical_digest,
             observations=tuple(
-                FakeObservation(case.test_id, output=case.expected_outcome) for case in self.plan.test_cases
+                FakeObservation(case.test_id, output=case.expected_outcome, inputs=input_refs(case))
+                for case in self.plan.test_cases
             ),
         )
         return replace(run, **overrides)

@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import Annotated, ClassVar, Literal
 
 from intergrax.contracts.resilience_policy import FailureClass
-from pydantic import Field
+from pydantic import Field, SerializerFunctionWrapHandler, model_serializer
 
 from agents.scenario_factory.contracts import ArtifactVersionRef, PackageIdentity
 from agents.scenario_factory.contracts.base import (
@@ -25,6 +25,7 @@ from agents.scenario_factory.contracts.base import (
     sorted_set,
 )
 from agents.scenario_factory.persistence.contracts import R2Record
+from agents.scenario_factory.testplan import CaseInputRef
 
 EvaluationResult = Literal[
     "PASS",
@@ -68,6 +69,15 @@ class CaseEvaluation(SfxContractModel):
     reason: Identifier
     failure_class: Annotated[FailureClass, Field(strict=False)] | None
     evidence_refs: EvidenceRefs
+    #: The sources the case received, with their digests.
+    inputs: Annotated[ArrayOf[CaseInputRef], sorted_set("fixture_ref")] = ()
+
+    @model_serializer(mode="wrap")
+    def _omit_no_inputs(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if not self.inputs:
+            data.pop("inputs", None)
+        return data
 
 
 class ScenarioEvaluationReport(SfxArtifactRecord):

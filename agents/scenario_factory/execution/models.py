@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import model_validator
+from pydantic import SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from agents.scenario_factory.canonical import parse_json_strict
 from agents.scenario_factory.contracts import (
@@ -21,6 +21,7 @@ from agents.scenario_factory.contracts import (
     SfxRecord,
 )
 from agents.scenario_factory.contracts.base import Digest, SfxContractModel, sorted_set
+from agents.scenario_factory.testplan import CaseInputRef
 
 CodeVerdict = Literal["PASSED", "FAILED", "BLOCKED", "ERROR"]
 BlockedReason = Literal["POLICY", "ENVIRONMENT"]
@@ -34,6 +35,15 @@ class CaseObservation(SfxContractModel):
     status: CaseStatus
     output_json: str | None
     evidence_refs: ArrayOf[Identifier]
+    #: Digests of the sources handed to the candidate with this case; absent when none was.
+    inputs: Annotated[ArrayOf[CaseInputRef], sorted_set("fixture_ref")] = ()
+
+    @model_serializer(mode="wrap")
+    def _omit_no_inputs(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if not self.inputs:
+            data.pop("inputs", None)
+        return data
 
     @model_validator(mode="after")
     def _output_only_when_completed(self) -> CaseObservation:
