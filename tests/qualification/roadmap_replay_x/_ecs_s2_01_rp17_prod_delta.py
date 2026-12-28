@@ -1,8 +1,8 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""ECS-S2-01-RP17 production delta dispositions: the product paths of ECS-S5-42-FIXB and two test paths.
+"""ECS-S2-01-RP17 production delta dispositions: the product paths of ECS-S5-42-FIXB and FIXC, two test paths.
 
-One path-exact row per path, head = 4ce53fc64b. Each description was written from the diff. The witness is a test
+One path-exact row per path, head = af3f1ae0d0. Each description was written from the diff. The witness is a test
 file that exists and exercises the change; its run is recorded in ``REPIN_17.md``, which is not a ``witness=PASS``
 claim. The two LKW test files last changed by daa0ea37e8 (after RP16) had stale row heads.
 Produced by the implementer; not an independent verification.
@@ -12,15 +12,16 @@ from __future__ import annotations
 
 from typing import Final
 
-# The product commit of the batch of register repairs, reachable through merge 0af3d3b426; it contains daa0ea37e8.
-ECS_S2_01_RP17_QUALIFICATION_HEAD: Final[str] = "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256"
+# The product commit of ECS-S5-42-FIXC, reachable through merge f0c15b6a1f; it contains 4ce53fc64b and daa0ea37e8.
+ECS_S2_01_RP17_QUALIFICATION_HEAD: Final[str] = "af3f1ae0d08dc9d59880bc7f724b561c1c697886"
 
 ECS_S2_01_RP17_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
         "applications/legal_application/serving/fastapi_router.py",
         (
-            "4ce53fc64b: the router passes the authenticated identity of the request to the task and imports are "
-            "ordered."
+            "4ce53fc64b, af3f1ae0d0: the router passes the authenticated caller to the task as a service "
+            "principal, never a human approver; a body value that conflicts with an authenticated one is "
+            "refused."
         ),
         "applications/legal_application/tests/serving/test_legal_serving_identity.py",
     ),
@@ -30,18 +31,32 @@ ECS_S2_01_RP17_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
         "applications/legal_application/tests/serving/test_legal_serving_identity.py",
     ),
     (
+        "applications/legal_application/tests/host/test_legal_runs_tenant_binding.py",
+        "af3f1ae0d0: test file: a chat with an API key runs as a service principal.",
+        "applications/legal_application/tests/host/test_legal_runs_tenant_binding.py",
+    ),
+    (
         "applications/legal_application/tests/serving/test_legal_serving_identity.py",
-        "4ce53fc64b: test file: the authenticated identity reaches the task.",
+        (
+            "4ce53fc64b, af3f1ae0d0: test file: the authenticated identity reaches the task; a key is not a "
+            "human approver and a conflicting body tenant is refused."
+        ),
         "applications/legal_application/tests/serving/test_legal_serving_identity.py",
     ),
     (
         "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py",
-        "4ce53fc64b: test file: the one-source end-to-end tests set a RAG score threshold.",
+        (
+            "4ce53fc64b, af3f1ae0d0: test file: the one-source end-to-end tests set a RAG score threshold; a "
+            "three-mode scenario."
+        ),
         "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py",
     ),
     (
         "intergrax/runtime/architecture/cost_quota.py",
-        "4ce53fc64b: ResourceQuota has an optional scope_kind.",
+        (
+            "4ce53fc64b, af3f1ae0d0: ResourceQuota has an optional scope_kind; a comment states the scope_id "
+            "form per kind."
+        ),
         "tests/unit/tools/providers/test_cost_quota_scope_kind.py",
     ),
     (
@@ -97,8 +112,8 @@ ECS_S2_01_RP17_PROD_DELTA_BATCHES: Final[tuple[tuple[str, str, str], ...]] = (
     (
         "intergrax/skills/registry/factory.py",
         (
-            "4ce53fc64b: a skill bundle that removes a skill outside its manifest is refused and the registry is "
-            "restored."
+            "4ce53fc64b, af3f1ae0d0: a bundle that removes any skill or changes skills beyond its manifest is "
+            "refused; a refused or raising bundle leaves the registry as it was."
         ),
         "tests/unit/skills/test_skill_bundle_removal_refused.py",
     ),
