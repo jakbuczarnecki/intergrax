@@ -443,3 +443,28 @@ Runs: legal application tests, `tests/unit/skills` (416 passed), the three quota
 cross-provider e2e file (4 passed), then the legal host tenant binding file after adding the double (2 passed). The
 legal application run had 43 passed and that one HTTP test failed before the double. Nothing here is independently
 verified.
+
+## Repair of the second independent check findings
+
+ECS-S5-42-FIXD, input revision `7a842b01db769a8dc3bbdbb6932a17d426b51bda` (the last product commit). Findings of `INDEPENDENT_CHECK_FIXC.md`.
+
+| finding | repair | test | what is left |
+|---|---|---|---|
+| G1 | The legal application declares `llm-ollama`, `observability-otlp` and `rag-langchain-embeddings` next to `vector-qdrant`. `uv.lock` changed only in the dependency edges of the legal application. | `test_application_dependency_model.py` (extras derived from the shipped manifest and default settings; failed before each addition) | Not run in a container or against an Ollama server. |
+| G2 | Test only: two hosts, one per tenant, over one physical document store and vector storage. Each owner finds its corpus and no search returns the other source. No leak seen. | `test_managed_workspace_api.py` | The embedding call is an offline lexical double. |
+| G3 | An authenticated context without a tenant is refused with 403. API key settings already require a tenant per key. | `test_legal_serving_identity.py` | - |
+| G4 | Not in this item. | - | As recorded by the check. |
+
+G1, chat model: `LEGAL_LLM_PROVIDER` (default `ollama`) is stored by the settings and read by no product code, and the
+legal agent builds its context with a stub adapter, so no Ollama chat model is called. The extra is declared because it
+is the shipped default.
+
+Observed while reading, not repaired (outside this item):
+
+- The legal Dockerfile starts `legal_application.host.main:app`, which is the strict production placeholder and raises
+  on every request; only `create_legal_process_app(process_composition=...)` serves.
+- `applications/dispute_sim_application` binds embeddings to `ollama` and lists `vector-qdrant` only. By reading, its
+  shipped run route carries no verified identity, so memory recall does not run; its agents have RAG off and MCP is off
+  by default. The missing extra is latent. Not run.
+
+Nothing here is independently verified.

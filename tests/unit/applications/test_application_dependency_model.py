@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import tomllib
 from pathlib import Path
@@ -131,6 +132,45 @@ def test_lkw_selects_slack_and_related_extras() -> None:
         "rag-langchain-embeddings",
     ):
         assert extra in joined
+
+
+@pytest.mark.gate
+def test_legal_selects_extras_of_its_shipped_default_providers(monkeypatch: pytest.MonkeyPatch) -> None:
+    from intergrax.applications._shared.runtime_event_delivery_wiring import resolve_observability_export_profile
+    from intergrax.contracts.observability_export import ExporterKind
+    from intergrax.integrations.contracts.base import IntegrationCategory
+    from intergrax.runtime.observability.exporters.otlp.otlp_dependency import OTLP_OBSERVABILITY_PROFILE_EXTRA
+
+    from legal_application.host.settings import LegalBackendSettings
+    from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
+
+    for name in list(os.environ):
+        if name.startswith(("LEGAL_", "INTERGRAX_")):
+            monkeypatch.delenv(name)
+    settings = LegalBackendSettings.from_env()
+    environment = LEGAL_APPLICATION_MANIFEST.environment
+    assert environment is not None
+    embedding = environment.integration_profile.slug_for_category(IntegrationCategory.EMBEDDING_PROVIDER)
+    vector_store = environment.integration_profile.slug_for_category(IntegrationCategory.VECTOR_STORE)
+    needed = {
+        f"llm-{settings.legal_llm_provider}",
+        {"ollama": "rag-langchain-embeddings"}[str(embedding)],
+        f"vector-{vector_store}",
+    }
+    # The product host runs STRICT, so an OTLP export profile needs the OTLP packages at startup.
+    if resolve_observability_export_profile(environment).exporter_kind in {
+        ExporterKind.OTLP,
+        ExporterKind.DISTRIBUTED_OTLP,
+    }:
+        needed.add(OTLP_OBSERVABILITY_PROFILE_EXTRA)
+
+    data = _load_toml(REPO / "applications" / "legal_application" / "pyproject.toml")
+    declared: set[str] = set()
+    for dep in data["project"]["dependencies"]:
+        match = re.fullmatch(r"Intergrax-ai\[([^\]]+)\]", dep)
+        if match:
+            declared.update(extra.strip() for extra in match.group(1).split(","))
+    assert needed <= declared, f"legal application lacks extras: {sorted(needed - declared)}"
 
 
 @pytest.mark.gate
