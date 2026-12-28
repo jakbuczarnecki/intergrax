@@ -1,8 +1,8 @@
 # PT-Q02: AFS-W4-01, range a73d15ab3..4d605cc0ce7ed1a469ee4b9a42441a91e411d999
 
-**DRAFT — PENDING VERIFICATION; no certification run, no activation**
+**SUPERSEDED by the audit [`PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md`](../audits/PT_Q02_W4_01_AUDIT_a73d15ab3_4d605cc0c.md) (verdict there); kept as the preparation record, not updated below this line; no certification run, no activation**
 
-**Verdict: none.** Prepared by goal item AFS-W4-01-P371, which is not the independent auditor. The auditor re-checks every value below, adds the judgments and signs. The previous verdict, for `75879377930b61c29c420ae3ab7aad2db47abc4e`, is not a verdict for this G2.
+**Verdict: see the audit.** The text below was prepared by goal item AFS-W4-01-P371, which is not the independent auditor.
 
 ## 1 Subject and SHAs
 
