@@ -517,3 +517,47 @@ Runs: legal `tests/host` and `tests/serving` (51 passed); the dependency, env co
 legal manifest and skill tests (60 passed); the LKW workspace API file with the dispute_sim and research host tests (38
 passed, the two-tenant node failed on X1 in its earlier form); the final node (passed; failed with the tenant condition
 removed); the legal dependency case with `llm-ollama` removed (failed). Nothing here is independently verified.
+
+## Tenant-bound queue worker and remaining extras (FIXF)
+
+Product commit `c0974cee9580ca492a00534da2f9f546859cd30c`.
+
+### X1 in part (MEDIUM): the worker can be bound, the LKW host does not bind it yet
+
+Proposed severity: MEDIUM. A tenant reads no other tenant's data (the execution gate fails closed), but one tenant's
+host can make another tenant's job fail. It needs two tenant-bound hosts on one durable store.
+
+- `DocumentStoreTaskWorker` takes an optional `tenant_id`. Bound, it claims and recovers that tenant's rows only;
+  unbound, it behaves as before. Both scans read by the `<tenant>:` row key prefix, so foreign rows do not use up the
+  bounded pending scan (tested with 1100 foreign rows). A tenant id containing `:` would share a prefix; the row's
+  tenant is still compared.
+- Queue passes: the claim and the recovery of interrupted running rows are filtered. The promotion of due delayed rows
+  stays shared: it moves rows to the pending index and settles nothing. Stale index cleanup inside a claim now reads the
+  bound tenant's rows only. Dead-lettering happens only when a claimed or recovered row is settled. Wake republishing
+  claims nothing.
+- The vendor knowledge sync worker is bound. Its queue was already namespaced per tenant.
+- LKW: `build_managed_workspace_sync_runtime` takes `host_tenant_id` and stays unbound when the host also recovers
+  connected sources of another tenant, because connected-source sync does not pass the execution gate. **The LKW host
+  does not pass it yet**: `serving/workspace_routes.py` and `host/factory.py` were outside this item's write set. The
+  defect is therefore still present in LKW, and the two-tenant node keeps its worker stop.
+- A trial that passed the tenant from the test made the two-tenant node pass without that stop. The trial change is not
+  committed.
+- Open with the wiring: a multi-tenant connected-source configuration stays unbound; a LAB host that binds the tenant
+  would leave pending a job of a client-named tenant outside its recovery list.
+
+### Extras
+
+- `llm-ollama` for attestation_demo, intergrax_assistant, lab and poc_template; `observability-otlp` for
+  local_workspace and governed_contractor; `integrations-postgresql` for governed_contractor; `llm-cohere-native` for
+  legal and dispute_sim (the only extra that names `cohere`). `uv.lock` changed only in those dependency edges.
+- The dependency test now also covers the relational store, rerank, search and parser providers.
+  `_UNDECLARED_EXTRAS` is empty.
+
+### Providers with no runtime extra to declare
+
+`docling` is named by the `dev` extra only, and no extra names `requests`, which `jina_rerank` and `google_cse` import.
+The test records them as having nothing to declare. No image was built.
+
+Runs: `tests/unit/queueing` with vendor knowledge `test_sync_*` (650 passed); the application dependency test (25
+passed); build context, runtime graph and proof ownership tests (32 passed); LKW workspace and hosting files that build
+the worker (180 passed); five `pdc_x` files, read only (34 passed). Nothing here is independently verified.
