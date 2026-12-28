@@ -1,5 +1,5 @@
 {
-  "input_revision": "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+  "input_revision": "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -5099,7 +5099,7 @@
       "title": "Tool without side effects raising the boundary-closed error is reported with the wrong certainty"
     },
     {
-      "commit": "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+      "commit": "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
       "files": [
         "intergrax/skills/registry/factory.py",
         "intergrax/skills/providers/platform/manifests.py",
@@ -5107,7 +5107,7 @@
       ],
       "group": "curated",
       "id": "S34-TS-SK-INFO",
-      "note": "SK-3 refused and restored; SK-4 skill and prompt versions bumped (test_platform_secret_skill_versions.py); TS-2 swap on a retired invoker refused (test_runtime_tool_invoker_swap_drain_failure.py); TS-4 upgrade note in RESIDUALS_RES2.md. TS-3 needs no change: a retry happens only where the contract allows it.",
+      "note": "SK-3: any removal of an earlier skill is refused, also one named in the bundle's own manifest, and a bundle that raises leaves the registry as before (FIXC F4, F5); SK-4 skill and prompt versions bumped (test_platform_secret_skill_versions.py); TS-2 swap on a retired invoker refused (test_runtime_tool_invoker_swap_drain_failure.py); TS-4 upgrade note in RESIDUALS_RES2.md. TS-3 needs no change: a retry happens only where the contract allows it.",
       "refs": [
         {
           "line": 56,
@@ -5850,14 +5850,14 @@
       "title": "SCH2 4-7: filter-ignoring store, tab-padded ids, wrapper signature check, unfiltered list_due and cancel"
     },
     {
-      "commit": "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+      "commit": "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
       "files": [
         "applications/legal_application/serving/fastapi_router.py",
         "applications/legal_application/serving/runtime_bridge.py"
       ],
       "group": "curated",
       "id": "SCH2-10",
-      "note": "The identity is the one authenticated on the request context (API key provider), not the harness service principal that the RES2 table named: that principal would replace the calling user. An unauthenticated request carries none; a body identity that conflicts with the authenticated one is refused with 400.",
+      "note": "The identity is the one authenticated on the request context, stored as a SERVICE principal with the same tenant and user (FIXC F1): AuthContext does not say how the caller authenticated, so no authenticated caller of this router is a human approver. A body tenant or user that differs from any authenticated value is refused with 400 (F2). An API key without user_id still takes the user from the body in body_or_context; that user is not stored as verified. An unauthenticated request carries no identity. Also held by applications/legal_application/tests/host/test_legal_runs_tenant_binding.py (real HTTP request).",
       "refs": [],
       "severity": "LOW",
       "source": {
@@ -6254,13 +6254,13 @@
       "title": "LKW model runtime proof passed a run id as Task.task_id"
     },
     {
-      "commit": "4ce53fc64b01ad1cc05a0db0f2002e3d058ee256",
+      "commit": "af3f1ae0d08dc9d59880bc7f724b561c1c697886",
       "files": [
         "applications/local_workspace_application/tests/workspaces/test_vendor_knowledge_cross_provider_e2e.py"
       ],
       "group": "curated",
       "id": "R-REG6-LKW-E2E",
-      "note": "Test only. LKW search honours INTERGRAX_RAG_SCORE_THRESHOLD; the two nodes set 0.5 (searched source 1.0, other sources at most 0.36 observed). The all-hits assertions are unchanged and non-empty results are now required. The shipped default stays without a cutoff.",
+      "note": "Test only. LKW search honours INTERGRAX_RAG_SCORE_THRESHOLD; the two nodes set 0.5 and keep the all-hits assertions. They also search with the threshold off (FIXC F3): the top hit is of the searched source and every hit is a document of the searched tenant's workspace. No document of another tenant or workspace is indexed in these nodes. The shipped default stays without a cutoff, so other sources of the same workspace are returned.",
       "refs": [],
       "severity": "UNRATED",
       "source": {
