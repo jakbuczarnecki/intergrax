@@ -6,13 +6,18 @@ from __future__ import annotations
 
 import time
 import uuid
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from intergrax.contracts.agent_run import PrincipalType
+from intergrax.integrations.providers.vector_store.inmemory.rag_store import InMemoryVectorStore
+from intergrax.integrations.providers.vector_store.qdrant import opens as qdrant_opens
+from intergrax.integrations.providers.vector_store.qdrant.config import QdrantIntegrationConfig
 from intergrax.runtime.task.task import Task
 
+from local_workspace_application.host import host_runtime_composition
 from local_workspace_application.host.factory import create_local_workspace_backend_app
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.task_executor import LocalWorkspaceTaskExecutor
@@ -23,6 +28,7 @@ from local_workspace_application.tests.lkw_collaborative_governance_seed import 
 from local_workspace_application.tests.lkw_test_composition import (
     LKW_TEST_HOST_TENANT_ID,
     allow_client_named_tenants,
+    durable_runtime_document_store_resolver,
     lkw_strict_host,  # noqa: F401
     use_lkw_strict_composition,
 )
@@ -401,3 +407,71 @@ def test_local_folder_search_returns_verified_document_and_isolates_workspace(
     )
     assert isolated.status_code == 200, isolated.text
     assert isolated.json()["results"] == []
+
+
+def test_search_of_own_workspace_never_returns_another_tenants_corpus(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, otlp_loopback_endpoint: str
+) -> None:
+    # One host per tenant, both over one physical document store and vector storage, so the other
+    # tenant's corpus is really there to be returned by mistake.
+    use_lkw_strict_composition(monkeypatch)
+    monkeypatch.setenv("LOCAL_WORKSPACE_OBSERVABILITY_OTLP_ENDPOINT", otlp_loopback_endpoint)
+    use_offline_lexical_embedding(monkeypatch)
+    monkeypatch.setenv("INTERGRAX_ALLOWED_READ_ROOTS", str(tmp_path.resolve()))
+    monkeypatch.setenv("LOCAL_WORKSPACE_LOCAL_PRINCIPAL_ID", "lkw-test-operator")
+    documents = durable_runtime_document_store_resolver()()
+    monkeypatch.setattr(host_runtime_composition, "resolve_lkw_runtime_document_store", lambda settings=None: documents)
+    shared = InMemoryVectorStore(tenant_id=LKW_TEST_HOST_TENANT_ID)
+
+    def _open_on_shared_storage(config: QdrantIntegrationConfig, **_kwargs: object) -> InMemoryVectorStore:
+        store = InMemoryVectorStore(tenant_id=config.require_tenant_id())
+        store.__dict__.update({key: value for key, value in shared.__dict__.items() if key != "_tenant_id"})
+        return store
+
+    monkeypatch.setattr(qdrant_opens, "_open_rag_store", _open_on_shared_storage)
+
+    with ExitStack() as hosts:
+        marker = f"LKW_TWO_TENANT_MARKER_{uuid.uuid4().hex[:8]}"
+        corpora: list[tuple[TestClient, str, str, str]] = []
+        for tenant in (LKW_TEST_HOST_TENANT_ID, "lkw-second-tenant"):
+            monkeypatch.setenv("LOCAL_WORKSPACE_HOST_TENANT_ID", tenant)
+            app = create_local_workspace_backend_app(
+                registry_projection=build_lkw_test_registry_projection(LocalWorkspaceBackendSettings.from_env())
+            )
+            allow_client_named_tenants(app)
+            client = hosts.enter_context(TestClient(app))
+            directory = tmp_path / tenant
+            directory.mkdir()
+            (directory / "evidence.txt").write_text(f"{tenant} evidence: {marker}", encoding="utf-8")
+            workspace = client.post(
+                f"{_PREFIX}/workspaces", headers=_headers(tenant), json={"name": "Workspace"}
+            ).json()
+            source = client.post(
+                f"{_PREFIX}/workspaces/{workspace['workspace_id']}/sources",
+                headers=_headers(tenant),
+                json={"source_type": "local_folder", "path": str(directory), "recursive": True},
+            ).json()
+            accepted = client.post(
+                f"{_PREFIX}/workspaces/{workspace['workspace_id']}/sources/{source['source_id']}/sync",
+                headers=_headers(tenant),
+            )
+            assert accepted.status_code == 202, accepted.text
+            operation = _wait_operation(client, accepted.json()["operation_id"], tenant_id=tenant)
+            assert operation["status"] == "completed", operation
+            assert operation["documents_indexed"] == 1, operation
+            corpora.append((client, tenant, workspace["workspace_id"], source["source_id"]))
+
+        stored = [document.content for document in shared.__dict__["_documents"].values()]
+        assert sum(marker in content for content in stored) == 2, stored
+
+        # Both directions: each corpus is findable by its owner, and only its owner's source comes back.
+        for client, tenant, workspace_id, source_id in corpora:
+            search = client.post(
+                f"{_PREFIX}/workspaces/{workspace_id}/search",
+                headers=_headers(tenant),
+                json={"query": marker, "limit": 10},
+            )
+            assert search.status_code == 200, search.text
+            results = search.json()["results"]
+            assert any(marker in hit["snippet"] for hit in results), search.json()
+            assert {hit["source_id"] for hit in results} == {source_id}
