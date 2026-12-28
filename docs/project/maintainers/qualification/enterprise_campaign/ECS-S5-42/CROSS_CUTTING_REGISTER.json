@@ -1,5 +1,5 @@
 {
-  "input_revision": "45171b1349fe75577765b3a70c0ed0825111558b",
+  "input_revision": "131143c2f8b768d2b308108e448db84894bbed77",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -131,57 +131,62 @@
       "title": "GraphExecutor _engine private-attribute mutation leaves the AgentExecutor in _strategy_router bound to the original engine"
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-104: accepted limitation, owner the Operator; reopen when such an engine appears outside tests. The limitation is not fixed.",
       "group": "curated",
       "id": "V4-R2",
-      "missing": "An Operator decision to record the stated limit as an accepted limitation (no agent may accept it) or a delivered check.",
-      "owner": "Operator (accepted limitation of a finding: decision D-2)",
+      "kind": "accepted_limitation",
       "refs": [
         {
           "line": 26,
           "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
           "quote": "| R-1 to R-8 | Yes, as remarks |"
+        },
+        {
+          "line": 33,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-104 |"
         }
       ],
-      "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
       "severity": "INFO",
       "source": {
         "line": 40,
         "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
         "quote": "| R-2 | INFO |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Declared-only production-mode contract (a wrapper engine can declare production_mode while delegating to a lab engine)",
-      "unblock": "The Operator decides; without acceptance the limit stays recorded as a finding."
+      "status": "DISPOSITIONED",
+      "title": "Declared-only production-mode contract (a wrapper engine can declare production_mode while delegating to a lab engine)"
     },
     {
-      "decision": [
-        "D-4"
-      ],
+      "commit": "eca4b67c5b1d844a13fad857ae4cb4bcee364bfe",
       "group": "curated",
       "id": "V4-R3",
-      "missing": "One Operator confirmation of AF-PKG2-D01 (a strict or production UAEPExecutor raises UAEPBlockedError when the context engine or LLM adapter is missing); the same decision as row B:EQOA-A4-031.",
-      "note": "Recommended option (neutral words): a production UAEP executor without a context engine is refused when it is built.",
-      "owner": "Operator (confirms or amends AF-PKG2-D01: reserved, D-4)",
+      "note": "OPD-134 confirms AF-PKG2-D01; verified by ECS-S5-42-DV.",
       "refs": [
         {
           "line": 26,
           "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
           "quote": "| R-1 to R-8 | Yes, as remarks |"
+        },
+        {
+          "line": 21,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+          "quote": "| V4-R3 (build-time refusal, F5) | VERIFIED |"
+        },
+        {
+          "line": 104,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-134 |"
         }
       ],
-      "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
       "severity": "LOW",
       "source": {
         "line": 41,
         "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
         "quote": "| R-3 | LOW |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Production UAEP executor without a context engine is accepted at build, fails closed at run",
-      "unblock": "The Operator confirms or amends AF-PKG2-D01; then the build-time refusal and its negative test are delivered."
+      "status": "FIXED",
+      "test": "tests/unit/agents/test_uaep_executor_context_assembly_posture.py",
+      "title": "Production UAEP executor without a context engine is accepted at build, fails closed at run"
     },
     {
       "basis": "A4-042 closed on the per-area V_AUD and verdict 5, which cites R-4 and re-ran its own red control.",
@@ -268,30 +273,30 @@
       "title": "WB08 owner standard (20 derived module owners)"
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-102: delivery at most once is the accepted limit for an event refused during the shutdown drain; redelivery would be a new requirement. Pinned by applications/local_workspace_application/tests/hosting/test_slack_companion_active_work.py::test_message_during_the_drain_does_not_start_a_turn_and_start_reopens_intake.",
       "group": "curated",
       "id": "V4-R8",
-      "missing": "The choice between an at-most-once limit for an event refused during drain (accepted limitation, D-2) and a redelivery contract (a behaviour requirement change); the code logs and drops the event today.",
-      "owner": "Operator (accepted limitation or requirement change)",
+      "kind": "accepted_limitation",
       "refs": [
         {
           "line": 26,
           "path": "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
           "quote": "| R-1 to R-8 | Yes, as remarks |"
+        },
+        {
+          "line": 24,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-102 |"
         }
       ],
-      "revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
       "severity": "LOW",
       "source": {
         "line": 46,
         "path": "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
         "quote": "| R-8 | LOW |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "LKW-2: an event refused during drain is logged and dropped; in-flight count starts at handler entry",
-      "unblock": "The Operator records the at-most-once limit as accepted, or orders redelivery; then the test pinning the chosen behaviour is written."
+      "status": "DISPOSITIONED",
+      "title": "LKW-2: an event refused during drain is logged and dropped; in-flight count starts at handler entry"
     },
     {
       "decision": [
@@ -619,25 +624,25 @@
       "title": "_DISPOSITION_DERIVED exemption is syntactic only; residue: mutations N4d and N4e survive"
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-109: accepted limitation, owner the Operator; reopen when the gate lets a real defect through. The limitation is not fixed.",
       "group": "curated",
       "id": "DSX-N4-RES",
-      "missing": "An Operator decision: accept the static-analysis limit of the N4 gate as a stated limitation, or require a data-flow check.",
-      "note": "Recommended option (neutral words): the limit is recorded as a stated limitation of the gate.",
-      "owner": "Operator (accepted limitation of a finding: decision D-2)",
-      "refs": [],
-      "revision": "56b20f9fefb289e091fd68c8c29ed609ed843035",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 38,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-109 |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 71,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
         "quote": "- **N4 (LOW)**"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "The N4 disposition gate is static analysis, not data flow",
-      "unblock": "The Operator decides; until then the gate stays a static check and the limit is recorded here, not accepted."
+      "status": "DISPOSITIONED",
+      "title": "The N4 disposition gate is static analysis, not data flow"
     },
     {
       "basis": "Re-check V2 E1 CLOSED.",
@@ -840,11 +845,10 @@
       "unblock": "Lifting or scoping the freeze, or a CI route; a locked-profile run of everything that ran only on native 17.6."
     },
     {
-      "decision": [],
+      "basis": "OPD-111: accepted limitation, owner the Operator; reopen when an external auditor asks for it. The limitation is not fixed.",
       "group": "curated",
       "id": "DSX-F6",
-      "missing": "An Operator decision on publishing .tmp/proof/dist-scale-x/ (not tamper-evident, not on GitHub).",
-      "owner": "Operator",
+      "kind": "accepted_limitation",
       "refs": [
         {
           "line": 9,
@@ -855,18 +859,21 @@
           "line": 16,
           "path": "ECS-S5-34/DIST_SCALE_X_FINDING_DISPOSITION.md",
           "quote": "Decision of the Operator on publishing"
+        },
+        {
+          "line": 40,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-111 |"
         }
       ],
-      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
       "severity": "UNRATED",
       "source": {
         "line": 41,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
         "quote": "| F6 | PARTLY"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Evidence bundle is local only; publication is an Operator decision",
-      "unblock": "The Operator decision record on publication."
+      "status": "DISPOSITIONED",
+      "title": "Evidence bundle is local only; publication is an Operator decision"
     },
     {
       "decision": [],
@@ -1739,11 +1746,10 @@
       "title": "Skipped batch counted as passed"
     },
     {
-      "decision": [],
+      "basis": "OPD-110: accepted limitation, owner the Operator; reopen when random scenarios are required. The limitation is not fixed.",
       "group": "curated",
       "id": "DSX-F12",
-      "missing": "An Operator decision on the open design item F12 (delegation stays, seed does not randomize).",
-      "owner": "Operator",
+      "kind": "accepted_limitation",
       "refs": [
         {
           "line": 9,
@@ -1754,18 +1760,21 @@
           "line": 75,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "the open design items F12 and F6"
+        },
+        {
+          "line": 39,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-110 |"
         }
       ],
-      "revision": "1fd30668fcd951c5e1f00094c9817dd16ac4d8e9",
       "severity": "UNRATED",
       "source": {
         "line": 47,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_S5_34_V.md",
         "quote": "| F12 | PARTLY"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Chaos matrix delegates; the seed is a label only",
-      "unblock": "The Operator decision record on the open design items F12 and F6."
+      "status": "DISPOSITIONED",
+      "title": "Chaos matrix delegates; the seed is a label only"
     },
     {
       "basis": "Resolved in text, spot-checked by the independent review.",
@@ -1854,52 +1863,56 @@
       "title": "Pre-existing defect left in place: wl_07_soak_mixed_load.py passes the PostgreSQL DSN, including the password, in the worker argv"
     },
     {
-      "decision": [],
+      "basis": "OPD-116 (with OPD-121): a review by a separate AI session counts for the internal acceptance of the final EC candidate only, with the note 'AI session, not an external audit'; no precedent for another revision.",
       "group": "curated",
       "id": "CUR-B1",
-      "missing": "An Operator decision whether an AI-session review of the same vendor satisfies independence (ACCEPTED review at f3ae49ef4); plus an independent look at the cancel fix at 5c10fa9d4.",
-      "owner": "Operator",
+      "kind": "owner_decision",
       "refs": [
         {
           "line": 54,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "revision `5c10fa9d45e03059692e3b016c6049413fae085f`"
+        },
+        {
+          "line": 50,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-116 |"
         }
       ],
-      "revision": "5c10fa9d45e03059692e3b016c6049413fae085f",
       "severity": "UNRATED",
       "source": {
         "line": 58,
         "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
         "quote": "| B1 (TOOL-LIFE-X independence) |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "TOOL-LIFE-X independence: whether an AI-session reviewer counts as independent",
-      "unblock": "The Operator decision naming which review is accepted as independent, or an independent reviewer assigned by the ECS-S6 orchestrator who files a verdict at 5c10fa9d4."
+      "status": "DISPOSITIONED",
+      "title": "TOOL-LIFE-X independence: whether an AI-session reviewer counts as independent"
     },
     {
-      "decision": [],
+      "basis": "OPD-116 (with OPD-121): a review by a separate AI session counts for the internal acceptance of the final EC candidate only, with the note 'AI session, not an external audit'; no precedent for another revision.",
       "group": "curated",
       "id": "CUR-B2",
-      "missing": "An Operator decision on what counts as independent; nothing technical is missing.",
-      "owner": "Operator",
+      "kind": "owner_decision",
       "refs": [
         {
           "line": 59,
           "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
           "quote": "verdict ACCEPTED at `91a3b0bad36b7a6f447063d165788cf335e8cca4`"
+        },
+        {
+          "line": 50,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-116 |"
         }
       ],
-      "revision": "91a3b0bad36b7a6f447063d165788cf335e8cca4",
       "severity": "UNRATED",
       "source": {
         "line": 59,
         "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
         "quote": "| B2 (SKILL-X independence) |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "SKILL-X independence: AI-session review ACCEPTED at 91a3b0bad; whether it counts is an Operator decision",
-      "unblock": "The Operator decision record on what counts as independent."
+      "status": "DISPOSITIONED",
+      "title": "SKILL-X independence: AI-session review ACCEPTED at 91a3b0bad; whether it counts is an Operator decision"
     },
     {
       "group": "curated",
@@ -1975,32 +1988,30 @@
       "title": "with_idempotency_store: failed close after the drain bound leaves the boundary OPEN with its thread alive"
     },
     {
-      "decision": [
-        "D-2",
-        "D-4"
-      ],
+      "basis": "OPD-105: accepted limitation, owner the Operator; reopen when a host needs a guaranteed shutdown time. The limitation is not fixed.",
       "group": "curated",
       "id": "TLX-R2",
-      "missing": "An Operator decision: accept the unbounded process exit as a stated limitation, or require process isolation or an external supervisor (a thread cannot be killed).",
-      "note": "Recommended option (neutral words): record the limit as a stated limitation of close(), with the 49 s probe, and keep process isolation as a separate requirement proposal.",
-      "owner": "Operator (accepted limitation: decision D-2; a process-isolation requirement: D-4)",
+      "kind": "accepted_limitation",
       "refs": [
         {
           "line": 124,
           "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_V3.md",
           "quote": "| R-2 | LOW, unchanged |"
+        },
+        {
+          "line": 34,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-105 |"
         }
       ],
-      "revision": "202c4e8b8c16e0e4d6d3c71981e16563f4fe5826",
       "severity": "LOW",
       "source": {
         "line": 51,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
         "quote": "| R-2 | LOW, residual of D-6 |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "close() is bounded but process exit is not (ThreadPoolExecutor workers are joined at interpreter exit)",
-      "unblock": "The Operator decides; V3 re-measured the item as unchanged at 202c4e8b8."
+      "status": "DISPOSITIONED",
+      "title": "close() is bounded but process exit is not (ThreadPoolExecutor workers are joined at interpreter exit)"
     },
     {
       "basis": "Per-fetch cancel tokens (PR 1838); the re-review says F1 and F3 are RESOLVED for the fallible paths.",
@@ -2159,47 +2170,46 @@
       "title": "Current-state note of the SKILL-X closure reconciliation; wording residual R7"
     },
     {
-      "decision": [
-        "D-2",
-        "D-4"
-      ],
+      "basis": "OPD-107: accepted limitation, owner the Operator; reopen when a customer needs a mixed bundle. The limitation is not fixed.",
       "group": "curated",
       "id": "SKX-O1",
-      "missing": "An Operator decision: keep the fail-closed behaviour as a stated limitation of the skill pack, or require a mixed pin.",
-      "note": "Recommended option (neutral words): the fail-closed behaviour is stated as a limitation of the pack until a mixed pin is required.",
-      "owner": "Operator (accepted limitation: decision D-2; a mixed-pin requirement: D-4)",
-      "refs": [],
-      "revision": "91a3b0bad36b7a6f447063d165788cf335e8cca4",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 36,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-107 |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 46,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
         "quote": "O1:"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Catalog skills and installed bound skills cannot be pinned in one pack (fail closed)",
-      "unblock": "The Operator decides; with a requirement an implementation item and tests follow."
+      "status": "DISPOSITIONED",
+      "title": "Catalog skills and installed bound skills cannot be pinned in one pack (fail closed)"
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-108: accepted limitation, owner the Operator; reopen when a skill is to be sold as specialised. The limitation is not fixed.",
       "group": "curated",
       "id": "SKX-PROMPT",
-      "missing": "An Operator decision whether the generic instruction texts stay as a stated limitation or skill-specific texts are required.",
-      "note": "Recommended option (neutral words): the texts stay generic and the limitation is stated in the skill pack documentation.",
-      "owner": "Operator (accepted limitation: decision D-2)",
-      "refs": [],
-      "revision": "91a3b0bad36b7a6f447063d165788cf335e8cca4",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 37,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-108 |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 47,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
         "quote": "Prompt quality"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "The 153 shipped skill instruction texts are generic; operators needing specific instructions must replace them",
-      "unblock": "The Operator decides; with a requirement a content item names the skills and texts."
+      "status": "DISPOSITIONED",
+      "title": "The 153 shipped skill instruction texts are generic; operators needing specific instructions must replace them"
     },
     {
       "decision": [],
@@ -2235,52 +2245,52 @@
       "title": "Operation ids of the skill lifecycle service stay in memory (durability open)"
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-106: accepted limitation, owner the Operator; reopen when the first host starts to use it. The limitation is not fixed.",
       "group": "curated",
       "id": "SKX-D8",
-      "missing": "A host that composes SkillHostLifecycleService (it is built only under testing_support, recorded exception EX-D1-06 NOT_COMPOSED), or an Operator-accepted exception.",
-      "owner": "Operator (acceptance of recorded exception EX-D1-06, or the order to compose the service in a host)",
-      "refs": [],
-      "revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 35,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-106 |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 35,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
         "quote": "| D8 | **Unchanged**"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "SkillHostLifecycleService constructed only under testing_support (recorded exception EX-D1-06)",
-      "unblock": "The Operator accepts EX-D1-06 or orders a host composition; the composition then carries a test."
+      "status": "DISPOSITIONED",
+      "title": "SkillHostLifecycleService constructed only under testing_support (recorded exception EX-D1-06)"
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-106: accepted limitation, owner the Operator; reopen when the first host starts to use it. The limitation is not fixed.",
       "group": "curated",
       "id": "SKX-D9",
-      "missing": "The first host that composes SkillHostLifecycleService; none does today, so no host can set the optional evidence sink.",
-      "owner": "Operator (same decision as row SKX-D8)",
-      "refs": [],
-      "revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 35,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-106 |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 36,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
         "quote": "| D9 | **Unchanged**"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Optional evidence sink defaults to None; no host sets it",
-      "unblock": "After the decision of row SKX-D8 orders a host composition, that host sets the evidence sink with a test."
+      "status": "DISPOSITIONED",
+      "title": "Optional evidence sink defaults to None; no host sets it"
     },
     {
-      "decision": [],
+      "commit": "4308b265e6e6ef0082dc5a00a71419218fb7fc7b",
       "group": "curated",
       "id": "S2-F1",
-      "missing": "Not met at 0f87e79c0. The Operator decision of 2026-12-14 is recorded in PR 1980 (4308b265e, AFS-W3-22-P19, COMPAT_EXACT_DELTA.json and the EVIDENCE.md section of ECS-S2-01): twelve further shim heuristic members are accepted, and PR 1980 reports the two named tests (test_ecs_s2_01_gate_passes_on_the_unseeded_tree, test_r5_p0_closed_world_gate_passes_on_current_head) as passing (PR text; D5 and D6 did not re-run them). PR 1985 is now merged (e8d278577, one line of ENTERPRISE_CAMPAIGN_DELIVERY_SPECIFICATION.md): the acceptance text reads twenty-four added and two removed. Still open: (a) ECS-S2-01 still awaits the independent GATE-V2 verdict; it is not met and this row does not say it is (no such verdict is among the sources of this register); (b) PR 1980 reports 6 failures in test_compat_x_pdc_x_p7_repin_delta.py (inventory drift, raw candidates 7615 measured against 7612 pinned) that need the later single re-measure; (c) the counter and REPLAY-X re-pins are done once by the ARCH-FREEZE owner at a later stabilization revision, after which EC verifies and cites them.",
-      "note": "RP6 (PR 1924) re-pinned the 20 shim members and left the exact delta on purpose; RP7 (PR 1977) left the two reds as an Operator decision; PR 1980 (Operator decision 2026-12-14) accepted twelve members; PR 1985 (e8d278577) states the criterion total as 24 added and 2 removed. The merge of PR 1985 does not meet ECS-S2-01: this row does not say the criterion is met.",
-      "owner": "The independent GATE-V2 verifier (the verdict on the S2-01 gate item) and the ARCH-FREEZE owner (the single re-measure and re-pin); the COMPAT-X classifier sources stay Operator-reserved",
+      "note": "Gate green per the final and delta verdicts (957adb4496, 6a7888927e). Clause 1 is row S2-D-CLAUSE1 and waits for PR 2365.",
       "refs": [
         {
           "line": 11,
@@ -2291,18 +2301,22 @@
           "line": 34,
           "path": "ECS-S2-01/REPIN_6.md",
           "quote": "## 3. Reserved decision: exact shim delta (left red)"
+        },
+        {
+          "line": 16,
+          "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+          "quote": "| 1. Recorded delta equals exactly the reviewed member list |"
         }
       ],
-      "revision": "0f87e79c0332c7134a6492b402ba0cbe6b279fa4",
       "severity": "High",
       "source": {
         "line": 70,
         "path": "ECS-S2-01/GATE_VERDICT.md",
         "quote": "| F1 | High (blocks S2-01) |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "ecs_s2_01_gate_passes_on_the_unseeded_tree and 15 further COMPAT-X tests red; compat.shim delta is 20 added not 12",
-      "unblock": "An independent GATE-V2 verdict on ECS-S2-01; the ARCH-FREEZE owner re-measures the COMPAT-X counters and re-pins REPLAY-X once at a later stabilization revision and records it; EC then verifies and cites that record. Until then the row stays blocked."
+      "status": "FIXED",
+      "test": "tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py::test_ecs_s2_01_gate_passes_on_the_unseeded_tree",
+      "title": "ecs_s2_01_gate_passes_on_the_unseeded_tree and 15 further COMPAT-X tests red; compat.shim delta is 20 added not 12"
     },
     {
       "basis": "REPIN_6 section 6 records one run of the 24 COMPAT-X files at the final pins with exit codes (PR 1924, base 20d1d3815909); the reds that remain are the rows S2-F1 and S2-F3-RP7. Limit: no later head was rerun; the later heads belong to ECS-S2-01-RP7.",
@@ -2574,24 +2588,25 @@
       "title": "HostDeploymentProfile lost its typed field business_agents_deploy_enabled; a direct reader breaks"
     },
     {
-      "decision": [
-        "D-4"
-      ],
+      "basis": "OPD-103: the default is confirmed. Pinned by tests/unit/runtime/adaptive/agent_design_search/test_search_controller_wiring.py::test_controller_without_owner_accounting_reserves_and_settles_through_the_default.",
       "group": "curated",
       "id": "RP5-5b-5",
-      "missing": "The Operator decision whether the default of search_controller owner accounting stays on (behaviour change of the default path; a requirement change) with a test pinning it.",
-      "owner": "Operator (requirement change)",
-      "refs": [],
-      "revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
+      "kind": "owner_decision",
+      "refs": [
+        {
+          "line": 25,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-103 |"
+        }
+      ],
       "severity": "UNRATED",
       "source": {
         "line": 144,
         "path": "ECS-S2-01/REPIN_5.md",
         "quote": "5. `agent_design_search/search_controller.py` (#1789)"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Owner accounting is now the default in search_controller: behaviour change of the default path",
-      "unblock": "The Operator confirms the new default or orders the old one; the test pinning the chosen default is then written."
+      "status": "DISPOSITIONED",
+      "title": "Owner accounting is now the default in search_controller: behaviour change of the default path"
     },
     {
       "commit": "021e741c2e2ce98834a9d8a28b940592dab0cd81",
@@ -3197,22 +3212,23 @@
       "unblock": "The activation record bound to G2 and the D-5 pin re-promotion."
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "OPD-121: settled under OPD-116 (AI session, not an external audit; final EC candidate only).",
       "eqoa": "EQOA-A1-017",
       "group": "curated",
       "id": "A1-017",
-      "missing": "An Operator decision on the roadmap label, or independent exact-SHA evidence for TOOL-LIFE-X.",
-      "owner": "Operator / TOOL-LIFE-X stage owner",
+      "kind": "owner_decision",
       "refs": [
         {
           "line": 3,
           "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
           "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        },
+        {
+          "line": 55,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-121 |"
         }
       ],
-      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
       "severity": "MEDIUM",
       "severity_source": {
         "line": 22,
@@ -3224,27 +3240,26 @@
         "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
         "quote": "| EQOA-A1-017 | MEDIUM |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "A1-017: roadmap labels TOOL-LIFE-X CLOSED - INDEPENDENTLY ACCEPTED; receipt is not independent (BLOCKS kept)",
-      "unblock": "A C-DEC record or a V-AUD report bound to an exact SHA."
+      "status": "DISPOSITIONED",
+      "title": "A1-017: roadmap labels TOOL-LIFE-X CLOSED - INDEPENDENTLY ACCEPTED; receipt is not independent (BLOCKS kept)"
     },
     {
-      "decision": [
-        "D-2"
-      ],
       "eqoa": "EQOA-A2-017",
       "group": "curated",
       "id": "A2-017",
-      "missing": "An up-to-date snapshot plus a C-DEC record, or a V-AUD that re-runs the PDC gate at an exact SHA; the Operator decision to change the impact.",
-      "owner": "PDC-X (Operator decides the impact)",
       "refs": [
         {
           "line": 3,
           "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
           "quote": "Revision (read): `3390aebb1917a398698d3002069b49908b3f6a36`"
+        },
+        {
+          "line": 56,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-122 |"
         }
       ],
-      "revision": "3390aebb1917a398698d3002069b49908b3f6a36",
+      "settle": "OPD-122 orders: refresh the PDC state record and rerun the PDC gate, impact unchanged. No record of either was found. EC does both once the pdc_x impact-map nodes (R-REG6-KR31) allow a green gate, or records the gate result as it is.",
       "severity": "INFO",
       "severity_source": {
         "line": 42,
@@ -3256,9 +3271,9 @@
         "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
         "quote": "| EQOA-A2-017 | INFO |"
       },
-      "status": "EXACT_BLOCKED",
+      "status": "OPEN_EC",
       "title": "A2-017: status snapshot outdated; PDC gate not re-run (BLOCKS kept)",
-      "unblock": "Refreshed snapshot plus C-DEC record, or a V-AUD that re-runs the PDC gate at an exact SHA."
+      "work": "waits"
     },
     {
       "decision": [],
@@ -3358,6 +3373,7 @@
       "group": "curated",
       "id": "A2-002",
       "missing": "An Operator decision on accepted independence, or independent exact-SHA re-audits of the post-corrective stage SHAs.",
+      "note": "OPD-116 allows an AI-session review for the final EC candidate only; no such re-audit of the stage SHAs is recorded, so the row stays blocked.",
       "owner": "Operator",
       "refs": [
         {
@@ -3383,14 +3399,11 @@
       "unblock": "The Operator decision or the independent re-audits (blockers CUR-B1..B4 of ECS-S5-34 feed it)."
     },
     {
-      "decision": [],
       "eqoa": "EQOA-A2-001",
       "group": "curated",
       "id": "A2-001",
-      "missing": "The Operator decisions CUR-B1 (TOOL-LIFE-X independence) and CUR-B2 (SKILL-X independence); the EC-owned inputs CUR-B3 (currency run) and CUR-B5 stay on their own open rows.",
-      "owner": "Operator (rows CUR-B1 and CUR-B2)",
       "refs": [],
-      "revision": "5af3f6a09c6af43b826a7e1766d5cdd0a1b9f19a",
+      "settle": "CUR-B1 and CUR-B2 are decided (OPD-116, OPD-121). Left: the EC currency run CUR-B3 and then CUR-B5, after which the independence line is recorded as 'AI session, not an external audit' at the final candidate.",
       "severity": "HIGH",
       "severity_source": {
         "line": 29,
@@ -3402,9 +3415,9 @@
         "path": "ECS-S5-34/EVIDENCE_CURRENCY_RECORD.md",
         "quote": "| `EQOA-A2-001` (HIGH,"
       },
-      "status": "EXACT_BLOCKED",
+      "status": "OPEN_EC",
       "title": "A2-001: not closed; exact-revision evidence bound, independence not established (BLOCKS)",
-      "unblock": "The Operator records what counts as independent for both review sets; ECS-S6-01 then runs the currency inventories (row CUR-B3)."
+      "work": "waits"
     },
     {
       "basis": "Completed requalification at 38e9470039f09c5166c9295fc9fa484c6537fe5a; independent verdict PASS with limits L1 and L2 (separate rows).",
@@ -3634,7 +3647,7 @@
       "owner": "ARCH-FREEZE program owner (surface task or a ruling that accepted FRZ-CFG rows equal the surface verdict: a requirement change)",
       "refs": [
         {
-          "line": 467,
+          "line": 470,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"a task whose acceptance is the CONFIG-X"
         }
@@ -3660,7 +3673,7 @@
       "owner": "ARCH-FREEZE program owner (surface task or a ruling: a requirement change)",
       "refs": [
         {
-          "line": 487,
+          "line": 490,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"a task whose acceptance is the GOV-X"
         }
@@ -3686,7 +3699,7 @@
       "owner": "ARCH-FREEZE program owner (surface task or a ruling: a requirement change)",
       "refs": [
         {
-          "line": 507,
+          "line": 510,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"a task whose acceptance is the CTRL-X"
         }
@@ -3712,7 +3725,7 @@
       "owner": "AFS-W7-07 with AFS-W2-05 and AFS-W7-05 (ARCH-FREEZE)",
       "refs": [
         {
-          "line": 571,
+          "line": 574,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"the surface requalification itself"
         }
@@ -3738,7 +3751,7 @@
       "owner": "ARCH-FREEZE program owner (EBH-5, EBH-6 surface decision); Operator or CI (A2-030 b, d)",
       "refs": [
         {
-          "line": 590,
+          "line": 593,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"EBH-5, EBH-6: a surface-level"
         }
@@ -3764,7 +3777,7 @@
       "owner": "Row owners per path; counters and PT-PB: AFS-W6-04 and the Operator",
       "refs": [
         {
-          "line": 611,
+          "line": 614,
           "path": "ECS-S5-32/CAMPAIGN_C_DOSSIER.json",
           "quote": "\"missing_input\": \"the replay gate is red at 3b6cfd043"
         }
@@ -3796,15 +3809,19 @@
       "title": "Campaign C dossier NOT ACCEPTED as closure: 2/2 findings dispositioned is NOT MET; remarks V2-5 wording, duplicated Aborted attempt line, TOOL-LIFE-X stale note"
     },
     {
-      "decision": [
-        "D-4"
-      ],
+      "decision": [],
       "group": "curated",
       "id": "C-VERIF-READING",
-      "missing": "An Operator decision on how 'dispositioned' is read for EQOA-A3-004 part 2 and EQOA-A6-004 part (b) (criterion reading, outside the cosmetic scope).",
+      "missing": "Removal of the blockers of EQOA-A3-004 part 2 and EQOA-A6-004 part (b); OPD-118 decides that an exact blocker is not a disposition.",
       "note": "Recommended option (neutral words): the literal reading, under which an exact blocker is not a disposition.",
-      "owner": "Operator (criterion reading: decision D-4)",
-      "refs": [],
+      "owner": "Owners of the A3-004 and A6-004 blockers",
+      "refs": [
+        {
+          "line": 52,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-118 |"
+        }
+      ],
       "revision": "6e6779371a9d15bf87c238e7ab5eb8b59768e5dc",
       "severity": "UNRATED",
       "source": {
@@ -3814,7 +3831,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Operator reading of 'dispositioned' for A3-004 and A6-004 (an exact blocker counted or not counted as a disposition)",
-      "unblock": "The Operator decides the reading; until then the Campaign C dossier stays NOT ACCEPTED."
+      "unblock": "Both blockers are removed and the two findings dispositioned."
     },
     {
       "commit": "ce21ef3d13843b828019976a5c0f4a01749ea64a",
@@ -3975,26 +3992,25 @@
       "title": "#1861 replaces the ShutdownTimeout error with the replacement's own error if replacement.close() raises"
     },
     {
-      "decision": [
-        "D-2",
-        "D-4"
-      ],
+      "basis": "OPD-105: accepted limitation, owner the Operator; reopen when a host needs a guaranteed shutdown time. The limitation is not fixed.",
       "group": "curated",
       "id": "TLXV3-R2",
-      "missing": "An Operator decision: accept the unbounded process exit as a stated limitation, or require process isolation or an external supervisor (a thread cannot be killed).",
-      "note": "Recommended option (neutral words): record the limit as a stated limitation of close(), with the 49 s probe, and keep process isolation as a separate requirement proposal.",
-      "owner": "Operator (accepted limitation: decision D-2; a process-isolation requirement: D-4)",
-      "refs": [],
-      "revision": "202c4e8b8c16e0e4d6d3c71981e16563f4fe5826",
+      "kind": "accepted_limitation",
+      "refs": [
+        {
+          "line": 34,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-105 |"
+        }
+      ],
       "severity": "LOW",
       "source": {
         "line": 124,
         "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_V3.md",
         "quote": "| R-2 | LOW, unchanged |"
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Process exit still joins a hung worker (ThreadPoolExecutor at invoker.py:247; the probe waited 49 s); same item as TLX-R2",
-      "unblock": "The Operator decides; V3 re-measured the item as unchanged at 202c4e8b8."
+      "status": "DISPOSITIONED",
+      "title": "Process exit still joins a hung worker (ThreadPoolExecutor at invoker.py:247; the probe waited 49 s); same item as TLX-R2"
     },
     {
       "decision": [],
@@ -4638,34 +4654,36 @@
       "title": "Flagship hybrid knowledge proof runs on a strict LKW host with the host's own indexing authorization"
     },
     {
+      "commit": "ea7018d1f7a586ab8e1c1a7a848442e850ad737d",
       "group": "curated",
       "id": "R-REG5-HYBRID-PROOF-RESIDUALS",
+      "note": "Tests not re-run by the refresh.",
       "refs": [],
-      "settle": "Two residuals reported with PR 2045 and confirmed by reading the code. R1: run_flagship_proof (proof_infrastructure/governed_hybrid_knowledge_proof/runner.py line 405) run outside pytest still writes os.environ (indexed_bootstrap.py lines 176 to 183) without restoring it, as before the change; only the pytest autouse fixture in tests/unit/proof_infrastructure/conftest.py restores it for tests. R2: in test_indexed_workspace_user_scope_contract the wrong-tenant sub-case now ends at MemoryControlAccessDenied ('differs from the tenant', test file line 129) instead of ValueError('indexed_configuration_revision_unavailable') raised at applications/local_workspace_application/workspaces/hybrid_ask_execution.py line 335; git grep finds that message only in the same test file (line 141, the wrong-workspace case, still exercised), so the wrong-tenant variant of that path is exercised by no test. Owner input needed: the proof owner restores the environment in run_flagship_proof and adds a wrong-tenant case that reaches the path, or states that the earlier refusal is the intended contract.",
       "severity": "UNRATED",
       "source": {
         "line": 290,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-REG5-HYBRID-PROOF-RESIDUALS (UNRATED"
       },
-      "status": "OPEN_EC",
-      "title": "Hybrid proof residuals after PR 2045: run_flagship_proof leaves os.environ changed outside pytest; the wrong-tenant case no longer reaches indexed_configuration_revision_unavailable",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/proof_infrastructure/test_governed_hybrid_knowledge_proof.py",
+      "title": "Hybrid proof residuals after PR 2045: run_flagship_proof leaves os.environ changed outside pytest; the wrong-tenant case no longer reaches indexed_configuration_revision_unavailable"
     },
     {
+      "commit": "ea7018d1f7a586ab8e1c1a7a848442e850ad737d",
       "group": "curated",
       "id": "R-REG5-DG001-INMEMORY-VECTOR",
+      "note": "Tests not re-run by the refresh.",
       "refs": [],
-      "settle": "CANDIDATE defect, not resolved and not confirmed: scripts/proof/dg001b_r5_qualification_support.py line 344 and scripts/proof/dg001d_r4_qualification_support.py line 259 set the in-memory vector store in the environment of a host that the scripts qualify as strict. Read only, not run; whether the strict profile refuses it at start was not checked. Owner input needed: the DG-001 owner states whether those runs are meant to use a strict host with an in-memory store, or changes them.",
       "severity": "UNRATED",
       "source": {
         "line": 291,
         "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
         "quote": "- R-REG5-DG001-INMEMORY-VECTOR (UNRATED"
       },
-      "status": "OPEN_EC",
-      "title": "Candidate defect: two qualification support scripts set LOCAL_WORKSPACE_VECTOR_STORE=inmemory for a strict LKW host",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/unit/scripts/proof/test_dg001b_r5_bootstrap_failure_qualification.py::test_qualification_environment_uses_a_vector_store_the_strict_host_admits",
+      "title": "Candidate defect: two qualification support scripts set LOCAL_WORKSPACE_VECTOR_STORE=inmemory for a strict LKW host"
     },
     {
       "decision": [],
@@ -4750,6 +4768,1824 @@
       "status": "EXACT_BLOCKED",
       "title": "No CI workflow names applications/local_workspace_application/tests; many of its test files have no result on the current revision",
       "unblock": "The Operator consents; the run is made in a bounded task with the exit code recorded, failures become rows, and the owner decides which part joins a CI shard."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "S2-D-CLAUSE1",
+      "missing": "The Operator's merge of pull request 2365 (amends the specification member list); it was open and unmerged when this row was written.",
+      "owner": "Operator (merges PR 2365)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "UNRATED",
+      "source": {
+        "line": 16,
+        "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+        "quote": "| 1. Recorded delta equals exactly the reviewed member list |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "S2-01 clause 1: recorded delta equals the reviewed member list only after PR 2365",
+      "unblock": "PR 2365 is merged and clause 1 is checked again at the revision that holds it."
+    },
+    {
+      "basis": "OD-AF-64 point 10, ratified by OD-AF-67, accepts the member by name. The stale 'pending' notes are in ARCH-FREEZE documents, outside EC scope.",
+      "group": "curated",
+      "id": "S2-D-F1",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 132,
+        "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+        "quote": "| F1 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "document_parser member: later notes still say pending although its acceptance is recorded"
+    },
+    {
+      "basis": "Fixed in 069ba0260d432eca90e79de3affa99d49d4d423d (ECS-S2-01-RP16; documentation and record data). Not independently verified.",
+      "group": "curated",
+      "id": "S2-D-F2F3",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 134,
+          "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+          "quote": "| F3 | LOW |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 133,
+        "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+        "quote": "| F2 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Stale counts in COMPAT_EXACT_DELTA.json and EVIDENCE.md (delta verdict F2, F3)"
+    },
+    {
+      "group": "curated",
+      "id": "S2-D-F4",
+      "refs": [],
+      "settle": "After PR 2365 is merged, the next EC re-pin updates the freeze_label and repin_additions texts of tests/fixtures/compat_x/accepted_shim_delta_replay_x_05549f9.json and the stale P126 text of COMPAT_EXACT_DELTA.json.",
+      "severity": "INFO",
+      "source": {
+        "line": 135,
+        "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+        "quote": "| F4 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "COMPAT-X fixture texts stale once PR 2365 merges (freeze_label of RP14, P19 label of RP10, P126 text)",
+      "work": "waits"
+    },
+    {
+      "basis": "INFO observations; F6 was corrected by ac98db7051 as the verdict records; F5 and F7 state limits of the evidence and ask no change.",
+      "group": "curated",
+      "id": "S2-D-F5F7",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 137,
+          "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+          "quote": "| F6 | INFO |"
+        },
+        {
+          "line": 138,
+          "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+          "quote": "| F7 | INFO |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 136,
+        "path": "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+        "quote": "| F5 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Delta verdict F5-F7: advisory reading confirmation, amended commit pointer, reused runs without revision"
+    },
+    {
+      "commit": "957adb4496d16c517286bdfb97c55cb5ada32299",
+      "group": "curated",
+      "id": "S2-FV-F1",
+      "note": "Blocking for the candidate a506e17367; the verdict records the correction at 957adb4496.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 122,
+        "path": "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
+        "quote": "| F1 | Blocking at"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/compat_x/test_compat_x_persisted_schema_reconciliation.py",
+      "title": "Persisted schema reconciliation test failed on moved evidence at a506e17367"
+    },
+    {
+      "basis": "EVIDENCE.md rewritten by ECS-S2-01-RP16 (069ba0260d432eca90e79de3affa99d49d4d423d). Not independently verified.",
+      "group": "curated",
+      "id": "S2-FV-F2",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "Low",
+      "source": {
+        "line": 123,
+        "path": "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
+        "quote": "| F2 | Low |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "EVIDENCE.md outdated on clause 1"
+    },
+    {
+      "commit": "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+      "group": "curated",
+      "id": "S2-FV-F3",
+      "note": "The delta verdict states this closes F3.",
+      "refs": [],
+      "severity": "Low",
+      "source": {
+        "line": 124,
+        "path": "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
+        "quote": "| F3 | Low |"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/compat_x/test_ec04_compat_exact_delta_negative_controls.py::test_ec04_joint_edit_of_fixture_and_record_fails",
+      "title": "EC-04 fixture/record comparison passed a joint edit of fixture and record"
+    },
+    {
+      "basis": "INFO observations on wording, decision-register rows and the measured revision; no change asked.",
+      "group": "curated",
+      "id": "S2-FV-F4F6",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 126,
+          "path": "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
+          "quote": "| F5 | Info |"
+        },
+        {
+          "line": 127,
+          "path": "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
+          "quote": "| F6 | Info |"
+        }
+      ],
+      "severity": "Info",
+      "source": {
+        "line": 125,
+        "path": "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
+        "quote": "| F4 | Info |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Final verdict F4-F6: description and record-keeping observations"
+    },
+    {
+      "basis": "OPD-125: the Acceptance is amended to 28 and 2 naming the four further members; the Operator merges the pull request.",
+      "group": "curated",
+      "id": "S2-R8-V1",
+      "kind": "owner_decision",
+      "refs": [],
+      "severity": "High",
+      "source": {
+        "line": 115,
+        "path": "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
+        "quote": "| V-1 | High"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Record 28/2 against specification Acceptance 24/2"
+    },
+    {
+      "basis": "OD-AF-64 point 10 (ratified, OD-AF-67) records the acceptance; see row S2-D-F1.",
+      "group": "curated",
+      "id": "S2-R8-V2",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "Medium",
+      "source": {
+        "line": 116,
+        "path": "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
+        "quote": "| V-2 | Medium |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "document_parser marked pending although accepted"
+    },
+    {
+      "basis": "Counts rewritten by ECS-S2-01-RP16 (069ba0260d432eca90e79de3affa99d49d4d423d). Not independently verified.",
+      "group": "curated",
+      "id": "S2-R8-V3",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "Low",
+      "source": {
+        "line": 117,
+        "path": "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
+        "quote": "| V-3 | Low |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Stale counts in COMPAT_EXACT_DELTA.json and EVIDENCE.md"
+    },
+    {
+      "group": "curated",
+      "id": "S2-R8-V4",
+      "refs": [],
+      "settle": "The owner of the PDC-X re-pin ledger lists the unlisted current and vanished ids, or records why id exactness is not required; no record read settles it.",
+      "severity": "Low",
+      "source": {
+        "line": 118,
+        "path": "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
+        "quote": "| V-4 | Low (not"
+      },
+      "status": "OPEN_EC",
+      "title": "Exclusion id delta of repin_pdc_x_p7_delta.json is not id-exact against 05549f9",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "S2-RT-1",
+      "missing": "A repair or a recorded decision in code delivered by PR 2357, owned by ARCH-FREEZE; the shim check records it OPEN.",
+      "owner": "ARCH-FREEZE (owner of the PR 2357 code)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 20,
+        "path": "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
+        "quote": "| RT-1 | LOW |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "run_tenant.py RT-1: blank tenant yields a key without namespace",
+      "unblock": "ARCH-FREEZE repairs it, or records why no repair is needed."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "S2-RT-2",
+      "missing": "A repair or a recorded decision in code delivered by PR 2357, owned by ARCH-FREEZE; the shim check records it OPEN.",
+      "owner": "ARCH-FREEZE (owner of the PR 2357 code)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 21,
+        "path": "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
+        "quote": "| RT-2 | LOW |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "run_tenant.py RT-2: only the vector store tenant is checked",
+      "unblock": "ARCH-FREEZE repairs it, or records why no repair is needed."
+    },
+    {
+      "commit": "4a1bc1da47ae128f0bec918d10bf487809fb901e",
+      "group": "curated",
+      "id": "S34-TS1",
+      "note": "Verdict ECS-S5-34-TSD: TS-1 closed.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 54,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+        "quote": "| TS-1 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_swap_drain_failure.py",
+      "title": "Tool without side effects raising the boundary-closed error is reported with the wrong certainty"
+    },
+    {
+      "group": "curated",
+      "id": "S34-TS-SK-INFO",
+      "refs": [
+        {
+          "line": 56,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+          "quote": "| TS-3 | INFO |"
+        },
+        {
+          "line": 57,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+          "quote": "| TS-4 | INFO |"
+        },
+        {
+          "line": 60,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+          "quote": "| SK-3 | INFO |"
+        },
+        {
+          "line": 61,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+          "quote": "| SK-4 | INFO |"
+        }
+      ],
+      "settle": "No record settles these notes. The TOOL-LIFE-X and SKILL-X owner records each as not needing a change, or repairs it before the lifecycle verbs are composed (OPD-106 trigger).",
+      "severity": "INFO",
+      "source": {
+        "line": 55,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+        "quote": "| TS-2 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "Tool and skill INFO notes TS-2, TS-3, TS-4, SK-3, SK-4 of the final review",
+      "work": "waits"
+    },
+    {
+      "basis": "Not new findings: SK-1 is R8 (row SKX-R6 family) and SK-2 is D7, carried with D8 and D9 under OPD-106.",
+      "group": "curated",
+      "id": "S34-SK12",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 59,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+          "quote": "| SK-2 | LOW |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 58,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
+        "quote": "| SK-1 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "SK-1 and SK-2 repeat the known skill limits R8 and D7"
+    },
+    {
+      "commit": "87e81e48a8b89baff0bfef76aa388dd72007585d",
+      "group": "curated",
+      "id": "S34-TSD1-TSD3",
+      "note": "TSD-1 closed for the reported certainty; the stored completed failure was TSD-4.",
+      "refs": [
+        {
+          "line": 67,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA.md",
+          "quote": "| TSD-3 | INFO |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 65,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA.md",
+        "quote": "| TSD-1 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_tsf_effect_certainty.py",
+      "title": "TSD-1 certainty of a keyed call failing before submit, and TSD-3 test gaps"
+    },
+    {
+      "basis": "Recorded as no_action by the orchestrator after verdicts ECS-S5-34-TSD and TSFD; both INFO.",
+      "group": "curated",
+      "id": "S34-TSD2-TSD8",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 74,
+          "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
+          "quote": "| TSD-8 | INFO |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 66,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA.md",
+        "quote": "| TSD-2 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "TSD-2 and TSD-8: ledger shape and no-boundary mark_running notes"
+    },
+    {
+      "commit": "a19fbfdce38c9353923eee6413c3adf60652bded",
+      "group": "curated",
+      "id": "S34-TSD4",
+      "refs": [
+        {
+          "line": 15,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
+          "quote": "| TSD-4 | VERIFIED"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 70,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
+        "quote": "| TSD-4 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_tsh_redrive_and_overload.py",
+      "title": "Keyed call failing before admission stored as completed failure; the key never runs again"
+    },
+    {
+      "commit": "dde2caca0c9c6cd1c6ceaa142d4f9e5cfe93eb95",
+      "group": "curated",
+      "id": "S34-TSD5-TSD7",
+      "refs": [
+        {
+          "line": 18,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+          "quote": "| TSD-5 | VERIFIED |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 71,
+        "path": "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
+        "quote": "| TSD-5 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_tsg_claim_release.py",
+      "title": "TSD-5, TSD-6, TSD-7: timeout and raise paths before admission"
+    },
+    {
+      "commit": "5c928aa23f90ae7fdb5649df16a9b84210777715",
+      "group": "curated",
+      "id": "R-REG6-LOW-ITEM15",
+      "note": "Verdict ECS-S5-34-TSD confirms item 15.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 321,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-LOW-ITEM15 (LOW)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_runtime_tool_invoker_swap_drain_failure.py",
+      "title": "invoker certainty after a handler was entered"
+    },
+    {
+      "commit": "a19fbfdce38c9353923eee6413c3adf60652bded",
+      "group": "curated",
+      "id": "TSH-D1D2",
+      "refs": [
+        {
+          "line": 14,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
+          "quote": "| D1 | VERIFIED"
+        },
+        {
+          "line": 13,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
+          "quote": "| D2 | VERIFIED"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 48,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+        "quote": "| D2 | MEDIUM |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_tsh_redrive_and_overload.py",
+      "title": "D1 and D2: overload kept the claim; redrive turned UNCERTAIN into COMPLETED/NOT_STARTED"
+    },
+    {
+      "basis": "INFO, read-only observations; registered and not repaired (last iteration on invoker.py).",
+      "group": "curated",
+      "id": "TSG-D3D5",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 50,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+          "quote": "| D4 | INFO |"
+        },
+        {
+          "line": 51,
+          "path": "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+          "quote": "| D5 | INFO |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 49,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+        "quote": "| D3 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "D3, D4, D5 notes of the D01/TSG delta check"
+    },
+    {
+      "basis": "OPD-138: accepted limitation, owner Operator; reopen and repair before the first product use of invoke_sanctioned_physical_redrive.",
+      "group": "curated",
+      "id": "TSH-F1",
+      "kind": "accepted_limitation",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 32,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
+        "quote": "| F1 | MEDIUM |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Sanctioned redrive: reconcile and claim are two transactions"
+    },
+    {
+      "basis": "OPD-138: accepted limitation, owner Operator; reopen and repair before the first product use of invoke_sanctioned_physical_redrive.",
+      "group": "curated",
+      "id": "TSH-F2",
+      "kind": "accepted_limitation",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 33,
+        "path": "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
+        "quote": "| F2 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Sanctioned redrive: interrupted redrive leaves STARTED without the effect flag"
+    },
+    {
+      "commit": "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8",
+      "group": "curated",
+      "id": "REC-1",
+      "note": "Closed by the RECV2 static verdict.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 10,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| 1 | MEDIUM |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/tools/core/test_run_tenant_bound_tools.py::test_feature_flag_never_evaluates_a_caller_named_user",
+      "title": "platform.evaluate_feature_flag: the caller could name another user"
+    },
+    {
+      "commit": "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8",
+      "group": "curated",
+      "id": "REC-2",
+      "note": "Closed by the RECV2 static verdict.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 11,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| 2 | MEDIUM, latent |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/applications/test_serving_defaults_tenant_fail_closed.py::test_semantic_search_refuses_a_tenant_other_than_the_run",
+      "title": "memory.semantic_search: no run tenant check before the long-term branch"
+    },
+    {
+      "group": "curated",
+      "id": "REC-3-D2",
+      "refs": [
+        {
+          "line": 12,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| 3 | LOW |"
+        }
+      ],
+      "settle": "Partly closed (RECV2, RECV3): E1 is closed, but no record read states D2 closed. A check by a non-author confirms that no technical account typed USER can be stored as approver, or it is repaired.",
+      "severity": "LOW",
+      "source": {
+        "line": 36,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| D2 | LOW, latent |"
+      },
+      "status": "OPEN_EC",
+      "title": "hitl.submit_response can record the run starter or a technical account as approver",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "REC-5",
+      "refs": [
+        {
+          "line": 40,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| D6 | INFO |"
+        }
+      ],
+      "settle": "Residual after the REC repair (RECV2 finding 5 closed with a residual, D6): the quota owner gives scope ids a kind or checks ownership; no decision accepts it.",
+      "severity": "LOW",
+      "source": {
+        "line": 14,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| 5 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Quota scope ids have no kind: agent:, application:, model: and tool: scopes have no ownership check",
+      "work": "waits"
+    },
+    {
+      "basis": "INFO, existed before the change, within one tenant; the RECV2 verdict leaves it INFO.",
+      "group": "curated",
+      "id": "REC-6",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 15,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| 6 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "hitl reads return decisions about every user of the same tenant"
+    },
+    {
+      "basis": "RECV3 closes D3 and D4 (commit 957008431c); finding 7 mostly closed per RECV2. Static verdicts only.",
+      "group": "curated",
+      "id": "REC-7-D3-D4",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 37,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| D3 | LOW |"
+        },
+        {
+          "line": 38,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| D4 | INFO |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 16,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| 7 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "REC test gaps and RECV2 D3, D4"
+    },
+    {
+      "basis": "The marker is always the first text, so a prefix check is reliable, as the verdict states.",
+      "group": "curated",
+      "id": "REC-D5",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 39,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| D5 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Origin marker in notes can be imitated for a human reader"
+    },
+    {
+      "commit": "7ef26c3072889f451f265037e30be9e0e720f1a9",
+      "group": "curated",
+      "id": "REC-E1-E4",
+      "note": "RECV4 closes E1 and E4 (static).",
+      "refs": [
+        {
+          "line": 56,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| E4 | LOW |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 53,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| E1 | LOW, latent |"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/serving/test_lkw_technical_account_identity.py",
+      "title": "E1 host background jobs typed USER; E4 ACP hand-over untested"
+    },
+    {
+      "group": "curated",
+      "id": "REC-E2-G3",
+      "refs": [
+        {
+          "line": 74,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| G3 | INFO |"
+        }
+      ],
+      "settle": "The local_workspace host owner decides whether a host without authentication may build an identity from body.user_id; OPEN in the RECV3 and RECV4 records.",
+      "severity": "LOW",
+      "source": {
+        "line": 54,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| E2 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Unauthenticated host builds the run identity from the unverified body.user_id (E2, G3)",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "REC-E3",
+      "missing": "A requalification of the frozen intergrax/runtime/execution baseline: execution_bound_catalog_tool_composition.py passes no binding (the invoker part is done in 6b3aeb7102). It fails closed.",
+      "owner": "Owner of the frozen execution baseline (ARCH-FREEZE)",
+      "refs": [
+        {
+          "line": 27,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+          "quote": "| 9 | LOW |"
+        }
+      ],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 55,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| E3 | LOW |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Execution-bound catalog invoker: the shipped composition passes no run identity (E3, SCH2 finding 9)",
+      "unblock": "The baseline owner requalifies; then the composition passes the binding."
+    },
+    {
+      "basis": "Both verdict rows are marked 'No action' by the reviewer.",
+      "group": "curated",
+      "id": "REC-E5-E6",
+      "kind": "no_action",
+      "refs": [
+        {
+          "line": 58,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| E6 | INFO |"
+        }
+      ],
+      "severity": "INFO",
+      "source": {
+        "line": 57,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| E5 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Declarative run binding not reset; queued task keeps its payload identity"
+    },
+    {
+      "group": "curated",
+      "id": "REC-G1-G2",
+      "refs": [
+        {
+          "line": 73,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+          "quote": "| G2 | LOW |"
+        }
+      ],
+      "settle": "Tests by the RP13 author. No record read states they were added and this item did not verify it.",
+      "severity": "LOW",
+      "source": {
+        "line": 72,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+        "quote": "| G1 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Missing principal-type tests at five host call sites; ACP test cannot tell a rebuilt identity",
+      "work": "waits"
+    },
+    {
+      "commit": "807539b774b4b6c79c31c241aae1d77048059183",
+      "group": "curated",
+      "id": "TEN3-F1",
+      "note": "First part 4f4247d8df26b6cb68982b713fc57b36a3e589e4; completed by SCH2; SCHV2 closes it.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 53,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+        "quote": "| F1 | MEDIUM |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_scheduler_host_tenant.py",
+      "title": "Scheduler of host A acts on a due row of tenant B"
+    },
+    {
+      "commit": "4f4247d8df26b6cb68982b713fc57b36a3e589e4",
+      "group": "curated",
+      "id": "TEN3-F4",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 56,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+        "quote": "| F4 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/tools/test_ecs_s5_42_redrive_host_tenant.py",
+      "title": "No test covered the tenant refusal in redrive or before the claim"
+    },
+    {
+      "basis": "Corrected with F1 and F4 in 4f4247d8df26b6cb68982b713fc57b36a3e589e4.",
+      "group": "curated",
+      "id": "TEN3-F7",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 59,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+        "quote": "| F7 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Comment said redrive skips the earlier authorization"
+    },
+    {
+      "group": "curated",
+      "id": "TEN3-F2-F3",
+      "refs": [
+        {
+          "line": 55,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+          "quote": "| F3 | LOW |"
+        }
+      ],
+      "settle": "Closed only by reading (RP15 implementer): F2 for application-owned and MCP registrations (residual: row TSEL-A), F3 closed. An independent reading or a test settles them.",
+      "severity": "LOW",
+      "source": {
+        "line": 54,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+        "quote": "| F2 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Tool without wiring context gets empty wiring (F2); standalone worker accepts any tenant (F3)",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "TEN3-F5",
+      "refs": [],
+      "settle": "The host tenant gate owner (ARCH-FREEZE, OD-AF-86) decides whether a blank host tenant or the non-strict local contractor mode must be refused.",
+      "severity": "LOW",
+      "source": {
+        "line": 57,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+        "quote": "| F5 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "Blank host tenant or local contractor mode is not gated",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "TEN3-F6-F8",
+      "refs": [
+        {
+          "line": 60,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+          "quote": "| F8 | INFO |"
+        }
+      ],
+      "settle": "Registered and open; no record accepts or repairs them. Owner of the host tenant gate and of the LKW upgrade path decides.",
+      "severity": "INFO",
+      "source": {
+        "line": 58,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+        "quote": "| F6 | INFO |"
+      },
+      "status": "OPEN_EC",
+      "title": "Gate bind() lists fields by hand (F6); LKW jobs parked before the service identity change resume as USER (F8)",
+      "work": "waits"
+    },
+    {
+      "commit": "807539b774b4b6c79c31c241aae1d77048059183",
+      "group": "curated",
+      "id": "SCH-1-2",
+      "note": "SCHV2 confirms (static and targeted runs of the producer).",
+      "refs": [
+        {
+          "line": 16,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+          "quote": "| 2 | MEDIUM |"
+        }
+      ],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 15,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+        "quote": "| 1 | MEDIUM |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/applications/test_ecs_s5_42_sch2_scheduler_host_tenant.py",
+      "title": "Scheduler host tenant: unbound composition and foreign ledger expiry (SCH 1, 2)"
+    },
+    {
+      "commit": "807539b774b4b6c79c31c241aae1d77048059183",
+      "group": "curated",
+      "id": "SCH-3-6",
+      "note": "SCHV2 closes SCH 1-8; residuals are rows SCH2-*.",
+      "refs": [
+        {
+          "line": 18,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+          "quote": "| 4 | LOW |"
+        },
+        {
+          "line": 19,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+          "quote": "| 5 | LOW |"
+        },
+        {
+          "line": 20,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+          "quote": "| 6 | LOW |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 17,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+        "quote": "| 3 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_scheduler_host_tenant_gaps.py",
+      "title": "Scheduler host tenant: paused rows, padded ids, schedule_resume and filter-ignoring store (SCH 3-6)"
+    },
+    {
+      "basis": "807539b774b4b6c79c31c241aae1d77048059183; SCHV2 closes SCH 1-8. Remaining gaps are rows SCH2-*.",
+      "group": "curated",
+      "id": "SCH-7-8",
+      "kind": "delivered_fix",
+      "refs": [
+        {
+          "line": 22,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+          "quote": "| 8 | INFO |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 21,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+        "quote": "| 7 | LOW |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "Test gaps and the silently unbound scheduler (SCH 7, 8)"
+    },
+    {
+      "commit": "00349f4ae3edc0b8f4e5dc045f86f374e779814f",
+      "group": "curated",
+      "id": "SCH2-1-3",
+      "note": "PostgreSQL and Redis server tests were not run.",
+      "refs": [
+        {
+          "line": 20,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+          "quote": "| 2 | LOW |"
+        },
+        {
+          "line": 21,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+          "quote": "| 3 | LOW |"
+        }
+      ],
+      "severity": "LOW",
+      "source": {
+        "line": 19,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+        "quote": "| 1 | LOW |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_scheduler_host_tenant_gaps.py",
+      "title": "Padded own tenant, unclaimed lost lease and untested PostgreSQL text (SCH2 1, 2, 3)"
+    },
+    {
+      "basis": "Done with ECS-S2-01-RP15 (00349f4ae3edc0b8f4e5dc045f86f374e779814f), as the SCH2 settlement column orders.",
+      "group": "curated",
+      "id": "SCH2-8",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 26,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+        "quote": "| 8 | INFO |"
+      },
+      "status": "DISPOSITIONED",
+      "title": "TRACE-X comment still said the log names the tenant"
+    },
+    {
+      "group": "curated",
+      "id": "SCH2-4-7",
+      "refs": [
+        {
+          "line": 23,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+          "quote": "| 5 | INFO |"
+        },
+        {
+          "line": 24,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+          "quote": "| 6 | INFO |"
+        },
+        {
+          "line": 25,
+          "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+          "quote": "| 7 | INFO |"
+        }
+      ],
+      "settle": "Recorded open by the check; the scheduler owner repairs or records why not needed. No shipped store or caller is affected per the check.",
+      "severity": "LOW",
+      "source": {
+        "line": 22,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+        "quote": "| 4 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "SCH2 4-7: filter-ignoring store, tab-padded ids, wrapper signature check, unfiltered list_due and cancel",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "SCH2-10",
+      "refs": [],
+      "settle": "The legal_application owner passes the verified identity through to_task, or records why tools needing it are not offered there.",
+      "severity": "LOW",
+      "source": {
+        "line": 28,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+        "quote": "| 10 | LOW |"
+      },
+      "status": "OPEN_EC",
+      "title": "legal_application to_task drops the verified identity",
+      "work": "waits"
+    },
+    {
+      "commit": "120b41a11ff6496ca22edb5e80e297701e9a0c0a",
+      "group": "curated",
+      "id": "TSEL-RAG",
+      "note": "Ruling 2: CLOSED.",
+      "refs": [
+        {
+          "line": 18,
+          "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+          "quote": "| `rag.purge_collection` | CLOSED |"
+        }
+      ],
+      "severity": "UNRATED",
+      "source": {
+        "line": 17,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `rag.search_by_metadata` | CLOSED |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py",
+      "title": "rag.search_by_metadata and rag.purge_collection bound to the run tenant"
+    },
+    {
+      "commit": "120b41a11ff6496ca22edb5e80e297701e9a0c0a",
+      "group": "curated",
+      "id": "TSEL-VECTOR",
+      "note": "Ruling 2: CLOSED.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 20,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `vector_store.*` (4) | CLOSED |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py",
+      "title": "vector_store tools bound to the run tenant"
+    },
+    {
+      "commit": "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8",
+      "group": "curated",
+      "id": "TSEL-RECORDS",
+      "note": "Ruling 2: CLOSED.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 30,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `records.*` (6) | CLOSED |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/tools/providers/records/test_records_tenant_scope.py",
+      "title": "records tools bound to the run tenant"
+    },
+    {
+      "commit": "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8",
+      "group": "curated",
+      "id": "TSEL-MEMORY",
+      "note": "Ruling 2: CLOSED.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 31,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `memory.semantic_search` | CLOSED |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/applications/test_serving_defaults_tenant_fail_closed.py::test_semantic_search_refuses_a_tenant_other_than_the_run",
+      "title": "memory.semantic_search bound to the run tenant"
+    },
+    {
+      "commit": "76c5b8fffaf45fc43aecda4d9f0278a32f424fa8",
+      "group": "curated",
+      "id": "TSEL-HITL",
+      "note": "Ruling 2: CLOSED.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 33,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `hitl.submit_response` | CLOSED |"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/tools/providers/test_tool_tenant_binding.py::test_hitl_submit_for_other_tenant_refused_and_nothing_recorded",
+      "title": "hitl.submit_response bound to the run tenant"
+    },
+    {
+      "commit": "120b41a11ff6496ca22edb5e80e297701e9a0c0a",
+      "group": "curated",
+      "id": "R-REG6-RAG-RETRIEVE",
+      "note": "The FRZ row statuses stay with ARCH-FREEZE; this row covers the code defect only.",
+      "refs": [],
+      "severity": "HIGH",
+      "source": {
+        "line": 322,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-RAG-RETRIEVE (HIGH)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py",
+      "title": "rag.retrieve tenant argument not bound to the run tenant (FRZ-TEN-04, FRZ-TEN-11, FRZ-HRN-08 at bff06c0269)"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-RAG-DELETE",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 19,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `rag.delete_documents` | PARTLY CLOSED |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "rag.delete_documents: graph delete passes no tenant",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-OPENAI",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "HIGH",
+      "source": {
+        "line": 21,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `openai.*` (3) | STILL OPEN |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "openai vector store tools act on the caller's vector_store_id",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-COLLAB",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "HIGH",
+      "source": {
+        "line": 22,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `collaboration.*` (7) | STILL OPEN |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "collaboration tools act on any mailbox or user of the suite credential",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-DATABASE",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "HIGH",
+      "source": {
+        "line": 23,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `database.query`, `database.execute` | PARTLY CLOSED |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "database query and execute: execution-bound port runs caller SQL with no row filter",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-DBSCHEMA",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 24,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `database.describe_schema` | STILL OPEN |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "database.describe_schema reads the host store",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-GRAPH",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "HIGH",
+      "source": {
+        "line": 25,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `graph.run_query`, `graph.get_node` | PARTLY CLOSED |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "graph run_query and get_node: raw Cypher path without graph_rag",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-DOCUMENT",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 26,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `document.parse`, `document.parse_preview` | PARTLY CLOSED |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "document parse limited to host-wide read roots, not per tenant",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-WORKFLOW",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "HIGH",
+      "source": {
+        "line": 27,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `workflow.*` (5) | STILL OPEN |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "workflow tools read, start or cancel another tenant's runs",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-BILLING",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 28,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `billing.*` (2) | STILL OPEN |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "billing tools use a caller-named billing customer",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-CRM",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 29,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `crm.*` (3) | STILL OPEN |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "crm tools read or change another tenant's records",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-BRAINTRUST",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 32,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "| `braintrust.log_eval` | STILL OPEN |"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "braintrust.log_eval writes into a shared eval project",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-A",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 67,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "**(a) Direct"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "Direct ToolRegistry.register() without wiring_tenant_id (latent)",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "TSEL-B",
+      "missing": "The Operator's answer on dormant tool gaps (undecided); ruling 2 finds no reachable gap on a shipped host.",
+      "owner": "Operator (dormant tool gaps)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 73,
+        "path": "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
+        "quote": "**(b) "
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "rag/run_tenant.py blank tenant and graph store residual (latent)",
+      "unblock": "The Operator decides repair or a limitation by OPD number, or the tool is repaired before it is first enabled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG6-LOW-ITEM1",
+      "missing": "Requalification of the frozen execution baseline: test_ee_final_enterprise_no_execution_core_drift_since_revalidation requires an empty diff of intergrax/runtime/execution since 52e9ce5ed3. No reproducing test run.",
+      "owner": "Owner of the frozen execution baseline (ARCH-FREEZE)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 319,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-LOW-ITEM1 (LOW)"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "host_task.py:489-494 publishes a terminal FAILED event when a resume is refused with CheckpointResumeValidationError",
+      "unblock": "The baseline owner requalifies; then only a refusal subtype is exempted from the FAILED event."
+    },
+    {
+      "basis": "Checked: runner.py snapshots os.environ and restores it in finally; an autouse fixture in tests/unit/proof_infrastructure/conftest.py restores it in tests.",
+      "group": "curated",
+      "id": "R-REG6-LOW-ITEM13",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 320,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-LOW-ITEM13 (LOW)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "build_harness environment: checked, every caller restores os.environ; not a defect"
+    },
+    {
+      "commit": "17359de7f8092e1a7e2781cc160381d7e75343eb",
+      "group": "curated",
+      "id": "R-REG6-LKW-TASKID",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 323,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-LKW-TASKID (LOW)"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/model_runtime/test_model_runtime_proof.py::test_proof_tool_call_executes_the_search_as_a_service_principal",
+      "title": "LKW model runtime proof passed a run id as Task.task_id"
+    },
+    {
+      "group": "curated",
+      "id": "R-REG6-LKW-E2E",
+      "refs": [],
+      "settle": "The LKW owner analyses test_cross_provider_three_mode_e2e and test_graph_calendar_application_lkw_e2e_preserves_primary_and_snapshot_lifecycles; the RECV record shows them red without the EC change.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 324,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-LKW-E2E (UNRATED)"
+      },
+      "status": "OPEN_EC",
+      "title": "two LKW cross-provider e2e nodes red, also red on development 5ddf7cc80b; cause not analysed",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG6-KR31",
+      "missing": "The impact-map repair owned by ARCH-FREEZE AFS-W3-08; OD-AF-79 classes the three nodes OUT until after CLOSED and decides no other revision.",
+      "owner": "ARCH-FREEZE (AFS-W3-08)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "UNRATED",
+      "source": {
+        "line": 325,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-KR31 (UNRATED)"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "three pdc_x impact-map nodes red (46 modules unmapped)",
+      "unblock": "ARCH-FREEZE closes and the impact map covers the unmapped modules."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG6-REG07-NODE",
+      "missing": "A repair or re-ruling after ARCH-FREEZE CLOSED; OD-AF-85 classes the node OUT until then.",
+      "owner": "ARCH-FREEZE",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "UNRATED",
+      "source": {
+        "line": 326,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-REG07-NODE (UNRATED)"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "red node test_the_shipped_context_entry_point_does_not_block_a_strict_catalog",
+      "unblock": "ARCH-FREEZE reaches CLOSED and the node is repaired or re-ruled."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG6-EBH7-F10",
+      "missing": "A repair of the known red pair by its owner ARCH-FREEZE; not analysed by this item.",
+      "owner": "ARCH-FREEZE",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "UNRATED",
+      "source": {
+        "line": 327,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-EBH7-F10 (UNRATED)"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "ebh7 F10 test pair red",
+      "unblock": "ARCH-FREEZE repairs or re-rules the pair."
+    },
+    {
+      "commit": "c24f140c160a91f2c3a0035ac7a8667f5c5818eb",
+      "group": "curated",
+      "id": "R-REG6-STATEX-PARSER",
+      "note": "ECS-S2-01-RP16.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 328,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-STATEX-PARSER (UNRATED)"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/state_x/test_state_x_r4_r1_restore_consumer_convergence.py",
+      "title": "raw snapshot parser in intergrax/debug/progress_service.py (state_x q02, q39, q40 red)"
+    },
+    {
+      "commit": "1fe71d7667a1bfec5d36cc3d0daf05574acb09a5",
+      "group": "curated",
+      "id": "R-REG6-S105-TENANT",
+      "note": "ECS-S2-01-RP16.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 329,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-S105-TENANT (UNRATED)"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/enterprise_campaign/s1_05/test_ecs_s1_05_strict_composition_authority.py",
+      "title": "default tenant on a wired host in the S1-05 check"
+    },
+    {
+      "basis": "Docstring line number only; no behaviour or check depends on it.",
+      "group": "curated",
+      "id": "R-REG6-PPTEN-DOC",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 330,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-PPTEN-DOC (INFO)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "outdated line number in the docstring of campaign_b_w2_alpha probes pp_ten.py"
+    },
+    {
+      "commit": "4122327086b7759fbb4ec5ee8e41e63af300c1fc",
+      "group": "curated",
+      "id": "R-REG6-TRACEX-GATE",
+      "note": "Inventory entry only; not independently confirmed.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 331,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-TRACEX-GATE (UNRATED)"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/trace_x/test_trace_x_p6_closed_world_gates.py",
+      "title": "host_tenant_gate.py was absent from the TRACE-X P6 restart/resume inventory"
+    },
+    {
+      "basis": "Fixed in 9002fe1f4a3478b32c4dc16652389e5f42dda516 (ECS-S3-09/A5_006_STAGE_GATE_FILES.jsonl; documentation data).",
+      "group": "curated",
+      "id": "R-REG6-A5006-PATH",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 332,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-A5006-PATH (UNRATED)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A5-006 stale path network_egress.py"
+    },
+    {
+      "group": "curated",
+      "id": "R-REG6-FRZ-EVOL",
+      "refs": [],
+      "settle": "First change evol_x_closure_publication_preflight.py (B-06, B-11), then move the qualifiers to a separate column as OPD-123 orders, statuses unchanged.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 333,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-FRZ-EVOL (UNRATED)"
+      },
+      "status": "OPEN_EC",
+      "title": "FRZ-EVOL-01/06/07/08/09/10 status qualifiers (A3-001, OPD-123) need the closure publication preflight change B-06, B-11 first",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "R-REG6-A2029-CITING",
+      "refs": [],
+      "settle": "Edit the documents that cite the three EBH-6 records, as OPD-120 requires.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 334,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-A2029-CITING (UNRATED)"
+      },
+      "status": "OPEN_EC",
+      "title": "A2-029 (OPD-120): documents citing the three EBH-6 records are not edited",
+      "work": "waits"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG6-PR2361-OPEN",
+      "missing": "ARCH-FREEZE work on the open points recorded by PR 2357 and PR 2361 (by reading only for several).",
+      "owner": "ARCH-FREEZE",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "UNRATED",
+      "source": {
+        "line": 335,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-PR2361-OPEN (UNRATED)"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "open points of PR 2357 and PR 2361 (Celery and cloud queue by-id paths, rag.delete_documents graph unlink, toc store, local contractor mode, 56 replay-X rows, no RB-2)",
+      "unblock": "ARCH-FREEZE repairs or dispositions each point."
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "R-REG6-HOSTS-NO-TENANT",
+      "missing": "An ARCH-FREEZE decision or change on one tenant per host (OD-AF-86); the host gate and scheduler filter are inert on these two hosts.",
+      "owner": "ARCH-FREEZE (OD-AF-86)",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "LOW",
+      "source": {
+        "line": 336,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-HOSTS-NO-TENANT (LOW)"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "intergrax_assistant and poc_template hosts pass no tenant to build_harness_host_runtime",
+      "unblock": "The two hosts pass a tenant id, or ARCH-FREEZE records why not needed."
+    },
+    {
+      "group": "curated",
+      "id": "R-REG6-SCH-EXACT-TENANT",
+      "refs": [],
+      "settle": "The scheduler owner decides whether the execution gate should normalise tenant ids like the store does; today a padded row is claimed and then refused (fails closed).",
+      "severity": "INFO",
+      "source": {
+        "line": 337,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-SCH-EXACT-TENANT (INFO)"
+      },
+      "status": "OPEN_EC",
+      "title": "execution gate compares tenant ids exactly; a lab recurrence rule of another tenant fails at wiring",
+      "work": "waits"
+    },
+    {
+      "commit": "0d44a9b34bd5b5686b982b1c6587e17ae6fcb3a9",
+      "group": "curated",
+      "id": "R-REG6-PAUSED-LOG",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 338,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-PAUSED-LOG (INFO)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/long_running/test_p13_list_paused_unreadable_row.py",
+      "title": "the unreadable paused-row log named the tenant of the row"
+    },
+    {
+      "basis": "Fails only when the optional ollama extra is absent; no product behaviour.",
+      "group": "curated",
+      "id": "R-REG6-OLLAMA-NODE",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 339,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "- R-REG6-OLLAMA-NODE (INFO)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "test_scenario_runtime_close_releases_the_admission_thread fails only without the ollama extra"
+    },
+    {
+      "commit": "069ba0260d432eca90e79de3affa99d49d4d423d",
+      "group": "curated",
+      "id": "V4D-1",
+      "note": "Must be rebuilt again at the final revision.",
+      "refs": [],
+      "severity": "HIGH",
+      "source": {
+        "line": 109,
+        "path": "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
+        "quote": "- **V4D-1, HIGH"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_32_campaign_c_dossier.py",
+      "title": "Campaign C dossier stale against the SHA ladder"
+    },
+    {
+      "decision": [],
+      "group": "curated",
+      "id": "V4D-2",
+      "missing": "An Operator decision on the merge of PR 2357 with a failed blocking check; OPD-127 does not cover it.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "source": {
+        "line": 110,
+        "path": "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
+        "quote": "- **V4D-2, MEDIUM"
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "PR 2357 merged with held-path-freeze FAILURE, outside OPD-127 (R19 element 9)",
+      "unblock": "The Operator records a decision that covers PR 2357."
+    },
+    {
+      "basis": "Same bytes as on development; the file of OPD-137.",
+      "group": "curated",
+      "id": "V4D-3",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 111,
+        "path": "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
+        "quote": "- **V4D-3, INFO"
+      },
+      "status": "DISPOSITIONED",
+      "title": "16 ruff errors in long_running/partial_results.py"
+    },
+    {
+      "commit": "25791865cdd8b06ee85838cef54135e37cf87ec1",
+      "group": "curated",
+      "id": "V4D-4",
+      "refs": [],
+      "severity": "HIGH",
+      "source": {
+        "line": 113,
+        "path": "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
+        "quote": "- **V4D-4, HIGH"
+      },
+      "status": "FIXED",
+      "test": "tests/qualification/trace_x/test_trace_x_p4_r5_closed_world.py::test_txp4r5_q04_production_composition_registry_parity",
+      "title": "TRACE-X production composition registry stale by one line"
+    },
+    {
+      "decision": [],
+      "eqoa": "EQOA-A2-036",
+      "group": "curated",
+      "id": "W4-A2-036",
+      "missing": "The Operator decision on the reserved exact blocker of ECS-S3-05 (DP-07).",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "severity_source": {
+        "line": 54,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"MEDIUM\""
+      },
+      "source": {
+        "line": 54,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"finding_id\": \"EQOA-A2-036\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A2-036: ECS-S3-05 exact blocker, reserved class (DP-07)",
+      "unblock": "The Operator records the decision or supplies the input."
+    },
+    {
+      "decision": [],
+      "eqoa": "EQOA-A7-017",
+      "group": "curated",
+      "id": "W4-A7-017",
+      "missing": "The Operator owner decision recorded as required by ECS-S3-06.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "severity_source": {
+        "line": 150,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"MEDIUM\""
+      },
+      "source": {
+        "line": 150,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"finding_id\": \"EQOA-A7-017\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A7-017: ECS-S3-06 owner decision",
+      "unblock": "The Operator records the decision or supplies the input."
+    },
+    {
+      "decision": [],
+      "eqoa": "EQOA-A7-020",
+      "group": "curated",
+      "id": "W4-A7-020",
+      "missing": "The external input for SIGN-6 signed publication, authorised by the Operator.",
+      "owner": "Operator",
+      "refs": [],
+      "revision": "131143c2f8b768d2b308108e448db84894bbed77",
+      "severity": "MEDIUM",
+      "severity_source": {
+        "line": 153,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"severity\": \"MEDIUM\""
+      },
+      "source": {
+        "line": 153,
+        "path": "ECS-S3-09/W4_ACCOUNTING.jsonl",
+        "quote": "\"finding_id\": \"EQOA-A7-020\""
+      },
+      "status": "EXACT_BLOCKED",
+      "title": "A7-020: SIGN-6 signed publication needs an external input",
+      "unblock": "The Operator records the decision or supplies the input."
+    },
+    {
+      "commit": "1eee6571bd051952372b316a5bd84d3f93f7a0c1",
+      "group": "curated",
+      "id": "S513-CTX-HOOK",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 101,
+        "path": "ECS-S5-13/EVIDENCE.md",
+        "quote": "ignored the `BEFORE_CONTEXT_BUILD`"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/nexus/context/test_context_manager_hook_block.py",
+      "title": "Graph context block ignored the BEFORE_CONTEXT_BUILD hook block"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -5283,9 +7119,15 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A4-031",
-      "missing": "One Operator confirmation of AF-PKG2-D01: option (a), a strict or production UAEPExecutor raises UAEPBlockedError when the context engine or the LLM adapter is missing; the laboratory posture keeps the skip. The register row is a transcription relayed by an orchestrator, not Operator-written (ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, rows AF-PKG2-D01 to AF-PKG2-D07); this record does not say the Operator confirmed it. The code is verified: docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/INDEPENDENT_VERDICT_4.md (PR 1816, head 0d5ac756e, NOT ACCEPTED as a whole; bound to 65338a36b; read from the PR head, the file is merged separately): red control (if False and ... at uaep_executor.py ~384) 3 failed, 1 passed; 4 passed without the control.",
-      "owner": "Operator (confirms AF-PKG2-D01 as transcribed, or amends it; reserved D-4, requirement change: partial hosts stop)",
-      "refs": [],
+      "missing": "Only the closure row: OPD-134 confirms AF-PKG2-D01 and the construction-time refusal is delivered (eca4b67c5b) and verified (ECS-S5-42-DV); the status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records the blocker and is outside this refresh.",
+      "owner": "Owner of the Campaign B closure file",
+      "refs": [
+        {
+          "line": 104,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-134 |"
+        }
+      ],
       "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
       "severity": "UNRATED",
       "source": {
@@ -5295,7 +7137,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "P2A line 373 had a conditional skip with no fail-closed branch (gap class G-DEC). PR 1781 (09cba1adb) delivered the fail-closed branch for production_mode=True; verdict 4 verified it. The decision AF-",
-      "unblock": "The Operator confirms AF-PKG2-D01 as transcribed or amends it (reserved D-4); an amendment is a new requirement and reopens the row."
+      "unblock": "CAMPAIGN_B_CLOSURE.jsonl records the closure of A4-031."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -5560,9 +7402,15 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A2-049",
-      "missing": "One Operator confirmation of AF-PKG2-D07. Known detector miss accepted by AF-PKG2-D07 (a transcription, not Operator-written): the detector scope of NT-07 for A2-049 (tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py) is not widened and no fixer ticket is opened; the directory-prefix path was already closed by T-IGX-077-C. The refutation of the classifier claim does not rely on D07; the decision not to fix the miss does, and the register row is a transcription relayed by an orchestrator, not Operator-written (ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, rows AF-PKG2-D01 to AF-PKG2-D07). Accepted limitations with a recorded D-2 decision stay 0.",
-      "owner": "Operator (confirms AF-PKG2-D07 as transcribed, or amends it; reserved D-2, accepted limitation of a finding)",
-      "refs": [],
+      "missing": "Only the closure row: OPD-136 confirms AF-PKG2-D07 as an accepted limitation (owner Operator; reopen when the gap lets a real defect through); the status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records the blocker and is outside this refresh.",
+      "owner": "Owner of the Campaign B closure file",
+      "refs": [
+        {
+          "line": 106,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-136 |"
+        }
+      ],
       "revision": "beb52a902a8dec69775102a8abfc4d94420d682d",
       "severity": "UNRATED",
       "source": {
@@ -5572,7 +7420,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Refuted: all six directory prefixes classify an uninventoried module as G_UNCLEAR. A residual was fixed in tests with a negative test at COR.",
-      "unblock": "The Operator confirms AF-PKG2-D07 as transcribed or amends it (the other option is a fixer ticket, ordinary work)."
+      "unblock": "CAMPAIGN_B_CLOSURE.jsonl records the closure of A2-049."
     },
     {
       "decision": [],
@@ -5637,9 +7485,15 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A4-040",
-      "missing": "One Operator confirmation of AF-PKG2-D02: option (b), a rule per entrypoint class plus a count gate; strict-production paths adopt the hosted serving pattern; development and example serving is a documented limitation. The register row is a transcription relayed by an orchestrator, not Operator-written (ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, rows AF-PKG2-D01 to AF-PKG2-D07); this record does not say the Operator confirmed it. The code is verified: docs/project/maintainers/qualification/enterprise_campaign/ECS-S5-27/INDEPENDENT_VERDICT_4.md (PR 1816, head 0d5ac756e, NOT ACCEPTED as a whole; bound to 65338a36b; read from the PR head, the file is merged separately): test_afs_w3_23_serving_classification.py 14 passed; red control (if False and execution_mode is ExecutionMode.STRICT in development_serving_guard.py) 3 failed, 11 passed. Count scope (V4-3): the classification is complete for intergrax/ and applications/: 7 uvicorn.run call sites (applications/attestation_demo/host/main.py, applications/intergrax_assistant_application/host/main.py, applications/lab_application/host/main.py, applications/poc_template_application/host/main.py, intergrax/applications/harness/app.py, intergrax/applications/harness/external_project/app.py, intergrax/cli/run.py) plus 1 template string in intergrax/scaffold/new_application.py (the classification document counts 8, the gate tests/unit/architecture/test_afs_w3_23_serving_classification.py pins 7 call sites). R4 searched the whole tree (git grep) and found 4 more direct uvicorn.run calls outside the gate roots: proof_infrastructure/controlled_change_approval_service/__main__.py, proof_infrastructure/controlled_governance_approval_service/__main__.py, proof_infrastructure/controlled_project_status_service/__main__.py, proof_infrastructure/controlled_security_status_service/__main__.py. They are not application entrypoints: the package proof_infrastructure is 'Controlled proof infrastructure outside Intergrax core runtime' (its __init__.py), the services are qualification proof fixtures, and DP-19 and the A4-040 finding concern the hosting of applications. They are out of the finding's subject and are not a residual blocker of this row; they are also not classified, so the sentence 'the tree has eight direct sites' is replaced by the scope above, and the document wording ('8 sites') is a follow-up for the owner of AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md (outside the R4 write scope). If the Operator wants the proof services under the serving rule it is a change of the rule (follow-up in section 11), not a correction of this row. The older gate test_g01_direct_serving_count.py also scanned agents/ and scripts/; the newer gate does not, and neither has a call there.",
-      "owner": "Operator (confirms AF-PKG2-D02 as transcribed, or amends it; reserved D-3)",
-      "refs": [],
+      "missing": "Only the closure row: OPD-135 confirms AF-PKG2-D02 (strict-production uses hosted serving; development and example serving is a documented limitation, owner Operator, no reopening condition); the status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records the blocker and is outside this refresh.",
+      "owner": "Owner of the Campaign B closure file",
+      "refs": [
+        {
+          "line": 105,
+          "path": "OPERATOR_DECISIONS_2026-12-26.md",
+          "quote": "| OPD-135 |"
+        }
+      ],
       "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
       "severity": "UNRATED",
       "source": {
@@ -5649,7 +7503,7 @@
       },
       "status": "EXACT_BLOCKED",
       "title": "Governed by DP-19 (APPLICATION_HOSTING.md:585) plus the G-01 ceiling gate. PR 1780 (3b0c8e485) delivered the serving classification (7 call sites plus 1 template string), the strict-serving refusal an",
-      "unblock": "The Operator confirms AF-PKG2-D02 as transcribed or amends it (reserved D-3); it does not gate S5 or S6."
+      "unblock": "CAMPAIGN_B_CLOSURE.jsonl records the closure of A4-040."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -5692,7 +7546,7 @@
           "quote": "| OPD-03 |"
         }
       ],
-      "settle": "Parts b and d: Operator decision OPD-03 covers them but requires a named owner and a reopening condition, and no record read by REG5 names them (ECS-S3-09/W4_ACCOUNTING.jsonl has no row for EQOA-A2-030); so the Operator names the owner and the condition, or supplies the originals with digests, or a D-2 limitation; the heavy ebh_7 run is also the Operator's.  Part c: ECS-S5-30 (done) classified ROADMAP-REPLAY-X FULL_REQUAL_REQUIRED and ECS-S5-31 (done) bound it to an owner task without a run, so the targeted replay run with an exit code is not delivered. Live targets: ECS-S2-01-RP6 (merged, PR 1924) and the closing re-pin ECS-S2-01-RP7, then ECS-S6-01 and the AFS-W6-04 owner.",
+      "settle": "Parts b and d: OPD-115 makes them an accepted limitation on the terms of OPD-113 (owner and reopening condition: originals found, or the examined scope changes). The status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records them open; its owner records the closure.",
       "severity": "UNRATED",
       "source": {
         "line": 47,
@@ -6139,16 +7993,27 @@
       "../AFS_W2_09_TENANT_CAMPAIGN_B_RECORD.md",
       "../AFS_W3_04_STRICT_WIRING_RECORD.md",
       "../arch_freeze_program/known_red_register.v1.json",
+      "ECS-S1-16/INDEPENDENT_STATEMENT_V4_DELTA.md",
       "ECS-S2-03/EVIDENCE.md",
+      "ECS-S3-09/W4_ACCOUNTING.jsonl",
       "ECS-S5-03/EVIDENCE.md",
+      "ECS-S5-13/EVIDENCE.md",
       "ECS-S5-30/SURFACE_CLASSIFICATION.json",
       "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
       "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_TEN3.md",
+      "ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md",
+      "ECS-S5-42/INDEPENDENT_DELTA_TSH.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS.md",
       "ECS-S5-42/INDEPENDENT_VERDICT_ROWS_2.md",
+      "ECS-S5-42/TOOL_SELECTOR_RULING_2.md",
       "ECS-X-PRODV/corrections_r5/RECORD.md",
-      "OPERATOR_DECISIONS_2026-12-14.md"
+      "OPERATOR_DECISIONS_2026-12-14.md",
+      "OPERATOR_DECISIONS_2026-12-26.md"
     ],
     "directories": [
       "ECS-S5-27",
@@ -6215,6 +8080,9 @@
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_V3.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
       "ECS-S5-34/PHYSICAL_RERUN_20261213.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_DEFECT_RECORD.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
@@ -6239,10 +8107,20 @@
       "ECS-S5-41/ECS-S5-41_A2-025_MERGE_IDENTITY_V-AUD.md",
       "ECS-S2-01/COMPAT_EXACT_DELTA.json",
       "ECS-S2-01/EVIDENCE.md",
+      "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_R1.md",
       "ECS-S2-01/GATE_V2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_V2_JOINT_QUAL_ALIGNMENT.md",
       "ECS-S2-01/GATE_VERDICT.md",
+      "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
+      "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+      "ECS-S2-01/REPIN_10.md",
+      "ECS-S2-01/REPIN_11.md",
+      "ECS-S2-01/REPIN_12.md",
+      "ECS-S2-01/REPIN_13.md",
+      "ECS-S2-01/REPIN_14.md",
+      "ECS-S2-01/REPIN_15.md",
+      "ECS-S2-01/REPIN_16.md",
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
@@ -6251,6 +8129,7 @@
       "ECS-S2-01/REPIN_5.md",
       "ECS-S2-01/REPIN_6.md",
       "ECS-S2-01/REPIN_7.md",
+      "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_9_EVENT_SITE.md"
     ],
     "not_read": {
@@ -6267,10 +8146,14 @@
       "ECS-S5-36/PATH_REQUALIFICATION.json": "Not read: data file behind a record that was read; its content is not a finding source. "
     },
     "read": [
+      "ECS-S2-01/FINAL_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/GATE_VERDICT.md",
+      "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
+      "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
       "ECS-S2-01/REPIN_5.md",
       "ECS-S2-01/REPIN_6.md",
       "ECS-S2-01/REPIN_7.md",
+      "ECS-S2-01/REPIN_8_INDEPENDENT_VERDICT.md",
       "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
       "ECS-S5-27/INDEPENDENT_VERDICT_4.md",
       "ECS-S5-27/INDEPENDENT_VERDICT_5.md",
@@ -6286,6 +8169,9 @@
       "ECS-S5-34/INDEPENDENT_REVIEW_SKILL_X_RECHECK_2.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_RECHECK.md",
       "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_LIFE_X_V3.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_DELTA_2.md",
+      "ECS-S5-34/INDEPENDENT_REVIEW_TOOL_SKILL_FINAL.md",
       "ECS-S5-34/TOOL_LIFE_X_CANCEL_INDEPENDENT_VERDICT.md",
       "ECS-S5-35/A0_007_DISPOSITION_RECORD.md",
       "ECS-S5-36/A5_007_DISPOSITION_RECORD.md",
@@ -6330,6 +8216,62 @@
           "S2-F1"
         ],
         "statement": "Read. Producer record (2026-12-15) of the alignment of the GATE-V2 verdict with development; it accepts nothing. Its one open point, that clause 4 (COMPAT-X gates exit 0) is confirmed again at the joint qualification revision, is carried by S2-F1."
+      },
+      "ECS-S2-01/REPIN_10.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "S2-F3-RP7",
+          "S2-D-F4"
+        ],
+        "statement": "Read (scan). Implementer re-pin record; its open items are carried by the S2 rows."
+      },
+      "ECS-S2-01/REPIN_11.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "S2-F3-RP7"
+        ],
+        "statement": "Read (scan). Implementer re-pin record; its open items are carried by the S2 rows."
+      },
+      "ECS-S2-01/REPIN_12.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "S2-F3-RP7"
+        ],
+        "statement": "Read (scan). The five failing tests it records came from two ledger rows for a net-zero path, resolved by the later re-pin."
+      },
+      "ECS-S2-01/REPIN_13.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "R-REG6-LKW-E2E",
+          "R-REG6-LKW-TASKID",
+          "REC-E2-G3",
+          "REC-E3"
+        ],
+        "statement": "Read (scan). Its open points are carried by the inputs rows and the REC rows."
+      },
+      "ECS-S2-01/REPIN_14.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "R-REG6-TRACEX-GATE"
+        ],
+        "statement": "Read (scan). Its open point is the missing TRACE-X inventory entry."
+      },
+      "ECS-S2-01/REPIN_15.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "SCH2-4-7",
+          "SCH2-10",
+          "S2-D-CLAUSE1"
+        ],
+        "statement": "Read (scan). Its open points are the SCH2 findings and the clause 1 wait."
+      },
+      "ECS-S2-01/REPIN_16.md": {
+        "disposition": "covered_by_rows",
+        "rows": [
+          "R-REG6-STATEX-PARSER",
+          "V4D-4"
+        ],
+        "statement": "Read (scan). Its repairs are the state_x and TRACE-X rows; the register tests it records red are repaired by this refresh."
       },
       "ECS-S2-01/REPIN_2.md": {
         "disposition": "covered_by_rows",
@@ -6619,7 +8561,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "20 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "36 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -6627,22 +8569,24 @@
     },
     "by_severity": {
       "BLOCKER": 2,
-      "HIGH": 8,
-      "INFO": 17,
-      "LOW": 51,
-      "MEDIUM": 22,
+      "HIGH": 17,
+      "INFO": 35,
+      "LOW": 87,
+      "MEDIUM": 38,
       "MEDIUM-LOW": 1,
-      "UNRATED": 214
+      "UNRATED": 233
     },
     "by_status": {
-      "DISPOSITIONED": 101,
-      "EXACT_BLOCKED": 107,
-      "FIXED": 87,
-      "OPEN_EC": 20
+      "DISPOSITIONED": 141,
+      "EXACT_BLOCKED": 115,
+      "FIXED": 121,
+      "OPEN_EC": 36
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [],
     "open_ec_waits": [
+      "A2-001",
+      "A2-017",
       "A5-007",
       "A5-007-B1",
       "A5-007-B2",
@@ -6659,42 +8603,59 @@
       "CUR-B3",
       "CUR-B5",
       "R-J-REUSE-STALE",
-      "R-REG5-DG001-INMEMORY-VECTOR",
-      "R-REG5-HYBRID-PROOF-RESIDUALS",
+      "R-REG6-A2029-CITING",
+      "R-REG6-FRZ-EVOL",
+      "R-REG6-LKW-E2E",
+      "R-REG6-SCH-EXACT-TENANT",
+      "REC-3-D2",
+      "REC-5",
+      "REC-E2-G3",
+      "REC-G1-G2",
+      "S2-D-F4",
       "S2-F3-RP7",
+      "S2-R8-V4",
+      "S34-TS-SK-INFO",
+      "SCH2-10",
+      "SCH2-4-7",
+      "TEN3-F2-F3",
+      "TEN3-F5",
+      "TEN3-F6-F8",
       "TLXV3-NV-7"
     ],
     "status_by_severity": {
       "DISPOSITIONED": {
         "BLOCKER": 1,
-        "HIGH": 4,
-        "INFO": 6,
-        "LOW": 11,
-        "MEDIUM": 7,
+        "HIGH": 5,
+        "INFO": 20,
+        "LOW": 22,
+        "MEDIUM": 11,
         "MEDIUM-LOW": 1,
-        "UNRATED": 71
+        "UNRATED": 81
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
-        "HIGH": 3,
-        "INFO": 5,
-        "LOW": 10,
-        "MEDIUM": 3,
-        "UNRATED": 85
+        "HIGH": 6,
+        "INFO": 3,
+        "LOW": 14,
+        "MEDIUM": 10,
+        "UNRATED": 81
       },
       "FIXED": {
-        "INFO": 6,
-        "LOW": 30,
-        "MEDIUM": 9,
-        "UNRATED": 42
+        "HIGH": 4,
+        "INFO": 7,
+        "LOW": 42,
+        "MEDIUM": 14,
+        "UNRATED": 54
       },
       "OPEN_EC": {
-        "HIGH": 1,
+        "HIGH": 2,
+        "INFO": 5,
+        "LOW": 9,
         "MEDIUM": 3,
-        "UNRATED": 16
+        "UNRATED": 17
       }
     },
-    "total": 315
+    "total": 413
   },
   "version": 1
 }
