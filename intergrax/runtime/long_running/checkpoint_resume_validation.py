@@ -359,7 +359,7 @@ def _parse_checkpoint_snapshot_task(
             reason="task_snapshot missing required tenant_id",
         )
     try:
-        snapshot_task = Task.model_validate(snapshot)
+        snapshot_task = _validated_task_snapshot(snapshot)
     except ValidationError as exc:
         return CheckpointResumeValidationResult(
             eligibility=CheckpointResumeEligibility.REJECT_MALFORMED,
@@ -822,6 +822,11 @@ def assert_checkpoint_persistable(task: Task, runtime: RuntimeCheckpoint) -> Non
     runtime.validate_canonical()
 
 
+def _validated_task_snapshot(snapshot: object) -> Task:
+    """The only place this module parses a stored task snapshot."""
+    return Task.model_validate(snapshot)
+
+
 def task_snapshot_error(checkpoint: TaskCheckpoint) -> str | None:
     """Why the stored task snapshot cannot be read, or ``None`` when it can."""
     # Imported here: a persisted-schema reconciliation pins a line number near the top of this module.
@@ -829,7 +834,7 @@ def task_snapshot_error(checkpoint: TaskCheckpoint) -> str | None:
     import traceback
 
     try:
-        Task.model_validate(checkpoint.task_snapshot)
+        _validated_task_snapshot(checkpoint.task_snapshot)
     except ValidationError as error:
         return snapshot_validation_summary(error)
     except TypeError as error:  # some field validators raise it, and pydantic does not wrap it
