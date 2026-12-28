@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from intergrax.skills.contracts.registered_skill import RegisteredSkill
 from intergrax.skills.registry.catalog import SkillBundleEntry, iter_bundles
 from intergrax.skills.registry.profile import SkillProfile
 from intergrax.skills.registry.runtime import SkillRegistry
@@ -32,9 +33,16 @@ def build_registry_from_profile(
 
 
 def _register_within_manifest(entry: SkillBundleEntry, target: SkillRegistry) -> None:
-    """Run a bundle registration; refuse skills added, replaced or removed beyond its manifest."""
+    """Run a bundle registration; refuse removals and any change beyond its manifest.
+
+    A bundle that raises or is refused leaves the registry as it was before.
+    """
     before = {skill_id: target.get(skill_id) for skill_id in target.skill_ids()}
-    entry.register_bundle(target)
+    try:
+        entry.register_bundle(target)
+    except Exception:
+        _restore(target, before)
+        raise
     beyond = [
         skill_id
         for skill_id in target.skill_ids()
@@ -45,20 +53,23 @@ def _register_within_manifest(entry: SkillBundleEntry, target: SkillRegistry) ->
         for skill_id in entry.skill_ids
         if skill_id in before and target.has(skill_id) and before[skill_id] is not target.get(skill_id)
     ]
-    removed = [skill_id for skill_id in before if skill_id not in entry.skill_ids and not target.has(skill_id)]
+    removed = [skill_id for skill_id in before if not target.has(skill_id)]
     refused = beyond + replaced + removed
     if not refused:
         return
-    added = [skill_id for skill_id in target.skill_ids() if skill_id not in before]
-    for skill_id in dict.fromkeys(refused + added):
-        previous = before.get(skill_id)
-        if previous is None:
-            target.unregister(skill_id)
-        else:
-            target.register_or_replace(previous.manifest, binding=previous.binding)
+    _restore(target, before)
     raise SkillBundleManifestViolation(
         f"Skill bundle '{entry.bundle_id}' changed skills beyond its manifest: {refused}"
     )
+
+
+def _restore(target: SkillRegistry, before: dict[str, RegisteredSkill]) -> None:
+    for skill_id in list(target.skill_ids()):
+        if skill_id not in before:
+            target.unregister(skill_id)
+    for skill_id, previous in before.items():
+        if not target.has(skill_id) or target.get(skill_id) is not previous:
+            target.register_or_replace(previous.manifest, binding=previous.binding)
 
 
 def enabled_skill_ids_for_profile(profile: SkillProfile) -> list[str]:

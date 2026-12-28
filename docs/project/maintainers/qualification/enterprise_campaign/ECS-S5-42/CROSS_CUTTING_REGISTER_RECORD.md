@@ -420,3 +420,26 @@ Input revision `4ce53fc64b01ad1cc05a0db0f2002e3d058ee256` (the repair commit).
 - `build_cross_cutting_register.py` (write, then `--check`) and `tests/qualification/enterprise_campaign/s5_32/test_ecs_s5_42_register.py`: 19 passed.
 
 Nothing here is independently verified.
+
+## Repair of the independent check findings
+
+ECS-S5-42-FIXC, input revision `af3f1ae0d08dc9d59880bc7f724b561c1c697886` (the repair commit). Findings of `INDEPENDENT_CHECK_FIXB.md`.
+
+| finding | repair | test | what is left |
+|---|---|---|---|
+| F1 | An authenticated legal caller is stored as a `SERVICE` principal (same tenant and user), by the mapping research_application uses. `AuthContext` does not tell an API key from another provider, so the closed answer applies to every authenticated caller: none is a human approver. | `test_legal_serving_identity.py` (`hitl.submit_response` refuses), `test_legal_runs_tenant_binding.py` (HTTP, Task carries `SERVICE`) | A human signing in to this router through another provider cannot approve. The shipped legal host configures API keys only. |
+| F2 | A body tenant or user that differs from any authenticated value is refused with 400; the authenticated tenant wins. | `test_legal_serving_identity.py`, `test_legal_runs_tenant_binding.py` | An API key without `user_id` takes the user from the body in `body_or_context`. That user is on the Task, not in a verified identity. |
+| F3 | Test only: the two nodes also search with the score threshold off. | `test_vendor_knowledge_cross_provider_e2e.py` | No foreign tenant or workspace document is indexed there; the check bounds hits to the workspace's own documents. |
+| F4 | A bundle that raises leaves the registry as it was; the exception goes on unchanged. | `test_skill_bundle_removal_refused.py` | - |
+| F5 | Removal of any earlier skill is refused, also one in the bundle's own manifest. Trimming to the enabled skills is unchanged. | `test_skill_bundle_removal_refused.py` | - |
+| F6 | The `scope_id` format per kind is stated next to `ResourceQuota.scope_kind`. No behaviour change. | - | No report schema version change. |
+
+A request with a verified identity runs memory recall, which needs an embedding provider. The HTTP test replaces the
+embedding call with an offline double: without the optional embedding package the request ended in 502
+`MemoryControlBackendError`. This follows from passing the identity to the Task (FIXB), not from the principal type
+(read from the recall code path, not run with a `USER` identity).
+
+Runs: legal application tests, `tests/unit/skills` (416 passed), the three quota test files (46 passed), the LKW
+cross-provider e2e file (4 passed), then the legal host tenant binding file after adding the double (2 passed). The
+legal application run had 43 passed and that one HTTP test failed before the double. Nothing here is independently
+verified.

@@ -29,7 +29,7 @@ class QuotaEnforcementAction(str, Enum):  # noqa: UP042
 class ResourceQuota(BaseModel):
     resource_type: QuotaResourceType
     scope_id: str
-    scope_kind: BudgetScope | None = None
+    scope_kind: BudgetScope | None = None  # none/tenant: scope_id "<id>" or "tenant:<id>"; others: "<kind>:<id>"
     limit: int
     used: int
 
