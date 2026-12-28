@@ -870,6 +870,7 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.discovery_turn": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.discovery_turn")),
     "sfx.store_specification": _product_world(_to_specify),
     "sfx.store_mission": _product_world(_to_lock),
+    "sfx.lifecycle_read": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.lifecycle_read")),
     "sfx.declare_metrics": _candidate_world("sfx.declare_metrics"),
     "sfx.compare_candidates": _candidate_world("sfx.compare_candidates"),
     "sfx.show_verdict": _candidate_world("sfx.show_verdict"),

@@ -34,12 +34,10 @@ def to_eval_cases(
     factory: RuntimeRequestFactory,
     inputs: Mapping[str, CaseInput] | None = None,
 ) -> tuple[EvalCase, ...]:
-    """Eval cases of every exact-outcome test; ``PERFORMANCE`` cases are measured, not matched."""
+    """Eval cases of every test; a ``PERFORMANCE`` case is executed and measured, never matched."""
     plan.verify_digest()
     cases: list[EvalCase] = []
     for case in plan.test_cases:
-        if case.kind == "PERFORMANCE":
-            continue
         case_input = None
         if case.fixture_ref is not None and inputs is not None:
             case_input = inputs.get(case.fixture_ref)

@@ -2,8 +2,9 @@
 
 """``CandidateRunner`` over the L2 sandbox runner: one run of one candidate's delivered tree.
 
-The runtime is the median case time of the recorded run; no source meters cost, so it is
-reported as not measured.
+The runtime is the median case time of the recorded run. The cost is the recorded one when the
+owner's usage records priced the run in the mission's currency; otherwise it is not measured,
+and the autonomy use then stays ``UNMEASURED``, which admits no further step.
 """
 
 from __future__ import annotations
@@ -103,5 +104,11 @@ class SandboxCandidateRunner:
             )
         )
         record = RecordedSandboxRuns(self._records).get(scope, result.scenario_id, result.run_id)
-        runtime_ms = None if record is None or record.run != result else record.measurements.latency_p50_ms
-        return RunMeasurement(result=result, runtime_ms_p50=runtime_ms, cost_minor=None)
+        if record is None or record.run != result:
+            return RunMeasurement(result=result, runtime_ms_p50=None, cost_minor=None)
+        measured = record.measurements
+        return RunMeasurement(
+            result=result,
+            runtime_ms_p50=measured.latency_p50_ms,
+            cost_minor=measured.cost_minor_units if measured.currency == self._currency else None,
+        )

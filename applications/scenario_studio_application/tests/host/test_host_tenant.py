@@ -22,7 +22,7 @@ from scenario_studio_application.host.factory import create_scenario_studio_appl
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.mcp.server import sfx_mcp_tools, tool_name
 from scenario_studio_application.serving.api_v1 import register_sfx_routes, route_path
-from scenario_studio_application.tests.support import FakeIdentityProvider, bearer, harness_auth, principal
+from scenario_studio_application.tests.support import API_KEY, FakeIdentityProvider, bearer, harness_auth, principal
 
 pytestmark = pytest.mark.unit
 
@@ -66,6 +66,8 @@ def test_the_tool_wiring_and_execution_gate_are_bound_to_the_host_tenant(monkeyp
 def test_an_api_key_of_another_or_several_tenants_stops_the_start(
     monkeypatch: pytest.MonkeyPatch, key_tenant: str
 ) -> None:
+    # Without a key no caller can use one, and the platform reads no tenant for it.
+    monkeypatch.setenv("INTERGRAX_HARNESS_API_KEY", API_KEY)
     monkeypatch.setenv("INTERGRAX_HARNESS_TENANT_ID", key_tenant)
     with pytest.raises(RuntimeError, match="INTERGRAX_HARNESS_TENANT_ID"):
         create_scenario_studio_application(settings=_settings(), identity_provider=FakeIdentityProvider())

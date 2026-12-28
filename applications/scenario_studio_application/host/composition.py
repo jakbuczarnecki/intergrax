@@ -14,13 +14,20 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+from agents.scenario_factory.autonomy import AutonomyGrantService
 from agents.scenario_factory.blueprint import (
     SandboxBudgets,
     SandboxL2Profile,
     ScenarioApprovalService,
     compose_sandbox_profile,
 )
-from agents.scenario_factory.contracts import PrincipalRef, ScenarioBlueprint
+from agents.scenario_factory.contracts import (
+    EngineeringHandoffRequest,
+    EngineeringJobOutput,
+    PrincipalRef,
+    ScenarioBlueprint,
+    SefJobRef,
+)
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
@@ -34,11 +41,19 @@ from agents.scenario_factory.execution import (
     SandboxScenarioRunner,
 )
 from agents.scenario_factory.jobs import EngineeringJobService
+from agents.scenario_factory.mission.driver import MissionDriver
+from agents.scenario_factory.mission.engineering_adapter import DelegatedCandidateEngineering
+from agents.scenario_factory.mission.errors import MissionRefused
+from agents.scenario_factory.mission.gates_adapter import SafetyCandidateGates
+from agents.scenario_factory.mission.ports import MissionOrder
+from agents.scenario_factory.mission.runner_adapter import SandboxCandidateRunner
+from agents.scenario_factory.mission.step_job import MissionStepService
 from agents.scenario_factory.persistence import (
     MissionStore,
     ScenarioCheckpointStore,
     ScenarioSessionStore,
     SfxArtifactStore,
+    SfxScope,
 )
 from agents.scenario_factory.reporting import PlatformEventEvidence
 from agents.scenario_factory.resolution.resolver import CatalogSnapshotSource
@@ -48,7 +63,7 @@ from agents.scenario_factory.safety import (
     SafetyGateService,
     SandboxProfileSource,
 )
-from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
+from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals, blueprint_contributors
 from agents.scenario_factory.services.case_inputs import ReleasedFixtures
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
@@ -258,6 +273,29 @@ def compose_ports(
         )
         sandbox_runtime = resources.sandbox.runtimes
 
+    mission_steps = None
+    if resources.jobs is not None:
+        # No activation is passed: BOUNDED_AUTONOMOUS stays off until OD-SFX-R2-01 is signed.
+        grants = AutonomyGrantService(records=records, missions=MissionStore(records), approvals=approvals)
+        drivers = None
+        if sandbox is not None and delegated is not None:
+            drivers = _mission_drivers(
+                records=records,
+                grants=grants,
+                approvals=approval_source,
+                delegate=delegated,
+                ledger=DocumentStoreSubmissionLedger(resources.jobs.documents),
+                safety=safety,
+                recorded_safety=recorded_safety,
+                sandbox=sandbox,
+            )
+        mission_steps = MissionStepService(
+            records=records,
+            grants=grants,
+            queue=DocumentStoreTaskQueue(resources.jobs.documents),
+            drivers=drivers,
+        )
+
     return replace(
         base,
         records=records,
@@ -266,6 +304,7 @@ def compose_ports(
         else ScenarioSessionStore(resources.session_manager, records),
         approvals=approvals,
         jobs=jobs,
+        mission_steps=mission_steps,
         recorded_safety=recorded_safety,
         sandbox=sandbox,
         sandbox_runtime=sandbox_runtime,
@@ -276,6 +315,70 @@ def compose_ports(
         content_store=work.content,
         memberships=work.memberships,
     )
+
+
+class _NoCandidateBuildRecords:
+    """No composition records an external build of a mission candidate yet; every one is refused."""
+
+    def submitted(
+        self, scope: SfxScope, request: EngineeringHandoffRequest, job: SefJobRef, actor: PrincipalRef
+    ) -> None:
+        raise MissionRefused("builds_unavailable", "this host cannot record the build of a candidate")
+
+    def settled(
+        self,
+        scope: SfxScope,
+        request: EngineeringHandoffRequest,
+        job: SefJobRef,
+        output: EngineeringJobOutput | None,
+        actor: PrincipalRef,
+    ) -> object:
+        raise MissionRefused("builds_unavailable", "this host cannot record the build of a candidate")
+
+
+def _mission_drivers(
+    *,
+    records: SfxArtifactStore,
+    grants: AutonomyGrantService,
+    approvals: RecordedBlueprintApprovals,
+    delegate: Callable[[PrincipalRef], DelegatedEngineeringAdapter],
+    ledger: DocumentStoreSubmissionLedger,
+    safety: SafetyGateService,
+    recorded_safety: RecordedSafetyGates,
+    sandbox: SandboxScenarioRunner,
+) -> Callable[[SfxScope, MissionOrder], MissionDriver]:
+    """The driver of one order. No candidate tree source is composed, so nothing is judged or run."""
+
+    def driver(scope: SfxScope, order: MissionOrder) -> MissionDriver:
+        currency = grants.read(scope, order.scenario_id, order.mission_id).envelope.cost_budget.currency
+        ref = order.blueprint_ref
+        blueprint = records.get(scope, ref.artifact_id, ref.version, ScenarioBlueprint)
+        if blueprint is None or blueprint.canonical_digest != ref.canonical_digest:
+            raise MissionRefused("blueprint_unavailable", "the blueprint of the order is not in this scope")
+        return MissionDriver(
+            records=records,
+            grants=grants,
+            engineering=DelegatedCandidateEngineering(
+                records=records,
+                grants=grants,
+                adapter=delegate(order.actor),
+                ledger=ledger,
+                currency=currency,
+                builds=_NoCandidateBuildRecords(),
+            ),
+            gates=SafetyCandidateGates(service=safety, verdicts=recorded_safety),
+            safety=recorded_safety,
+            runner=SandboxCandidateRunner(
+                records=records,
+                grants=grants,
+                approvals=approvals,
+                runner=sandbox,
+                contributors=blueprint_contributors(records, scope, blueprint),
+                currency=currency,
+            ),
+        )
+
+    return driver
 
 
 def _sandbox_profiles(budgets: SandboxBudgets | None, authority_level: str) -> SandboxProfileSource:

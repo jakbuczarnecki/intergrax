@@ -180,7 +180,7 @@ def test_a_verified_delivery_builds_the_scenario(agentic: _Agentic) -> None:
     [
         (APPROVER, {"workspace_id": f"{WORKSPACE}-b"}, "sfx.policy.not_a_workspace_member"),
         ("user-observer", {}, "sfx.policy.read_only_member"),
-        (APPROVER, {"scenario_id": "scn-other"}, "sfx.persistence.not_found"),
+        (APPROVER, {"scenario_id": "scn-other"}, "sfx.persistence.scope_violation"),
     ],
 )
 def test_a_foreign_caller_and_another_scenario_read_no_delivery(

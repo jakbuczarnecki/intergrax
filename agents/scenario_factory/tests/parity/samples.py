@@ -29,6 +29,7 @@ from agents.scenario_factory.dossier.models import DossierRequest
 from agents.scenario_factory.dossier.operations import DossierExportRequest
 from agents.scenario_factory.engineering.delegated.adapter import DelegatedUse
 from agents.scenario_factory.mission.operations import MissionCommand
+from agents.scenario_factory.services.lifecycle_read import LifecycleQuery
 from agents.scenario_factory.testplan.models import PlanningRequest
 from agents.scenario_factory.tests.blueprint.support import proposal
 from agents.scenario_factory.tests.candidates.support import RULES
@@ -282,6 +283,7 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.mission_pause": _mission_command,
     "sfx.mission_resume": _mission_command,
     "sfx.mission_revoke_grant": _mission_command,
+    "sfx.lifecycle_read": lambda _: _sealed(LifecycleQuery, **_tenant_scoped(scenario_id="ref1")),
     "sfx.mission_status": _mission_command,
     "sfx.mission_stop": _mission_command,
     "sfx.catalog_list": lambda _: _sealed(CatalogListRequest, **_tenant_scoped(tag=None)),

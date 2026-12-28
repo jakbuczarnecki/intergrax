@@ -67,7 +67,8 @@ class _Caller:
         self.workspace_id: str = scope.workspace_id
         self.user = user
         memberships = _members(self.tenant_id, self.workspace_id, (user,), role)
-        self.client: TestClient = api_client(SfxPorts(memberships=memberships, **ports))
+        # The host serves one tenant: that of the scope.
+        self.client: TestClient = api_client(SfxPorts(memberships=memberships, **ports), host_tenant_id=self.tenant_id)
 
     def post(self, operation_id: str, body: object, **params: str) -> tuple[int, dict[str, Any]]:
         content = body.model_dump(mode="json", by_alias=True) if isinstance(body, BaseModel) else body
@@ -171,7 +172,7 @@ def test_the_autonomy_status_of_a_mission_is_read(tmp_path: Path) -> None:
     world = autonomy.World("in_memory", tmp_path)
     try:
         world.grant()
-        ports = {"records": world.backend.records, "approvals": world.approvals}
+        ports = {"records": world.backend.records, "approvals": world.approvals, "clock": world.clock}
         caller = _Caller(autonomy.SCOPE, ports, user=APPROVER)
         query = GrantQuery.sealed(
             tenant_id=autonomy.SCOPE.tenant_id, scenario_id=autonomy.SCENARIO, mission_id=autonomy.MISSION

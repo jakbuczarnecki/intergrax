@@ -31,6 +31,7 @@ _TRUSTED = (
     "admission-dossier",
     "run-report",
     "value-report",
+    "specification-validation",
 )
 
 

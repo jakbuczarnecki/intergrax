@@ -13,15 +13,17 @@ from typing import Annotated, ClassVar, Final, Literal
 
 from intergrax.contracts.collaborative_work import CollaborativePrincipal
 from intergrax.contracts.human_approver import HumanApproverEvidence
+from pydantic import SerializerFunctionWrapHandler, model_serializer
 
 from ..canonical import parse_json_strict
-from ..contracts import Identifier, PrincipalRef, SfxRecord
+from ..contracts import ArrayOf, Identifier, PrincipalRef, SfxRecord
 from ..contracts.base import bounded
 from ..persistence import SfxPersistenceError, SfxScope
 from ..services.catalog import SfxOperation
 from ..services.errors import SfxError
 from ..services.layer import OperationHandler, SfxResult
 from .control import MissionAddress, MissionControlService
+from .interventions import MissionIntervention
 from .state import MissionStatus
 from .stops import MissionState
 
@@ -51,6 +53,16 @@ class MissionStatusView(SfxRecord):
     state: MissionState
     stop_code: str | None
     reason: str | None
+    #: Every pause, stop and escalation so far; only the status read states them.
+    interventions: ArrayOf[MissionIntervention] = ()
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_no_interventions(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if not self.interventions:
+            data.pop("interventions", None)
+        return data
 
 
 def _operation(operation_id: str, *, writes: bool = True) -> SfxOperation:
@@ -82,6 +94,7 @@ def _handler(
     operation: SfxOperation,
     tenant_id: str,
     run: Callable[[MissionCommand, MissionAddress], MissionStatus],
+    interventions: Callable[[MissionAddress], tuple[MissionIntervention, ...]] | None = None,
 ) -> OperationHandler:
     def handle(payload: SfxRecord) -> SfxResult:
         if not isinstance(payload, MissionCommand):
@@ -91,6 +104,7 @@ def _handler(
         address = MissionAddress(payload.scenario_id, payload.mission_id, payload.work_item_id)
         try:
             status = run(payload, address)
+            history = () if interventions is None else interventions(address)
         except SfxPersistenceError as error:
             raise SfxError(error.code, "the mission store refused the request") from error
         view = MissionStatusView.sealed(
@@ -100,6 +114,7 @@ def _handler(
             state=status.state,
             stop_code=status.code,
             reason=status.reason,
+            interventions=history,
         )
         return SfxResult(
             operation.operation_id,
@@ -144,6 +159,8 @@ def mission_handlers(
         MISSION_PAUSE.operation_id: _handler(MISSION_PAUSE, tenant, pause),
         MISSION_RESUME.operation_id: _handler(MISSION_RESUME, tenant, resume),
         MISSION_REVOKE.operation_id: _handler(MISSION_REVOKE, tenant, revoke),
-        MISSION_STATUS.operation_id: _handler(MISSION_STATUS, tenant, status),
+        MISSION_STATUS.operation_id: _handler(
+            MISSION_STATUS, tenant, status, lambda address: service.interventions(scope, address)
+        ),
         MISSION_STOP.operation_id: _handler(MISSION_STOP, tenant, stop),
     }

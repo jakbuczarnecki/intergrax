@@ -82,6 +82,22 @@
           "title": "Evidence Refs",
           "type": "array"
         },
+        "finding": {
+          "anyOf": [
+            {
+              "enum": [
+                "DOMAIN_JOB_NOT_IMPLEMENTED",
+                "RUN_BUDGET_EXHAUSTED"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finding"
+        },
         "inputs": {
           "default": [],
           "items": {

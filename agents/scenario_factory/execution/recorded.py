@@ -3,49 +3,73 @@
 """The recorded sandbox run: one reserved, tenant-scoped SFX artifact per run id. No store of its own.
 
 The record holds the sealed result and only the facts the runner can state: its own clock,
-the measurement SHA of an injected trusted source and the median wall-clock time of the cases
-that ran. Nothing meters tokens or cost, so those stay empty. Version 1 is the only version
+the measurement SHA of an injected trusted source, the wall-clock time of each case that ran
+with its nearest-rank percentiles and throughput, and the tokens and cost of the owner's usage
+records where a run has them; what nothing measured stays empty. Version 1 is the only version
 that counts.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from statistics import median_low
-from typing import ClassVar, Literal, Protocol
+from typing import Annotated, ClassVar, Literal, Protocol
 
-from pydantic import model_validator
+from pydantic import SerializerFunctionWrapHandler, model_serializer, model_validator
 
 from agents.scenario_factory.canonical import canonical_digest
 from agents.scenario_factory.contracts import (
+    ArrayOf,
     GitSha,
+    Identifier,
+    NonNegativeInt,
     PrincipalRef,
     RunMeasurements,
     SfxArtifactRecord,
     Timestamp,
 )
+from agents.scenario_factory.contracts.base import SfxContractModel, sorted_set
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from agents.scenario_factory.persistence.scope import SANDBOX_RUN_KIND
 
 from .errors import RunRecordRefused
 from .models import SandboxRunResult
 
-_UNMETERED = RunMeasurements(
-    latency_p50_ms=None,
-    latency_p95_ms=None,
-    throughput_per_minute=None,
-    tokens_total=None,
-    cost_minor_units=None,
-    currency=None,
-)
-
 
 def run_artifact_id(scenario_id: str, run_id: str) -> str:
     """One artifact per run; the run id is hashed because it may contain ':'."""
     return sfx_artifact_id(scenario_id, SANDBOX_RUN_KIND, canonical_digest(run_id).removeprefix("sha256:"))
+
+
+class CaseLatency(SfxContractModel):
+    case_id: Identifier
+    latency_ms: NonNegativeInt
+
+
+@dataclass(frozen=True, slots=True)
+class RunUsage:
+    """Tokens and cost the owner's usage records state for one run; ``None`` is not measured."""
+
+    tokens_total: int | None = None
+    cost_minor_units: int | None = None
+    currency: str | None = None
+
+
+def measure_run(case_latencies_ms: Mapping[str, int], usage: RunUsage) -> RunMeasurements:
+    """Percentiles are nearest-rank, so each is a measured value; nothing is estimated."""
+    ordered = sorted(case_latencies_ms.values())
+    total = sum(ordered)
+    return RunMeasurements(
+        latency_p50_ms=ordered[(len(ordered) + 1) // 2 - 1] if ordered else None,
+        latency_p95_ms=ordered[(95 * len(ordered) + 99) // 100 - 1] if ordered else None,
+        # Cases run one after another, so this is completed case runs per minute of work time.
+        throughput_per_minute=len(ordered) * 60_000 // total if total else None,
+        tokens_total=usage.tokens_total,
+        cost_minor_units=usage.cost_minor_units,
+        currency=None if usage.cost_minor_units is None else usage.currency,
+    )
 
 
 class SandboxRunRecord(SfxArtifactRecord):
@@ -59,6 +83,16 @@ class SandboxRunRecord(SfxArtifactRecord):
     finished_at: Timestamp
     measurement_sha: GitSha
     measurements: RunMeasurements
+    #: Work time of each case that started work; absent in records made before it was kept.
+    case_latencies: Annotated[ArrayOf[CaseLatency], sorted_set("case_id")] = ()
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_no_latencies(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if not self.case_latencies:
+            data.pop("case_latencies", None)
+        return data
 
     @model_validator(mode="after")
     def _is_the_record_of_its_run(self) -> SandboxRunRecord:
@@ -147,15 +181,11 @@ class SandboxRunRecorder:
         run: SandboxRunResult,
         *,
         work_item_id: str,
-        case_runtimes_ms: tuple[int, ...] = (),
+        case_latencies_ms: Mapping[str, int] | None = None,
+        usage: RunUsage = RunUsage(),
     ) -> SandboxRunRecord:
-        """``case_runtimes_ms`` holds the work time of each case that started work; empty is not measured."""
-        measurements = _UNMETERED
-        if case_runtimes_ms:
-            # The median is always a measured value, never an average of two.
-            measurements = RunMeasurements.model_validate(
-                {**_UNMETERED.model_dump(), "latency_p50_ms": median_low(case_runtimes_ms)}
-            )
+        """``case_latencies_ms`` holds the work time of each case that started work; empty is not measured."""
+        latencies = dict(case_latencies_ms or {})
         finished_at = self._clock()
         record = SandboxRunRecord.sealed(
             tenant_id=run.tenant_id,
@@ -170,7 +200,8 @@ class SandboxRunRecorder:
             started_at=start.started_at,
             finished_at=finished_at,
             measurement_sha=start.measurement_sha,
-            measurements=measurements,
+            measurements=measure_run(latencies, usage),
+            case_latencies=tuple(CaseLatency(case_id=key, latency_ms=value) for key, value in latencies.items()),
         )
         # Version 1 only: a second record of the run is a conflict, never an overwrite.
         self._records.append_envelope(scope, record)
