@@ -34,8 +34,16 @@ TASKS = ("SFS-W2-10", "SFS-W2-12", "SFS-W3-01", "SFS-W4-02", "SFS-W4-04", "SFS-W
 DECISIONS = ("OD-SFX-07",)
 
 
-def missing(repo_root: Path, *, accuracy_target_bp: int | None, tree_state: TreeReader = read_tree_state) -> list[str]:
-    found = missing_preconditions(repo_root, records=(*GATES, *TASKS), decisions=DECISIONS, tree_state=tree_state)
+def missing(
+    repo_root: Path,
+    *,
+    accuracy_target_bp: int | None,
+    tree_state: TreeReader = read_tree_state,
+    base_url: str | None = None,
+) -> list[str]:
+    found = missing_preconditions(
+        repo_root, records=(*GATES, *TASKS), decisions=DECISIONS, tree_state=tree_state, base_url=base_url
+    )
     if accuracy_target_bp is None or not 0 < accuracy_target_bp <= 10_000:
         found.append("accuracy target: the signed OD-SFX-07 value was not given (--accuracy-target-bp)")
     return found
@@ -108,7 +116,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     qualify.add_argument("--run-id")
     qualify.add_argument("--base-url")
     args = parser.parse_args(argv)
-    found = missing(REPO_ROOT, accuracy_target_bp=args.accuracy_target_bp)
+    found = missing(REPO_ROOT, accuracy_target_bp=args.accuracy_target_bp, base_url=args.base_url)
     found += [f"input --{n.replace('_', '-')}" for n in ("run_id", "base_url") if not getattr(args, n)]
     if found:
         return refuse("SFS-W5-01", found)
