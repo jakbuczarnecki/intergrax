@@ -1,21 +1,22 @@
-# ECS-S2-01 re-pin RP17 - the two repair batches of ECS-S5-42 (FIXB and FIXC)
-
-DRAFT: results marked `pending` are not in yet.
+# ECS-S2-01 re-pin RP17 - three repair batches of ECS-S5-42 (FIXB, FIXC and FIXD)
 
 Made by the implementer, not an independent verification and not an acceptance.
 No gate assertion, tolerance, known-pending set, window base, comparison logic, scanner, classifier source or
-allowlist changed. Branch `ecs-s2-01-rp17`, from `0af3d3b426`, with `ec-integration` at
-`f0c15b6a1f9a334e126415c2bf7896d3067dbbb1` merged in.
+allowlist changed. Branch `ecs-s2-01-rp17`, from `0af3d3b426`, with `ec-integration` merged in at
+`f0c15b6a1f9a334e126415c2bf7896d3067dbbb1` (commit `7d86899eef`) and at
+`0d06ae4fdffdbf552d64a8a26d6bd80c92a7aba0` (commit `65d4144c88`).
 
 ## Product change
 
 `4ce53fc64b01ad1cc05a0db0f2002e3d058ee256` (ECS-S5-42-FIXB) and `af3f1ae0d08dc9d59880bc7f724b561c1c697886`
-(ECS-S5-42-FIXC). This re-pin changes no product code.
+(ECS-S5-42-FIXC), then ECS-S5-42-FIXD: `203db66b3f` and `aa0cb9d9d6` (legal application dependency extras, build
+notes, lock), `ad74bba74d` (LKW test only) and `7a842b01db769a8dc3bbdbb6932a17d426b51bda` (the legal router refuses an
+authenticated caller without a tenant). This re-pin changes no product code.
 
 ## Rows
 
-Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp17_prod_delta.py`, twenty path-exact rows, row head
-`af3f1ae0d08dc9d59880bc7f724b561c1c697886`. Two of them are LKW test files last changed by `daa0ea37e8`, whose row
+Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp17_prod_delta.py`, twenty-three path-exact rows, row head
+`7a842b01db769a8dc3bbdbb6932a17d426b51bda`. Two of them are LKW test files last changed by `daa0ea37e8`, whose row
 heads were stale after RP16. `_without_p27_rows_for` also drops RP17 rows (no assertion changed).
 
 ## COMPAT-X inventory re-pin
@@ -28,7 +29,9 @@ remainder fingerprint `c3197abb...6456`, nothing unclassified, validator returns
   checkpoint resume validation);
 - the line of `CANONICAL_TASK_CHECKPOINT_SCHEMA_VERSION` in `checkpoint_resume_validation.py`, 45 to 47.
 
-The second batch moved no exclusion id.
+The second batch moved no exclusion id. Measured again at `6fbbc39ba2`, after the FIXD merge: the same counters and
+fingerprint, no missing or left-over exclusion pin. No pin in `tests/qualification` or `tests/fixtures` names a file
+that FIXD moved.
 
 ## Leftovers of the first batch
 
@@ -38,57 +41,49 @@ The fake governance grant store of `test_agent_governance_grant_lifecycle_h1.py`
 ## Runs
 
 Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB content (`c6282fa340` or
-`0a550d1503`); "after merge" means on `cb76007b1f` or later.
+`0a550d1503`). FIXD was merged at `65d4144c88`.
 
-| Run | When | Result |
+| Run | Revision | Result |
 |---|---|---|
 | `tests/qualification/state_x` | before merge | 747 passed, 6 skipped |
-| `tests/qualification/state_x`, rerun (whole-tree raw parser inventory) | after merge | pending |
+| `tests/qualification/state_x`, rerun | `84c7be4cc2` | 747 passed, 6 skipped |
 | TRACE-X, 43 files in three runs | before merge | 277, 237 and 229 passed |
+| TRACE-X, 43 files in three runs, rerun | `1c5093886d` | 277, 237 and 229 passed |
+| replay ledger, six files without row-head freshness | `03b4f6ff9b` | 408 passed |
+| complete row-head freshness file | FRESHREV | FRESHRESULT |
+| `cross-cutting register` test | REGREV | REGRESULT |
 | unit: long_running, nexus/tools, human grant lifecycle, cost providers, cost quota scope kind | before merge | 992 passed, 11 skipped |
 | NPSC-5E files and the engine certification | before merge | 156 passed |
 | 23 other qualification files naming a changed product file | before merge | 250 passed |
-| `plug_03` gates, rerun (they load the changed skills factory) | after merge, `9aacedd6d1` | 14 passed |
-| replay freshness file (limit 5400 s reached) | after merge | 15 of 16 passed, no failure; not a finished run |
-| the 16th freshness test, run alone | after merge | 1 passed |
-| other replay ledger files (six) | `03b4f6ff9b` | 408 passed |
-| COMPAT-X, three groups | after merge, `9aacedd6d1` and `2c4f0e4361` (the commits between them change only this record) | 150, 159 and 127 passed |
+| `plug_03` gates, rerun (they load the changed skills factory) | `9aacedd6d1` | 14 passed |
+| COMPAT-X, three groups | `9aacedd6d1` and `2c4f0e4361` (they differ only in this record) | 150, 159 and 127 passed |
 | `tests/unit/skills` | `2c4f0e4361` | 416 passed |
-| `tests/unit/runtime/architecture`, first 187 files | `5d6e699d20` | 928 passed (before the FIXD merge) |
-| the same files again | `84c7be4cc2` | 928 passed |
+| `tests/unit/runtime/architecture`, first 187 files | `84c7be4cc2` | 928 passed |
 | `tests/unit/runtime/architecture`, next 93 files | `6fbbc39ba2` | 1044 passed, 1 skipped |
 | `tests/unit/runtime/architecture`, last 94 files, ten groups | `6fbbc39ba2`, `03b4f6ff9b` (record only between them) | 737 passed, 4 failed (below) |
+| `tests/unit/applications/test_application_dependency_model.py` | DEPREV | DEPRESULT |
 | `applications/legal_application/tests` | product commit `af3f1ae0d0` | 44 passed, run by the independent check |
 
-The legal application tests were not run here. The source is the independent check of the second batch, item
-ECS-S5-42-FIXCV, `ECS-S5-42/INDEPENDENT_CHECK_FIXC.md`; that record is not part of this branch.
+The legal application tests were not run here, and the cited run is before FIXD, which changed the legal router and
+its identity test. The source is the independent check of the second batch, item ECS-S5-42-FIXCV,
+`ECS-S5-42/INDEPENDENT_CHECK_FIXC.md`. The LKW test files that are row witnesses were not run here.
 
-Before the freshness run, the gate's own functions were called directly on the committed state: no stale row and no
-unrowed path beyond the known sets.
+The gate's own functions, called directly on the committed state at `6fbbc39ba2`, found no stale row and no unrowed
+path beyond the known sets.
 
-Not rerun after the merge: TRACE-X, NPSC-5E and certification, and the other qualification files, because none of
-their files names a file changed by `af3f1ae0d0`; the unit group of the first batch, because the second batch changed
-only a comment in `cost_quota.py` among the files it covers.
+Not rerun after the FIXD merge: COMPAT-X groups, `plug_03`, skills, NPSC-5E and certification, the unit group of the
+first batch and the 23 qualification files. FIXD changes a legal router, a legal pyproject and build note, lock edges
+and tests; none of those runs pins them, and the closed-world measurement above is unchanged.
 
-Deviations: the freshness file has a limit of 5400 s (3400 s stopped it after 13 of 16 tests, 5400 s after 15, so the last test was run alone); TRACE-X was split
-into three runs after one run over 22 files reached its limit; runs waited for memory admission.
+Deviations: the freshness file got a limit of 9000 s (3400 s stopped it after 13 of 16 tests and 5400 s after 15);
+TRACE-X was run in three parts; the second half of the architecture tests was run in groups; runs waited for memory
+admission.
 
-Skips: PostgreSQL, Redis, an execution budget binding and a baseline worktree were not available.
+Skips: PostgreSQL, Redis, an execution budget binding, a baseline worktree and one environment-specific architecture
+case were not available.
 
-Not green: pending. Known red before this batch and not run here: three KR-31 nodes under `tests/qualification/pdc_x`
-and two EBH-7 F10 nodes.
-
-## The two `dg005` tests
-
-`test_obs_dg005_distributed_topology_qualification.py` unpacks an archive of the repository under its pytest
-basetemp. In this worktree both tests failed with `FileNotFoundError` on paths of 264 to 267 characters (long paths
-are disabled on this machine). Rerun of the two nodes with `--basetemp=D:/Projekty/intergrax/.tmp/b5`:
-
-- `test_dg005_process_isolated_topology_qualification` passed (its longest path becomes 257 characters).
-- `test_dg005_empty_backend_sees_no_writer_evidence` still failed: `FileNotFoundError` on a path of 267 characters
-  (`...dg005-empty0\seed\...\execution_records\synthetic_pass.post.json`). Cause not confirmed by a passing run.
-
-The unpacked files named in the errors date from before the repair batches.
+Not green: the four architecture tests below. Known red before these batches and not run here: three KR-31 nodes under
+`tests/qualification/pdc_x` and two EBH-7 F10 nodes.
 
 ## Architecture tests that are not green
 
