@@ -37,6 +37,30 @@
       "title": "ArtifactVersionRef",
       "type": "object"
     },
+    "CaseInputRef": {
+      "additionalProperties": false,
+      "description": "Which source a case received and the digest of exactly those bytes.",
+      "properties": {
+        "content_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Digest",
+          "type": "string"
+        },
+        "fixture_ref": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Fixture Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fixture_ref",
+        "content_digest"
+      ],
+      "title": "CaseInputRef",
+      "type": "object"
+    },
     "CaseObservation": {
       "additionalProperties": false,
       "description": "What one test case produced; ``output_json`` is canonical JSON, so it cannot be mutated.",
@@ -56,6 +80,14 @@
             "type": "string"
           },
           "title": "Evidence Refs",
+          "type": "array"
+        },
+        "inputs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CaseInputRef"
+          },
+          "title": "Inputs",
           "type": "array"
         },
         "output_json": {

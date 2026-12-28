@@ -9,6 +9,14 @@ from .errors import (
     PlanningInputError,
     ScenarioPlanError,
 )
+from .inputs import (
+    CASE_MESSAGE_SCHEMA,
+    MAX_CASE_INPUT_BYTES,
+    CaseInput,
+    CaseInputRef,
+    CaseInputSource,
+    case_message,
+)
 from .models import AcceptanceTruth, CriterionTruth, PlanningRequest, TruthCase
 from .planner import parse_planning_request, plan_scenario_tests
 from .requests import TenantRuntimeRequests
@@ -20,10 +28,15 @@ from .runners import (
 )
 
 __all__ = [
+    "CASE_MESSAGE_SCHEMA",
     "CONFORMANCE_ENTRY_POINT",
+    "MAX_CASE_INPUT_BYTES",
     "PROOF_SUITE_ENTRY_POINT",
     "AcceptanceTruth",
     "AcceptanceTruthError",
+    "CaseInput",
+    "CaseInputRef",
+    "CaseInputSource",
     "CriterionTruth",
     "NegativeCasesMissingError",
     "OracleMissingError",
@@ -33,6 +46,7 @@ __all__ = [
     "ScenarioPlanError",
     "TenantRuntimeRequests",
     "TruthCase",
+    "case_message",
     "parse_planning_request",
     "plan_scenario_tests",
     "to_eval_cases",

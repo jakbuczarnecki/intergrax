@@ -12,7 +12,7 @@ from agents.scenario_factory.testplan import (
     to_eval_cases,
 )
 
-from .support import SCOPE, payload
+from .support import SCOPE, payload, plan_inputs
 
 
 def _requests(tenant_id: str) -> TenantRuntimeRequests:
@@ -22,7 +22,7 @@ def _requests(tenant_id: str) -> TenantRuntimeRequests:
 def test_a_request_of_the_plan_stays_in_its_scope() -> None:
     plan = plan_scenario_tests(SCOPE, parse_planning_request(payload()))
 
-    cases = to_eval_cases(plan, _requests(plan.tenant_id))
+    cases = to_eval_cases(plan, _requests(plan.tenant_id), plan_inputs(plan))
 
     assert cases
     assert {(c.runtime_request.tenant_id, c.runtime_request.workspace_id) for c in cases} == {

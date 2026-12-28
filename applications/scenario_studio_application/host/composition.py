@@ -49,6 +49,7 @@ from agents.scenario_factory.safety import (
     SandboxProfileSource,
 )
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
+from agents.scenario_factory.services.case_inputs import ReleasedFixtures
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
 from agents.scenario_factory.services.errors import SfxError
@@ -246,6 +247,7 @@ def compose_ports(
             safety_gates=recorded_safety,
             requests=resources.sandbox.requests,
             replay=resources.sandbox.replay,
+            inputs=ReleasedFixtures(records, work.content),
             metrics=resources.sandbox.metrics,
             recorder=SandboxRunRecorder(
                 records=records,

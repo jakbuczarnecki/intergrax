@@ -1378,7 +1378,7 @@
       },
       "CriterionTruth": {
         "additionalProperties": false,
-        "description": "Business oracle of one acceptance criterion plus its negative and adversarial cases.",
+        "description": "Business oracle of one acceptance criterion plus its further, negative and adversarial cases.",
         "properties": {
           "adversarial_cases": {
             "default": [],
@@ -1394,6 +1394,14 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
             "title": "Criterion Id",
             "type": "string"
+          },
+          "further_cases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/TruthCase"
+            },
+            "title": "Further Cases",
+            "type": "array"
           },
           "oracle": {
             "anyOf": [

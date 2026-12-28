@@ -11,7 +11,7 @@ Workspaces come from ``tempfile``: the scaffold refuses a directory inside the r
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -43,10 +43,10 @@ from agents.scenario_factory.execution import (
     SandboxScenarioRunner,
 )
 from agents.scenario_factory.persistence import SfxArtifactStore, SfxScope
-from agents.scenario_factory.testplan import parse_planning_request, plan_scenario_tests
+from agents.scenario_factory.testplan import CaseInput, parse_planning_request, plan_scenario_tests
 from agents.scenario_factory.tests.persistence.support import Platform
 from agents.scenario_factory.tests.ref1_fixtures import HUMAN, SHA, payloads
-from agents.scenario_factory.tests.testplan.support import payload
+from agents.scenario_factory.tests.testplan.support import case_input, payload
 
 SCOPE = SfxScope(tenant_id="tenant-lab", workspace_id="ws-1")
 BUDGETS = SandboxBudgets(
@@ -97,7 +97,7 @@ class Requests:
     def __init__(self, tenant_id: str = "tenant-lab") -> None:
         self.tenant_id = tenant_id
 
-    def build(self, plan: c.ScenarioTestPlan, case: c.TestCase) -> RuntimeRequest:
+    def build(self, plan: c.ScenarioTestPlan, case: c.TestCase, case_input: CaseInput | None = None) -> RuntimeRequest:
         return RuntimeRequest(
             agent_id="matcher",
             user_id="user-operator",
@@ -229,6 +229,15 @@ def run_store(workspace: Path, work_item_id: str) -> SfxArtifactStore:
     return records
 
 
+class Inputs:
+    """Test double of the released fixtures of a scenario."""
+
+    def resolve(
+        self, *, tenant_id: str, workspace_id: str, scenario_id: str, fixture_refs: Collection[str]
+    ) -> Mapping[str, CaseInput]:
+        return {ref: case_input(ref) for ref in fixture_refs}
+
+
 @dataclass
 class World:
     order: ApprovedPackageRun
@@ -245,6 +254,7 @@ class World:
             approvals=self.approvals,
             safety_gates=self.gates,
             requests=self.requests,
+            inputs=Inputs(),
             monotonic=self.monotonic,
             replay=self.replay,  # type: ignore[arg-type]
             metrics=Metrics(),  # type: ignore[arg-type]

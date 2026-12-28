@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from typing import Literal, Protocol
 
 from agents.scenario_factory.contracts import ArtifactVersionRef
+from agents.scenario_factory.testplan import CaseInputRef
 
 CodeVerdict = Literal["PASSED", "FAILED", "BLOCKED", "ERROR"]
 BlockedReason = Literal["POLICY", "ENVIRONMENT"]
@@ -26,6 +27,11 @@ class RunObservation(Protocol):
 
     @property
     def evidence_refs(self) -> Sequence[str]: ...
+
+    @property
+    def inputs(self) -> Sequence[CaseInputRef]:
+        """The sources the case received."""
+        ...
 
 
 class RunUnderEvaluation(Protocol):

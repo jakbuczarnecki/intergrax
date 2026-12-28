@@ -68,6 +68,14 @@
             }
           ]
         },
+        "inputs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CaseInputRef"
+          },
+          "title": "Inputs",
+          "type": "array"
+        },
         "kind": {
           "enum": [
             "POSITIVE",
@@ -127,6 +135,30 @@
         "evidence_refs"
       ],
       "title": "CaseEvaluation",
+      "type": "object"
+    },
+    "CaseInputRef": {
+      "additionalProperties": false,
+      "description": "Which source a case received and the digest of exactly those bytes.",
+      "properties": {
+        "content_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Content Digest",
+          "type": "string"
+        },
+        "fixture_ref": {
+          "maxLength": 256,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+          "title": "Fixture Ref",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fixture_ref",
+        "content_digest"
+      ],
+      "title": "CaseInputRef",
       "type": "object"
     },
     "FailureClass": {

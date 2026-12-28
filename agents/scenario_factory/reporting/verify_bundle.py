@@ -273,6 +273,8 @@ def _replay(manifest: dict[str, Any], files: dict[str, bytes], findings: list[st
         output = None if output_json is None else _json(output_json.encode("utf-8"))
         matches = observed[test_id]["status"] == "COMPLETED" and output == case["expected_outcome"]
         result, source = recorded[test_id]["result"], recorded[test_id]["source"]
+        if recorded[test_id].get("inputs", []) != observed[test_id].get("inputs", []):
+            findings.append(f"replay: {test_id} names other input digests than the run")
         if result == "PASS" and not matches:
             findings.append(f"replay: {test_id} is recorded PASS but the output does not match")
         if result == "FAIL" and source == "ORACLE_COMPARISON" and matches:
