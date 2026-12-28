@@ -1,10 +1,28 @@
-DRAFT — PENDING VERIFICATION; no certification run, no activation
-
-IIAC ARCH-FREEZE RB-2 G9 Session B replay matrix (NOT RUN)
+IIAC ARCH-FREEZE RB-2 G9 Session B replay matrix (RUN ONCE, INCOMPLETE)
 Stage ID: IIAC-GOV-1 | Policy: IIAC-2026-11-05.1
 Audited commit: 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 | tree: 94974dc4f2505c42326b859f217c6225c450f12a
-auditor_session_id: ________ (to be assigned)
-No exit code, pass count or log exists. Nothing is carried forward from g8 as a g9 result.
+auditor_session_id: a72fedbe2adc2de34
+Replay head: 924360fe6139d3e9dbb49d865108dfbc734cca14 (differs from the audited commit under docs/ only)
+Nothing is carried forward from g8 as a g9 result.
+
+RESULT
+  2026-12-28T05:49:21Z .. 06:29:21Z | 2400.5 s | state timeout | exit 124 (igx_bounded limit 2400 s)
+  658 results printed: 654 passed, 1 failed, 3 skipped; about 465 tests not reported
+  Failed: result 222, test name not established (no summary, no JUnit; no rerun)
+  Run without IGX_OPERATOR_HEAVY_TESTS (an agent may not set it; all 41 targets are files and are admitted without it)
+  Command: python scripts/hooks/igx_bounded.py run --name rb2-g9-replay --limit 2400 --dir .tmp/proof/rb2-g9 --
+           uv run pytest <files below, in order> -q --basetemp .tmp/pt/rb2g9 --junitxml=.tmp/proof/rb2-g9/junit.xml
+  Log: .tmp/proof/rb2-g9/rb2-g9-replay.log (not committed); progress output in full:
+....................................................................s... [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 19%]
+.....F............................................s...s................. [ 25%]
+........................................................................ [ 32%]
+........................................................................ [ 38%]
+........................................................................ [ 44%]
+........................................................................ [ 51%]
+........................................................................ [ 57%]
+..........
 
 (A) IIAC replay, the same five files as g8 (a)+(b): 5 files
     tests/unit/governance/test_iiac_negative_guards.py
@@ -52,8 +70,7 @@ No exit code, pass count or log exists. Nothing is carried forward from g8 as a 
     tests/unit/tools/providers/rag/test_rag_retrieve.py
     tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py
 
-Single command line to run later, at G2, in the auditor worktree (Operator-mode: the run spans more than one
-area, so the Operator sets IGX_OPERATOR_HEAVY_TESTS=1; sequential, no xdist):
+Command line as prepared before the run (see RESULT for what was executed; sequential, no xdist):
 
 IGX_OPERATOR_HEAVY_TESTS=1 uv run pytest tests/unit/governance/test_iiac_negative_guards.py tests/unit/governance/test_e05_role_separation_identity.py tests/unit/governance/test_iiac_activation_gate.py tests/unit/governance/test_held_paths.py tests/unit/governance/test_iiac_new_verifiers.py applications/dispute_sim_application/tests/host/test_dispute_sim_host_smoke.py applications/governed_contractor_application/tests/host/test_strict_factory_post_run_governance.py applications/legal_application/tests/host/test_legal_host_app.py applications/legal_application/tests/host/test_legal_runs_tenant_binding.py applications/local_workspace_application/tests/host/test_lkw_host_tenant_gate.py applications/research_application/tests/host/test_research_host_tenant_gate.py tests/integration/applications/test_unified_execution_entry_j3.py tests/qualification/compat_x/test_compat_x_pdc_x_p7_repin_delta.py tests/qualification/prod_q/test_prod_q_p0_integrity.py tests/qualification/roadmap_replay_x/test_ec03_prod_delta_disposition.py tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py tests/unit/applications/_shared/test_fc1_harness_strict_persistence_wiring.py tests/unit/applications/test_fc2_queue_worker_fail_closed.py tests/unit/applications/test_host_tenant_bound_execution.py tests/unit/applications/test_queue_worker_active_work_wiring.py tests/unit/contracts/test_ecs_s5_42_p34_frozen_exception_interpreter_attributes.py tests/unit/governance/test_igx_goal_spec.py tests/unit/queueing/providers/test_celery_task_queue.py tests/unit/runtime/architecture/test_gr10_r12_r2_worker_continuation_durability_mode.py tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py tests/unit/runtime/architecture/test_npsc5f_r3_final_h1_upstream_runtime_event_drift_reconciliation.py tests/unit/runtime/background_execution/test_background_execution_bootstrap.py tests/unit/runtime/background_execution/test_ue_11e_redelivery_recovery.py tests/unit/runtime/background_execution/test_ue_9a_background_identity_redelivery.py tests/unit/runtime/capacity/test_capacity_events_gate.py tests/unit/runtime/execution/deadline_authority/test_harness_02_r1a_qualification.py tests/unit/runtime/long_running/test_pba_fix_a_checkpoint_port_consumption.py tests/unit/runtime/nexus/test_ecs_x_prodv_r2_production_paths.py tests/unit/runtime/task/test_nexus_worker_governance_admission.py tests/unit/testing_support/test_npsc5f_final_protected_drift.py tests/unit/tools/core/test_handler.py tests/unit/tools/core/test_run_tenant_bound_tools.py tests/unit/tools/core/test_tool_tenant_isolation_gates.py tests/unit/tools/providers/message_bus/test_message_bus_extensions.py tests/unit/tools/providers/rag/test_rag_retrieve.py tests/unit/tools/providers/rag/test_rag_run_tenant_binding.py -q --basetemp .tmp/pt/rb2g9
 
