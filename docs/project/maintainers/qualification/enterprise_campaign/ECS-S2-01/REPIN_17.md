@@ -48,11 +48,11 @@ Implementer runs, not a `witness=PASS` claim. "Before merge" means on the FIXB c
 | unit: long_running, nexus/tools, human grant lifecycle, cost providers, cost quota scope kind | before merge | 992 passed, 11 skipped |
 | NPSC-5E files and the engine certification | before merge | 156 passed |
 | 23 other qualification files naming a changed product file | before merge | 250 passed |
-| `plug_03` gates, rerun (they load the changed skills factory) | after merge | pending |
+| `plug_03` gates, rerun (they load the changed skills factory) | after merge, `9aacedd6d1` | 14 passed |
 | replay freshness file (limit 5400 s reached) | after merge | 15 of 16 passed, no failure; not a finished run |
 | the 16th freshness test, run alone | after merge | 1 passed |
 | other replay ledger files | after merge | pending |
-| COMPAT-X, three groups | after merge | pending |
+| COMPAT-X, three groups | after merge, `9aacedd6d1` and `2c4f0e4361` (the commits between them change only this record) | 150, 159 and 127 passed |
 | `tests/unit/skills` and `tests/unit/runtime/architecture` | after merge | pending |
 | `applications/legal_application/tests` | product commit `af3f1ae0d0` | 44 passed, run by the independent check |
 
