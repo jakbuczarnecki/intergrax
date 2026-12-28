@@ -6,15 +6,18 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 import pytest
 from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
 from agents.scenario_factory.services.ports import SfxPorts
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from intergrax.applications._shared.harness_host_runtime import HarnessHostRuntime, build_harness_host_runtime
+from intergrax.runtime.task.host_tenant_gate import HostTenantRefused
+from intergrax.runtime.task.task import Task
 
-from scenario_studio_application.host import approval_rights, membership
+from scenario_studio_application.host import approval_rights, factory, membership
 from scenario_studio_application.host.factory import create_scenario_studio_application
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
 from scenario_studio_application.mcp.server import sfx_mcp_tools, tool_name
@@ -40,6 +43,23 @@ def _reached(*_args: object, **_kwargs: object) -> NoReturn:
 def test_a_host_without_a_tenant_does_not_start(host_tenant_id: str) -> None:
     with pytest.raises(RuntimeError, match="SCENARIO_STUDIO_HOST_TENANT_ID"):
         create_scenario_studio_application(settings=_settings(host_tenant_id), identity_provider=FakeIdentityProvider())
+
+
+def test_the_tool_wiring_and_execution_gate_are_bound_to_the_host_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
+    built: list[HarnessHostRuntime] = []
+
+    def spy(*args: Any, **kwargs: Any) -> HarnessHostRuntime:
+        built.append(build_harness_host_runtime(*args, **kwargs))
+        return built[-1]
+
+    monkeypatch.setattr(factory, "build_harness_host_runtime", spy)
+    create_scenario_studio_application(settings=_settings(), identity_provider=FakeIdentityProvider())
+
+    (runtime,) = built
+    assert runtime.env_wiring.tool_wiring.wiring_context.tenant_id == _HOST
+    task = Task(tenant_id="tenant-b", user_id="user-1", message="m")
+    with pytest.raises(HostTenantRefused):
+        asyncio.run(runtime.execution.execute(task))
 
 
 @pytest.mark.parametrize("key_tenant", ["tenant-b", "tenant-a,tenant-b"])

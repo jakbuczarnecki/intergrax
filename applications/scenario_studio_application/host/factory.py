@@ -59,7 +59,10 @@ def create_scenario_studio_application(
         manifest,
         environment,
         settings=settings,
-        tenant_id=tenant_id,
+        # Binds tool wiring and the execution gate. ``tenant_id`` would also bind memory and RAG,
+        # which resolves the profile's LLM provider; this host serves neither and calls no model.
+        execution_tenant_id=tenant_id,
+        sandbox_session_tenant_id=tenant_id,
         use_in_memory_trace=True,
     )
     harness_auth = build_harness_auth(

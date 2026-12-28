@@ -8,7 +8,8 @@ no agent route is mounted) and mounts two doors generated from the operation cat
 (`POST /v1/sfx/<operation>`) and MCP over streamable HTTP (`/mcp`, with or without the trailing slash). No web code exists yet.
 
 One host serves one tenant. `SCENARIO_STUDIO_HOST_TENANT_ID` names it (required, no default), and
-the host runtime, tool wiring and execution gate are bound to it. A verified caller of another tenant
+the tool wiring and the execution gate of the host runtime are bound to it (not memory or RAG, which the
+host does not serve). A verified caller of another tenant
 gets 403 `sfx.policy.host_tenant_mismatch` on the API and as the same error on MCP, for every
 operation, before any record is read or written; record scoping by tenant and workspace stays the
 second layer. The API key's tenant is `INTERGRAX_HARNESS_TENANT_ID`: a value naming another tenant
