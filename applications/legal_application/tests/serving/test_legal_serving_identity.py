@@ -250,3 +250,21 @@ async def test_key_without_user_takes_an_unverified_user_from_the_body() -> None
 
     assert (task.tenant_id, task.user_id) == ("ten-a", "body-user")
     assert task.canonical_identity is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("user", ["u-a", None])
+async def test_authenticated_caller_without_a_tenant_cannot_choose_one_in_the_body(user: str | None) -> None:
+    http_ctx = replace(
+        _http_ctx(tenant="unused", user="unused"),
+        tenant_id=None,
+        user_id=user,
+        auth=AuthContext(is_authenticated=True, tenant_id=None, user_id=user, scopes=()),
+    )
+
+    with pytest.raises(HTTPException) as refused:
+        await _executed_task(
+            identity_source="body_or_context", http_ctx=http_ctx, tenant_id="ten-b", user_id="body-user"
+        )
+
+    assert refused.value.status_code == 403
