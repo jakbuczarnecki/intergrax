@@ -22,6 +22,7 @@ from .driver import (
 from .oracle import OracleResult, judged
 from .preconditions import missing_preconditions
 from .run_bundle import RunBundle, RunBundleRefused, TreeState
+from .truth import performance_cases, truth_case
 
 SHA = "0" * 40
 
@@ -102,3 +103,13 @@ def test_an_unread_lifecycle_is_never_an_empty_stream(status: int, body: dict[st
     result = FlowResult()
     driver._read_lifecycle(inputs, result)  # type: ignore[arg-type]
     assert result.lifecycle is None and result.lifecycle_gap
+
+
+def test_performance_cases_repeat_positive_inputs_up_to_the_sample_count() -> None:
+    cases = [
+        truth_case(name, kind=kind, description="d", expected_outcome="e")
+        for name, kind in (("A-1", "POSITIVE"), ("A-2", "NEGATIVE"))
+    ]
+    planned = performance_cases(cases)
+    assert len({case["case_id"] for case in planned}) == 20
+    assert {(case["kind"], case["fixture_ref"]) for case in planned} == {("PERFORMANCE", "fixture.a_1")}
