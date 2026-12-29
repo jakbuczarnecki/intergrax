@@ -33,6 +33,7 @@ uv run --frozen --extra dev-ci --extra dev-unit-cert --extra dev --extra mcp --e
 | A | 1 | `tests/unit/skills` | 1800 | 21:07:12 | 21:10:52 | 0 | 411 | 411 | 0 | 0 | 0 |
 | B | 2 | `tests/unit/runtime/tools tests/unit/runtime/external_operations tests/unit/runtime/nexus/tools` | 1800 | 21:11:59 | 21:19:31 | 0 | 963 | 958 | 0 | 0 | 5 |
 | C | 6 | three files of `tests/qualification/roadmap_replay_x`: `test_roadmap_replay_x_b6_r2_reconciliation.py`, `..._repin_window.py`, `..._scoped_path_net_zero.py` | 1800 | 21:20:50 | 21:22:27 | 0 | 26 | 26 | 0 | 0 | 0 |
+| C2 | 6 | four more files of `tests/qualification/roadmap_replay_x` (see "Segment C2") | 1200 | 23:31:24Z (2026-12-29) | 23:51:25Z | 124 (timeout) | NOT COMPLETED (397 collected) | - | - | - | - |
 | D | 7 | `tests/qualification/evol_x` | 1800 | 21:23:10 | 21:53:13 | 124 (timeout) | NOT COMPLETED | - | - | - | - |
 | D2 | 7 | `tests/qualification/evol_x`, second run of segment D (2026-12-29) | 3000 | 22:33:08 | 23:00:24 | 0 | 292 | 292 | 0 | 0 | 0 |
 | E | 9 | `tests/qualification/mcp_server_x` | 3000 | 21:53:59 | 22:00:40 | 0 | 183 | 183 | 0 | 0 | 0 |
@@ -67,6 +68,31 @@ The hashes are of the files as written by the run. Line-ending conversion by Git
 ## Segment C
 
 All 26 nodes passed; no node reported missing history or network. The rest of `roadmap_replay_x` was not run here.
+
+## Segment C2
+
+Asked for by the coordinator after review: one bounded run of four more files of `roadmap_replay_x`. Result: NOT COMPLETED. The wrapper ended it at the 1200 s limit set for this run (exit 124, 1200.8 s). It is not a PASS, and it was not rerun.
+
+Identity: branch `afs-w6-13-replay-addendum-g9`, HEAD `f17eaffc80bf66611419e31ca51b5e02d3d8b421`, tree `1ec4648da9c0789610f2d8686825d184e3cbfd48`. `git diff --name-only af686cd497310f2133eae49caac86428a2a77546 HEAD -- . ':!docs'` printed nothing.
+
+Command: `P` + the four files below + `F --basetemp=build/w613c2` (inside the checkout) `--junitxml=.tmp/proof/w613-g9/seg-c2.xml`. Wrapper: `IGX_PYTEST_ADMISSION_WAIT_S=900`, `--name seg-c2 --limit 1200`.
+
+No JUnit XML and no pytest summary exist, because the process was ended. The log holds 392 passing marks and no failure, error or skip mark. The per-file split below is derived, not reported by the run: a later `pytest --collect-only` of the same four files (397 tests; no test executed) gives the order, and the first 392 positions are matched to the 392 marks.
+
+| File | Collected | Passing marks | No outcome |
+| --- | --- | --- | --- |
+| `test_ec03_prod_delta_disposition.py` | 357 | 357 | 0 |
+| `test_roadmap_replay_x_closure_counter_integrity.py` | 8 | 8 | 0 |
+| `test_roadmap_replay_x_mechanical_exit_gates.py` | 16 | 16 | 0 |
+| `test_roadmap_replay_x_row_head_freshness.py` | 16 | 11 | 5 |
+
+Nodes with no outcome, all in `test_roadmap_replay_x_row_head_freshness.py`:
+
+- `test_real_ledger_without_the_rp6_rows_is_red_for_exactly_their_paths`
+- `test_real_ledger_with_a_stale_rp6_head_is_red`
+- `test_real_ledger_without_the_rp7_rows_is_red_for_exactly_their_paths`
+- `test_real_ledger_with_a_stale_rp7_head_is_red`
+- `test_real_ledger_without_the_settled_debt03_later_rows_is_stale_for_exactly_their_paths`
 
 ## Segment D: first run not completed, second run complete
 
