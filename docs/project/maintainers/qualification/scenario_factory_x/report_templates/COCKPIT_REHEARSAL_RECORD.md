@@ -13,7 +13,7 @@ Block: SFS-W5-05 in the [delivery specification](../../../delivery-specification
 
 ## Run identity
 
-Filled by: moderator; a real person drives the cockpit.
+Filled by: moderator. A person or, under [OD-SFX-26](../operator_decisions/OD-SFX-26.md), an independent session drives the cockpit; the second case is labelled `SIMULATED`.
 
 | Field | Value |
 | --- | --- |

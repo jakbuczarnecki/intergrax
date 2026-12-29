@@ -29,6 +29,7 @@ Each record carries `Approved:` written by an operator-designated signing sessio
 | [OD-SFX-23](scenario_factory_x/operator_decisions/OD-SFX-23.md) (2026-12-27) | The lost GEN set is replaced by a newly written one (`SFX-GEN-SEAL-02`); custody in the parent directory of the project with a read prohibition and no technical barrier; settles PF-4 |
 | [OD-SFX-24](scenario_factory_x/operator_decisions/OD-SFX-24.md) (2026-12-27) | SFX adds `put_if_absent` to the platform filesystem object storage; a local administrator command grants a named person the right to approve, without the runtime policy layer; OD-SFX-17 and OD-SFX-18 unchanged |
 | [OD-SFX-25](scenario_factory_x/operator_decisions/OD-SFX-25.md) (2026-12-29) | The Studio host may scan uploaded sources with the Microsoft Defender of its machine; anything not explicitly clean stays quarantined; OD-SFX-19 unchanged |
+| [OD-SFX-26](scenario_factory_x/operator_decisions/OD-SFX-26.md) (2026-12-29) | Independent sessions play the roles of external people (usability rounds, PF-3 walkthrough, outside checks); results are labelled `SIMULATED`; signatures and human approvals inside the product are not covered |
 | [OD-SFX-R2-GOV-01](scenario_factory_x/operator_decisions/OD-SFX-R2-GOV-01.md) | Accept F-GOV-01 scoped, with the governance finding kept |
 | R8 in [T-IGX-079-F](../../../../governance/tickets/T-IGX-079-F.md) (2026-12-04) | As SFX owner: SFX-P5+ needs the GATE-SFX-ENTRY predicates and `GATE-INTELLIGENCE-CONSUME`; R1/R2 unchanged. Formal adoption executed on 2026-12-13 under `OD-II-W0-06-ADOPTION-01` (SC-10 `CLOSED_ON_ADOPTION`). Amended by OD-SFX-22 (2026-12-26) for implementation on an isolated branch only |
 | [OD-SFX-ROADMAP-ACCEPTANCE](scenario_factory_x/operator_decisions/OD-SFX-ROADMAP-ACCEPTANCE.md) (2026-12-07) | Acceptance of the roadmap set, D1-D5, F-01..F-04 and the source-of-truth cut-over (section 2.2) |
@@ -79,7 +80,7 @@ Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry 
 
 | ID | Subject | Blocks | Recommendation recorded in source |
 |---|---|---|---|
-| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | Acceptance of SFX-U05, U29, U30, U31, U32, U33; for the source timing: decided by the Operator at the exit of the UX phase | Takes the round-0 baseline of SFX-U38 as input (round 0 is `NOT_RUN`); no target is set here |
+| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | Acceptance of SFX-U05, U29, U30, U31, U32, U33; for the source timing: decided by the Operator at the exit of the UX phase | Takes the round-0 baseline of SFX-U38 as input (round 0 run 2026-12-29, `SIMULATED`, without a time-to-scenario value; [round 0 report](scenario_factory_x/SFX_USABILITY_ROUND_0_REPORT.md)); no target is set here |
 | OD-SFX-08 | Inclusion of REF-2 and REF-3 | SFX-U30, SFX-U31; source timing: decided by the Operator at the exit of the design phase | Include both with the C-RDY-01 guard |
 | OD-SFX-11 | SFX stage closure | SFX-U37 | After the certification of SFX-U36 |
 | OD-SFX-12 (optional) | Pull SFX-P4-B01/B02 before the freeze | nothing; after D1 these items are not required, so the question has no subject for REQ-SFX-026. Not signed, kept | Source: keep in W3 (before D1) |

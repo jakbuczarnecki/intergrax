@@ -112,7 +112,7 @@ Moved anchors are in CAP-01, 02, 03, 06, 08, 10, 11, 13, 14, 15 (two), 18, 19 (t
 
 ## 6. SFX-U38
 
-Feasible now: the roadmap gives it no gate, no product input and no Operator decision. The [kit](SFX_USABILITY_ROUND_0_KIT.md) is ready. Not possible for an agent: recruiting and running sessions with five real people, and sharing the prototype, which only its owner can open. Status stays `NOT_RUN`.
+Feasible now: the roadmap gives it no gate, no product input and no Operator decision. The [kit](SFX_USABILITY_ROUND_0_KIT.md) is ready. Round 0 was run on 2026-12-29 with independent sessions, `SIMULATED` ([OD-SFX-26](operator_decisions/OD-SFX-26.md)); see the [round 0 report](SFX_USABILITY_ROUND_0_REPORT.md).
 
 ## 7. Remaining actions, in order
 
@@ -122,7 +122,7 @@ Feasible now: the roadmap gives it no gate, no product input and no Operator dec
 | 2 | Answer the decision package, at least group A | Operator | done 2026-12-13: groups A and B, OD-SFX-R2-03, OD-SFX-R2-04 |
 | 3 | PF-4: locate, verify and restrict the GEN set | Operator | now |
 | 4 | PF-3: walkthrough and record | Operator | now |
-| 5 | SFX-U38: appoint moderator and note-taker, recruit, share the prototype, run | Operator with real participants | now; not an entry condition |
+| 5 | SFX-U38: round 0 with independent sessions (`SIMULATED`, OD-SFX-26) | Campaign session | run 2026-12-29; not an entry condition |
 | 6 | Publish `FREEZE_CERTIFICATION_SHA` and close ARCH-FREEZE | ARCH-FREEZE, Operator | external |
 | 7 | Re-pin the inventory at that SHA | SFX session | after the SHA of row 6 exists |
 | 8 | Evaluate and record GATE-SFX-ENTRY | Gate authority | after 2, 3, 4, 6, 7 |

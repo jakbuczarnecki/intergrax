@@ -9,7 +9,7 @@ Use, modification, or distribution without written permission is prohibited.
 **TEMPLATE - NOT RUN.** This is not a decision, a signature, evidence or a verdict. `NOT PRODUCTION`.
 Values and evidence links are filled only from a real run at a pinned SHA, by the party named below. An unobserved value stays `INSUFFICIENT_EVIDENCE`, never a pass.
 
-Block: SFS-W5-05 and section 1.8.8 in the [delivery specification](../../../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md). Method, tasks and result tables: [usability protocol](../SFX_USABILITY_PROTOCOL.md) sections 3 to 10 (use its section 9 tables; they are not repeated here). Round 1 is REF-1, round 2 REF-2, round 3 REF-3. Companions: [consent](USABILITY_CONSENT_RECORD.md), [backlog](REFINEMENT_BACKLOG.md), [cockpit](COCKPIT_REHEARSAL_RECORD.md). Participants are real people; a simulated participant is never a result.
+Block: SFS-W5-05 and section 1.8.8 in the [delivery specification](../../../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md). Method, tasks and result tables: [usability protocol](../SFX_USABILITY_PROTOCOL.md) sections 3 to 10 (use its section 9 tables; they are not repeated here). Round 1 is REF-1, round 2 REF-2, round 3 REF-3. Companions: [consent](USABILITY_CONSENT_RECORD.md), [backlog](REFINEMENT_BACKLOG.md), [cockpit](COCKPIT_REHEARSAL_RECORD.md). Under [OD-SFX-26](../operator_decisions/OD-SFX-26.md) independent sessions act as participants; the report then says `SIMULATED` in its title and next to every value, and never presents them as people.
 
 ## Run identity
 
@@ -29,7 +29,7 @@ Filled by: moderator and note-taker.
 
 | # | Requirement | Value | Evidence link |
 | --- | --- | --- | --- |
-| 1 | Five real participants, think-aloud, new to the previous rounds | NOT RUN | |
+| 1 | Five participants (people, or independent sessions labelled `SIMULATED`), think-aloud, new to the previous rounds | NOT RUN | |
 | 2 | Round tied to its reference scenario | NOT RUN | |
 | 3 | Business user from Describe to first sandbox result: at most the OD-SFX-07 target (proposed 45 min) | NOT RUN | |
 | 4 | Engineer from first IDE prompt to validated blueprint: at most the target (proposed 20 min) | NOT RUN | |

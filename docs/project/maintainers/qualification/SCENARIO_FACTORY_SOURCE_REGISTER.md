@@ -123,7 +123,7 @@ Dispositions: `SUCCESSOR` (one unit carries it alone), `CONSOLIDATED` (merged wi
 | SFX-P1-03 | DELIVERED_DOCUMENTATION | none | W1 | Inventory re-pin. Acceptance (every capability classified) met; the re-pin at `FREEZE_CERTIFICATION_SHA` is a GATE-SFX-ENTRY condition |
 | SFX-P2-01 | DELIVERED_DOCUMENTATION | none | W1 | ADR drafts and independent review published; ADR acceptance is OD-SFX-06, a GATE-SFX-ENTRY condition |
 | SFX-P2-02 | DELIVERED_DOCUMENTATION | SFX-U01 | W1 | Schema drafts, canonicalization and metric definitions published as drafts, not accepted |
-| SFX-P3-01 | DELIVERED_DOCUMENTATION | SFX-U38 | W2 | UX design published; round 0 and the time-to-scenario baseline are open and carried |
+| SFX-P3-01 | DELIVERED_DOCUMENTATION | SFX-U38 | W2 | UX design published; round 0 run 2026-12-29 as `SIMULATED` ([round 0 report](scenario_factory_x/SFX_USABILITY_ROUND_0_REPORT.md)); the time-to-scenario baseline is open and carried |
 | SFX-P3-02 | DELIVERED_DOCUMENTATION | SFX-U32 | W2 | GEN set sealed before W3; the seal proves integrity only; reveal and run carried |
 | SFX-P4-A01 | DELIVERED_DOCUMENTATION | SFX-U28 | W2 | Toolkit v0 published (proposal-only, L1): declarative guidance from discovery to test plan, `--check` clean; the walkthrough is open |
 | SFX-P4-A02 | DELIVERED_DOCUMENTATION | SFX-U28 | W2 | Persona briefs published; not a runtime capability |

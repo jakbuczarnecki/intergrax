@@ -168,13 +168,20 @@ def test_usability_needs_five_recorded_participants() -> None:
         "round": 1,
         "measurement_sha": "a" * 40,
         "facilitator_ref": "unit-fixture",
-        "participants_are_real_people": True,
+        "participant_kind": "REAL_PEOPLE",
         "participants": [one],
     }
     values = measure_usability([UsabilityRound.model_validate(body)])
     assert all(m.status == INSUFFICIENT_EVIDENCE for m in values)
     with pytest.raises(ValueError):
-        UsabilityRound.model_validate({**body, "participants_are_real_people": False})
+        UsabilityRound.model_validate({k: v for k, v in body.items() if k != "participant_kind"})
+    unsigned = {k: v for k, v in one.items() if k != "consent_record_ref"}
+    five = [{**unsigned, "participant_code": f"P0{n}"} for n in range(1, 6)]
+    with pytest.raises(ValueError):
+        UsabilityRound.model_validate({**body, "participants": five})
+    simulated = {**body, "participants": five, "participant_kind": "SIMULATED"}
+    values = measure_usability([UsabilityRound.model_validate(simulated)])
+    assert values and all("participants:SIMULATED" in m.sources for m in values)
 
 
 def test_tree_diff_counts_lines_and_binaries(tmp_path: Any) -> None:

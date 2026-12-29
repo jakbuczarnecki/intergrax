@@ -1,9 +1,10 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""M-9 from recorded questionnaires of real participants. This module holds no data.
+"""M-9 from recorded questionnaires of participants. This module holds no data.
 
 Input: one JSON document per round in the shape of ``UsabilityRound``. A facilitator who held the
-sessions fills it in. No names or employer data: a participant is a code.
+sessions fills it in. No names or employer data: a participant is a code. A round played by independent
+sessions (OD-SFX-26) says ``SIMULATED``, and every value taken from it carries that label.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ class TaskObservation(_Strict):
 class Participant(_Strict):
     participant_code: str = Field(pattern=r"^P[0-9]{2,3}$")
     profile: Literal["RP-BU", "RP-ENG", "RP-APR"]
-    consent_record_ref: str = Field(min_length=1)
+    consent_record_ref: str | None = Field(default=None, min_length=1)
     sus_answers: list[int] = Field(min_length=10, max_length=10)
     tasks: list[TaskObservation] = Field(min_length=1)
 
@@ -46,7 +47,7 @@ class UsabilityRound(_Strict):
     round: Literal[1, 2, 3]
     measurement_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
     facilitator_ref: str = Field(min_length=1)
-    participants_are_real_people: Literal[True]
+    participant_kind: Literal["REAL_PEOPLE", "SIMULATED"]
     participants: list[Participant]
 
     @model_validator(mode="after")
@@ -54,6 +55,8 @@ class UsabilityRound(_Strict):
         codes = [p.participant_code for p in self.participants]
         if len(set(codes)) != len(codes):
             raise ValueError("a participant appears once in a round")
+        if self.participant_kind == "REAL_PEOPLE" and any(p.consent_record_ref is None for p in self.participants):
+            raise ValueError("a person takes part only with a consent record")
         return self
 
 
@@ -64,7 +67,7 @@ def sus_score(answers: list[int]) -> float:
 
 def measure_usability(rounds: list[UsabilityRound]) -> tuple[Metric, ...]:
     if not rounds:
-        reason = "no recorded questionnaire of a real participant"
+        reason = "no recorded questionnaire of a participant"
         return (missing("M-9.sus", "sus_points", reason), missing("M-9.task_success", "basis_points", reason))
     if len({r.round for r in rounds}) != len(rounds):
         raise ValueError("a round is recorded once")
@@ -77,6 +80,7 @@ def measure_usability(rounds: list[UsabilityRound]) -> tuple[Metric, ...]:
             continue
         scores = [sus_score(p.sus_answers) for p in current.participants]
         tasks = [task for p in current.participants for task in p.tasks]
+        label = f"participants:{current.participant_kind}"
         unaided = sum(task.completed and not task.facilitator_help for task in tasks)
         # MS-4: rounds are taken at their own SHA and are never pooled.
         values.append(
@@ -84,7 +88,9 @@ def measure_usability(rounds: list[UsabilityRound]) -> tuple[Metric, ...]:
                 sus_id,
                 "sus_points",
                 {"n": len(scores), "mean": sum(scores) / len(scores), "scores": scores, "sha": current.measurement_sha},
+                label,
             )
         )
-        values.append(measured(task_id, "basis_points", unaided * 10000 // len(tasks), current.measurement_sha))
+        value = unaided * 10000 // len(tasks)
+        values.append(measured(task_id, "basis_points", value, current.measurement_sha, label))
     return tuple(values)
