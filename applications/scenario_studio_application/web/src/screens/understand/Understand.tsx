@@ -206,7 +206,12 @@ function Editor({
   );
 }
 
-type Confirm = (statement: Sources["statements"][number]) => void;
+type Statement_ = Sources["statements"][number];
+
+/** One confirmation at a time; its outcome is shown beside the statement it was asked for. */
+type Confirming = { action: Action; target: string; run: (statement: Statement_) => void };
+
+const statementKey = (statement: Statement_) => `${statement.list_name}/${statement.entry_id}`;
 
 function Section({
   door,
@@ -214,14 +219,14 @@ function Section({
   specification,
   sources,
   save,
-  confirm,
+  confirming,
 }: {
   door: Door;
   field: FieldShape;
   specification: Specification;
   sources: Sources | null;
   save: Save;
-  confirm: Confirm;
+  confirming: Confirming;
 }) {
   const [, , , started] = useDraft<FieldDraft | null>(draftKey(specification, field), null);
   const [editing, setEditing] = useState<number | undefined>(started ? 0 : undefined);
@@ -245,10 +250,14 @@ function Section({
           {statement.turn_index === null ? "Source not recorded." : `Interview turn ${statement.turn_index + 1}.`}
         </span>
         {statement.source === "ANSWERED" ? null : (
-          <Button onClick={() => confirm(statement)}>
+          <Button
+            disabledReason={confirming.action.busy ? "A confirmation is being recorded." : undefined}
+            onClick={() => confirming.run(statement)}
+          >
             Confirm as it stands <span className="visually-hidden">{`(${statement.text})`}</span>
           </Button>
         )}
+        {confirming.target === statementKey(statement) ? <ActionResult action={confirming.action} /> : null}
       </>
     );
   };
@@ -468,6 +477,29 @@ export function Understand() {
   const records = useLoad(artifacts ? load : undefined);
   const [saved, setSaved] = useState<Specification>();
   const action = useAction();
+  const confirmation = useAction();
+  const [target, setTarget] = useState("");
+  function confirm(specification: Specification, statement: Statement_) {
+    if (confirmation.busy) {
+      return;
+    }
+    setTarget(statementKey(statement));
+    confirmation.run(async () => {
+      await door.client.call(
+        "confirm_statement",
+        {
+          workspace_id: door.workspace,
+          scenario_id: scenarioId,
+          version: specification.version,
+          list_name: statement.list_name,
+          entry_id: statement.entry_id,
+        },
+        { workspace: door.workspace },
+      );
+      reload();
+      return "Confirmed as it stands. No word was changed.";
+    });
+  }
   async function store(slug: string, edits: Record<string, unknown> | null) {
     const { record } = await door.client.call(
       "store_specification",
@@ -521,23 +553,7 @@ export function Understand() {
                       specification={specification}
                       discovery={discovery}
                       action={action}
-                      confirm={(statement) =>
-                        action.run(async () => {
-                          await door.client.call(
-                            "confirm_statement",
-                            {
-                              workspace_id: door.workspace,
-                              scenario_id: scenarioId,
-                              version: specification.version,
-                              list_name: statement.list_name,
-                              entry_id: statement.entry_id,
-                            },
-                            { workspace: door.workspace },
-                          );
-                          reload();
-                          return "Confirmed as it stands. No word was changed.";
-                        })
-                      }
+                      confirming={{ action: confirmation, target, run: (statement) => confirm(specification, statement) }}
                       save={(field, value, done, onSaved) =>
                         action.run(async () => {
                           await requireCurrent(door, scenarioId, "specification", specification.canonical_digest);
@@ -569,9 +585,9 @@ function Summary({
   discovery,
   action,
   save,
-  confirm,
+  confirming,
 }: {
-  confirm: Confirm;
+  confirming: Confirming;
   door: Door;
   sources: Sources | null;
   specification: Specification;
@@ -592,7 +608,7 @@ function Summary({
           specification={specification}
           sources={sources}
           save={save}
-          confirm={confirm}
+          confirming={confirming}
         />
       ))}
       <Automatic specification={specification} />

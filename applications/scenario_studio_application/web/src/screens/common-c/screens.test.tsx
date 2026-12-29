@@ -8,6 +8,7 @@ import {
   Refusal,
   scenarioHost,
   serve,
+  statements,
   specification,
   summary,
 } from "./testing/host";
@@ -275,6 +276,79 @@ describe("SCR-04 understand", () => {
 
     expect(await screen.findByText(/Nothing was saved/)).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
+  });
+});
+
+describe("SCR-04 confirm as it stands", () => {
+  const button = { name: "Confirm as it stands (Unknown supplier is rejected)" };
+  const sources = (confirmed: boolean) => () => ({
+    scenario_id: "inv",
+    specification_ref: ref("specification", 1, "c"),
+    statements: statements.map((item) =>
+      confirmed && item.entry_id === "BR-001" ? { ...item, source: "ANSWERED", turn_index: 2 } : item,
+    ),
+  });
+
+  it("shows the state the server returns after confirming", async () => {
+    let confirmed = false;
+    const calls = serve(
+      scenarioHost(undefined, {
+        read_statement_sources: () => sources(confirmed)(),
+        confirm_statement: () => {
+          confirmed = true;
+          return {};
+        },
+      }),
+    );
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", button));
+
+    expect(await screen.findByText("Confirmed as it stands. No word was changed.")).toBeTruthy();
+    const rules = within(await screen.findByRole("region", { name: "Rules" }));
+    expect(await rules.findByText("Interview turn 3.")).toBeTruthy();
+    expect(rules.queryByText("Not confirmed by a person")).toBeNull();
+    expect(screen.queryByRole("button", button)).toBeNull();
+    expect(calls.find((call) => call.operation === "confirm_statement")?.body).toMatchObject({
+      version: 1,
+      list_name: "business_rules",
+      entry_id: "BR-001",
+    });
+  });
+
+  it("shows a refusal beside the statement", async () => {
+    serve(
+      scenarioHost(undefined, {
+        read_statement_sources: sources(false),
+        confirm_statement: () => new Refusal(409, "sfx.persistence.conflict", "not the newest version"),
+      }),
+    );
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", button));
+
+    const refusal = await screen.findByText("not the newest version");
+    expect(screen.getByRole("button", button).closest("li")?.contains(refusal)).toBe(true);
+  });
+
+  it("sends nothing on a second click while the request runs", async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const calls = serve(
+      scenarioHost(undefined, {
+        read_statement_sources: sources(false),
+        confirm_statement: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      }),
+    );
+    open("/scenarios/inv/understand");
+    const confirm = await screen.findByRole("button", button);
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+
+    await waitFor(() => expect(confirm.getAttribute("aria-disabled")).toBe("true"));
+    expect(calls.filter((call) => call.operation === "confirm_statement")).toHaveLength(1);
+    answer({});
+    expect(await screen.findByText("Confirmed as it stands. No word was changed.")).toBeTruthy();
   });
 });
 
