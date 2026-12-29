@@ -918,7 +918,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-06, SFS-W2-07, SFS-W2-09, SFS-W2-11, SFS-W3-02, SFS-W4-01, SFS-W4-02, SFS-W4-03, SFS-W4-06; soft: SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Evidence inputs:** qualification inputs SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Results:** usability reports of rounds 1 to 3; refinement backlog; cockpit rehearsal record.
-- **Acceptance:** 0 critical defects open; targets of RM section 8.3 [SFX-P12-05]; no safety ambiguity in the rehearsal; it does not replace the three rounds [R2-W7-05]; SFS-W5-01, SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for the usability targets.
+- **Acceptance:** 0 critical defects open; targets of RM section 8.3 [SFX-P12-05], as OD-SFX-07 sets them for rounds played by sessions (without that statement the criterion stays open; it is never read as met); no safety ambiguity in the rehearsal; it does not replace the three rounds [R2-W7-05]; SFS-W5-01, SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for the usability targets.
 - **Evidence:** V-RUN (usability reports for rounds 1 to 3 [SFX-P12-05]; protocol; report [R2-W7-05]).
 - **Sources:** RM 4.7 (SFX-U33); RT.
 

@@ -50,6 +50,8 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08 |
 | W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; OD-SFX-11 |
 
+This table and the milestones describe `development`. On the isolated branch `sfx-integration` (OD-SFX-22), state of 2026-12-30: tasks SFS-W1-01..06, SFS-W2-02..11, SFS-W3-01..04 and SFS-W4-01..06 of the [delivery specification](../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md) are IMPLEMENTED, PENDING VERIFICATION. Their code and tests are written; pytest, qualification and publication have not taken place, so no task is accepted and no gate is met by them.
+
 ## 3. Milestones
 
 | Milestone | Units | State |
@@ -60,7 +62,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | M4 Full Qualification | SFX-U36 | Not started |
 | M5 SCENARIO-FACTORY-X CLOSED | SFX-U37 | Not started |
 
-All 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state: the handoff document is published ([`SFX_IMPLEMENTATION_HANDOFF.md`](scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md)).
+On `development` all 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state: the handoff document is published ([`SFX_IMPLEMENTATION_HANDOFF.md`](scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md)).
 
 ## 4. Findings kept on record
 
