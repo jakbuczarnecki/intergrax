@@ -2,7 +2,7 @@
 
 Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md
 
-**Ruling: FCS PENDING. FCS is not declared and no SHA is pinned.** The second targeted local run, at `development` head `af686cd497310f2133eae49caac86428a2a77546` (AFS-W4-04-P398), gave every node a verdict and is not green: 3 failed (section "Second targeted local run"). The ladder is not changed. The first run (AFS-W4-04-P397, section "Targeted local run") stays as history. The T4 record [`AFS_W4_04_FCS_T4_RECORD.md`](AFS_W4_04_FCS_T4_RECORD.md) and the FCS row for G2 `75879377` stay as history.
+**Ruling: FCS DECLARED. FCS = `af686cd497310f2133eae49caac86428a2a77546`** (tree `ab4d80ba897605c28c0705997bbfeabf539a9310`) for G2 `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`, pinned by the delegate under OD-AF-51 (section 1.8a rule 3), not ratified by the Operator (AFS-W4-04-P398, section "Second targeted local run", with its limitations). The pin names the tested SHA; no equivalence is claimed for the later commit that writes this record and ladder row FCS. The pin is void if a held path changes after FCS. It does not cover M3, ENTRY, CLOSED, any PASS or any qualification status. The first run (AFS-W4-04-P397, section "Targeted local run") ruled PENDING and stays as history, as do the T4 record [`AFS_W4_04_FCS_T4_RECORD.md`](AFS_W4_04_FCS_T4_RECORD.md) and its ladder value.
 
 **Identity**
 - Evaluated head of the first run: `a68cbc449e29b256710842a15d545c2aac360035` (tree `af7979e0d409ca8645d1399f8d5a8c096157c6f8`), `development` at the time of the fetch. The second run's head is in its own section; the sections "Fresh at the evaluated head", "CI portfolio", "Targeted local run" and "Not verified" are the first run's.
@@ -11,12 +11,14 @@ Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELI
 
 ## Conditions of AFS-W4-04
 
+State at FCS `af686cd4` (AFS-W4-04-P398).
+
 | Condition | State | Basis |
 | --- | --- | --- |
-| IIAC validator reports IN_FORCE (exit 0) | MET | run at the evaluated head |
-| Held paths equal G2 | MET | run at the evaluated head |
-| Known-red register has no row of class EXPECTED-RED-UNTIL that is not FIXED | MET as worded (see KR-09 below) | register and JSON twin read |
-| Checkpoint verification (section 1.8) green at the FCS SHA | **NOT MET** | second targeted local run at `af686cd4`: 3 failed in `test_evol_x_closure_preflight_b4.py` |
+| IIAC validator reports IN_FORCE (exit 0) | MET | exit 0, IN_FORCE @ IIAC-2026-11-05.1 from `4388aeea11`, run at FCS |
+| Held paths equal G2 | MET | held-path freeze exit 0 (FREEZE_HOLD, 0 held paths changed since G2), manifest drift exit 0, run at FCS |
+| Known-red register has no row of class EXPECTED-RED-UNTIL that is not FIXED | MET as worded (see KR-09 below) | JSON twin read at FCS: 57 rows, 38 FIXED, 13 PROVEN-ENV, 6 OUT without a `status` field |
+| Checkpoint verification (section 1.8) green at the FCS SHA | MET, with the limitations below | portfolio: carried CI components plus the targeted local run at FCS |
 
 ## Fresh at the evaluated head
 
@@ -115,21 +117,24 @@ Reading, not verified by a further run: the fresh-clone errors and the two `copy
 
 AFS-W4-04-P398, independent delegate (sub-agent) under OD-AF-51; I did not write the product changes, the R record, the earlier audits or the first run. A previous delegate started this second run and was lost in an app restart with no verdicts; its logs are gone and nothing from it is used. Its leftover clone scratch (`b/`) was overwritten when that path served as a temp root below.
 
-Tested SHA: `af686cd497310f2133eae49caac86428a2a77546` (tree `ab4d80ba897605c28c0705997bbfeabf539a9310`), equal to `origin/development` at the start and after the last run. Local Windows host, worktree `D:/Projekty/_wt/intergrax/f`, no xdist. Not CI. Same 27 files, 2461 nodes. At this SHA: IIAC validator exit 0 (IN_FORCE @ IIAC-2026-11-05.1), held-path freeze exit 0 (FREEZE_HOLD, 0 held paths changed since G2), manifest drift check exit 0, `git diff --name-only G2 HEAD` 53 paths with 0 outside `docs/`.
+Tested SHA: `af686cd497310f2133eae49caac86428a2a77546` (tree `ab4d80ba897605c28c0705997bbfeabf539a9310`), equal to `origin/development` at the start and after the last run. Local Windows host, worktree `D:/Projekty/_wt/intergrax/f`, no xdist. Not CI. Same 27 files, 2461 nodes. "Short temp root" is `--basetemp=D:/Projekty/_wt/intergrax/f/b`; "default" is `build/pytest/<id>/`.
 
-| Segment | Files | Temp root | Result |
+| Run | Files | Temp root | Result |
 | --- | --- | --- | --- |
-| A `fcs-g9-a` | `test_evol_x_closure_preflight_b4.py` | default `build/pytest/<id>/` | 502 passed, 3 failed, 3 skipped (5128 s) |
-| B `fcs-g9-b` | `test_evol_x_real_repo_fresh_clone.py` | `--basetemp=D:/Projekty/_wt/intergrax/f/b` | 15 passed (2751 s) |
-| C `fcs-g9-c` | the other 17 `tests/unit/governance/` files | default | 1838 passed, 1 skipped (1537 s) |
-| D `fcs-g9-d` | the 8 files outside `tests/unit/governance/` other than segment A | default | 99 passed (129 s) |
-| Rerun `fcs-g9-a-rerun` | segment A file, `-k test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean` | `--basetemp=D:/Projekty/_wt/intergrax/f/b` | 3 passed, 505 deselected (48 s) |
+| A `fcs-g9-a` | `test_evol_x_closure_preflight_b4.py` | default | exit 1: 502 passed, 3 failed, 3 skipped (5128 s) |
+| Rerun `fcs-g9-a-rerun` | the same file, `-k test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean` | short | exit 0: 3 passed, 505 deselected (48 s) |
+| **A2 `fcs-g9-a2`** | the same file, whole | short | **exit 0: 506 passed, 2 skipped (4193 s)** |
+| B `fcs-g9-b` | `test_evol_x_real_repo_fresh_clone.py` | short | exit 0: 15 passed (2751 s) |
+| C `fcs-g9-c` | the other 17 `tests/unit/governance/` files | default | exit 0: 1838 passed, 1 skipped (1537 s) |
+| D `fcs-g9-d` | the other 8 files | default | exit 0: 99 passed (129 s) |
 
-**First pass, union: 2461 nodes: 2454 passed, 4 skipped, 3 failed, 0 errors, 0 without a verdict.** All 6 failed and 15 error nodes of the first run passed.
+**Green set (A2, B, C, D): 2461 nodes, 2458 passed, 3 skipped, 0 failed, 0 errors.** The skips are two assertions that no longer apply after B6 publication (A2) and one "symlink creation is unavailable" (C).
 
-Each command is `uv run pytest <files> -q -rfE --junitxml=.tmp/proof/fcs-g9/<segment>.xml`. A, B, D and the rerun ran under `scripts/hooks/igx_bounded.py run --dir .tmp/proof/fcs-g9` (limits 7200, 3600, 3600, 3000 s). C ran without that wrapper and so without a wrapper time limit (DF-264). The first launches of A, B and C ran no test: the admission gate refused them for free RAM below 3 GiB; they were relaunched with a longer `IGX_PYTEST_ADMISSION_WAIT_S`, the gate left on. Logs and JUnit files are in `D:/Projekty/_wt/intergrax/f/.tmp/proof/fcs-g9/` (session artifacts, not committed).
+Each command is `uv run pytest <files> -q -rfE --junitxml=.tmp/proof/fcs-g9/<name>.xml`. A, A2, B, D and the rerun ran under `scripts/hooks/igx_bounded.py run --dir .tmp/proof/fcs-g9`; C ran without that wrapper and so without a wrapper time limit (DF-264). The first launches of A, B and C ran no test: the admission gate refused them for free RAM below 3 GiB; they were relaunched with a longer `IGX_PYTEST_ADMISSION_WAIT_S`, the gate left on. Logs and JUnit files are in `D:/Projekty/_wt/intergrax/f/.tmp/proof/fcs-g9/` (session artifacts, not committed).
 
-Red nodes, verbatim:
+### The red result of run A
+
+Run A stays red; it is not relabelled. Its red nodes, verbatim:
 
 ```text
 FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean[true]
@@ -149,9 +154,35 @@ assert (['A-19 IIAC_S...rs from HEAD'] == []
 
 None of them is one of the R17 or PT-V04 nodes that OD-AF-104 accepts.
 
-Cause: the three nodes passed once with only the temp root shortened (and only these nodes selected). That indicates the Windows path length of the fixture clone under `build/pytest/`; the failure message does not name a path error, so this is an inference (DF-263). The rerun does not replace the red verdict.
+**What the messages show about the cause: not a path error.** None of them says `Filename too long` or names a length. With the default temp root the file they name sits at 219 characters in the failing clone (218 in the fixture repository), under the 260-character limit. The same run does carry one direct path-limit message, on a different node, `test_w402_02_real_clone_is_clean_and_every_imported_gate_module_is_byte_bound`, which was **skipped** and so never ran there: `cannot clone the repository: error: unable to create file docs/project/maintainers/qualification/enterprise_quality_oversight/eqo_closure/runs/pre_g2_evidence_integrity_recovery_12_09ea7193/validator_fixtures/minimal_valid/OBLIGATION_EXECUTION_MATRIX.json: Filename too long`. It ran and passed in A2.
 
-**Missing run.** The same 27 files with no red node at a commit that is the head of `development`. For `test_evol_x_closure_preflight_b4.py` this needs a host or temp root on which the three nodes above pass in the whole-file run.
+**What differed between the invocations.** A and the rerun: the temp root and the selection (3 of 508 nodes). A and A2: the temp root only, in the command; machine load and concurrency also differed, as on any two runs of a shared host. A and A2 collected the same 508 node ids.
+
+### Ruling and reasons
+
+The rerun alone did not meet the condition: it changed two things, and a selected pass does not show the nodes pass as part of their file. Run A2 was made for that reason and it meets it:
+
+1. Every one of the 27 files has a complete run at `af686cd4` with no red node.
+2. A2 is a later verification of the affected component at the same SHA and tree, which section 1.8 lets the portfolio cite without relabelling the red run. It was not a blind repeat (section 1.8a rule 6): the temporary path was changed, for a reason evidenced by the path-limit skip in run A.
+3. The same three nodes passed in both invocations with the short temp root and failed in the one with the default root. The failure therefore follows the host setup, not the product bytes, which were the same.
+
+**Limitations.**
+- The mechanism of the three failures is **not established**. The temp root is the only known difference between A and A2; a path-length effect inside the preflight is an inference (DF-263), and an intermittent failure is not excluded by one green whole-file run.
+- The green result depends on a temp root shorter than the repository default on this Windows host.
+- The 27 files were chosen by file names and module imports and can miss a test that reaches a document by a directory walk. `test_ecs_s5_25_corrected_probes.py` reads the live known-red registers and is not in the set; its real-tree assertion depends only on the string `COMPAT-X-R2-P0-R2`, which no line added under `docs/` since `924360fe` contains.
+
+### Portfolio carried to FCS
+
+Independent equivalence confirmation (section 1.8a rule 2): every source run SHA is an ancestor of `af686cd4` and `git diff --name-only <run SHA> FCS` has no path outside `docs/`. Conclusions were read with `gh`; test counts and JUnit contents of the runs were not re-read. No source run is relabelled.
+
+| Component | Source run | Run SHA | Paths differing, all under `docs/` |
+| --- | --- | --- | --- |
+| `ci full` | 52233897973, success | `924360fe6139d3e9dbb49d865108dfbc734cca14` | 24 |
+| `governance-fast` and `adas-tests` | 52175547677, success | `7f6de042208e7b643574bd4dbd73933fe78269f2` | 41 |
+| `pt_b01`, `pt_b02` | 52265229407, 52265251696, success | `6c0f71a0014a360bcf2464deeff20b237d054874` | 22 |
+| `pt_v03` | 52268007694, success | run head `886c25762a32ae13bf083ad886615fc153e47075`, requested SHA `6c0f71a0` | 0 outside `docs/` for the run head |
+
+Governance tests that read the changed documents are not covered by the carried `governance-fast` run; they are in runs B, C and D (DF-261). Checks at FCS itself: `boundary-gates` (run 52483329852), `arch-freeze-manifest-drift`, `held-path-freeze`, `enterprise-debt-register` and `ent-audit-nightly`: success. The EBH-7 L3 replay binds `TEST_EXECUTION_SHA` (M3) and is not run at this G2; IMPLEMENTATION_SHA, FREEZE_CERTIFICATION_SHA, TEST_EXECUTION_SHA and M3 are not re-pinned.
 
 ## Known-red register
 
