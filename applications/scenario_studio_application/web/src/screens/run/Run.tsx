@@ -64,7 +64,14 @@ function Report({ scenarioId, data }: { scenarioId: string; data: RunReport }) {
         rowKey={(row) => row.test_id}
         emptyText="The report lists no test."
         columns={[
-          { header: "Test", cell: (row) => <code>{row.test_id}</code> },
+          {
+            header: "Test",
+            cell: (row) => (
+              <>
+                {data.cases.get(row.test_id) ?? "Not named in the test plan"} <code>({row.test_id})</code>
+              </>
+            ),
+          },
           {
             header: "Result",
             cell: (row) => <StatusChip tone={row.status === "PASS" ? "ok" : "danger"} label={words(row.status)} />,

@@ -20,8 +20,10 @@ type Verdict = Schemas["ScenarioEvaluationVerdict"];
 async function readTests(scope: Scope) {
   const artifacts = await listArtifacts(scope);
   const [plan] = await latestOfKind<Plan>(scope, artifacts, "test-plan");
+  const [spec] = await latestOfKind<Schemas["BusinessScenarioSpecification"]>(scope, artifacts, "specification");
   return {
     plan,
+    criteria: new Map(spec?.acceptance_criteria.map((item) => [item.criterion_id, item.statement])),
     runs: ofKind(artifacts, "sandbox-run").length,
     jobs: ofKind(artifacts, "engineering-job").map((item) => idPart(item.artifact_id)),
   };
@@ -83,7 +85,16 @@ function RunResult({ scenarioId, run, plan }: { scenarioId: string; run: Run; pl
   );
 }
 
-function BusinessVerdict({ scenarioId, verdict }: { scenarioId: string; verdict: Verdict }) {
+function BusinessVerdict({
+  scenarioId,
+  verdict,
+  criteria,
+}: {
+  scenarioId: string;
+  verdict: Verdict;
+  /** Statements of the specification, by criterion code. */
+  criteria: ReadonlyMap<string, string>;
+}) {
   const counts = new Map<string, number>();
   for (const item of verdict.criteria) {
     counts.set(item.result, (counts.get(item.result) ?? 0) + 1);
@@ -108,7 +119,14 @@ function BusinessVerdict({ scenarioId, verdict }: { scenarioId: string; verdict:
         rowKey={(row) => row.criterion_id}
         emptyText="The record lists no criterion."
         columns={[
-          { header: "Criterion", cell: (row) => <code>{row.criterion_id}</code> },
+          {
+            header: "Criterion",
+            cell: (row) => (
+              <>
+                {criteria.get(row.criterion_id) ?? "Not named in the specification"} <code>({row.criterion_id})</code>
+              </>
+            ),
+          },
           {
             header: "Result",
             cell: (row) => <StatusChip tone={row.result === "PASS" ? "ok" : "danger"} label={words(row.result)} />,
@@ -139,7 +157,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
     <ScreenFrame title="Sandbox tests" scenarioId={scenarioId} stateKey={turn}>
       <GeneratedNotCertifiedBanner />
       <Load state={tests} label="the test plan">
-        {({ plan, runs, jobs }) => {
+        {({ plan, criteria, runs, jobs }) => {
           const chosen = job || jobs.at(-1) || "";
           return (
             <>
@@ -245,7 +263,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               </Button>
               <ActionFeedback action={verdictAction} />
               {verdict ? (
-                <BusinessVerdict scenarioId={scenarioId} verdict={verdict} />
+                <BusinessVerdict scenarioId={scenarioId} verdict={verdict} criteria={criteria} />
               ) : (
                 <p className="muted">No business result is loaded, so nothing here counts as a success.</p>
               )}

@@ -67,8 +67,8 @@ describe("Sandbox tests", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("This run is not a success");
     const rows = screen.getAllByRole("row").map((row) => row.textContent);
-    expect(rows.findIndex((text) => text?.startsWith("AC-2"))).toBeLessThan(
-      rows.findIndex((text) => text?.startsWith("AC-1")),
+    expect(rows.findIndex((text) => text?.includes("(AC-2)"))).toBeLessThan(
+      rows.findIndex((text) => text?.includes("(AC-1)")),
     );
     expect(screen.queryByText(/all exceptions/i)).toBeNull();
     expect(document.querySelectorAll(".tone-ok .chip, .chip.tone-ok")).toHaveLength(1);

@@ -18,7 +18,7 @@ import { useDraft } from "../shared/drafts";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, NotAvailable, ScreenFrame } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
-import { words } from "../shared/words";
+import { label, words } from "../shared/words";
 
 type Spec = Schemas["BusinessScenarioSpecification"];
 type Version = Schemas["VersionSummary"] & { document: string };
@@ -236,7 +236,7 @@ function Editor({ scope, spec, onSaved }: { scope: Scope; spec: Spec; onSaved: (
       {saved ? (
         <div>
           <p>
-            New version {saved.version} <Digest value={saved.digest} />. The earlier approval does not cover it: a new
+            New version {saved.version}, digest <code>{saved.digest}</code>. The earlier approval does not cover it: a new
             blueprint and a new approval are needed.
           </p>
           <ul>
@@ -313,7 +313,7 @@ function Compare({ scope, versions }: { scope: Scope; versions: number[] }) {
             rowKey={(row) => `${row.section}:${row.key}`}
             emptyText="The server reports no change."
             columns={[
-              { header: "Part", cell: (row) => row.section },
+              { header: "Part", cell: (row) => label(row.section) },
               { header: "Item", cell: (row) => <code>{row.key}</code> },
               { header: "Change", cell: (row) => words(row.change) },
               { header: "Before", cell: (row) => row.before ?? "-" },

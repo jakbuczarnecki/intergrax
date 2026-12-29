@@ -3,12 +3,16 @@ import { latestOfKind, listArtifacts, type Schemas, type Scope, type VersionRef 
 import type { RunIds } from "./runIds";
 
 export interface RunReport {
+  /** Descriptions of the planned cases, by test code. */
+  cases: ReadonlyMap<string, string>;
   report: Schemas["ScenarioRunReport"];
   ref: VersionRef;
 }
 
 export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunReport | { blocked: string }> {
-  const [blueprint] = await latestOfKind<Schemas["ScenarioBlueprint"]>(scope, await listArtifacts(scope), "blueprint");
+  const artifacts = await listArtifacts(scope);
+  const [blueprint] = await latestOfKind<Schemas["ScenarioBlueprint"]>(scope, artifacts, "blueprint");
+  const [plan] = await latestOfKind<Schemas["ScenarioTestPlan"]>(scope, artifacts, "test-plan");
   if (!blueprint) {
     return { blocked: "The scenario has no blueprint, so no run report can be made." };
   }
@@ -30,6 +34,7 @@ export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunRepor
     { workspace: scope.workspace },
   );
   return {
+    cases: new Map(plan?.test_cases.map((item) => [item.test_id, item.description])),
     report: answer.record,
     ref: {
       schema_id: answer.schema_id,

@@ -20,7 +20,7 @@ import { ActionFeedback, Code, Load, NotAvailable, RefLine, ScreenFrame, Tech } 
 import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { RunIdFields, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
-import { words } from "../shared/words";
+import { label, words } from "../shared/words";
 
 type Qualification = Schemas["ScenarioQualificationRecord"];
 type Dossier = Schemas["ScenarioAdmissionDossier"];
@@ -169,7 +169,7 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
       <ul>
         {dossier.canonical_artifacts.map((item) => (
           <li key={`${item.artifact_id}:${item.version}`}>
-            <OpenRecord scenarioId={scope.scenarioId} target={item} name={`Open ${item.schema_id} version ${item.version}`} />{" "}
+            <OpenRecord scenarioId={scope.scenarioId} target={item} name={`Open ${label(item.artifact_id.split(":")[2] ?? "record").toLowerCase()} version ${item.version}`} />{" "}
             <RefLine reference={item} />
           </li>
         ))}
@@ -181,7 +181,7 @@ function DossierView({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
         rowKey={(row) => row.gate_id}
         emptyText="The dossier lists none."
         columns={[
-          { header: "Check", cell: (row) => row.gate_id },
+          { header: "Check", cell: (row) => <Code value={row.gate_id} /> },
           { header: "Result", cell: (row) => <Code value={row.status} /> },
           {
             header: "Evidence",
@@ -244,7 +244,7 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                     rowKey={(row) => row.check_id}
                     emptyText="No check recorded."
                     columns={[
-                      { header: "Check", cell: (row) => <code>{row.check_id}</code> },
+                      { header: "Check", cell: (row) => <Code value={row.check_id} /> },
                       { header: "Result", cell: (row) => <Code value={row.status} /> },
                       {
                         header: "Evidence",
@@ -294,7 +294,7 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
                 rowKey={(row) => `${row.part}:${row.reason}`}
                 emptyText="Nothing is missing."
                 columns={[
-                  { header: "Part", cell: (row) => row.part },
+                  { header: "Part", cell: (row) => label(row.part) },
                   { header: "Why", cell: (row) => row.reason },
                 ]}
               />
