@@ -141,6 +141,97 @@ DynamoDB; DynamoDB = queue on DynamoDB and query paging.
 - The LKW tests outside the files named above were not run, including the three that need `nomic-embed-text`, and the
   authors' larger runs were not repeated.
 - The host execution gate was not traced for jobs of covered foreign tenants (G1).
-- Missing conditional writes on DynamoDB and the padded tenant id accepted by enqueue are being repaired elsewhere and
-  were not examined.
+- Missing conditional writes on DynamoDB and the padded tenant id accepted by enqueue were left out of the FIXG and FIXH
+  check; their repair is checked in the FIXI section below.
 - The `.env.example` and README wording was read, not tried as a configuration file.
+
+## FIXI (added after the FIXG and FIXH check)
+
+Made by the same AI agent, which did not write the repair. Product commit
+`be2022a332138d68574ad9734f28a06f1e9799f5`, merged into this branch from `cd2cf602e2fe5f6bd3f58cbcfcf14914ded4040d`.
+The claims (section FIXI of `CROSS_CUTTING_REGISTER_RECORD.md`) were read after the diff.
+
+### Verdict
+
+CONFIRMED WITH FINDINGS. Over the fake table, the three conditional writes compare the whole stored data, only
+`ConditionalCheckFailedException` returns False, a table without the methods gives the plain store, and enqueue refuses
+both forms of tenant id. One stated reason is wrong (I1).
+
+### I1 (LOW): a padded tenant id could be claimed before the repair
+
+- `intergrax/queueing/providers/document_store/document_store_task_queue.py`, `claim_task_for_wake` (used by
+  `intergrax/queueing/worker/dispatcher.py:271`) takes `handle.tenant_id` as given. The record and the code comment at
+  `enqueue` say no claim can serve a padded id.
+- Reproduced with the queue module from before the repair over the DynamoDB fake: a row enqueued for `' a '` or `'a '`
+  was claimed by `claim_task_for_wake`; `claim_pending` claimed none. An empty id was claimed by neither. Execution
+  after the wake claim was not run.
+- So for the wake path the refusal is a change of behaviour, not only a change from silent loss to an error.
+- Callers read: LKW retention, Legal retention settings, the message bus tool and the vendor sync job strip the id.
+  `intergrax/agents/persistence/compensation_enqueue.py:116` and
+  `intergrax/runtime/task/worker_bootstrap.py` `schedule_artifact_retention_sweep` check only for blank and pass the
+  id as given; a padded one now raises, and in the sweep the exception also ends the tick for the tenants after it (by
+  reading). No shipped caller found passes a padded id into the sweep. The origin of the tenant id in the queued host
+  adapter and the memory retention sweep was not traced.
+- No other producer of queue rows was found: the queue partition names occur only in the queue module (search of
+  `intergrax`, `applications`, `agents`, `scripts`).
+
+### I2 (LOW, test gap): a table with only some conditional methods
+
+- Mutation f6 (`all` changed to `any` in `intergrax/integrations/_shared/p2/factories.py`) passed all tests run. Such a
+  store would claim compare-and-set and fail on the missing method.
+
+### I3 (INFO): where the store stays without compare-and-set, silently
+
+- A `DynamoDBDocumentStore` built directly from the class, or injected as `document_store` or `table`, is returned as
+  it is, also over a table that offers conditional writes (reproduced). The same holds, by design, for a table without
+  the three methods. The queue then has exclusion per instance only, and nothing is logged. The catalog factory's
+  `as_document_store()` returns the conditional class (reproduced).
+- The store does not declare that it survives a process restart, so the out-of-process wiring
+  (`intergrax/applications/_shared/queue_worker_wiring.py`, `_assert_durable_task_store`) still refuses it
+  (reproduced: the durability function returns False).
+
+### I4 (INFO): comparison semantics against the other stores
+
+- DynamoDB compares the whole `data` value, maps without order and numbers by value. By reading: MongoDB compares the
+  embedded document exactly, PostgreSQL the serialized record including `ttl_seconds`, Cassandra the serialized `data`.
+  All return False for a missing row.
+- Reproduced: nested maps and lists, None, empty map and list, whole floats, `-0.0`, `1e20`, tuples and empty data all
+  match both the read-back and the original data. A number written by another writer with more digits than a float, or
+  an item without a `data` attribute, never matches.
+- The empty-data observation of the FIXH check above no longer holds: empty data now reads back as empty.
+
+### I5 (INFO, by reading): not covered by a fake
+
+- The client library may send a write again after a lost reply; the second attempt then fails its condition and returns
+  False although the write landed.
+- The store ignores `ttl_seconds` (older), which now also applies to callers that need a conditional store.
+
+### Runs
+
+- `tests/unit/queueing/test_document_store*.py` and `tests/unit/integrations/providers/document_store`,
+  `-m "not network"`, through `igx_bounded`: 186 passed, 5 deselected.
+- Probe `.tmp/session/fixghv/probe_fixi.py` (not committed): the real table facade and boto3 condition and type
+  serializers over an in-process fake table.
+
+### Mutations
+
+Each applied alone, the original bytes written back; no product or test file differed afterwards.
+
+| id | mutation | result |
+| --- | --- | --- |
+| f1 | replace without condition | caught: 6 failed, 180 passed |
+| f2 | delete without condition | caught: 5 failed, 181 passed |
+| f3 | put-if-absent without condition | caught: 1 failed, 185 passed |
+| f4 | every client error read as no match | caught: 3 failed, 183 passed |
+| f5 | conditional table gets the plain store | caught: 11 failed, 175 passed |
+| f6 | one conditional method is enough | SURVIVED: 186 passed |
+| f7 | empty tenant accepted at enqueue | caught: 1 failed, 185 passed |
+| f8 | padded tenant accepted at enqueue | caught: 6 failed, 180 passed |
+| f9 | expected data not converted to Decimal | caught: 7 failed, 179 passed |
+| f10 | empty data read as the whole item | caught: 1 failed, 185 passed |
+
+### Not checked
+
+- No DynamoDB was used; that the service evaluates equality on maps and lists as the fake does is not verified.
+- Two processes writing at the same moment were not run.
+- The register files changed by the FIXI record commit were not checked.
