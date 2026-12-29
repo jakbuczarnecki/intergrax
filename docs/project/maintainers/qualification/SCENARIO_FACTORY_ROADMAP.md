@@ -185,7 +185,7 @@ Obligations common to every unit: qualification is independent of implementation
 | Operator decision | none (its baseline is an input to OD-SFX-07) |
 | Qualification | none |
 | Final certification | evidence feeds GATE-SFX-FULL (never an entry condition) |
-| Acceptance | SFX-P3-01: Time-to-scenario proxy baseline recorded and critical concept defects recorded (round 0 is `NOT_RUN`; OD-SFX-21 removed it from documentation closure only) |
+| Acceptance | SFX-P3-01: Time-to-scenario proxy baseline recorded and critical concept defects recorded (critical defects recorded 2026-12-29, `SIMULATED`, in the [round 0 report](scenario_factory_x/SFX_USABILITY_ROUND_0_REPORT.md); the proxy baseline is outstanding; OD-SFX-21 removed round 0 from documentation closure only) |
 | Evidence | SFX-P3-01: round 0 report |
 | Historical | SFX-P3-01 |
 | Requirements | REQ-SFX-025 |
