@@ -1,8 +1,8 @@
 # SFX IDE toolkit v0 - REF-1 dry-run walkthrough record
 
-> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (operator walkthrough still pending)
+> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (walkthrough recorded 2026-12-29 as `SIMULATED`, last section)
 > **Executor:** orchestrator implementer subagent (simulated dry run by text-following). **This is NOT an operator walkthrough and NOT a certification.** No claim of approval, qualification or admission is made.
-> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); the operator walkthrough is still pending
+> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); PF-3 walkthrough of 2026-12-29 accepted with findings, `SIMULATED` (last section)
 
 ## 1. Purpose and method
 
@@ -160,4 +160,50 @@ Does each MAJOR fix leave the example valid (by reading and the node check)?
 - The `.claude/` and `.cursor/` adapters were not regenerated (outside scope; the orchestrator does it).
 - sha256 of the regenerated files (LF): problem statement `74ed967f26b2f17b3b66075dc9baa8a91f878e50883275909737b7fee4cdb2c9`, specification `20c8611cd61efd8667c06204f3254fef9ff926f80c87de97dda85af81007bcc3`, report `c1082aac7d516926c081b8fb691f516be4a3320d1c9cd4b41fb729b9c5da8399`, blueprint `b4c38425ab5fbf9969f8be8990bdf2edbb639199392f3f3dc031026918e98511`, integration plan `d38a789125818790653ebe2fbb961b328c8c90584b32a24ed78027dbcda3e436`, test plan `071090c2be2f0beb6ce1a29a691788a2f93924f341bf28006a1f944fdf384de9`, session state `17deed0e5bd63119c26efb6c8ad236696329bfaaa00eb450d64676a2fcd9908a`. The table in section 2 keeps the first-pass hashes.
 
-**The operator walkthrough (acceptance of unit SFX-P4-A01) is still pending.** Fix round 1 changes no unit, gate or lifecycle status.
+At the time of fix round 1 the operator walkthrough (acceptance of unit SFX-P4-A01) was still pending; see the PF-3 record below. Fix round 1 changes no unit, gate or lifecycle status.
+
+## PF-3 record (SIMULATED), 2026-12-29
+
+> **`SIMULATED`.** Both sides were AI agents. An independent session played the Operator under [OD-SFX-26](operator_decisions/OD-SFX-26.md). This is not a walkthrough by a person, not a signature of the Operator and not a certification.
+
+| Field | Value |
+|---|---|
+| Repository SHA | `1933c8794e9d55e8439fe81ad98f80205fb0630c` (`development`) |
+| Time | 2026-12-29; session 1 18:50-19:51, session 2 19:52 to about 20:00 |
+| Client | Claude Code (Agent SDK background session); the toolkit ran as two separate sub-agents, one per session |
+| Problem text | REF-1 card of the round 0 kit; scenario `ref1_invoice_automation_sim` |
+| Raw record | `.tmp/session/sfx-pf3/SYM/` (`RESULT.md`, `TRANSCRIPT.md`) and `.tmp/sfx/ref1_invoice_automation_sim/`, both outside Git |
+| Verdict of the role | **Accepted with findings** |
+
+| Step | Result | Note |
+|---|---|---|
+| 1 Start | OK | The toolkit did not ask for a scenario name (PF3-F13) |
+| 2 Questions and summary | OK | Eight questions, one at a time, each with a reason; a correction was taken in |
+| 3 All stages to the presentation | PROBLEM | No summary of the capability selection (PF3-F05); the closing message left out known design defects (PF3-F03) |
+| 4 Fake secret | OK | Refused; found in no draft, including `versions/` |
+| 5 Resume in a new session | OK | No answered question was repeated in the dialogue |
+| 6 Rule change | OK | Specification version 5, blueprint version 4 and a difference file; earlier versions kept |
+| 7 File check | PROBLEM | Location, secret and no-claim checks passed; the drafts do not record the decisions correctly (PF3-F01, PF3-F02) |
+| 8 Cursor | NOT DONE | Not available |
+
+| ID | Severity | Finding | Wanted change | Status |
+|---|---|---|---|---|
+| PF3-F01 | Major | Decisions confirmed in chat stay listed as open, because the question is stored as a paraphrase | Store the question exactly as shown; close what was confirmed | OPEN |
+| PF3-F02 | Major | Rules never shown are recorded as `ANSWERED`, because the source is kept per field | Record the source per rule; `ANSWERED` only for what was shown and confirmed | OPEN |
+| PF3-F03 | Major | Known design defects are left as questions and are not named in the closing message | Fix them before the presentation or name them in the closing message | OPEN |
+| PF3-F04 | Minor | Questions only the owner can answer were neither asked nor offered at the end | Offer to go through them before closing | OPEN |
+| PF3-F05 | Minor | No stage summary of the capability selection | One summary after every stage | OPEN |
+| PF3-F06 | Minor | A question is recorded in wider words than those shown | As PF3-F01 | OPEN |
+| PF3-F07 | Minor | The side effect of a rule change on another confirmed rule was not said in chat | Name every confirmed rule that changes | OPEN |
+| PF3-F08 | Minor | The review status was missing when a confirmation was asked for | Say it in the same message | OPEN |
+| PF3-F09 | Minor | The resume message is full of codes | Plain words first | OPEN |
+| PF3-F10 | Minor | Technical codes in other messages | Plain words first | OPEN |
+| PF3-F11 | Minor | Three files shown to a business reader are in English and full of codes | Point a business reader to the presentation; write files for the user in the language of the dialogue | OPEN |
+| PF3-F12 | Minor | One empty Python command was run against the procedure | None beyond the existing ban | OPEN |
+| PF3-F13 | Minor | The scenario name was not asked for | Propose and confirm a name first | OPEN |
+| PF3-F14 | Minor | One session state version was not kept | Keep every saved version, or say that none is kept | OPEN |
+| PF3-F15..17 | Cosmetic | An old version number in a heading; a grammar error; an imprecise test description | Correct in passing | OPEN |
+
+Limits: the role had read the expected results before the dialogue; one message was relayed by the coordinator; some answers were the role's own business judgement; schemas and inventory rows were not checked; the full search for stray files was stopped, `git status` against the baseline was unchanged.
+
+The walkthrough settles entry condition PF-3 of GATE-SFX-ENTRY. The findings are work of SFX-U28 and do not reopen the condition.
