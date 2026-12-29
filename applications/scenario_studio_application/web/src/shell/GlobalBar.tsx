@@ -1,9 +1,16 @@
 import { NavLink } from "react-router";
 import { useSession } from "../auth/session";
 import { Button } from "../components/Button";
+import { useUnsavedInput } from "../screens/common-c/drafts";
 
 export function GlobalBar() {
   const { signedIn, workspace, signOut } = useSession();
+  const unsaved = useUnsavedInput();
+  const leave = () => {
+    if (!unsaved || window.confirm("You have input that is not saved. Sign out and lose it?")) {
+      signOut();
+    }
+  };
   return (
     <header className="global-bar">
       <strong>Scenario Studio (LAB)</strong>
@@ -23,7 +30,7 @@ export function GlobalBar() {
             <dt>Tenant, principal, authority</dt>
             <dd>set by your token; not shown by the API</dd>
           </dl>
-          <Button onClick={signOut}>Sign out</Button>
+          <Button onClick={leave}>Sign out</Button>
         </>
       ) : (
         <span className="muted">Not signed in</span>

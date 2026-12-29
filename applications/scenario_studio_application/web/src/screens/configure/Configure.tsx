@@ -1,0 +1,314 @@
+// SCR-06 Configure: what each connection is bound to. Secrets appear as references only.
+import { useCallback, useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { SfxError } from "../../api/errors";
+import { Banner } from "../../components/Banner";
+import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
+import { StatusChip } from "../../components/StatusChip";
+import { stepPath } from "../../shell/steps";
+import { useDraft } from "../common-c/drafts";
+import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
+import { latestRef, readLatest, readVersion } from "../common-c/reads";
+import { useScenario } from "../common-c/scenario";
+import type { Blueprint, IntegrationPlan, IntegrationSetup, Specification } from "../common-c/types";
+import { useLoad } from "../common-c/useLoad";
+
+type Kind = IntegrationSetup["kind"];
+
+const KINDS: Record<Kind, string> = {
+  FIXTURE_ADAPTER: "Test fixture: invented data, not a real system",
+  STUB_HTTP: "Test stub: answers like a system, is not one",
+  LOCAL_VECTOR_STORE: "Local search store inside the sandbox",
+  VENDOR_SANDBOX: "A vendor's test system, not the real one",
+  LIVE_VENDOR: "A real system",
+};
+/** What Studio offers; the service decides what the sandbox accepts. */
+const OFFERED: readonly Kind[] = ["FIXTURE_ADAPTER", "STUB_HTTP", "LOCAL_VECTOR_STORE"];
+
+interface Row {
+  kind: Kind | "";
+  adapter: string;
+  secretName: string;
+  secretRef: string;
+}
+
+const EMPTY: Row = { kind: "", adapter: "", secretName: "", secretRef: "" };
+
+function rowOf(setup: IntegrationSetup | undefined): Row {
+  return setup ? { ...EMPTY, kind: setup.kind, adapter: setup.adapter_ref } : EMPTY;
+}
+
+function Connection({ purpose, setup }: { purpose: string; setup: IntegrationSetup | undefined }) {
+  return (
+    <li>
+      <p>
+        <strong className="user-text">{purpose}</strong>{" "}
+        {setup ? (
+          <StatusChip tone="info" label={KINDS[setup.kind]} />
+        ) : (
+          <StatusChip tone="warning" label="Not connected yet: an open choice" />
+        )}
+      </p>
+      {setup ? (
+        <>
+          <p>
+            Network: {setup.network_egress.mode === "DENY_ALL" ? "no outbound access" : "outbound access to a list"}.
+          </p>
+          {setup.secret_refs.length === 0 ? <p>No secret is used.</p> : null}
+          <ul>
+            {setup.secret_refs.map((binding) => (
+              <li key={binding.name}>
+                Secret reference {binding.name}: <code className="full-digest">{binding.secret_ref}</code>
+              </li>
+            ))}
+          </ul>
+          <details>
+            <summary>Technical details</summary>
+            <p>
+              Connection ID {setup.integration_id}, adapter {setup.adapter_ref}, kind {setup.kind}
+            </p>
+          </details>
+        </>
+      ) : null}
+    </li>
+  );
+}
+
+interface Records {
+  blueprint: Blueprint | null;
+  specification: Specification | null;
+  plan: IntegrationPlan | null;
+}
+
+function Settings({ records, onStored }: { records: Records; onStored: (plan: IntegrationPlan) => void }) {
+  const { door, scenarioId } = useScenario();
+  const { blueprint, specification, plan } = records;
+  const required = specification?.integrations_required ?? [];
+  const stored = (id: string) => plan?.integrations.find((item) => item.integration_id === id);
+  const [rows, setRows, clear, unsaved] = useDraft<Record<string, Row>>(
+    `plan:${scenarioId}`,
+    Object.fromEntries(required.map((item) => [item.integration_id, rowOf(stored(item.integration_id))])),
+  );
+  const action = useAction();
+  const row = (id: string) => rows[id] ?? rowOf(stored(id));
+  const set = (id: string, patch: Partial<Row>) => setRows({ ...rows, [id]: { ...row(id), ...patch } });
+  const incomplete = required.some((item) => !row(item.integration_id).kind || !row(item.integration_id).adapter.trim());
+  const notReference = required.some((item) => {
+    const value = row(item.integration_id).secretRef;
+    return value !== "" && !value.startsWith("secretref:");
+  });
+  const halfSecret = required.some((item) => {
+    const choice = row(item.integration_id);
+    return (choice.secretName === "") !== (choice.secretRef === "");
+  });
+  const reason = notReference
+    ? "A secret field takes only a reference that starts with secretref: . Never type the secret itself."
+    : incomplete
+      ? "Choose what each system is connected to and name its adapter."
+      : halfSecret
+        ? "A secret reference needs both its name and the reference."
+        : undefined;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (reason || !blueprint) {
+      return;
+    }
+    action.run(async () => {
+      const current = await latestRef(door, scenarioId, blueprint.artifact_id);
+      if (current.canonical_digest !== blueprint.canonical_digest) {
+        throw new SfxError(
+          "client.stale_version",
+          "The design changed after this page was loaded. Nothing was saved. Reload the page and check again.",
+          409,
+        );
+      }
+      const integrations = required.map((item): IntegrationSetup => {
+        const choice = row(item.integration_id);
+        const before = stored(item.integration_id);
+        const secret =
+          choice.secretName && choice.secretRef ? [{ name: choice.secretName, secret_ref: choice.secretRef }] : [];
+        return {
+          integration_id: item.integration_id,
+          kind: choice.kind as Kind,
+          adapter_ref: choice.adapter.trim(),
+          settings: before?.settings ?? {},
+          secret_refs: secret.length > 0 ? secret : (before?.secret_refs ?? []),
+          network_egress: { mode: "DENY_ALL", allowlist: [] },
+          prod_q_required: before?.prod_q_required ?? false,
+        };
+      });
+      const { record } = await door.client.call(
+        "store_integration_plan",
+        { workspace_id: door.workspace, scenario_id: scenarioId, blueprint_ref: current, integrations },
+        { workspace: door.workspace },
+      );
+      clear();
+      onStored(record);
+      return "The connection settings were saved.";
+    });
+  }
+
+  return (
+    <form onSubmit={submit} noValidate>
+      <h2>Change the connections</h2>
+      <p>
+        A real system cannot be connected in Studio: the sandbox accepts test connections only, and a real one is set up
+        outside Studio after admission.
+      </p>
+      {required.map((item) => {
+        const value = row(item.integration_id);
+        return (
+          <fieldset key={item.integration_id}>
+            <legend>{item.purpose}</legend>
+            <Field label="Connect to">
+              {(control) => (
+                <select
+                  {...control}
+                  value={value.kind}
+                  onChange={(event) => set(item.integration_id, { kind: event.target.value as Kind })}
+                >
+                  <option value="">choose</option>
+                  {OFFERED.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {KINDS[kind]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label="Adapter name" hint="The sandbox adapter's ID. The service does not list the adapters.">
+              {(control) => (
+                <input
+                  {...control}
+                  type="text"
+                  value={value.adapter}
+                  onChange={(event) => set(item.integration_id, { adapter: event.target.value })}
+                />
+              )}
+            </Field>
+            <Field label="Secret reference name (optional)" hint="For example: mailbox_password_ref.">
+              {(control) => (
+                <input
+                  {...control}
+                  type="text"
+                  autoComplete="off"
+                  value={value.secretName}
+                  onChange={(event) => set(item.integration_id, { secretName: event.target.value })}
+                />
+              )}
+            </Field>
+            <Field label="Secret reference (optional)" hint="A name such as secretref:lab/mailbox, never the secret. It replaces the stored references.">
+              {(control) => (
+                <input
+                  {...control}
+                  type="text"
+                  autoComplete="off"
+                  value={value.secretRef}
+                  onChange={(event) => set(item.integration_id, { secretRef: event.target.value })}
+                />
+              )}
+            </Field>
+          </fieldset>
+        );
+      })}
+      {unsaved ? <p className="muted">Not saved yet.</p> : null}
+      <Button type="submit" disabledReason={reason}>
+        Save connections
+      </Button>
+      <ActionResult action={action} />
+    </form>
+  );
+}
+
+export function Configure() {
+  const scenario = useScenario();
+  const { door, scenarioId, data, reload } = scenario;
+  const artifacts = data?.artifacts;
+  const load = useCallback(async (): Promise<Records> => {
+    const found = artifacts ?? [];
+    const blueprint = await readLatest<Blueprint>(door, scenarioId, found, "blueprint");
+    const ref = blueprint?.specification_ref;
+    return {
+      blueprint,
+      specification: ref ? await readVersion<Specification>(door, scenarioId, ref.artifact_id, ref.version) : null,
+      plan: await readLatest<IntegrationPlan>(door, scenarioId, found, "integration-plan"),
+    };
+  }, [door, scenarioId, artifacts]);
+  const records = useLoad(artifacts ? load : undefined);
+  const [saved, setSaved] = useState<IntegrationPlan>();
+
+  return (
+    <section className="panel">
+      <h1>Configure</h1>
+      {!door.workspace ? (
+        <NeedsWorkspace />
+      ) : (
+        <Ready load={scenario} label="the scenario">
+          {() => (
+            <Ready load={records} label="the settings">
+              {(read) => {
+                const plan = saved && (!read.plan || saved.version >= read.plan.version) ? saved : read.plan;
+                const { blueprint, specification } = read;
+                if (!blueprint || !specification) {
+                  return (
+                    <p>
+                      There is no design to configure yet. <Link to={stepPath(scenarioId, "design")}>See Design</Link>
+                    </p>
+                  );
+                }
+                const required = specification.integrations_required;
+                const outdated = plan !== null && plan.blueprint_ref.canonical_digest !== blueprint.canonical_digest;
+                const find = (id: string) => plan?.integrations.find((item) => item.integration_id === id);
+                return (
+                  <>
+                    <p>
+                      <StatusChip tone="info" label="Sandbox (LAB)" /> Profile and budgets: the service does not give
+                      them to Studio.
+                    </p>
+                    <p>
+                      Studio never asks for or holds a secret value, only a reference name. The value stays outside
+                      Studio; the service does not report which secret store keeps it or who owns it. It also does not
+                      report where a model runs or what data reaches it.
+                    </p>
+                    <VersionLine name="Design" record={blueprint} />
+                    {plan ? <VersionLine name="Connection settings" record={plan} /> : null}
+                    {outdated ? (
+                      <Banner tone="warning">
+                        These settings were saved for design version {plan.blueprint_ref.version}, not for version{" "}
+                        {blueprint.version}. Save them again for the current design.
+                      </Banner>
+                    ) : null}
+                    <h2>Connections</h2>
+                    {required.length === 0 ? (
+                      <p>The design connects to no system. Nothing needs to be set up.</p>
+                    ) : (
+                      <>
+                        {required.every((item) => find(item.integration_id)) ? (
+                          <p>Every system already has a test connection. Nothing is left open here.</p>
+                        ) : null}
+                        <ul>
+                          {required.map((item) => (
+                            <Connection key={item.integration_id} purpose={item.purpose} setup={find(item.integration_id)} />
+                          ))}
+                        </ul>
+                        <Settings
+                          records={{ ...read, plan }}
+                          onStored={(record) => {
+                            setSaved(record);
+                            reload();
+                          }}
+                        />
+                      </>
+                    )}
+                  </>
+                );
+              }}
+            </Ready>
+          )}
+        </Ready>
+      )}
+    </section>
+  );
+}
