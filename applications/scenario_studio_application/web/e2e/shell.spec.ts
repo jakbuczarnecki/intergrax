@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 test("a deep link asks for a token, keeps the address and states what is not built", async ({ page }) => {
-  await page.goto("/scenarios/REF-1/blueprint/v/2");
+  await page.goto("/scenarios/REF-1/design/v/2");
   await page.getByLabel("Access token").fill("e2e-token");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/scenarios\/REF-1\/blueprint\/v\/2$/);
-  await expect(page.getByRole("heading", { name: "Design is not built yet" })).toBeVisible();
+  await expect(page).toHaveURL(/\/scenarios\/REF-1\/design\/v\/2$/);
+  await expect(page.getByRole("heading", { name: "Design", exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.length + window.sessionStorage.length)).toBe(0);
 });
 

@@ -33,7 +33,7 @@ describe("application shell", () => {
     open("/scenarios/REF-1/design/v/2");
     signIn();
 
-    expect(screen.getByRole("heading", { name: "Design is not built yet" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Design" })).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Lifecycle steps" }).querySelectorAll("li")).toHaveLength(11);
     expect(screen.getByText("State: not loaded")).toBeTruthy();
     expect(screen.getByText("The link names version 2.")).toBeTruthy();
