@@ -302,6 +302,8 @@ def compose_ports(
     return replace(
         base,
         records=records,
+        work_items=work.work_items,
+        decision_bindings=work.decision_bindings,
         sessions=None
         if resources.session_manager is None
         else ScenarioSessionStore(resources.session_manager, records),

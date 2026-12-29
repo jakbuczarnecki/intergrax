@@ -11,7 +11,11 @@ from pathlib import Path
 from typing import Literal
 
 from intergrax.collaborative_work.content_storage import ArtifactContentStore
-from intergrax.collaborative_work.repository import WorkspaceMembershipRepository
+from intergrax.collaborative_work.repository import (
+    CollaborativeDecisionBindingRepository,
+    WorkItemRepository,
+    WorkspaceMembershipRepository,
+)
 
 from ..blueprint import SandboxBudgets, ScenarioApprovalService
 from ..contracts import PrincipalRef
@@ -66,6 +70,9 @@ class SfxPorts:
     malware_scanner: MalwareScanner | None = None
     capability_catalog: CatalogSnapshotSource | None = None
     memberships: WorkspaceMembershipRepository | None = None
+    #: Platform read contracts behind the workspace listings.
+    work_items: WorkItemRepository | None = None
+    decision_bindings: CollaborativeDecisionBindingRepository | None = None
     #: Server settings; a command names no budget and no authority level.
     sandbox_budgets: SandboxBudgets | None = None
     sandbox_authority_level: Literal["L1", "L2"] = "L2"

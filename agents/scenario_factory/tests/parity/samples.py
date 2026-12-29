@@ -318,6 +318,12 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
         mission_id="mission-1", candidate_id="candidate-1", blueprint_ref=_BLUEPRINT, run_id="run-1"
     ),
     "sfx.submit_delegated": _submit_delegated,
+    "sfx.list_scenarios": lambda _: {"workspace_id": WORKSPACE, "limit": 10},
+    "sfx.list_approvals": lambda _: {"workspace_id": WORKSPACE, "limit": 10},
+    "sfx.list_artifacts": lambda _: _scenario(limit=10),
+    "sfx.list_versions": lambda _: _scenario(artifact_id="sfx:ref1:blueprint"),
+    "sfx.read_version": lambda _: _scenario(artifact_id="sfx:ref1:blueprint", version=1),
+    "sfx.diff_blueprint": lambda _: _scenario(from_version=1, to_version=1),
     "sfx.record_qualification": lambda _: _scenario(
         job_id="job-1",
         checks=[{"check_id": "HO-1", "status": "PASS", "evidence_ref": "evidence-review"}],

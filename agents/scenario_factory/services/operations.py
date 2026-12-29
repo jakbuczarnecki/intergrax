@@ -65,7 +65,9 @@ from .mission_run import MISSION_RUN_OPERATIONS, pending_evaluation_build
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
 from .product import PRODUCT_OPERATIONS
+from .reads import READ_OPERATIONS
 from .registration import PACKAGE_OPERATIONS
+from .results import SessionOpenedView
 from .support import (
     Operation,
     actor_of,
@@ -130,8 +132,8 @@ def _open_session(ports: SfxPorts, command: c.OpenSessionCommand, context: SfxRe
             user_id=principal_of(context),
         )
     )
-    value = {"session_id": command.session_id, "scenario_id": command.scenario_id, "user_id": session.user_id}
-    return SfxResult("sfx.open_session", "sfx.session_opened.v1", canonical_digest(value), value, None)
+    view = SessionOpenedView(session_id=command.session_id, scenario_id=command.scenario_id, user_id=session.user_id)
+    return view_result("sfx.open_session", "sfx.session_opened.v1", view)
 
 
 def _save_session(ports: SfxPorts, command: c.SaveSessionCommand, context: SfxRequestContext) -> SfxResult:
@@ -500,6 +502,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *PRODUCT_OPERATIONS,
     *CERTIFICATION_OPERATIONS,
     *DELIVERY_OPERATIONS,
+    *READ_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

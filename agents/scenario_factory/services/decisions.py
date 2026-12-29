@@ -179,6 +179,15 @@ class PlatformApprovalDecisions:
         self._human_records = human_records
         self._finalizations = finalizations
 
+    def recorded_reason(self, proposal: DecisionProposalRef, *, approver_principal_id: str) -> str | None:
+        """The words stored with this person's approval, ``None`` when there is no such record."""
+        record = self._human_records.get_decision(
+            _human_record_id(proposal, approver_principal_id), proposal.identity.tenant_id
+        )
+        if record is None or not _is_approval_by(record, proposal, approver_principal_id):
+            return None
+        return record.response_text
+
     def record(self, subject: ApprovalSubject, approver: HumanApproverEvidence) -> DecisionProposalRef:
         """Human record, resumed flow, durable commit; the caller has passed every check."""
         identity = approval_identity(subject)
