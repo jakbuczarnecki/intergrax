@@ -40,7 +40,6 @@ from ..persistence.approval_subject import ApprovalSubject, RecordedRejection, a
 from ..persistence.lifecycle import LifecycleStore
 from ..persistence.scope import EVALUATION_VERDICT_KIND, require_scenario_artifact
 from ..specification.statement_sources import StatementSource, statement_sources
-from ..testplan.planner import TEST_PLAN_KIND
 from . import commands as c
 from .approvals import blueprint_contributors
 from .errors import SfxError
@@ -62,6 +61,7 @@ from .reads import (
     split_artifact_id,
     work_item_ids_of,
 )
+from .rule_checks import PreviousRunFailures, RuleCheck, last_run_failures, rule_checks, test_plan_of
 from .support import Operation, command_operation, scope_of, stored_record, view_result
 
 #: Lifecycle states in which the current blueprint version takes a decision.
@@ -163,6 +163,10 @@ class ApprovalPackageView(SfxContractModel):
     #: ``sfx.read_statement_sources`` reports them for this specification version.
     unconfirmed_statements: ArrayOf[StatementSource]
     test_plan: ScenarioTestPlan | None
+    #: Per business rule and decision point: what implements it and which test cases check it.
+    rule_checks: ArrayOf[RuleCheck]
+    #: Cases that did not pass in the last run of the previous version; ``None``: it was not run.
+    previous_run: PreviousRunFailures | None
     #: The evaluation verdict of the newest sandbox run of this version.
     last_verdict: ScenarioEvaluationVerdict | None
 
@@ -323,16 +327,6 @@ def _integration_plan(
     return None
 
 
-def _test_plan(records: SfxArtifactStore, scope: SfxScope, blueprint: ScenarioBlueprint) -> ScenarioTestPlan | None:
-    if blueprint.test_plan_ref is not None:
-        return stored_record(records, scope, blueprint.scenario_id, blueprint.test_plan_ref, ScenarioTestPlan)
-    artifact_id = sfx_artifact_id(blueprint.scenario_id, TEST_PLAN_KIND)
-    for plan in reversed(records.history(scope, artifact_id, ScenarioTestPlan)):
-        if plan.blueprint_ref == blueprint.artifact_ref():
-            return plan
-    return None
-
-
 def _last_verdict(
     records: SfxArtifactStore, scope: SfxScope, blueprint: ScenarioBlueprint
 ) -> ScenarioEvaluationVerdict | None:
@@ -373,6 +367,8 @@ def _read_package(ports: SfxPorts, command: ReadApprovalPackageCommand, context:
                 approvals.append(approval)
             elif number < blueprint.version and approval.verdict == "APPROVED":
                 previous[number] = approval.artifact_ref
+    test_plan = test_plan_of(records, scope, blueprint)
+    earlier = {item.canonical_digest: item.version for item in history if item.version == blueprint.version - 1}
     view = ApprovalPackageView(
         scenario_id=command.scenario_id,
         artifact_ref=blueprint.artifact_ref(),
@@ -396,7 +392,9 @@ def _read_package(ports: SfxPorts, command: ReadApprovalPackageCommand, context:
         integration_plan=_integration_plan(records, scope, blueprint),
         previous_approved_ref=previous[max(previous)] if previous else None,
         unconfirmed_statements=_unconfirmed_statements(ports, scope, command.scenario_id, specification),
-        test_plan=_test_plan(records, scope, blueprint),
+        test_plan=test_plan,
+        rule_checks=rule_checks(specification, blueprint, test_plan),
+        previous_run=last_run_failures(records, scope, command.scenario_id, earlier),
         last_verdict=_last_verdict(records, scope, blueprint),
     )
     return view_result("sfx.read_approval_package", "sfx.approval_package_view.v1", view)

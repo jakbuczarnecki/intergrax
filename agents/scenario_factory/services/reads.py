@@ -32,15 +32,27 @@ from ..contracts import (
     ScenarioBlueprint,
     ScenarioLifecycleRecord,
     ScenarioQualificationRecord,
+    ScenarioRunReport,
     ScenarioTestPlan,
+    ScenarioValueReport,
     SfxContractModel,
     Timestamp,
 )
 from ..contracts.base import ArrayOf, ArtifactVersionRef, Digest, NonNegativeInt, PositiveInt, SfxArtifactRecord
+from ..evaluation.contracts import ScenarioEvaluationReport
 from ..persistence import SfxArtifactStore, SfxIntegrityError, SfxScope, sfx_artifact_id
 from ..persistence.approval_subject import ApprovalSubject
 from ..persistence.lifecycle import LifecycleStore
-from ..persistence.scope import ADMISSION_DOSSIER_KIND, LIFECYCLE_KIND, require_scenario_artifact
+from ..persistence.scope import (
+    ADMISSION_DOSSIER_KIND,
+    EVALUATION_REPORT_KIND,
+    LIFECYCLE_KIND,
+    RUN_REPORT_KIND,
+    SAFETY_REPORT_KIND,
+    VALUE_REPORT_KIND,
+    require_scenario_artifact,
+)
+from ..safety.recorded import SafetyReportRecord
 from ..testplan.planner import TEST_PLAN_KIND
 from . import commands as c
 from .certification import QUALIFICATION_KIND
@@ -75,6 +87,10 @@ _VERSIONED: Final[dict[str, type[SfxArtifactRecord]]] = {
     TEST_PLAN_KIND: ScenarioTestPlan,
     QUALIFICATION_KIND: ScenarioQualificationRecord,
     ADMISSION_DOSSIER_KIND: ScenarioAdmissionDossier,
+    RUN_REPORT_KIND: ScenarioRunReport,
+    VALUE_REPORT_KIND: ScenarioValueReport,
+    SAFETY_REPORT_KIND: SafetyReportRecord,
+    EVALUATION_REPORT_KIND: ScenarioEvaluationReport,
 }
 #: The models ``sfx.read_version`` answers with.
 VERSIONED_TYPES: Final = tuple(_VERSIONED.values())

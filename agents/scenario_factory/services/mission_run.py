@@ -91,7 +91,7 @@ def _submit_delegated(ports: SfxPorts, command: c.SubmitDelegatedCommand, contex
     c.require_own_authorship(request.created_by, principal_of(context))
     scenario_id = request.scenario_id
     # One lifecycle per scenario: further mission candidates join the build that is already open.
-    progress = ScenarioProgress(ports, scope, scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, scenario_id, actor_of(context), context.door)
     progress.require("APPROVED", "BUILDING")
     stored = records.get(scope, request.artifact_id, request.version, EngineeringHandoffRequest)
     if stored is not None and stored != request:

@@ -6,7 +6,13 @@ from __future__ import annotations
 
 from typing import Annotated, Any, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import (
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from .base import (
     ID_PATTERN,
@@ -218,6 +224,17 @@ class ScenarioLifecycleRecord(SfxArtifactRecord):
         | None
     )
     reason: Annotated[str, bounded(2000)] | None
+    #: The door the request came through; absent where no request caused the event.
+    door: Door | None = None
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_no_door(self, handler: SerializerFunctionWrapHandler):
+        # An event without a door keeps the canonical digest it had before the member.
+        data = handler(self)
+        if self.door is None:
+            data.pop("door", None)
+        return data
 
     @model_validator(mode="after")
     def _rules(self) -> ScenarioLifecycleRecord:

@@ -146,6 +146,17 @@
           "title": "Kind",
           "type": "string"
         },
+        "requirement_ids": {
+          "default": [],
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "type": "string"
+          },
+          "title": "Requirement Ids",
+          "type": "array"
+        },
         "test_id": {
           "maxLength": 256,
           "minLength": 1,

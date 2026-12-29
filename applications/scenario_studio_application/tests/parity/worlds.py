@@ -710,6 +710,19 @@ def _seed_listing(body: dict[str, Any]) -> Seed:
     return seed
 
 
+def _seed_recorded_run(operation_id: str) -> Seed:
+    """An evaluated sandbox run, then the read that names it."""
+
+    def seed(studio: studio_support.Studio) -> dict[str, Any]:
+        studio.walk_to("SANDBOX_TESTED")
+        [run] = studio.on("sfx.list_sandbox_runs")["runs"]
+        if operation_id == "sfx.read_evidence":
+            return _named({"evidence_ref": run["evidence_ref"]})
+        return _named({"run_id": run["run_id"]})
+
+    return seed
+
+
 def _named(body: dict[str, Any]) -> dict[str, Any]:
     return {"scenario_id": studio_support.SCENARIO, **body}
 
@@ -922,6 +935,16 @@ WORLDS: dict[str, Callable[[Path], World]] = {
         _seed_listing(_named({"artifact_id": f"sfx:{studio_support.SCENARIO}:blueprint", "version": 1}))
     ),
     "sfx.diff_blueprint": _studio_world(_seed_listing(_named({"from_version": 1, "to_version": 1}))),
+    "sfx.list_sandbox_runs": _studio_world(_seed_listing(_named({}))),
+    "sfx.list_missions": _studio_world(_seed_listing(_named({}))),
+    "sfx.list_candidates": _studio_world(_seed_listing(_named({}))),
+    "sfx.read_evidence": _studio_world(_seed_recorded_run("sfx.read_evidence")),
+    "sfx.read_rule_checks": _studio_world(_seed_recorded_run("sfx.read_rule_checks")),
+    "sfx.compare_versions": _studio_world(
+        _seed_listing(
+            _named({"artifact_id": f"sfx:{studio_support.SCENARIO}:blueprint", "from_version": 1, "to_version": 1})
+        )
+    ),
     "sfx.open_scenario": _product_world(lambda _, door: sample("sfx.open_scenario", door)),  # type: ignore[arg-type]
     "sfx.intake_sources": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.intake_sources")),
     "sfx.discovery_turn": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.discovery_turn")),

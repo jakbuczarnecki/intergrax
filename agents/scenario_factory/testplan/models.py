@@ -39,6 +39,16 @@ class TruthCase(SfxContractModel):
     description: CaseText
     fixture_ref: Identifier | None
     expected_outcome: CaseText
+    #: Ids of the business rules and decision points this case checks, as its author states them.
+    requirement_ids: Annotated[ArrayOf[Identifier], sorted_set()] = ()
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_no_requirements(self, handler: SerializerFunctionWrapHandler):
+        data = handler(self)
+        if not self.requirement_ids:
+            data.pop("requirement_ids", None)
+        return data
 
 
 class CriterionTruth(SfxContractModel):

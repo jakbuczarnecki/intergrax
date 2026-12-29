@@ -311,6 +311,24 @@
       ],
       "title": "Decision Binding Ref"
     },
+    "door": {
+      "anyOf": [
+        {
+          "enum": [
+            "STUDIO",
+            "CLI",
+            "MCP",
+            "IDE"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Door"
+    },
     "engineering_job_ref": {
       "anyOf": [
         {

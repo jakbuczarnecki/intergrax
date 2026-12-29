@@ -105,7 +105,7 @@ def _record_qualification(
     scope = scope_of(context, command.workspace_id)
     human_approver(context, scope.tenant_id)
     records = bound(ports.records, "records")
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head, job = _current_build(ports, scope, command.scenario_id, progress.require("SANDBOX_TESTED"))
     if job.artifact_id.rsplit(":", 1)[1] != command.job_id:
         raise SfxTransitionRejected("this job is not the current build of the scenario")
@@ -159,7 +159,7 @@ def _certify_sandbox(ports: SfxPorts, command: c.CertifySandboxCommand, context:
     scope = scope_of(context, command.workspace_id)
     evidence, principal = human_approver(context, scope.tenant_id)
     records = bound(ports.records, "records")
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head, job = _current_build(
         ports, scope, command.scenario_id, progress.require("SANDBOX_TESTED", "SANDBOX_CERTIFIED")
     )

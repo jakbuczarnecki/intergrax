@@ -114,6 +114,7 @@ def plan_scenario_tests(scope: SfxScope, request: PlanningRequest) -> ScenarioTe
             fixture_ref=case.fixture_ref,
             expected_outcome=case.expected_outcome,
             acceptance_criterion_ids=(truth.criterion_id,),
+            requirement_ids=case.requirement_ids,
         )
         for truth in _require_oracles(request)
         for case in _cases(truth)

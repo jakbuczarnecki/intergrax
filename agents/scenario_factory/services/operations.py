@@ -63,6 +63,7 @@ from .certification import CERTIFICATION_OPERATIONS
 from .delivery import DELIVERY_OPERATIONS, BuildRecords
 from .derived import complete_record
 from .errors import SfxError, SfxPolicyError
+from .history_reads import HISTORY_READ_OPERATIONS
 from .interview_reads import INTERVIEW_READ_OPERATIONS
 from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
 from .lifecycle import ScenarioProgress
@@ -179,7 +180,7 @@ def _reviewed_blueprint(
     records = bound(ports.records, "records")
     stored = records.require_reference(scope, command.scenario_id, command.blueprint_ref)
     blueprint = stored_record(records, scope, command.scenario_id, command.blueprint_ref, ScenarioBlueprint)
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.require(*DECIDABLE_STATES)
     current = records.current(scope, blueprint.artifact_id, ScenarioBlueprint)
     if current is None or current.artifact_ref() != command.blueprint_ref:
@@ -263,7 +264,7 @@ def _submit_engineering(ports: SfxPorts, command: c.SubmitEngineeringCommand, co
     records = bound(ports.records, "records")
     jobs = bound(ports.jobs, "engineering jobs")
     worker = bound(ports.job_worker_principal_id, "engineering job worker")
-    progress = ScenarioProgress(ports, scope, request.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, request.scenario_id, actor_of(context), context.door)
     progress.require_submittable(request.artifact_ref())
     if records.get(scope, request.artifact_id, request.version, EngineeringHandoffRequest) != request:
         records.append(scope, request)
@@ -312,7 +313,7 @@ def _run_job(ports: SfxPorts, command: c.JobCommand, context: SfxRequestContext)
         return _run_mission_step(ports, command, scope)
     jobs = bound(ports.jobs, "engineering jobs")
     worker = bound(ports.job_worker_principal_id, "engineering job worker")
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     # An acceptance that was interrupted is recorded before the job moves on.
     progress.follow_job(jobs.job(scope, command.scenario_id, command.job_id))
     root = job_workspace(ports, scope, command.job_id)
@@ -413,7 +414,7 @@ def _evaluate_run(ports: SfxPorts, command: c.EvaluateRunCommand, context: SfxRe
             "the acceptance truth is not the suite the mission locked",
             pointer="/acceptance_truth",
         )
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.require("BUILT", "SANDBOX_TESTED", "SANDBOX_CERTIFIED", "ADMISSION_DOSSIER_READY")
     if head is not None and head.to == "BUILT":
         built = head.engineering_job_ref
@@ -484,7 +485,7 @@ def _submit_agentic(ports: SfxPorts, command: c.SubmitAgenticCommand, context: S
     scope.require(tenant_id=request.tenant_id, workspace_id=request.workspace_id)
     c.require_own_authorship(request.created_by, principal_of(context))
     scenario_id = request.scenario_id
-    progress = ScenarioProgress(ports, scope, scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, scenario_id, actor_of(context), context.door)
     progress.require_submittable(request.artifact_ref())
     stored = records.get(scope, request.artifact_id, request.version, EngineeringHandoffRequest)
     if stored is not None and stored != request:
@@ -534,6 +535,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *CERTIFICATION_OPERATIONS,
     *DELIVERY_OPERATIONS,
     *READ_OPERATIONS,
+    *HISTORY_READ_OPERATIONS,
     *INTERVIEW_READ_OPERATIONS,
     *APPROVAL_READ_OPERATIONS,
 )

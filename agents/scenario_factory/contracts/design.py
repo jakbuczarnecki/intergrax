@@ -7,7 +7,13 @@ from __future__ import annotations
 import re
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import Field, WithJsonSchema, model_validator
+from pydantic import (
+    Field,
+    SerializerFunctionWrapHandler,
+    WithJsonSchema,
+    model_serializer,
+    model_validator,
+)
 
 from ..canonical import MAX_SAFE_INTEGER
 from .base import (
@@ -178,6 +184,17 @@ class TestCase(SfxContractModel):
     fixture_ref: Identifier | None
     expected_outcome: Annotated[str, bounded(2000)]
     acceptance_criterion_ids: Annotated[ArrayOf[Identifier], sorted_set()]
+    #: Ids of the business rules and decision points the author states this case checks.
+    requirement_ids: Annotated[ArrayOf[Identifier], sorted_set()] = ()
+
+    # No return annotation: it would replace the published JSON schema of the model.
+    @model_serializer(mode="wrap")
+    def _omit_no_requirements(self, handler: SerializerFunctionWrapHandler):
+        # A case without stated requirements keeps the canonical digest it had before the member.
+        data = handler(self)
+        if not self.requirement_ids:
+            data.pop("requirement_ids", None)
+        return data
 
 
 class EvalSuite(SfxContractModel):

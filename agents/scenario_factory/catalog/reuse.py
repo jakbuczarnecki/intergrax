@@ -168,6 +168,7 @@ class ScenarioReuse:
             engineering_job_ref=None,
             legacy_lifecycle_projection="DESIGN",
             reason=f"cloned from {entry.package_id} {entry.package_version}",
+            door=door,
         )
         LifecycleStore(self._records).append(scope, draft)
         return ClonedScenario(problem, lineage, draft)

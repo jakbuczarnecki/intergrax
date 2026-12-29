@@ -18,6 +18,7 @@ from agents.scenario_factory import contracts as c
 from agents.scenario_factory.canonical import CanonicalizationError, canonical_json_bytes
 from agents.scenario_factory.discovery.errors import ScopeMismatchError
 from agents.scenario_factory.persistence import SfxScope
+from agents.scenario_factory.services.rule_checks import linked_test_ids
 from agents.scenario_factory.testplan import (
     CONFORMANCE_ENTRY_POINT,
     PROOF_SUITE_ENTRY_POINT,
@@ -221,3 +222,17 @@ def test_eval_cases_stay_in_the_plan_tenant() -> None:
 def test_platform_entry_points_exist(entry_point: str) -> None:
     module, _, name = entry_point.partition(":")
     assert callable(vars(importlib.import_module(module))[name])
+
+
+def test_a_case_links_a_rule_only_when_its_author_names_it() -> None:
+    rule_id = specification().business_rules[0].rule_id
+
+    criterion_id = payload()["acceptance_truth"]["criteria"][0]["criterion_id"]
+
+    def link(rows: list[dict[str, Any]]) -> None:
+        rows[0]["oracle"] = {**rows[0]["oracle"], "requirement_ids": [rule_id]}
+
+    linked = plan(**with_criteria(link))
+
+    assert linked_test_ids(linked.test_cases, rule_id) == (f"{criterion_id}:oracle",)
+    assert linked_test_ids(plan().test_cases, rule_id) == ()

@@ -18,6 +18,7 @@ from typing import Final, Literal
 from ..catalog.reuse import PROBLEM_KIND
 from ..contracts import (
     ArtifactVersionRef,
+    Door,
     EngineeringHandoffRequest,
     EngineeringJobRecord,
     LifecycleState,
@@ -54,13 +55,21 @@ _PROJECTION: Final = {
 class ScenarioProgress:
     """The lifecycle of one scenario as seen by one authenticated operation."""
 
-    def __init__(self, ports: SfxPorts, scope: SfxScope, scenario_id: str, actor: PrincipalRef) -> None:
+    def __init__(
+        self,
+        ports: SfxPorts,
+        scope: SfxScope,
+        scenario_id: str,
+        actor: PrincipalRef,
+        door: Door | None = None,
+    ) -> None:
         self._ports = ports
         self._records: SfxArtifactStore = bound(ports.records, "records")
         self._store = LifecycleStore(self._records, approvals=ports.decision_approvals)
         self._scope = scope
         self._scenario_id = scenario_id
         self._actor = actor
+        self._door = door
 
     def head(self) -> ScenarioLifecycleRecord | None:
         head = self._store.current(self._scope, self._scenario_id)
@@ -223,6 +232,7 @@ class ScenarioProgress:
             engineering_job_ref=job,
             legacy_lifecycle_projection=_PROJECTION[to],
             reason=reason,
+            door=self._door,
         )
         self._store.append(self._scope, record)
         return record

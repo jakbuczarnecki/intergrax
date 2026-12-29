@@ -30,6 +30,7 @@ from ..catalog.operations import (
 from ..catalog.reuse import ScenarioReuse
 from ..catalog.service import ScenarioCatalog
 from ..contracts import PrincipalRef, ScenarioBlueprint
+from ..contracts.base import SfxRecord
 from ..dossier.assembler import DossierAssembler
 from ..dossier.export import DossierExportService
 from ..dossier.models import DossierRequest
@@ -112,13 +113,14 @@ def _operation(
     input_type: type[BaseModel],
     load: Callable[[bytes], Any],
     handlers: Handlers,
+    derived: type[SfxRecord] | None = None,
 ) -> Operation:
     def handle(ports: SfxPorts, payload: Any, context: SfxRequestContext) -> SfxResult:
         run = handlers(ports, context)[descriptor.operation_id].run
         assert run is not None
         return run(payload)
 
-    return Operation(descriptor, input_type, load, handle)
+    return Operation(descriptor, input_type, load, handle, derived=None if derived is None else ((), derived))
 
 
 _CATALOG_INPUTS = (
@@ -141,10 +143,16 @@ PACKAGE_OPERATIONS: tuple[Operation, ...] = (
         read_lifecycle,
         derived=((), LifecycleQuery),
     ),
-    *(_operation(item, record, request_loader(record), _catalog) for item, record in _CATALOG_INPUTS),
+    *(_operation(item, record, request_loader(record), _catalog, record) for item, record in _CATALOG_INPUTS),
     *(_operation(item, record, request_loader(record), _dossier) for item, record in _DOSSIER_INPUTS),
     *(
-        _operation(item, VALUE_INPUTS[item.operation_id], value_loader(item.operation_id), _value)
+        _operation(
+            item,
+            VALUE_INPUTS[item.operation_id],
+            value_loader(item.operation_id),
+            _value,
+            VALUE_INPUTS[item.operation_id],
+        )
         for item in VALUE_OPERATIONS
     ),
 )

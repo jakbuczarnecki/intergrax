@@ -187,6 +187,7 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
             engineering_job_ref=None,
             legacy_lifecycle_projection="DESIGN",
             reason="opened from a problem statement",
+            door=context.door,
         ),
     )
     return record_result("sfx.open_scenario", problem)
@@ -236,7 +237,7 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
     interview_scope = scope
     stored = bound(ports.discovery_records, "discovery records")
     problem = current_problem(ports, scope, command.scenario_id)
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     progress.head()
     artifact_id = sfx_artifact_id(command.scenario_id, DISCOVERY_KIND)
     record = stored.load_discovery(tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, artifact_id=artifact_id)
@@ -296,7 +297,7 @@ def _open_discovery(
     scope = scope_of(context, command.workspace_id)
     stored = bound(ports.discovery_records, "discovery records")
     problem = current_problem(ports, scope, command.scenario_id)
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     progress.head()
     record = stored.load_discovery(
         tenant_id=scope.tenant_id,
@@ -395,7 +396,7 @@ def _store_specification(
 ) -> SfxResult:
     scope, problem, discovery, arguments = specification_draft_of(ports, command, context)
     records = bound(ports.records, "records")
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.head()
     if head is not None and head.to == "DRAFT" and next_question(scope, problem, discovery) is not None:
         raise SfxTransitionRejected("discovery is not complete")
@@ -427,7 +428,7 @@ def _store_blueprint(ports: SfxPorts, command: c.StoreBlueprintCommand, context:
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
     specification = _current_specification(ports, scope, command.scenario_id)
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.require(
         "SPECIFIED",
         "BLUEPRINTED",
@@ -540,7 +541,7 @@ def _approve_dossier_export(
 ) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     evidence, principal = human_approver(context, scope.tenant_id)
-    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context), context.door)
     head = progress.require("SANDBOX_CERTIFIED", "ADMISSION_DOSSIER_READY")
     service = DossierExportService(bound(ports.records, "records"), bound(ports.approvals, "approvals"))
     reference = service.approve_export(

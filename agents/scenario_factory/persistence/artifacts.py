@@ -273,6 +273,11 @@ class SfxArtifactStore:
         number = self.current_version_number(scope, artifact_id)
         return None if number == 0 else self.get(scope, artifact_id, number, record_type)
 
+    def published_at(self, scope: SfxScope, artifact_id: str, version: int) -> datetime | None:
+        """When the version was published; for records that state no time themselves."""
+        stored = self._version(scope, artifact_id, version)
+        return None if stored is None else stored.created_at
+
     def history(self, scope: SfxScope, artifact_id: str, record_type: type[RecordT]) -> tuple[RecordT, ...]:
         """All versions in version order; a missing or unexpected version fails closed."""
         stored = self._versions.list_for_artifact(

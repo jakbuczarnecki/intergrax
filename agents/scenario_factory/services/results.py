@@ -46,6 +46,14 @@ from ..safety.recorded import SafetyReportRecord
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
 from .delivery import DeliveryView
+from .history_reads import (
+    CandidateListView,
+    EvidenceView,
+    MissionListView,
+    RuleCheckListView,
+    SandboxRunListView,
+    VersionComparisonView,
+)
 from .interview_reads import InterviewView, SpecificationPreviewView, StatementSourceListView
 from .lifecycle_read import LifecycleStreamView
 from .product import DiscoveryTurnView
@@ -146,4 +154,10 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.read_approval_package": (ApprovalPackageView,),
     "sfx.diff_blueprint": (BlueprintDiff,),
     "sfx.read_version": VERSIONED_TYPES,
+    "sfx.list_sandbox_runs": (SandboxRunListView,),
+    "sfx.list_missions": (MissionListView,),
+    "sfx.list_candidates": (CandidateListView,),
+    "sfx.read_evidence": (EvidenceView,),
+    "sfx.read_rule_checks": (RuleCheckListView,),
+    "sfx.compare_versions": (VersionComparisonView,),
 }
