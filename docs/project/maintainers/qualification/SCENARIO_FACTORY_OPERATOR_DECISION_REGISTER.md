@@ -54,7 +54,7 @@ Provenance of every row: Operator chat order "SCENARIO-FACTORY-X final roadmap a
 | F-01 | SFX-U19 and M2 measure and report the actual extraction accuracy on the reference set (value, data source, truth set, method, traceability); the OD-SFX-07 target is mandatory in SFX-U29. No target is set; OD-SFX-07 stays open | SFX-U19, M2; MP §12 on the assisted POC |
 | F-02 | SFX-U19 and M2 require REF1-O-01..08 all `PASS` (8/8) with sources and evidence; no other verdict counts as a pass | SFX-U19, M2 |
 | F-03 | REQ-SFX-053 is kept for traceability and is not an active functional product requirement; publication safeguards belong to Layer A; gaps LA-SFX-01..03 open. Removes no repository safeguard, governance rule or required check | MP §15.3 becomes `HISTORICAL` |
-| F-04 | PF-3 and PF-4 must be settled before GATE-SFX-ENTRY can be formally reached; PF-3 open, PF-4 settled by OD-SFX-23 | GATE-SFX-ENTRY |
+| F-04 | PF-3 and PF-4 must be settled before GATE-SFX-ENTRY can be formally reached; PF-3 settled 2026-12-29 as `SIMULATED` (OD-SFX-26), PF-4 settled by OD-SFX-23 | GATE-SFX-ENTRY |
 
 ### 2.3 Entry decisions of 2026-12-13
 
@@ -101,7 +101,7 @@ Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry 
 |---|---|
 | `SFX_PRE_IMPLEMENTATION_READY` and its SHA | Not granted |
 | PF-4: GEN set restricted access, custody outside agent workspaces, integrity re-confirmed and record updated by an entitled owner | SETTLED on 2026-12-27 by [OD-SFX-23](scenario_factory_x/operator_decisions/OD-SFX-23.md) with `SFX-GEN-SEAL-02`: custody by a read prohibition, without a technical barrier. The digest is integrity only and is recomputed before the SFX-U32 reveal |
-| PF-3: IDE toolkit v0 Operator walkthrough on the REF-1 problem text, with the recorded result | OPEN entry condition of GATE-SFX-ENTRY (F-04); only a simulated dry run exists |
+| PF-3: IDE toolkit v0 Operator walkthrough on the REF-1 problem text, with the recorded result | SETTLED 2026-12-29 as `SIMULATED` (OD-SFX-26): accepted with findings, 3 major open ([record](scenario_factory_x/SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md)) |
 | Capability inventory re-pin at `FREEZE_CERTIFICATION_SHA` | Open; GATE-SFX-ENTRY condition |
 | Proposed R2 ADR amendments | Accepted as taken into the ADR sections "Amendment 2026-12-13" (OD-SFX-06) |
 | Formal adoption of `GATE-INTELLIGENCE-CONSUME` for historical SFX-P5+ work | Adopted on 2026-12-13 under `OD-II-W0-06-ADOPTION-01` (IX-R02; owner acceptance R8; amendments applied to this roadmap; graph re-check recorded in [`II-W0-06_OPERATOR_ADOPTION_DECISION.md`](intelligence_x/w0/II-W0-06_OPERATOR_ADOPTION_DECISION.md)). Independent audit `009a5784` (PR #1899); G6 accepted and II-W0-06 closed under `OD-II-W0-06-G6-CLOSURE-01` (2026-12-13). Not confirmed: any gate record ([reconciliation](intelligence_x/INTELLIGENCE_X_SOURCE_RECONCILIATION.md)); the gate is not reached (roadmap section 3.4) |
