@@ -439,7 +439,11 @@ def _candidate_world(operation_id: str) -> Callable[[Path], World]:
             declared = invoke("sfx.declare_metrics", declaration)
             evaluated()
             now[0] = datetime.fromisoformat(candidates.COMPARED_AT)
-            return {**ranked, "comparison_id": "cmp-1", "declaration_digest": declared["canonical_digest"]}
+            command = {**ranked, "comparison_id": "cmp-1", "declaration_digest": declared["canonical_digest"]}
+            if operation_id == "sfx.read_comparison":
+                invoke("sfx.compare_candidates", command)
+                return {**address, "comparison_id": "cmp-1"}
+            return command
 
         # Metrics are declared before the evaluated runs and compared after them.
         now = [datetime.fromisoformat(candidates.DECLARED_AT)]
@@ -967,6 +971,9 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.declare_metrics": _candidate_world("sfx.declare_metrics"),
     "sfx.compare_candidates": _candidate_world("sfx.compare_candidates"),
     "sfx.show_verdict": _candidate_world("sfx.show_verdict"),
+    "sfx.list_metric_declarations": _studio_world(_seed_listing(_named({}))),
+    "sfx.list_comparisons": _studio_world(_seed_listing(_named({}))),
+    "sfx.read_comparison": _candidate_world("sfx.read_comparison"),
     **{
         operation_id: _autonomy_world(operation_id)
         for operation_id in (

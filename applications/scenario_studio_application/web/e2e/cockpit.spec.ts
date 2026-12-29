@@ -30,7 +30,7 @@ test("the mission is reached from the scenario and shows only what the server ho
   await expect(page.getByText("SANDBOX / NOT PRODUCTION")).toBeVisible();
   await expect(chip(page, "Mission state", "Active")).toBeVisible();
   await expect(chip(page, "Grant and limits", "In force")).toBeVisible();
-  await expect(part(page, "Acceptance checklist").getByText(/the goal the grant pins/)).toBeVisible();
+  await expect(part(page, "Acceptance checklist").getByText(/the goal this mission is locked to/)).toBeVisible();
   await expect(part(page, "Iterations").getByText("Not recorded").first()).toBeVisible();
 });
 

@@ -35,6 +35,8 @@ _LISTINGS: dict[str, dict[str, Any]] = {
     "sfx.list_sandbox_runs": {"scenario_id": support.SCENARIO},
     "sfx.list_missions": {"scenario_id": support.SCENARIO},
     "sfx.list_candidates": {"scenario_id": support.SCENARIO},
+    "sfx.list_metric_declarations": {"scenario_id": support.SCENARIO},
+    "sfx.list_comparisons": {"scenario_id": support.SCENARIO},
     "sfx.compare_versions": {
         "scenario_id": support.SCENARIO,
         "artifact_id": _BLUEPRINT,

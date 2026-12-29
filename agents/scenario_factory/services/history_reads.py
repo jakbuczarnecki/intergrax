@@ -12,6 +12,14 @@ from collections.abc import Sequence
 from typing import Final, Literal
 
 from ..blueprint.diff import BlueprintState, semantic_diff
+from ..candidates.contracts import (
+    CandidateComparison,
+    CandidateComparisonReport,
+    ChampionDecision,
+    MetricDeclaration,
+    MetricRule,
+)
+from ..candidates.service import CandidateComparisonService
 from ..canonical import canonical_digest, canonical_json_bytes
 from ..contracts import (
     BusinessScenarioSpecification,
@@ -24,14 +32,16 @@ from ..contracts import (
     SfxContractModel,
     Timestamp,
 )
-from ..contracts.base import ArrayOf, ArtifactVersionRef, Digest, PositiveInt, SfxRecord
+from ..contracts.base import ArrayOf, ArtifactVersionRef, Digest, NonNegativeInt, PositiveInt, PrincipalRef, SfxRecord
 from ..evaluation.contracts import ScenarioEvaluationReport
 from ..execution.recorded import SandboxRunRecord
 from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..persistence.scope import (
+    CANDIDATE_COMPARISON_REPORT_KIND,
     ENGINEERING_JOB_KIND,
     ITERATION_KIND,
+    METRIC_DECLARATION_KIND,
     MISSION_KIND,
     RUN_REPORT_KIND,
     SANDBOX_RUN_KIND,
@@ -105,6 +115,13 @@ class SandboxRunListView(SfxContractModel):
     next_after_id: Identifier | None
 
 
+class CandidateCosts(SfxContractModel):
+    """Counters of the recorded iteration; ``None``: not recorded."""
+
+    runtime_ms_p50: NonNegativeInt | None = None
+    cost_total_minor: NonNegativeInt | None = None
+
+
 class CandidateSummary(SfxContractModel):
     mission_id: Identifier
     candidate_id: Identifier
@@ -115,6 +132,9 @@ class CandidateSummary(SfxContractModel):
     blueprint_digest: Digest | None
     blueprint_version: PositiveInt | None
     job_id: Identifier | None
+    #: As recorded on the latest revision; ``None``: not recorded.
+    improvement_hypothesis: str | None = None
+    cost_counters: CandidateCosts | None = None
 
 
 class CandidateListView(SfxContractModel):
@@ -133,6 +153,8 @@ class MissionSummary(SfxContractModel):
     #: Of the champion, else of the most recently changed candidate.
     blueprint_version: PositiveInt | None
     job_id: Identifier | None
+    #: The goal the mission is locked to; ``None``: not locked yet.
+    goal_digest: Digest | None = None
 
 
 class MissionListView(SfxContractModel):
@@ -204,6 +226,63 @@ class VersionComparisonView(SfxContractModel):
     from_ref: ArtifactVersionRef
     to_ref: ArtifactVersionRef
     changes: ArrayOf[VersionChange]
+
+
+class ListMetricDeclarationsCommand(ListScenarioRecordsCommand):
+    mission_id: Identifier | None = None
+
+
+class MetricDeclarationSummary(SfxContractModel):
+    mission_id: Identifier
+    #: The version ``sfx.compare_candidates`` pins by ``declaration_digest``.
+    declaration_ref: ArtifactVersionRef
+    declaration_digest: Digest
+    #: The order is the priority of the comparison.
+    rules: ArrayOf[MetricRule]
+    declared_at: Timestamp
+    declared_by: PrincipalRef
+    #: False: the store does not show the metrics came before evaluation, so no comparison uses them.
+    confirmed: bool
+
+
+class MetricDeclarationListView(SfxContractModel):
+    scenario_id: Identifier
+    declarations: ArrayOf[MetricDeclarationSummary]
+    next_after_id: Identifier | None
+
+
+class ListComparisonsCommand(ListScenarioRecordsCommand):
+    mission_id: Identifier | None = None
+
+
+class ComparisonSummary(SfxContractModel):
+    mission_id: Identifier
+    comparison_id: Identifier
+    compared_at: Timestamp
+    compared_by: PrincipalRef
+    decision: ChampionDecision
+    champion_before: Identifier | None
+    champion_after: Identifier | None
+    declaration_ref: ArtifactVersionRef
+    report_ref: ArtifactVersionRef
+
+
+class ComparisonListView(SfxContractModel):
+    scenario_id: Identifier
+    comparisons: ArrayOf[ComparisonSummary]
+    next_after_id: Identifier | None
+
+
+class ReadComparisonCommand(c.ScenarioCommand):
+    mission_id: Identifier
+    comparison_id: Identifier
+
+
+class ComparisonView(SfxContractModel):
+    scenario_id: Identifier
+    #: Holds the measured values of every compared candidate.
+    comparison: CandidateComparison
+    report: CandidateComparisonReport
 
 
 def _of_kind[RecordT: SfxRecord](
@@ -310,6 +389,15 @@ def _published(records: SfxArtifactStore, scope: SfxScope, artifact_id: str, ver
     return at.isoformat()
 
 
+def _costs(counters: dict[str, object] | None) -> CandidateCosts | None:
+    recorded: dict[str, int] = {}
+    for name in CandidateCosts.model_fields:
+        value = (counters or {}).get(name)
+        if type(value) is int and value >= 0:
+            recorded[name] = value
+    return CandidateCosts.model_validate(recorded) if recorded else None
+
+
 def _candidates(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> list[CandidateSummary]:
     """Every candidate at its latest revision, most recently changed first."""
     versions = _blueprint_versions(records, scope, scenario_id)
@@ -324,6 +412,8 @@ def _candidates(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) ->
             blueprint_digest=item.blueprint_digest,
             blueprint_version=None if item.blueprint_digest is None else versions.get(item.blueprint_digest),
             job_id=item.engineering_job_id,
+            improvement_hypothesis=item.improvement_hypothesis,
+            cost_counters=_costs(item.cost_counters),
         )
         for artifact_id, item in _of_kind(records, scope, scenario_id, ITERATION_KIND, CandidateIteration)
     ]
@@ -364,12 +454,81 @@ def _list_missions(ports: SfxPorts, command: ListScenarioRecordsCommand, context
                 champion_candidate_id=mission.champion_candidate_id,
                 blueprint_version=shown[0].blueprint_version if shown else None,
                 job_id=shown[0].job_id if shown else None,
+                goal_digest=mission.goal_digest,
             )
         )
     found.sort(key=lambda item: (item.created_at, item.mission_id), reverse=True)
     page, last = _page(found, [item.mission_id for item in found], command.after_id, command.limit)
     view = MissionListView(scenario_id=command.scenario_id, missions=page, next_after_id=last)
     return view_result("sfx.list_missions", "sfx.mission_list_view.v1", view)
+
+
+def _list_metric_declarations(
+    ports: SfxPorts, command: ListMetricDeclarationsCommand, context: SfxRequestContext
+) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    records = records_of(ports)
+    found: list[MetricDeclarationSummary] = []
+    for artifact_id, _ in _of_kind(records, scope, command.scenario_id, METRIC_DECLARATION_KIND, MetricDeclaration):
+        declared = records.get(scope, artifact_id, 1, MetricDeclaration)
+        if declared is None or command.mission_id not in (None, declared.mission_id):
+            continue
+        found.append(
+            MetricDeclarationSummary(
+                mission_id=declared.mission_id,
+                declaration_ref=declared.artifact_ref(),
+                declaration_digest=declared.canonical_digest,
+                rules=declared.rules,
+                declared_at=declared.created_at,
+                declared_by=declared.created_by,
+                confirmed=records.current_version_number(scope, artifact_id) > 1,
+            )
+        )
+    found.sort(key=lambda item: (item.declared_at, item.mission_id), reverse=True)
+    page, last = _page(found, [item.mission_id for item in found], command.after_id, command.limit)
+    view = MetricDeclarationListView(scenario_id=command.scenario_id, declarations=page, next_after_id=last)
+    return view_result("sfx.list_metric_declarations", "sfx.metric_declaration_list_view.v1", view)
+
+
+def _list_comparisons(ports: SfxPorts, command: ListComparisonsCommand, context: SfxRequestContext) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    records = records_of(ports)
+    service = CandidateComparisonService(records)
+    reports = _of_kind(records, scope, command.scenario_id, CANDIDATE_COMPARISON_REPORT_KIND, CandidateComparisonReport)
+    found = [
+        ComparisonSummary(
+            mission_id=report.mission_id,
+            comparison_id=report.comparison_id,
+            compared_at=report.created_at,
+            compared_by=report.created_by,
+            decision=report.decision,
+            champion_before=report.champion_before,
+            champion_after=report.champion_after,
+            declaration_ref=report.declaration_ref,
+            report_ref=report.artifact_ref(),
+        )
+        for _, report in reports
+        if command.mission_id in (None, report.mission_id)
+        # The report is stored first; a comparison that was never completed is not listed.
+        and service.comparison(scope, command.scenario_id, report.mission_id, report.comparison_id) is not None
+    ]
+    found.sort(key=lambda item: (item.compared_at, item.mission_id, item.comparison_id), reverse=True)
+    # A comparison id is unique within its mission only, so the cursor names both.
+    ids = [f"{item.mission_id}/{item.comparison_id}" for item in found]
+    page, last = _page(found, ids, command.after_id, command.limit)
+    view = ComparisonListView(scenario_id=command.scenario_id, comparisons=page, next_after_id=last)
+    return view_result("sfx.list_comparisons", "sfx.comparison_list_view.v1", view)
+
+
+def _read_comparison(ports: SfxPorts, command: ReadComparisonCommand, context: SfxRequestContext) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    stored = CandidateComparisonService(records_of(ports)).comparison(
+        scope, command.scenario_id, command.mission_id, command.comparison_id
+    )
+    if stored is None:
+        raise SfxError("sfx.persistence.not_found", "no such comparison in the caller scope")
+    view = ComparisonView(scenario_id=command.scenario_id, comparison=stored.comparison, report=stored.report)
+    return view_result("sfx.read_comparison", "sfx.comparison_view.v1", view)
 
 
 def _read_evidence(ports: SfxPorts, command: ReadEvidenceCommand, context: SfxRequestContext) -> SfxResult:
@@ -559,6 +718,11 @@ HISTORY_READ_OPERATIONS: Final[tuple[Operation, ...]] = (
     command_operation("sfx.list_sandbox_runs", "L0", ListScenarioRecordsCommand, _list_runs, writes=False),
     command_operation("sfx.list_missions", "L0", ListScenarioRecordsCommand, _list_missions, writes=False),
     command_operation("sfx.list_candidates", "L0", ListCandidatesCommand, _list_candidates, writes=False),
+    command_operation(
+        "sfx.list_metric_declarations", "L0", ListMetricDeclarationsCommand, _list_metric_declarations, writes=False
+    ),
+    command_operation("sfx.list_comparisons", "L0", ListComparisonsCommand, _list_comparisons, writes=False),
+    command_operation("sfx.read_comparison", "L0", ReadComparisonCommand, _read_comparison, writes=False),
     command_operation("sfx.read_evidence", "L0", ReadEvidenceCommand, _read_evidence, writes=False),
     command_operation("sfx.read_rule_checks", "L0", ReadRuleChecksCommand, _read_rule_checks, writes=False),
     command_operation("sfx.compare_versions", "L0", CompareVersionsCommand, _compare_versions, writes=False),

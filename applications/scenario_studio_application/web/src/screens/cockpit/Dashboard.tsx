@@ -75,23 +75,16 @@ export function Mode({ mission }: { mission: Mission }) {
   );
 }
 
-export function Goal({ mission, grant }: { mission: Mission; grant: Grant | null }) {
+export function Goal({ mission }: { mission: Mission }) {
   return (
     <>
       <p>
         Phase: {say(mission.phase)}. Started {when(mission.created_at)}, changed {when(mission.updated_at)}. Design
         version: {mission.blueprint_version ?? "not recorded"}.
       </p>
-      {grant ? (
-        <p>
-          Goal pinned by the grant: <Digest value={grant.envelope.goal_digest} />
-        </p>
-      ) : (
-        <NotAvailable
-          what="Pinned goal"
-          why="Only a grant names it to this page: the API has no operation that reads the mission record."
-        />
-      )}
+      <p>
+        Goal of this mission: {mission.goal_digest ? <Digest value={mission.goal_digest} /> : "not recorded"}
+      </p>
     </>
   );
 }
@@ -194,14 +187,16 @@ export function AcceptanceChecklist({ data, champion }: { data: Checklist | null
   if (!data) {
     return <p>No specification is recorded, so there are no acceptance criteria.</p>;
   }
-  const { specification, pinned, report } = data;
+  const { specification, pinned, locked, report } = data;
   const missing = champion ? "Not recorded" : "Not recorded: no champion yet";
   return (
     <>
       <p>
         {pinned
-          ? `The criteria of specification version ${specification.version}, the goal the grant pins.`
-          : `The criteria of the newest specification, version ${specification.version}. The API does not say which version this mission pins.`}
+          ? `The criteria of specification version ${specification.version}, the goal this mission is locked to.`
+          : `The criteria of the newest specification, version ${specification.version}. ${
+              locked ? "No stored version has the digest of the mission's goal." : "The mission has not locked a goal."
+            }`}
       </p>
       {report ? <p>Results of the champion, from the run that finished {when(report.finishedAt)}.</p> : null}
       <Table

@@ -26,9 +26,15 @@ export function useRunIds(scenarioId: string) {
   return { ids, setIds, complete, missing: complete ? undefined : "Choose a run and its business evaluation first." };
 }
 
-type ListOperation = "list_sandbox_runs" | "list_missions" | "list_candidates";
+type ListOperation =
+  | "list_sandbox_runs"
+  | "list_missions"
+  | "list_candidates"
+  | "list_metric_declarations"
+  | "list_comparisons";
 
-async function pages<T>(
+/** Every page of one list of the scenario. */
+export async function pages<T>(
   scope: Scope,
   operation: ListOperation,
   extra: Record<string, unknown>,
