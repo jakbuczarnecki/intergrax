@@ -2,10 +2,10 @@
 
 Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md
 
-**Ruling: FCS PENDING. FCS is not declared and no SHA is pinned.** The targeted local run of the tests that read documents changed after the source runs is not green: 6 failed, 15 errors and 142 nodes without a verdict (section "Targeted local run"). The ladder is not changed. The T4 record [`AFS_W4_04_FCS_T4_RECORD.md`](AFS_W4_04_FCS_T4_RECORD.md) and the FCS row for G2 `75879377` stay as history.
+**Ruling: FCS PENDING. FCS is not declared and no SHA is pinned.** The second targeted local run, at `development` head `af686cd497310f2133eae49caac86428a2a77546` (AFS-W4-04-P398), gave every node a verdict and is not green: 3 failed (section "Second targeted local run"). The ladder is not changed. The first run (AFS-W4-04-P397, section "Targeted local run") stays as history. The T4 record [`AFS_W4_04_FCS_T4_RECORD.md`](AFS_W4_04_FCS_T4_RECORD.md) and the FCS row for G2 `75879377` stay as history.
 
 **Identity**
-- Evaluated head: `a68cbc449e29b256710842a15d545c2aac360035` (tree `af7979e0d409ca8645d1399f8d5a8c096157c6f8`), `development` at the time of the fetch.
+- Evaluated head of the first run: `a68cbc449e29b256710842a15d545c2aac360035` (tree `af7979e0d409ca8645d1399f8d5a8c096157c6f8`), `development` at the time of the fetch. The second run's head is in its own section; the sections "Fresh at the evaluated head", "CI portfolio", "Targeted local run" and "Not verified" are the first run's.
 - G2 = `4d605cc0ce7ed1a469ee4b9a42441a91e411d999`; R = `24831cb8d05be44ae176e6b7445c55ebad2aa9da`; P1 = `4388aeea11b296a4289b3e8eca4f9a205a303f56`.
 - Independent delegate (sub-agent) under OD-AF-51. I did not write the product changes, the R record or the earlier audits.
 
@@ -16,7 +16,7 @@ Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELI
 | IIAC validator reports IN_FORCE (exit 0) | MET | run at the evaluated head |
 | Held paths equal G2 | MET | run at the evaluated head |
 | Known-red register has no row of class EXPECTED-RED-UNTIL that is not FIXED | MET as worded (see KR-09 below) | register and JSON twin read |
-| Checkpoint verification (section 1.8) green at the FCS SHA | **NOT MET** | targeted local run of the document-reading tests is red and incomplete |
+| Checkpoint verification (section 1.8) green at the FCS SHA | **NOT MET** | second targeted local run at `af686cd4`: 3 failed in `test_evol_x_closure_preflight_b4.py` |
 
 ## Fresh at the evaluated head
 
@@ -110,6 +110,48 @@ Reading, not verified by a further run: the fresh-clone errors and the two `copy
 **Missing run.** The same 27 files with every node reaching a verdict and no red node, at a commit that is the head of `development`, in a worktree with a short path (`<parent>/_wt/<repo>/<slug>`), with a time limit well above 40 minutes for `test_evol_x_closure_preflight_b4.py`. No CI dispatch is needed. If it is green and nothing outside `docs/` differs from G2, a follow-up delegate can rule FCS by carrying 52233897973 and 52175547677 for everything else.
 
 `test_pfp_post_freeze_policy_gate.py` reads the live ladder (the G2 row). A pin therefore names the tested SHA itself; the later commit that writes row FCS is not claimed as input-equivalent for that file. The set was chosen by file names and module imports and can miss a test that reaches a document by a directory walk.
+
+## Second targeted local run
+
+AFS-W4-04-P398, independent delegate (sub-agent) under OD-AF-51; I did not write the product changes, the R record, the earlier audits or the first run. A previous delegate started this second run and was lost in an app restart with no verdicts; its logs are gone and nothing from it is used. Its leftover clone scratch (`b/`) was overwritten when that path served as a temp root below.
+
+Tested SHA: `af686cd497310f2133eae49caac86428a2a77546` (tree `ab4d80ba897605c28c0705997bbfeabf539a9310`), equal to `origin/development` at the start and after the last run. Local Windows host, worktree `D:/Projekty/_wt/intergrax/f`, no xdist. Not CI. Same 27 files, 2461 nodes. At this SHA: IIAC validator exit 0 (IN_FORCE @ IIAC-2026-11-05.1), held-path freeze exit 0 (FREEZE_HOLD, 0 held paths changed since G2), manifest drift check exit 0, `git diff --name-only G2 HEAD` 53 paths with 0 outside `docs/`.
+
+| Segment | Files | Temp root | Result |
+| --- | --- | --- | --- |
+| A `fcs-g9-a` | `test_evol_x_closure_preflight_b4.py` | default `build/pytest/<id>/` | 502 passed, 3 failed, 3 skipped (5128 s) |
+| B `fcs-g9-b` | `test_evol_x_real_repo_fresh_clone.py` | `--basetemp=D:/Projekty/_wt/intergrax/f/b` | 15 passed (2751 s) |
+| C `fcs-g9-c` | the other 17 `tests/unit/governance/` files | default | 1838 passed, 1 skipped (1537 s) |
+| D `fcs-g9-d` | the 8 files outside `tests/unit/governance/` other than segment A | default | 99 passed (129 s) |
+| Rerun `fcs-g9-a-rerun` | segment A file, `-k test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean` | `--basetemp=D:/Projekty/_wt/intergrax/f/b` | 3 passed, 505 deselected (48 s) |
+
+**First pass, union: 2461 nodes: 2454 passed, 4 skipped, 3 failed, 0 errors, 0 without a verdict.** All 6 failed and 15 error nodes of the first run passed.
+
+Each command is `uv run pytest <files> -q -rfE --junitxml=.tmp/proof/fcs-g9/<segment>.xml`. A, B, D and the rerun ran under `scripts/hooks/igx_bounded.py run --dir .tmp/proof/fcs-g9` (limits 7200, 3600, 3600, 3000 s). C ran without that wrapper and so without a wrapper time limit (DF-264). The first launches of A, B and C ran no test: the admission gate refused them for free RAM below 3 GiB; they were relaunched with a longer `IGX_PYTEST_ADMISSION_WAIT_S`, the gate left on. Logs and JUnit files are in `D:/Projekty/_wt/intergrax/f/.tmp/proof/fcs-g9/` (session artifacts, not committed).
+
+Red nodes, verbatim:
+
+```text
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean[true]
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean[false]
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_w402_01_fresh_clones_with_every_autocrlf_setting_are_clean[input]
+```
+
+Message, the same for all three as pytest reports it (the `...` is pytest's own truncation):
+
+```text
+AssertionError: (['A-19 IIAC_SESSION_HANDOFF_RECORD_EVOL_X_CERTIFICATION.md is listed by the P2 evidence index but absent at the certi...-4 resolution: re-audit handoff handoff record on disk differs from HEAD'], ['B-00 Gate A not satisfied (3 error(s))'])
+assert (['A-19 IIAC_S...rs from HEAD'] == []
+
+  Left contains 3 more items, first extra item: 'A-19 IIAC_SESSION_HANDOFF_RECORD_EVOL_X_CERTIFICATION.md is listed by the P2 evidence index but absent at the certification publication'
+  Use -v to get more diff)
+```
+
+None of them is one of the R17 or PT-V04 nodes that OD-AF-104 accepts.
+
+Cause: the three nodes passed once with only the temp root shortened (and only these nodes selected). That indicates the Windows path length of the fixture clone under `build/pytest/`; the failure message does not name a path error, so this is an inference (DF-263). The rerun does not replace the red verdict.
+
+**Missing run.** The same 27 files with no red node at a commit that is the head of `development`. For `test_evol_x_closure_preflight_b4.py` this needs a host or temp root on which the three nodes above pass in the whole-file run.
 
 ## Known-red register
 
