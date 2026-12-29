@@ -18,8 +18,8 @@ file. The Studio owns the records, the authorization and the effects; this exten
 1. The Studio's answer is the truth. Never write a session state, approval, job record, run result,
    verdict or digest by hand, and never claim an effect that no tool reported.
 2. Show every `sfx.error` to the user as it is (`code`, `pointer`, `message`). Do not work around it.
-3. Approval and submission are the human's acts. Never call `sfx_approve_blueprint`, `sfx_reject_blueprint`, `sfx_submit_engineering`
-   or `sfx_submit_agentic_handoff` yourself; the user does it in the Studio.
+3. Approval and submission are the human's acts. Never call `sfx_approve_blueprint`, `sfx_reject_blueprint`,
+   `sfx_submit_engineering`, `sfx_submit_agentic_handoff`, `sfx_certify_sandbox` or `sfx_approve_dossier_export` yourself; the user does it in the Studio.
 4. Only the architect persona writes files, and only drafts under `.tmp/sfx/<slug>/`. Every other persona
    returns its result as text.
 5. Secrets appear only as `secret_ref` names. A pasted secret stays out of every file and call; tell the
@@ -44,7 +44,9 @@ file. The Studio owns the records, the authorization and the effects; this exten
 1. Ask for the workspace id, the scenario id (slug `^[a-z][a-z0-9_]*$`, at most 64) and the work item id.
 2. Resume with `sfx_resume_session` (`workspace_id`, `scenario_id`). If there is no session, open one with
    `sfx_open_session` (`workspace_id`, `scenario_id`, `session_id`, `work_item_id`).
-3. Tell the user the stage, the drafts and the open questions, then run one step. Ask one question at a time.
+3. Tell the user in plain words what is done, what comes next and what they still have to decide, then run one step.
+   Ask one question at a time. After every step give a short summary and say whether an independent review was done.
 4. Save with `sfx_save_session` (`workspace_id`, `state`) after a completed step and when the user stops.
    Start from the state the Studio returned and change only what the step changed.
-5. Close by listing what the Studio recorded, what exists only as a local draft, and the open questions.
+5. Close by listing what the Studio recorded, what exists only as a local draft, the design defects that are still
+   open, and the open questions. Offer to go through those only this user can answer.

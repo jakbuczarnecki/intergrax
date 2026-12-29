@@ -6,4 +6,6 @@ Persona: `personas/sfx-scenario-architect.md`.
 2. Draft `sfx.scenario_blueprint.v1`: steps, agents only where language understanding is needed, an explicit
    tool allowlist, approval points for every write, budgets, egress deny.
 3. Check with `sfx canonicalize` and `sfx validate`.
-4. A blueprint can be approved only once the Studio holds it as a versioned record (see `build-and-run.md`).
+4. `sfx_store_blueprint` resolves the capabilities and stores the versioned blueprint; `sfx_diff_blueprint` shows what
+   changed. Only that record can be approved (see `build-and-run.md`).
+5. Tell the user in plain words what the platform already has, what is missing, and which rule nothing carries out yet.

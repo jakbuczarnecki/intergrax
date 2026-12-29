@@ -1,0 +1,144 @@
+// SCR-08: the versions waiting for a decision, the decisions taken, and one version to decide.
+import { useCallback, useMemo } from "react";
+import { Link, useParams } from "react-router";
+import { useSession } from "../../auth/session";
+import { Digest } from "../../components/Digest";
+import { ActionResult, NeedsWorkspace, Ready, useAction } from "../common-c/parts";
+import type { Door } from "../common-c/reads";
+import { useLoad } from "../common-c/useLoad";
+import { levelWords, when, who } from "../common-c/words";
+import { Decide } from "./Decide";
+import { PackageView } from "./Package";
+import { approvalPath } from "./paths";
+import { isOpen, listDesignApprovals, listPending, listRejections, readReviewed, type Reviewed } from "./reads";
+
+function useDoor(): Door {
+  const { client, workspace } = useSession();
+  return useMemo(() => ({ client, workspace }), [client, workspace]);
+}
+
+export function Inbox() {
+  const door = useDoor();
+  if (!door.workspace) {
+    return <NeedsWorkspace />;
+  }
+  return (
+    <section aria-label="Approval inbox">
+      <h1>Approval inbox</h1>
+      <p>Sandbox only. Each version is decided on its own, by a person who wrote no part of it.</p>
+      <Waiting door={door} />
+      <Decided door={door} />
+    </section>
+  );
+}
+
+function Waiting({ door }: { door: Door }) {
+  const load = useCallback(() => listPending(door), [door]);
+  const pending = useLoad(load);
+  return (
+    <section aria-label="Waiting for a decision" className="statement-group">
+      <h2>Waiting for a decision</h2>
+      <Ready load={pending} label="the waiting versions">
+        {(items) =>
+          items.length === 0 ? (
+            <p>No design version waits for a decision.</p>
+          ) : (
+            <ul>
+              {items.map((item) => (
+                <li key={item.artifact_ref.canonical_digest}>
+                  <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
+                    {item.scenario_slug} ({item.scenario_id}), design version {item.artifact_ref.version}
+                  </Link>{" "}
+                  <Digest value={item.artifact_ref.canonical_digest} />
+                  <p>
+                    Requested: {levelWords(item.authority_level)}. Written by {who(item.author)}, {when(item.created_at)}.
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Ready>
+    </section>
+  );
+}
+
+function Decided({ door }: { door: Door }) {
+  const load = useCallback(
+    async () => ({ approvals: await listDesignApprovals(door), rejections: await listRejections(door) }),
+    [door],
+  );
+  const decided = useLoad(load);
+  return (
+    <section aria-label="Decided" className="statement-group">
+      <h2>Decided</h2>
+      <Ready load={decided} label="the decisions">
+        {({ approvals, rejections }) =>
+          approvals.length + rejections.length === 0 ? (
+            <p>No design version has been decided.</p>
+          ) : (
+            <ul>
+              {approvals.map((item) => (
+                <li key={item.binding_id}>
+                  <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
+                    {item.scenario_id}, design version {item.artifact_ref.version}
+                  </Link>
+                  : approved by {item.approver.principal_id}, {when(item.decided_at)}
+                  {item.status === "SUPERSEDED" ? " - superseded by a newer version" : ""}
+                  {item.verdict === "UNVERIFIED" ? " - the service could not verify this record" : ""}
+                  <p className="user-text">Reason: {item.reason ?? "none recorded"}</p>
+                </li>
+              ))}
+              {rejections.map((item) => (
+                <li key={item.rejection_id}>
+                  <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
+                    {item.scenario_id}, design version {item.artifact_ref.version}
+                  </Link>
+                  : rejected by {item.rejected_by.principal_id}, {when(item.decided_at)}
+                  {item.status === "SUPERSEDED" ? " - superseded by a newer version" : ""}
+                  <p className="user-text">Reason: {item.reason}</p>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Ready>
+    </section>
+  );
+}
+
+export function ApprovalDetail() {
+  const door = useDoor();
+  const { scenarioId = "", version = "" } = useParams();
+  if (!door.workspace) {
+    return <NeedsWorkspace />;
+  }
+  return <Detail key={`${scenarioId} ${version}`} door={door} scenarioId={scenarioId} version={Number(version)} />;
+}
+
+function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string; version: number }) {
+  const load = useCallback(() => readReviewed(door, scenarioId, version), [door, scenarioId, version]);
+  const loaded = useLoad(load);
+  const action = useAction();
+  return (
+    <section aria-label="Approval request">
+      <h1>
+        Approval of <code>{scenarioId}</code>, design version {version}
+      </h1>
+      <p>
+        <Link to="/approvals">Back to the approval inbox</Link>
+      </p>
+      <Ready load={loaded} label="the approval package">
+        {(reviewed: Reviewed) => (
+          <>
+            <PackageView reviewed={reviewed} />
+            {isOpen(reviewed.pack) ? (
+              <Decide door={door} pack={reviewed.pack} action={action} decided={loaded.reload} />
+            ) : null}
+          </>
+        )}
+      </Ready>
+      <ActionResult action={action} />
+    </section>
+  );
+}
