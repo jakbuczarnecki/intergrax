@@ -498,10 +498,14 @@ def _require_recovery_tenants_of_host(
     settings: LocalWorkspaceBackendSettings,
     host_tenant_id: str,
 ) -> None:
-    """Refuse a tenant-bound host whose connected-source recovery list names another tenant."""
+    """Refuse a tenant-bound host whose recovery list or enabled file watcher names another tenant."""
     listed = (
         ("LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS", settings.tenant_connection_bootstrap_tenant_ids),
         ("LOCAL_WORKSPACE_SLACK_TENANT_ID", (settings.slack_tenant_id,)),
+        (
+            "LOCAL_WORKSPACE_FILE_WATCHER_TENANT_ID",
+            (settings.file_watcher_tenant_id,) if settings.file_watcher_enabled else (),
+        ),
     )
     for setting, tenant_ids in listed:
         if any(tenant_id.strip() not in ("", host_tenant_id) for tenant_id in tenant_ids):

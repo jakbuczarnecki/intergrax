@@ -446,6 +446,8 @@ Next task after this closure: `LKW-SLACK-WORKFLOW-1A-OPERATOR-PREFLIGHT`.
 
 **Implementation waves:** [ARCHITECTURE.md §15](docs/ARCHITECTURE.md#15-implementation-plan-derivation-canonical) · [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 
+**Background jobs and tenants:** a host serves one tenant. With the Kafka message bus, each host tenant needs its own task topic (`INTERGRAX_KAFKA_TOPIC`) and consumer group (`INTERGRAX_KAFKA_CONSUMER_GROUP`); the defaults are shared, and hosts of different tenants sharing them take and fail each other's jobs. A separate group alone is not enough, since every group on a topic receives every job. The events, status and results topics (`INTERGRAX_KAFKA_EVENTS_TOPIC`, `INTERGRAX_KAFKA_STATUS_TOPIC`, `INTERGRAX_KAFKA_RESULTS_TOPIC`) are only published to; separate them too when a reader of them may see one tenant only. The Kafka compose files set fixed, single-tenant values. A tenant-bound host also refuses to start when the enabled file watcher names another tenant.
+
 ## Platform stack
 
 LKW uses the canonical **Integration → Tool → Skill → Agent** model ([ARCHITECTURE.md §8](docs/ARCHITECTURE.md#8-integrations-tools-and-skills)):

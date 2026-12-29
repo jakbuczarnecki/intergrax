@@ -96,3 +96,25 @@ def test_fail_closed_host_accepts_a_recovery_list_naming_its_own_tenant(
     monkeypatch.setenv("LOCAL_WORKSPACE_SLACK_TENANT_ID", lkw_strict_host)
 
     assert not _claims_job_of(_build_host(), "another-tenant")
+
+
+def test_fail_closed_host_refuses_an_enabled_file_watcher_of_another_tenant(
+    lkw_strict_host: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LOCAL_WORKSPACE_FILE_WATCHER_ENABLED", "true")
+    monkeypatch.setenv("LOCAL_WORKSPACE_FILE_WATCHER_TENANT_ID", "another-tenant")
+
+    with pytest.raises(LocalWorkspaceHostRuntimeAuthorityError, match="FILE_WATCHER_TENANT_ID") as refused:
+        _build_host()
+
+    assert "another-tenant" not in str(refused.value)
+
+
+@pytest.mark.parametrize(("enabled", "tenant_id"), [("false", "another-tenant"), ("true", None)])
+def test_fail_closed_host_accepts_a_file_watcher_that_is_off_or_its_own(
+    lkw_strict_host: str, monkeypatch: pytest.MonkeyPatch, enabled: str, tenant_id: str | None
+) -> None:
+    monkeypatch.setenv("LOCAL_WORKSPACE_FILE_WATCHER_ENABLED", enabled)
+    monkeypatch.setenv("LOCAL_WORKSPACE_FILE_WATCHER_TENANT_ID", tenant_id or lkw_strict_host)
+
+    _build_host()

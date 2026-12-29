@@ -533,7 +533,8 @@ class DocumentStoreTaskQueue(TaskQueue):
         )
 
     def enqueue(self, request: TaskRequest) -> TaskHandle:
-        # Claims strip the tenant id, so a row stored under another spelling would never run.
+        # One spelling per tenant: claim_pending strips the id and would never serve another
+        # spelling (only a wake claim takes it as given).
         if not request.tenant_id:
             raise ValueError("document_store_task_queue_tenant_required")
         if request.tenant_id != request.tenant_id.strip():

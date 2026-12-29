@@ -344,3 +344,44 @@ def test_two_queues_over_one_table_claim_a_task_once() -> None:
     table.before_put = second_claims_first
     assert first.claim_pending() == []
     assert [item for item, _ in taken] == [handle]
+
+
+def test_a_full_range_read_covers_more_than_one_batch() -> None:
+    store = _store(_FakeTable(page_cap=5000))
+    for number in range(1001):
+        store.put(DocumentRecord(partition_key="p", row_key=f"r{number:04d}", data={"even": number % 2 == 0}))
+
+    page = store.query("p", limit=1000, data_equalities=(DocumentDataEquality(path="even", value=True),))
+
+    assert [document.row_key for document in page.documents][-2:] == ["r0998", "r1000"]
+    assert len(page.documents) == 501
+
+
+def test_a_cursor_holds_for_the_same_region_and_table_only() -> None:
+    table = _FakeTable()
+
+    def _create(table_name: str) -> DocumentStore:
+        facade = _DynamoDBTableFacade(table, partition_attr="pk", sort_attr="sk")
+        return create_dynamodb_document_store(
+            table=facade, partition_attr="pk", sort_attr="sk", region="eu-west-1", table_name=table_name
+        )
+
+    first = _create("jobs")
+    for row_key in ("a1", "a2"):
+        first.put(DocumentRecord(partition_key="p", row_key=row_key, data={}))
+    cursor = first.query("p", limit=1).next_cursor
+
+    assert [document.row_key for document in _create("jobs").query("p", limit=1, cursor=cursor).documents] == ["a2"]
+    with pytest.raises(ValueError, match="document_store_cursor"):
+        _create("other").query("p", limit=1, cursor=cursor)
+
+
+class _PartlyConditionalTable(_UnconditionalTable):
+    def put_item_if_absent(self, item: dict[str, Any]) -> bool:
+        return True
+
+
+def test_a_table_with_only_some_conditional_writes_is_not_a_conditional_store() -> None:
+    store = create_dynamodb_document_store(table=_PartlyConditionalTable())
+    assert isinstance(store, DocumentStore)
+    assert not isinstance(store, ConditionalDocumentStore)
