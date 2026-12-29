@@ -91,18 +91,19 @@ class DynamoDBDocumentStore:
         return DocumentRecord(
             partition_key=partition_key,
             row_key=row_key,
-            data=_from_dynamodb(dict(item.get("data") or item)),
+            data=_from_dynamodb(dict(item["data"] if "data" in item else item)),
         )
 
     def put(self, document: DocumentRecord) -> None:
         self._require_open()
-        self._table.put_item(
-            {
-                self._partition_attr: document.partition_key,
-                self._sort_attr: document.row_key,
-                "data": _to_dynamodb(dict(document.data)),
-            }
-        )
+        self._table.put_item(self._item(document))
+
+    def _item(self, document: DocumentRecord) -> dict[str, Any]:
+        return {
+            self._partition_attr: document.partition_key,
+            self._sort_attr: document.row_key,
+            "data": _to_dynamodb(dict(document.data)),
+        }
 
     def delete(self, partition_key: str, row_key: str) -> None:
         self._require_open()
@@ -201,7 +202,7 @@ class DynamoDBDocumentStore:
             DocumentRecord(
                 partition_key=partition_key,
                 row_key=str(row.get(self._sort_attr) or row.get("row_key") or ""),
-                data=_from_dynamodb(dict(row.get("data") or row)),
+                data=_from_dynamodb(dict(row["data"] if "data" in row else row)),
             )
             for row in rows
         ]
@@ -236,6 +237,26 @@ class DynamoDBDocumentStore:
     def _require_open(self) -> None:
         if self._closed:
             raise IntegrationConfigurationError("DynamoDB document store is closed")
+
+
+class ConditionalDynamoDBDocumentStore(DynamoDBDocumentStore):
+    """ConditionalDocumentStore over a table that offers conditional writes; False means no match."""
+
+    def put_if_absent(self, document: DocumentRecord) -> bool:
+        self._require_open()
+        return self._table.put_item_if_absent(self._item(document))
+
+    def replace_if_match(self, *, expected: DocumentRecord, replacement: DocumentRecord) -> bool:
+        if (expected.partition_key, expected.row_key) != (replacement.partition_key, replacement.row_key):
+            raise ValueError("replace_if_match requires expected and replacement to share partition_key and row_key")
+        self._require_open()
+        return self._table.put_item_if_data_matches(self._item(replacement), _to_dynamodb(dict(expected.data)))
+
+    def delete_if_match(self, *, expected: DocumentRecord) -> bool:
+        self._require_open()
+        return self._table.delete_item_if_data_matches(
+            expected.partition_key, expected.row_key, _to_dynamodb(dict(expected.data))
+        )
 
 
 class MemcachedKeyValueCache:
