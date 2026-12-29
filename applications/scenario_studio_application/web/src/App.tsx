@@ -7,7 +7,7 @@ import { DraftProvider } from "./screens/common-c/drafts";
 import { NewScenario } from "./screens/describe/Describe";
 import { Home } from "./screens/home/Home";
 import { Resume } from "./screens/resume/Resume";
-import { DossierRoute, TimelineRoute } from "./screens/routesD";
+import { CockpitRoute, DossierRoute, TimelineRoute } from "./screens/routesD";
 import { NotBuilt, NotFound } from "./screens/NotBuilt";
 import { GlobalBar } from "./shell/GlobalBar";
 import { ScenarioShell } from "./shell/ScenarioShell";
@@ -36,6 +36,7 @@ export function App() {
             <Route path="/scenarios/:scenarioId/:step/v/:version" element={<ScenarioShell />} />
             <Route path="/scenarios/:scenarioId/dossier" element={<DossierRoute />} />
             <Route path="/scenarios/:scenarioId/timeline" element={<TimelineRoute />} />
+            <Route path="/scenarios/:scenarioId/mission" element={<CockpitRoute />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         ) : (

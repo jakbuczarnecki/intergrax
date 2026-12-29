@@ -50,14 +50,14 @@ async function pages<T>(
 
 export const listRuns = (scope: Scope) =>
   pages(scope, "list_sandbox_runs", {}, (record: Schemas["SandboxRunListView"]) => record.runs);
-const listMissions = (scope: Scope) =>
+export const listMissions = (scope: Scope) =>
   pages(scope, "list_missions", {}, (record: Schemas["MissionListView"]) => record.missions);
-const listCandidates = (scope: Scope, missionId: string) =>
+export const listCandidates = (scope: Scope, missionId: string) =>
   pages(scope, "list_candidates", { mission_id: missionId }, (record: Schemas["CandidateListView"]) => record.candidates);
 
-const design = (version: number | null) => (version === null ? "design version not recorded" : `design version ${version}`);
+export const design = (version: number | null) => (version === null ? "design version not recorded" : `design version ${version}`);
 
-function Choice({
+export function Choice({
   label,
   value,
   options,

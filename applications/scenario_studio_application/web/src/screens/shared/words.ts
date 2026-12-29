@@ -15,6 +15,7 @@ const WORDS: Record<string, string> = {
   WAITING: "Waiting for something else",
   SUCCEEDED: "Finished",
   FAILED: "Failed",
+  FAIL: "Failed",
   DEAD_LETTERED: "Given up after repeated failures",
   PARTIAL: "Partly finished",
   ABORTED: "Stopped",

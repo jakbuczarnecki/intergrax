@@ -1,4 +1,4 @@
-// The lifecycle steps and views of package D (Build to Improve, dossier, timeline).
+// The lifecycle steps and views of package D (Build to Improve, dossier, timeline) and the mission cockpit.
 import type { ComponentType } from "react";
 import { useParams } from "react-router";
 import { ScenarioName, ScenarioState } from "../shell/ScenarioState";
@@ -6,6 +6,7 @@ import type { StepSlug } from "../shell/steps";
 import { ScenarioProvider } from "./common-c/scenario";
 import { Approve } from "./approvals/Approve";
 import { Build } from "./build-job/Build";
+import { Cockpit } from "./cockpit/Cockpit";
 import { Dossier } from "./dossier/Dossier";
 import { Improve } from "./improve/Improve";
 import { Present } from "./present/Present";
@@ -37,3 +38,4 @@ function Scenario({ view: View }: { view: ComponentType<{ scenarioId: string }> 
 
 export const DossierRoute = () => <Scenario view={Dossier} />;
 export const TimelineRoute = () => <Scenario view={Timeline} />;
+export const CockpitRoute = () => <Scenario view={Cockpit} />;

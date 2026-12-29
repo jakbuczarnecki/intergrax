@@ -103,7 +103,8 @@ export function ScreenFrame({
         <span className="chip tone-warning">! Sandbox only</span>
       </p>
       <nav aria-label="Scenario records">
-        <Link to={`${base}/timeline`}>Timeline</Link> <Link to={`${base}/dossier`}>Qualification and dossier</Link>
+        <Link to={`${base}/timeline`}>Timeline</Link> <Link to={`${base}/dossier`}>Qualification and dossier</Link>{" "}
+        <Link to={`${base}/mission`}>Mission</Link>
       </nav>
       {children}
     </section>
