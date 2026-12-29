@@ -188,22 +188,22 @@ At the time of fix round 1 the operator walkthrough (acceptance of unit SFX-P4-A
 
 | ID | Severity | Finding | Wanted change | Status |
 |---|---|---|---|---|
-| PF3-F01 | Major | Decisions confirmed in chat stay listed as open, because the question is stored as a paraphrase | Store the question exactly as shown; close what was confirmed | OPEN |
-| PF3-F02 | Major | Rules never shown are recorded as `ANSWERED`, because the source is kept per field | Record the source per rule; `ANSWERED` only for what was shown and confirmed | OPEN |
-| PF3-F03 | Major | Known design defects are left as questions and are not named in the closing message | Fix them before the presentation or name them in the closing message | OPEN |
-| PF3-F04 | Minor | Questions only the owner can answer were neither asked nor offered at the end | Offer to go through them before closing | OPEN |
-| PF3-F05 | Minor | No stage summary of the capability selection | One summary after every stage | OPEN |
-| PF3-F06 | Minor | A question is recorded in wider words than those shown | As PF3-F01 | OPEN |
-| PF3-F07 | Minor | The side effect of a rule change on another confirmed rule was not said in chat | Name every confirmed rule that changes | OPEN |
-| PF3-F08 | Minor | The review status was missing when a confirmation was asked for | Say it in the same message | OPEN |
-| PF3-F09 | Minor | The resume message is full of codes | Plain words first | OPEN |
-| PF3-F10 | Minor | Technical codes in other messages | Plain words first | OPEN |
-| PF3-F11 | Minor | Three files shown to a business reader are in English and full of codes | Point a business reader to the presentation; write files for the user in the language of the dialogue | OPEN |
+| PF3-F01 | Major | Decisions confirmed in chat stay listed as open, because the question is stored as a paraphrase | Store the question exactly as shown; close what was confirmed | FIXED IN TEXT, not re-checked |
+| PF3-F02 | Major | Rules never shown are recorded as `ANSWERED`, because the source is kept per field | Record the source per rule; `ANSWERED` only for what was shown and confirmed | FIXED IN TEXT, not re-checked |
+| PF3-F03 | Major | Known design defects are left as questions and are not named in the closing message | Fix them before the presentation or name them in the closing message | FIXED IN TEXT, not re-checked |
+| PF3-F04 | Minor | Questions only the owner can answer were neither asked nor offered at the end | Offer to go through them before closing | FIXED IN TEXT, not re-checked |
+| PF3-F05 | Minor | No stage summary of the capability selection | One summary after every stage | FIXED IN TEXT, not re-checked |
+| PF3-F06 | Minor | A question is recorded in wider words than those shown | As PF3-F01 | FIXED IN TEXT, not re-checked |
+| PF3-F07 | Minor | The side effect of a rule change on another confirmed rule was not said in chat | Name every confirmed rule that changes | FIXED IN TEXT, not re-checked |
+| PF3-F08 | Minor | The review status was missing when a confirmation was asked for | Say it in the same message | FIXED IN TEXT, not re-checked |
+| PF3-F09 | Minor | The resume message is full of codes | Plain words first | FIXED IN TEXT, not re-checked |
+| PF3-F10 | Minor | Technical codes in other messages | Plain words first | FIXED IN TEXT, not re-checked |
+| PF3-F11 | Minor | Three files shown to a business reader are in English and full of codes | Point a business reader to the presentation; write files for the user in the language of the dialogue | FIXED IN TEXT, not re-checked |
 | PF3-F12 | Minor | One empty Python command was run against the procedure | None beyond the existing ban | OPEN |
-| PF3-F13 | Minor | The scenario name was not asked for | Propose and confirm a name first | OPEN |
-| PF3-F14 | Minor | One session state version was not kept | Keep every saved version, or say that none is kept | OPEN |
+| PF3-F13 | Minor | The scenario name was not asked for | Propose and confirm a name first | FIXED IN TEXT, not re-checked |
+| PF3-F14 | Minor | One session state version was not kept | Keep every saved version, or say that none is kept | FIXED IN TEXT, not re-checked |
 | PF3-F15..17 | Cosmetic | An old version number in a heading; a grammar error; an imprecise test description | Correct in passing | OPEN |
 
 Limits: the role had read the expected results before the dialogue; one message was relayed by the coordinator; some answers were the role's own business judgement; schemas and inventory rows were not checked; the full search for stray files was stopped, `git status` against the baseline was unchanged.
 
-The walkthrough settles entry condition PF-3 of GATE-SFX-ENTRY. The findings are work of SFX-U28 and do not reopen the condition.
+The walkthrough settles entry condition PF-3 of GATE-SFX-ENTRY. The findings are work of SFX-U28 and do not reopen the condition. Texts marked "fixed in text" are corrected on the SFX integration branch and reach `development` with the publication of SFX; they close after a new walkthrough.
