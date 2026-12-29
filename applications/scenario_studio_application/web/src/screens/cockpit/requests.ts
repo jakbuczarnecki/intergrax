@@ -1,8 +1,8 @@
 // Every request of the cockpit. The mission and grant operations are registered without the server filling in the
-// tenant and the request digest (`services/registration.py`), so both are sent here, with the helper of the dossier.
-// When the server derives them, drop `seal` and `tenant_id` in this file; nothing else depends on it.
+// tenant and the request digest (`services/registration.py`), so both are sent here.
+// When the server derives them, delete `sealed.ts` and `tenant_id` in this file; nothing else uses them.
 import { SfxError } from "../../api/errors";
-import { seal } from "../dossier/sealed";
+import { seal } from "./sealed";
 import { listArtifacts, latestOfKind, lifecycleHead, listVersions, ofKind, readVersion, type Schemas, type Scope } from "../shared/api";
 import { listCandidates, listMissions, listRuns, type RunSummary } from "../shared/runIds";
 
