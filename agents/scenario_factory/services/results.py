@@ -46,6 +46,7 @@ from ..safety.recorded import SafetyReportRecord
 from ..value.contracts import CommercialHandoff
 from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
 from .delivery import DeliveryView
+from .interview_reads import InterviewView, SpecificationPreviewView, StatementSourceListView
 from .lifecycle_read import LifecycleStreamView
 from .product import DiscoveryTurnView
 from .reads import (
@@ -124,6 +125,11 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.open_scenario": (BusinessProblemStatement,),
     "sfx.intake_sources": (SourceIntakeManifest,),
     "sfx.discovery_turn": (DiscoveryTurnView,),
+    "sfx.confirm_assumption": (DiscoveryTurnView,),
+    "sfx.edit_discovery": (DiscoveryTurnView,),
+    "sfx.read_interview": (InterviewView,),
+    "sfx.preview_specification": (SpecificationPreviewView,),
+    "sfx.read_statement_sources": (StatementSourceListView,),
     "sfx.store_specification": (BusinessScenarioSpecification,),
     "sfx.store_blueprint": (ScenarioBlueprint,),
     "sfx.store_mission": (MissionRecord,),

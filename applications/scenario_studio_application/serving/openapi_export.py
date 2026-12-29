@@ -13,7 +13,13 @@ from typing import Any
 
 from agents.scenario_factory.contracts import CONTRACTS_BY_SCHEMA_ID
 from agents.scenario_factory.services import SFX_API_VERSION
-from agents.scenario_factory.services.operations import COMMAND_TYPES, SERVICE_CATALOG, build_service_layer
+from agents.scenario_factory.services.derived import DERIVED_MEMBERS
+from agents.scenario_factory.services.operations import (
+    COMMAND_TYPES,
+    DERIVED_INPUTS,
+    SERVICE_CATALOG,
+    build_service_layer,
+)
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.services.results import CANONICAL_JSON_OPERATIONS, RESULT_TYPES
 from fastapi import FastAPI
@@ -44,7 +50,10 @@ def openapi_document() -> dict[str, Any]:
     document["security"] = [{"bearer": []}, {"apiKey": []}]
     for operation_id, command in COMMAND_TYPES.items():
         body = document["paths"][route_path(operation_id)]["post"]["requestBody"]
-        body["content"]["application/json"]["schema"] = mapping[(command, "validation")]
+        schema = mapping[(command, "validation")]
+        if operation_id in DERIVED_INPUTS:
+            schema = _optional_members(schema, components["schemas"], DERIVED_INPUTS[operation_id])
+        body["content"]["application/json"]["schema"] = schema
     # An artifact operation takes any canonical contract; the service layer selects it by schema_version.
     artifacts = {"type": "object", "anyOf": [mapping[(contract, "validation")] for contract in contracts]}
     for operation in SERVICE_CATALOG.operations:
@@ -67,6 +76,18 @@ def openapi_document() -> dict[str, Any]:
     for name in ("HTTPValidationError", "ValidationError"):
         components["schemas"].pop(name, None)
     return document
+
+
+def _optional_members(schema: dict[str, Any], components: dict[str, Any], path: tuple[str, ...]) -> dict[str, Any]:
+    """An inline copy of ``schema`` in which the record at ``path`` does not require derived members."""
+    resolved = dict(components[schema["$ref"].rsplit("/", 1)[1]]) if "$ref" in schema else dict(schema)
+    if path:
+        properties = dict(resolved["properties"])
+        properties[path[0]] = _optional_members(properties[path[0]], components, path[1:])
+        resolved["properties"] = properties
+    else:
+        resolved["required"] = [name for name in resolved["required"] if name not in DERIVED_MEMBERS]
+    return resolved
 
 
 def _envelope(operation_id: str, records: list[dict[str, Any]]) -> dict[str, Any]:

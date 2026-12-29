@@ -134,7 +134,13 @@ PACKAGE_OPERATIONS: tuple[Operation, ...] = (
         for item in AUTONOMY_OPERATIONS
     ),
     *(_operation(item, MissionCommand, load_mission_command, _mission) for item in MISSION_OPERATIONS),
-    Operation(LIFECYCLE_READ, LifecycleQuery, request_loader(LifecycleQuery), read_lifecycle),
+    Operation(
+        LIFECYCLE_READ,
+        LifecycleQuery,
+        request_loader(LifecycleQuery),
+        read_lifecycle,
+        derived=((), LifecycleQuery),
+    ),
     *(_operation(item, record, request_loader(record), _catalog) for item, record in _CATALOG_INPUTS),
     *(_operation(item, record, request_loader(record), _dossier) for item, record in _DOSSIER_INPUTS),
     *(

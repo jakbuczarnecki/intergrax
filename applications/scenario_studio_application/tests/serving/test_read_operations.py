@@ -35,6 +35,9 @@ _LISTINGS: dict[str, dict[str, Any]] = {
     "sfx.list_rejections": {},
     "sfx.list_pending_approvals": {},
     "sfx.read_approval_package": {"scenario_id": support.SCENARIO, "version": 1},
+    "sfx.read_interview": {"scenario_id": support.SCENARIO},
+    "sfx.preview_specification": {"scenario_id": support.SCENARIO, "scenario_slug": "invoice_validation"},
+    "sfx.read_statement_sources": {"scenario_id": support.SCENARIO},
 }
 
 

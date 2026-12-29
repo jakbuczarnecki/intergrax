@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -30,6 +30,7 @@ from ..contracts import (
     ScenarioBlueprint,
     ScenarioLifecycleRecord,
     ScenarioTestPlan,
+    SfxSessionState,
 )
 from ..discovery.errors import DiscoveryError
 from ..dossier.errors import DossierError
@@ -60,7 +61,9 @@ from .approvals import blueprint_contributors
 from .catalog import CORE_CATALOG, OperationCatalog
 from .certification import CERTIFICATION_OPERATIONS
 from .delivery import DELIVERY_OPERATIONS, BuildRecords
+from .derived import complete_record
 from .errors import SfxError, SfxPolicyError
+from .interview_reads import INTERVIEW_READ_OPERATIONS
 from .layer import CORE_HANDLERS, OperationHandler, SfxResult, SfxServiceLayer
 from .lifecycle import ScenarioProgress
 from .mission_run import MISSION_RUN_OPERATIONS, pending_evaluation_build
@@ -504,7 +507,10 @@ def _submit_agentic(ports: SfxPorts, command: c.SubmitAgenticCommand, context: S
 
 _COMMAND_OPERATIONS = (
     command_operation("sfx.open_session", "L1", c.OpenSessionCommand, _open_session),
-    command_operation("sfx.save_session", "L1", c.SaveSessionCommand, _save_session),
+    replace(
+        command_operation("sfx.save_session", "L1", c.SaveSessionCommand, _save_session),
+        derived=(("state",), SfxSessionState),
+    ),
     command_operation("sfx.resume_session", "L0", c.ScenarioCommand, _resume_session, writes=False),
     command_operation("sfx.approve_blueprint", "L2", c.ApproveBlueprintCommand, _approve_blueprint),
     command_operation("sfx.reject_blueprint", "L2", c.RejectBlueprintCommand, _reject_blueprint),
@@ -528,11 +534,16 @@ _OPERATIONS: tuple[Operation, ...] = (
     *CERTIFICATION_OPERATIONS,
     *DELIVERY_OPERATIONS,
     *READ_OPERATIONS,
+    *INTERVIEW_READ_OPERATIONS,
     *APPROVAL_READ_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.
 COMMAND_TYPES: dict[str, type[BaseModel]] = {item.descriptor.operation_id: item.input_type for item in _OPERATIONS}
+#: Where an operation's input holds a record whose derived members may be omitted.
+DERIVED_INPUTS: dict[str, tuple[str, ...]] = {
+    item.descriptor.operation_id: item.derived[0] for item in _OPERATIONS if item.derived is not None
+}
 
 SERVICE_CATALOG: OperationCatalog = CORE_CATALOG.extended(*(item.descriptor for item in _OPERATIONS))
 
@@ -565,8 +576,9 @@ def build_service_layer(ports: SfxPorts) -> SfxServiceLayer:
         handlers[item.descriptor.operation_id] = OperationHandler(
             load=item.load,
             run_as=partial(_guarded, item.handle, ports),
+            complete=None if item.derived is None else partial(complete_record, *item.derived),
         )
     return SfxServiceLayer(SERVICE_CATALOG, handlers, guard=partial(require_member, ports))
 
 
-__all__ = ["COMMAND_TYPES", "SERVICE_CATALOG", "build_service_layer"]
+__all__ = ["COMMAND_TYPES", "DERIVED_INPUTS", "SERVICE_CATALOG", "build_service_layer"]

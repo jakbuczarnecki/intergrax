@@ -1,0 +1,153 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""Confirming and editing understanding, the preview and the source of each statement."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+from agents.scenario_factory.catalog.reuse import PROBLEM_KIND
+from agents.scenario_factory.contracts import BusinessProblemStatement, BusinessScenarioSpecification
+from agents.scenario_factory.persistence import sfx_artifact_id
+from agents.scenario_factory.specification.statement_sources import statement_sources
+
+from scenario_studio_application.tests.serving import lifecycle_support as support
+
+pytestmark = pytest.mark.unit
+
+_SLUG = "invoice_validation"
+
+
+@pytest.fixture
+def studio(tmp_path: Any) -> Iterator[support.Studio]:
+    yield support.Studio(tmp_path)
+
+
+def _sources(studio: support.Studio) -> dict[tuple[str, str], str]:
+    view = studio.on("sfx.read_statement_sources")
+    return {(item["list_name"], item["text"]): item["source"] for item in view["statements"]}
+
+
+def test_a_person_confirms_an_assumption_and_an_unknown_one_is_refused(studio: support.Studio) -> None:
+    studio.walk_to("DRAFT")
+    fact_id = studio.assume()
+
+    assert [item["fact_id"] for item in studio.on("sfx.read_interview")["open_assumptions"]] == [fact_id]
+    assert studio.refused("sfx.confirm_assumption", scenario_id=support.SCENARIO, fact_id="assume:9-9") == (
+        "sfx.discovery.not_an_assumption"
+    )
+    studio.on("sfx.confirm_assumption", fact_id=fact_id)
+
+    assert studio.on("sfx.read_interview")["open_assumptions"] == []
+
+
+def test_an_edit_of_an_unknown_fact_is_refused_and_an_answer_closes_its_question(studio: support.Studio) -> None:
+    studio.walk_to("DRAFT")
+    studio.on("sfx.discovery_turn", action="START")
+    assert (
+        studio.refused("sfx.edit_discovery", scenario_id=support.SCENARIO, remove_facts=["group:actors"])
+        == "sfx.discovery.unknown_fact"
+    )
+
+    view = studio.on("sfx.edit_discovery", set_facts={"group:actors": "Accountant"})
+
+    assert not any("[gap:actors]" in item for item in view["discovery"]["open_questions"])
+    assert view["next_question_id"] != "q.actors"
+
+
+def test_an_answer_for_a_closed_question_is_stale(studio: support.Studio) -> None:
+    studio.walk_to("DRAFT")
+    view = studio.on("sfx.discovery_turn", action="START")
+    answer = {"scenario_id": support.SCENARIO, "action": "ANSWER", "question_id": view["next_question_id"]}
+    studio.ok("sfx.discovery_turn", **answer, answer="Match every invoice.")
+
+    assert studio.refused("sfx.discovery_turn", **answer, answer="Again.") == "sfx.discovery.stale_question"
+
+
+def test_the_preview_is_what_storing_then_keeps_and_stores_nothing(studio: support.Studio) -> None:
+    studio.walk_to("DISCOVERED")
+    preview = studio.on("sfx.preview_specification", scenario_slug=_SLUG)
+    assert preview["issues"] == []
+    assert studio.refused("sfx.read_statement_sources", scenario_id=support.SCENARIO) == "sfx.persistence.not_found"
+
+    stored = studio.on("sfx.store_specification", scenario_slug=_SLUG)
+
+    ignored = ("created_at", "canonical_digest")
+    assert {k: v for k, v in preview["document"].items() if k not in ignored} == {
+        k: v for k, v in stored.items() if k not in ignored
+    }
+
+
+def test_correcting_one_rule_leaves_the_others_as_they_were(studio: support.Studio) -> None:
+    studio.walk_to("DISCOVERED")
+    studio.on("sfx.edit_discovery", set_facts={"group:business_rules": "Rule one.\nRule two."})
+    stored = studio.on("sfx.store_specification", scenario_slug=_SLUG)
+    rules = [dict(item) for item in stored["business_rules"]]
+    rules[0]["statement"] = "Rule one, corrected."
+    rules.append({"rule_id": "BR-003", "statement": "Rule three.", "deterministic": True})
+
+    studio.on("sfx.store_specification", scenario_slug=_SLUG, edits={"business_rules": rules})
+
+    found = _sources(studio)
+    assert {text: source for (name, text), source in found.items() if name == "business_rules"} == {
+        "Rule one, corrected.": "ANSWERED",
+        "Rule two.": "ANSWERED",
+        "Rule three.": "ANSWERED",
+    }
+
+
+def test_a_statement_no_person_wrote_stays_inferred(studio: support.Studio) -> None:
+    studio.walk_to("SPECIFIED")
+    record = studio.records.current(
+        support.SCOPE, sfx_artifact_id(support.SCENARIO, "specification"), BusinessScenarioSpecification
+    )
+    problem = studio.records.current(
+        support.SCOPE, sfx_artifact_id(support.SCENARIO, PROBLEM_KIND), BusinessProblemStatement
+    )
+    assert record is not None and problem is not None
+    by_agent = record.model_copy(update={"created_by": record.created_by.model_copy(update={"actor_kind": "AGENT"})})
+
+    found = statement_sources(problem, [(by_agent, None)])
+
+    assert {item.source for item in found} <= {"NOT_RECORDED"}
+
+
+def test_the_listing_names_the_title_and_the_package_lists_nothing_unconfirmed(studio: support.Studio) -> None:
+    studio.walk_to("APPROVED")
+
+    listed = studio.ok("sfx.list_scenarios")["scenarios"]
+    package = studio.on("sfx.read_approval_package", version=1)
+
+    assert listed[0]["title"] == studio.specification["title"]
+    assert package["unconfirmed_statements"] == []
+
+
+@pytest.mark.parametrize(
+    ("operation_id", "body"),
+    [
+        ("sfx.read_interview", {}),
+        ("sfx.confirm_assumption", {"fact_id": "assume:0-1"}),
+        ("sfx.edit_discovery", {"set_facts": {"group:actors": "x"}}),
+        ("sfx.preview_specification", {"scenario_slug": _SLUG}),
+        ("sfx.read_statement_sources", {}),
+    ],
+)
+def test_an_unknown_scenario_is_refused_by_every_operation(
+    studio: support.Studio, operation_id: str, body: dict[str, Any]
+) -> None:
+    studio.walk_to("SPECIFIED")
+
+    status, result = studio.post(operation_id, scenario_id="unknown-scenario", **body)
+
+    assert status != 200, result
+
+
+def test_a_query_without_tenant_and_digest_is_completed_and_a_wrong_one_refused(studio: support.Studio) -> None:
+    studio.walk_to("DRAFT")
+    query = {"schema_version": "sfx.lifecycle_query.v1", "scenario_id": support.SCENARIO}
+
+    assert studio.ok("sfx.lifecycle_read", **query)
+    assert studio.refused("sfx.lifecycle_read", **query, tenant_id="tenant-other") == "sfx.policy.tenant_mismatch"
+    assert studio.refused("sfx.lifecycle_read", **query, canonical_digest="sha256:" + "1" * 64) != ""

@@ -39,14 +39,16 @@ from ..persistence import SfxArtifactStore, SfxScope, sfx_artifact_id
 from ..persistence.approval_subject import ApprovalSubject, RecordedRejection, approval_proposal
 from ..persistence.lifecycle import LifecycleStore
 from ..persistence.scope import EVALUATION_VERDICT_KIND, require_scenario_artifact
+from ..specification.statement_sources import StatementSource, statement_sources
 from ..testplan.planner import TEST_PLAN_KIND
 from . import commands as c
 from .approvals import blueprint_contributors
 from .errors import SfxError
+from .interview_reads import specification_history
 from .layer import SfxResult
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
-from .product import BLUEPRINT_KIND, INTEGRATION_PLAN_KIND
+from .product import BLUEPRINT_KIND, INTEGRATION_PLAN_KIND, current_problem
 from .reads import (
     DEFAULT_PAGE,
     TIMESTAMP_ADAPTER,
@@ -157,9 +159,20 @@ class ApprovalPackageView(SfxContractModel):
     integration_plan: IntegrationSetupPlan | None
     #: The newest approved version before this one; ``sfx.diff_blueprint`` compares them.
     previous_approved_ref: ArtifactVersionRef | None
+    #: Rules, decision points and criteria no person wrote or confirmed, as
+    #: ``sfx.read_statement_sources`` reports them for this specification version.
+    unconfirmed_statements: ArrayOf[StatementSource]
     test_plan: ScenarioTestPlan | None
     #: The evaluation verdict of the newest sandbox run of this version.
     last_verdict: ScenarioEvaluationVerdict | None
+
+
+def _unconfirmed_statements(
+    ports: SfxPorts, scope: SfxScope, scenario_id: str, specification: BusinessScenarioSpecification
+) -> tuple[StatementSource, ...]:
+    history = specification_history(ports, scope, scenario_id, specification.version)
+    found = statement_sources(current_problem(ports, scope, scenario_id), history)
+    return tuple(item for item in found if item.source != "ANSWERED")
 
 
 def _rejections(ports: SfxPorts) -> RejectionReader:
@@ -382,6 +395,7 @@ def _read_package(ports: SfxPorts, command: ReadApprovalPackageCommand, context:
         required_integrations=specification.integrations_required,
         integration_plan=_integration_plan(records, scope, blueprint),
         previous_approved_ref=previous[max(previous)] if previous else None,
+        unconfirmed_statements=_unconfirmed_statements(ports, scope, command.scenario_id, specification),
         test_plan=_test_plan(records, scope, blueprint),
         last_verdict=_last_verdict(records, scope, blueprint),
     )

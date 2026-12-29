@@ -45,6 +45,9 @@ class OperationHandler:
         if (self.run is None) == (self.run_as is None):
             raise ValueError("a handler has exactly one of run and run_as")
 
+    #: Fills input members the caller may omit, before ``load``.
+    complete: Callable[[bytes, SfxRequestContext], bytes] | None = None
+
 
 def _validate(record: SfxRecord) -> SfxResult:
     return SfxResult(VALIDATE.operation_id, record.SCHEMA_ID, record.canonical_digest)
@@ -133,6 +136,8 @@ class SfxServiceLayer:
         if context.mode not in operation.modes:
             raise SfxPolicyError("sfx.policy.mode_not_allowed", "the operation is not offered in this mode")
         handler = self._handlers[operation_id]
+        if handler.complete is not None:
+            content = handler.complete(content, context)
         record = handler.load(content)
         if handler.run_as is not None:
             scoped = _caller_scope(record, context)

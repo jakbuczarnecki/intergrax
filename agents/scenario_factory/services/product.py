@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+from typing import Any
 
 from ..blueprint import compose_blueprint, compose_integration_plan
 from ..canonical import canonical_digest
@@ -23,7 +24,8 @@ from ..contracts import (
     ScenarioLifecycleRecord,
     SfxContractModel,
 )
-from ..discovery.interview import next_question, start_discovery, submit_answer
+from ..discovery.interview import confirm_assumption, edit_record, next_question, start_discovery, submit_answer
+from ..discovery.ports import DiscoveryRecords
 from ..dossier.export import DossierExportService
 from ..intake import IntakeScope, SourceIntakeService, SourceUpload
 from ..intake.secrets import holds_secret_value
@@ -78,7 +80,7 @@ class DiscoveryTurnView(SfxContractModel):
     next_question_text: str | None
 
 
-def _current_problem(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> BusinessProblemStatement:
+def current_problem(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> BusinessProblemStatement:
     problem = bound(ports.records, "records").current(
         scope, sfx_artifact_id(scenario_id, PROBLEM_KIND), BusinessProblemStatement
     )
@@ -193,7 +195,7 @@ def _open_scenario(ports: SfxPorts, command: c.OpenScenarioCommand, context: Sfx
 def _intake_sources(ports: SfxPorts, command: c.IntakeSourcesCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
-    problem = _current_problem(ports, scope, command.scenario_id)
+    problem = current_problem(ports, scope, command.scenario_id)
     try:
         uploads = [
             SourceUpload(
@@ -233,7 +235,7 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
     scope = scope_of(context, command.workspace_id)
     interview_scope = scope
     stored = bound(ports.discovery_records, "discovery records")
-    problem = _current_problem(ports, scope, command.scenario_id)
+    problem = current_problem(ports, scope, command.scenario_id)
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
     progress.head()
     artifact_id = sfx_artifact_id(command.scenario_id, DISCOVERY_KIND)
@@ -262,17 +264,76 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
             answered_by=actor_of(context),
             created_at=ports.clock().isoformat(),
         )
+    return _keep_discovery(ports, stored, progress, scope, problem, record, "sfx.discovery_turn")
+
+
+def _keep_discovery(
+    ports: SfxPorts,
+    stored: DiscoveryRecords,
+    progress: ScenarioProgress,
+    scope: SfxScope,
+    problem: BusinessProblemStatement,
+    record: DiscoveryRecord,
+    operation_id: str,
+) -> SfxResult:
+    """Append one discovery version and move a completed interview on."""
     stored.append_discovery(record)
-    question = next_question(interview_scope, problem, record)
+    question = next_question(scope, problem, record)
     head = progress.head()
     if question is None and head is not None and head.to == "DRAFT":
-        _discovered(ports, progress, head, scope, command.scenario_id)
+        _discovered(ports, progress, head, scope, record.scenario_id)
     view = DiscoveryTurnView(
         discovery=record,
         next_question_id=None if question is None else question.question_id,
         next_question_text=None if question is None else question.text,
     )
-    return view_result("sfx.discovery_turn", "sfx.discovery_turn_view.v1", view)
+    return view_result(operation_id, "sfx.discovery_turn_view.v1", view)
+
+
+def _open_discovery(
+    ports: SfxPorts, command: c.ScenarioCommand, context: SfxRequestContext
+) -> tuple[SfxScope, DiscoveryRecords, ScenarioProgress, BusinessProblemStatement, DiscoveryRecord]:
+    scope = scope_of(context, command.workspace_id)
+    stored = bound(ports.discovery_records, "discovery records")
+    problem = current_problem(ports, scope, command.scenario_id)
+    progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
+    progress.head()
+    record = stored.load_discovery(
+        tenant_id=scope.tenant_id,
+        workspace_id=scope.workspace_id,
+        artifact_id=sfx_artifact_id(command.scenario_id, DISCOVERY_KIND),
+    )
+    if record is None:
+        raise SfxError("sfx.persistence.not_found", "discovery has not started")
+    return scope, stored, progress, problem, record
+
+
+def _confirm_assumption(ports: SfxPorts, command: c.ConfirmAssumptionCommand, context: SfxRequestContext) -> SfxResult:
+    scope, stored, progress, problem, record = _open_discovery(ports, command, context)
+    record = confirm_assumption(
+        scope,
+        problem,
+        record,
+        fact_id=command.fact_id,
+        confirmed_by=actor_of(context),
+        created_at=ports.clock().isoformat(),
+    )
+    return _keep_discovery(ports, stored, progress, scope, problem, record, "sfx.confirm_assumption")
+
+
+def _edit_discovery(ports: SfxPorts, command: c.EditDiscoveryCommand, context: SfxRequestContext) -> SfxResult:
+    scope, stored, progress, problem, record = _open_discovery(ports, command, context)
+    record = edit_record(
+        scope,
+        problem,
+        record,
+        edited_by=actor_of(context),
+        created_at=ports.clock().isoformat(),
+        set_facts=command.set_facts,
+        remove_facts=command.remove_facts,
+        open_questions=command.open_questions,
+    )
+    return _keep_discovery(ports, stored, progress, scope, problem, record, "sfx.edit_discovery")
 
 
 def _record_validation(
@@ -307,34 +368,40 @@ def _record_validation(
     )
 
 
-def _store_specification(
+def specification_draft_of(
     ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
-) -> SfxResult:
+) -> tuple[SfxScope, BusinessProblemStatement, DiscoveryRecord, dict[str, Any]]:
+    """What storing this input would compose from: the same records and the same arguments."""
     scope = scope_of(context, command.workspace_id)
     records = bound(ports.records, "records")
-    problem = _current_problem(ports, scope, command.scenario_id)
+    problem = current_problem(ports, scope, command.scenario_id)
     discovery = records.current(scope, sfx_artifact_id(command.scenario_id, DISCOVERY_KIND), DiscoveryRecord)
     if discovery is None:
         raise SfxError("sfx.persistence.not_found", "discovery has not started")
+    artifact_id = sfx_artifact_id(command.scenario_id, SPECIFICATION_KIND)
+    arguments: dict[str, Any] = {
+        "artifact_id": artifact_id,
+        "version": records.current_version_number(scope, artifact_id) + 1,
+        "scenario_slug": command.scenario_slug,
+        "created_by": actor_of(context),
+        "created_at": ports.clock().isoformat(),
+        "edits": command.edits,
+    }
+    return scope, problem, discovery, arguments
+
+
+def _store_specification(
+    ports: SfxPorts, command: c.StoreSpecificationCommand, context: SfxRequestContext
+) -> SfxResult:
+    scope, problem, discovery, arguments = specification_draft_of(ports, command, context)
+    records = bound(ports.records, "records")
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
     head = progress.head()
-    interview_scope = scope
-    if head is not None and head.to == "DRAFT" and next_question(interview_scope, problem, discovery) is not None:
+    if head is not None and head.to == "DRAFT" and next_question(scope, problem, discovery) is not None:
         raise SfxTransitionRejected("discovery is not complete")
-    artifact_id = sfx_artifact_id(command.scenario_id, SPECIFICATION_KIND)
-    version = records.current_version_number(scope, artifact_id) + 1
+    version: int = arguments["version"]
     try:
-        specification = compose_specification(
-            scope,
-            problem,
-            discovery,
-            artifact_id=artifact_id,
-            version=version,
-            scenario_slug=command.scenario_slug,
-            created_by=actor_of(context),
-            created_at=ports.clock().isoformat(),
-            edits=command.edits,
-        )
+        specification = compose_specification(scope, problem, discovery, **arguments)
     except SpecificationInvalidError as error:
         _record_validation(ports, context, scope, problem, version, error, None)
         raise
@@ -503,6 +570,8 @@ PRODUCT_OPERATIONS = (
     command_operation("sfx.open_scenario", "L1", c.OpenScenarioCommand, _open_scenario),
     command_operation("sfx.intake_sources", "L1", c.IntakeSourcesCommand, _intake_sources),
     command_operation("sfx.discovery_turn", "L1", c.DiscoveryTurnCommand, _discovery_turn),
+    command_operation("sfx.confirm_assumption", "L1", c.ConfirmAssumptionCommand, _confirm_assumption),
+    command_operation("sfx.edit_discovery", "L1", c.EditDiscoveryCommand, _edit_discovery),
     command_operation("sfx.store_specification", "L1", c.StoreSpecificationCommand, _store_specification),
     command_operation("sfx.store_blueprint", "L1", c.StoreBlueprintCommand, _store_blueprint),
     command_operation("sfx.store_mission", "L2", c.StoreMissionCommand, _store_mission),

@@ -18,6 +18,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from agents.scenario_factory import contracts as c
+from agents.scenario_factory.catalog.reuse import PROBLEM_KIND
+from agents.scenario_factory.discovery.interview import Assumption, submit_answer
 from agents.scenario_factory.dossier.assembler import DossierRequest
 from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
 from agents.scenario_factory.jobs import EngineeringJobService
@@ -25,6 +27,7 @@ from agents.scenario_factory.persistence import (
     LifecycleStore,
     ScenarioCheckpointStore,
     SfxScope,
+    sfx_artifact_id,
 )
 from agents.scenario_factory.safety import SafetyGateService
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
@@ -344,6 +347,30 @@ class Studio:
                 "sfx.discovery_turn", action="ANSWER", question_id=view["next_question_id"], answer="one line"
             )
         raise AssertionError("discovery does not finish")
+
+    def assume(self, statement: str = "Invoices arrive as PDF files.") -> str:
+        """Answer the goals question with one model assumption; no operation records assumptions."""
+        view = self.on("sfx.discovery_turn", action="START")
+        discovery = self.ports.discovery_records
+        assert discovery is not None
+        problem = self.records.current(SCOPE, sfx_artifact_id(SCENARIO, PROBLEM_KIND), c.BusinessProblemStatement)
+        record = discovery.load_discovery(
+            tenant_id=TENANT, workspace_id=WORKSPACE, artifact_id=view["discovery"]["artifact_id"]
+        )
+        assert problem is not None and record is not None
+        discovery.append_discovery(
+            submit_answer(
+                SCOPE,
+                problem,
+                record,
+                question_id=view["next_question_id"],
+                answer="Match every invoice.",
+                answered_by=c.PrincipalRef(principal_id=OPERATOR, actor_kind="HUMAN"),
+                created_at=self.ports.clock().isoformat(),
+                assumptions=(Assumption(statement, 6000),),
+            )
+        )
+        return "assume:0-1"
 
     def specify(self) -> dict[str, Any]:
         # Only an L2 blueprint runs in the sandbox.

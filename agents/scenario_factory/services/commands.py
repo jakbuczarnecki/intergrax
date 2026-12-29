@@ -217,6 +217,19 @@ class DiscoveryTurnCommand(ScenarioCommand):
     answer: str | None = None
 
 
+class ConfirmAssumptionCommand(ScenarioCommand):
+    #: The id of an open assumption, as ``sfx.read_interview`` returns it.
+    fact_id: Annotated[str, bounded(200)]
+
+
+class EditDiscoveryCommand(ScenarioCommand):
+    #: Facts to add or change, by fact id (``goal:``, ``truth:``, ``group:`` or ``assume:``).
+    set_facts: dict[str, str] = {}
+    remove_facts: ArrayOf[str] = ()
+    #: Replaces the free open questions; gap questions are always computed from the facts.
+    open_questions: ArrayOf[str] | None = None
+
+
 class StoreSpecificationCommand(ScenarioCommand):
     scenario_slug: str
     #: Manual edits of editable specification fields; the validator judges the result.

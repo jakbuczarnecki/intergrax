@@ -380,6 +380,24 @@ def _to_specify(invoke: Invoke, door: str) -> dict[str, Any]:
     return sample("sfx.store_specification", door)  # type: ignore[arg-type]
 
 
+def _to_preview(invoke: Invoke, door: str) -> dict[str, Any]:
+    _interviewed(invoke, door)
+    return sample("sfx.preview_specification", door)  # type: ignore[arg-type]
+
+
+def _started(operation_id: str) -> Prepare:
+    def prepare(invoke: Invoke, door: str) -> dict[str, Any]:
+        invoke("sfx.discovery_turn", _problem(invoke, door, "sfx.discovery_turn"))
+        return sample(operation_id, door)  # type: ignore[arg-type]
+
+    return prepare
+
+
+def _seed_assumption(studio: studio_support.Studio) -> dict[str, Any]:
+    studio.walk_to("DRAFT")
+    return _named({"fact_id": studio.assume()})
+
+
 def _to_lock(invoke: Invoke, door: str) -> dict[str, Any]:
     stored = invoke("sfx.store_specification", _to_specify(invoke, door))
     command = sample("sfx.store_mission", door)  # type: ignore[arg-type]
@@ -908,6 +926,11 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.intake_sources": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.intake_sources")),
     "sfx.discovery_turn": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.discovery_turn")),
     "sfx.store_specification": _product_world(_to_specify),
+    "sfx.confirm_assumption": _studio_world(_seed_assumption),
+    "sfx.edit_discovery": _product_world(_started("sfx.edit_discovery")),
+    "sfx.read_interview": _product_world(_started("sfx.read_interview")),
+    "sfx.preview_specification": _product_world(_to_preview),
+    "sfx.read_statement_sources": _studio_world(_seed_listing(_named({}))),
     "sfx.store_mission": _product_world(_to_lock),
     "sfx.lifecycle_read": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.lifecycle_read")),
     "sfx.declare_metrics": _candidate_world("sfx.declare_metrics"),

@@ -128,6 +128,8 @@ class ScenarioSummary(SfxContractModel):
     scenario_id: Identifier
     work_item_id: Identifier
     state: LifecycleState
+    #: From the newest specification, else from the problem statement; ``None`` when neither is stored.
+    title: str | None
     #: Sequence and digest of the newest lifecycle record.
     version: PositiveInt
     digest: Digest
@@ -216,6 +218,16 @@ def split_artifact_id(artifact_id: str) -> tuple[str, str] | None:
     return segments[1], segments[2]
 
 
+def _title(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> str | None:
+    specification = records.current(
+        scope, sfx_artifact_id(scenario_id, SPECIFICATION_KIND), BusinessScenarioSpecification
+    )
+    if specification is not None:
+        return specification.title
+    problem = records.current(scope, sfx_artifact_id(scenario_id, PROBLEM_KIND), BusinessProblemStatement)
+    return None if problem is None else problem.business_objective[:200]
+
+
 def _list_scenarios(ports: SfxPorts, command: ListScenariosCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     records = records_of(ports)
@@ -239,6 +251,7 @@ def _list_scenarios(ports: SfxPorts, command: ListScenariosCommand, context: Sfx
                 scenario_id=scenario_id,
                 work_item_id=found[scenario_id],
                 state=head.to,
+                title=_title(records, scope, scenario_id),
                 version=head.sequence,
                 digest=head.canonical_digest,
                 last_step=head.reason,

@@ -36,6 +36,8 @@ class Operation:
     input_type: type[BaseModel]
     load: Callable[[bytes], Any]
     handle: Callable[[SfxPorts, Any, SfxRequestContext], SfxResult]
+    #: Where the input holds a record whose derived members a client may omit (``services.derived``).
+    derived: tuple[tuple[str, ...], type[SfxRecord]] | None = None
 
 
 def command_operation[CommandT: Command](
