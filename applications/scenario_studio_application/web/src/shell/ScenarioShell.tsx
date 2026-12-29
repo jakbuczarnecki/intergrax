@@ -1,5 +1,6 @@
 import { useParams } from "react-router";
 import { NotBuilt, NotFound } from "../screens/NotBuilt";
+import { STEP_SCREENS_D } from "../screens/routesD";
 import { StateChip, Stepper } from "./Stepper";
 import { findStep } from "./steps";
 
@@ -24,6 +25,7 @@ export function ScenarioShell() {
   if (!step) {
     return <NotFound />;
   }
+  const Screen = STEP_SCREENS_D[step.slug];
   return (
     <div className="scenario-shell">
       <div className="scenario-head">
@@ -33,7 +35,7 @@ export function ScenarioShell() {
         <Stepper scenarioId={scenarioId} />
       </div>
       <div>
-        <NotBuilt name={step.label} />
+        {Screen ? <Screen key={scenarioId} scenarioId={scenarioId} /> : <NotBuilt name={step.label} />}
       </div>
       <RightRail version={version} />
     </div>

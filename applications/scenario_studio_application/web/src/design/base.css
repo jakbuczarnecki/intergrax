@@ -135,6 +135,26 @@ button {
   border-style: dotted;
 }
 
+/* Long values and form controls fit a 320 px viewport. */
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+input,
+textarea,
+select {
+  max-width: 100%;
+}
+
+fieldset {
+  min-width: 0;
+}
+
+dd {
+  overflow-wrap: anywhere;
+}
+
 .table-scroll {
   overflow-x: auto;
 }
