@@ -226,4 +226,6 @@ Of the 35 findings still open before this re-test, 12 are closed, 9 are not reso
 | UXF-RT-29..40 | Minor | A preview without a reason; an unclear refusal of a typed answer; no "send back for changes"; a summary without the user's prohibitions; a doubtful proposal that looks like the others; a misleading headline result; repeated long conditions; a missing hint on the unit price; a typed value lost; no hours for the planned state; a missing link to the ready-made duplicate rule; imprecise jump links | As in the evaluation record | OPEN |
 | UXF-RT-41, 42 | Cosmetic | A legend without its drawing; "me" in the approver's view | As in the evaluation record | OPEN |
 
+**Limit of UXF-RT-26:** every invoice and order of the REF-1 data set (1.0.0) is in PLN. A correct `currency` field in a REF-1 result therefore says nothing about other currencies, and a currency mismatch is not tested. REF-1 results have to state this limit.
+
 **What follows:** no third prototype. The open Major findings are requirements for the product screens (SFS-W4-02) and are checked again in round 1, which uses the product. The engineer tasks were not re-tested; the findings that only an engineer can meet stay open until round 1.
