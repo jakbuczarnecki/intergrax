@@ -20,6 +20,12 @@ Delegate: an `igx-implementer` sub-agent. I did not prepare the candidate, run t
 | I-8: every red at M3 classified, ENV or OUT only | MET | the four nodes of the first determination are class OUT by [OD-AF-107](operator_decisions/OD-AF-107-FOUR-NODES-OUT-UNTIL-CLOSED-M3-AF686CD4-2026-12-29.md); the 19 `pdc_x/d3` nodes are shown ENV below |
 | M3 is an ancestor of `development` (AFS-W6-12) | MET | `git merge-base --is-ancestor` exit 0 |
 
+Local targeted runs of this ruling (Windows, not CI):
+
+- `test_ebh_7_b6_f10_f11_corrective_gates.py`, `test_known_red_classification.py` and `test_known_red_register_twins.py`, run on the judged head before this record was written: 22 passed.
+- `tests/unit/docs`, `test_pfp_post_freeze_policy_gate.py` and `test_check_arch_freeze_manifest_drift.py`, run on `d20228cc89`, the commit that writes the decision, register, ladder and pin rows: 562 passed, 0 skipped, 0 failed. The commit that adds this list changes this record only.
+- `arch_freeze_ladder_check --require G2,R,FCS,M3`, manifest drift and `executable_identity_violations(af686cd4, d20228cc89)`: no violations.
+
 ## Known-red at M3
 
 Class OUT by OD-AF-107, this record being their record of class for M3 until CLOSED:
