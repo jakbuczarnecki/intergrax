@@ -5,10 +5,13 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from collections.abc import Callable, Mapping, Sequence
+from decimal import Decimal
 from typing import Any
 
+from intergrax.integrations._shared.document_store_query_support import query_documents_with_data_filters
 from intergrax.integrations._shared.rest_search import hits_from_brave_payload, hits_from_serpapi_payload
 from intergrax.integrations.contracts.base import HealthStatus, IntegrationConfigurationError
 from intergrax.integrations.contracts.browser_automation import PageContent
@@ -22,7 +25,14 @@ from intergrax.integrations.contracts.collaboration_suite import (
     MailMessage,
     UserRecord,
 )
-from intergrax.integrations.contracts.document_store import DocumentQueryResult, DocumentRecord
+from intergrax.integrations.contracts.document_store import (
+    DocumentDataEquality,
+    DocumentDataSort,
+    DocumentQueryCursorCodec,
+    DocumentQueryPageV1,
+    DocumentRecord,
+    validate_document_query_limit,
+)
 from intergrax.integrations.contracts.issue_tracker import IssueComment, IssueRecord, IssueSearchResult
 from intergrax.integrations.contracts.observability_backend import (
     MetricPoint,
@@ -34,12 +44,43 @@ from intergrax.integrations.contracts.wiki_knowledge import WikiPageRecord, Wiki
 from intergrax.utils import attribute_access
 from intergrax.websearch.schemas.search_hit import SearchHit
 
+_DYNAMODB_FULL_READ_PAGE = 1000
+
+
+def _to_dynamodb(value: Any) -> Any:
+    """boto3 refuses float; numbers are written as Decimal."""
+    if isinstance(value, float):
+        return Decimal(str(value))
+    if isinstance(value, Mapping):
+        return {key: _to_dynamodb(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [_to_dynamodb(item) for item in value]
+    return value
+
+
+def _from_dynamodb(value: Any) -> Any:
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    if isinstance(value, Mapping):
+        return {key: _from_dynamodb(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_from_dynamodb(item) for item in value]
+    return value
+
 
 class DynamoDBDocumentStore:
-    def __init__(self, table: Any, *, partition_attr: str, sort_attr: str) -> None:
+    def __init__(
+        self,
+        table: Any,
+        *,
+        partition_attr: str,
+        sort_attr: str,
+        cursor_codec: DocumentQueryCursorCodec | None = None,
+    ) -> None:
         self._table = table
         self._partition_attr = partition_attr
         self._sort_attr = sort_attr
+        self._cursor_codec = cursor_codec or DocumentQueryCursorCodec(secret=secrets.token_bytes(32))
         self._closed = False
 
     def get(self, partition_key: str, row_key: str) -> DocumentRecord | None:
@@ -50,7 +91,7 @@ class DynamoDBDocumentStore:
         return DocumentRecord(
             partition_key=partition_key,
             row_key=row_key,
-            data=dict(item.get("data") or item),
+            data=_from_dynamodb(dict(item.get("data") or item)),
         )
 
     def put(self, document: DocumentRecord) -> None:
@@ -59,7 +100,7 @@ class DynamoDBDocumentStore:
             {
                 self._partition_attr: document.partition_key,
                 self._sort_attr: document.row_key,
-                "data": dict(document.data),
+                "data": _to_dynamodb(dict(document.data)),
             }
         )
 
@@ -73,18 +114,121 @@ class DynamoDBDocumentStore:
         *,
         limit: int = 100,
         row_key_prefix: str | None = None,
-    ) -> DocumentQueryResult:
+        cursor: str | None = None,
+        row_key_upper_bound: str | None = None,
+        data_equalities: Sequence[DocumentDataEquality] = (),
+        sort: Sequence[DocumentDataSort] = (),
+    ) -> DocumentQueryPageV1:
+        """Keyset page in row_key order; equalities and sort read the whole key range first."""
         self._require_open()
-        rows = self._table.query(partition_key, limit=limit, row_key_prefix=row_key_prefix)
-        documents = [
+        bounded_limit = validate_document_query_limit(limit)
+        if data_equalities or sort:
+            documents, next_cursor = query_documents_with_data_filters(
+                rows=self._read_range(partition_key, row_key_prefix, row_key_upper_bound),
+                partition_key=partition_key,
+                limit=bounded_limit,
+                row_key_prefix=row_key_prefix,
+                row_key_upper_bound=row_key_upper_bound,
+                data_equalities=data_equalities,
+                sort=sort,
+                cursor_codec=self._cursor_codec,
+                cursor=cursor,
+            )
+            return DocumentQueryPageV1(documents=documents, next_cursor=next_cursor)
+
+        after_row_key: str | None = None
+        if cursor is not None:
+            if row_key_upper_bound is None:
+                after_row_key = self._cursor_codec.decode(
+                    cursor,
+                    partition_key=partition_key,
+                    row_key_prefix=row_key_prefix,
+                ).last_row_key
+            else:
+                after_row_key = self._cursor_codec.decode_v2(
+                    cursor,
+                    partition_key=partition_key,
+                    row_key_prefix=row_key_prefix,
+                    row_key_upper_bound=row_key_upper_bound,
+                    data_equalities=(),
+                    sort=(),
+                ).last_row_key
+        rows = self._read(
+            partition_key,
+            limit=bounded_limit + 1,
+            row_key_prefix=row_key_prefix,
+            row_key_upper_bound=row_key_upper_bound,
+            after_row_key=after_row_key,
+        )
+        page = rows[:bounded_limit]
+        next_cursor = None
+        if len(rows) > bounded_limit:
+            if row_key_upper_bound is None:
+                next_cursor = self._cursor_codec.encode(
+                    partition_key=partition_key,
+                    row_key_prefix=row_key_prefix,
+                    last_row_key=page[-1].row_key,
+                )
+            else:
+                next_cursor = self._cursor_codec.encode_v2(
+                    partition_key=partition_key,
+                    row_key_prefix=row_key_prefix,
+                    row_key_upper_bound=row_key_upper_bound,
+                    data_equalities=(),
+                    sort=(),
+                    last_row_key=page[-1].row_key,
+                    last_sort_values=(),
+                )
+        return DocumentQueryPageV1(documents=tuple(page), next_cursor=next_cursor)
+
+    def _read(
+        self,
+        partition_key: str,
+        *,
+        limit: int,
+        row_key_prefix: str | None,
+        row_key_upper_bound: str | None,
+        after_row_key: str | None,
+    ) -> list[DocumentRecord]:
+        rows = self._table.query(
+            partition_key,
+            limit=limit,
+            row_key_prefix=row_key_prefix,
+            row_key_upper_bound=row_key_upper_bound,
+            after_row_key=after_row_key,
+        )
+        return [
             DocumentRecord(
                 partition_key=partition_key,
                 row_key=str(row.get(self._sort_attr) or row.get("row_key") or ""),
-                data=dict(row.get("data") or row),
+                data=_from_dynamodb(dict(row.get("data") or row)),
             )
             for row in rows
         ]
-        return DocumentQueryResult(documents=documents, total=len(documents))
+
+    def _read_range(
+        self,
+        partition_key: str,
+        row_key_prefix: str | None,
+        row_key_upper_bound: str | None,
+    ) -> list[DocumentRecord]:
+        documents: list[DocumentRecord] = []
+        after_row_key: str | None = None
+        while True:
+            batch = self._read(
+                partition_key,
+                limit=_DYNAMODB_FULL_READ_PAGE,
+                row_key_prefix=row_key_prefix,
+                row_key_upper_bound=row_key_upper_bound,
+                after_row_key=after_row_key,
+            )
+            documents.extend(batch)
+            # A short batch is the end; a batch that does not advance ends the read too.
+            if len(batch) < _DYNAMODB_FULL_READ_PAGE or (
+                after_row_key is not None and batch[-1].row_key <= after_row_key
+            ):
+                return documents
+            after_row_key = batch[-1].row_key
 
     def close(self) -> None:
         self._closed = True

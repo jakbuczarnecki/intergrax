@@ -121,6 +121,9 @@ class DocumentStoreTaskWorker:
     ) -> None:
         if tenant_id is not None and not tenant_id.strip():
             raise ValueError("document_store_task_worker_tenant_blank")
+        # Enqueue stores the tenant verbatim, so a padded id is refused rather than stripped.
+        if tenant_id is not None and tenant_id != tenant_id.strip():
+            raise ValueError("document_store_task_worker_tenant_padded")
         # A bound worker claims and recovers only this tenant's rows; None serves every tenant.
         self._tenant_id = tenant_id
         if retry_policy is not None:

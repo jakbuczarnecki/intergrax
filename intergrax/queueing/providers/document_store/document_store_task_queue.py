@@ -24,7 +24,7 @@ import logging
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -782,6 +782,47 @@ class DocumentStoreTaskQueue(TaskQueue):
             self._drop_indexes(tenant_id, handle.task_id)
             return True
 
+    def _index_pages(
+        self,
+        partition: str,
+        *,
+        page_size: int,
+        max_pages: int,
+        tenant_id: str | None,
+        row_key_prefix: str | None = None,
+        row_key_upper_bound: str | None = None,
+    ) -> Iterator[tuple[DocumentRecord, ...]]:
+        """Cursor pages of an index partition; bound to a tenant, only its own rows.
+
+        Unbound reads at most ``max_pages`` pages. Bound reads until it has seen that many pages
+        worth of own rows: foreign rows do not count (the prefix ``a:`` also matches tenant ``a:b``).
+        It also ends at the partition end, and bound when a page does not advance.
+        """
+        cursor: str | None = None
+        last_row_key = ""
+        pages = own_rows = 0
+        while pages < max_pages if tenant_id is None else own_rows < max_pages * page_size:
+            page = self._store.query(
+                partition,
+                limit=page_size,
+                cursor=cursor,
+                row_key_prefix=row_key_prefix,
+                row_key_upper_bound=row_key_upper_bound,
+            )
+            documents = page.documents
+            if tenant_id is not None:
+                documents = tuple(doc for doc in documents if str(doc.data.get("tenant_id") or "").strip() == tenant_id)
+            yield documents
+            cursor = page.next_cursor
+            if not cursor:
+                return
+            if tenant_id is not None:
+                if not page.documents or page.documents[-1].row_key <= last_row_key:
+                    return
+                last_row_key = page.documents[-1].row_key
+            pages += 1
+            own_rows += len(documents)
+
     def claim_pending(
         self,
         *,
@@ -797,24 +838,19 @@ class DocumentStoreTaskQueue(TaskQueue):
         """
         with self._lock:
             claimed: list[tuple[TaskHandle, TaskRequest]] = []
-            self._promote_due_delayed(limit)
-            page_size = max(limit * 4, 32)
-            cursor: str | None = None
-            for _ in range(_PENDING_SCAN_PAGES):
-                # Row keys are ``<tenant>:<task>``: a tenant claim reads its own rows only, so foreign
-                # rows never use up the scan bound.
-                pending = self._store.query(
-                    _PENDING_INDEX_PARTITION,
-                    limit=page_size,
-                    cursor=cursor,
-                    row_key_prefix=None if tenant_id is None else f"{tenant_id}:",
-                )
-                for doc in pending.documents:
+            self._promote_due_delayed(limit, tenant_id=tenant_id)
+            # Row keys are ``<tenant>:<task>``: the prefix narrows a tenant claim to its rows.
+            for page in self._index_pages(
+                _PENDING_INDEX_PARTITION,
+                page_size=max(limit * 4, 32),
+                max_pages=_PENDING_SCAN_PAGES,
+                tenant_id=tenant_id,
+                row_key_prefix=None if tenant_id is None else f"{tenant_id}:",
+            ):
+                for doc in page:
                     tid = str(doc.data.get("tenant_id") or "").strip()
                     task_id = str(doc.data.get("task_id") or "").strip()
                     if not tid or not task_id:
-                        continue
-                    if tenant_id is not None and tid != tenant_id:
                         continue
                     row = self._load(
                         TaskHandle(task_id=task_id, provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER, tenant_id=tid)
@@ -894,9 +930,6 @@ class DocumentStoreTaskQueue(TaskQueue):
                     claimed.append((handle, self._request_from_row(tid, result.updated)))
                     if len(claimed) >= limit:
                         return claimed
-                cursor = pending.next_cursor
-                if not cursor:
-                    break
             return claimed
 
     def pending_wake_candidates(
@@ -1064,22 +1097,23 @@ class DocumentStoreTaskQueue(TaskQueue):
         row["updated_at_epoch"] = time.time()
         return row
 
-    def _promote_due_delayed(self, limit: int) -> None:
-        upper_bound = f"{time.time():017.6f}|\U0010ffff"
-        due = self._store.query(
+    def _promote_due_delayed(self, limit: int, *, tenant_id: str | None = None) -> None:
+        for page in self._index_pages(
             _DELAYED_INDEX_PARTITION,
-            limit=max(limit * 4, 32),
-            row_key_upper_bound=upper_bound,
-        )
-        for doc in due.documents:
-            self._store.put(
-                DocumentRecord(
-                    partition_key=_PENDING_INDEX_PARTITION,
-                    row_key=_index_row(str(doc.data.get("tenant_id")), str(doc.data.get("task_id"))),
-                    data={"tenant_id": doc.data.get("tenant_id"), "task_id": doc.data.get("task_id")},
+            page_size=max(limit * 4, 32),
+            max_pages=1,
+            tenant_id=tenant_id,
+            row_key_upper_bound=f"{time.time():017.6f}|\U0010ffff",
+        ):
+            for doc in page:
+                self._store.put(
+                    DocumentRecord(
+                        partition_key=_PENDING_INDEX_PARTITION,
+                        row_key=_index_row(str(doc.data.get("tenant_id")), str(doc.data.get("task_id"))),
+                        data={"tenant_id": doc.data.get("tenant_id"), "task_id": doc.data.get("task_id")},
+                    )
                 )
-            )
-            self._store.delete(_DELAYED_INDEX_PARTITION, doc.row_key)
+                self._store.delete(_DELAYED_INDEX_PARTITION, doc.row_key)
 
     def _put_delayed(self, tenant_id: str, task_id: str, available_at: float) -> None:
         self._store.put(
@@ -1397,34 +1431,34 @@ class DocumentStoreTaskQueue(TaskQueue):
 
         with self._lock:
             interrupted: list[tuple[TaskHandle, TaskRequest]] = []
-            running = self._store.query(
+            for page in self._index_pages(
                 _RUNNING_INDEX_PARTITION,
-                limit=500,
+                page_size=500,
+                max_pages=1,
+                tenant_id=tenant_id,
                 row_key_prefix=None if tenant_id is None else f"{tenant_id}:",
-            )
-            for doc in running.documents:
-                tid = str(doc.data.get("tenant_id") or "").strip()
-                task_id = str(doc.data.get("task_id") or "").strip()
-                if not tid or not task_id:
-                    continue
-                if tenant_id is not None and tid != tenant_id:
-                    continue
-                handle = TaskHandle(
-                    task_id=task_id,
-                    provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
-                    tenant_id=tid,
-                )
-                previous = self._settle_interrupted_row(
-                    tid,
-                    task_id,
-                    error_message=error_message,
-                    max_retries=max_retries,
-                )
-                if previous is not None:
-                    interrupted.append((handle, self._request_from_row(tid, previous)))
-                if previous is None and not self._running_index_is_stale(tid, task_id):
-                    continue
-                self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tid, task_id))
+            ):
+                for doc in page:
+                    tid = str(doc.data.get("tenant_id") or "").strip()
+                    task_id = str(doc.data.get("task_id") or "").strip()
+                    if not tid or not task_id:
+                        continue
+                    handle = TaskHandle(
+                        task_id=task_id,
+                        provider=DOCUMENT_STORE_TASK_QUEUE_PROVIDER,
+                        tenant_id=tid,
+                    )
+                    previous = self._settle_interrupted_row(
+                        tid,
+                        task_id,
+                        error_message=error_message,
+                        max_retries=max_retries,
+                    )
+                    if previous is not None:
+                        interrupted.append((handle, self._request_from_row(tid, previous)))
+                    if previous is None and not self._running_index_is_stale(tid, task_id):
+                        continue
+                    self._store.delete(_RUNNING_INDEX_PARTITION, _index_row(tid, task_id))
             return interrupted
 
     def _running_index_is_stale(self, tenant_id: str, task_id: str) -> bool:

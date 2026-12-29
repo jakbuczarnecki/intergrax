@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from typing import Any
 
@@ -38,7 +39,7 @@ from intergrax.integrations._shared.p2.gcs_blob import build_gcs_object_storage,
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.browser_automation import BrowserAutomation
 from intergrax.integrations.contracts.collaboration_suite import CollaborationSuite
-from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.contracts.document_store import DocumentQueryCursorCodec, DocumentStore
 from intergrax.integrations.contracts.issue_tracker import IssueTracker
 from intergrax.integrations.contracts.key_value_cache import KeyValueCache
 from intergrax.integrations.contracts.message_bus import MessageBus
@@ -98,6 +99,9 @@ def create_dynamodb_document_store(
     **config_overrides: object,
 ) -> DocumentStore:
     config = DynamoDBIntegrationConfig.from_env(**config_overrides)
+    # Derived from the table identity (as Cassandra does), so every host accepts the same cursor.
+    identity = f"dynamodb:{config.region}:{config.table_name}".encode()
+    cursor_codec = DocumentQueryCursorCodec(secret=hashlib.sha256(identity).digest())
 
     def _open() -> DynamoDBDocumentStore:
         resolved = table if table is not None else (table_factory() if table_factory else _open_dynamodb_table(config))
@@ -105,6 +109,7 @@ def create_dynamodb_document_store(
             resolved,
             partition_attr=config.partition_attr,
             sort_attr=config.sort_attr,
+            cursor_codec=cursor_codec,
         )
 
     return _resolve(
@@ -115,7 +120,12 @@ def create_dynamodb_document_store(
         adapter_fn=lambda x: (
             x
             if isinstance(x, DynamoDBDocumentStore)
-            else DynamoDBDocumentStore(x, partition_attr=config.partition_attr, sort_attr=config.sort_attr)
+            else DynamoDBDocumentStore(
+                x,
+                partition_attr=config.partition_attr,
+                sort_attr=config.sort_attr,
+                cursor_codec=cursor_codec,
+            )
         ),
     )
 
@@ -147,6 +157,7 @@ class _DynamoDBTableFacade:
     def get_item(self, partition_key: str, row_key: str) -> dict[str, Any] | None:
         response = self._table.get_item(
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},
+            ConsistentRead=True,
         )
         item = response.get("Item")
         return dict(item) if item else None
@@ -165,15 +176,29 @@ class _DynamoDBTableFacade:
         *,
         limit: int,
         row_key_prefix: str | None,
+        row_key_upper_bound: str | None = None,
+        after_row_key: str | None = None,
     ) -> list[dict[str, Any]]:
         from boto3.dynamodb.conditions import Key
 
-        kwargs: dict[str, Any] = {"Limit": limit, "ConsistentRead": True}
-        if row_key_prefix:
-            partition_condition = Key(self._partition_attr).eq(partition_key)
-            kwargs["KeyConditionExpression"] = partition_condition & Key(self._sort_attr).begins_with(row_key_prefix)
-        else:
-            kwargs["KeyConditionExpression"] = Key(self._partition_attr).eq(partition_key)
+        sort_key = Key(self._sort_attr)
+        sort_condition = sort_key.begins_with(row_key_prefix) if row_key_prefix else None
+        # DynamoDB allows one sort-key condition; the inclusive upper bound is folded into it.
+        if row_key_upper_bound is not None:
+            if not row_key_upper_bound:
+                return []
+            if not row_key_prefix:
+                sort_condition = sort_key.lte(row_key_upper_bound)
+            elif row_key_upper_bound < row_key_prefix:
+                return []
+            elif row_key_upper_bound.startswith(row_key_prefix):
+                sort_condition = sort_key.between(row_key_prefix, row_key_upper_bound)
+        condition = Key(self._partition_attr).eq(partition_key)
+        if sort_condition is not None:
+            condition = condition & sort_condition
+        kwargs: dict[str, Any] = {"Limit": limit, "ConsistentRead": True, "KeyConditionExpression": condition}
+        if after_row_key is not None:
+            kwargs["ExclusiveStartKey"] = {self._partition_attr: partition_key, self._sort_attr: after_row_key}
         items: list[dict[str, Any]] = []
         while len(items) < limit:
             kwargs["Limit"] = limit - len(items)
