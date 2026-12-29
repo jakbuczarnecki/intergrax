@@ -45,7 +45,8 @@ file. The Studio owns the records, the authorization and the effects; this exten
 2. Resume with `sfx_resume_session` (`workspace_id`, `scenario_id`). If there is no session, open one with
    `sfx_open_session` (`workspace_id`, `scenario_id`, `session_id`, `work_item_id`).
 3. Tell the user in plain words what is done, what comes next and what they still have to decide, then run one step.
-   Ask one question at a time. After every step give a short summary and say whether an independent review was done.
+   Ask one question at a time. After every step give a short summary, without ids and codes, and say whether
+   an independent review was done and whether later corrections were checked again.
 4. Save with `sfx_save_session` (`workspace_id`, `state`) after a completed step and when the user stops.
    Start from the state the Studio returned and change only what the step changed.
 5. Close by listing what the Studio recorded, what exists only as a local draft, the design defects that are still

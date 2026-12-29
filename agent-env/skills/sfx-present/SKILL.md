@@ -31,14 +31,14 @@ Give the user and the business owner one readable summary of the proposed scenar
 
 1. List the drafts found and the drafts missing. A missing draft is shown as missing, never summarized from memory.
 2. Spawn `sfx-critic` on the full draft set. It returns findings rated `BLOCKER`, `MAJOR`, `MINOR`, `INFO` and may write `critic_findings.md`.
-3. Write `presentation.md` in the language of the dialogue (ids, file names and contract terms stay as they are), with these sections, each short, in plain business language, with codes only in brackets:
+3. Write `presentation.md` in the language of the dialogue (ids, file names and contract terms stay as they are), with these sections, each short, in plain business language, without ids and codes (put them, with the technical detail, in `presentation_details.md`):
    - **Status:** "Proposal (L1 draft). Not approved, not built, not tested, not certified." Lifecycle `DRAFT`.
    - **Problem and objective:** from the problem statement and the specification.
    - **What the scenario does:** actors, main flow, human approval points, deterministic rules versus LLM steps. List each rule with its source (confirmed by the user, or not confirmed yet), the step that carries it out and the test case that checks it. A rule with no step or no test case is named as "not built" or "not checked".
    - **Reuse:** the proposed G-1 reuse ratio with the counts of all five `resolution` values (`NEW_REQUIRED` on its own line, so hosted scenario logic is not read as reuse), resolved capabilities with their owner paths, unresolved requirements with their `IQ` ids.
    - **Integrations:** each integration with its sandbox adapter kind, its `secret_ref` names, and its open PROD-Q obligations.
    - **Test plan:** case counts by kind, adversarial coverage, uncovered criteria. No results exist.
-   - **Review:** critic finding counts by severity and every `BLOCKER` and `MAJOR` in one plain sentence each. A finding that needs no decision of the user is fixed by the owning step skill before the presentation is shown.
+   - **Review:** critic finding counts by severity and every `BLOCKER` and `MAJOR` in one plain sentence each. A finding that needs no decision of the user is fixed by the owning step skill before the presentation is shown, and `sfx-critic` checks the corrected places once more; say so when that was not done.
    - **Open questions:** `blocking_for: draft` first, then `build` (every `UNRESOLVED` requirement and its `IQ` id), with who can answer them. A proposal with an open `build` blocker is not ready for Approve; say so in one line.
    - **Next decision:** a human approval of an exact blueprint version, outside SFX v0 (planned: API / MCP approval request). Build, sandbox run, catalog and timeline need the full service (STOP).
 4. With any `BLOCKER`, say so first and offer `sfx-blueprint` (Improve) or the owning step skill. Never present a blocked proposal as ready.
@@ -47,11 +47,12 @@ Give the user and the business owner one readable summary of the proposed scenar
 ## Outputs
 
 - `.tmp/sfx/<slug>/presentation.md` (companion summary, not a contract)
+- `.tmp/sfx/<slug>/presentation_details.md` (ids, rule texts, reuse numbers, integrations; not a contract)
 - `.tmp/sfx/<slug>/critic_findings.md` (written by the critic, optional)
 
 ## Validation
 
-Every number in the presentation comes from a draft (reuse ratio from `resolution_notes.md`, counts from the test plan). Every capability named carries its owner path. The text contains no approval, pass, certification or admission wording. Nothing is hashed; digests remain placeholders until the full service computes them.
+Every number in the presentation comes from a draft (reuse ratio from `resolution_notes.md`, counts from the test plan). Every capability named carries its owner path in `presentation_details.md`. The text contains no approval, pass, certification or admission wording. Nothing is hashed; digests remain placeholders until the full service computes them.
 
 ## Handoff
 

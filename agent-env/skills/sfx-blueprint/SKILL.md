@@ -38,8 +38,9 @@ State how the scenario is assembled from existing platform capabilities: capabil
 6. `tool_allowlist`: explicit, sorted by `tool_id`, each with `side_effect` `NONE` | `READ` | `WRITE`. Every tool serves a bound requirement. Every `WRITE` tool needs a matching approval point or a stated reason in the notes, and a resolved target store or queue.
 7. `authority_level`: `L1`, or `L2` as a proposal for a later sandbox run. `environment_profile`: `LAB` (the only allowed value).
 8. `integration_plan_ref` and `test_plan_ref`: `null` in v0. The integration and test plans reference the blueprint, not the reverse; linking both ways is left to later tooling.
-9. Write `blueprint_notes.md` (companion note): step sequence with the binding of each step, deterministic steps first; each LLM step with its one-line justification, prompt purpose, guardrails and budget (tokens, cost, time, steps); approval steps; data flow and tenant scope; integration placeholders (`secret_ref` names only, including the model provider); a "Requirements without a binding" section (each `UNRESOLVED` requirement, its `IQ` id and the step it blocks); the no-duplicate check (no new engine, registry, store, state machine, approval store or governance authority; no `ApplicationManifest` change); "Schema deviations".
-10. **Improve:** write the current blueprint to `versions/scenario_blueprint.v1.version-<n>.json`, write the new draft with `version` + 1, and write `blueprint_diff.md` (semantic diff: bindings, agents, tools, authority and notes that changed, with the reason for each).
+9. Write `blueprint_notes.md` (companion note): step sequence with the binding of each step, deterministic steps first; each LLM step with its one-line justification, prompt purpose, guardrails and budget (tokens, cost, time, steps); approval steps; every task a person has to do, with the id of the specification rule it comes from; data flow and tenant scope; integration placeholders (`secret_ref` names only, including the model provider); a "Requirements without a binding" section (each `UNRESOLVED` requirement, its `IQ` id and the step it blocks); the no-duplicate check (no new engine, registry, store, state machine, approval store or governance authority; no `ApplicationManifest` change); "Schema deviations".
+10. **Nothing extra as settled.** The design contains only what the specification says. A task, step, report or limit that no confirmed rule asks for (for example "the clerk types an explanation" or "the clerk logs the time") stays out of the blueprint and the notes, or is shown to the user as "my proposal, not agreed" and added only after a yes, as a new rule in a new specification version. Tell the user in one list what each person will have to do.
+11. **Improve:** write the current blueprint to `versions/scenario_blueprint.v1.version-<n>.json`, write the new draft with `version` + 1, and write `blueprint_diff.md` (semantic diff: bindings, agents, tools, authority and notes that changed, with the reason for each).
 
 ## Outputs
 
@@ -60,6 +61,7 @@ Read the schema and check: `required` fields, no extra field in the blueprint or
 
 - Write outside `.tmp/sfx/<slug>/`; never create `applications/<slug>_scenario/` or any product path.
 - Generate code, run the scaffold, or run any runtime, scenario, MCP tool or external call.
+- State a duty of a person, or any other design element, as agreed when no confirmed rule contains it.
 - Bind a capability the resolution report does not contain, or name one without its owner path.
 - Propose a second execution engine, registry, store, approval store or governance authority, or an `ApplicationManifest` change.
 - Propose `L3`, a production profile, live endpoints, or a secret value.

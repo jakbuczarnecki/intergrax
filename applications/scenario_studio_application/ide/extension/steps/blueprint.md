@@ -8,4 +8,6 @@ Persona: `personas/sfx-scenario-architect.md`.
 3. Check with `sfx canonicalize` and `sfx validate`.
 4. `sfx_store_blueprint` resolves the capabilities and stores the versioned blueprint; `sfx_diff_blueprint` shows what
    changed. Only that record can be approved (see `build-and-run.md`).
-5. Tell the user in plain words what the platform already has, what is missing, and which rule nothing carries out yet.
+5. The design contains only what the specification says. A task for a person that no confirmed rule asks for is shown as
+   "my proposal, not agreed" and goes in only after a yes, as a new rule in the specification.
+6. Tell the user in plain words what the platform already has, what is missing, and which rule nothing carries out yet.
