@@ -1,6 +1,7 @@
 // Sign-in state. The token lives in this component's memory only: a reload signs out.
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { createClient, type SfxClient } from "../api/client";
+import { clearDrafts } from "../screens/shared/drafts";
 
 export interface Session {
   signedIn: boolean;
@@ -38,6 +39,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [vault]);
   const signOut = useCallback(() => {
     vault.write(null);
+    clearDrafts();
     setWorkspace("");
     setSignedIn(false);
   }, [vault]);

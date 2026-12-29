@@ -1,0 +1,187 @@
+// SCR-09: the engineering job as the server records it, and the actions that move it.
+import { useState } from "react";
+import { GeneratedNotCertifiedBanner } from "../../components/Banner";
+import { Button } from "../../components/Button";
+import { Digest } from "../../components/Digest";
+import { EmptyState } from "../../components/states";
+import { StatusChip, type Tone } from "../../components/StatusChip";
+import { Table } from "../../components/Table";
+import { idPart, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
+import { useAction, useLoad, useScope } from "../shared/hooks";
+import { ActionFeedback, Code, Load, NotAvailable, RefLine, ScreenFrame, Tech } from "../shared/parts";
+import { words } from "../shared/words";
+
+type Job = Schemas["EngineeringJobRecord"];
+
+export async function readJobs(scope: Scope): Promise<Job[]> {
+  const jobs: Job[] = [];
+  for (const item of ofKind(await listArtifacts(scope), "engineering-job")) {
+    const { record } = await scope.client.call(
+      "show_job",
+      { workspace_id: scope.workspace, scenario_id: scope.scenarioId, job_id: idPart(item.artifact_id) },
+      { workspace: scope.workspace },
+    );
+    jobs.push(record);
+  }
+  return jobs;
+}
+
+const TONES: Record<Job["job_state"], Tone> = {
+  QUEUED: "neutral",
+  RUNNING: "info",
+  WAITING: "warning",
+  SUCCEEDED: "ok",
+  FAILED: "danger",
+  DEAD_LETTERED: "danger",
+};
+
+const GATE_TONES: Record<Schemas["GateStatus"], Tone> = { PASSED: "ok", FAILED: "danger", ERRORED: "danger" };
+
+function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged: () => void }) {
+  const run = useAction();
+  const checks = useAction();
+  const [safety, setSafety] = useState<Schemas["SafetyReportRecord"]>();
+  const jobId = idPart(job.artifact_id);
+  const body = { workspace_id: scope.workspace, scenario_id: scope.scenarioId, job_id: jobId };
+  const options = { workspace: scope.workspace };
+
+  return (
+    <article className="panel">
+      <h2>
+        Build job: {words(job.mode)} <StatusChip tone={TONES[job.job_state]} label={words(job.job_state)} />
+      </h2>
+      <p>
+        Attempt {job.attempt} of {job.max_attempts}.
+      </p>
+      {job.failure ? (
+        <div className="tone-danger">
+          <p>Failure: {job.failure.message}</p>
+          <Tech>
+            <code>{job.failure.code}</code>
+          </Tech>
+        </div>
+      ) : null}
+      {job.output ? (
+        <p>
+          Package {job.output.package.package_id} {job.output.package.package_version}
+        </p>
+      ) : (
+        <NotAvailable what="Package" why="The job has delivered no output." />
+      )}
+      <Tech>
+        <dl>
+          <dt>Job ID</dt>
+          <dd>
+            <code>{jobId}</code>
+          </dd>
+          <dt>Request it builds</dt>
+          <dd>
+            <RefLine reference={job.handoff_request_ref} />
+          </dd>
+          {job.sef_job_ref ? (
+            <>
+              <dt>SEF job</dt>
+              <dd>
+                <code>{job.sef_job_ref.job_id}</code>
+              </dd>
+            </>
+          ) : null}
+          {job.output ? (
+            <>
+              <dt>Package checksum</dt>
+              <dd>
+                <Digest value={job.output.package.package_checksum} />
+              </dd>
+              <dt>Generated files digest</dt>
+              <dd>
+                <Digest value={job.output.generated_tree_digest} />
+              </dd>
+            </>
+          ) : null}
+        </dl>
+      </Tech>
+      <Button
+        authority="L2"
+        onClick={() =>
+          run.run(async () => {
+            const { record } = await scope.client.call("run_job", body, options);
+            onChanged();
+            return "job_state" in record ? `The job is now: ${words(record.job_state)}.` : "The job was run.";
+          })
+        }
+      >
+        Run this job
+      </Button>
+      <p className="muted">Runs the recorded job in its own workspace and records the outcome.</p>
+      <ActionFeedback action={run} />
+      <Button
+        authority="L1"
+        disabledReason={job.output ? undefined : "Security checks need a delivered package."}
+        onClick={() =>
+          checks.run(async () => {
+            const { record } = await scope.client.call("check_safety", body, options);
+            setSafety(record);
+            return "Security checks recorded.";
+          })
+        }
+      >
+        Run security checks
+      </Button>
+      <ActionFeedback action={checks} />
+      {safety ? (
+        <Table
+          caption="Security checks"
+          rows={safety.report.results}
+          rowKey={(row) => row.gate}
+          emptyText="The report lists no check."
+          columns={[
+            { header: "Check", cell: (row) => <Code value={row.gate} /> },
+            { header: "Result", cell: (row) => <StatusChip tone={GATE_TONES[row.status]} label={words(row.status)} /> },
+            {
+              header: "Findings",
+              cell: (row) =>
+                row.findings.length === 0 ? (
+                  "none listed"
+                ) : (
+                  <ul>
+                    {row.findings.map((finding) => (
+                      <li key={`${finding.path}:${finding.line}:${finding.code}`}>
+                        {finding.detail} ({finding.path}, line {finding.line})
+                      </li>
+                    ))}
+                  </ul>
+                ),
+            },
+          ]}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+export function Build({ scenarioId }: { scenarioId: string }) {
+  const scope = useScope(scenarioId);
+  const [turn, setTurn] = useState(0);
+  const jobs = useLoad(`jobs ${scope.workspace} ${scenarioId}`, () => readJobs(scope));
+  const changed = () => {
+    setTurn((value) => value + 1);
+    jobs.reload();
+  };
+  return (
+    <ScreenFrame title="Build" scenarioId={scenarioId} stateKey={turn}>
+      <GeneratedNotCertifiedBanner />
+      <Load state={jobs} label="build jobs">
+        {(found) =>
+          found.length === 0 ? (
+            <EmptyState title="No build job yet">
+              <p>A job is created when an approved blueprint is submitted. Submit it from the command line or an IDE.</p>
+            </EmptyState>
+          ) : (
+            found.map((job) => <JobPanel key={job.artifact_id} scope={scope} job={job} onChanged={changed} />)
+          )
+        }
+      </Load>
+      <NotAvailable what="Build log and step list" why="API v1 records neither." />
+    </ScreenFrame>
+  );
+}

@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 import { NotBuilt, NotFound } from "../screens/NotBuilt";
 import { ScenarioProvider, useScenario } from "../screens/common-c/scenario";
 import { stateWords } from "../screens/common-c/words";
+import { STEP_SCREENS_D } from "../screens/routesD";
 import { SCREENS_C } from "./screensC";
 import { StateChip, Stepper } from "./Stepper";
 import { findStep } from "./steps";
@@ -33,6 +34,7 @@ export function ScenarioShell() {
     return <NotFound />;
   }
   const Screen = SCREENS_C[step.slug];
+  const LaterScreen = STEP_SCREENS_D[step.slug];
   return (
     <ScenarioProvider key={scenarioId} scenarioId={scenarioId}>
       <div className="scenario-shell">
@@ -42,7 +44,15 @@ export function ScenarioShell() {
           </p>
           <Stepper scenarioId={scenarioId} />
         </div>
-        <div>{Screen ? <Screen key={step.slug} /> : <NotBuilt name={step.label} />}</div>
+        <div>
+          {Screen ? (
+            <Screen key={step.slug} />
+          ) : LaterScreen ? (
+            <LaterScreen key={step.slug} scenarioId={scenarioId} />
+          ) : (
+            <NotBuilt name={step.label} />
+          )}
+        </div>
         <RightRail version={version} />
       </div>
     </ScenarioProvider>
