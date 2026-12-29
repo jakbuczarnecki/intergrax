@@ -210,6 +210,7 @@ def test_a_dossier_is_assembled_and_approved_by_a_human_who_did_not_author_it() 
         "scenario_id": catalog.SCENARIO,
         "dossier_ref": assembled.artifact_ref().model_dump(mode="json"),
         "reviewed_digest": assembled.canonical_digest,
+        "reason": "The dossier is complete.",
     }
 
     approver.ok("sfx.dossier_assemble", dossier.request(chain))

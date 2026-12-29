@@ -401,6 +401,7 @@ class Studio:
         return {
             "blueprint_ref": self.blueprint_ref,
             "reviewed_digest": self.blueprint["canonical_digest"],
+            "reason": "The design matches the stated goal.",
         }
 
     def approve(self) -> dict[str, Any]:
@@ -518,6 +519,7 @@ class Studio:
         return {
             "dossier_ref": _ref(dossier, "sfx.scenario_admission_dossier.v1"),
             "reviewed_digest": dossier["canonical_digest"],
+            "reason": "The dossier is complete.",
         }
 
     def export(self) -> dict[str, Any]:

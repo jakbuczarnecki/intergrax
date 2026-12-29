@@ -3,8 +3,8 @@
 """Workspace reads for the Studio client: scenarios, artifacts, versions, approvals, diff.
 
 Read only. Every value is taken from stored records and platform read contracts of the caller's
-tenant and workspace; lists are ordered by a stable key and paged by a bounded ``limit``. No SFX
-approval request or rejection is stored, so nothing here is reported as pending or rejected.
+tenant and workspace; lists are ordered by a stable key and paged by a bounded ``limit``. An approval
+is a decision binding; rejections and pending versions are read by ``approval_reads``.
 """
 
 from __future__ import annotations
@@ -60,8 +60,8 @@ from .support import Operation, command_operation, record_result, scope_of, stor
 
 MAX_PAGE: Final = 100
 PageLimit = Annotated[int, Field(ge=1, le=MAX_PAGE)]
-_DEFAULT_PAGE: Final = 50
-_TIMESTAMP: Final = TypeAdapter(Timestamp)
+DEFAULT_PAGE: Final = 50
+TIMESTAMP_ADAPTER: Final = TypeAdapter(Timestamp)
 
 #: Kinds whose versions are listed; other artifacts are named by ``sfx.list_artifacts`` only.
 _VERSIONED: Final[dict[str, type[SfxArtifactRecord]]] = {
@@ -94,18 +94,18 @@ class RecordedReasonReader(Protocol):
 
 class ListScenariosCommand(c.Command):
     after_scenario_id: Identifier | None = None
-    limit: PageLimit = _DEFAULT_PAGE
+    limit: PageLimit = DEFAULT_PAGE
 
 
 class ListArtifactsCommand(c.ScenarioCommand):
     after_artifact_id: Identifier | None = None
-    limit: PageLimit = _DEFAULT_PAGE
+    limit: PageLimit = DEFAULT_PAGE
 
 
 class ListVersionsCommand(c.ScenarioCommand):
     artifact_id: Identifier
     after_version: NonNegativeInt = 0
-    limit: PageLimit = _DEFAULT_PAGE
+    limit: PageLimit = DEFAULT_PAGE
 
 
 class ReadVersionCommand(c.ScenarioCommand):
@@ -116,7 +116,7 @@ class ReadVersionCommand(c.ScenarioCommand):
 class ListApprovalsCommand(c.Command):
     scenario_id: Identifier | None = None
     after_binding_id: Identifier | None = None
-    limit: PageLimit = _DEFAULT_PAGE
+    limit: PageLimit = DEFAULT_PAGE
 
 
 class DiffBlueprintCommand(c.ScenarioCommand):
@@ -191,24 +191,24 @@ class ApprovalListView(SfxContractModel):
     next_after_binding_id: Identifier | None
 
 
-def _page[ItemT](items: Sequence[ItemT], limit: int) -> tuple[Sequence[ItemT], ItemT | None]:
+def page_of[ItemT](items: Sequence[ItemT], limit: int) -> tuple[Sequence[ItemT], ItemT | None]:
     """The first ``limit`` items and, when more follow, the last one returned."""
     page = items[:limit]
     return page, page[-1] if len(items) > limit else None
 
 
-def _records(ports: SfxPorts) -> SfxArtifactStore:
+def records_of(ports: SfxPorts) -> SfxArtifactStore:
     return bound(ports.records, "records")
 
 
-def _work_item_ids(ports: SfxPorts, scope: SfxScope) -> tuple[str, ...]:
+def work_item_ids_of(ports: SfxPorts, scope: SfxScope) -> tuple[str, ...]:
     items = bound(ports.work_items, "work items").list_for_workspace(
         tenant_id=scope.tenant_id, workspace_id=scope.workspace_id
     )
     return tuple(sorted(item.work_item_id for item in items))
 
 
-def _split_artifact_id(artifact_id: str) -> tuple[str, str] | None:
+def split_artifact_id(artifact_id: str) -> tuple[str, str] | None:
     """``(scenario_id, kind)`` of an SFX artifact id, ``None`` for any other artifact."""
     segments = artifact_id.split(":")
     if len(segments) < 3 or segments[0] != "sfx":
@@ -218,16 +218,16 @@ def _split_artifact_id(artifact_id: str) -> tuple[str, str] | None:
 
 def _list_scenarios(ports: SfxPorts, command: ListScenariosCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
-    records = _records(ports)
+    records = records_of(ports)
     found: dict[str, str] = {}
-    for work_item_id in _work_item_ids(ports, scope):
+    for work_item_id in work_item_ids_of(ports, scope):
         for artifact_id in records.artifact_ids(scope, work_item_id):
-            parsed = _split_artifact_id(artifact_id)
+            parsed = split_artifact_id(artifact_id)
             if parsed is not None and artifact_id == sfx_artifact_id(parsed[0], LIFECYCLE_KIND):
                 found[parsed[0]] = work_item_id
     after = command.after_scenario_id
     ordered = [item for item in sorted(found) if after is None or item > after]
-    page, last = _page(ordered, command.limit)
+    page, last = page_of(ordered, command.limit)
     lifecycle = LifecycleStore(records)
     summaries: list[ScenarioSummary] = []
     for scenario_id in page:
@@ -259,12 +259,12 @@ def _scenario_artifacts(records: SfxArtifactStore, scope: SfxScope, scenario_id:
 
 def _list_artifacts(ports: SfxPorts, command: ListArtifactsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
-    records = _records(ports)
+    records = records_of(ports)
     after = command.after_artifact_id
     ordered = [
         item for item in _scenario_artifacts(records, scope, command.scenario_id) if after is None or item > after
     ]
-    page, last = _page(ordered, command.limit)
+    page, last = page_of(ordered, command.limit)
     view = ArtifactListView(
         scenario_id=command.scenario_id,
         artifacts=tuple(
@@ -280,7 +280,7 @@ def _list_artifacts(ports: SfxPorts, command: ListArtifactsCommand, context: Sfx
     return view_result("sfx.list_artifacts", "sfx.artifact_list_view.v1", view)
 
 
-def _bindings(ports: SfxPorts, scope: SfxScope, work_item_id: str) -> tuple[CollaborativeDecisionBinding, ...]:
+def bindings_of(ports: SfxPorts, scope: SfxScope, work_item_id: str) -> tuple[CollaborativeDecisionBinding, ...]:
     return bound(ports.decision_bindings, "decision bindings").list_for_work_item(
         tenant_id=scope.tenant_id, workspace_id=scope.workspace_id, work_item_id=work_item_id
     )
@@ -296,7 +296,7 @@ def _versioned_type(scenario_id: str, artifact_id: str) -> type[SfxArtifactRecor
 def _read_version(ports: SfxPorts, command: ReadVersionCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     record_type = _versioned_type(command.scenario_id, command.artifact_id)
-    record = _records(ports).get(scope, command.artifact_id, command.version, record_type)
+    record = records_of(ports).get(scope, command.artifact_id, command.version, record_type)
     if record is None:
         raise SfxError("sfx.persistence.not_found", "the version does not exist in the caller scope")
     return record_result("sfx.read_version", record)
@@ -304,15 +304,15 @@ def _read_version(ports: SfxPorts, command: ReadVersionCommand, context: SfxRequ
 
 def _list_versions(ports: SfxPorts, command: ListVersionsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
-    records = _records(ports)
+    records = records_of(ports)
     record_type = _versioned_type(command.scenario_id, command.artifact_id)
     history = records.history(scope, command.artifact_id, record_type)
     if not history:
         raise SfxError("sfx.persistence.not_found", "the artifact has no version in the caller scope")
-    page, last = _page([item for item in history if item.version > command.after_version], command.limit)
+    page, last = page_of([item for item in history if item.version > command.after_version], command.limit)
     approved: dict[str, list[str]] = {}
     for work_item_id in sorted({item.work_item_id for item in page}):
-        for binding in _bindings(ports, scope, work_item_id):
+        for binding in bindings_of(ports, scope, work_item_id):
             version = binding.work_artifact_version
             if version is not None:
                 approved.setdefault(version.work_artifact_version_id, []).append(binding.binding_id)
@@ -333,11 +333,11 @@ def _list_versions(ports: SfxPorts, command: ListVersionsCommand, context: SfxRe
     return view_result("sfx.list_versions", "sfx.version_list_view.v1", view)
 
 
-def _approval(
+def approval_summary(
     ports: SfxPorts, scope: SfxScope, binding: CollaborativeDecisionBinding, artifact_id: str, number: int
 ) -> ApprovalSummary:
-    records = _records(ports)
-    parsed = _split_artifact_id(artifact_id)
+    records = records_of(ports)
+    parsed = split_artifact_id(artifact_id)
     assert parsed is not None
     scenario_id, kind = parsed
     record = records.get(scope, artifact_id, number, _VERSIONED[kind])
@@ -368,19 +368,19 @@ def _approval(
         approval_kind=approval_kind,
         artifact_ref=record.artifact_ref(),
         approver=HumanApprover(principal_id=approver, actor_kind="HUMAN"),
-        decided_at=_TIMESTAMP.validate_python(binding.created_at),
+        decided_at=TIMESTAMP_ADAPTER.validate_python(binding.created_at),
         verdict="APPROVED" if verified else "UNVERIFIED",
         reason=reason,
         status="CURRENT" if records.current_version_number(scope, artifact_id) == number else "SUPERSEDED",
     )
 
 
-def _bound_version(binding: CollaborativeDecisionBinding, scenario_id: str | None) -> tuple[str, int] | None:
+def bound_version(binding: CollaborativeDecisionBinding, scenario_id: str | None) -> tuple[str, int] | None:
     """The approvable SFX version a binding names; ``None`` for every other binding."""
     version = binding.work_artifact_version
     if version is None:
         return None
-    parsed = _split_artifact_id(version.work_artifact_id)
+    parsed = split_artifact_id(version.work_artifact_id)
     if parsed is None or parsed[1] not in _APPROVABLE or scenario_id not in (None, parsed[0]):
         return None
     number = version.work_artifact_version_id.removeprefix(f"{version.work_artifact_id}:v")
@@ -392,9 +392,9 @@ def _bound_version(binding: CollaborativeDecisionBinding, scenario_id: str | Non
 def _list_approvals(ports: SfxPorts, command: ListApprovalsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     found: list[tuple[CollaborativeDecisionBinding, str, int]] = []
-    for work_item_id in _work_item_ids(ports, scope):
-        for binding in _bindings(ports, scope, work_item_id):
-            version = _bound_version(binding, command.scenario_id)
+    for work_item_id in work_item_ids_of(ports, scope):
+        for binding in bindings_of(ports, scope, work_item_id):
+            version = bound_version(binding, command.scenario_id)
             if version is not None:
                 found.append((binding, *version))
     found.sort(key=lambda item: (item[0].created_at, item[0].binding_id))
@@ -407,10 +407,10 @@ def _list_approvals(ports: SfxPorts, command: ListApprovalsCommand, context: Sfx
                 "sfx.persistence.not_found", "no such approval in the caller scope", pointer="/after_binding_id"
             )
         found = found[position + 1 :]
-    page, last = _page(found, command.limit)
+    page, last = page_of(found, command.limit)
     view = ApprovalListView(
         workspace_id=scope.workspace_id,
-        approvals=tuple(_approval(ports, scope, *item) for item in page),
+        approvals=tuple(approval_summary(ports, scope, *item) for item in page),
         next_after_binding_id=None if last is None else last[0].binding_id,
     )
     return view_result("sfx.list_approvals", "sfx.approval_list_view.v1", view)
@@ -418,7 +418,7 @@ def _list_approvals(ports: SfxPorts, command: ListApprovalsCommand, context: Sfx
 
 def _diff_blueprint(ports: SfxPorts, command: DiffBlueprintCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
-    records = _records(ports)
+    records = records_of(ports)
     artifact_id = sfx_artifact_id(command.scenario_id, BLUEPRINT_KIND)
 
     def state(number: int) -> BlueprintState:

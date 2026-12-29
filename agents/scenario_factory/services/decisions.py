@@ -14,6 +14,7 @@ import asyncio
 import hashlib
 import json
 from dataclasses import dataclass, fields
+from typing import Final
 
 from intergrax.contracts.decision_authorization import (
     DecisionGovernanceDecision,
@@ -38,6 +39,7 @@ from intergrax.contracts.decision_record import (
     candidate_decision_ref,
     validate_decision_artifact_kind,
 )
+from intergrax.contracts.decision_resolution import AuthoritativeResolutionRecord, DecisionResolution
 from intergrax.contracts.decision_revision import decision_revision_policy
 from intergrax.contracts.decision_verification import (
     VerificationStageKind,
@@ -58,6 +60,7 @@ from intergrax.runtime.decision_flow import (
     DecisionFlowGovernanceSpec,
     DecisionFlowHostAction,
     DecisionFlowRequest,
+    DecisionFlowResult,
     resume_decision_flow_after_human_review,
 )
 from intergrax.runtime.decision_human_review import (
@@ -86,12 +89,21 @@ from intergrax.runtime.human.persistence_errors import HumanDecisionPersistenceC
 from intergrax.utils.time_provider import SystemTimeProvider
 
 from ..blueprint.errors import ApprovalError
-from ..persistence.approval_subject import ApprovalSubject, approval_identity, approval_proposal
+from ..persistence.approval_subject import (
+    ApprovalSubject,
+    RecordedRejection,
+    approval_identity,
+    approval_proposal,
+)
 from ..persistence.scope import SfxScope
 
 APPROVAL_ARTIFACT_KIND = validate_decision_artifact_kind("sfx.approval")
 _STAGE_KIND = validate_verification_stage_kind("sfx.approval.subject_identity")
 _RULE_ID = "sfx.approval.human_required"
+#: Marks a record whose ``response_text`` is the person's own words.
+_STATED: Final = " reason:stated"
+#: The fixed text of a decision recorded without a reason; it is nobody's reason.
+_UNSTATED: Final = "approved"
 
 
 def approval_payload_codecs() -> DecisionArtifactPayloadCodecRegistry:
@@ -180,16 +192,104 @@ class PlatformApprovalDecisions:
         self._finalizations = finalizations
 
     def recorded_reason(self, proposal: DecisionProposalRef, *, approver_principal_id: str) -> str | None:
-        """The words stored with this person's approval, ``None`` when there is no such record."""
+        """The words this person gave with their approval, ``None`` when they gave none."""
         record = self._human_records.get_decision(
             _human_record_id(proposal, approver_principal_id), proposal.identity.tenant_id
         )
-        if record is None or not _is_approval_by(record, proposal, approver_principal_id):
+        if record is None or not _is_decision_by(record, proposal, approver_principal_id, HumanResponseVerdict.APPROVE):
+            return None
+        if record.response_text == _UNSTATED and not record.notes.endswith(_STATED):
             return None
         return record.response_text
 
-    def record(self, subject: ApprovalSubject, approver: HumanApproverEvidence) -> DecisionProposalRef:
+    def rejection(self, proposal: DecisionProposalRef) -> RecordedRejection | None:
+        """The final rejection of this proposal, ``None`` unless the platform finalized one."""
+        if not _is_rejected(self._outcome(proposal), proposal):
+            return None
+        identity = proposal.identity
+        # Oldest first: a later rejection never replaces the first one's words.
+        for record in self._human_records.list_for_task(str(identity.execution.task_id), identity.tenant_id):
+            principal_id = record.approver.auth_subject
+            if record.decision_id == _human_record_id(proposal, principal_id) and _is_decision_by(
+                record, proposal, principal_id, HumanResponseVerdict.REJECT
+            ):
+                return RecordedRejection(
+                    record_id=record.decision_id,
+                    principal_id=principal_id,
+                    reason=record.response_text,
+                    decided_at=record.created_at_utc,
+                )
+        return None
+
+    def record(
+        self, subject: ApprovalSubject, approver: HumanApproverEvidence, reason: str | None = None
+    ) -> DecisionProposalRef:
         """Human record, resumed flow, durable commit; the caller has passed every check."""
+        proposal = approval_proposal(subject)
+        if _is_rejected(self._outcome(proposal), proposal):
+            raise ApprovalError(
+                "this version was rejected; approve a new version", code="sfx.approval.version_rejected"
+            )
+        resumed = self._review(subject, approver, HumanResponseVerdict.APPROVE, reason)
+        accepted = resumed.accepted_decision
+        if (
+            resumed.host_action is not DecisionFlowHostAction.CONTINUE
+            or resumed.authorization is None
+            or accepted is None
+        ):
+            raise ApprovalError("the decision flow did not allow it", code="sfx.approval.decision_refused")
+        self._commit(proposal, accepted)
+        return proposal
+
+    def reject(self, subject: ApprovalSubject, approver: HumanApproverEvidence, reason: str) -> RecordedRejection:
+        """The same flow with a rejecting person; the platform finalizes ``REJECTED``."""
+        proposal = approval_proposal(subject)
+        outcome = self._outcome(proposal)
+        if isinstance(outcome, AuthoritativeAcceptedDecision):
+            raise ApprovalError("this version is already approved", code="sfx.approval.already_approved")
+        if outcome is not None:
+            first = self.rejection(proposal)
+            if first is not None and first.principal_id == approver.auth_subject:
+                return first
+            raise ApprovalError("this version is already rejected", code="sfx.approval.version_rejected")
+        resumed = self._review(subject, approver, HumanResponseVerdict.REJECT, reason)
+        rejected = resumed.resolution_record
+        if resumed.host_action is not DecisionFlowHostAction.BLOCK or rejected is None:
+            raise ApprovalError("the decision flow did not record it", code="sfx.approval.decision_refused")
+        self._commit(proposal, rejected)
+        recorded = self.rejection(proposal)
+        if recorded is None:
+            raise ApprovalError("the rejection is not on record", code="sfx.approval.decision_conflict")
+        return recorded
+
+    def _outcome(self, proposal: DecisionProposalRef) -> object:
+        state = self._finalizations.load_guard_state(key=decision_finalization_key(proposal.identity))
+        return None if state is None else state.authoritative_outcome
+
+    def _commit(
+        self,
+        proposal: DecisionProposalRef,
+        outcome: AuthoritativeAcceptedDecision[object] | AuthoritativeResolutionRecord,
+    ) -> None:
+        committed = commit_durable_authoritative_outcome(
+            self._finalizations,
+            key=decision_finalization_key(proposal.identity),
+            requested_outcome=outcome,
+        )
+        if committed.disposition is not DecisionDurableFinalizationDisposition.CONFLICT:
+            return
+        # Another decision won the race; say which one.
+        if isinstance(outcome, AuthoritativeAcceptedDecision):
+            raise ApprovalError("this version was rejected meanwhile", code="sfx.approval.version_rejected")
+        raise ApprovalError("this version was approved meanwhile", code="sfx.approval.already_approved")
+
+    def _review(
+        self,
+        subject: ApprovalSubject,
+        approver: HumanApproverEvidence,
+        verdict: HumanResponseVerdict,
+        reason: str | None,
+    ) -> DecisionFlowResult[object]:
         identity = approval_identity(subject)
         gate: CanonicalDecisionFlowGate[object] = CanonicalDecisionFlowGate(
             capabilities=DecisionFlowGateCapabilities(
@@ -231,30 +331,14 @@ class PlatformApprovalDecisions:
             review = pending.human_review_pending
             if pending.host_action is not DecisionFlowHostAction.PENDING_HUMAN or review is None:
                 raise ApprovalError("the flow did not ask for a person", code="sfx.approval.decision_refused")
-            proposal = approval_proposal(subject)
-            record = self._human_record(proposal, subject, approver)
-            resumed = resume_decision_flow_after_human_review(
+            record = self._human_record(approval_proposal(subject), subject, approver, verdict, reason)
+            return resume_decision_flow_after_human_review(
                 gate=gate,
                 pending_result=pending,
                 decision=decision_human_review_decision_from_human_record(request=review.request, record=record),
             ).result
         finally:
             reset_active_decision_lifecycle_host(token)
-        accepted = resumed.accepted_decision
-        if (
-            resumed.host_action is not DecisionFlowHostAction.CONTINUE
-            or resumed.authorization is None
-            or accepted is None
-        ):
-            raise ApprovalError("the decision flow did not allow it", code="sfx.approval.decision_refused")
-        committed = commit_durable_authoritative_outcome(
-            self._finalizations,
-            key=decision_finalization_key(identity),
-            requested_outcome=accepted,
-        )
-        if committed.disposition is DecisionDurableFinalizationDisposition.CONFLICT:
-            raise ApprovalError("another outcome is already final", code="sfx.approval.decision_conflict")
-        return proposal
 
     def is_approved(
         self,
@@ -280,13 +364,17 @@ class PlatformApprovalDecisions:
         ):
             return False
         record = self._human_records.get_decision(_human_record_id(proposal, approver_principal_id), identity.tenant_id)
-        return record is not None and _is_approval_by(record, proposal, approver_principal_id)
+        return record is not None and _is_decision_by(
+            record, proposal, approver_principal_id, HumanResponseVerdict.APPROVE
+        )
 
     def _human_record(
         self,
         proposal: DecisionProposalRef,
         subject: ApprovalSubject,
         approver: HumanApproverEvidence,
+        verdict: HumanResponseVerdict,
+        reason: str | None,
     ) -> HumanDecisionRecord:
         """Insert once; a retry reads the record the first attempt wrote."""
         record_id = _human_record_id(proposal, approver.auth_subject)
@@ -294,6 +382,7 @@ class PlatformApprovalDecisions:
         record = self._human_records.get_decision(record_id, tenant_id)
         if record is None:
             execution = proposal.identity.execution
+            notes = f"{subject.approval_kind} {subject.artifact_id} v{subject.version} {subject.digest}"
             try:
                 record = self._human_records.record(
                     HumanDecisionRecord(
@@ -303,23 +392,36 @@ class PlatformApprovalDecisions:
                         tenant_id=tenant_id,
                         user_id=approver.user_id,
                         approver=approver,
-                        verdict=HumanResponseVerdict.APPROVE,
-                        response_text="approved",
+                        verdict=verdict,
+                        response_text=_UNSTATED if reason is None else reason,
                         created_at_utc=SystemTimeProvider.utc_now().isoformat(),
-                        notes=f"{subject.approval_kind} {subject.artifact_id} v{subject.version} {subject.digest}",
+                        notes=notes if reason is None else notes + _STATED,
                     )
                 )
             except HumanDecisionPersistenceConflictError:
                 record = self._human_records.get_decision(record_id, tenant_id)
-        if record is None or not _is_approval_by(record, proposal, approver.auth_subject):
+        if record is None or not _is_decision_by(record, proposal, approver.auth_subject, verdict):
             raise ApprovalError("the human record does not match", code="sfx.approval.decision_conflict")
         return record
 
 
-def _is_approval_by(record: HumanDecisionRecord, proposal: DecisionProposalRef, principal_id: str) -> bool:
+def _is_rejected(outcome: object, proposal: DecisionProposalRef) -> bool:
+    return (
+        isinstance(outcome, AuthoritativeResolutionRecord)
+        and outcome.identity == proposal.identity
+        and outcome.resolution is DecisionResolution.REJECTED
+    )
+
+
+def _is_decision_by(
+    record: HumanDecisionRecord,
+    proposal: DecisionProposalRef,
+    principal_id: str,
+    verdict: HumanResponseVerdict,
+) -> bool:
     approver = record.approver
     return (
-        record.verdict is HumanResponseVerdict.APPROVE
+        record.verdict is verdict
         and record.task_id == str(proposal.identity.execution.task_id)
         and record.tenant_id == proposal.identity.tenant_id
         and approver is not None

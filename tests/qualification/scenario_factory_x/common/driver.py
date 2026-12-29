@@ -397,7 +397,11 @@ class StudioDriver:
         )
         out["approval"] = self.record(
             "approve_blueprint",
-            {"blueprint_ref": blueprint_ref, "reviewed_digest": blueprint["canonical_digest"]},
+            {
+                "blueprint_ref": blueprint_ref,
+                "reviewed_digest": blueprint["canonical_digest"],
+                "reason": "SIMULATED approval of the qualification run.",
+            },
             token=approver,
         )
         integrations = [

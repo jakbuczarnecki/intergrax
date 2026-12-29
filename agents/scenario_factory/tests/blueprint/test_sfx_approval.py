@@ -16,6 +16,7 @@ from agents.scenario_factory import contracts as c
 from agents.scenario_factory.blueprint import ApprovalError
 from agents.scenario_factory.blueprint.approval import approval_subject
 from agents.scenario_factory.persistence import SfxScope, approval_proposal
+from agents.scenario_factory.persistence.approval_subject import RecordedRejection
 from agents.scenario_factory.services.decisions import PlatformApprovalDecisions
 from agents.scenario_factory.tests.blueprint.support import (
     APPROVER,
@@ -193,3 +194,108 @@ def test_dossier_export_has_its_own_human_decision() -> None:
     }
     assert _approve(harness, item, **export).approval_kind == "DOSSIER_EXPORT"
     assert _records(harness) == 2
+
+
+def _reject(harness: Harness, item: Composed, **overrides: Any) -> RecordedRejection:
+    arguments: dict[str, Any] = {
+        "approval_kind": "BLUEPRINT_APPROVAL",
+        "artifact": item.blueprint,
+        "reviewed_digest": item.blueprint.canonical_digest,
+        "approver": evidence(),
+        "principal": principal(),
+        "contributors": (item.spec.created_by,),
+        "reason": "The plan misses an integration.",
+        **overrides,
+    }
+    if "version_ref" not in arguments:
+        arguments["version_ref"] = harness.publish(item.blueprint)
+    return harness.service.reject(**arguments)
+
+
+def _decisions(harness: Harness) -> PlatformApprovalDecisions:
+    return PlatformApprovalDecisions(human_records=harness.human_records, finalizations=harness.finalizations)
+
+
+def _proposal(item: Composed):
+    return approval_proposal(approval_subject("BLUEPRINT_APPROVAL", item.blueprint))
+
+
+def test_the_first_reason_of_an_approval_is_the_one_on_record() -> None:
+    harness, item = Harness(), composed()
+    version_ref = harness.publish(item.blueprint)
+
+    _approve(harness, item, version_ref=version_ref, reason="Fits the goal.")
+    _approve(harness, item, version_ref=version_ref, reason="Another reason.")
+
+    reason = _decisions(harness).recorded_reason(_proposal(item), approver_principal_id=APPROVER)
+    assert reason == "Fits the goal."
+
+
+def test_an_approval_recorded_without_a_reason_states_none() -> None:
+    harness, item = Harness(), composed()
+    _approve(harness, item)
+
+    assert _decisions(harness).recorded_reason(_proposal(item), approver_principal_id=APPROVER) is None
+
+
+def test_a_rejection_is_final_and_keeps_the_first_reason() -> None:
+    harness, item = Harness(), composed()
+    version_ref = harness.publish(item.blueprint)
+
+    first = _reject(harness, item, version_ref=version_ref)
+    again = _reject(harness, item, version_ref=version_ref, reason="Another reason.")
+
+    assert again == first
+    assert first.reason == "The plan misses an integration."
+    assert first.principal_id == APPROVER
+    assert _decisions(harness).rejection(_proposal(item)) == first
+
+
+def test_a_rejected_version_is_not_approved() -> None:
+    harness, item = Harness(), composed()
+    version_ref = harness.publish(item.blueprint)
+    _reject(harness, item, version_ref=version_ref)
+
+    with pytest.raises(ApprovalError) as refused:
+        _approve(harness, item, version_ref=version_ref, reason="Fits the goal.")
+
+    assert refused.value.code == "sfx.approval.version_rejected"
+    assert _decisions(harness).recorded_reason(_proposal(item), approver_principal_id=APPROVER) is None
+
+
+def test_an_approved_version_is_not_rejected() -> None:
+    harness, item = Harness(), composed()
+    version_ref = harness.publish(item.blueprint)
+    approval = _approve(harness, item, version_ref=version_ref)
+
+    with pytest.raises(ApprovalError) as refused:
+        _reject(harness, item, version_ref=version_ref)
+
+    assert refused.value.code == "sfx.approval.already_approved"
+    assert _decisions(harness).rejection(_proposal(item)) is None
+    _require(harness, item, approval)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"approver": evidence(auth_mode=HumanApproverAuthMode.API_KEY)},
+        {"principal": principal(kind=PrincipalKind.AGENT)},
+        {"principal": principal(tenant_id="tenant-other")},
+        {"reviewed_digest": "sha256:" + "0" * 64},
+    ],
+)
+def test_non_human_foreign_or_stale_rejections_record_nothing(overrides: dict[str, Any]) -> None:
+    harness, item = Harness(), composed()
+
+    with pytest.raises(ApprovalError):
+        _reject(harness, item, **overrides)
+
+    assert _decisions(harness).rejection(_proposal(item)) is None
+
+
+def test_the_author_does_not_reject_their_own_design() -> None:
+    with pytest.raises(ApprovalError, match="self-approval"):
+        _reject(
+            Harness(("user-author",)), composed(), approver=evidence("user-author"), principal=principal("user-author")
+        )

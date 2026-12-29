@@ -36,6 +36,16 @@ class ApprovalSubject:
         return asdict(self)
 
 
+@dataclass(frozen=True, slots=True)
+class RecordedRejection:
+    """A final rejection as the platform human record states it."""
+
+    record_id: str
+    principal_id: str
+    reason: str
+    decided_at: str
+
+
 def _hex(salt: str, payload: dict[str, str | int]) -> str:
     wire = json.dumps([salt, payload], sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(wire.encode("ascii")).hexdigest()[:32]

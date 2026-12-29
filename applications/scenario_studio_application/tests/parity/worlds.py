@@ -43,6 +43,7 @@ from agents.scenario_factory.persistence import (
     sfx_artifact_id,
 )
 from agents.scenario_factory.services import SfxServiceLayer
+from agents.scenario_factory.services import decisions as sfx_decisions
 from agents.scenario_factory.services import ports as service_ports
 from agents.scenario_factory.services.approvals import RecordedBlueprintApprovals
 from agents.scenario_factory.services.discovery_records import StoredDiscoveryRecords
@@ -520,6 +521,7 @@ def _planning_world(_: Path) -> World:
         "scenario_id": design.scenario_id,
         "blueprint_ref": _data(design.artifact_ref()),
         "reviewed_digest": design.canonical_digest,
+        "reason": "Reviewed.",
     }
 
     def prepare(invoke: Invoke, _: str) -> dict[str, Any]:
@@ -617,6 +619,14 @@ def _value_world(operation_id: str) -> Callable[[Path], World]:
 # Operations seeded by the walk of one composed Studio (``serving.lifecycle_support``).
 
 
+class _FrozenTimeProvider:
+    """Test double of the time provider that stamps the platform human record."""
+
+    @staticmethod
+    def utc_now() -> datetime:
+        return datetime.fromisoformat(studio_support.NOW)
+
+
 class _FrozenTime(datetime):
     """Test double of the wall clock, so both worlds store the same instants."""
 
@@ -630,6 +640,7 @@ def _freeze() -> pytest.MonkeyPatch:
     patch = pytest.MonkeyPatch()
     for module in (composition, jobs_service, service_ports, decision_binding_application, decision_binding_service):
         patch.setattr(module, "datetime", _FrozenTime)
+    patch.setattr(sfx_decisions, "SystemTimeProvider", _FrozenTimeProvider)
     ids = count(1)
     for module in (checkpoint_models, execution_identity):
         patch.setattr(module, "uuid4", lambda: UUID(int=next(ids) << 64))
@@ -698,6 +709,11 @@ def _seed_blueprint(studio: studio_support.Studio) -> dict[str, Any]:
 def _seed_approval(studio: studio_support.Studio) -> dict[str, Any]:
     studio.walk_to("BLUEPRINTED")
     return _named(studio.approval_body())
+
+
+def _seed_pending(studio: studio_support.Studio) -> dict[str, Any]:
+    studio.walk_to("BLUEPRINTED")
+    return {}
 
 
 def _seed_submission(studio: studio_support.Studio) -> dict[str, Any]:
@@ -877,6 +893,9 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.show_job": _job_world(_submitted),
     "sfx.list_scenarios": _studio_world(_seed_listing({})),
     "sfx.list_approvals": _studio_world(_seed_listing({})),
+    "sfx.list_rejections": _studio_world(_seed_listing({})),
+    "sfx.list_pending_approvals": _studio_world(_seed_pending),
+    "sfx.read_approval_package": _studio_world(_seed_listing(_named({"version": 1}))),
     "sfx.list_artifacts": _studio_world(_seed_listing(_named({}))),
     "sfx.list_versions": _studio_world(
         _seed_listing(_named({"artifact_id": f"sfx:{studio_support.SCENARIO}:blueprint"}))
@@ -920,6 +939,7 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.certify_sandbox": _studio_world(_seed_certification, user_id=studio_support.APPROVER),
     "sfx.store_blueprint": _studio_world(_seed_blueprint),
     "sfx.approve_blueprint": _studio_world(_seed_approval, user_id=studio_support.APPROVER),
+    "sfx.reject_blueprint": _studio_world(_seed_approval, user_id=studio_support.APPROVER),
     "sfx.store_integration_plan": _studio_world(_seed_integration_plan),
     "sfx.dossier_assemble": _studio_world(_seed_dossier),
     "sfx.approve_dossier_export": _studio_world(_seed_export_approval, user_id=studio_support.RELEASER),

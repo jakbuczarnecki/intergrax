@@ -4,7 +4,8 @@ No persona acts here. The Studio enforces who may do what; a refusal is final.
 
 | What | Tool | Who |
 |---|---|---|
-| Approve the blueprint digest | `sfx_approve_blueprint` | the human, in the Studio |
+| Approve the blueprint digest, with a reason | `sfx_approve_blueprint` | the human, in the Studio |
+| Or reject it, with a reason | `sfx_reject_blueprint` | the human, in the Studio |
 | Prepare the delegated engineering draft | `sfx_prepare_engineering_draft` | agent, on request |
 | Hand off to engineering | `sfx_submit_engineering`, `sfx_submit_agentic_handoff` | the human, in the Studio |
 | Run the engineering job | `sfx_run_job` | only when the user asks |

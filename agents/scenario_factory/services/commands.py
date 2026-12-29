@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from intergrax.contracts.decision_record import DecisionProposalRef
-from pydantic import JsonValue, ValidationError
+from pydantic import JsonValue, StringConstraints, ValidationError
 
 from ..candidates import MetricRule
 from ..canonical import canonical_json_bytes
@@ -37,6 +37,9 @@ from ..resolution.resolver import CapabilityClaim
 from ..testplan import AcceptanceTruth, PlanningRequest
 from .artifacts import _parse_object
 from .errors import SfxError
+
+#: The words a person gives with a decision.
+Reason = Annotated[str, StringConstraints(min_length=1, max_length=2000, pattern=r"\S")]
 
 
 class Command(SfxContractModel):
@@ -65,6 +68,16 @@ class ApproveBlueprintCommand(ScenarioCommand):
     blueprint_ref: ArtifactVersionRef
     #: The digest the human reviewed.
     reviewed_digest: Digest
+    reason: Reason
+    #: Derived by the service; one that is sent must be of this exact artifact version.
+    decision_proposal: DecisionProposalRef | None = None
+
+
+class RejectBlueprintCommand(ScenarioCommand):
+    blueprint_ref: ArtifactVersionRef
+    #: The digest the human reviewed.
+    reviewed_digest: Digest
+    reason: Reason
     #: Derived by the service; one that is sent must be of this exact artifact version.
     decision_proposal: DecisionProposalRef | None = None
 
@@ -75,6 +88,7 @@ class ApproveDossierExportCommand(ScenarioCommand):
     dossier_ref: ArtifactVersionRef
     #: The digest the human reviewed.
     reviewed_digest: Digest
+    reason: Reason
     #: Derived by the service; one that is sent must be of this exact artifact version.
     decision_proposal: DecisionProposalRef | None = None
 

@@ -249,6 +249,13 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.approve_blueprint": lambda _: _scenario(
         blueprint_ref=_BLUEPRINT,
         reviewed_digest=_DIGEST,
+        reason="Reviewed.",
+        decision_proposal=TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
+    ),
+    "sfx.reject_blueprint": lambda _: _scenario(
+        blueprint_ref=_BLUEPRINT,
+        reviewed_digest=_DIGEST,
+        reason="The plan misses an integration.",
         decision_proposal=TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
     ),
     "sfx.plan_tests": lambda _: {"workspace_id": WORKSPACE, "approval_ref": "approval-1", "planning": _planning()},
@@ -274,6 +281,7 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.approve_dossier_export": lambda _: _scenario(
         dossier_ref=_DOSSIER,
         reviewed_digest=_DIGEST,
+        reason="Reviewed.",
         decision_proposal=TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
     ),
     "sfx.autonomy_read": _grant_query,
@@ -320,6 +328,9 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.submit_delegated": _submit_delegated,
     "sfx.list_scenarios": lambda _: {"workspace_id": WORKSPACE, "limit": 10},
     "sfx.list_approvals": lambda _: {"workspace_id": WORKSPACE, "limit": 10},
+    "sfx.list_rejections": lambda _: {"workspace_id": WORKSPACE, "limit": 10},
+    "sfx.list_pending_approvals": lambda _: {"workspace_id": WORKSPACE, "limit": 10},
+    "sfx.read_approval_package": lambda _: _scenario(version=1),
     "sfx.list_artifacts": lambda _: _scenario(limit=10),
     "sfx.list_versions": lambda _: _scenario(artifact_id="sfx:ref1:blueprint"),
     "sfx.read_version": lambda _: _scenario(artifact_id="sfx:ref1:blueprint", version=1),

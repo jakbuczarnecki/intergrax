@@ -484,6 +484,7 @@ def _approve_dossier_export(
         decision_proposal=command.decision_proposal,
         approver=evidence,
         principal=principal,
+        reason=command.reason,
     )
     if head is not None and head.to == "SANDBOX_CERTIFIED":
         progress.advance(

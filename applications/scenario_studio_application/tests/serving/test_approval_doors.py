@@ -38,6 +38,7 @@ def _approval_body() -> bytes:
                 "canonical_digest": digest,
             },
             "reviewed_digest": digest,
+            "reason": "Reviewed.",
             "decision_proposal": TypeAdapter(DecisionProposalRef).dump_python(proposal(), mode="json"),
         }
     ).encode()

@@ -44,6 +44,7 @@ from ..mission.step_job import MissionStepView
 from ..persistence.contracts import CandidateIteration, MissionRecord
 from ..safety.recorded import SafetyReportRecord
 from ..value.contracts import CommercialHandoff
+from .approval_reads import ApprovalPackageView, PendingApprovalListView, RejectionListView, RejectionSummary
 from .delivery import DeliveryView
 from .lifecycle_read import LifecycleStreamView
 from .product import DiscoveryTurnView
@@ -86,6 +87,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.save_session": (SfxSessionState,),
     "sfx.resume_session": (SfxSessionState,),
     "sfx.approve_blueprint": (ScenarioApprovalRef,),
+    "sfx.reject_blueprint": (RejectionSummary,),
     "sfx.plan_tests": (ScenarioTestPlan,),
     "sfx.submit_engineering": (EngineeringJobRecord,),
     "sfx.show_job": (EngineeringJobRecord,),
@@ -133,6 +135,9 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.list_artifacts": (ArtifactListView,),
     "sfx.list_versions": (VersionListView,),
     "sfx.list_approvals": (ApprovalListView,),
+    "sfx.list_rejections": (RejectionListView,),
+    "sfx.list_pending_approvals": (PendingApprovalListView,),
+    "sfx.read_approval_package": (ApprovalPackageView,),
     "sfx.diff_blueprint": (BlueprintDiff,),
     "sfx.read_version": VERSIONED_TYPES,
 }

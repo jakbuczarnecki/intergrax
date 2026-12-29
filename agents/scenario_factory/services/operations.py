@@ -28,6 +28,7 @@ from ..contracts import (
     EngineeringJobRecord,
     PrincipalRef,
     ScenarioBlueprint,
+    ScenarioLifecycleRecord,
     ScenarioTestPlan,
 )
 from ..discovery.errors import DiscoveryError
@@ -54,6 +55,7 @@ from ..specification.validator import SpecificationInvalidError
 from ..testplan import ScenarioPlanError, plan_scenario_tests
 from . import commands as c
 from .access import require_member
+from .approval_reads import APPROVAL_READ_OPERATIONS, DECIDABLE_STATES, rejection_summary
 from .approvals import blueprint_contributors
 from .catalog import CORE_CATALOG, OperationCatalog
 from .certification import CERTIFICATION_OPERATIONS
@@ -155,41 +157,54 @@ def _resume_session(ports: SfxPorts, command: c.ScenarioCommand, context: SfxReq
 # Blueprint approval and test plan.
 
 
-def _approve_blueprint(ports: SfxPorts, command: c.ApproveBlueprintCommand, context: SfxRequestContext) -> SfxResult:
+@dataclass(frozen=True)
+class _ReviewedBlueprint:
+    """What a decision on the current blueprint version is made from."""
+
+    arguments: dict[str, Any]
+    progress: ScenarioProgress
+    head: ScenarioLifecycleRecord | None
+
+
+def _reviewed_blueprint(
+    ports: SfxPorts,
+    command: c.ApproveBlueprintCommand | c.RejectBlueprintCommand,
+    context: SfxRequestContext,
+) -> _ReviewedBlueprint:
     scope = scope_of(context, command.workspace_id)
     evidence, principal = human_approver(context, scope.tenant_id)
     records = bound(ports.records, "records")
     stored = records.require_reference(scope, command.scenario_id, command.blueprint_ref)
     blueprint = stored_record(records, scope, command.scenario_id, command.blueprint_ref, ScenarioBlueprint)
     progress = ScenarioProgress(ports, scope, command.scenario_id, actor_of(context))
-    head = progress.require(
-        "BLUEPRINTED",
-        "APPROVED",
-        "BUILDING",
-        "BUILT",
-        "SANDBOX_TESTED",
-        "SANDBOX_CERTIFIED",
-        "ADMISSION_DOSSIER_READY",
-    )
+    head = progress.require(*DECIDABLE_STATES)
     current = records.current(scope, blueprint.artifact_id, ScenarioBlueprint)
     if current is None or current.artifact_ref() != command.blueprint_ref:
-        raise SfxTransitionRejected("only the current blueprint version is approved")
-    approval = bound(ports.approvals, "approvals").approve(
-        approval_kind="BLUEPRINT_APPROVAL",
-        artifact=blueprint,
-        reviewed_digest=command.reviewed_digest,
-        version_ref=WorkArtifactVersionRef(
+        raise SfxTransitionRejected("only the current blueprint version is decided")
+    arguments: dict[str, Any] = {
+        "approval_kind": "BLUEPRINT_APPROVAL",
+        "artifact": blueprint,
+        "reviewed_digest": command.reviewed_digest,
+        "version_ref": WorkArtifactVersionRef(
             tenant_id=scope.tenant_id,
             workspace_id=scope.workspace_id,
             work_item_id=stored.work_item_id,
             work_artifact_id=stored.work_artifact_id,
             work_artifact_version_id=stored.work_artifact_version_id,
         ),
-        decision_proposal=command.decision_proposal,
-        approver=evidence,
-        principal=principal,
-        contributors=blueprint_contributors(records, scope, blueprint),
-    )
+        "decision_proposal": command.decision_proposal,
+        "approver": evidence,
+        "principal": principal,
+        "contributors": blueprint_contributors(records, scope, blueprint),
+        "reason": command.reason,
+    }
+    return _ReviewedBlueprint(arguments, progress, head)
+
+
+def _approve_blueprint(ports: SfxPorts, command: c.ApproveBlueprintCommand, context: SfxRequestContext) -> SfxResult:
+    reviewed = _reviewed_blueprint(ports, command, context)
+    progress, head = reviewed.progress, reviewed.head
+    approval = bound(ports.approvals, "approvals").approve(**reviewed.arguments)
     if head is not None:
         if head.to == "BLUEPRINTED":
             progress.advance(
@@ -209,6 +224,15 @@ def _approve_blueprint(ports: SfxPorts, command: c.ApproveBlueprintCommand, cont
                 reason="a human approved a new blueprint version",
             )
     return record_result("sfx.approve_blueprint", approval)
+
+
+def _reject_blueprint(ports: SfxPorts, command: c.RejectBlueprintCommand, context: SfxRequestContext) -> SfxResult:
+    """A rejection moves no lifecycle state and makes no binding; a new version is needed."""
+    reviewed = _reviewed_blueprint(ports, command, context)
+    artifact: ScenarioBlueprint = reviewed.arguments["artifact"]
+    rejection = bound(ports.approvals, "approvals").reject(**reviewed.arguments)
+    view = rejection_summary(artifact, rejection, current=True)
+    return view_result("sfx.reject_blueprint", "sfx.rejection_view.v1", view)
 
 
 def _plan_tests(ports: SfxPorts, command: c.PlanTestsCommand, context: SfxRequestContext) -> SfxResult:
@@ -483,6 +507,7 @@ _COMMAND_OPERATIONS = (
     command_operation("sfx.save_session", "L1", c.SaveSessionCommand, _save_session),
     command_operation("sfx.resume_session", "L0", c.ScenarioCommand, _resume_session, writes=False),
     command_operation("sfx.approve_blueprint", "L2", c.ApproveBlueprintCommand, _approve_blueprint),
+    command_operation("sfx.reject_blueprint", "L2", c.RejectBlueprintCommand, _reject_blueprint),
     command_operation("sfx.plan_tests", "L1", c.PlanTestsCommand, _plan_tests),
     command_operation("sfx.submit_engineering", "L2", c.SubmitEngineeringCommand, _submit_engineering),
     command_operation("sfx.show_job", "L0", c.JobCommand, _show_job, writes=False),
@@ -503,6 +528,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *CERTIFICATION_OPERATIONS,
     *DELIVERY_OPERATIONS,
     *READ_OPERATIONS,
+    *APPROVAL_READ_OPERATIONS,
 )
 
 #: Input model of every operation added here, for door schemas.

@@ -47,7 +47,7 @@ from ..contracts import (
     SfxArtifactRecord,
     WorkArtifactVersionLocator,
 )
-from ..persistence.approval_subject import ApprovalSubject, approval_proposal
+from ..persistence.approval_subject import ApprovalSubject, RecordedRejection, approval_proposal
 from .errors import ApprovalError
 
 _APPROVABLE: dict[str, type[SfxArtifactRecord]] = {
@@ -88,7 +88,11 @@ class ApprovalAuthority(Protocol):
 class ApprovalDecisionRecorder(Protocol):
     """Satisfied by ``services.decisions.PlatformApprovalDecisions``."""
 
-    def record(self, subject: ApprovalSubject, approver: HumanApproverEvidence) -> DecisionProposalRef: ...
+    def record(
+        self, subject: ApprovalSubject, approver: HumanApproverEvidence, reason: str | None = None
+    ) -> DecisionProposalRef: ...
+
+    def reject(self, subject: ApprovalSubject, approver: HumanApproverEvidence, reason: str) -> RecordedRejection: ...
 
 
 def approval_subject(kind: str, artifact: SfxArtifactRecord) -> ApprovalSubject:
@@ -181,6 +185,7 @@ class ScenarioApprovalService:
         principal: CollaborativePrincipal,
         contributors: tuple[PrincipalRef, ...],
         decision_proposal: DecisionProposalRef | None = None,
+        reason: str | None = None,
     ) -> ScenarioApprovalRef:
         """Record the approval of exactly the digest the human reviewed.
 
@@ -192,28 +197,16 @@ class ScenarioApprovalService:
         records the decision, then the binding is made. A client need not name the
         proposal; one that does must name the proposal of exactly this version.
         """
-        _require_kind(approval_kind, artifact)
-        artifact.verify_digest()
-        if reviewed_digest != artifact.canonical_digest:
-            raise ApprovalError("the reviewed digest is not the current one", code="sfx.approval.stale_digest")
-        require_human_approver(approver, principal, artifact.tenant_id)
-        _require_not_author(
-            {principal.principal_id, approver.user_id, approver.auth_subject},
-            artifact,
-            contributors,
+        decisions, subject, expected = self._require_decidable(
+            approval_kind=approval_kind,
+            artifact=artifact,
+            reviewed_digest=reviewed_digest,
+            version_ref=version_ref,
+            approver=approver,
+            principal=principal,
+            contributors=contributors,
+            decision_proposal=decision_proposal,
         )
-        self._require_version(artifact, version_ref)
-        if self._authority is None or self._decisions is None:
-            raise ApprovalError("no decision can be recorded here", code="sfx.approval.decision_unavailable")
-        self._require_right(artifact, principal)
-
-        subject = approval_subject(approval_kind, artifact)
-        expected = approval_proposal(subject)
-        if decision_proposal is not None and decision_proposal != expected:
-            raise ApprovalError(
-                "the decision is not the one of this artifact version",
-                code="sfx.approval.decision_mismatch",
-            )
         decision_id = str(expected.identity.decision_id)
         key = _approval_key(
             kind=approval_kind,
@@ -224,7 +217,7 @@ class ScenarioApprovalService:
             approver=principal.principal_id,
         )
         self._require_own_decision(artifact, decision_id, key)
-        decision_proposal = self._decisions.record(subject, approver)
+        decision_proposal = decisions.record(subject, approver, reason)
         binding = self._bindings.create_binding(
             CreateCollaborativeDecisionBindingRequest(
                 tenant_id=artifact.tenant_id,
@@ -265,6 +258,71 @@ class ScenarioApprovalService:
             approver=HumanApprover(principal_id=principal.principal_id, actor_kind="HUMAN"),
             created_at=binding.created_at,
         )
+
+    def reject(
+        self,
+        *,
+        approval_kind: ApprovalKind,
+        artifact: SfxArtifactRecord,
+        reviewed_digest: str,
+        version_ref: WorkArtifactVersionRef,
+        approver: HumanApproverEvidence,
+        principal: CollaborativePrincipal,
+        contributors: tuple[PrincipalRef, ...],
+        reason: str,
+        decision_proposal: DecisionProposalRef | None = None,
+    ) -> RecordedRejection:
+        """Record the rejection of exactly the reviewed digest, under the checks of ``approve``.
+
+        No binding is made: a binding is read as an approval.
+        """
+        decisions, subject, _ = self._require_decidable(
+            approval_kind=approval_kind,
+            artifact=artifact,
+            reviewed_digest=reviewed_digest,
+            version_ref=version_ref,
+            approver=approver,
+            principal=principal,
+            contributors=contributors,
+            decision_proposal=decision_proposal,
+        )
+        return decisions.reject(subject, approver, reason)
+
+    def _require_decidable(
+        self,
+        *,
+        approval_kind: ApprovalKind,
+        artifact: SfxArtifactRecord,
+        reviewed_digest: str,
+        version_ref: WorkArtifactVersionRef,
+        approver: HumanApproverEvidence,
+        principal: CollaborativePrincipal,
+        contributors: tuple[PrincipalRef, ...],
+        decision_proposal: DecisionProposalRef | None,
+    ) -> tuple[ApprovalDecisionRecorder, ApprovalSubject, DecisionProposalRef]:
+        """Every refusal of a human decision, before anything is recorded."""
+        _require_kind(approval_kind, artifact)
+        artifact.verify_digest()
+        if reviewed_digest != artifact.canonical_digest:
+            raise ApprovalError("the reviewed digest is not the current one", code="sfx.approval.stale_digest")
+        require_human_approver(approver, principal, artifact.tenant_id)
+        _require_not_author(
+            {principal.principal_id, approver.user_id, approver.auth_subject},
+            artifact,
+            contributors,
+        )
+        self._require_version(artifact, version_ref)
+        if self._authority is None or self._decisions is None:
+            raise ApprovalError("no decision can be recorded here", code="sfx.approval.decision_unavailable")
+        self._require_right(artifact, principal)
+        subject = approval_subject(approval_kind, artifact)
+        expected = approval_proposal(subject)
+        if decision_proposal is not None and decision_proposal != expected:
+            raise ApprovalError(
+                "the decision is not the one of this artifact version",
+                code="sfx.approval.decision_mismatch",
+            )
+        return self._decisions, subject, expected
 
     def require_valid(
         self,

@@ -18,7 +18,7 @@ file. The Studio owns the records, the authorization and the effects; this exten
 1. The Studio's answer is the truth. Never write a session state, approval, job record, run result,
    verdict or digest by hand, and never claim an effect that no tool reported.
 2. Show every `sfx.error` to the user as it is (`code`, `pointer`, `message`). Do not work around it.
-3. Approval and submission are the human's acts. Never call `sfx_approve_blueprint`, `sfx_submit_engineering`
+3. Approval and submission are the human's acts. Never call `sfx_approve_blueprint`, `sfx_reject_blueprint`, `sfx_submit_engineering`
    or `sfx_submit_agentic_handoff` yourself; the user does it in the Studio.
 4. Only the architect persona writes files, and only drafts under `.tmp/sfx/<slug>/`. Every other persona
    returns its result as text.

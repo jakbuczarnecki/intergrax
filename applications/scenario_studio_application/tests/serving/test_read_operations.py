@@ -32,6 +32,9 @@ _LISTINGS: dict[str, dict[str, Any]] = {
     "sfx.list_versions": {"scenario_id": support.SCENARIO, "artifact_id": _BLUEPRINT},
     "sfx.read_version": {"scenario_id": support.SCENARIO, "artifact_id": _BLUEPRINT, "version": 1},
     "sfx.diff_blueprint": {"scenario_id": support.SCENARIO, "from_version": 1, "to_version": 1},
+    "sfx.list_rejections": {},
+    "sfx.list_pending_approvals": {},
+    "sfx.read_approval_package": {"scenario_id": support.SCENARIO, "version": 1},
 }
 
 
@@ -96,7 +99,11 @@ def test_an_approval_states_who_when_why_and_the_exact_digest(studio: support.St
     assert approval["approver"]["principal_id"] == support.APPROVER
     assert approval["artifact_ref"]["canonical_digest"] == studio.blueprint["canonical_digest"]
     assert approval["decided_at"]
-    assert (approval["verdict"], approval["reason"], approval["status"]) == ("APPROVED", "approved", "CURRENT")
+    assert (approval["verdict"], approval["reason"], approval["status"]) == (
+        "APPROVED",
+        "The design matches the stated goal.",
+        "CURRENT",
+    )
 
 
 def test_versions_and_artifacts_name_what_is_stored(studio: support.Studio) -> None:
@@ -133,7 +140,15 @@ def test_a_page_is_bounded_and_continues_in_stable_order(studio: support.Studio)
 def test_another_scope_sees_nothing(studio: support.Studio, tenant_id: str, workspace_id: str) -> None:
     assert _as_reader(studio, "sfx.list_scenarios", tenant_id, workspace_id)["scenarios"] == []
     assert _as_reader(studio, "sfx.list_approvals", tenant_id, workspace_id)["approvals"] == []
-    for operation_id in ("sfx.list_artifacts", "sfx.list_versions", "sfx.read_version", "sfx.diff_blueprint"):
+    assert _as_reader(studio, "sfx.list_rejections", tenant_id, workspace_id)["rejections"] == []
+    assert _as_reader(studio, "sfx.list_pending_approvals", tenant_id, workspace_id)["pending"] == []
+    for operation_id in (
+        "sfx.list_artifacts",
+        "sfx.list_versions",
+        "sfx.read_version",
+        "sfx.diff_blueprint",
+        "sfx.read_approval_package",
+    ):
         with pytest.raises(SfxError) as refused:
             _as_reader(studio, operation_id, tenant_id, workspace_id)
         assert refused.value.code == "sfx.persistence.not_found"

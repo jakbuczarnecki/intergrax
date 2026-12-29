@@ -55,6 +55,7 @@ class DossierExportService:
         approver: HumanApproverEvidence,
         principal: CollaborativePrincipal,
         decision_proposal: DecisionProposalRef | None = None,
+        reason: str | None = None,
     ) -> ScenarioApprovalRef:
         """Record the export decision. ``approver`` and ``principal`` come from the door."""
         dossier, contributors = self._current(scope, scenario_id, dossier_ref)
@@ -73,6 +74,7 @@ class DossierExportService:
             approver=approver,
             principal=principal,
             contributors=contributors,
+            reason=reason,
         )
 
     def export(
