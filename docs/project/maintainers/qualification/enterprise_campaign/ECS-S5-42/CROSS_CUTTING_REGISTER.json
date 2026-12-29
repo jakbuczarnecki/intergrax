@@ -1,5 +1,5 @@
 {
-  "input_revision": "0ba068ebe0de1992df233e1575f820695c2d2395",
+  "input_revision": "59c9700b833ed6edf11c8748c7838237873f5765",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -6849,61 +6849,89 @@
       "title": "LKW startup ingestion recovery fails, requeues and removes other tenants' operations"
     },
     {
-      "files": [
-        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
-      ],
+      "commit": "59c9700b833ed6edf11c8748c7838237873f5765",
       "group": "curated",
       "id": "FIXF-V3",
+      "note": "A bound claim and recovery count only own rows against their bound and read on to the partition end. The stored key format and the accepted tenant ids are unchanged. Not independently checked.",
       "refs": [],
-      "settle": "Refuse ':' in a tenant id, or encode the tenant in the queue row key.",
       "severity": "LOW",
       "source": {
         "line": 47,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
         "quote": "### V3 (LOW)"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/queueing/test_document_store_worker_tenant_binding.py",
-      "title": "A tenant id containing ':' shares the row key prefix of a shorter tenant, whose bounded claim and recovery scans its rows can fill",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_tenant_scans.py",
+      "title": "A tenant id containing ':' shares the row key prefix of a shorter tenant, whose bounded claim and recovery scans its rows can fill"
     },
     {
-      "files": [
-        "intergrax/integrations/_shared/p2/clients.py",
-        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
-      ],
+      "commit": "59c9700b833ed6edf11c8748c7838237873f5765",
       "group": "curated",
       "id": "FIXF-V5",
+      "note": "The store serves the whole query contract; it also writes floats as Decimal and reads consistently, without which the queue could not run on it. Checked over a fake table only, not against DynamoDB. Not independently checked.",
       "refs": [],
-      "settle": "Give DynamoDBDocumentStore.query the DocumentStore arguments the queue passes, or refuse the store when the queue is composed.",
       "severity": "LOW",
       "source": {
         "line": 62,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
         "quote": "### V5 (LOW"
       },
-      "status": "OPEN_EC",
-      "test": "tests/unit/queueing/test_document_store_worker_tenant_binding.py",
-      "title": "The DynamoDB document store rejects the cursor and row_key_upper_bound arguments of the queue claim",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "The DynamoDB document store rejects the cursor and row_key_upper_bound arguments of the queue claim"
     },
     {
-      "files": [
-        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
-      ],
+      "commit": "59c9700b833ed6edf11c8748c7838237873f5765",
       "group": "curated",
       "id": "FIXF-V6",
+      "note": "Delayed promotion is limited to the bound tenant; a padded tenant id is refused at worker binding. Not independently checked.",
       "refs": [],
-      "settle": "Limit the delayed promotion to the worker's tenant, and strip or refuse a padded tenant id when a worker is bound.",
       "severity": "INFO",
       "source": {
         "line": 68,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
         "quote": "### V6 (INFO)"
       },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_tenant_scans.py",
+      "title": "Delayed promotion has no tenant, and a padded tenant id is claimed by no bound worker"
+    },
+    {
+      "files": [
+        "intergrax/queueing/providers/document_store/document_store_task_queue.py"
+      ],
+      "group": "curated",
+      "id": "FIXH-PADDED-ENQUEUE",
+      "refs": [],
+      "settle": "Read the task row under the tenant id as stored, or refuse a padded tenant id at enqueue.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 666,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Open: a padded tenant id is accepted by enqueue"
+      },
       "status": "OPEN_EC",
-      "test": "tests/unit/queueing/test_document_store_worker_tenant_binding.py",
-      "title": "Delayed promotion has no tenant, and a padded tenant id is claimed by no bound worker",
+      "test": "tests/unit/queueing/test_document_store_queue_tenant_scans.py",
+      "title": "A job enqueued under a tenant id with surrounding spaces is never claimed; its index row is dropped",
+      "work": "now"
+    },
+    {
+      "files": [
+        "intergrax/integrations/_shared/p2/clients.py"
+      ],
+      "group": "curated",
+      "id": "FIXH-DYNAMO-CONDITIONAL",
+      "refs": [],
+      "settle": "Give DynamoDBDocumentStore the ConditionalDocumentStore writes, or refuse it for a shared queue.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 671,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Open: the DynamoDB document store has no conditional writes"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "The task queue over DynamoDB has per-instance exclusion only, so two hosts can claim one task",
       "work": "now"
     },
     {
@@ -8904,7 +8932,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "33 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "32 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -8917,20 +8945,19 @@
       "LOW": 92,
       "MEDIUM": 43,
       "MEDIUM-LOW": 1,
-      "UNRATED": 238
+      "UNRATED": 240
     },
     "by_status": {
       "DISPOSITIONED": 145,
       "EXACT_BLOCKED": 115,
-      "FIXED": 138,
-      "OPEN_EC": 33
+      "FIXED": 141,
+      "OPEN_EC": 32
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
       "FIXF-NO-EXTRA",
-      "FIXF-V3",
-      "FIXF-V5",
-      "FIXF-V6"
+      "FIXH-DYNAMO-CONDITIONAL",
+      "FIXH-PADDED-ENQUEUE"
     ],
     "open_ec_waits": [
       "A2-001",
@@ -8983,20 +9010,20 @@
       },
       "FIXED": {
         "HIGH": 4,
-        "INFO": 9,
-        "LOW": 50,
+        "INFO": 10,
+        "LOW": 52,
         "MEDIUM": 18,
         "UNRATED": 57
       },
       "OPEN_EC": {
         "HIGH": 2,
-        "INFO": 5,
-        "LOW": 5,
+        "INFO": 4,
+        "LOW": 3,
         "MEDIUM": 3,
-        "UNRATED": 18
+        "UNRATED": 20
       }
     },
-    "total": 431
+    "total": 433
   },
   "version": 1
 }

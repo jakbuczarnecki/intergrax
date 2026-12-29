@@ -636,3 +636,44 @@ lifecycle, host binding and recovery files after them (13 passed), 17 `tests/wor
 `test_managed_workspace_api.py` (7 passed). The two unit files for the queue binding and vendor knowledge sync (20
 passed). One of the 4 failures was the Slack fixture, repaired. The other 3 stop on
 `ModuleNotFoundError: langchain_ollama` in this environment and were not run on the base commit.
+
+## Repair of the three remaining queue findings (FIXH)
+
+Product commit `59c9700b833ed6edf11c8748c7838237873f5765`. Findings V3, V5 and V6 of `INDEPENDENT_CHECK_FIXF.md`. Nothing here is independently
+verified.
+
+### V5 repaired (LOW): the DynamoDB document store serves the query contract
+
+`query` takes the cursor, the inclusive upper bound, the equalities and the sort, with the cursor format of the other
+stores. A plain page is a keyed read with `ExclusiveStartKey`; equalities and sort read the whole key range first and
+use the shared query helper. The cursor key is derived from region and table name, as the Cassandra store derives it
+from its configuration. Running the queue showed two further faults, repaired here: boto3 refuses the float values the
+queue writes (now written as `Decimal`, read back as int or float), and `get` was not a consistent read. All of this
+ran over a fake table, not against DynamoDB.
+
+### V3 repaired (LOW): foreign rows do not use up a bound scan
+
+The prefix `a:` still matches tenant `a:b`; the exact tenant comparison stays. A bound claim, recovery and promotion
+now page with the cursor until they have seen their bound of own rows or the partition ends, and stop when a page does
+not advance. The cost is one read of every foreign row ahead. An unbound pass reads as before.
+
+### V6 repaired (INFO): promotion and padded ids
+
+A bound claim promotes only its own due rows. A worker bound to a padded tenant id is refused
+(`document_store_task_worker_tenant_padded`): enqueue stores the tenant verbatim, so stripping at the binding would
+make the worker serve another stored id. LKW and vendor knowledge sync already strip before binding.
+
+### Open: a padded tenant id is accepted by enqueue
+
+Probe: a job enqueued under `" a "` is not claimed by an unbound claim either. The claim strips the id, finds no task
+row there, and drops the index row after the orphan grace period. Older than this change and unchanged by it.
+
+### Open: the DynamoDB document store has no conditional writes
+
+The queue therefore runs on it in its single-instance mode.
+
+### LKW host tests not green on this machine
+
+Three LKW host tests (test_run_and_interaction_intake_share_task_executor, test_local_workspace_backend_run,
+test_host_resolved_ask_scope_reaches_retrieval) need the Ollama model nomic-embed-text, which this machine does not
+have, so they are not green here.
