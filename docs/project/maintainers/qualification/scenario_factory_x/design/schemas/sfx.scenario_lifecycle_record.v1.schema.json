@@ -31,6 +31,22 @@
     "reason"
   ],
   "properties": {
+    "door": {
+      "anyOf": [
+        {
+          "enum": [
+            "STUDIO",
+            "CLI",
+            "MCP",
+            "IDE"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Optional (SFS-W4-02). The door of the request that caused the event."
+    },
     "schema_version": {
       "const": "sfx.scenario_lifecycle_record.v1"
     },
