@@ -38,7 +38,7 @@ function MissionView({ scope, known, address }: { scope: Scope; known: Mission; 
           {(found) => <StateBadge status={found} />}
         </Load>
         <Load state={progress} label="the mission">
-          {({ mission }) => <Goal mission={mission} grant={grant.data?.grant ?? null} />}
+          {({ mission }) => <Goal mission={mission} />}
         </Load>
       </Part>
       <Part title="Controls">
@@ -54,12 +54,7 @@ function MissionView({ scope, known, address }: { scope: Scope; known: Mission; 
       </Part>
       <Part title="Acceptance checklist">
         <Load state={progress} label="the results">
-          {(found) =>
-            // The grant names the goal, so the criteria wait for it; without a readable grant the newest ones are shown.
-            grant.loading ? null : (
-              <Criteria scope={scope} readKey={key} progress={found} goal={grant.data?.grant.envelope.goal_digest ?? null} />
-            )
-          }
+          {(found) => <Criteria scope={scope} readKey={key} progress={found} />}
         </Load>
       </Part>
       <Part title="Iterations">
@@ -74,7 +69,7 @@ function MissionView({ scope, known, address }: { scope: Scope; known: Mission; 
         </Load>
       </Part>
       <Part title="Compare candidates">
-        <Comparison scope={scope} address={address} onChanged={changed} />
+        <Comparison scope={scope} address={address} readKey={key} onChanged={changed} />
       </Part>
     </>
   );
@@ -84,14 +79,12 @@ function Criteria({
   scope,
   readKey,
   progress,
-  goal,
 }: {
   scope: Scope;
   readKey: string;
   progress: Parameters<typeof readChecklist>[1];
-  goal: string | null;
 }) {
-  const state = useLoad(`${readKey} ${goal ?? ""}`, () => readChecklist(scope, progress, goal));
+  const state = useLoad(readKey, () => readChecklist(scope, progress));
   return (
     <Load state={state} label="the acceptance criteria">
       {(found) => <AcceptanceChecklist data={found} champion={progress.mission.champion_candidate_id} />}

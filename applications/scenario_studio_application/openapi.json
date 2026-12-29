@@ -912,6 +912,55 @@
         "title": "BlueprintDiff",
         "type": "object"
       },
+      "BusinessMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "acceptance_pass_rate_bp": {
+            "anyOf": [
+              {
+                "maximum": 10000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Acceptance Pass Rate Bp"
+          },
+          "cost_total_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cost Total Minor"
+          },
+          "runtime_ms_p50": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Runtime Ms P50"
+          }
+        },
+        "title": "BusinessMetrics",
+        "type": "object"
+      },
       "BusinessProblemStatement": {
         "additionalProperties": false,
         "description": "SFX-CON-01. The business problem as stated, before discovery.",
@@ -1286,6 +1335,97 @@
         "title": "BusinessScenarioSpecification",
         "type": "object"
       },
+      "CandidateComparison": {
+        "additionalProperties": false,
+        "description": "CON-R2-06. Champion selection input and its outcome.",
+        "properties": {
+          "acceptance_suite_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Acceptance Suite Digest",
+            "type": "string"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/ComparedCandidate"
+            },
+            "minItems": 1,
+            "title": "Candidates",
+            "type": "array"
+          },
+          "canonical_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Canonical Digest",
+            "type": "string"
+          },
+          "evidence_refs": {
+            "default": [],
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "goal_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Goal Digest",
+            "type": "string"
+          },
+          "mission_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "sfx.candidate_comparison.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "selected_champion_candidate_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selected Champion Candidate Id"
+          },
+          "selection_rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Selection Rationale"
+          }
+        },
+        "required": [
+          "canonical_digest",
+          "schema_version",
+          "mission_id",
+          "goal_digest",
+          "acceptance_suite_digest",
+          "candidates"
+        ],
+        "title": "CandidateComparison",
+        "type": "object"
+      },
       "CandidateComparisonReport": {
         "additionalProperties": false,
         "description": "Explanation of one comparison.",
@@ -1450,6 +1590,42 @@
           "not_evaluated"
         ],
         "title": "CandidateComparisonReport",
+        "type": "object"
+      },
+      "CandidateCosts": {
+        "additionalProperties": false,
+        "description": "Counters of the recorded iteration; ``None``: not recorded.",
+        "properties": {
+          "cost_total_minor": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cost Total Minor"
+          },
+          "runtime_ms_p50": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Runtime Ms P50"
+          }
+        },
+        "title": "CandidateCosts",
         "type": "object"
       },
       "CandidateFinding": {
@@ -1767,10 +1943,33 @@
             "title": "Candidate Revision",
             "type": "integer"
           },
+          "cost_counters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateCosts"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "created_at": {
             "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
             "title": "Created At",
             "type": "string"
+          },
+          "improvement_hypothesis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Improvement Hypothesis"
           },
           "job_id": {
             "anyOf": [
@@ -2755,6 +2954,210 @@
           "to_version"
         ],
         "title": "CompareVersionsCommand",
+        "type": "object"
+      },
+      "ComparedCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "business_metrics": {
+            "$ref": "#/components/schemas/BusinessMetrics"
+          },
+          "candidate_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "evidence_refs": {
+            "default": [],
+            "items": {
+              "maxLength": 256,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+              "type": "string"
+            },
+            "title": "Evidence Refs",
+            "type": "array"
+          },
+          "security_regression_ref": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Security Regression Ref"
+          },
+          "verdict_ref": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Verdict Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "verdict_ref",
+          "business_metrics"
+        ],
+        "title": "ComparedCandidate",
+        "type": "object"
+      },
+      "ComparisonListView": {
+        "additionalProperties": false,
+        "properties": {
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/ComparisonSummary"
+            },
+            "title": "Comparisons",
+            "type": "array"
+          },
+          "next_after_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After Id"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "comparisons",
+          "next_after_id"
+        ],
+        "title": "ComparisonListView",
+        "type": "object"
+      },
+      "ComparisonSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "champion_after": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Champion After"
+          },
+          "champion_before": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Champion Before"
+          },
+          "compared_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Compared At",
+            "type": "string"
+          },
+          "compared_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "comparison_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Comparison Id",
+            "type": "string"
+          },
+          "decision": {
+            "enum": [
+              "FIRST_CHAMPION",
+              "CHAMPION_REPLACED",
+              "CHAMPION_KEPT",
+              "NO_CHAMPION"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "declaration_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "mission_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "report_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          }
+        },
+        "required": [
+          "mission_id",
+          "comparison_id",
+          "compared_at",
+          "compared_by",
+          "decision",
+          "champion_before",
+          "champion_after",
+          "declaration_ref",
+          "report_ref"
+        ],
+        "title": "ComparisonSummary",
+        "type": "object"
+      },
+      "ComparisonView": {
+        "additionalProperties": false,
+        "properties": {
+          "comparison": {
+            "$ref": "#/components/schemas/CandidateComparison"
+          },
+          "report": {
+            "$ref": "#/components/schemas/CandidateComparisonReport"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "comparison",
+          "report"
+        ],
+        "title": "ComparisonView",
         "type": "object"
       },
       "ConfirmAssumptionCommand": {
@@ -5938,6 +6341,130 @@
         "title": "ListCandidatesCommand",
         "type": "object"
       },
+      "ListComparisonsCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "after_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After Id"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "mission_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mission Id"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id"
+        ],
+        "title": "ListComparisonsCommand",
+        "type": "object"
+      },
+      "ListMetricDeclarationsCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "after_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After Id"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "mission_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mission Id"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id"
+        ],
+        "title": "ListMetricDeclarationsCommand",
+        "type": "object"
+      },
       "ListPendingApprovalsCommand": {
         "additionalProperties": false,
         "properties": {
@@ -6270,6 +6797,96 @@
           "rules"
         ],
         "title": "MetricDeclaration",
+        "type": "object"
+      },
+      "MetricDeclarationListView": {
+        "additionalProperties": false,
+        "properties": {
+          "declarations": {
+            "items": {
+              "$ref": "#/components/schemas/MetricDeclarationSummary"
+            },
+            "title": "Declarations",
+            "type": "array"
+          },
+          "next_after_id": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After Id"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scenario_id",
+          "declarations",
+          "next_after_id"
+        ],
+        "title": "MetricDeclarationListView",
+        "type": "object"
+      },
+      "MetricDeclarationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "declaration_digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "title": "Declaration Digest",
+            "type": "string"
+          },
+          "declaration_ref": {
+            "$ref": "#/components/schemas/ArtifactVersionRef"
+          },
+          "declared_at": {
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+            "title": "Declared At",
+            "type": "string"
+          },
+          "declared_by": {
+            "$ref": "#/components/schemas/PrincipalRef"
+          },
+          "mission_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MetricRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mission_id",
+          "declaration_ref",
+          "declaration_digest",
+          "rules",
+          "declared_at",
+          "declared_by",
+          "confirmed"
+        ],
+        "title": "MetricDeclarationSummary",
         "type": "object"
       },
       "MetricRule": {
@@ -6900,6 +7517,19 @@
           "execution_mode": {
             "title": "Execution Mode",
             "type": "string"
+          },
+          "goal_digest": {
+            "anyOf": [
+              {
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Goal Digest"
           },
           "job_id": {
             "anyOf": [
@@ -7645,6 +8275,47 @@
           "version"
         ],
         "title": "ReadApprovalPackageCommand",
+        "type": "object"
+      },
+      "ReadComparisonCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "comparison_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Comparison Id",
+            "type": "string"
+          },
+          "mission_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Mission Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "mission_id",
+          "comparison_id"
+        ],
+        "title": "ReadComparisonCommand",
         "type": "object"
       },
       "ReadEvidenceCommand": {
@@ -14035,7 +14706,48 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GrantQuery"
+                "additionalProperties": false,
+                "description": "Payload of the read and status operations.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.autonomy_grant_query.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id"
+                ],
+                "title": "GrantQuery",
+                "type": "object"
               }
             }
           },
@@ -14203,7 +14915,62 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GrantRequest"
+                "additionalProperties": false,
+                "description": "Payload of the record operation. It carries no identity of the person recording.",
+                "properties": {
+                  "approval": {
+                    "$ref": "#/components/schemas/ScenarioApprovalRef"
+                  },
+                  "blueprint_ref": {
+                    "$ref": "#/components/schemas/ArtifactVersionRef"
+                  },
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "envelope": {
+                    "$ref": "#/components/schemas/AutonomyEnvelope"
+                  },
+                  "expires_at": {
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$",
+                    "title": "Expires At",
+                    "type": "string"
+                  },
+                  "proposed_by": {
+                    "$ref": "#/components/schemas/PrincipalRef"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.autonomy_grant_request.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "envelope",
+                  "approval",
+                  "blueprint_ref",
+                  "proposed_by",
+                  "expires_at"
+                ],
+                "title": "GrantRequest",
+                "type": "object"
               }
             }
           },
@@ -14371,7 +15138,55 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GrantRevocation"
+                "additionalProperties": false,
+                "description": "Payload of the revoke operation.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.autonomy_grant_revocation.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id",
+                  "reason"
+                ],
+                "title": "GrantRevocation",
+                "type": "object"
               }
             }
           },
@@ -14539,7 +15354,48 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GrantQuery"
+                "additionalProperties": false,
+                "description": "Payload of the read and status operations.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.autonomy_grant_query.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id"
+                ],
+                "title": "GrantQuery",
+                "type": "object"
               }
             }
           },
@@ -18557,6 +19413,342 @@
         "x-sfx-authority-level": "L0"
       }
     },
+    "/v1/sfx/list_comparisons": {
+      "post": {
+        "operationId": "sfx.list_comparisons",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListComparisonsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.list_comparisons",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ComparisonListView"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.list_comparisons (L0)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L0"
+      }
+    },
+    "/v1/sfx/list_metric_declarations": {
+      "post": {
+        "operationId": "sfx.list_metric_declarations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListMetricDeclarationsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.list_metric_declarations",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/MetricDeclarationListView"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.list_metric_declarations (L0)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L0"
+      }
+    },
     "/v1/sfx/list_missions": {
       "post": {
         "operationId": "sfx.list_missions",
@@ -19616,7 +20808,63 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MissionCommand"
+                "additionalProperties": false,
+                "description": "Payload of every mission operation. It carries no identity of the caller.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.mission_command.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  },
+                  "work_item_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Work Item Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id",
+                  "work_item_id",
+                  "reason"
+                ],
+                "title": "MissionCommand",
+                "type": "object"
               }
             }
           },
@@ -19784,7 +21032,63 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MissionCommand"
+                "additionalProperties": false,
+                "description": "Payload of every mission operation. It carries no identity of the caller.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.mission_command.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  },
+                  "work_item_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Work Item Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id",
+                  "work_item_id",
+                  "reason"
+                ],
+                "title": "MissionCommand",
+                "type": "object"
               }
             }
           },
@@ -19952,7 +21256,63 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MissionCommand"
+                "additionalProperties": false,
+                "description": "Payload of every mission operation. It carries no identity of the caller.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.mission_command.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  },
+                  "work_item_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Work Item Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id",
+                  "work_item_id",
+                  "reason"
+                ],
+                "title": "MissionCommand",
+                "type": "object"
               }
             }
           },
@@ -20120,7 +21480,63 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MissionCommand"
+                "additionalProperties": false,
+                "description": "Payload of every mission operation. It carries no identity of the caller.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.mission_command.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  },
+                  "work_item_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Work Item Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id",
+                  "work_item_id",
+                  "reason"
+                ],
+                "title": "MissionCommand",
+                "type": "object"
               }
             }
           },
@@ -20288,7 +21704,63 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MissionCommand"
+                "additionalProperties": false,
+                "description": "Payload of every mission operation. It carries no identity of the caller.",
+                "properties": {
+                  "canonical_digest": {
+                    "pattern": "^sha256:[0-9a-f]{64}$",
+                    "title": "Canonical Digest",
+                    "type": "string"
+                  },
+                  "mission_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Mission Id",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "title": "Reason",
+                    "type": "string"
+                  },
+                  "scenario_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Scenario Id",
+                    "type": "string"
+                  },
+                  "schema_version": {
+                    "const": "sfx.mission_command.v1",
+                    "title": "Schema Version",
+                    "type": "string"
+                  },
+                  "tenant_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Tenant Id",
+                    "type": "string"
+                  },
+                  "work_item_id": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+                    "title": "Work Item Id",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "scenario_id",
+                  "mission_id",
+                  "work_item_id",
+                  "reason"
+                ],
+                "title": "MissionCommand",
+                "type": "object"
               }
             }
           },
@@ -21407,6 +22879,174 @@
           }
         },
         "summary": "sfx.read_approval_package (L0)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L0"
+      }
+    },
+    "/v1/sfx/read_comparison": {
+      "post": {
+        "operationId": "sfx.read_comparison",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadComparisonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.read_comparison",
+                      "type": "string"
+                    },
+                    "record": {
+                      "$ref": "#/components/schemas/ComparisonView"
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.read_comparison (L0)",
         "tags": [
           "sfx"
         ],

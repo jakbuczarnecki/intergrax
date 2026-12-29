@@ -48,7 +48,10 @@ from .approval_reads import ApprovalPackageView, PendingApprovalListView, Reject
 from .delivery import DeliveryView
 from .history_reads import (
     CandidateListView,
+    ComparisonListView,
+    ComparisonView,
     EvidenceView,
+    MetricDeclarationListView,
     MissionListView,
     RuleCheckListView,
     SandboxRunListView,
@@ -158,6 +161,9 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.list_sandbox_runs": (SandboxRunListView,),
     "sfx.list_missions": (MissionListView,),
     "sfx.list_candidates": (CandidateListView,),
+    "sfx.list_metric_declarations": (MetricDeclarationListView,),
+    "sfx.list_comparisons": (ComparisonListView,),
+    "sfx.read_comparison": (ComparisonView,),
     "sfx.read_evidence": (EvidenceView,),
     "sfx.read_rule_checks": (RuleCheckListView,),
     "sfx.compare_versions": (VersionComparisonView,),

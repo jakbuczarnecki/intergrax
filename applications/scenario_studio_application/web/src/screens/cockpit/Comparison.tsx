@@ -1,15 +1,27 @@
-// The server compares; this shows its findings. No score, order or ranking is computed here.
+// The server compares; this shows its findings and measured values. No score, order or ranking is computed here.
 import { useState } from "react";
 import { Banner } from "../../components/Banner";
+import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
-import { Field } from "../../components/Field";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
+import { when, who } from "../common-c/words";
 import type { Scope } from "../shared/api";
-import { NotAvailable, Tech } from "../shared/parts";
+import { useLoad } from "../shared/hooks";
+import { Load, Tech } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
+import { Choice } from "../shared/runIds";
 import { Confirmed } from "./Confirmed";
-import { compare, type Comparison as Report, type MissionAddress } from "./requests";
+import { Declarations } from "./Declarations";
+import {
+  compare,
+  listComparisons,
+  listDeclarations,
+  readComparison,
+  type Comparison as Report,
+  type MissionAddress,
+  type StoredComparison,
+} from "./requests";
 import { say } from "./words";
 
 const TONE: Record<Report["findings"][number]["status"], Tone> = {
@@ -69,10 +81,6 @@ export function ComparisonReport({ scenarioId, report }: { scenarioId: string; r
         emptyText="The server returned no finding."
       />
       <p>Not compared, because no business result is recorded: {report.not_evaluated.join(", ") || "none"}.</p>
-      <NotAvailable
-        what="Pass rate, run time and cost side by side"
-        why="The answer of the server holds findings, not the measured values."
-      />
       <Tech>
         <p>
           Comparison <code>{report.comparison_id}</code> <Digest value={report.canonical_digest} />
@@ -82,49 +90,120 @@ export function ComparisonReport({ scenarioId, report }: { scenarioId: string; r
   );
 }
 
+type Measured = StoredComparison["comparison"]["candidates"][number];
+
+const measure = (value: number | null | undefined, text: (value: number) => string) =>
+  value === null || value === undefined ? "Not recorded" : text(value);
+
+function MeasuredValues({ candidates }: { candidates: Measured[] }) {
+  return (
+    <Table
+      caption="Measured values of the compared candidates"
+      columns={[
+        { header: "Candidate", cell: (row) => <code>{row.candidate_id}</code> },
+        {
+          header: "Acceptance pass rate",
+          cell: (row) => measure(row.business_metrics.acceptance_pass_rate_bp, (value) => `${value / 100} %`),
+        },
+        { header: "Run time", cell: (row) => measure(row.business_metrics.runtime_ms_p50, (value) => `${value} ms`) },
+        {
+          header: "Total cost, smallest unit",
+          cell: (row) => measure(row.business_metrics.cost_total_minor, String),
+        },
+      ]}
+      rows={candidates}
+      rowKey={(row) => row.candidate_id}
+      emptyText="No candidate was compared."
+    />
+  );
+}
+
+function Opened({ scope, missionId, comparisonId }: { scope: Scope; missionId: string; comparisonId: string }) {
+  const state = useLoad(`${scope.workspace} ${scope.scenarioId} ${missionId} ${comparisonId}`, () =>
+    readComparison(scope, missionId, comparisonId),
+  );
+  return (
+    <Load state={state} label="the comparison">
+      {(found) => (
+        <>
+          <ComparisonReport scenarioId={scope.scenarioId} report={found.report} />
+          <MeasuredValues candidates={found.comparison.candidates} />
+        </>
+      )}
+    </Load>
+  );
+}
+
 export function Comparison({
   scope,
   address,
+  readKey,
   onChanged,
 }: {
   scope: Scope;
   address: MissionAddress;
+  readKey: string;
   onChanged: () => void;
 }) {
-  const [declaration, setDeclaration] = useState("");
+  const [chosen, setChosen] = useState("");
   // Kept until an answer arrives: sending again after a lost answer repeats the same comparison.
   const [comparisonId, setComparisonId] = useState(newId);
-  const [report, setReport] = useState<Report>();
+  const [opened, setOpened] = useState("");
+  const declarations = useLoad(readKey, () => listDeclarations(scope, address.missionId));
+  const earlier = useLoad(readKey, () => listComparisons(scope, address.missionId));
+  const usable = (declarations.data ?? []).filter((item) => item.confirmed);
+  const declaration = chosen || (usable.length === 1 ? (usable[0]?.declaration_digest ?? "") : "");
   return (
     <>
-      <NotAvailable
-        what="Earlier comparisons"
-        why="The API has no operation that reads a stored one; a comparison is shown only when it is made here."
-      />
+      <Declarations scope={scope} address={address} declarations={declarations} onChanged={onChanged} />
       <Confirmed
         name="Compare the evaluated candidates"
         does="The server checks every evaluated candidate against the measures declared before the first run and records the result. It may name a new champion."
         undo="No. The comparison stays recorded; a later one may name another champion."
         confirm="Yes, compare and record"
-        disabledReason={declaration.trim() ? undefined : "Enter the digest of the declared measures first."}
+        disabledReason={declaration ? undefined : "Choose the declared measures first."}
         send={async () => {
-          const answer = await compare(scope, address, comparisonId, declaration.trim());
-          setReport(answer);
+          const answer = await compare(scope, address, comparisonId, declaration);
+          setOpened(answer.comparison_id);
           setComparisonId(newId());
           onChanged();
           return `The server answered: ${say(answer.decision)}.`;
         }}
       >
-        <Field
-          label="Digest of the declared measures"
-          hint="The person who declared the measures received it. The API cannot look it up."
-        >
-          {(input) => (
-            <input {...input} type="text" value={declaration} onChange={(event) => setDeclaration(event.target.value)} />
-          )}
-        </Field>
+        <Choice
+          label="Declared measures to compare on"
+          value={declaration}
+          options={usable.map((item) => [
+            item.declaration_digest,
+            `Declared ${when(item.declared_at)} by ${who(item.declared_by)}`,
+          ])}
+          onChange={setChosen}
+        />
       </Confirmed>
-      {report ? <ComparisonReport scenarioId={scope.scenarioId} report={report} /> : null}
+      <Load state={earlier} label="the earlier comparisons">
+        {(found) => (
+          <Table
+            caption="Recorded comparisons of this mission, newest first"
+            columns={[
+              { header: "Made", cell: (row) => `${when(row.compared_at)} by ${who(row.compared_by)}` },
+              { header: "Outcome", cell: (row) => say(row.decision) },
+              { header: "Champion after", cell: (row) => row.champion_after ?? "none" },
+              {
+                header: "Values",
+                cell: (row) => (
+                  <Button onClick={() => setOpened(row.comparison_id)}>
+                    Show <span className="visually-hidden">{`the comparison of ${when(row.compared_at)}`}</span>
+                  </Button>
+                ),
+              },
+            ]}
+            rows={found}
+            rowKey={(row) => row.comparison_id}
+            emptyText="No comparison is recorded for this mission yet."
+          />
+        )}
+      </Load>
+      {opened ? <Opened key={opened} scope={scope} missionId={address.missionId} comparisonId={opened} /> : null}
     </>
   );
 }

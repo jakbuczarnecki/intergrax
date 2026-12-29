@@ -29,6 +29,7 @@ const mission = (overrides: Partial<Schemas["MissionSummary"]> = {}): Schemas["M
   champion_candidate_id: "candidate-7",
   blueprint_version: 1,
   job_id: null,
+  goal_digest: digest("2"),
   created_at: "2026-01-02T03:00:00.000000Z",
   updated_at: "2026-01-02T04:00:00.000000Z",
   ...overrides,
@@ -42,6 +43,8 @@ const candidate = (id: string, job: string | null): Schemas["CandidateSummary"] 
   job_id: job,
   blueprint_version: null,
   blueprint_digest: null,
+  improvement_hypothesis: null,
+  cost_counters: null,
   created_at: "2026-01-02T03:01:00.000000Z",
   updated_at: "2026-01-02T03:02:00.000000Z",
 });
@@ -121,6 +124,24 @@ const evaluation = {
   cases: [{ test_id: "T1", criterion_id: "A1", result: "FAIL", reason: "One invoice was paid", kind: "NEGATIVE" }],
 };
 
+const declaration = (
+  overrides: Partial<Schemas["MetricDeclarationSummary"]> = {},
+): Schemas["MetricDeclarationSummary"] => ({
+  mission_id: "mission-7",
+  declaration_ref: {
+    artifact_id: "sfx:REF-1:metric-declaration",
+    version: 2,
+    schema_id: "sfx.metric_declaration.v1",
+    canonical_digest: digest("e"),
+  },
+  declaration_digest: digest("d"),
+  rules: [{ metric: "runtime_ms_p50", direction: "LOWER_IS_BETTER", threshold: 900 }],
+  declared_at: "2026-01-02T03:00:00.000000Z",
+  declared_by: person,
+  confirmed: true,
+  ...overrides,
+});
+
 const noGrant = () => refuse("sfx.autonomy.no_grant", "the mission has no grant in this scope", 404);
 
 function handlers(overrides: Handlers = {}): Handlers {
@@ -158,6 +179,8 @@ function handlers(overrides: Handlers = {}): Handlers {
     mission_status: () => status(),
     autonomy_read: () => grant(),
     autonomy_status: () => grantStatus(),
+    list_metric_declarations: () => ({ scenario_id: "REF-1", declarations: [declaration()], next_after_id: null }),
+    list_comparisons: () => ({ scenario_id: "REF-1", comparisons: [], next_after_id: null }),
     ...overrides,
   };
 }
@@ -179,7 +202,7 @@ describe("what the page shows", () => {
     await loaded();
     expect(screen.getAllByText("SANDBOX / NOT PRODUCTION").length).toBeGreaterThan(0);
     expect(within(await part("Mission state")).getByText("Active")).toBeTruthy();
-    expect(within(await part("Mission state")).getByText(/Goal pinned by the grant/)).toBeTruthy();
+    expect(within(await part("Mission state")).getByText(/Goal of this mission/)).toBeTruthy();
 
     const mode = await part("Working mode");
     expect(within(mode).getByText("Manual").closest("li")?.getAttribute("aria-current")).toBe("true");
@@ -192,7 +215,7 @@ describe("what the page shows", () => {
     expect(within(limits).getByText(/autonomous work switched off/)).toBeTruthy();
 
     const checklist = await part("Acceptance checklist");
-    expect(within(checklist).getByText(/the goal the grant pins/)).toBeTruthy();
+    expect(within(checklist).getByText(/the goal this mission is locked to/)).toBeTruthy();
     expect(within(checklist).getByRole("row", { name: /Doubtful invoices/ }).textContent).toContain("Failed: One invoice was paid");
     expect(within(checklist).getByRole("row", { name: /Every invoice/ }).textContent).toContain("Not recorded");
   });
@@ -205,9 +228,29 @@ describe("what the page shows", () => {
       .slice(1) as [HTMLElement, HTMLElement];
     expect(first.textContent).toMatch(/Champion.*job-7.*Failed.*Sandbox run: 12 PLN/);
     expect(second.textContent).not.toContain("Champion");
-    expect(within(second).getAllByText("Not recorded")).toHaveLength(4);
+    expect(within(second).getAllByText("Not recorded")).toHaveLength(5);
     expect(second.textContent).not.toMatch(/\b0\b(?!\d)/);
-    expect(screen.getByText(/What each candidate was meant to improve: not available/)).toBeTruthy();
+    expect(second.textContent).toMatch(/Run time: not recorded.*Total cost, smallest unit: not recorded/);
+  });
+
+  test("the hypothesis and the counters of the iteration are shown, a missing counter is not zero", async () => {
+    open({
+      list_candidates: () => ({
+        scenario_id: "REF-1",
+        candidates: [
+          {
+            ...candidate("candidate-7", null),
+            improvement_hypothesis: "Ask a person about unknown suppliers",
+            cost_counters: { runtime_ms_p50: 840 },
+          },
+        ],
+        next_after_id: null,
+      }),
+    });
+    await loaded();
+    const table = screen.getByRole("table", { name: "Candidates of this mission" });
+    expect(table.textContent).toContain("Ask a person about unknown suppliers");
+    expect(table.textContent).toMatch(/Run time: 840 ms.*Total cost, smallest unit: not recorded/);
   });
 
   test("unmeasured use is not recorded and has no meter", async () => {
@@ -267,13 +310,20 @@ describe("what the page shows", () => {
     expect(within(limits).queryByText("In force")).toBeNull();
   });
 
-  test("no grant: no limits are invented and the goal is not guessed", async () => {
+  test("no grant: no limits are invented, the goal of the mission still shows", async () => {
     open({ autonomy_read: noGrant });
     await loaded();
     expect(screen.getByText(/No grant is recorded for this mission/)).toBeTruthy();
     expect(screen.queryByRole("meter")).toBeNull();
-    expect(screen.getByText(/Pinned goal: not available/)).toBeTruthy();
-    expect(screen.getByText(/does not say which version this mission pins/)).toBeTruthy();
+    expect(within(await part("Mission state")).getByText(/Goal of this mission/)).toBeTruthy();
+    expect(screen.getByText(/the goal this mission is locked to/)).toBeTruthy();
+  });
+
+  test("a mission without a locked goal says so", async () => {
+    open({ list_missions: () => ({ scenario_id: "REF-1", missions: [mission({ goal_digest: null })], next_after_id: null }) });
+    await loaded();
+    expect(screen.getByText("Goal of this mission: not recorded")).toBeTruthy();
+    expect(screen.getByText(/The mission has not locked a goal/)).toBeTruthy();
   });
 
   test("a grant that cannot be read is an error, not a missing grant", async () => {
@@ -332,7 +382,6 @@ describe("controls", () => {
 
     const sent = calls.find((call) => call.operation === "mission_pause")?.body;
     expect(sent).toMatchObject({
-      tenant_id: "tenant-1",
       work_item_id: "work-1",
       mission_id: "mission-7",
       reason: "Checked by a person",
@@ -414,9 +463,12 @@ describe("comparison", () => {
   };
 
   test("the findings of the server become a table in its order", async () => {
-    const calls = open({ compare_candidates: () => report });
+    const calls = open({
+      compare_candidates: () => report,
+      read_comparison: () => ({ scenario_id: "REF-1", comparison: { candidates: [] }, report }),
+    });
     await loaded();
-    type("Digest of the declared measures", digest("d"));
+    await screen.findByRole("table", { name: "Declared measures of this mission" });
     click("Compare the evaluated candidates");
     click("Yes, compare and record");
     const table = await screen.findByRole("table", { name: /Findings for each candidate/ });
@@ -433,7 +485,7 @@ describe("comparison", () => {
   test("a second try after a lost answer repeats the same comparison", async () => {
     const calls = open({ compare_candidates: () => refuse("sfx.port.unavailable", "Not reachable.", 503) });
     await loaded();
-    type("Digest of the declared measures", digest("d"));
+    await screen.findByRole("table", { name: "Declared measures of this mission" });
     for (const count of [1, 2]) {
       click("Compare the evaluated candidates");
       click("Yes, compare and record");
@@ -442,5 +494,107 @@ describe("comparison", () => {
     }
     const ids = calls.filter((call) => call.operation === "compare_candidates").map((call) => call.body["comparison_id"]);
     expect(new Set(ids).size).toBe(1);
+  });
+
+  test("earlier comparisons are listed and opened with their measured values", async () => {
+    const calls = open({
+      list_comparisons: () => ({
+        scenario_id: "REF-1",
+        comparisons: [
+          {
+            mission_id: "mission-7",
+            comparison_id: "comparison-1",
+            compared_at: "2026-01-02T05:00:00.000000Z",
+            compared_by: person,
+            decision: "CHAMPION_REPLACED",
+            champion_before: "candidate-7",
+            champion_after: "candidate-9",
+            declaration_ref: reference("metric-declaration"),
+            report_ref: reference("candidate-comparison-report"),
+          },
+        ],
+        next_after_id: null,
+      }),
+      read_comparison: () => ({
+        scenario_id: "REF-1",
+        comparison: {
+          candidates: [{ candidate_id: "candidate-9", business_metrics: { runtime_ms_p50: 840 } }],
+        },
+        report,
+      }),
+    });
+    await loaded();
+    const list = await screen.findByRole("table", { name: /Recorded comparisons of this mission/ });
+    expect(list.textContent).toContain("candidate-9");
+    click(/^Show/);
+    const values = await screen.findByRole("table", { name: "Measured values of the compared candidates" });
+    expect(within(values).getByRole("row", { name: /candidate-9/ }).textContent).toBe("candidate-9Not recorded840 msNot recorded");
+    expect(calls.find((call) => call.operation === "read_comparison")?.body).toMatchObject({
+      mission_id: "mission-7",
+      comparison_id: "comparison-1",
+    });
+  });
+});
+
+describe("declaring the measures", () => {
+  const none = () => ({ scenario_id: "REF-1", declarations: [], next_after_id: null });
+
+  function add(metric: string, direction: string, threshold: string) {
+    type("Measure", metric);
+    type("Direction", direction);
+    type("Threshold", threshold);
+    click("Add the measure");
+  }
+
+  test("nothing is preset; the added rules are sent in their order after a warning", async () => {
+    let declared = false;
+    const calls = open({
+      list_metric_declarations: () => (declared ? { ...none(), declarations: [declaration()] } : none()),
+      declare_metrics: () => {
+        declared = true;
+        return {};
+      },
+    });
+    await loaded();
+    await screen.findByText("No measures are declared for this mission.");
+    expect((screen.getByRole("textbox", { name: "Threshold" }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("combobox", { name: "Measure" }) as HTMLSelectElement).value).toBe("");
+    add("cost_total_minor", "LOWER_IS_BETTER", "500");
+    add("acceptance_pass_rate_bp", "HIGHER_IS_BETTER", "9000");
+    expect(screen.getByText(/The declaration cannot be changed afterwards/)).toBeTruthy();
+    click("Declare the measures");
+    expect(calls.some((call) => call.operation === "declare_metrics")).toBe(false);
+    click("Yes, declare them for good");
+    await screen.findByRole("table", { name: "Declared measures of this mission" });
+    expect(screen.queryByRole("button", { name: "Declare the measures" })).toBeNull();
+    expect(calls.find((call) => call.operation === "declare_metrics")?.body).toMatchObject({
+      mission_id: "mission-7",
+      work_item_id: lifecycle.work_item_id,
+      rules: [
+        { metric: "cost_total_minor", direction: "LOWER_IS_BETTER", threshold: 500 },
+        { metric: "acceptance_pass_rate_bp", direction: "HIGHER_IS_BETTER", threshold: 9000 },
+      ],
+    });
+  });
+
+  test("a refusal of the server stands next to the form", async () => {
+    open({
+      list_metric_declarations: none,
+      declare_metrics: () => refuse("sfx.candidate.late_declaration", "A result exists already.", 409),
+    });
+    await loaded();
+    await screen.findByText("No measures are declared for this mission.");
+    add("runtime_ms_p50", "LOWER_IS_BETTER", "900");
+    click("Declare the measures");
+    click("Yes, declare them for good");
+    expect(await screen.findByText("A result exists already.")).toBeTruthy();
+  });
+
+  test("declared measures are shown and offer no second declaration", async () => {
+    open();
+    await loaded();
+    const table = await screen.findByRole("table", { name: "Declared measures of this mission" });
+    expect(table.textContent).toContain("900");
+    expect(screen.queryByRole("button", { name: "Declare the measures" })).toBeNull();
   });
 });

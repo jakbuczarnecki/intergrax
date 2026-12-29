@@ -33,8 +33,9 @@ def _body_schema(operation_id: str) -> dict:  # type: ignore[type-arg]
 @pytest.mark.parametrize("operation_id", sorted(COMMAND_TYPES))
 def test_the_committed_document_types_a_command_body_from_its_model(operation_id: str) -> None:
     command = COMMAND_TYPES[operation_id]
-    name = _body_schema(operation_id)["$ref"].rsplit("/", 1)[1]
-    component = _snapshot()["components"]["schemas"][name]
+    body = _body_schema(operation_id)
+    # A record whose derived members may be omitted is written out in place instead of referenced.
+    component = _snapshot()["components"]["schemas"][body["$ref"].rsplit("/", 1)[1]] if "$ref" in body else body
 
     assert set(component["properties"]) == set(command.model_json_schema()["properties"])
     assert component["additionalProperties"] is False

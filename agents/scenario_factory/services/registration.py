@@ -132,10 +132,16 @@ _DOSSIER_INPUTS = ((DOSSIER_ASSEMBLE, DossierRequest), (DOSSIER_EXPORT, DossierE
 
 PACKAGE_OPERATIONS: tuple[Operation, ...] = (
     *(
-        _operation(item, AUTONOMY_INPUTS[item.operation_id], autonomy_loader(item.operation_id), _autonomy)
+        _operation(
+            item,
+            AUTONOMY_INPUTS[item.operation_id],
+            autonomy_loader(item.operation_id),
+            _autonomy,
+            AUTONOMY_INPUTS[item.operation_id],
+        )
         for item in AUTONOMY_OPERATIONS
     ),
-    *(_operation(item, MissionCommand, load_mission_command, _mission) for item in MISSION_OPERATIONS),
+    *(_operation(item, MissionCommand, load_mission_command, _mission, MissionCommand) for item in MISSION_OPERATIONS),
     Operation(
         LIFECYCLE_READ,
         LifecycleQuery,

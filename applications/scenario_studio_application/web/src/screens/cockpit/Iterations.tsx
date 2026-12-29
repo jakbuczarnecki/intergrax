@@ -2,7 +2,6 @@
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { when } from "../common-c/words";
-import { NotAvailable } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
 import { evaluationsOf, type Grant, type Progress } from "./requests";
 import { say } from "./words";
@@ -20,6 +19,17 @@ function Cost({ grant, candidateId }: { grant: Grant | null; candidateId: string
           {use.measured_cost === null ? "not recorded" : `${use.measured_cost} ${grant.envelope.cost_budget.currency}`}
         </li>
       ))}
+    </ul>
+  );
+}
+
+function Counters({ counters }: { counters: Progress["candidates"][number]["cost_counters"] }) {
+  const runtime = counters?.runtime_ms_p50 ?? null;
+  const cost = counters?.cost_total_minor ?? null;
+  return (
+    <ul>
+      <li>Run time: {runtime === null ? "not recorded" : `${runtime} ms`}</li>
+      <li>Total cost, smallest unit: {cost === null ? "not recorded" : cost}</li>
     </ul>
   );
 }
@@ -52,6 +62,7 @@ export function Iterations({
             ),
           },
           { header: "Where it is", cell: (row) => say(row.phase) },
+          { header: "Meant to improve", cell: (row) => row.improvement_hypothesis ?? "Not recorded" },
           { header: "Design version", cell: (row) => row.blueprint_version ?? "Not recorded" },
           { header: "Build job", cell: (row) => (row.job_id ? <code>{row.job_id}</code> : "Not recorded") },
           {
@@ -76,6 +87,7 @@ export function Iterations({
               );
             },
           },
+          { header: "Recorded counters", cell: (row) => <Counters counters={row.cost_counters} /> },
           {
             header: "Measured cost, smallest unit",
             cell: (row) =>
@@ -85,10 +97,6 @@ export function Iterations({
         rows={progress.candidates}
         rowKey={(row) => row.candidate_id}
         emptyText="No candidate is recorded for this mission yet."
-      />
-      <NotAvailable
-        what="What each candidate was meant to improve"
-        why="The API lists candidates without their hypothesis and has no operation that reads the record."
       />
     </>
   );
