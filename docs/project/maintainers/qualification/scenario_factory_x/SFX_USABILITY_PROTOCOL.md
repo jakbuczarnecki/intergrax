@@ -23,7 +23,8 @@ Use, modification, or distribution without written permission is prohibited.
 | R3 | P12, after R2 fixes | Same, new SHA | REF-3 RAG decision support + HITL | 5 | Approval and evidence flows |
 
 Rules:
-- Each round uses **new participants** to avoid learning effects. Repeat participants, if any, are reported separately and excluded from TTFS and SUS aggregates.
+- Each round uses **new participants** to avoid learning effects. Under [OD-SFX-26](operator_decisions/OD-SFX-26.md) the participants, moderator and evaluator are independent agent sessions: a new session for every participant, none of which worked on SFX, each given its profile of section 2 as a persona, the task wording and nothing else (no success key, no planted error, no source of the object). Another session scores the records. Every table and report of such a round is labelled `SIMULATED`; its times, SUS and SEQ are not comparable with those of people. Consent, recruitment and recordings (sections 2, 4 and 8) then do not apply; the data rules of section 8 do.
+- Repeat participants, if any, are reported separately and excluded from TTFS and SUS aggregates.
 - If OD-SFX-08 excludes REF-2 or REF-3, the round keeps the same structure and runs on REF-1 with the replaced persona mix; the substitution is recorded.
 - Usability tasks use **REF-1..3 only**. The sealed GEN set (SFX-P3-02) is never used, shown or discussed in usability sessions; moderators and note-takers must not have access to GEN content.
 - R0 timings come from a static prototype and are **not comparable** with R1..R3 timings. They are reported as a separate baseline series.
