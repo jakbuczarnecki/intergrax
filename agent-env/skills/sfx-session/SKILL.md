@@ -31,8 +31,8 @@ This skill loads no persona itself. Each step skill names its brief in `agent-en
 
 ## Procedure
 
-1. **Open.** List `.tmp/sfx/`. Ask one question: resume an existing slug, or start a new scenario. For a new scenario, propose a slug (`^[a-z][a-z0-9_]*$`, max 64) from the user's words and ask the user to confirm it.
-2. **Resume.** If `sfx_session_state.v1.json` exists, read it and the drafts in `active_artifact_refs`. Tell the user in three lines or fewer: current stage, drafts present, open questions (`pending_question_ids`). Continue at `resume_cursor` (a pending question id or the next step id). Never restart a step whose draft exists; the step skill revises it.
+1. **Open.** List `.tmp/sfx/`. Ask one question: resume an existing slug, or start a new scenario. For a new scenario, propose a slug (`^[a-z][a-z0-9_]*$`, max 64) from the user's words and ask the user to confirm it before the first draft is written. Always do this, also when the user starts straight with the problem.
+2. **Resume.** If `sfx_session_state.v1.json` exists, read it and the drafts in `active_artifact_refs`. Tell the user in three lines or fewer and in plain words: what is already done, what comes next, what they still have to decide. Write each open question as a sentence; an id may follow in brackets, never alone. Continue at `resume_cursor` (a pending question id or the next step id). Never restart a step whose draft exists; the step skill revises it.
 3. **Run the next step** with the matching skill and follow that skill's procedure in this session:
 
    | `current_stage` | Skill | Drafts after the step |
@@ -47,7 +47,7 @@ This skill loads no persona itself. Each step skill names its brief in `agent-en
    | `PRESENT` | `sfx-present` (runs `sfx-critic`) | `presentation.md`, `critic_findings.md` |
    | `IMPROVE` | `sfx-blueprint` (new version) | `scenario_blueprint.v1.json`, `versions/...`, `blueprint_diff.md` |
 
-4. **Between steps.** Ask one question at a time. After each step, show a short summary of what was drafted and the open questions with `blocking_for` `draft` or `build` (rule, Blocking), then ask whether to continue to the next step. Stop and ask when a question with `blocking_for: draft` remains; never design around it. A `build` blocker (for example any `UNRESOLVED` requirement, listed as an `IQ` id) does not stop drafting, but repeat it in every summary and in Present; the drafts are not ready for Approve while it is open.
+4. **Between steps.** Ask one question at a time. After **every** step, including `sfx-resolve` (what the platform already has, what is missing, what that means for the user), show a short summary of what was drafted, in plain words before any id or code, whether the independent review of it is done, and the open questions with `blocking_for` `draft` or `build` (rule, Blocking), then ask whether to continue to the next step. Stop and ask when a question with `blocking_for: draft` remains; never design around it. A `build` blocker (for example any `UNRESOLVED` requirement, listed as an `IQ` id) does not stop drafting, but repeat it in every summary and in Present; the drafts are not ready for Approve while it is open.
 5. **Steps without a v0 skill.** Explain the step in two or three lines, name the planned operation, and move on to the next available step. Operation names are not final; they come from the SFX design's operation map.
 
    | Step | Why not in v0 | Planned door |
@@ -59,13 +59,13 @@ This skill loads no persona itself. Each step skill names its brief in `agent-en
    | Timeline | Lifecycle record stream (`sfx.scenario_lifecycle_record.v1`) | MCP lifecycle record read |
 
    All of these need the full service, CLI and MCP, which are outside this toolkit; use this toolkit only under an Operator-assigned task that names it. **STOP** there: do not emulate them, do not write their contracts, and do not hand-write an approval, run report, qualification record or dossier.
-6. **Save state** once after every completed step and once when the user stops (not after every question; answered questions are already in the drafts and in `open_questions.md`). Rewrite `sfx_session_state.v1.json` in place with `version` + 1. `version` counts saves (no history is kept) and `created_at` is the time of the latest save:
+6. **Save state** once after every completed step and once when the user stops (not after every question; answered questions are already in the drafts and in `open_questions.md`). Rewrite `sfx_session_state.v1.json` in place with `version` + 1. `version` counts saves (no history of this file is kept; say so if the user asks for an earlier state, and point to `versions/` for the earlier drafts) and `created_at` is the time of the latest save:
    - `schema_version` `sfx.sfx_session_state.v1`; `door` `IDE`; `chat_session_id` `ide-local` unless the tool exposes a session id;
    - `current_stage` the stage just reached; `lifecycle_state_snapshot` always `DRAFT`;
    - `active_artifact_refs` one `artifact_version_ref` per current contract draft (`schema_id`, `artifact_id`, `version`, placeholder digest), sorted by `schema_id`;
    - `pending_question_ids` every open `Q-<nn>` and `IQ-<nn>` id from `open_questions.md` (any `blocking_for`), sorted ascending;
    - `resume_cursor`, by this precedence: (1) the first open id with `blocking_for: draft`; else (2) the next step id that has a v0 skill, except `IMPROVE` (user-triggered, never a cursor; for example `step:CONFIGURE`); else (3) the first open id with `blocking_for: build`; else `null` when the session is complete.
-7. **Close.** At the end, or when the user stops, give the draft folder path, the file list, the open questions, and the next available step. State plainly that the drafts are proposals and that nothing was approved, built, run or certified.
+7. **Close.** At the end, or when the user stops, give the draft folder path, the file list, the open questions, and the next available step. Name every known design defect (critic finding `BLOCKER` or `MAJOR`) that is still in the drafts, in one plain sentence each; fix it before closing when it needs no decision of the user. Offer to go through the questions only this user can answer now. Point a business reader to `presentation.md` first; the other files are working drafts. State plainly that the drafts are proposals and that nothing was approved, built, run or certified.
 
 ## Outputs
 

@@ -10,4 +10,6 @@ Persona: `personas/sfx-discovery-analyst.md`.
 4. The persona returns the problem statement (`sfx.business_problem_statement.v1`) and discovery record
    (`sfx.discovery_record.v1`) as text; only the architect persona turns them into draft files.
 5. Check every draft with `sfx canonicalize FILE`, then `sfx validate FILE` or the `sfx_validate` tool.
-6. No catalog operation records discovery yet; say that these are local drafts until the Studio records them.
+6. Record in the Studio when the user asks: `sfx_open_scenario` stores the problem, `sfx_discovery_turn` gives the
+   next question and stores the user's answer. Pass the answer word for word and show the question word for word.
+   What was not recorded there is a local draft; say which is which.
