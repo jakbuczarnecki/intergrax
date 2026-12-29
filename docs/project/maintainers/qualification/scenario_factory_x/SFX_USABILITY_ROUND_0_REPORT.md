@@ -137,7 +137,7 @@ All targets in the protocol are still PROPOSED (OD-SFX-07).
 
 | Step | Findings | Where |
 |---|---|---|
-| Corrected prototype and targeted re-test with new sessions (two business users, one approver), which also takes the UM-01 proxy baseline | 01 and 02 (required by the protocol), with 03 to 08, 10, 14 to 17, 20, 24 | SFS-W0-01, before the Studio screens are built |
+| Corrected prototype and targeted re-test with new sessions (two business users, two approvers), which also takes the UM-01 proxy baseline | 01 and 02 (required by the protocol), with 03 to 08, 10, 14 to 17, 20, 24 | SFS-W0-01, before the Studio screens are built |
 | Studio screens and contracts | 01, 03 to 08, 10, 11, 13 to 16, 19 to 22, 24 to 30 | SFS-W4-02 |
 | Properties the product must prove by test, not only draw: a published version never changes in place, an approval is bound to the digest it names, evidence belongs to the version it was made for, one lifecycle record feeds every status | 02, 09, 12, 18, 23 | SFS-W4-02, SFS-W4-04 and the parity suite |
 | Prototype only, no product work | 17 | re-test |
