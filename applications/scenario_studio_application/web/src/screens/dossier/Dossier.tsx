@@ -11,15 +11,15 @@ import {
   latestOfKind,
   lifecycleHead,
   listArtifacts,
-  seal,
   type Schemas,
   type Scope,
   type VersionRef,
 } from "../shared/api";
+import { seal } from "./sealed";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, RefLine, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks, OpenRecord } from "../shared/record";
-import { RunIdFields, useRunIds, type RunIds } from "../shared/runIds";
+import { RunChooser, useRunIds, type RunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { label, words } from "../shared/words";
 
@@ -276,8 +276,8 @@ export function Dossier({ scenarioId }: { scenarioId: string }) {
             <h2>Admission dossier</h2>
             {dossier ? <DossierView scope={scope} dossier={dossier} /> : <p>No dossier is assembled.</p>}
             <h2>Assemble the dossier</h2>
-            <p>Run identifiers are optional here: without them the server says what is missing.</p>
-            <RunIdFields ids={ids} onChange={setIds} />
+            <p>Choosing a run is optional here: without one the server says what is missing.</p>
+            <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
             <Button
               authority="L1"
               onClick={() =>

@@ -1,7 +1,7 @@
 // The lifecycle steps and views of package D (Build to Improve, dossier, timeline).
 import type { ComponentType } from "react";
 import { useParams } from "react-router";
-import { ScenarioState } from "../shell/ScenarioState";
+import { ScenarioName, ScenarioState } from "../shell/ScenarioState";
 import type { StepSlug } from "../shell/steps";
 import { ScenarioProvider } from "./common-c/scenario";
 import { Approve } from "./approvals/Approve";
@@ -28,7 +28,7 @@ function Scenario({ view: View }: { view: ComponentType<{ scenarioId: string }> 
   return (
     <ScenarioProvider key={scenarioId} scenarioId={scenarioId}>
       <p>
-        Scenario <code>{scenarioId}</code> <ScenarioState />
+        Scenario <ScenarioName /> <ScenarioState />
       </p>
       <View scenarioId={scenarioId} />
     </ScenarioProvider>

@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
-import { click, digest, installDom, refuse, renderSignedIn, store, typeRunIds } from "../testHarness";
+import { click, digest, installDom, recordedRun, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Run } from "./Run";
 
 installDom();
@@ -58,10 +58,63 @@ describe("Run results", () => {
     expect(screen.queryByText("1234")).toBeNull();
   });
 
-  it("opens the content an evidence link names, or says there is none", async () => {
+  it("takes the run and its evaluation from a list, without a typed ID", async () => {
+    const calls = renderSignedIn(<Run scenarioId="REF-1" />, {
+      ...reads,
+      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun()], next_after_id: null }),
+      run_report: () => report(["sandbox-run:run-7"]),
+    });
+    await screen.findByRole("option", { name: /2026-01-02 03:05:05 UTC, code run passed/ });
+
+    type("Sandbox run", "run-7");
+    click("Make and show the run report");
+
+    expect(await screen.findByText("1234")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "run_report")?.body).toMatchObject({
+      run_id: "run-7",
+      mission_id: "mission-7",
+      candidate_id: "candidate-7",
+    });
+  });
+
+  it("asks for the candidate when no evaluation of the run is recorded", async () => {
+    renderSignedIn(<Run scenarioId="REF-1" />, {
+      ...reads,
+      list_sandbox_runs: () => ({
+        scenario_id: "REF-1",
+        runs: [recordedRun({ evaluations: [] })],
+        next_after_id: null,
+      }),
+    });
+    await screen.findByRole("option", { name: /code run passed/ });
+
+    type("Sandbox run", "run-7");
+
+    expect(await screen.findByText(/No mission is recorded for this scenario/)).toBeTruthy();
+  });
+
+  it("says who owns the read of a platform event", async () => {
+    renderSignedIn(<Run scenarioId="REF-1" />, { ...reads, run_report: () => report(["run:run-1"]) });
+    await screen.findByText("No run report is loaded.");
+    await show();
+    await screen.findByText("1234");
+
+    click("Evidence 1 of 1 for this run");
+
+    expect(await screen.findByText(/runtime event store has no operation that reads its content/)).toBeTruthy();
+  });
+
+  it("opens the evidence of a link as text", async () => {
     renderSignedIn(<Run scenarioId="REF-1" />, {
       ...reads,
       run_report: () => report(["sandbox-run:run-1"]),
+      read_evidence: () => ({
+        scenario_id: "REF-1",
+        evidence_ref: "sandbox-run:run-1",
+        content_digest: digest("c"),
+        media_type: "application/json",
+        text_untrusted: "<b>recorded</b>",
+      }),
     });
     await screen.findByText("No run report is loaded.");
     await show();
@@ -69,7 +122,7 @@ describe("Run results", () => {
 
     click("Evidence 1 of 1 for this run");
 
-    expect(await screen.findByText(/no operation that opens evidence of this kind/)).toBeTruthy();
+    expect(await screen.findByText("<b>recorded</b>")).toBeTruthy();
   });
 
   it("shows the refusal of the report", async () => {

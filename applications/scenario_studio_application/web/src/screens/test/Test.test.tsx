@@ -1,7 +1,18 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
-import { click, digest, installDom, renderSignedIn, store, typeRunIds } from "../testHarness";
+import {
+  click,
+  digest,
+  installDom,
+  recordedRun,
+  renderSignedIn,
+  rule,
+  ruleChecks,
+  store,
+  type,
+  typeRunIds,
+} from "../testHarness";
 import { Test } from "./Test";
 
 installDom();
@@ -51,6 +62,31 @@ describe("Sandbox tests", () => {
     expect(await screen.findByRole("heading", { name: "No test plan yet" })).toBeTruthy();
   });
 
+  it("names the rules a recorded run did not check, apart from the business result", async () => {
+    renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun()], next_after_id: null }),
+      read_rule_checks: () =>
+        ruleChecks([
+          { rule: rule(), results: [], run_note: "not checked by this run" },
+          {
+            rule: rule({ requirement_id: "R2", text: "Totals agree", binding_status: "REUSE", capability_id: "cap", test_ids: ["T1"], test_note: null }),
+            results: [{ test_id: "T1", observed_status: "COMPLETED", result: null }],
+            run_note: null,
+          },
+        ]),
+    });
+    await screen.findByRole("option", { name: /code run passed/ });
+
+    type("Sandbox run", "run-7");
+
+    const warning = (await screen.findByText(/not checked by this run\. Nothing in this run/)).parentElement;
+    expect(warning?.textContent).toContain("Over 5000 goes to a person - not checked by this run");
+    expect(warning?.textContent).not.toContain("Totals agree");
+    expect(screen.getByText("nothing carries out this rule yet")).toBeTruthy();
+    expect(screen.getByText(/no evaluation judged this case/)).toBeTruthy();
+  });
+
   it("never presents a failed business result as a success", async () => {
     renderSignedIn(<Test scenarioId="REF-1" />, {
       ...store(records),
@@ -58,11 +94,12 @@ describe("Sandbox tests", () => {
       show_verdict: () => verdict,
     });
     await screen.findByText("Not tested yet.");
-    typeRunIds();
 
     click("Run sandbox tests");
     expect(await screen.findByText("Technical: the code run passed")).toBeTruthy();
     expect(screen.getByText("No result in this run")).toBeTruthy();
+    // A new run starts without a chosen evaluation, so the ids are typed after it.
+    typeRunIds();
     click("Read the business result");
 
     expect((await screen.findByRole("alert")).textContent).toContain("This run is not a success");

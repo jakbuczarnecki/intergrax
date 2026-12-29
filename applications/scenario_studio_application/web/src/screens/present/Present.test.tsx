@@ -1,7 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
-import { seal } from "../shared/api";
 import { button, click, digest, installDom, notPermitted, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Present } from "./Present";
 
@@ -34,13 +33,6 @@ function fill() {
 }
 
 describe("Report and value", () => {
-  it("seals a request with the digest the server computes", async () => {
-    // Vector computed with agents/scenario_factory canonical_digest.
-    const sealed = await seal({ b: null, a: "zażółć \"x\"\n", c: [1, { e: true, d: "€" }] });
-
-    expect(sealed.canonical_digest).toBe("sha256:32b1871586c336a8942fba577c915007cf47518f050596ec711c2b4c2d14d10b");
-  });
-
   it("asks for the run and shows no money before assumptions are stated", async () => {
     renderSignedIn(<Present scenarioId="REF-1" />, reads);
     await screen.findByRole("heading", { name: "Report and value" });
@@ -75,6 +67,8 @@ describe("Report and value", () => {
     const sent = calls.find((call) => call.operation === "value_estimate")?.body ?? {};
     expect(sent["cases_per_month"]).toEqual({ value: 100, source: "ESTIMATED", reference: "team-lead" });
     expect(sent["cost_per_hour"]).toBeNull();
+    expect(sent).not.toHaveProperty("canonical_digest");
+    expect(sent).not.toHaveProperty("tenant_id");
     expect(sent["requested_at"]).toMatch(/\.\d{6}Z$/);
   });
 

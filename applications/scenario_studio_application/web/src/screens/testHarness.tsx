@@ -161,6 +161,67 @@ export const specification = (overrides: Partial<Schemas["BusinessScenarioSpecif
     ...overrides,
   }) as Schemas["BusinessScenarioSpecification"];
 
+const reference = (kind: string, char: string): Schemas["ArtifactVersionRef"] => ({
+  schema_id: `sfx.${kind}.v1`,
+  artifact_id: `sfx:REF-1:${kind}`,
+  version: 1,
+  canonical_digest: digest(char),
+});
+
+export const rule = (overrides: Partial<Schemas["RuleCheck"]> = {}): Schemas["RuleCheck"] => ({
+  requirement_id: "R1",
+  kind: "BUSINESS_RULE",
+  text: "Over 5000 goes to a person",
+  binding_id: null,
+  binding_status: "NOT_BOUND_YET",
+  capability_id: null,
+  reuse_class: null,
+  test_ids: [],
+  test_note: "no test case is linked",
+  ...overrides,
+});
+
+export const ruleChecks = (rules: Schemas["RunRuleCheck"][]): Schemas["RuleCheckListView"] => ({
+  scenario_id: "REF-1",
+  run_id: "run-1",
+  blueprint_ref: reference("blueprint", "6"),
+  rules,
+});
+
+export const preview = (
+  overrides: Partial<Schemas["SpecificationPreviewView"]> = {},
+): Schemas["SpecificationPreviewView"] => ({
+  scenario_id: "REF-1",
+  discovery_record_ref: reference("discovery", "3"),
+  document: { title: "Invoice intake" },
+  issues: [],
+  pending_question_id: null,
+  previous_run: null,
+  rule_checks: [rule()],
+  statements: [],
+  ...overrides,
+});
+
+/** One recorded run with one business evaluation, as the list of runs names it. */
+export const recordedRun = (overrides: Partial<Schemas["SandboxRunSummary"]> = {}): Schemas["SandboxRunSummary"] => ({
+  run_id: "run-7",
+  blueprint_digest: digest("6"),
+  blueprint_version: 1,
+  code_verdict: "PASSED",
+  evaluations: [
+    { mission_id: "mission-7", candidate_id: "candidate-7", business_verdict: "FAIL", report_ref: reference("evaluation-report", "a") },
+  ],
+  evidence_ref: "sandbox-run:run-7",
+  finished_at: "2026-01-02T03:05:05.000000Z",
+  job_id: null,
+  record_ref: reference("sandbox-run", "b"),
+  result_label: null,
+  run_report_ref: null,
+  safety_report_ref: null,
+  started_at: "2026-01-02T03:04:05.000000Z",
+  ...overrides,
+});
+
 /** Reads answered for one scenario: the artifacts and, per artifact id, the record. */
 export function store(records: Record<string, unknown>): Handlers {
   const all: Record<string, unknown> = { "sfx:REF-1:lifecycle": lifecycle, ...records };
@@ -169,5 +230,19 @@ export function store(records: Record<string, unknown>): Handlers {
       ...Object.keys(all).map((id) => ({ artifact_id: id, kind: id.split(":")[2] ?? "", latest_version: 1 })),
     ),
     read_version: (body) => all[body.artifact_id],
+    list_scenarios: () => ({ workspace_id: "ws-1", scenarios: [], next_after_scenario_id: null }),
+    list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [], next_after_id: null }),
+    list_missions: () => ({ scenario_id: "REF-1", missions: [], next_after_id: null }),
+    list_candidates: () => ({ scenario_id: "REF-1", candidates: [], next_after_id: null }),
+    read_rule_checks: () => ruleChecks([]),
+    read_statement_sources: (): Schemas["StatementSourceListView"] => ({
+      scenario_id: "REF-1",
+      specification_ref: reference("specification", "2"),
+      statements: [
+        { list_name: "business_rules", entry_id: "R1", text: "Over 5000 goes to a person", source: "ANSWERED" },
+        { list_name: "decision_points", entry_id: "D1", text: "Payment release", source: "INFERRED" },
+      ],
+    }),
+    preview_specification: () => preview(),
   };
 }

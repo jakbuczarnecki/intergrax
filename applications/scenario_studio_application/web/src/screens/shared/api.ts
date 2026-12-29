@@ -48,32 +48,6 @@ export async function lifecycleHead(scope: Scope, artifacts?: readonly Artifact[
   return head ?? null;
 }
 
-/** RFC 8785 form of a request: plain JSON data only (no floats are sent by these screens). */
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(canonical).join(",")}]`;
-  }
-  if (typeof value === "object" && value !== null) {
-    const record = value as Record<string, unknown>;
-    const members = Object.keys(record)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical(record[key])}`);
-    return `{${members.join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
-
-/**
- * Some query operations take a sealed record: the sender states the digest of the request and the server
- * checks it. This is transport encoding; every field of the request must be present, null included.
- */
-export async function seal<T extends object>(request: T): Promise<T & { canonical_digest: string }> {
-  const bytes = new TextEncoder().encode(canonical(request));
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return { ...request, canonical_digest: `sha256:${hex}` };
-}
-
 export function notFound(error: unknown): boolean {
   return error instanceof SfxError && error.code === "sfx.persistence.not_found";
 }

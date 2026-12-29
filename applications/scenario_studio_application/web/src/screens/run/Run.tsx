@@ -8,7 +8,7 @@ import { Table } from "../../components/Table";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, NotAvailable, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
-import { RunIdFields, useRunIds } from "../shared/runIds";
+import { RunChooser, useRunIds } from "../shared/runIds";
 import { makeRunReport, type RunReport } from "../shared/runReport";
 import { words } from "../shared/words";
 
@@ -106,7 +106,7 @@ export function Run({ scenarioId }: { scenarioId: string }) {
   return (
     <ScreenFrame title="Run results" scenarioId={scenarioId}>
       <GeneratedNotCertifiedBanner />
-      <RunIdFields ids={ids} onChange={setIds} />
+      <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
       <Button
         authority="L1"
         disabledReason={missing}

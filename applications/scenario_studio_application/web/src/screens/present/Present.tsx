@@ -4,12 +4,12 @@ import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
-import { lifecycleHead, seal, type Schemas } from "../shared/api";
+import type { Schemas } from "../shared/api";
 import { useDraft } from "../common-c/drafts";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, NotAvailable, ScreenFrame } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
-import { RunIdFields, useRunIds } from "../shared/runIds";
+import { RunChooser, useRunIds } from "../shared/runIds";
 import { makeRunReport } from "../shared/runReport";
 import { words } from "../shared/words";
 
@@ -104,10 +104,6 @@ export function Present({ scenarioId }: { scenarioId: string }) {
       if ("blocked" in run) {
         return run;
       }
-      const head = await lifecycleHead(scope);
-      if (!head) {
-        return { blocked: "The scenario has no lifecycle record." };
-      }
       const number = (key: Key) => {
         const entry = entries[key];
         return entry?.value.trim()
@@ -118,9 +114,8 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         const entry = number(key);
         return entry ? { ...entry, currency: currency.trim() } : null;
       };
-      const request = await seal({
+      const request = {
         schema_version: "sfx.scenario_value_request.v1" as const,
-        tenant_id: head.tenant_id,
         workspace_id: scope.workspace,
         scenario_id: scenarioId,
         requested_at: new Date().toISOString().replace("Z", "000Z"),
@@ -131,7 +126,7 @@ export function Present({ scenarioId }: { scenarioId: string }) {
         run_cost_per_case: money("run_cost_per_case"),
         automated_share_bp: number("automated_share_bp"),
         one_off_cost: money("one_off_cost"),
-      });
+      };
       const { record } = await scope.client.call("value_estimate", request, { workspace: scope.workspace });
       setResult({ report: record, evidence: run.report.evidence_refs });
       return "Value report recorded and shown below.";
@@ -141,7 +136,7 @@ export function Present({ scenarioId }: { scenarioId: string }) {
   return (
     <ScreenFrame title="Report and value" scenarioId={scenarioId}>
       <p>No money figure is shown until you state the numbers it rests on. The server calculates; this page does not.</p>
-      <RunIdFields ids={ids} onChange={setIds} />
+      <RunChooser scenarioId={scenarioId} ids={ids} onChange={setIds} />
       {INPUTS.map(([key, text]) => {
         const entry = entries[key] ?? EMPTY;
         const change = (next: Partial<Entry>) => setEntries({ ...entries, [key]: { ...entry, ...next } });

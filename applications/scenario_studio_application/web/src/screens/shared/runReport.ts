@@ -1,5 +1,5 @@
 // `sfx.run_report` returns the report of one evaluated run and the reference other requests need.
-import { latestOfKind, listArtifacts, type Schemas, type Scope, type VersionRef } from "./api";
+import { latestOfKind, listArtifacts, ofKind, readVersion, type Schemas, type Scope, type VersionRef } from "./api";
 import type { RunIds } from "./runIds";
 
 export interface RunReport {
@@ -11,7 +11,15 @@ export interface RunReport {
 
 export async function makeRunReport(scope: Scope, ids: RunIds): Promise<RunReport | { blocked: string }> {
   const artifacts = await listArtifacts(scope);
-  const [blueprint] = await latestOfKind<Schemas["ScenarioBlueprint"]>(scope, artifacts, "blueprint");
+  // The design the run executed; the newest one only when the server recorded no version for the run.
+  const [design] = ofKind(artifacts, "blueprint");
+  const blueprint =
+    design &&
+    (await readVersion<Schemas["ScenarioBlueprint"]>(
+      scope,
+      design.artifact_id,
+      ids.blueprintVersion ?? design.latest_version,
+    ));
   const [plan] = await latestOfKind<Schemas["ScenarioTestPlan"]>(scope, artifacts, "test-plan");
   if (!blueprint) {
     return { blocked: "The scenario has no blueprint, so no run report can be made." };

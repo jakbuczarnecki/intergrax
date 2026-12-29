@@ -2,25 +2,22 @@
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
-import { lifecycleHead, seal, type Scope } from "../shared/api";
+import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
-import { Code, Load, NotAvailable, ScreenFrame, Tech } from "../shared/parts";
+import { Code, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks, OpenRecord } from "../shared/record";
 import { words } from "../shared/words";
 import { listApprovals } from "../improve/Improve";
 
 async function readTimeline(scope: Scope) {
-  const head = await lifecycleHead(scope);
-  if (!head) {
+  if (ofKind(await listArtifacts(scope), "lifecycle").length === 0) {
     return { events: [], validations: [], approvals: [] };
   }
-  const query = await seal({
-    schema_version: "sfx.lifecycle_query.v1" as const,
-    tenant_id: head.tenant_id,
-    workspace_id: scope.workspace,
-    scenario_id: scope.scenarioId,
-  });
-  const { record } = await scope.client.call("lifecycle_read", query, { workspace: scope.workspace });
+  const { record } = await scope.client.call(
+    "lifecycle_read",
+    { schema_version: "sfx.lifecycle_query.v1", workspace_id: scope.workspace, scenario_id: scope.scenarioId },
+    { workspace: scope.workspace },
+  );
   return {
     events: record.events,
     validations: record.specification_validations,
@@ -52,6 +49,7 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                       {event.created_at}, by {words(event.actor.actor_kind).toLowerCase()} {event.actor.principal_id}
                       {event.reason ? `: ${event.reason}` : ""}
                     </p>
+                    <p className="muted">Done through: {event.door ? words(event.door) : "not recorded"}</p>
                     {event.subject_artifact_ref ? (
                       <OpenRecord
                         scenarioId={scenarioId}
@@ -69,7 +67,6 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                   </li>
                 ))}
               </ol>
-              <NotAvailable what="The door (Studio, IDE, command line) of each step" why="The lifecycle record has no such field." />
               <Table
                 caption="Approvals"
                 rows={approvals}

@@ -6,11 +6,6 @@ import { Catalog } from "./Catalog";
 
 installDom();
 
-const scenarios = (ids: string[]) => () => ({
-  scenarios: ids.map((scenario_id) => ({ scenario_id })),
-  next_after_scenario_id: null,
-});
-
 const entry = {
   artifact_id: "sfx:REF-1:catalog-entry",
   title: "Invoice intake",
@@ -25,7 +20,7 @@ const entry = {
   tags: [],
 } as unknown as Schemas["ScenarioCatalogEntry"];
 
-const reads: Handlers = { ...store({}), list_scenarios: scenarios(["REF-1"]) };
+const reads: Handlers = store({});
 
 describe("Catalog", () => {
   it("shows entries as metadata with their listing state", async () => {
@@ -42,9 +37,11 @@ describe("Catalog", () => {
     expect(await screen.findByRole("heading", { name: "The catalog is empty" })).toBeTruthy();
   });
 
-  it("says why it cannot ask without a scenario", async () => {
-    renderSignedIn(<Catalog />, { list_scenarios: scenarios([]) });
+  it("asks without naming a tenant or a digest", async () => {
+    const calls = renderSignedIn(<Catalog />, { ...reads, catalog_list: () => ({ entries: [] }) });
+    await screen.findByRole("heading", { name: "The catalog is empty" });
 
-    expect(await screen.findByText(/needs one to name the tenant/)).toBeTruthy();
+    const sent = calls.find((call) => call.operation === "catalog_list")?.body ?? {};
+    expect(Object.keys(sent).sort()).toEqual(["schema_version", "tag", "workspace_id"]);
   });
 });

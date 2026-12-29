@@ -3,7 +3,7 @@ import { NotBuilt, NotFound } from "../screens/NotBuilt";
 import { ScenarioProvider } from "../screens/common-c/scenario";
 import { STEP_SCREENS_D } from "../screens/routesD";
 import { SCREENS_C } from "./screensC";
-import { ScenarioState } from "./ScenarioState";
+import { ScenarioName, ScenarioState } from "./ScenarioState";
 import { Stepper } from "./Stepper";
 import { findStep } from "./steps";
 
@@ -35,7 +35,7 @@ export function ScenarioShell() {
       <div className="scenario-shell">
         <div className="scenario-head">
           <p>
-            Scenario <code>{scenarioId}</code> <ScenarioState />
+            Scenario <ScenarioName /> <ScenarioState />
           </p>
           <Stepper scenarioId={scenarioId} />
         </div>

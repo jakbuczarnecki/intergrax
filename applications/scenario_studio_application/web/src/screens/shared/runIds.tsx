@@ -1,35 +1,233 @@
-// The identifiers of one evaluated run. The API lists no runs, so the person names the run; kept per scenario.
+// The evaluated run a screen works on, chosen from the lists of the server; kept per scenario.
 import { Field } from "../../components/Field";
+import { when } from "../common-c/words";
 import { useDraft } from "../common-c/drafts";
+import type { Schemas, Scope } from "./api";
+import { useLoad, useScope } from "./hooks";
+import { Load, Tech } from "./parts";
+import { OpenRecord } from "./record";
+import { words } from "./words";
+
+export type RunSummary = Schemas["SandboxRunSummary"];
 
 export interface RunIds {
   missionId: string;
   candidateId: string;
   runId: string;
+  /** The design version the run executed, when the server recorded it. */
+  blueprintVersion?: number | null;
 }
+
+const NOTHING: RunIds = { missionId: "", candidateId: "", runId: "" };
 
 export function useRunIds(scenarioId: string) {
-  const [ids, setIds] = useDraft<RunIds>(`run ${scenarioId}`, { missionId: "", candidateId: "", runId: "" });
+  const [ids, setIds] = useDraft<RunIds>(`run ${scenarioId}`, NOTHING, { unsaved: false });
   const complete = Boolean(ids.missionId.trim() && ids.candidateId.trim() && ids.runId.trim());
-  return { ids, setIds, complete, missing: complete ? undefined : "Enter the mission, candidate and run IDs." };
+  return { ids, setIds, complete, missing: complete ? undefined : "Choose a run and its business evaluation first." };
 }
 
-export function RunIdFields({ ids, onChange }: { ids: RunIds; onChange: (ids: RunIds) => void }) {
-  const fields = [
-    ["missionId", "Mission ID"],
-    ["candidateId", "Candidate ID"],
-    ["runId", "Run ID"],
-  ] as const;
+type ListOperation = "list_sandbox_runs" | "list_missions" | "list_candidates";
+
+async function pages<T>(
+  scope: Scope,
+  operation: ListOperation,
+  extra: Record<string, unknown>,
+  items: (record: never) => T[],
+): Promise<T[]> {
+  const found: T[] = [];
+  let after: string | null = null;
+  do {
+    const { record }: { record: { next_after_id: string | null } } = await scope.client.call(
+      operation,
+      { workspace_id: scope.workspace, scenario_id: scope.scenarioId, after_id: after, limit: 50, ...extra },
+      { workspace: scope.workspace },
+    );
+    found.push(...items(record as never));
+    after = record.next_after_id;
+  } while (after);
+  return found;
+}
+
+export const listRuns = (scope: Scope) =>
+  pages(scope, "list_sandbox_runs", {}, (record: Schemas["SandboxRunListView"]) => record.runs);
+const listMissions = (scope: Scope) =>
+  pages(scope, "list_missions", {}, (record: Schemas["MissionListView"]) => record.missions);
+const listCandidates = (scope: Scope, missionId: string) =>
+  pages(scope, "list_candidates", { mission_id: missionId }, (record: Schemas["CandidateListView"]) => record.candidates);
+
+const design = (version: number | null) => (version === null ? "design version not recorded" : `design version ${version}`);
+
+function Choice({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly (readonly [string, string])[];
+  onChange: (value: string) => void;
+}) {
+  const known = options.some(([key]) => key === value);
   return (
-    <>
-      <p className="muted">The API lists no runs: enter the identifiers the command line or the mission printed.</p>
-      {fields.map(([key, text]) => (
-        <Field key={key} label={text}>
-          {(control) => (
-            <input {...control} type="text" value={ids[key]} onChange={(e) => onChange({ ...ids, [key]: e.target.value })} />
-          )}
-        </Field>
-      ))}
-    </>
+    <Field label={label}>
+      {(control) => (
+        <select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
+          <option value="">Choose</option>
+          {value && !known ? <option value={value}>The ID typed below</option> : null}
+          {options.map(([key, text]) => (
+            <option key={key} value={key}>
+              {text}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+/** Shown only for a run without a recorded evaluation, which would have named both. */
+function CandidateChoice({ scope, ids, onChange }: { scope: Scope; ids: RunIds; onChange: (ids: RunIds) => void }) {
+  const missions = useLoad(`missions ${scope.workspace} ${scope.scenarioId}`, () => listMissions(scope));
+  const candidates = useLoad(`candidates ${scope.workspace} ${scope.scenarioId} ${ids.missionId}`, async () =>
+    ids.missionId ? listCandidates(scope, ids.missionId) : [],
+  );
+  return (
+    <Load state={missions} label="the missions">
+      {(found) =>
+        found.length === 0 ? (
+          <p>No mission is recorded for this scenario, so there is no candidate to choose.</p>
+        ) : (
+          <>
+            <Choice
+              label="Mission"
+              value={ids.missionId}
+              options={found.map((item) => [
+                item.mission_id,
+                `Started ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${design(item.blueprint_version)}`,
+              ])}
+              onChange={(missionId) => onChange({ ...ids, missionId, candidateId: "" })}
+            />
+            {ids.missionId ? (
+              <Load state={candidates} label="the candidates">
+                {(items) => (
+                  <Choice
+                    label="Candidate"
+                    value={ids.candidateId}
+                    options={items.map((item) => [
+                      item.candidate_id,
+                      `Attempt ${item.candidate_revision} of ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${design(item.blueprint_version)}`,
+                    ])}
+                    onChange={(candidateId) => onChange({ ...ids, candidateId })}
+                  />
+                )}
+              </Load>
+            ) : null}
+          </>
+        )
+      }
+    </Load>
+  );
+}
+
+export function RunChooser({
+  scenarioId,
+  ids,
+  onChange,
+  turn = 0,
+}: {
+  scenarioId: string;
+  ids: RunIds;
+  onChange: (ids: RunIds) => void;
+  /** Changes after a new run, so the list is read again. */
+  turn?: number;
+}) {
+  const scope = useScope(scenarioId);
+  const runs = useLoad(`runs ${scope.workspace} ${scenarioId} ${turn}`, () => listRuns(scope));
+
+  function choose(found: RunSummary[], runId: string) {
+    const run = found.find((item) => item.run_id === runId);
+    const only = run?.evaluations.length === 1 ? run.evaluations[0] : undefined;
+    onChange({
+      missionId: only?.mission_id ?? "",
+      candidateId: only?.candidate_id ?? "",
+      runId,
+      blueprintVersion: run?.blueprint_version ?? null,
+    });
+  }
+
+  return (
+    <fieldset>
+      <legend>Which run</legend>
+      <Load state={runs} label="the recorded runs">
+        {(found) => {
+          const run = found.find((item) => item.run_id === ids.runId);
+          return (
+            <>
+              {found.length === 0 ? (
+                <p>No sandbox run is recorded for this scenario yet.</p>
+              ) : (
+                <Choice
+                  label="Sandbox run"
+                  value={ids.runId}
+                  options={found.map((item) => [
+                    item.run_id,
+                    `${item.finished_at.slice(0, 19).replace("T", " ")} UTC, code run ${words(item.code_verdict).toLowerCase()}, ${design(item.blueprint_version)}`,
+                  ])}
+                  onChange={(runId) => choose(found, runId)}
+                />
+              )}
+              {run && run.evaluations.length > 1 ? (
+                <Choice
+                  label="Business evaluation"
+                  value={ids.candidateId ? `${ids.missionId}/${ids.candidateId}` : ""}
+                  options={run.evaluations.map((item, index) => [
+                    `${item.mission_id}/${item.candidate_id}`,
+                    `Evaluation ${index + 1}: ${words(item.business_verdict).toLowerCase()}`,
+                  ])}
+                  onChange={(key) => {
+                    const item = run.evaluations.find((each) => `${each.mission_id}/${each.candidate_id}` === key);
+                    onChange({ ...ids, missionId: item?.mission_id ?? "", candidateId: item?.candidate_id ?? "" });
+                  }}
+                />
+              ) : null}
+              {run && run.evaluations.length === 0 ? (
+                <>
+                  <p>No business evaluation of this run is recorded. Choose the candidate it belongs to.</p>
+                  <CandidateChoice scope={scope} ids={ids} onChange={onChange} />
+                </>
+              ) : null}
+              {run?.run_report_ref ? (
+                <OpenRecord scenarioId={scenarioId} target={run.run_report_ref} name="Open the recorded report of this run" />
+              ) : null}{" "}
+              {run?.safety_report_ref ? (
+                <OpenRecord scenarioId={scenarioId} target={run.safety_report_ref} name="Open the safety report of this run" />
+              ) : null}
+            </>
+          );
+        }}
+      </Load>
+      <Tech>
+        <p>The IDs behind the choice. Type them only for a run that is not in the list.</p>
+        {(
+          [
+            ["missionId", "Mission ID"],
+            ["candidateId", "Candidate ID"],
+            ["runId", "Run ID"],
+          ] as const
+        ).map(([key, text]) => (
+          <Field key={key} label={text}>
+            {(control) => (
+              <input
+                {...control}
+                type="text"
+                value={ids[key]}
+                onChange={(event) => onChange({ ...ids, blueprintVersion: null, [key]: event.target.value })}
+              />
+            )}
+          </Field>
+        ))}
+      </Tech>
+    </fieldset>
   );
 }

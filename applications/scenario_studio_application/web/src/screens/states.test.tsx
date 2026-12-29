@@ -18,7 +18,7 @@ const READING = [
   ["Improve and versions", STEP_SCREENS_D.improve as View, "list_artifacts"],
   ["Qualification and dossier", Dossier, "list_artifacts"],
   ["Timeline", Timeline, "list_artifacts"],
-  ["Catalog", Catalog, "list_scenarios"],
+  ["Catalog", Catalog, "catalog_list"],
 ] as const;
 
 describe.each(READING)("%s", (_name, Screen, read) => {

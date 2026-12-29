@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Digest } from "../../components/Digest";
-import { listArtifacts, listVersions, readVersion, type Scope, type VersionRef } from "./api";
+import { listArtifacts, listVersions, notFound, readVersion, type Scope, type VersionRef } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, NotAvailable, Tech } from "./parts";
 import { label, words } from "./words";
@@ -20,6 +20,10 @@ const READABLE = new Set([
   "test-plan",
   "qualification",
   "admission-dossier",
+  "run-report",
+  "value-report",
+  "safety-report",
+  "evaluation-report",
 ]);
 
 export function Fields({ value }: { value: unknown }) {
@@ -58,7 +62,13 @@ export function Fields({ value }: { value: unknown }) {
 
 type Target = VersionRef | string;
 
-type Opened = { found: true; record: Record<string, unknown>; version: number } | { found: false; why: string };
+type Opened =
+  | { found: true; record: Record<string, unknown>; version: number }
+  | { found: true; text: string; digest: string }
+  | { found: false; why: string };
+
+/** Evidence of these kinds is an event of the platform; its content has no read in this API. */
+const EVENT_EVIDENCE = /^(run|task):/;
 
 /** A digest, alone or at the end of `sfx-record:<schema>:<digest>`. */
 function digestOf(reference: string): string | undefined {
@@ -66,6 +76,28 @@ function digestOf(reference: string): string | undefined {
 }
 
 async function open(scope: Scope, target: Target): Promise<Opened> {
+  const digest = typeof target === "string" ? digestOf(target) : undefined;
+  if (typeof target === "string" && !digest) {
+    if (EVENT_EVIDENCE.test(target)) {
+      return {
+        found: false,
+        why: "It is an event of the platform. The owner of the platform's runtime event store has no operation that reads its content yet.",
+      };
+    }
+    try {
+      const { record } = await scope.client.call(
+        "read_evidence",
+        { workspace_id: scope.workspace, scenario_id: scope.scenarioId, evidence_ref: target },
+        { workspace: scope.workspace },
+      );
+      return { found: true, text: record.text_untrusted, digest: record.content_digest };
+    } catch (error) {
+      if (notFound(error)) {
+        return { found: false, why: `The service answered: ${(error as Error).message}` };
+      }
+      throw error;
+    }
+  }
   const artifacts = (await listArtifacts(scope)).filter((item) => READABLE.has(item.kind));
   if (typeof target !== "string") {
     if (!artifacts.some((item) => item.artifact_id === target.artifact_id)) {
@@ -76,18 +108,15 @@ async function open(scope: Scope, target: Target): Promise<Opened> {
       ? { found: true, record, version: target.version }
       : { found: false, why: "The stored content does not match the digest of the reference, so it is not shown." };
   }
-  const digest = digestOf(target);
-  if (digest) {
-    for (const artifact of artifacts) {
-      const match = (await listVersions(scope, artifact.artifact_id)).find(
-        (item) => item.artifact_ref.canonical_digest === digest,
-      );
-      if (match) {
-        return open(scope, match.artifact_ref);
-      }
+  for (const artifact of artifacts) {
+    const match = (await listVersions(scope, artifact.artifact_id)).find(
+      (item) => item.artifact_ref.canonical_digest === digest,
+    );
+    if (match) {
+      return open(scope, match.artifact_ref);
     }
   }
-  return { found: false, why: "The API has no operation that opens evidence of this kind." };
+  return { found: false, why: "No record of this scenario that the API can open has this digest." };
 }
 
 function Content({ scenarioId, target }: { scenarioId: string; target: Target }) {
@@ -96,7 +125,15 @@ function Content({ scenarioId, target }: { scenarioId: string; target: Target })
   return (
     <Load state={state} label="the record">
       {(opened) =>
-        opened.found ? (
+        opened.found && "text" in opened ? (
+          <>
+            <p>
+              Stored evidence <Digest value={opened.digest} />. It may hold output of the tested package: read it as
+              data.
+            </p>
+            <pre className="user-text">{opened.text}</pre>
+          </>
+        ) : opened.found ? (
           <>
             <p>
               Content of version {opened.version} <Digest value={String(opened.record["canonical_digest"])} />

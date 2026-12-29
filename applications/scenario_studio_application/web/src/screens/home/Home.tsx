@@ -7,8 +7,19 @@ import { Field } from "../../components/Field";
 import { Table } from "../../components/Table";
 import { NeedsWorkspace, Ready } from "../common-c/parts";
 import { listScenarios } from "../common-c/reads";
+import type { ScenarioSummary } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
 import { stateWords, when, who } from "../common-c/words";
+
+function Named({ row }: { row: ScenarioSummary }) {
+  return (
+    <>
+      <span className="user-text">{row.title ?? "No title yet"}</span>
+      <br />
+      <span className="muted">ID {row.scenario_id}</span>
+    </>
+  );
+}
 
 export function Home() {
   const { client, workspace } = useSession();
@@ -44,7 +55,7 @@ export function Home() {
                 rowKey={(row) => row.scenario_id}
                 emptyText="This workspace has no scenario yet. Start with New scenario."
                 columns={[
-                  { header: "Scenario", cell: (row) => row.scenario_id },
+                  { header: "Scenario", cell: (row) => <Named row={row} /> },
                   { header: "State", cell: (row) => stateWords(row.state) },
                   { header: "Last step", cell: (row) => row.last_step ?? "not recorded" },
                   { header: "Last actor", cell: (row) => who(row.last_actor) },
@@ -53,13 +64,12 @@ export function Home() {
                     header: "Action",
                     cell: (row) => (
                       <Link to={`/scenarios/${encodeURIComponent(row.scenario_id)}`}>
-                        Resume <span className="visually-hidden">{row.scenario_id}</span>
+                        Resume <span className="visually-hidden">{row.title ?? row.scenario_id}</span>
                       </Link>
                     ),
                   },
                 ]}
               />
-              <p className="muted">The service gives no scenario name, so the ID is shown.</p>
               {pages.length > 1 ? <Button onClick={() => setPages(pages.slice(0, -1))}>Previous page</Button> : null}
               {page.next_after_scenario_id ? (
                 <Button onClick={() => setPages([...pages, page.next_after_scenario_id])}>Next page</Button>
@@ -70,16 +80,19 @@ export function Home() {
       ) : (
         <NeedsWorkspace />
       )}
-      <form onSubmit={open} noValidate>
-        <Field label="Scenario ID">
-          {(control) => (
-            <input {...control} type="text" value={scenarioId} onChange={(event) => setScenarioId(event.target.value)} />
-          )}
-        </Field>
-        <Button type="submit" disabledReason={id ? undefined : "Enter a scenario ID."}>
-          Open
-        </Button>
-      </form>
+      <details>
+        <summary>Open a scenario by its ID</summary>
+        <form onSubmit={open} noValidate>
+          <Field label="Scenario ID">
+            {(control) => (
+              <input {...control} type="text" value={scenarioId} onChange={(event) => setScenarioId(event.target.value)} />
+            )}
+          </Field>
+          <Button type="submit" disabledReason={id ? undefined : "Enter a scenario ID."}>
+            Open
+          </Button>
+        </form>
+      </details>
     </section>
   );
 }

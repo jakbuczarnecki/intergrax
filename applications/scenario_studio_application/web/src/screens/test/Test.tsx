@@ -7,10 +7,12 @@ import { EmptyState } from "../../components/states";
 import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { idPart, latestOfKind, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
+import { useDraft } from "../common-c/drafts";
+import { bindingWords } from "../common-c/rules";
 import { useAction, useLoad, useScope } from "../shared/hooks";
-import { ActionFeedback, Load, NotAvailable, ScreenFrame, Tech } from "../shared/parts";
+import { ActionFeedback, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
-import { RunIdFields, useRunIds } from "../shared/runIds";
+import { RunChooser, useRunIds } from "../shared/runIds";
 import { words } from "../shared/words";
 
 type Plan = Schemas["ScenarioTestPlan"];
@@ -85,6 +87,70 @@ function RunResult({ scenarioId, run, plan }: { scenarioId: string; run: Run; pl
   );
 }
 
+/** Which rule the chosen run exercised. "Ran" is technical; the result of a case is the business evaluation of it. */
+function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
+  const checks = useLoad(`rule checks ${scope.workspace} ${scope.scenarioId} ${runId}`, async () => {
+    const { record } = await scope.client.call(
+      "read_rule_checks",
+      { workspace_id: scope.workspace, scenario_id: scope.scenarioId, run_id: runId },
+      { workspace: scope.workspace },
+    );
+    return record;
+  });
+  return (
+    <section aria-label="Rules in this run">
+      <h2>Which rules did this run check?</h2>
+      <Load state={checks} label="the rules of this run">
+        {({ rules }) => {
+          const unchecked = rules.filter((item) => item.run_note);
+          return (
+            <>
+              {unchecked.length > 0 ? (
+                <Banner tone="warning">
+                  <p>Rules and decisions not checked by this run. Nothing in this run says whether they work:</p>
+                  <ul>
+                    {unchecked.map(({ rule, run_note }) => (
+                      <li key={rule.requirement_id} className="user-text">
+                        {rule.text} - {run_note}
+                        {rule.test_note ? `, ${rule.test_note}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </Banner>
+              ) : null}
+              <Table
+                caption="Rules and decisions of the design this run executed"
+                rows={rules}
+                rowKey={(row) => row.rule.requirement_id}
+                emptyText="The design states no rule and no decision."
+                columns={[
+                  { header: "Rule or decision", cell: (row) => <span className="user-text">{row.rule.text}</span> },
+                  { header: "Carried out by", cell: (row) => bindingWords(row.rule) },
+                  {
+                    header: "Cases",
+                    cell: (row) =>
+                      row.results.length === 0
+                        ? (row.rule.test_note ?? "no test case is linked")
+                        : row.results.map((item) => (
+                            <p key={item.test_id}>
+                              <code>{item.test_id}</code>:{" "}
+                              {item.observed_status ? words(item.observed_status).toLowerCase() : "no result in this run"};
+                              business evaluation:{" "}
+                              {item.result ? words(item.result).toLowerCase() : "no evaluation judged this case"}
+                            </p>
+                          )),
+                  },
+                  { header: "This run", cell: (row) => row.run_note ?? "ran at least one linked case" },
+                ]}
+              />
+            </>
+          );
+        }}
+      </Load>
+    </section>
+  );
+}
+
 function BusinessVerdict({
   scenarioId,
   verdict,
@@ -141,6 +207,8 @@ function BusinessVerdict({
   );
 }
 
+const freshRunId = () => `run-${new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, "")}`;
+
 export function Test({ scenarioId }: { scenarioId: string }) {
   const scope = useScope(scenarioId);
   const tests = useLoad(`tests ${scope.workspace} ${scenarioId}`, () => readTests(scope));
@@ -149,6 +217,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
   const [run, setRun] = useState<Run>();
   const [verdict, setVerdict] = useState<Verdict>();
   const [turn, setTurn] = useState(0);
+  const [newRunId, setNewRunId, forgetNewRunId] = useDraft(`new run ${scenarioId}`, freshRunId(), { unsaved: false });
   const runAction = useAction();
   const verdictAction = useAction();
   const options = { workspace: scope.workspace };
@@ -183,7 +252,6 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                 </EmptyState>
               )}
               <h2>Run the sandbox tests</h2>
-              <RunIdFields ids={ids} onChange={setIds} />
               <Field label="Build job">
                 {(control) => (
                   <select {...control} value={chosen} onChange={(e) => setJob(e.target.value)}>
@@ -202,9 +270,9 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                     ? "There is no test plan."
                     : !chosen
                       ? "There is no build job."
-                      : ids.runId.trim()
+                      : newRunId.trim()
                         ? undefined
-                        : "Enter a run ID."
+                        : "The new run needs an ID; see the technical details."
                 }
                 onClick={() =>
                   runAction.run(async () => {
@@ -214,7 +282,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                         workspace_id: scope.workspace,
                         scenario_id: scenarioId,
                         job_id: chosen,
-                        run_id: ids.runId.trim(),
+                        run_id: newRunId.trim(),
                         test_plan_ref: {
                           schema_id: (plan as Plan).schema_version,
                           artifact_id: (plan as Plan).artifact_id,
@@ -225,6 +293,9 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                       options,
                     );
                     setRun(record);
+                    setVerdict(undefined);
+                    setIds({ missionId: "", candidateId: "", runId: record.run_id, blueprintVersion: null });
+                    forgetNewRunId();
                     setTurn((value) => value + 1);
                     return "Sandbox run recorded. Read its results below.";
                   })
@@ -232,11 +303,29 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               >
                 Run sandbox tests
               </Button>
+              <Tech>
+                <Field
+                  label="ID of the new run"
+                  hint="Studio proposes one. After a failed attempt keep it, so the service knows it is the same run."
+                >
+                  {(control) => (
+                    <input {...control} type="text" value={newRunId} onChange={(event) => setNewRunId(event.target.value)} />
+                  )}
+                </Field>
+              </Tech>
               <ActionFeedback action={runAction} />
               {run && plan ? <RunResult scenarioId={scenarioId} run={run} plan={plan} /> : null}
-              {!run && runs > 0 ? (
-                <NotAvailable what="Results of earlier runs" why="API v1 has no operation that reads a sandbox run." />
-              ) : null}
+              <h2>Results of a recorded run</h2>
+              <RunChooser
+                scenarioId={scenarioId}
+                ids={ids}
+                turn={turn}
+                onChange={(next) => {
+                  setVerdict(undefined);
+                  setIds(next);
+                }}
+              />
+              {ids.runId.trim() ? <RuleChecks scope={scope} runId={ids.runId.trim()} /> : null}
               <h2>Business result (evaluation record)</h2>
               <Button
                 disabledReason={missing}

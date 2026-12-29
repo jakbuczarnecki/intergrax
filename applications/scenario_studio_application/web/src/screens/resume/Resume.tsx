@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { SfxError } from "../../api/errors";
 import { Banner } from "../../components/Banner";
 import { EmptyState } from "../../components/states";
+import { ScenarioName } from "../../shell/ScenarioState";
 import { findStep, stepPath } from "../../shell/steps";
 import { NeedsWorkspace, Ready, VersionLine } from "../common-c/parts";
 import { ScenarioProvider, useScenario, type ScenarioData } from "../common-c/scenario";
@@ -148,7 +149,10 @@ export function Resume() {
   return (
     <ScenarioProvider key={scenarioId} scenarioId={scenarioId}>
       <section className="panel">
-        <h1>Resume {scenarioId}</h1>
+        <h1>Resume this scenario</h1>
+        <p>
+          Scenario <ScenarioName />
+        </p>
         <Body />
       </section>
     </ScenarioProvider>
