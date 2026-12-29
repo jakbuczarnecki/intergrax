@@ -78,7 +78,7 @@ Provenance of every row: the Operator's chat answer of 2026-12-13 to the [entry 
 
 | ID | Subject | Blocks | Recommendation recorded in source |
 |---|---|---|---|
-| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | Acceptance of SFX-U05, U29, U30, U31, U32, U33; for the source timing: decided by the Operator at the exit of the UX phase | Takes the round-0 baseline of SFX-U38 as input (round 0 run 2026-12-29, `SIMULATED`, without a time-to-scenario value; [round 0 report](scenario_factory_x/SFX_USABILITY_ROUND_0_REPORT.md)); no target is set here |
+| OD-SFX-07 | Time-to-scenario, usability and G-1..G-5 targets | Acceptance of SFX-U05, U29, U30, U31, U32, U33; for the source timing: decided by the Operator at the exit of the UX phase | Takes the round-0 baseline of SFX-U38 as input (round 0 run 2026-12-29, `SIMULATED`, with a time-to-scenario value marked `PROXY`; [round 0 report](scenario_factory_x/SFX_USABILITY_ROUND_0_REPORT.md)); no target is set here |
 | OD-SFX-08 | Inclusion of REF-2 and REF-3 | SFX-U30, SFX-U31; source timing: decided by the Operator at the exit of the design phase | Include both with the C-RDY-01 guard |
 | OD-SFX-11 | SFX stage closure | SFX-U37 | After the certification of SFX-U36 |
 | OD-SFX-12 (optional) | Pull SFX-P4-B01/B02 before the freeze | nothing; after D1 these items are not required, so the question has no subject for REQ-SFX-026. Not signed, kept | Source: keep in W3 (before D1) |
