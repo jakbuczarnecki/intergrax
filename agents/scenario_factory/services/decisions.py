@@ -281,6 +281,8 @@ class PlatformApprovalDecisions:
         # Another decision won the race; say which one.
         if isinstance(outcome, AuthoritativeAcceptedDecision):
             raise ApprovalError("this version was rejected meanwhile", code="sfx.approval.version_rejected")
+        if _is_rejected(self._outcome(proposal), proposal):
+            raise ApprovalError("this version was rejected meanwhile", code="sfx.approval.version_rejected")
         raise ApprovalError("this version was approved meanwhile", code="sfx.approval.already_approved")
 
     def _review(
