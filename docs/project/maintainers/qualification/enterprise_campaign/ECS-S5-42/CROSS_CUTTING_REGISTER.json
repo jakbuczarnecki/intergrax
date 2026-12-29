@@ -1,5 +1,5 @@
 {
-  "input_revision": "be2022a332138d68574ad9734f28a06f1e9799f5",
+  "input_revision": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -6944,6 +6944,160 @@
       "work": "waits"
     },
     {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-G1",
+      "note": "The host execution gate already refused a job of a covered foreign tenant (host_tenant_mismatch, test_lkw_background_foreign_tenant.py). Product change: a tenant-bound host refuses at start an enabled file watcher of another tenant. Shared Kafka topic and consumer group: documented in .env.example and README only, no code change.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 25,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### G1 (MEDIUM"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "title": "The background ingest consumer was not traced to be limited to the host tenant"
+    },
+    {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-I1",
+      "note": "The sweep schedule strips tenant ids; the reason in the enqueue comment is corrected. The wake claim is unchanged.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 160,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I1 (LOW)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/task/test_retention_sweep_trigger_and_evidence.py",
+      "title": "A padded tenant id could be claimed by a wake claim; it ended the retention sweep tick"
+    },
+    {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-H4",
+      "note": "Test only; fails under the checker mutations m12 and m14.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 77,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H4, LOW"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "No test held the DynamoDB full-range read over one batch or the table-derived cursor key"
+    },
+    {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-I2",
+      "note": "Test only; fails under the checker mutation f6.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 178,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I2 (LOW"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "No test held a table with only some conditional writes"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-H1",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept the DynamoDB number range and type change (1.0 read as 1, decimal exceptions out of range) as a limitation, or order a typed number encoding with a store error.",
+      "severity": "LOW",
+      "source": {
+        "line": 41,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H1 (LOW)"
+      },
+      "status": "OPEN_EC",
+      "title": "DynamoDB number round trip changes some values or refuses them",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-H2",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept the repeated read of a foreign delayed backlog as a limitation, or order a delayed index keyed by tenant.",
+      "severity": "LOW",
+      "source": {
+        "line": 50,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H2 (LOW)"
+      },
+      "status": "OPEN_EC",
+      "title": "A bound claim reads all due foreign delayed rows on every poll",
+      "work": "waits"
+    },
+    {
+      "basis": "The pass is the all-tenant republisher of a shared queue: pending_wake_candidates returns due PENDING rows of every tenant, so it promotes them first. Promotion claims and runs nothing; each wake claim is bound to the tenant of its handle. No record claims a bound republish pass.",
+      "group": "curated",
+      "id": "FIXGH-H3",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 60,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H3 (INFO)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The wake republish pass promotes every tenant's delayed rows"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-I3",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept per-instance exclusion with no log for such a store as a limitation, or order a log line or a refusal where the queue gets a store without compare-and-set.",
+      "severity": "INFO",
+      "source": {
+        "line": 183,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I3 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "title": "A DynamoDB store built from the class or injected stays without compare-and-set, silently",
+      "work": "waits"
+    },
+    {
+      "basis": "The check reproduced that every value this store writes matches both the read-back and the original data, and that a missing row returns False as in the other stores. The non-matching cases need a writer other than this store and end in no write.",
+      "group": "curated",
+      "id": "FIXGH-I4",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 193,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I4 (INFO)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "DynamoDB comparison semantics against the other stores"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-I5",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept both as limitations of the DynamoDB store, or order re-read on a failed condition and TTL support, checked against a DynamoDB service.",
+      "severity": "INFO",
+      "source": {
+        "line": 203,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I5 (INFO"
+      },
+      "status": "OPEN_EC",
+      "title": "Resent conditional write returns False after a landed write; ttl_seconds is ignored",
+      "work": "waits"
+    },
+    {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
       "group": "campaign_b",
       "id": "B:W2:ECS-S5-02",
@@ -8360,6 +8514,7 @@
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
       "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
@@ -8926,7 +9081,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "30 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "34 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -8935,17 +9090,17 @@
     "by_severity": {
       "BLOCKER": 2,
       "HIGH": 17,
-      "INFO": 38,
-      "LOW": 92,
-      "MEDIUM": 43,
+      "INFO": 42,
+      "LOW": 97,
+      "MEDIUM": 44,
       "MEDIUM-LOW": 1,
       "UNRATED": 240
     },
     "by_status": {
-      "DISPOSITIONED": 145,
+      "DISPOSITIONED": 147,
       "EXACT_BLOCKED": 115,
-      "FIXED": 143,
-      "OPEN_EC": 30
+      "FIXED": 147,
+      "OPEN_EC": 34
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
@@ -8971,6 +9126,10 @@
       "CUR-B5",
       "FIXD-H5",
       "FIXE-CONTAINER-ENTRY",
+      "FIXGH-H1",
+      "FIXGH-H2",
+      "FIXGH-I3",
+      "FIXGH-I5",
       "R-J-REUSE-STALE",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
@@ -8986,7 +9145,7 @@
       "DISPOSITIONED": {
         "BLOCKER": 1,
         "HIGH": 5,
-        "INFO": 21,
+        "INFO": 23,
         "LOW": 23,
         "MEDIUM": 12,
         "MEDIUM-LOW": 1,
@@ -9003,19 +9162,19 @@
       "FIXED": {
         "HIGH": 4,
         "INFO": 10,
-        "LOW": 52,
-        "MEDIUM": 18,
+        "LOW": 55,
+        "MEDIUM": 19,
         "UNRATED": 59
       },
       "OPEN_EC": {
         "HIGH": 2,
-        "INFO": 4,
-        "LOW": 3,
+        "INFO": 6,
+        "LOW": 5,
         "MEDIUM": 3,
         "UNRATED": 18
       }
     },
-    "total": 433
+    "total": 443
   },
   "version": 1
 }

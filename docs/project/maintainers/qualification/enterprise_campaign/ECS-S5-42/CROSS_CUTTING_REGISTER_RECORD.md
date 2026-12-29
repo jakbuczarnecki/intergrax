@@ -691,3 +691,27 @@ over a fake table, not against DynamoDB.
 Enqueue refuses a padded tenant id (`document_store_task_queue_tenant_padded`) and an empty one
 (`document_store_task_queue_tenant_required`): no claim can serve either. Refusal was chosen over reading the stored
 spelling because no caller was found that relies on such ids and the worker binding already refuses them.
+
+## Settlement of the FIXG, FIXH and FIXI check (FIXJ)
+
+Product commit `fa1087beec4d9fc53c3cf33bf36ee1c9720795cf`. Rows FIXGH-G1 to FIXGH-I5, from
+`INDEPENDENT_CHECK_FIXG_FIXH.md`. Nothing here is independently verified; no Kafka, DynamoDB or other live service was used.
+
+G1: the open question is answered by a run over the LKW worker wiring with a stand-in consumer and producer: a job of
+the covered tenant `lkw-background-proof` on a host of another tenant ends `FAILED` with `host_tenant_mismatch`, and
+the ingest agent is not called. With the execution gate switched off the same test fails. New: a tenant-bound host
+refuses to start when the enabled file watcher names another tenant. Two hosts of different tenants on one topic and
+group still take each other's jobs; this is documented, not repaired in code.
+
+Observed while testing, not repaired: the background task proof routes enqueue under `lkw-background-proof`, so on a
+tenant-bound host of another tenant the proof job fails in the same way.
+
+I1: the reason written in the FIXI section above and in the code comment at enqueue, that no claim can serve a padded
+tenant id, was wrong. `claim_pending` strips the id and serves no other spelling, but `claim_task_for_wake` takes the
+handle's tenant as given and could claim such a row. Enqueue still refuses it, to keep one spelling per tenant. The
+retention sweep schedule now strips its tenant ids as the other callers do.
+
+H4 and I2: tests added; each failed under the checker's mutation (m12, m14, f6), the files then restored.
+
+H3 and I4: no work needed (bases in the rows). H1, H2, I3 and I5 are OPEN_EC and wait for the Operator: none of these
+limitations is accepted here.
