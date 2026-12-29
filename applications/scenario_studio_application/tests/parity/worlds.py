@@ -671,6 +671,16 @@ def _studio_world(seed: Seed, *, user_id: str = studio_support.OPERATOR) -> Call
     return build
 
 
+def _seed_listing(body: dict[str, Any]) -> Seed:
+    """An approved scenario on fresh stores, then the listing command."""
+
+    def seed(studio: studio_support.Studio) -> dict[str, Any]:
+        studio.walk_to("APPROVED")
+        return body
+
+    return seed
+
+
 def _named(body: dict[str, Any]) -> dict[str, Any]:
     return {"scenario_id": studio_support.SCENARIO, **body}
 
@@ -865,6 +875,13 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.save_session": _session_world(_opened),
     "sfx.resume_session": _session_world(_saved),
     "sfx.show_job": _job_world(_submitted),
+    "sfx.list_scenarios": _studio_world(_seed_listing({})),
+    "sfx.list_approvals": _studio_world(_seed_listing({})),
+    "sfx.list_artifacts": _studio_world(_seed_listing(_named({}))),
+    "sfx.list_versions": _studio_world(
+        _seed_listing(_named({"artifact_id": f"sfx:{studio_support.SCENARIO}:blueprint"}))
+    ),
+    "sfx.diff_blueprint": _studio_world(_seed_listing(_named({"from_version": 1, "to_version": 1}))),
     "sfx.open_scenario": _product_world(lambda _, door: sample("sfx.open_scenario", door)),  # type: ignore[arg-type]
     "sfx.intake_sources": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.intake_sources")),
     "sfx.discovery_turn": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.discovery_turn")),

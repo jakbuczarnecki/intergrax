@@ -21,7 +21,7 @@ from intergrax.runtime.task.host_tenant_gate import (
     HostTenantRefused,
     refuse_foreign_host_tenant,
 )
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 _STATUS = {
     "sfx.policy.principal_required": 401,
@@ -31,6 +31,26 @@ _STATUS = {
     "sfx.persistence.conflict": 409,
     "sfx.input.too_large": 413,
 }
+#: Every status a refusal is answered with: the named ones, policy (403) and the rest (422).
+ERROR_STATUSES = tuple(sorted({*_STATUS.values(), 403, 422}))
+
+
+class SfxErrorDetail(BaseModel):
+    """The members of ``sfx.error``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    code: str
+    message: str
+    pointer: str
+
+
+class SfxErrorBody(BaseModel):
+    """The one body of every refusal, on every door."""
+
+    model_config = ConfigDict(extra="forbid", serialize_by_alias=True)
+
+    error: SfxErrorDetail = Field(alias="sfx.error")
 
 
 def authenticate(

@@ -1,0 +1,136 @@
+# © Artur Czarnecki. All rights reserved.
+
+"""The result type of every catalog operation: the model its ``record`` member carries.
+
+The doors publish these; no door declares a result schema of its own. An empty tuple means the
+operation answers ``record: null``.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from pydantic import BaseModel
+
+from ..autonomy.contracts import GrantStatus, SfxGrantRecord
+from ..candidates.contracts import CandidateComparisonReport, MetricDeclaration
+from ..catalog.reuse import ScenarioCloneLineage
+from ..contracts import (
+    CONTRACTS_BY_SCHEMA_ID,
+    BusinessProblemStatement,
+    BusinessScenarioSpecification,
+    EngineeringJobRecord,
+    Identifier,
+    IntegrationSetupPlan,
+    ScenarioApprovalRef,
+    ScenarioBlueprint,
+    ScenarioCatalogEntry,
+    ScenarioQualificationRecord,
+    ScenarioRunReport,
+    ScenarioTestPlan,
+    ScenarioValueReport,
+    SefIntentDraft,
+    SefJobRef,
+    SfxContractModel,
+    SfxSessionState,
+)
+from ..contracts.base import ArrayOf
+from ..dossier.models import DossierAssembly
+from ..evaluation.contracts import ScenarioEvaluationVerdict
+from ..execution.models import SandboxRunResult
+from ..intake.manifest import SourceIntakeManifest
+from ..mission.operations import MissionStatusView
+from ..mission.step_job import MissionStepView
+from ..persistence.contracts import CandidateIteration, MissionRecord
+from ..safety.recorded import SafetyReportRecord
+from ..value.contracts import CommercialHandoff
+from .delivery import DeliveryView
+from .lifecycle_read import LifecycleStreamView
+from .product import DiscoveryTurnView
+from .reads import (
+    ApprovalListView,
+    ArtifactListView,
+    BlueprintDiff,
+    ScenarioListView,
+    VersionListView,
+)
+
+
+class SessionOpenedView(SfxContractModel):
+    """What ``sfx.open_session`` answers."""
+
+    session_id: Identifier
+    scenario_id: Identifier
+    user_id: Identifier | None
+
+
+class CatalogEntriesView(SfxContractModel):
+    """What ``sfx.catalog_list`` answers."""
+
+    entries: ArrayOf[ScenarioCatalogEntry]
+
+
+#: Operations that answer ``canonical_json`` next to their record.
+CANONICAL_JSON_OPERATIONS: Final = frozenset({"sfx.canonicalize", "sfx.dossier_export"})
+
+_ANY_CONTRACT: Final[tuple[type[BaseModel], ...]] = tuple(
+    contract for _, contract in sorted(CONTRACTS_BY_SCHEMA_ID.items())
+)
+
+RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
+    "sfx.validate": (),
+    "sfx.show": _ANY_CONTRACT,
+    "sfx.canonicalize": (),
+    "sfx.open_session": (SessionOpenedView,),
+    "sfx.save_session": (SfxSessionState,),
+    "sfx.resume_session": (SfxSessionState,),
+    "sfx.approve_blueprint": (ScenarioApprovalRef,),
+    "sfx.plan_tests": (ScenarioTestPlan,),
+    "sfx.submit_engineering": (EngineeringJobRecord,),
+    "sfx.show_job": (EngineeringJobRecord,),
+    "sfx.run_job": (EngineeringJobRecord, MissionStepView),
+    "sfx.check_safety": (SafetyReportRecord,),
+    "sfx.run_sandbox": (SandboxRunResult,),
+    "sfx.evaluate_run": (ScenarioEvaluationVerdict,),
+    "sfx.show_verdict": (ScenarioEvaluationVerdict,),
+    "sfx.prepare_engineering_draft": (SefIntentDraft,),
+    "sfx.submit_agentic_handoff": (SefJobRef,),
+    "sfx.declare_metrics": (MetricDeclaration,),
+    "sfx.compare_candidates": (CandidateComparisonReport,),
+    "sfx.submit_delegated": (SefJobRef,),
+    "sfx.run_report": (ScenarioRunReport,),
+    "sfx.record_iteration": (CandidateIteration,),
+    "sfx.autonomy_record": (SfxGrantRecord,),
+    "sfx.autonomy_read": (SfxGrantRecord,),
+    "sfx.autonomy_revoke": (SfxGrantRecord,),
+    "sfx.autonomy_status": (GrantStatus,),
+    "sfx.mission_pause": (MissionStatusView,),
+    "sfx.mission_resume": (MissionStatusView,),
+    "sfx.mission_revoke_grant": (MissionStatusView,),
+    "sfx.mission_status": (MissionStatusView,),
+    "sfx.mission_stop": (MissionStatusView,),
+    "sfx.lifecycle_read": (LifecycleStreamView,),
+    "sfx.catalog_list": (CatalogEntriesView,),
+    "sfx.catalog_lookup": (ScenarioCatalogEntry,),
+    "sfx.scenario_clone": (ScenarioCloneLineage,),
+    "sfx.dossier_assemble": (DossierAssembly,),
+    "sfx.dossier_export": (),
+    "sfx.value_estimate": (ScenarioValueReport,),
+    "sfx.value_handoff": (CommercialHandoff,),
+    "sfx.approve_dossier_export": (ScenarioApprovalRef,),
+    "sfx.open_scenario": (BusinessProblemStatement,),
+    "sfx.intake_sources": (SourceIntakeManifest,),
+    "sfx.discovery_turn": (DiscoveryTurnView,),
+    "sfx.store_specification": (BusinessScenarioSpecification,),
+    "sfx.store_blueprint": (ScenarioBlueprint,),
+    "sfx.store_mission": (MissionRecord,),
+    "sfx.store_integration_plan": (IntegrationSetupPlan,),
+    "sfx.record_qualification": (ScenarioQualificationRecord,),
+    "sfx.certify_sandbox": (ScenarioQualificationRecord,),
+    "sfx.verify_delivery": (DeliveryView,),
+    "sfx.list_scenarios": (ScenarioListView,),
+    "sfx.list_artifacts": (ArtifactListView,),
+    "sfx.list_versions": (VersionListView,),
+    "sfx.list_approvals": (ApprovalListView,),
+    "sfx.diff_blueprint": (BlueprintDiff,),
+}
