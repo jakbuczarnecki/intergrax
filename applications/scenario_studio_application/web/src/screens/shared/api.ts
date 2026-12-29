@@ -1,6 +1,7 @@
 // Reads of API v1 shared by the screens. No domain rule: it pages, reads and passes on what the server gave.
 import type { SfxClient } from "../../api/client";
 import { SfxError } from "../../api/errors";
+import * as reads from "../common-c/reads";
 import type { components } from "../../api/schema.gen";
 
 export type Schemas = components["schemas"];
@@ -14,49 +15,13 @@ export interface Scope {
   scenarioId: string;
 }
 
-const PAGE = 100;
-
-export async function listArtifacts({ client, workspace, scenarioId }: Scope): Promise<Artifact[]> {
-  const found: Artifact[] = [];
-  let after: string | null = null;
-  do {
-    const { record }: { record: Schemas["ArtifactListView"] } = await client.call(
-      "list_artifacts",
-      { workspace_id: workspace, scenario_id: scenarioId, after_artifact_id: after, limit: PAGE },
-      { workspace },
-    );
-    found.push(...record.artifacts);
-    after = record.next_after_artifact_id;
-  } while (after);
-  return found;
-}
-
-export async function listVersions(scope: Scope, artifactId: string): Promise<Schemas["VersionSummary"][]> {
-  const { client, workspace, scenarioId } = scope;
-  const found: Schemas["VersionSummary"][] = [];
-  let after: number | null = 0;
-  do {
-    const { record }: { record: Schemas["VersionListView"] } = await client.call(
-      "list_versions",
-      { workspace_id: workspace, scenario_id: scenarioId, artifact_id: artifactId, after_version: after, limit: PAGE },
-      { workspace },
-    );
-    found.push(...record.versions);
-    after = record.next_after_version;
-  } while (after !== null);
-  return found;
-}
-
+// The reads themselves live in `common-c/reads`; these bind them to one scenario.
+export const listArtifacts = (scope: Scope): Promise<Artifact[]> => reads.listArtifacts(scope, scope.scenarioId);
+export const listVersions = (scope: Scope, artifactId: string): Promise<Schemas["VersionSummary"][]> =>
+  reads.listVersions(scope, scope.scenarioId, artifactId);
 /** `T` is the record type of the artifact kind the caller named. */
-export async function readVersion<T>(scope: Scope, artifactId: string, version: number): Promise<T> {
-  const { client, workspace, scenarioId } = scope;
-  const answer = await client.call(
-    "read_version",
-    { workspace_id: workspace, scenario_id: scenarioId, artifact_id: artifactId, version },
-    { workspace },
-  );
-  return answer.record as T;
-}
+export const readVersion = <T,>(scope: Scope, artifactId: string, version: number): Promise<T> =>
+  reads.readVersion<T>(scope, scope.scenarioId, artifactId, version);
 
 export function ofKind(artifacts: readonly Artifact[], kind: string): Artifact[] {
   return artifacts.filter((item) => item.kind === kind);
@@ -107,12 +72,6 @@ export async function seal<T extends object>(request: T): Promise<T & { canonica
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   const hex = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
   return { ...request, canonical_digest: `sha256:${hex}` };
-}
-
-export function asSfxError(error: unknown): SfxError {
-  return error instanceof SfxError
-    ? error
-    : new SfxError("client.screen", "The screen could not show the server's answer.", 0);
 }
 
 export function notFound(error: unknown): boolean {

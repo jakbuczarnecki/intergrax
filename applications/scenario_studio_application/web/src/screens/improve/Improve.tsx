@@ -14,7 +14,7 @@ import {
   type Schemas,
   type Scope,
 } from "../shared/api";
-import { useDraft } from "../shared/drafts";
+import { useDraft } from "../common-c/drafts";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, NotAvailable, ScreenFrame } from "../shared/parts";
 import { OpenRecord } from "../shared/record";
@@ -113,7 +113,7 @@ function Provenance({ spec, field }: { spec: Spec; field: string }) {
 }
 
 function Editor({ scope, spec, onSaved }: { scope: Scope; spec: Spec; onSaved: () => void }) {
-  const [stored, setDraft, dirty, discard] = useDraft<Draft>(`rules ${scope.scenarioId}`, draftOf(spec));
+  const [stored, setDraft, discard, dirty] = useDraft<Draft>(`rules ${scope.scenarioId}`, draftOf(spec));
   const [saved, setSaved] = useState<{ version: number; digest: string; changes: string[] }>();
   const action = useAction();
   const stale = dirty && stored.base !== spec.canonical_digest;

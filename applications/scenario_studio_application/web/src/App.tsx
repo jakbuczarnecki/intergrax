@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router";
 import { useSession } from "./auth/session";
 import { SignIn } from "./auth/SignIn";
 import { Catalog } from "./screens/catalog/Catalog";
+import { ApprovalDetail, Inbox } from "./screens/approvals/Inbox";
 import { DraftProvider } from "./screens/common-c/drafts";
 import { NewScenario } from "./screens/describe/Describe";
 import { Home } from "./screens/home/Home";
@@ -26,7 +27,8 @@ export function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/new" element={<NewScenario />} />
-            <Route path="/approvals" element={<NotBuilt name="Approval inbox" />} />
+            <Route path="/approvals" element={<Inbox />} />
+            <Route path="/approvals/:scenarioId/v/:version" element={<ApprovalDetail />} />
             <Route path="/catalog" element={<Catalog />} />
             <Route path="/help" element={<NotBuilt name="Help" />} />
             <Route path="/scenarios/:scenarioId" element={<Resume />} />

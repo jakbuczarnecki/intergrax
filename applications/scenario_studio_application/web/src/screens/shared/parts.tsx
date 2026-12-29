@@ -5,9 +5,9 @@ import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { LoadingState } from "../../components/states";
-import { StatusChip } from "../../components/StatusChip";
-import { lifecycleHead, type VersionRef } from "./api";
-import { useLoad, useScope, type Action, type Loaded } from "./hooks";
+import { useScenarioIfAny } from "../common-c/scenario";
+import type { VersionRef } from "./api";
+import type { Action, Loaded } from "./hooks";
 import { words } from "./words";
 
 export function Load<T>({ state, label, children }: { state: Loaded<T>; label: string; children: (data: T) => ReactNode }) {
@@ -76,25 +76,7 @@ export function RefLine({ reference }: { reference: VersionRef }) {
   );
 }
 
-function ScenarioState({ scenarioId }: { scenarioId: string }) {
-  const scope = useScope(scenarioId);
-  const head = useLoad(`state ${scope.workspace} ${scenarioId}`, () => lifecycleHead(scope));
-  return (
-    <Load state={head} label="the scenario state">
-      {(record) =>
-        record ? (
-          <p>
-            <StatusChip tone="info" label={`Scenario state: ${words(record.to)}`} />
-          </p>
-        ) : (
-          <NotAvailable what="Scenario state" why="No lifecycle record exists yet." />
-        )
-      }
-    </Load>
-  );
-}
-
-/** Heading, the sandbox label, the state from the lifecycle record and the links to the other views. */
+/** Heading, the sandbox label, and the links to the other views. */
 export function ScreenFrame({
   title,
   scenarioId,
@@ -103,10 +85,16 @@ export function ScreenFrame({
 }: {
   title: string;
   scenarioId: string;
-  /** Changes after an action, so the state is read again. */
+  /** Changes after an action, so the scenario state in the head is read again. */
   stateKey?: number;
   children: ReactNode;
 }) {
+  const reload = useScenarioIfAny()?.reload;
+  useEffect(() => {
+    if (stateKey) {
+      reload?.();
+    }
+  }, [stateKey, reload]);
   const base = `/scenarios/${encodeURIComponent(scenarioId)}`;
   return (
     <section aria-label={title}>
@@ -114,7 +102,6 @@ export function ScreenFrame({
       <p>
         <span className="chip tone-warning">! Sandbox only</span>
       </p>
-      <ScenarioState key={stateKey} scenarioId={scenarioId} />
       <nav aria-label="Scenario records">
         <Link to={`${base}/timeline`}>Timeline</Link> <Link to={`${base}/dossier`}>Qualification and dossier</Link>
       </nav>
