@@ -55,6 +55,24 @@ describe("SCR-02 describe", () => {
     expect(screen.getByText("State: Summary recorded")).toBeTruthy();
   });
 
+  it("says after the move to the new scenario that it was opened", async () => {
+    serve(scenarioHost(["problem-statement"], { open_scenario: () => ({}) }));
+    open("/new");
+    for (const [label, value] of [
+      ["Scenario ID", "inv"],
+      ["The business problem", "Sort invoices"],
+      ["What should be achieved", "Sorted"],
+      ["Business area", "finance"],
+      ["Work item ID", "wi-1"],
+    ] as const) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    click("Open the scenario");
+
+    expect(await screen.findByText("The problem as recorded")).toBeTruthy();
+    expect(screen.getAllByText("The scenario was opened.")).toHaveLength(1);
+  });
+
   it("keeps unsent input while the user moves away, and reports a refusal", async () => {
     serve({
       list_scenarios: () => ({ workspace_id: "ws-1", scenarios: [], next_after_scenario_id: null }),

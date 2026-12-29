@@ -21,7 +21,8 @@ test("open a scenario, start the interview and find it again in the list", async
   await expect(page.getByText("The interview started.")).toBeInViewport();
 
   await page.getByRole("link", { name: "Scenarios" }).click();
-  await expect(page.getByRole("link", { name: `Resume ${id}` })).toBeVisible();
+  // The list shows the title; the ID is a detail of the same row.
+  await expect(page.getByRole("row").filter({ hasText: id }).getByRole("link", { name: /^Resume / })).toBeVisible();
 });
 
 test("the screens fit a 320 px window without sideways scrolling", async ({ page }) => {

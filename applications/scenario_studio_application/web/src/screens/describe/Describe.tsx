@@ -1,6 +1,6 @@
 // SCR-02 Describe: open a scenario from the problem statement, then add synthetic documents.
 import { useCallback, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useSession } from "../../auth/session";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
@@ -78,7 +78,8 @@ export function OpenScenarioForm({ fixedId, onOpened }: { fixedId?: string; onOp
       clearDraft();
       onOpened?.();
       if (!fixedId) {
-        navigate(stepPath(scenarioId, "describe"));
+        // This form leaves the screen now, so the next one says that it worked.
+        navigate(stepPath(scenarioId, "describe"), { state: { opened: true } });
       }
       return "The scenario was opened.";
     });
@@ -307,6 +308,9 @@ function Uploads({ onStored }: { onStored: () => void }) {
 export function Describe() {
   const scenario = useScenario();
   const { door, scenarioId, data, reload } = scenario;
+  const location = useLocation();
+  const [openedHere, setOpenedHere] = useState(false);
+  const opened = openedHere || (location.state as { opened?: boolean } | null)?.opened === true;
   const artifacts = data?.artifacts;
   const load = useCallback(
     () => readLatest<Problem>(door, scenarioId, artifacts ?? [], "problem-statement"),
@@ -324,6 +328,7 @@ export function Describe() {
           {({ summary }) =>
             summary ? (
               <>
+                {opened ? <p role="status">The scenario was opened.</p> : null}
                 <Ready load={problem} label="the description">
                   {(record) =>
                     record ? (
@@ -345,7 +350,13 @@ export function Describe() {
                 </p>
               </>
             ) : (
-              <OpenScenarioForm fixedId={scenarioId} onOpened={reload} />
+              <OpenScenarioForm
+                fixedId={scenarioId}
+                onOpened={() => {
+                  setOpenedHere(true);
+                  reload();
+                }}
+              />
             )
           }
         </Ready>

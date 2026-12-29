@@ -1,6 +1,6 @@
 // Build to Improve, dossier, timeline, approval inbox and catalog against a host that holds REF-1 (see setup.ts).
 import { expect, test } from "@playwright/test";
-import { requireHost, signedInAt } from "./setup";
+import { requireHost, scenario, signedInAt } from "./setup";
 
 requireHost();
 
@@ -17,11 +17,11 @@ const VIEWS = [
 for (const [path, heading] of VIEWS) {
   test(`${heading} is labelled sandbox only and fits 320 px`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await signedInAt(page, `/scenarios/REF-1/${path}`);
+    await signedInAt(page, `/scenarios/${scenario}/${path}`);
 
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expect(page.getByText("Sandbox only").first()).toBeVisible();
-    await expect(page.getByText("Loading")).toHaveCount(0);
+    await expect(page.getByText(/^Loading/)).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 }
