@@ -6,8 +6,9 @@ This is a run record by the evidence producer. It states no row verdict, changes
 
 ## Identity
 
-- HEAD of every run: `b720306faec576efe7364718e733586bd1ba93c3` (`development` at fetch time), tree `4057a61c565e386527215407278d07640b8f47a4`.
+- HEAD of every run except D2: `b720306faec576efe7364718e733586bd1ba93c3` (`development` at fetch time), tree `4057a61c565e386527215407278d07640b8f47a4`.
 - M3: `af686cd497310f2133eae49caac86428a2a77546`, tree `ab4d80ba897605c28c0705997bbfeabf539a9310`. `git diff --stat af686cd4 HEAD -- . ':!docs'` is empty. The differences under `docs/` (24 files) are not empty; a test that reads documents reads the HEAD version.
+- HEAD of run D2: `c38f8d011911c39147ee8cf83b84b0de9b93435d` (merge of `development` `101c63edca9ddd61a9be3e71baa0557df628ef4b` into this branch), tree `3f67ef9413ad8793a82fab921ecee448cc864054`. `git diff --stat af686cd4 HEAD -- . ':!docs'` is empty there too.
 - Branch `afs-w6-13-evidence-g9`, worktree clean while the runs executed.
 
 ## Environment
@@ -21,7 +22,7 @@ This is a run record by the evidence producer. It states no row verdict, changes
 uv run --frozen --extra dev-ci --extra dev-unit-cert --extra dev --extra mcp --extra integrations-postgresql --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra llm-anthropic --extra llm-mistral --extra llm-gemini --extra llm-cohere-native --extra parsing-web --group platform-proofs-vpi-dataset pytest
 ```
 
-- Flags `F`: `-q -p no:randomly --tb=short -rfsE`. Each segment also had `--junitxml=.tmp/proof/w613-g9/seg-<x>.xml` and, except the single-node rerun, `--basetemp=D:/Projekty/_wt/intergrax/_scratch/w613/<x>` (outside the checkout).
+- Flags `F`: `-q -p no:randomly --tb=short -rfsE`. Each segment also had `--junitxml=.tmp/proof/w613-g9/seg-<x>.xml` and, except the single-node rerun and D2, `--basetemp=D:/Projekty/_wt/intergrax/_scratch/w613/<x>` (outside the checkout). D2 used `--basetemp=build/w613d2` (inside the checkout) and wrote `seg-d2.xml`.
 - Wrapper: `IGX_PYTEST_ADMISSION_WAIT_S=1800 python scripts/hooks/igx_bounded.py run --name seg-<x> --limit <s> --dir .tmp/proof/w613-g9 -- <command>`.
 - `igx_goal test-claim` / `test-record` were not used: the brief names no goal id.
 
@@ -33,6 +34,7 @@ uv run --frozen --extra dev-ci --extra dev-unit-cert --extra dev --extra mcp --e
 | B | 2 | `tests/unit/runtime/tools tests/unit/runtime/external_operations tests/unit/runtime/nexus/tools` | 1800 | 21:11:59 | 21:19:31 | 0 | 963 | 958 | 0 | 0 | 5 |
 | C | 6 | three files of `tests/qualification/roadmap_replay_x`: `test_roadmap_replay_x_b6_r2_reconciliation.py`, `..._repin_window.py`, `..._scoped_path_net_zero.py` | 1800 | 21:20:50 | 21:22:27 | 0 | 26 | 26 | 0 | 0 | 0 |
 | D | 7 | `tests/qualification/evol_x` | 1800 | 21:23:10 | 21:53:13 | 124 (timeout) | NOT COMPLETED | - | - | - | - |
+| D2 | 7 | `tests/qualification/evol_x`, second run of segment D (2026-12-29) | 3000 | 22:33:08 | 23:00:24 | 0 | 292 | 292 | 0 | 0 | 0 |
 | E | 9 | `tests/qualification/mcp_server_x` | 3000 | 21:53:59 | 22:00:40 | 0 | 183 | 183 | 0 | 0 | 0 |
 | F | 10 | `tests/qualification/pdc_x` | 3000 | 22:01:27 | 22:12:41 | 1 | 1514 | 1510 | 4 | 0 | 0 |
 | F-node | 10 | the single node below, default basetemp | 600 | 22:13:29 | 22:16:06 | 0 | 1 | 1 | 0 | 0 | 0 |
@@ -40,13 +42,14 @@ uv run --frozen --extra dev-ci --extra dev-unit-cert --extra dev --extra mcp --e
 
 ## JUnit files
 
-Directory `AFS_W6_13_M3_SUITE_RUNS_G9_evidence/`, copied unchanged from `.tmp/proof/w613-g9/`. Segment D has none.
+Directory `AFS_W6_13_M3_SUITE_RUNS_G9_evidence/`, copied unchanged from `.tmp/proof/w613-g9/`. The first run of segment D has none.
 
 | File | sha256 |
 | --- | --- |
 | `seg-a.xml` | `2466ee80921c7e4f2ef69ad3599d00994e2579468daa5775d186529c622a5f43` |
 | `seg-b.xml` | `1bf9ace30670ede21997b64cbb9b7b5edcf36868c025f60276bb0b26aeab9df9` |
 | `seg-c.xml` | `92a656d275bc84003681a5a4ddd69ef23ce7a12288b11c20a42d396c099ceacc` |
+| `seg-d2.xml` | `bb4739b431ab0ba4b808addd2bb3f7d6c4c53fa68004b63068de3496982829b0` |
 | `seg-e.xml` | `382f1d5e6b33e2e3651a7adebf0fb2c7b8e8f8a738da99984efdef7dd1d3c4d2` |
 | `seg-f.xml` | `fed18c98987d6805f061ccec97ee448e51739590b0f2e8adeee5522cba4734b6` |
 | `seg-f-node.xml` | `18a22ffe5c2439dea4f8f5c4ff200afdb81ddcc3515206d3b83f24c7d7a57d0b` |
@@ -65,9 +68,11 @@ The hashes are of the files as written by the run. Line-ending conversion by Git
 
 All 26 nodes passed; no node reported missing history or network. The rest of `roadmap_replay_x` was not run here.
 
-## Segment D: not completed
+## Segment D: first run not completed, second run complete
 
-The wrapper ended the run at its 1800 s limit, which the producer chose; the brief allowed up to 3000 s. The run was not repeated. No JUnit and no summary exist. The log shows 271 passing marks (73% of the progress bar) and no failure mark at the time of the kill; this is not a result, and the remaining nodes are NOT RUN.
+First run (D): the wrapper ended it at its 1800 s limit, which the producer chose; the brief allowed up to 3000 s. No JUnit and no summary exist. The log showed 271 passing marks and no failure mark at the time of the kill; that run is not a result.
+
+Second run (D2), asked for by the coordinator after review, once, with a 3000 s limit: 292 passed, 0 failed, 0 errors, 0 skipped (pytest time 1608.90 s, wrapper 1635.7 s), exit 0.
 
 ## Segment F reds (4)
 
