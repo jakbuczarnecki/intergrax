@@ -1,0 +1,46 @@
+# Scenario Studio web client (ADR-SFX-003 point 7, OD-SFX-05). Path-filtered; unit-tests.yml stays free of Node.
+name: Scenario Studio web
+
+on:
+  push:
+    branches: [main, development]
+    paths:
+      - 'applications/scenario_studio_application/web/**'
+      - '.github/workflows/scenario-studio-web.yml'
+  pull_request:
+    paths:
+      - 'applications/scenario_studio_application/web/**'
+      - '.github/workflows/scenario-studio-web.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scenario-studio-web-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: applications/scenario_studio_application/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: applications/scenario_studio_application/web/package-lock.json
+      - run: npm ci
+      - run: npm run generate:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - run: npm run audit

@@ -5,7 +5,8 @@ Tier-3 host of the Scenario Factory doors (ADR-SFX-003). LAB only.
 The host holds no SFX semantics: every door calls `agents/scenario_factory/services/`.
 It composes the platform harness runtime (scaffold lab roster `echo`, required by the platform;
 no agent route is mounted) and mounts two doors generated from the operation catalog: API v1
-(`POST /v1/sfx/<operation>`) and MCP over streamable HTTP (`/mcp`, with or without the trailing slash). No web code exists yet.
+(`POST /v1/sfx/<operation>`) and MCP over streamable HTTP (`/mcp`, with or without the trailing slash).
+The web client is described under "Web client" below.
 
 One host serves one tenant. `SCENARIO_STUDIO_HOST_TENANT_ID` names it (required, no default), and
 the tool wiring and the execution gate of the host runtime are bound to it (not memory or RAG, which the
@@ -67,6 +68,31 @@ review decision. After every check it is recorded in the platform human decision
 platform decision flow is resumed and its outcome made final, then the Collaborative Work binding
 is created. The request needs no `decision_proposal`: it is derived from the approval kind and the
 exact artifact version, and one that is sent must be that one.
+
+## Web client
+
+`web/` is a React, TypeScript and Vite client of API v1 (ADR-SFX-003). It holds no domain logic.
+Today it is the shell only: sign-in, navigation, the lifecycle stepper and deep links
+(`/scenarios/<id>/<step>[/v/<version>]`); every screen that is not built says so.
+Node `^22.13` or `^24`; packages come from the public npm registry into `web/node_modules`.
+
+```bash
+cd applications/scenario_studio_application/web
+npm ci
+npm run build      # web/dist, served by the host
+npm run dev        # development server, proxies /v1 and /mcp to http://127.0.0.1:8097
+npm run lint && npm run typecheck && npm test
+npm run generate   # API types from ../openapi.json; generate:check fails when they are stale
+npm run audit      # no high or critical finding, direct dependencies on the allowlist
+npm run e2e        # needs `npx playwright install chromium` once
+```
+
+`SFX_STUDIO_DEV_HOST` names another host for the development proxy. The host serves `web/dist`, or
+the directory in `SCENARIO_STUDIO_WEB_DIST_DIR`, with a strict Content-Security-Policy and
+`nosniff`; `/v1`, the MCP path and `/health` are never answered by the client. Without a build the
+host starts without the client and logs one warning. Restart the host after a new build.
+
+The token is typed at sign-in and kept in memory only, so a reload signs out.
 
 ## Uploaded sources
 

@@ -1,0 +1,53 @@
+/* Tokens of UX section 9: roles, not values. Both themes meet 4.5:1 for text and 3:1 for boundaries. */
+:root {
+  color-scheme: light dark;
+  --surface: #ffffff;
+  --surface-raised: #f3f4f6;
+  --text: #17202a;
+  --text-muted: #4a5563;
+  --border: #6b7280;
+  --accent: #1d4ed8;
+  --focus-ring: #1d4ed8;
+  --ok: #166534;
+  --warning: #854d0e;
+  --danger: #b91c1c;
+  --info: #1e40af;
+  --auth-l0: #374151;
+  --auth-l1: #1e40af;
+  --auth-l2: #6b21a8;
+  --auth-l3: #6b7280;
+  --font-ui: system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --size-1: 0.8125rem;
+  --size-2: 0.875rem;
+  --size-3: 1rem;
+  --size-4: 1.125rem;
+  --size-5: 1.375rem;
+  --size-6: 1.75rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #111418;
+    --surface-raised: #1b2027;
+    --text: #e8ecf1;
+    --text-muted: #aab4c0;
+    --border: #7b8593;
+    --accent: #8ab4ff;
+    --focus-ring: #8ab4ff;
+    --ok: #6ee7a0;
+    --warning: #fbbf24;
+    --danger: #ff9b9b;
+    --info: #93c5fd;
+    --auth-l0: #cbd5e1;
+    --auth-l1: #93c5fd;
+    --auth-l2: #d8b4fe;
+    --auth-l3: #9ca3af;
+  }
+}

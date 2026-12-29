@@ -1,0 +1,21 @@
+{
+  "@eslint/js": { "licence": "MIT", "reason": "ESLint recommended rules" },
+  "@playwright/test": { "licence": "Apache-2.0", "reason": "browser end-to-end tests" },
+  "@testing-library/dom": { "licence": "MIT", "reason": "peer of @testing-library/react" },
+  "@testing-library/react": { "licence": "MIT", "reason": "component unit tests" },
+  "@types/node": { "licence": "MIT", "reason": "types of the build and script files" },
+  "@types/react": { "licence": "MIT", "reason": "React types" },
+  "@types/react-dom": { "licence": "MIT", "reason": "React DOM types" },
+  "@vitejs/plugin-react": { "licence": "MIT", "reason": "JSX transform for Vite" },
+  "eslint": { "licence": "MIT", "reason": "lint" },
+  "eslint-plugin-react-hooks": { "licence": "MIT", "reason": "React hook rules" },
+  "jsdom": { "licence": "MIT", "reason": "DOM for the unit tests" },
+  "openapi-typescript": { "licence": "MIT", "reason": "client types generated from openapi.json" },
+  "react": { "licence": "MIT", "reason": "UI (OD-SFX-02)" },
+  "react-dom": { "licence": "MIT", "reason": "UI (OD-SFX-02)" },
+  "react-router": { "licence": "MIT", "reason": "deep links" },
+  "typescript": { "licence": "Apache-2.0", "reason": "strict typing (OD-SFX-02)" },
+  "typescript-eslint": { "licence": "MIT", "reason": "lint rules for TypeScript" },
+  "vite": { "licence": "MIT", "reason": "build and dev server (OD-SFX-02)" },
+  "vitest": { "licence": "MIT", "reason": "unit test runner" }
+}
