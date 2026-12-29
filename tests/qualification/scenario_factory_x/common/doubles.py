@@ -8,7 +8,8 @@ import os
 
 import httpx
 
-#: Set by the development stack only. The host under it composes the scanner double.
+#: Set by the development stack on a machine without Microsoft Defender: the host then composes
+#: the scanner double.
 TEST_SCANNER_ENV = "SFX_LAB_TEST_SCANNER"
 DOUBLES_ROUTE = "/lab/doubles"
 TEST_SCANNER = {

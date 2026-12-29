@@ -3,7 +3,7 @@
 """Malware scanner port of source intake.
 
 The platform has no file malware scanner contract (``SecurityScannerBackend`` scans images and
-repositories only), so intake declares the port it needs. No implementation ships here: without
+repositories only), so intake declares the port it needs. The host composes the engine: without
 a real scanner every upload stays quarantined.
 """
 

@@ -24,6 +24,7 @@ from intergrax.integrations.contracts.identity_provider import IdentityProviderB
 
 from scenario_studio_application.host.composition import StudioResources, compose_ports
 from scenario_studio_application.host.identity import IdentityProviderJwtVerifier, build_harness_auth
+from scenario_studio_application.host.malware import MICROSOFT_DEFENDER, build_malware_scanner
 from scenario_studio_application.host.mcp_address import McpMountPathMiddleware
 from scenario_studio_application.host.resources import build_host_resources
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
@@ -51,6 +52,13 @@ def create_scenario_studio_application(
     if any("*" in origin for origin in settings.cors_allow_origins):
         raise RuntimeError("SCENARIO_STUDIO_CORS_ALLOW_ORIGINS takes exact origins, never a wildcard")
     tenant_id = settings.require_host_tenant()
+    malware_scanner = build_malware_scanner(settings.malware_scanner)
+    if malware_scanner is None:
+        _LOGGER.warning(
+            "scenario studio not configured: malware scanner: SCENARIO_STUDIO_MALWARE_SCANNER is not set "
+            "(%s); every uploaded source stays quarantined",
+            MICROSOFT_DEFENDER,
+        )
     manifest = build_scenario_studio_manifest()
     environment = manifest.environment
     if environment is None:
@@ -109,6 +117,7 @@ def create_scenario_studio_application(
         sandbox_budgets=settings.sandbox_budgets,
         sandbox_authority_level=settings.sandbox_authority_level,
         measurement_repo_root=settings.measurement_repo_root,
+        malware_scanner=malware_scanner,
     )
     layer = build_service_layer(ports)
     register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)

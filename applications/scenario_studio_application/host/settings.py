@@ -38,6 +38,8 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
     sandbox_authority_level: str = "L2"
     #: Source checkout whose commit a sandbox run is measured against.
     measurement_repo_root: str | None = None
+    #: ``microsoft-defender``; unset leaves uploaded sources quarantined.
+    malware_scanner: str | None = None
 
     def require_host_tenant(self) -> str:
         """The host tenant; there is no default and a blank one is refused."""
@@ -58,4 +60,5 @@ class ScenarioStudioApplicationSettings(ApplicationSettingsEnvHost, IntergraxApp
             "sandbox_budgets": env.optional_str("SANDBOX_BUDGETS"),
             "sandbox_authority_level": env.optional_str("SANDBOX_AUTHORITY_LEVEL") or "L2",
             "measurement_repo_root": env.optional_str("MEASUREMENT_REPO_ROOT"),
+            "malware_scanner": env.optional_str("MALWARE_SCANNER"),
         }

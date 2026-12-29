@@ -53,8 +53,9 @@ Start-up logs one warning per capability that stays unbound. Today:
 - Engineering jobs: unbound until a PostgreSQL server is configured (below).
 - Sandbox runs, replay, metrics: unbound until `SCENARIO_STUDIO_MEASUREMENT_REPO_ROOT` is set
   ("Sandbox runs" below).
+- Malware scanner: unbound until `SCENARIO_STUDIO_MALWARE_SCANNER` is set ("Uploaded sources" below).
 - Business measurements (no source); SEF-X submission, delegated engineering, the mission
-  driver and grants (off); malware scanner (no vendor, sources stay quarantined).
+  driver and grants (off).
 
 The capability catalog is the shipped tool and skill bundles of the platform, registered at start.
 
@@ -66,6 +67,18 @@ review decision. After every check it is recorded in the platform human decision
 platform decision flow is resumed and its outcome made final, then the Collaborative Work binding
 is created. The request needs no `decision_proposal`: it is derived from the approval kind and the
 exact artifact version, and one that is sent must be that one.
+
+## Uploaded sources
+
+A source is released only after a malware scan states that it is clean; without a scanner every
+upload stays quarantined. `SCENARIO_STUDIO_MALWARE_SCANNER=microsoft-defender` uses the Microsoft
+Defender of the machine (Windows): each upload is written to one temporary file, scanned by
+`MpCmdRun.exe` without remediation and deleted. A threat, an error, a timeout or an unclear answer
+quarantines the source. A host that names Defender on a machine without it does not start.
+
+The host changes no Defender setting. Cloud protection and automatic sample submission follow the
+settings of the machine, so Windows may send a suspicious file to Microsoft: upload synthetic
+documents only.
 
 ## Engineering jobs
 

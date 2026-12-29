@@ -40,5 +40,5 @@ Findings F1 to F10 are addressed in code; their tests have not been run.
 | HTTP and MCP doors (authentication, workspace reconciliation) | SFS-W2-09 |
 | Injection in retrieved text | no retrieval component in the scenario factory |
 | Injected text reaching a live model | needs a live model; not a deterministic test |
-| Real malware engine, semgrep, pip-audit | not available; scanner is a test double |
+| Real malware engine, semgrep, pip-audit | these tests use doubles; the Studio host composes Microsoft Defender when configured |
 | Currency cost cap | the platform run budget has none |

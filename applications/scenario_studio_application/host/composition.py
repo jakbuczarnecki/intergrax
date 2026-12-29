@@ -40,6 +40,7 @@ from agents.scenario_factory.execution import (
     SandboxRuntime,
     SandboxScenarioRunner,
 )
+from agents.scenario_factory.intake import MalwareScanner
 from agents.scenario_factory.jobs import EngineeringJobService
 from agents.scenario_factory.mission.driver import MissionDriver
 from agents.scenario_factory.mission.engineering_adapter import DelegatedCandidateEngineering
@@ -173,6 +174,7 @@ def compose_ports(
     sandbox_budgets: str | None = None,
     sandbox_authority_level: str = "L2",
     measurement_repo_root: str | None = None,
+    malware_scanner: MalwareScanner | None = None,
 ) -> SfxPorts:
     budgets = None if sandbox_budgets is None else SandboxBudgets.model_validate_json(sandbox_budgets)
     if sandbox_authority_level != "L1" and sandbox_authority_level != "L2":
@@ -183,6 +185,7 @@ def compose_ports(
     base = SfxPorts(
         job_worker_principal_id=job_worker_principal_id,
         workspace_root=root,
+        malware_scanner=malware_scanner,
         safety=safety,
         run_evidence=None if resources.run_events is None else PlatformEventEvidence(resources.run_events),
         business_measurements=resources.business_measurements,

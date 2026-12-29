@@ -76,12 +76,19 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
     # Product roots as in the repository ``pythonpath``; the host processes and this one need them.
     roots = [str(repo_root), str(repo_root / "agents"), str(repo_root / "applications")]
     sys.path.extend(root for root in roots if root not in sys.path)
+    from scenario_studio_application.host.malware import MICROSOFT_DEFENDER, defender_executable
     from scenario_studio_application.manifest import build_scenario_studio_manifest
 
     profile = build_scenario_studio_manifest().environment
     if profile is None:
         raise RuntimeError("the scenario_studio manifest declares no environment")
     key_name = profile.identity_profile.api_key_env
+    # Without a scanner every upload stays quarantined. The double is used only where the machine has
+    # no Microsoft Defender, and is named in the bundle.
+    if defender_executable().is_file():
+        scanner = {"SCENARIO_STUDIO_MALWARE_SCANNER": MICROSOFT_DEFENDER, TEST_SCANNER_ENV: ""}
+    else:
+        scanner = {TEST_SCANNER_ENV: "1"}
     python_path = os.pathsep.join([*roots, *filter(None, [os.environ.get("PYTHONPATH")])])
     return {
         **os.environ,
@@ -89,8 +96,7 @@ def lab_environment(repo_root: Path, directory: Path, *, dsn: str, tenant_id: st
         "SCENARIO_STUDIO_BACKEND_ENV": "dev",
         # The development check drives API v1 only; it needs no MCP server.
         "SCENARIO_STUDIO_INCLUDE_MCP": "false",
-        # Without a scanner every upload stays quarantined; the double is named in the bundle.
-        TEST_SCANNER_ENV: "1",
+        **scanner,
         "SCENARIO_STUDIO_IDENTITY_PROVIDER": "auth0",
         "SCENARIO_STUDIO_DATA_DIR": str(directory / "data"),
         "SCENARIO_STUDIO_WORKSPACE_ROOT": str(directory / "work"),
