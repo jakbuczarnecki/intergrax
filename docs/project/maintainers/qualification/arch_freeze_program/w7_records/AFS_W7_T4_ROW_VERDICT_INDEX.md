@@ -2,6 +2,9 @@
 
 Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W7-05).
 
+Update 2026-12-29 (AFS-W7-05-P412): the state of these rows at M3 `af686cd4` is in the
+[M3 g9 row carry record](AFS_W7_05_M3_G9_ROW_CARRY_RECORD.md). This index is unchanged history for T4.
+
 This index collects what the independent row auditors' files say for T4 = `277d417a70050850833c078bab1818be92d36145`
 (T3 = `ef79ae447d20f71099aea0a045c25c93f777cbe8`). **It changes no status.** It rules no row, resolves no disagreement and decides
 nothing about ENTRY or CLOSED. The FCS and M3 pins at T4 were made by delegates under OD-AF-51 and are **not ratified by the
