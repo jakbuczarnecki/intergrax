@@ -69,3 +69,19 @@ The lock above is kept as history. `IMPLEMENTATION_SHA` in `docs/project/maintai
 - L3 replay run 50340215596: PASS at 4ca3faaa (as recorded in the M3' pin record).
 - Ancestry: `git merge-base --is-ancestor 4ca3faaa HEAD` -> exit code 0 at relock time.
 - Related re-bind: `arch_freeze_program/w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md` references to M3 are re-bound to M3' with a relock note.
+
+## Lock at M3 `af686cd497310f2133eae49caac86428a2a77546` (AFS-W7-01-P409, 2026-12-29)
+
+**State of AFS-W7-01 at this M3: MET. The lock is delegate-pinned, not ratified by the Operator.** The sections above are history. Specification: `docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md` (AFS-W7-01). This record covers the lock only: no certifying run, no FRZ row PASS, no ENTRY, admission or CLOSED.
+
+No lock record of its own was found for the T4 round (`277d417a70050850833c078bab1818be92d36145`); its lock was the ladder row, now superseded history.
+
+| Acceptance or input | State | Basis |
+| --- | --- | --- |
+| Locked SHA = M3 | MET | [`ARCH_FREEZE_SHA_LADDER.md`](../../ARCH_FREEZE_SHA_LADDER.md) rows `IMPLEMENTATION_SHA`, `FREEZE_CERTIFICATION_SHA`, `TEST_EXECUTION_SHA` and `M3` name `af686cd4` (`LOCKED`, AFS-W6-12-P407, under OD-AF-51); this record edits no ladder row |
+| AFS-W2-02 documentation residuals closed | MET | Section "AFS-W2-02 documentation residuals" above: the documentation batch statuses are a completion state of `AFS_W2_02_DOC_BATCH_CLOSURE_RECORD.md`, not a measurement bound to a SHA. The items listed there as outside the documentation acceptance are not claimed closed. FRZ-DOC row verdicts are separate (AFS-W7-11) |
+| Input AFS-W6-12 | present | [M3 pin record](../AFS_W6_11_M3_PIN_G9_RECORD.md) |
+| Input AFS-W5-07 | present | OD-AF-25, [PFP activation record](../../AFS_W5_07_PFP_ACTIVATION_RECORD.md); effect after M3 is verified by AFS-W8-01, not here |
+| Input AFS-W2-03 | present | `eder_freeze_counters.py --check` run for this record: exit 0, 1073 rows, partial 0, `freeze_ready: true` |
+
+AFS-W6-13 is not a dependency of this task and is PENDING at this M3 ([predecessor table](../w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md)).

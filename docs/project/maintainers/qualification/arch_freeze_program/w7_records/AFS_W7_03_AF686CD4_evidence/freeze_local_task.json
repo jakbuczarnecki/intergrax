@@ -1,0 +1,27 @@
+{
+ "name": "ecap-m3",
+ "command": [
+  "uv",
+  "run",
+  "python",
+  "scripts/enterprise_audit/run_enterprise_audit.py",
+  "--mode",
+  "FREEZE",
+  "--output-dir",
+  ".tmp/proof/w7-03-04-g9/freeze-local"
+ ],
+ "cwd": "D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a2e206fc187880ba3",
+ "limit_s": 3600.0,
+ "state": "timeout",
+ "exit_code": 124,
+ "pid": 25920,
+ "pid_started": 1798574750.1814423,
+ "child_pid": 10216,
+ "started": "2026-12-29T20:05:50Z",
+ "ended": "2026-12-29T21:05:51Z",
+ "log": "D:\\Projekty\\intergrax\\.claude\\worktrees\\agent-a2e206fc187880ba3\\.tmp\\session\\tasks\\ecap-m3.log",
+ "session": "c1bf33ea-94f4-4b21-8fdb-e94cbb991fd1",
+ "child_started": 1798574750.3775616,
+ "progress_at": "2026-12-29T21:05:22Z",
+ "seconds": 3600.8
+}
