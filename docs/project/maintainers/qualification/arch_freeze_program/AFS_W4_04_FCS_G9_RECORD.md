@@ -2,7 +2,7 @@
 
 Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELIVERY_SPECIFICATION.md
 
-**Ruling: FCS PENDING. FCS is not declared and no SHA is pinned.** One required input is missing: checkpoint evidence for the tests that read documents changed after the source runs (section "Needs a run"). The ladder is not changed. The T4 record [`AFS_W4_04_FCS_T4_RECORD.md`](AFS_W4_04_FCS_T4_RECORD.md) and the FCS row for G2 `75879377` stay as history.
+**Ruling: FCS PENDING. FCS is not declared and no SHA is pinned.** The targeted local run of the tests that read documents changed after the source runs is not green: 6 failed, 15 errors and 142 nodes without a verdict (section "Targeted local run"). The ladder is not changed. The T4 record [`AFS_W4_04_FCS_T4_RECORD.md`](AFS_W4_04_FCS_T4_RECORD.md) and the FCS row for G2 `75879377` stay as history.
 
 **Identity**
 - Evaluated head: `a68cbc449e29b256710842a15d545c2aac360035` (tree `af7979e0d409ca8645d1399f8d5a8c096157c6f8`), `development` at the time of the fetch.
@@ -15,10 +15,12 @@ Specification: docs/project/maintainers/delivery-specifications/ARCH_FREEZE_DELI
 | --- | --- | --- |
 | IIAC validator reports IN_FORCE (exit 0) | MET | run at the evaluated head |
 | Held paths equal G2 | MET | run at the evaluated head |
-| Known-red register has no row of class EXPECTED-RED-UNTIL that is not FIXED | MET as worded, with the reservation below | register and JSON twin read |
-| Checkpoint verification (section 1.8) green at the FCS SHA | **NOT MET** | equivalence not demonstrated for document-reading tests |
+| Known-red register has no row of class EXPECTED-RED-UNTIL that is not FIXED | MET as worded (see KR-09 below) | register and JSON twin read |
+| Checkpoint verification (section 1.8) green at the FCS SHA | **NOT MET** | targeted local run of the document-reading tests is red and incomplete |
 
 ## Fresh at the evaluated head
+
+These rows were run at `a68cbc449e`.
 
 | Input | Result |
 | --- | --- |
@@ -50,19 +52,64 @@ Components of the T4 portfolio and their g9 counterparts:
 
 The `governance-fast` job cannot be refreshed for a documentation-only head: the push filter excludes `docs/**`, PR runs into `development` execute it only for governance code changes, and no dispatch profile selects it (DF-261).
 
-## Needs a run
+## Targeted local run
 
-Section 1.8a rule 2: a changed document alone is no reason to run the suite, but a test that reads it is verified. No run listed above executed these files against the current documents, and no pytest was run by this item. Changed documents that are read by name include the SHA ladder, `IIAC_POLICY_ACTIVATION_RECORD.json` (now the g9 record), the Operator decision register, `KNOWN_RED_REGISTER.md`, the g9 `test_matrix.txt` and `audit_scope.json`.
+Tested SHA: `a0e3c6f248d8ab09839b673df35c2c224a7296ce` (tree `5730b1fca725649284f4484f8e3ec257c2141cd1`), the branch commit that adds the KR-09 recurrence to the register; it differs from `a68cbc449e` in documents only. Local Windows host, harness worktree `D:\Projekty\intergrax\.claude\worktrees\agent-a80b83956d276bc84`, no xdist. Not CI. Run on the coordinator's instruction under the Operator's standing permission for local targeted runs.
 
-**Missing run 1 (local, targeted, no CI dispatch and no CI consent needed), at the head that is to be pinned.** Run by area; exit codes and counts recorded.
+The set (27 files, listed in `.tmp/proof/fcs-g9/files.txt`, 2461 nodes collected): `tests/unit/docs/` (`test_known_red_classification.py`, `test_known_red_register_twins.py`); `tests/unit/governance/` (`test_agent_merge_guard.py`, `test_arch_freeze_plan_traceability.py`, `test_cursor_integrator.py`, `test_e05_role_separation_identity.py`, `test_evol_x_real_repo_fresh_clone.py`, `test_iiac_activation_gate.py`, `test_iiac_negative_guards.py`, `test_k3_held_path_freeze_workflow.py`, `test_lint_iiac_closure_regex.py`, `test_merge_autonomy.py`, `test_merge_classifiers.py`, `test_pfp_post_freeze_policy_gate.py`, `test_publication_contract.py`, `test_arch_freeze_counters.py`, `test_build_rw_plan.py`, `test_held_paths.py`, `test_iiac_g0_inventory.py`, `test_iiac_new_verifiers.py`); `tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py`; `tests/unit/qualification/` (`test_evol_x_closure_preflight_b4.py`, `test_evol_x_b4_ruff_evidence_exemption.py`, `test_eder_p30_agent_edits.py`); `tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py`; `tests/unit/testing_support/` (`test_npsc5f_baseline_provenance.py`, `test_npsc5f_final_protected_drift.py`).
 
-- `tests/unit/docs/`: `test_known_red_classification.py`, `test_known_red_register_twins.py`.
-- `tests/unit/governance/`: `test_agent_merge_guard.py`, `test_arch_freeze_plan_traceability.py`, `test_cursor_integrator.py`, `test_e05_role_separation_identity.py`, `test_evol_x_real_repo_fresh_clone.py`, `test_iiac_activation_gate.py`, `test_iiac_negative_guards.py`, `test_k3_held_path_freeze_workflow.py`, `test_lint_iiac_closure_regex.py`, `test_merge_autonomy.py`, `test_merge_classifiers.py`, `test_pfp_post_freeze_policy_gate.py`, `test_publication_contract.py`.
-- `tests/unit/maintenance/test_check_arch_freeze_manifest_drift.py`.
-- `tests/unit/qualification/test_evol_x_closure_preflight_b4.py`.
-- Files that import a module naming a changed document; whether they read the live file was not determined, so they belong to the run: `tests/unit/governance/test_arch_freeze_counters.py`, `test_build_rw_plan.py`, `test_held_paths.py`, `test_iiac_g0_inventory.py`, `test_iiac_new_verifiers.py`; `tests/unit/qualification/test_evol_x_b4_ruff_evidence_exemption.py`, `test_eder_p30_agent_edits.py`; `tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py`; `tests/unit/testing_support/test_npsc5f_baseline_provenance.py`, `test_npsc5f_final_protected_drift.py`.
+Commands, each as `python scripts/hooks/igx_bounded.py run --name <name> --limit <s> --dir .tmp/proof/fcs-g9 -- <command>`; logs are `.tmp/proof/fcs-g9/<name>.log` (session artifacts, not committed):
 
-The list comes from a search for file names and module imports; it can miss a test that reaches a document by a directory walk. If the run is green and nothing outside `docs/` differs from G2, a follow-up delegate can rule FCS by carrying 52233897973 and 52175547677 for everything else. The record and ladder commits that pin FCS change the ladder again; they pin an earlier, tested SHA.
+| Name | Limit | Command | End state |
+| --- | --- | --- | --- |
+| `fcs-g9-targeted` | 2400 | `uv run pytest <27 files> -q` | timeout (exit 124) after 1864 nodes: 1843 passed, 2 skipped, 4 failed, 15 errors |
+| `fcs-g9-remainder` | 2400 | `uv run pytest @.tmp/proof/fcs-g9/rest.args -v -rfE --tb=short` (nodes without a verdict, plus the 19 red ones) | timeout (exit 124) |
+| `fcs-g9-third` | 1800 | `uv run pytest @.tmp/proof/fcs-g9/third.args -v -rfE --tb=short` (the ten files never reached, plus four red nodes for their messages) | exit 1 in 782.95 s: 265 passed, 4 failed, 1 error |
+
+The second and third runs go beyond the single invocation that was asked for, because the first did not finish. The node ids of the first run's red nodes were derived from their position in the `--collect-only -q` order; the `-v` output of the second run confirms them.
+
+**Union over the three runs, 2461 nodes: 2295 passed, 3 skipped, 6 failed, 15 errors, 142 without a verdict.** All 142 are in `test_evol_x_closure_preflight_b4.py`.
+
+Every red node, verbatim:
+
+```text
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_real_activation_verifies_in_a_fresh_autocrlf_true_clone
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_real_activation_verifies_in_a_fresh_autocrlf_false_clone
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_real_activation_verifies_in_a_fresh_autocrlf_input_clone
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_w4_f01_handoff_bytes_are_crlf_in_every_checkout_mode
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_w4_f01_a_tampered_handoff_still_fails_act_n08_in_every_checkout_mode
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_real_preflight_in_a_fresh_autocrlf_true_clone_reports_only_certifier_blockers
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_real_preflight_in_a_fresh_autocrlf_false_clone_matches_the_crlf_clone
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_real_preflight_flags_tampered_evidence_in_a_fresh_clone
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_real_preflight_rejects_a_widened_certified_scope_in_a_fresh_clone
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_da01_real_repoint_of_the_p2_sha_to_head_is_rejected_in_a_fresh_clone
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_da01_real_repoint_is_rejected_when_the_preflight_runs_against_another_repository
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_da02_real_sealed_record_keys_and_p2_evidence_files_cannot_be_changed[notes-evidence-only-removed]
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_da02_real_sealed_record_keys_and_p2_evidence_files_cannot_be_changed[stage-id]
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_da02_real_sealed_record_keys_and_p2_evidence_files_cannot_be_changed[assessment-edited-and-reindexed]
+ERROR tests/unit/governance/test_evol_x_real_repo_fresh_clone.py::test_da02_real_sealed_record_keys_and_p2_evidence_files_cannot_be_changed[assessment-deleted]
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_ra_b4_01_clean_lf_checkout_passes
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_ra_b4_01_clean_crlf_checkout_with_text_attribute_passes
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_ra_b4_01_clean_crlf_checkout_without_attribute_passes_via_blob_contract
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_ra_b4_02_gate_a_pass_does_not_depend_on_the_b6_publication_sha
+FAILED tests/unit/qualification/test_evol_x_closure_preflight_b4.py::test_w4_ra_b4_05_b6_record_with_a_changed_limitation_digest_or_duplicate_token_is_rejected
+FAILED tests/unit/runtime/architecture/test_npsc5f_final_evidence_plane_qualification.py::test_npsc5f_final_head_matches_origin_development
+```
+
+None of them is one of the R17 or PT-V04 nodes that OD-AF-104 accepts.
+
+Messages read (from `fcs-g9-third`; the other red nodes' messages were not captured):
+
+- `..._fresh_autocrlf_true_clone` (fixture setup): `RuntimeError: git -c user.email=w4f07@example.com -c user.name=w4f07 checkout -q --detach FETCH_HEAD failed: error: unable to create file docs/project/maintainers/qualification/arch_freeze_program/operator_decisions/OD-AF-101-SECOND-REPLAY-THREE-PROFILE-RUNS-PROBE-WAIVER-RESIDUAL-ROWS-2026-12-28.md: Filename too long` (and further `Filename too long` lines).
+- `test_ra_b4_01_clean_lf_checkout_passes`: `AssertionError`, first item `'A-19 scope baseline unavailable: docs/project/maintainers/qualification/iiac_evidence/EVOL-X/certification/EVOL_X_IIAC_CERTIFICATION_RECORD.json is absent or malformed at the certification publication'`.
+- `test_ra_b4_02_...` and `test_w4_ra_b4_05_...`: `shutil.Error` from `shutil.copytree` of the fixture repository under `build\pytest\`, with `[WinError 3]` (path not found).
+- `test_npsc5f_final_head_matches_origin_development`: `AssertionError: checkpoint: HEAD a0e3c6f248d8ab09839b673df35c2c224a7296ce != origin/development a68cbc449e29b256710842a15d545c2aac360035`.
+
+Reading, not verified by a further run: the fresh-clone errors and the two `copytree` failures come from the Windows path length under this long worktree path; the three `test_ra_b4_01_*` failures may have the same cause. The npsc5f node is red for any tested commit that is not the head of `development`. DF-262 records the path limit.
+
+**Missing run.** The same 27 files with every node reaching a verdict and no red node, at a commit that is the head of `development`, in a worktree with a short path (`<parent>/_wt/<repo>/<slug>`), with a time limit well above 40 minutes for `test_evol_x_closure_preflight_b4.py`. No CI dispatch is needed. If it is green and nothing outside `docs/` differs from G2, a follow-up delegate can rule FCS by carrying 52233897973 and 52175547677 for everything else.
+
+`test_pfp_post_freeze_policy_gate.py` reads the live ladder (the G2 row). A pin therefore names the tested SHA itself; the later commit that writes row FCS is not claimed as input-equivalent for that file. The set was chosen by file names and module imports and can miss a test that reaches a document by a directory walk.
 
 ## Known-red register
 
@@ -77,7 +124,7 @@ The list comes from a search for file names and module imports; it can miss a te
 - The six rows without a `status` field (KR-12, KR-47 to KR-51) are class OUT by cited Operator decisions (AF-PKG2-KR-43, OD-AF-45). They are not EXPECTED-RED-UNTIL rows.
 - No row has class EXPECTED-RED-UNTIL, PENDING-ENV or FIX-OPEN. The R21h-ENV entries of section 2b are skips outside the table.
 - **KR-09 (section 2c, R17 and PT-V04).** Under the specification wording this does **not** block FCS; it blocks M3. The FCS condition names only the class EXPECTED-RED-UNTIL; the F10 `--check` and the `test_b6_f10_*` nodes are not part of the checkpoint portfolio (`ci full` is green on the same non-`docs/` tree on which they are red); I-8 requires them green at M3. OD-AF-104 accepts them for PT-Q02 only and is not the basis of this reading.
-- **Reservation.** The KR-09 row and its JSON twin still say FIXED while the nodes are red. PT-Q02 section 13.4 records the row update as agent work "before FCS or M3 relies on the register". It is not an AFS-W4-04 condition; it should be done before the pin. Section 12.4 of that audit states that an EXPECTED-RED-UNTIL row is not sufficient for these nodes, and such a row would block FCS.
+- **Register row.** PT-Q02 section 13.4 asked for the KR-09 row update "before FCS or M3 relies on the register". This branch adds the recurrence to the section 2 row and to the JSON `note`; class and status stay FIXED, as OD-AF-104 changes neither. Section 12.4 of that audit states that an EXPECTED-RED-UNTIL row is not sufficient for these nodes, and such a row would block FCS.
 - KR-31 reads FIXED while its nodes were red at T4 (OUT under OD-AF-79; DF-235, accepted until CLOSED by OD-AF-81). Not re-measured here. Do not cite it as green.
 
 ## Reserved and Operator acts
@@ -86,7 +133,7 @@ None is required for FCS itself. FCS is decided by the deciding authority or the
 
 ## Not verified
 
-- No pytest and no CI dispatch by this item.
+- No CI dispatch by this item. 142 nodes have no verdict, and most red nodes' messages were not captured.
 - JUnit contents and test counts of the cited runs; live GitHub settings.
 - The substance of PT-Q02, the RB-2 certification and the Operator chat answers behind the cited decisions.
 - The red set of the whole repository at the evaluated head, including `tests/qualification/`.
