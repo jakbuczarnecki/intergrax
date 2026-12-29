@@ -31,7 +31,8 @@ Historical map of the dossier. From activation, what binds is fixed only by the 
 | Entry readiness, external dependencies, PF-3 and PF-4 checklists (2026-12-13) | [`SFX_ENTRY_READINESS.md`](./SFX_ENTRY_READINESS.md) |
 | Open Operator decisions, one package (proposals only) | [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md) |
 | Conditional execution mandate and start instruction (not in force) | [`SFX_CONDITIONAL_EXECUTION_MANDATE.md`](./SFX_CONDITIONAL_EXECUTION_MANDATE.md) |
-| Usability round 0 kit, SFX-U38 (`NOT_RUN`) | [`SFX_USABILITY_ROUND_0_KIT.md`](./SFX_USABILITY_ROUND_0_KIT.md) |
+| Usability round 0 kit, SFX-U38 | [`SFX_USABILITY_ROUND_0_KIT.md`](./SFX_USABILITY_ROUND_0_KIT.md) |
+| Usability round 0 report, SFX-U38 (`SIMULATED`, 2026-12-29) | [`SFX_USABILITY_ROUND_0_REPORT.md`](./SFX_USABILITY_ROUND_0_REPORT.md) |
 | Operator decisions | [`operator_decisions/`](./operator_decisions/) |
 | Capability pair (hub pointers) | [`architecture/SCENARIO_FACTORY.md`](../../../capabilities/architecture/SCENARIO_FACTORY.md) · [`plan/SCENARIO_FACTORY.md`](../../../capabilities/plan/SCENARIO_FACTORY.md) |
 | Research, inventory, design, UX, IDE walkthrough (W1–W2) | `docs/project/maintainers/qualification/scenario_factory_x/` (_created by T-IGX-037-B..E_) |

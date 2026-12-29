@@ -9,7 +9,7 @@ Use, modification, or distribution without written permission is prohibited.
 **Ticket:** [`T-IGX-037-D`](../../../../../governance/tickets/T-IGX-037-D.md) (WBS unit SFX-P3-01; rounds 1-3 run in SFX-P12-05)  
 **Companion:** [`SFX_UX_DESIGN.md`](SFX_UX_DESIGN.md) (personas, screens `SCR-xx`, interaction specs)  
 **Sources:** SFX master plan R1 §8 (UX, generalization test, G-1..G-5), §12 (REF changes); R0 §8 (usability and proposed metrics) and §12 (REF-1..3).  
-**Status:** PROTOCOL ONLY. No round has been run. Every result field is `NOT_RUN`. All targets are PROPOSED and are decided under **OD-SFX-07** (operator, at P3 exit).
+**Status:** Round 0 was run on 2026-12-29 as `SIMULATED` ([OD-SFX-26](operator_decisions/OD-SFX-26.md)); its tables are in the [round 0 report](SFX_USABILITY_ROUND_0_REPORT.md). Rounds 1 to 3 are `NOT_RUN`: the templates below stay empty. All targets are PROPOSED and are decided under **OD-SFX-07** (operator, at P3 exit).
 
 ---
 
@@ -182,7 +182,7 @@ Rounds R1..R3 include at least one participant who uses keyboard-only navigation
 
 | Round | SHA / prototype version | Date | Participants | UM-01 TTFS BU | UM-02 TTFS ENG | UM-03 Task success | UM-04 SUS | UM-07 Secrets exposed | Critical | Major | Minor | Cosmetic |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| R0 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN (PROXY) | NOT_RUN (PROXY) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
+| R0 (template; `SIMULATED` result in the [round 0 report](SFX_USABILITY_ROUND_0_REPORT.md)) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN (PROXY) | NOT_RUN (PROXY) | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | R1 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | R2 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
 | R3 | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN | NOT_RUN |
