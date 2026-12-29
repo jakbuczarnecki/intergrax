@@ -93,16 +93,7 @@ OWNER_CONTRACTS: Final[tuple[type[SfxRecord], ...]] = (
 SCHEMA_CONTRACTS: Final = CONTRACTS + OWNER_CONTRACTS
 
 #: Deliberate differences from the design schemas: (schema_id, JSON path) -> reason.
-DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
-    (
-        "sfx.scenario_test_plan.v1",
-        "/properties/test_cases/items/properties/requirement_ids",
-    ): "optional: the rules a case checks, so that an unchecked rule is visible to the approver (SFS-W4-02)",
-    (
-        "sfx.scenario_lifecycle_record.v1",
-        "/properties/door",
-    ): "optional: the door of the request that caused the event (SFS-W4-02)",
-}
+DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {}
 
 
 def schema_file_name(contract: type[SfxRecord]) -> str:

@@ -144,7 +144,7 @@ PACKAGE_OPERATIONS: tuple[Operation, ...] = (
         derived=((), LifecycleQuery),
     ),
     *(_operation(item, record, request_loader(record), _catalog, record) for item, record in _CATALOG_INPUTS),
-    *(_operation(item, record, request_loader(record), _dossier) for item, record in _DOSSIER_INPUTS),
+    *(_operation(item, record, request_loader(record), _dossier, record) for item, record in _DOSSIER_INPUTS),
     *(
         _operation(
             item,

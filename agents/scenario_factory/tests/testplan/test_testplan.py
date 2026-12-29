@@ -236,3 +236,13 @@ def test_a_case_links_a_rule_only_when_its_author_names_it() -> None:
 
     assert linked_test_ids(linked.test_cases, rule_id) == (f"{criterion_id}:oracle",)
     assert linked_test_ids(plan().test_cases, rule_id) == ()
+
+
+def test_expected_handling_is_only_what_the_author_states() -> None:
+    def state(rows: list[dict[str, Any]]) -> None:
+        rows[0]["oracle"] = {**rows[0]["oracle"], "expected_handling": "SENT_TO_PERSON"}
+
+    stated = [case.expected_handling for case in plan(**with_criteria(state)).test_cases]
+
+    assert stated.count("SENT_TO_PERSON") == 1
+    assert {case.expected_handling for case in plan().test_cases} == {None}

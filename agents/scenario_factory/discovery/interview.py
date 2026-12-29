@@ -233,6 +233,37 @@ def confirm_assumption(
     )
 
 
+def record_confirmation(
+    scope: SfxScope,
+    problem: BusinessProblemStatement,
+    record: DiscoveryRecord,
+    *,
+    question_id: str,
+    question_text: str,
+    confirmed_by: PrincipalRef,
+    created_at: str,
+) -> DiscoveryRecord:
+    """A human confirms one statement without rewording it; the turn is the record of it."""
+    _require_pair(scope, problem, record)
+    _require_human(confirmed_by)
+    turn = DiscoveryTurn(
+        turn_index=_next_turn_index(record),
+        question_id=question_id,
+        question_text=question_text,
+        answer_text_untrusted=None,
+        answered_by=confirmed_by,
+        answer_kind="INFERRED_CONFIRMED",
+    )
+    return _revise(
+        problem,
+        record,
+        turns=(*record.turns, turn),
+        facts=record.inferred_facts,
+        created_by=confirmed_by,
+        created_at=created_at,
+    )
+
+
 def edit_record(
     scope: SfxScope,
     problem: BusinessProblemStatement,

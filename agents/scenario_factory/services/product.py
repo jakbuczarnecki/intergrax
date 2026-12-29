@@ -265,10 +265,10 @@ def _discovery_turn(ports: SfxPorts, command: c.DiscoveryTurnCommand, context: S
             answered_by=actor_of(context),
             created_at=ports.clock().isoformat(),
         )
-    return _keep_discovery(ports, stored, progress, scope, problem, record, "sfx.discovery_turn")
+    return keep_discovery(ports, stored, progress, scope, problem, record, "sfx.discovery_turn")
 
 
-def _keep_discovery(
+def keep_discovery(
     ports: SfxPorts,
     stored: DiscoveryRecords,
     progress: ScenarioProgress,
@@ -291,7 +291,7 @@ def _keep_discovery(
     return view_result(operation_id, "sfx.discovery_turn_view.v1", view)
 
 
-def _open_discovery(
+def open_discovery(
     ports: SfxPorts, command: c.ScenarioCommand, context: SfxRequestContext
 ) -> tuple[SfxScope, DiscoveryRecords, ScenarioProgress, BusinessProblemStatement, DiscoveryRecord]:
     scope = scope_of(context, command.workspace_id)
@@ -310,7 +310,7 @@ def _open_discovery(
 
 
 def _confirm_assumption(ports: SfxPorts, command: c.ConfirmAssumptionCommand, context: SfxRequestContext) -> SfxResult:
-    scope, stored, progress, problem, record = _open_discovery(ports, command, context)
+    scope, stored, progress, problem, record = open_discovery(ports, command, context)
     record = confirm_assumption(
         scope,
         problem,
@@ -319,11 +319,11 @@ def _confirm_assumption(ports: SfxPorts, command: c.ConfirmAssumptionCommand, co
         confirmed_by=actor_of(context),
         created_at=ports.clock().isoformat(),
     )
-    return _keep_discovery(ports, stored, progress, scope, problem, record, "sfx.confirm_assumption")
+    return keep_discovery(ports, stored, progress, scope, problem, record, "sfx.confirm_assumption")
 
 
 def _edit_discovery(ports: SfxPorts, command: c.EditDiscoveryCommand, context: SfxRequestContext) -> SfxResult:
-    scope, stored, progress, problem, record = _open_discovery(ports, command, context)
+    scope, stored, progress, problem, record = open_discovery(ports, command, context)
     record = edit_record(
         scope,
         problem,
@@ -334,7 +334,7 @@ def _edit_discovery(ports: SfxPorts, command: c.EditDiscoveryCommand, context: S
         remove_facts=command.remove_facts,
         open_questions=command.open_questions,
     )
-    return _keep_discovery(ports, stored, progress, scope, problem, record, "sfx.edit_discovery")
+    return keep_discovery(ports, stored, progress, scope, problem, record, "sfx.edit_discovery")
 
 
 def _record_validation(

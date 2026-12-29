@@ -17,6 +17,7 @@ from agents.scenario_factory.contracts import (
     ArtifactVersionRef,
     BusinessScenarioSpecification,
     EvalSuite,
+    ExpectedHandling,
     Identifier,
     NonEmptyArrayOf,
     PositiveInt,
@@ -41,6 +42,8 @@ class TruthCase(SfxContractModel):
     expected_outcome: CaseText
     #: Ids of the business rules and decision points this case checks, as its author states them.
     requirement_ids: Annotated[ArrayOf[Identifier], sorted_set()] = ()
+    #: What should happen, as the author states it; ``None``: not stated.
+    expected_handling: ExpectedHandling | None = None
 
     # No return annotation: it would replace the published JSON schema of the model.
     @model_serializer(mode="wrap")
@@ -48,6 +51,8 @@ class TruthCase(SfxContractModel):
         data = handler(self)
         if not self.requirement_ids:
             data.pop("requirement_ids", None)
+        if self.expected_handling is None:
+            data.pop("expected_handling", None)
         return data
 
 

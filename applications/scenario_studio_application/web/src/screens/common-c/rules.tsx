@@ -7,10 +7,36 @@ import { when } from "./words";
 type Schemas = components["schemas"];
 export type RuleCheck = Schemas["RuleCheck"];
 
-const noun = (rule: RuleCheck) => (rule.kind === "BUSINESS_RULE" ? "rule" : "decision");
+const NOUN: Record<RuleCheck["kind"], string> = {
+  BUSINESS_RULE: "rule",
+  DECISION_POINT: "decision",
+  OUTPUT: "output",
+  INPUT: "input",
+  INTEGRATION: "connected system",
+  RESPONSE_TIME: "response time target",
+  VOLUME: "expected volume",
+  ACTOR: "person or system",
+};
+const noun = (rule: RuleCheck) => NOUN[rule.kind];
+const NOT_RECORDED = "The design does not record what carries these out";
+
+/** What a test case is expected to show, as its author stated it (UXF-RT-09). */
+export function handlingWords(value: Schemas["TestCase"]["expected_handling"]): string {
+  if (!value) {
+    return "not stated";
+  }
+  return {
+    DECIDED_WITHOUT_PERSON: "decided without a person",
+    SENT_TO_PERSON: "sent to a person",
+    REFUSED: "refused",
+  }[value];
+}
 
 /** In words, what carries out one rule or decision. */
 export function bindingWords(rule: RuleCheck): string {
+  if (rule.binding_status === "NOT_RECORDED_BY_DESIGN") {
+    return "the design does not record what carries this out";
+  }
   if (rule.binding_status === "NOT_BOUND_YET") {
     return `nothing carries out this ${noun(rule)} yet`;
   }
@@ -35,7 +61,7 @@ function Gap({ rules, says }: { rules: readonly RuleCheck[]; says: (rule: RuleCh
 }
 
 /**
- * Every rule and decision that nothing carries out or no test checks, in words (UXF-RT-01).
+ * Every statement that nothing carries out or no test checks, in words (UXF-RT-01, UXF-RT-22).
  * What holds for all of them alike is said once.
  */
 export function RuleGaps({
@@ -48,17 +74,35 @@ export function RuleGaps({
   hasPlan: boolean;
 }) {
   if (checks.length === 0) {
-    return <p>No business rule and no decision is stated.</p>;
+    return <p>No statement is listed.</p>;
   }
-  const unbound = checks.filter((rule) => rule.binding_status === "NOT_BOUND_YET");
-  const untested = checks.filter((rule) => rule.test_ids.length === 0);
-  const allUntested = untested.length === checks.length;
+  // Statements the contracts cannot link are listed once, neither as failed nor as covered.
+  const unrecorded = checks.filter((rule) => rule.binding_status === "NOT_RECORDED_BY_DESIGN");
+  const linkable = checks.filter((rule) => rule.binding_status !== "NOT_RECORDED_BY_DESIGN");
+  const unbound = linkable.filter((rule) => rule.binding_status === "NOT_BOUND_YET");
+  const untested = linkable.filter((rule) => rule.test_ids.length === 0);
+  const allUntested = untested.length === linkable.length;
   return (
     <section aria-label="Rules without a part or a test" className="statement-group">
+      {unrecorded.length === 0 ? null : (
+        <Banner tone="warning">
+          <p>{NOT_RECORDED}:</p>
+          <ul>
+            {unrecorded.map((rule) => (
+              <li key={`${rule.kind} ${rule.requirement_id}`} className="user-text">
+                <strong>{rule.text}</strong>
+              </li>
+            ))}
+          </ul>
+        </Banner>
+      )}
       {unbound.length === 0 ? (
-        <p>For every rule and decision the design names a part that is to carry it out.</p>
+        <p>For every other statement the design names a part that is to carry it out.</p>
       ) : !hasDesign ? (
-        <p>There is no design yet, so nothing carries out any rule or decision yet.</p>
+        <>
+          <p>There is no design yet, so nothing carries out any of these yet:</p>
+          <Gap rules={unbound} says={bindingWords} />
+        </>
       ) : (
         <Banner tone="danger">
           <p>What is written here and has no effect as the design stands:</p>
@@ -66,9 +110,11 @@ export function RuleGaps({
         </Banner>
       )}
       {untested.length === 0 ? (
-        <p>Every rule and decision is linked to at least one test case.</p>
+        <p>Every one of them is linked to at least one test case.</p>
       ) : !hasPlan && allUntested ? (
-        <Banner tone="warning">The test cases are written after approval, so no rule is checked by a test yet.</Banner>
+        <Banner tone="warning">
+          The test cases are written after approval, so no statement is checked by a test yet.
+        </Banner>
       ) : (
         <Banner tone="warning">
           <p>The test cases leave these unchecked:</p>

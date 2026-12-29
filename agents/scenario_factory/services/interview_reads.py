@@ -1,8 +1,9 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Reads of the interview and the specification: open question, preview and statement sources.
+"""The interview and the specification: open question, preview, statement sources and confirmation.
 
-Read only. The preview composes with the author and validator that storing uses and stores nothing.
+The preview composes with the author and validator that storing uses and stores nothing. Confirming a
+statement appends one interview turn and changes no word of the specification.
 """
 
 from __future__ import annotations
@@ -20,17 +21,32 @@ from ..contracts import (
     SfxContractModel,
 )
 from ..contracts.base import ArrayOf, ArtifactVersionRef, NonNegativeInt, PositiveInt
-from ..discovery.interview import next_question
+from ..discovery.interview import next_question, record_confirmation
 from ..persistence import SfxScope, sfx_artifact_id
 from ..specification.author import draft_specification
-from ..specification.statement_sources import StatementSource, statement_sources
+from ..specification.statement_sources import (
+    StatementList,
+    StatementSource,
+    confirmation_question,
+    entries,
+    statement_sources,
+)
 from ..specification.validator import validate_specification
 from . import commands as c
 from .errors import SfxError
 from .layer import SfxResult
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
-from .product import BLUEPRINT_KIND, DISCOVERY_KIND, SPECIFICATION_KIND, current_problem, specification_draft_of
+from .product import (
+    BLUEPRINT_KIND,
+    DISCOVERY_KIND,
+    SPECIFICATION_KIND,
+    actor_of,
+    current_problem,
+    keep_discovery,
+    open_discovery,
+    specification_draft_of,
+)
 from .rule_checks import (
     PreviousRunFailures,
     RuleCheck,
@@ -80,6 +96,14 @@ class SpecificationPreviewView(SfxContractModel):
 class ReadStatementSourcesCommand(c.ScenarioCommand):
     #: ``None``: the newest specification version.
     version: PositiveInt | None = None
+
+
+class ConfirmStatementCommand(c.ScenarioCommand):
+    """One statement of the newest specification version, confirmed exactly as it stands."""
+
+    version: PositiveInt
+    list_name: StatementList
+    entry_id: Identifier
 
 
 class StatementSourceListView(SfxContractModel):
@@ -135,15 +159,14 @@ def _draft_links(
     previous = last_run_failures(records, scope, scenario_id, {item.canonical_digest: item.version for item in history})
     if draft is None:
         return None, previous
-    linked: dict[str, RuleCheck] = {}
+    linked: dict[tuple[str, str], RuleCheck] = {}
     if history:
         base = stored_record(records, scope, scenario_id, history[-1].specification_ref, BusinessScenarioSpecification)
         plan = test_plan_of(records, scope, history[-1])
-        linked = {item.requirement_id: item for item in rule_checks(base, history[-1], plan)}
+        linked = {(item.kind, item.requirement_id): item for item in rule_checks(base, history[-1], plan)}
     checks = tuple(
-        linked[item.requirement_id]
-        if item.requirement_id in linked
-        and (linked[item.requirement_id].kind, linked[item.requirement_id].text) == (item.kind, item.text)
+        linked[item.kind, item.requirement_id]
+        if (item.kind, item.requirement_id) in linked and linked[item.kind, item.requirement_id].text == item.text
         else item
         for item in rule_checks(draft, None, None)
     )
@@ -162,7 +185,7 @@ def _preview_specification(
     if not issues:
         draft = BusinessScenarioSpecification.model_validate(document)
         history = specification_history(ports, scope, command.scenario_id, arguments["version"] - 1)
-        statements = statement_sources(problem, [*history, (draft, discovery)])
+        statements = statement_sources(problem, [*history, (draft, discovery)], discovery)
     checks, previous_run = _draft_links(ports, scope, command.scenario_id, draft)
     view = SpecificationPreviewView(
         scenario_id=command.scenario_id,
@@ -192,12 +215,54 @@ def _read_statement_sources(
     view = StatementSourceListView(
         scenario_id=command.scenario_id,
         specification_ref=history[-1][0].artifact_ref(),
-        statements=statement_sources(problem, history),
+        statements=statement_sources(problem, history, current_interview(ports, scope, command.scenario_id)),
     )
     return view_result("sfx.read_statement_sources", "sfx.statement_source_list_view.v1", view)
 
 
+def current_interview(ports: SfxPorts, scope: SfxScope, scenario_id: str) -> DiscoveryRecord | None:
+    return bound(ports.discovery_records, "discovery records").load_discovery(
+        tenant_id=scope.tenant_id,
+        workspace_id=scope.workspace_id,
+        artifact_id=sfx_artifact_id(scenario_id, DISCOVERY_KIND),
+    )
+
+
+def _confirm_statement(ports: SfxPorts, command: ConfirmStatementCommand, context: SfxRequestContext) -> SfxResult:
+    scope, stored, progress, problem, record = open_discovery(ports, command, context)
+    records = bound(ports.records, "records")
+    artifact_id = sfx_artifact_id(command.scenario_id, SPECIFICATION_KIND)
+    newest = records.current_version_number(scope, artifact_id)
+    specification = records.get(scope, artifact_id, command.version, BusinessScenarioSpecification)
+    if specification is None:
+        raise SfxError("sfx.persistence.not_found", "no such specification version")
+    if command.version != newest:
+        raise SfxError("sfx.persistence.conflict", "the statement is not of the newest specification version")
+    value = next(
+        (
+            value
+            for list_name, entry_id, _, value in entries(specification)
+            if (list_name, entry_id) == (command.list_name, command.entry_id)
+        ),
+        None,
+    )
+    if value is None:
+        raise SfxError("sfx.persistence.not_found", "the specification has no such statement")
+    question_id, question_text = confirmation_question(command.list_name, command.entry_id, value)
+    record = record_confirmation(
+        scope,
+        problem,
+        record,
+        question_id=question_id,
+        question_text=question_text,
+        confirmed_by=actor_of(context),
+        created_at=ports.clock().isoformat(),
+    )
+    return keep_discovery(ports, stored, progress, scope, problem, record, "sfx.confirm_statement")
+
+
 INTERVIEW_READ_OPERATIONS: Final[tuple[Operation, ...]] = (
+    command_operation("sfx.confirm_statement", "L1", ConfirmStatementCommand, _confirm_statement),
     command_operation("sfx.read_interview", "L0", c.ScenarioCommand, _read_interview, writes=False),
     command_operation(
         "sfx.preview_specification", "L0", c.StoreSpecificationCommand, _preview_specification, writes=False

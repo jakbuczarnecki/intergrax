@@ -182,6 +182,37 @@ describe("approval inbox (SCR-08)", () => {
     expect(screen.getByRole("group", { name: "Confirm your decision" }).textContent).toContain("Known gap");
   });
 
+  it("shows a volume statement and a reviewer before the decision, the reviewer as not recorded", async () => {
+    const statement = { binding_id: null, capability_id: null, reuse_class: null, test_ids: [], test_note: null };
+    host({
+      read_approval_package: () =>
+        pack({
+          rule_checks: [
+            {
+              ...statement,
+              requirement_id: "nfr:volume",
+              kind: "VOLUME",
+              text: "Expected volume: 200 per day",
+              binding_status: "NOT_BOUND_YET",
+            },
+            {
+              ...statement,
+              requirement_id: "reviewer",
+              kind: "ACTOR",
+              text: "Accounts reviewer (human)",
+              binding_status: "NOT_RECORDED_BY_DESIGN",
+            },
+          ],
+        }),
+    });
+    open(detail);
+    const first = await screen.findByRole("region", { name: "Read this first" });
+    expect(first.textContent).toContain("Expected volume: 200 per day - nothing carries out this expected volume yet");
+    expect(first.textContent).toContain("The design does not record what carries these out:Accounts reviewer (human)");
+    const button = screen.getByRole("button", { name: "Approve this version" });
+    expect(first.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("lists the rules a recorded test plan leaves out", async () => {
     host({
       read_approval_package: () =>
@@ -232,12 +263,14 @@ describe("approval inbox (SCR-08)", () => {
             entry_id: "BR-001",
             text: "Amounts must agree within 2 percent",
             source: "INFERRED",
+            turn_index: null,
           },
           {
             list_name: "business_rules",
             entry_id: "BR-002",
             text: "Supplier VAT number must agree",
             source: "NOT_RECORDED",
+            turn_index: null,
           },
         ],
       }),
@@ -257,7 +290,7 @@ describe("approval inbox (SCR-08)", () => {
         pack({
           unconfirmed_facts: [],
           unconfirmed_statements: [
-            { list_name: "business_rules", entry_id: "BR-002", text: "Supplier VAT number must agree", source: "INFERRED" },
+            { list_name: "business_rules", entry_id: "BR-002", text: "Supplier VAT number must agree", source: "INFERRED", turn_index: null },
           ],
         }),
     });

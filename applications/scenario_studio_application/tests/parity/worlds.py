@@ -710,6 +710,13 @@ def _seed_listing(body: dict[str, Any]) -> Seed:
     return seed
 
 
+def _seed_statement(studio: studio_support.Studio) -> dict[str, Any]:
+    """A specified scenario and the first statement of its newest summary."""
+    studio.walk_to("SPECIFIED")
+    [first, *_] = studio.on("sfx.read_statement_sources")["statements"]
+    return _named({"version": 1, "list_name": first["list_name"], "entry_id": first["entry_id"]})
+
+
 def _seed_recorded_run(operation_id: str) -> Seed:
     """An evaluated sandbox run, then the read that names it."""
 
@@ -950,6 +957,7 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.discovery_turn": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.discovery_turn")),
     "sfx.store_specification": _product_world(_to_specify),
     "sfx.confirm_assumption": _studio_world(_seed_assumption),
+    "sfx.confirm_statement": _studio_world(_seed_statement),
     "sfx.edit_discovery": _product_world(_started("sfx.edit_discovery")),
     "sfx.read_interview": _product_world(_started("sfx.read_interview")),
     "sfx.preview_specification": _product_world(_to_preview),

@@ -8,7 +8,7 @@ import { StatusChip, type Tone } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { idPart, latestOfKind, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
 import { useDraft } from "../common-c/drafts";
-import { bindingWords } from "../common-c/rules";
+import { bindingWords, handlingWords } from "../common-c/rules";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Load, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
@@ -107,10 +107,10 @@ function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
             <>
               {unchecked.length > 0 ? (
                 <Banner tone="warning">
-                  <p>Rules and decisions not checked by this run. Nothing in this run says whether they work:</p>
+                  <p>Statements not checked by this run. Nothing in this run says whether they work:</p>
                   <ul>
                     {unchecked.map(({ rule, run_note }) => (
-                      <li key={rule.requirement_id} className="user-text">
+                      <li key={`${rule.kind} ${rule.requirement_id}`} className="user-text">
                         {rule.text} - {run_note}
                         {rule.test_note ? `, ${rule.test_note}` : ""}
                       </li>
@@ -119,12 +119,12 @@ function RuleChecks({ scope, runId }: { scope: Scope; runId: string }) {
                 </Banner>
               ) : null}
               <Table
-                caption="Rules and decisions of the design this run executed"
+                caption="Statements of the design this run executed"
                 rows={rules}
-                rowKey={(row) => row.rule.requirement_id}
-                emptyText="The design states no rule and no decision."
+                rowKey={(row) => `${row.rule.kind} ${row.rule.requirement_id}`}
+                emptyText="The design lists no statement."
                 columns={[
-                  { header: "Rule or decision", cell: (row) => <span className="user-text">{row.rule.text}</span> },
+                  { header: "Statement", cell: (row) => <span className="user-text">{row.rule.text}</span> },
                   { header: "Carried out by", cell: (row) => bindingWords(row.rule) },
                   {
                     header: "Cases",
@@ -243,6 +243,7 @@ export function Test({ scenarioId }: { scenarioId: string }) {
                     { header: "Case", cell: (row) => row.description },
                     { header: "Kind", cell: (row) => words(row.kind) },
                     { header: "Expected", cell: (row) => row.expected_outcome },
+                    { header: "Decided by", cell: (row) => handlingWords(row.expected_handling) },
                     { header: "Code", cell: (row) => <code>{row.test_id}</code> },
                   ]}
                 />

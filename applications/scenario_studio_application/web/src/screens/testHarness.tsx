@@ -239,8 +239,8 @@ export function store(records: Record<string, unknown>): Handlers {
       scenario_id: "REF-1",
       specification_ref: reference("specification", "2"),
       statements: [
-        { list_name: "business_rules", entry_id: "R1", text: "Over 5000 goes to a person", source: "ANSWERED" },
-        { list_name: "decision_points", entry_id: "D1", text: "Payment release", source: "INFERRED" },
+        { list_name: "business_rules", entry_id: "R1", text: "Over 5000 goes to a person", source: "ANSWERED", turn_index: null },
+        { list_name: "decision_points", entry_id: "D1", text: "Payment release", source: "INFERRED", turn_index: null },
       ],
     }),
     preview_specification: () => preview(),

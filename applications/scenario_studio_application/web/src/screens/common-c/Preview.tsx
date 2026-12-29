@@ -66,7 +66,7 @@ function Shown({ view, discovery }: { view: View; discovery: Discovery | null })
       {view.rule_checks ? (
         <RuleGaps
           checks={view.rule_checks}
-          hasDesign={view.rule_checks.some((item) => item.binding_status !== "NOT_BOUND_YET")}
+          hasDesign={view.rule_checks.some((item) => item.binding_id !== null)}
           hasPlan={view.rule_checks.some((item) => item.test_ids.length > 0)}
         />
       ) : null}

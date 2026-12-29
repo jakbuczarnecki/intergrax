@@ -29,12 +29,15 @@ from .support import stored_record
 
 NOT_LINKED: Final = "no test case is linked"
 
-RuleKind = Literal["BUSINESS_RULE", "DECISION_POINT"]
-BindingStatus = Literal["REUSE", "NEEDS_NEW_ENGINEERING", "NOT_BOUND_YET"]
+RuleKind = Literal[
+    "BUSINESS_RULE", "DECISION_POINT", "OUTPUT", "INPUT", "INTEGRATION", "RESPONSE_TIME", "VOLUME", "ACTOR"
+]
+#: ``NOT_RECORDED_BY_DESIGN``: the contracts have no link from such a statement to anything that carries it out.
+BindingStatus = Literal["REUSE", "NEEDS_NEW_ENGINEERING", "NOT_BOUND_YET", "NOT_RECORDED_BY_DESIGN"]
 
 
 class RuleCheck(SfxContractModel):
-    """One business rule or decision point with the records that implement and check it."""
+    """One statement of the specification with the records that implement and check it."""
 
     requirement_id: Identifier
     kind: RuleKind
@@ -63,9 +66,22 @@ class PreviousRunFailures(SfxContractModel):
 
 
 def rules_of(specification: BusinessScenarioSpecification) -> tuple[tuple[str, RuleKind, str], ...]:
+    """Every statement an approver reads. Success checks are linked to test cases by their own criterion."""
+    nfr = specification.non_functional
+    volume: list[tuple[str, RuleKind, str]] = []
+    if nfr.latency_p95_target_ms is not None:
+        text = f"Response time target: 95 of 100 runs within {nfr.latency_p95_target_ms} ms"
+        volume.append(("nfr:latency", "RESPONSE_TIME", text))
+    if nfr.volume_per_day is not None:
+        volume.append(("nfr:volume", "VOLUME", f"Expected volume: {nfr.volume_per_day} per day"))
     return (
         *((rule.rule_id, "BUSINESS_RULE", rule.statement) for rule in specification.business_rules),
         *((point.decision_id, "DECISION_POINT", point.description) for point in specification.decision_points),
+        *((item.output_id, "OUTPUT", item.description) for item in specification.outputs),
+        *((item.input_id, "INPUT", item.description) for item in specification.inputs),
+        *((item.integration_id, "INTEGRATION", item.purpose) for item in specification.integrations_required),
+        *volume,
+        *((item.actor_id, "ACTOR", f"{item.role} ({item.kind.lower()})") for item in specification.actors),
     )
 
 
@@ -99,11 +115,13 @@ def rule_checks(
     cases = () if plan is None else plan.test_cases
     checks: list[RuleCheck] = []
     for requirement_id, kind, text in rules_of(specification):
-        binding = bindings.get(requirement_id)
-        status: BindingStatus = "NOT_BOUND_YET"
+        # An actor is no requirement: neither a binding nor a test case can name it.
+        recorded = kind != "ACTOR"
+        binding = bindings.get(requirement_id) if recorded else None
+        status: BindingStatus = "NOT_BOUND_YET" if recorded else "NOT_RECORDED_BY_DESIGN"
         if binding is not None:
             status = "NEEDS_NEW_ENGINEERING" if binding.resolution == "NEW_REQUIRED" else "REUSE"
-        tests = linked_test_ids(cases, requirement_id)
+        tests = linked_test_ids(cases, requirement_id) if recorded else ()
         checks.append(
             RuleCheck(
                 requirement_id=requirement_id,

@@ -65,6 +65,9 @@ describe("Qualification and dossier", () => {
     click("Approve version 1");
 
     expect(await screen.findByText("Dossier version 1 approved for export and exported.")).toBeTruthy();
+    const sent = calls.find((call) => call.operation === "dossier_export")?.body;
+    expect(sent).not.toHaveProperty("canonical_digest");
+    expect(sent).not.toHaveProperty("tenant_id");
     expect(calls.find((call) => call.operation === "approve_dossier_export")?.body).toMatchObject({
       reviewed_digest: digest("d"),
       reason: "All checks are recorded.",

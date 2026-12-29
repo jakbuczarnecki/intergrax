@@ -110,6 +110,28 @@
               "$ref": "#/$defs/id"
             },
             "description": "Set semantics; sorted lexicographically, rejects duplicates."
+          },
+          "requirement_ids": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            },
+            "description": "Optional (SFS-W4-02). Rules and decisions the author states this case checks. Set semantics; sorted lexicographically, rejects duplicates."
+          },
+          "expected_handling": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DECIDED_WITHOUT_PERSON",
+                  "SENT_TO_PERSON",
+                  "REFUSED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional (SFS-W4-02). What the author states should happen."
           }
         }
       },

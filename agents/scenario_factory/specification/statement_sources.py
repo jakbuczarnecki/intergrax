@@ -10,19 +10,26 @@ introduced. An entry a later edit leaves unchanged keeps what it was.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Literal
+from typing import Final, Literal
 
 from agents.scenario_factory.contracts import (
     BusinessProblemStatement,
     BusinessScenarioSpecification,
     DiscoveryRecord,
+    DiscoveryTurn,
     Identifier,
+    NonNegativeInt,
     SfxContractModel,
 )
 from agents.scenario_factory.discovery.facts import GOAL_PREFIX, acceptance_truth, answer_lines, goals, group_answers
 
 StatementList = Literal["business_rules", "decision_points", "acceptance_criteria"]
 StatementOrigin = Literal["ANSWERED", "INFERRED", "NOT_RECORDED"]
+
+_LISTS: Final[tuple[StatementList, ...]] = ("business_rules", "decision_points", "acceptance_criteria")
+_CONFIRMATION: Final = "q.confirm-statement/"
+_ASKED: Final = "Is this right? "
+_TRUTH_QUESTION: Final = "q.truth/"
 
 
 class StatementSource(SfxContractModel):
@@ -31,6 +38,13 @@ class StatementSource(SfxContractModel):
     text: str
     #: ``NOT_RECORDED``: the discovery record the version was made from is not stored.
     source: StatementOrigin
+    #: Interview turn that answered or confirmed this text; ``None``: source not recorded.
+    turn_index: NonNegativeInt | None = None
+
+
+def confirmation_question(list_name: StatementList, entry_id: str, value: str) -> tuple[str, str]:
+    """Question id and text of the turn that records a person confirmed one statement as it stands."""
+    return f"{_CONFIRMATION}{list_name}/{entry_id}", f"{_ASKED}{value}"[:4000]
 
 
 def entries(specification: BusinessScenarioSpecification) -> tuple[tuple[StatementList, str, str, str], ...]:
@@ -51,8 +65,11 @@ def entries(specification: BusinessScenarioSpecification) -> tuple[tuple[Stateme
 def statement_sources(
     problem: BusinessProblemStatement,
     history: Iterable[tuple[BusinessScenarioSpecification, DiscoveryRecord | None]],
+    interview: DiscoveryRecord | None = None,
 ) -> tuple[StatementSource, ...]:
     """The sources of the last version of ``history``, which is ordered oldest first."""
+    confirmed = {} if interview is None else _confirmed(interview.turns)
+    answered = {} if interview is None else _answered_in(problem, interview)
     previous: dict[tuple[StatementList, str], StatementOrigin] = {}
     result: tuple[StatementSource, ...] = ()
     for specification, discovery in history:
@@ -72,7 +89,12 @@ def statement_sources(
             else:
                 origin = "NOT_RECORDED" if written is None else "INFERRED"
             current[key] = origin
-            found.append(StatementSource(list_name=list_name, entry_id=entry_id, text=text, source=origin))
+            turn = answered.get(key) if origin == "ANSWERED" else None
+            if key in confirmed:
+                origin, turn = "ANSWERED", confirmed[key]
+            found.append(
+                StatementSource(list_name=list_name, entry_id=entry_id, text=text, source=origin, turn_index=turn)
+            )
         previous = current
         result = tuple(found)
     return result
@@ -90,4 +112,35 @@ def _written(problem: BusinessProblemStatement, discovery: DiscoveryRecord) -> s
     for goal_id, statement in goals(problem, facts).items():
         if goal_id in truth and (stated_by_person or goal_id in interview_goals):
             result.add(("acceptance_criteria", f"{statement}\n{truth[goal_id]}"))
+    return result
+
+
+def _confirmed(turns: tuple[DiscoveryTurn, ...]) -> dict[tuple[StatementList, str], int]:
+    """``(list, value)`` of every statement a person confirmed, with the latest confirming turn."""
+    result: dict[tuple[StatementList, str], int] = {}
+    for turn in turns:
+        if not turn.question_id.startswith(_CONFIRMATION) or turn.answered_by is None:
+            continue
+        list_name = turn.question_id.removeprefix(_CONFIRMATION).split("/", 1)[0]
+        for known in _LISTS:
+            if list_name == known and turn.answered_by.actor_kind == "HUMAN":
+                result[known, turn.question_text.removeprefix(_ASKED)] = turn.turn_index
+    return result
+
+
+def _answered_in(problem: BusinessProblemStatement, interview: DiscoveryRecord) -> dict[tuple[StatementList, str], int]:
+    """The latest interview turn whose answer holds each statement, by question and exact line."""
+    stated = goals(problem, interview.inferred_facts)
+    result: dict[tuple[StatementList, str], int] = {}
+    for turn in interview.turns:
+        answer = turn.answer_text_untrusted
+        if answer is None:
+            continue
+        for name in ("business_rules", "decision_points"):
+            if turn.question_id == f"q.{name}":
+                result.update(((name, line), turn.turn_index) for line in answer_lines(answer))
+        if turn.question_id.startswith(_TRUTH_QUESTION):
+            statement = stated.get(turn.question_id.removeprefix(_TRUTH_QUESTION))
+            if statement is not None:
+                result["acceptance_criteria", f"{statement}\n{answer}"] = turn.turn_index
     return result
