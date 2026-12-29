@@ -1,0 +1,263 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font: var(--size-3) / 1.5 var(--font-ui);
+}
+
+h1 {
+  font-size: var(--size-6);
+}
+
+h2 {
+  font-size: var(--size-4);
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: var(--size-2);
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: 32px;
+  min-width: 24px;
+  padding: var(--space-1) var(--space-3);
+}
+
+button {
+  cursor: pointer;
+}
+
+.button[aria-disabled="true"] {
+  border-style: dashed;
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.button-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-4);
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: var(--size-2);
+}
+
+.panel {
+  max-width: 48rem;
+}
+
+.chip,
+.badge {
+  display: inline-block;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+  padding: 0 var(--space-2);
+  font-size: var(--size-1);
+}
+
+.banner {
+  border: 1px solid currentcolor;
+  border-left-width: var(--space-1);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-4);
+}
+
+.tone-ok {
+  color: var(--ok);
+}
+
+.tone-warning {
+  color: var(--warning);
+}
+
+.tone-danger {
+  color: var(--danger);
+}
+
+.tone-info {
+  color: var(--info);
+}
+
+.tone-neutral {
+  color: var(--text-muted);
+}
+
+.auth-l0 {
+  color: var(--auth-l0);
+}
+
+.auth-l1 {
+  color: var(--auth-l1);
+}
+
+.auth-l2 {
+  color: var(--auth-l2);
+}
+
+.auth-l3 {
+  color: var(--auth-l3);
+}
+
+.digest {
+  border-style: dotted;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--border);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+dialog {
+  background: var(--surface-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-6);
+}
+
+.skip-link {
+  position: absolute;
+  left: -100vw;
+}
+
+.skip-link:focus {
+  left: var(--space-2);
+  top: var(--space-2);
+  background: var(--surface);
+}
+
+/* Not sticky: nothing may cover the focused control (WCAG 2.4.11). */
+.global-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border);
+}
+
+.global-bar nav {
+  display: flex;
+  gap: var(--space-3);
+  flex: 1;
+}
+
+nav a {
+  display: inline-block;
+  min-height: 24px;
+}
+
+nav a[aria-current="page"] {
+  font-weight: 700;
+}
+
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--size-1);
+}
+
+.identity dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+main {
+  padding: var(--space-4);
+}
+
+.scenario-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--space-4);
+}
+
+.scenario-head {
+  grid-column: 1 / -1;
+}
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-left: var(--space-6);
+}
+
+.stepper li {
+  padding-right: var(--space-2);
+}
+
+.right-rail {
+  border-left: 1px solid var(--border);
+  padding-left: var(--space-4);
+}
+
+@media (max-width: 60rem) {
+  .scenario-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .right-rail {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -9,6 +9,7 @@ the host holds no SFX semantics. No agent or harness run route is mounted.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from agents.scenario_factory.services.operations import build_service_layer
 from fastapi import FastAPI
@@ -28,6 +29,7 @@ from scenario_studio_application.host.malware import MICROSOFT_DEFENDER, build_m
 from scenario_studio_application.host.mcp_address import McpMountPathMiddleware
 from scenario_studio_application.host.resources import build_host_resources
 from scenario_studio_application.host.settings import ScenarioStudioApplicationSettings
+from scenario_studio_application.host.spa_mount import DEFAULT_WEB_DIST_DIR, mount_studio_spa
 from scenario_studio_application.manifest import build_scenario_studio_manifest
 from scenario_studio_application.serving.api_v1 import register_sfx_routes
 
@@ -121,6 +123,11 @@ def create_scenario_studio_application(
     )
     layer = build_service_layer(ports)
     register_sfx_routes(app, layer, harness_auth, host_tenant_id=tenant_id)
+    mount_studio_spa(
+        app,
+        Path(settings.web_dist_dir) if settings.web_dist_dir else DEFAULT_WEB_DIST_DIR,
+        reserved_paths=(settings.mcp_mount_path,),
+    )
     lifespans = build_factory_lifespans(runtime)
     if not settings.include_mcp:
         apply_lifespans(app, *lifespans)
