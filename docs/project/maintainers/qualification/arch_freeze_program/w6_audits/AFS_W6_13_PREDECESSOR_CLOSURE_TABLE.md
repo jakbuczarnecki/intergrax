@@ -87,9 +87,9 @@ Method: per row, `git diff --shortstat <evidence SHA> af686cd4 -- <inputs>`, the
 
 ## Scoped confirmation at `af686cd4` after the suite runs (AFS-W6-13-P417, 2026-12-30)
 
-**State of AFS-W6-13 at this M3: NOT MET.** Row 4 stays confirmed and row 5 stays MET (section above). Of rows 1, 2, 3, 6, 7, 8, 9 and 10: none is newly confirmed, rows 1, 2, 7, 8, 9 and 10 wait only for a named Operator ruling (OPERATOR), rows 3 and 6 are refused for a missing run. OPERATOR and REFUSED are not a FAIL of the predecessor. No Operator ruling is written or assumed here.
+**State of AFS-W6-13 at this M3: NOT MET.** Row 4 stays confirmed and row 5 stays MET (section above). Of rows 1, 2, 3, 6, 7, 8, 9 and 10, none is newly confirmed: rows 1, 2, 7, 8 and 9 wait only for a named Operator ruling (OPERATOR); row 10 has one original criterion not met (three impact-map gates red) and is OPERATOR because only a ruling on that residual could let it pass; rows 3 and 6 are refused for a missing run. OPERATOR and REFUSED are not a FAIL of the predecessor. No Operator ruling is written or assumed here.
 
-Reviewer: an AI sub-agent that produced neither the product code, the cited evidence, the suite-run record nor the earlier sections of this table. It runs under implementer session `local_2e2df04f-45b2-4ee3-8bba-79fe950ca07e`, the session the AFS-W7-02-P411 section names, and is of the same model family as earlier auditors.
+Reviewer: the review was performed by a separate reviewer sub-session (an AI sub-agent) that produced neither the product code nor the suite runs, and wrote neither the cited closure evidence nor the earlier sections of this table. It runs under the same orchestrating session id as the other sub-sessions (`local_2e2df04f-45b2-4ee3-8bba-79fe950ca07e`, the session the AFS-W7-02-P411 section names) and is of the same model family as earlier auditors. Whether that satisfies the independence requirement is Q1 and is undecided; until then this section confirms no row.
 
 Method: per refused row, a read-only review of the delta to `af686cd4` against the original criteria, then the [suite-run record](AFS_W6_13_M3_SUITE_RUNS_G9.md) (its JUnit counts and file hashes were re-read from the committed XMLs and match) and, where stated, hosted runs at inputs identical outside `docs/`. No test was run by the reviewer. `git diff --quiet af686cd4 b365c336 -- . ':!docs'` is empty.
 
@@ -106,7 +106,7 @@ Method: per refused row, a read-only review of the delta to `af686cd4` against t
 
 Questions for the Operator, each for M3 `af686cd497310f2133eae49caac86428a2a77546`. None is answered.
 
-- **Q1.** Does an independent AI reviewer session, of the same model family and distinct from the producers, satisfy RM@499 independence for rows 1, 2, 3, 6, 7, 8, 9 and 10? A: yes (recommended). B: an external human reviewer is required. C: the rows stay PENDING. Row 4 was confirmed above with this limit declared; this section does not treat that as an answer.
+- **Q1.** Does a separate AI reviewer sub-session, of the same model family, under the same orchestrating session id as the other sub-sessions and distinct from the producers, satisfy RM@499 independence for rows 1, 2, 3, 6, 7, 8, 9 and 10? A: yes (recommended). B: an external human reviewer is required. C: the rows stay PENDING. Row 4 was confirmed above with this limit declared; this section does not treat that as an answer.
 - **Q2.** May ROADMAP-REPLAY-X rows 12, 52 and 53 stay RESIDUAL (not PASS)? A: yes, with a read-only check of rows 52 and 53 (recommended). B: a test node is required, which changes the tree and needs a new candidate. C: row 6 stays open.
 - **Q3 (only if disputed).** Does waiver R-W6-08 apply to ENT-AUDIT-X at this M3? A: yes (recommended). B: the sample is re-judged at M3. C: row 8 stays open.
 - **Q4.** May PDC-X be closed with the three red impact-map nodes as a declared residual (DF-234; not a PASS)? A: yes, as an added declared exception (recommended). B: the map is completed now, which changes `intergrax/` and needs a new candidate, replay and B6 audit. C: row 10 stays open.
