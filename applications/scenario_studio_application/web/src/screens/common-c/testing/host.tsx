@@ -80,6 +80,7 @@ export const ref = (artifact: string, version: number, letter: string) => ({
 });
 
 export const summary: ScenarioSummary = {
+  title: null,
   scenario_id: "inv",
   work_item_id: "wi-1",
   state: "SPECIFIED",

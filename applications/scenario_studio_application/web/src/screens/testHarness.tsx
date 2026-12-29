@@ -111,6 +111,7 @@ export const artifacts =
   (): Schemas["ArtifactListView"] => ({ scenario_id: "REF-1", artifacts: items, next_after_artifact_id: null });
 
 export const lifecycle: Schemas["ScenarioLifecycleRecord"] = {
+  door: null,
   ...common,
   actor: common.created_by,
   artifact_id: "sfx:REF-1:lifecycle",
