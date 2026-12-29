@@ -1,0 +1,15 @@
+$ uv run python scripts/qualification/ecap_section_2c_gate.py --report enterprise_audit_report.json --classification ecap_2c_classification.json --mode FREEZE --expected-sha af686cd497310f2133eae49caac86428a2a77546 --as-of 2026-12-29
+ECAP 2.C CONTRACT ERROR: FREEZE mode needs audit_mode FREEZE, got 'FULL'
+exit=2
+$ uv run python scripts/qualification/ecap_section_2c_gate.py --report enterprise_audit_report.json --classification ecap_2c_classification.json --mode FULL --expected-sha af686cd497310f2133eae49caac86428a2a77546 --as-of 2026-12-29
+{
+  "as_of": "2026-12-29",
+  "audit_sha": "af686cd497310f2133eae49caac86428a2a77546",
+  "blocker": [],
+  "expired_debt": [],
+  "findings_total": 0,
+  "mode": "FULL",
+  "unclassified": [],
+  "verdict": "PASS"
+}
+exit=0
