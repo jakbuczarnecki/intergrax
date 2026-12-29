@@ -6284,6 +6284,46 @@
         "title": "QualificationCheck",
         "type": "object"
       },
+      "ReadVersionCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "scenario_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Scenario Id",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "workspace_id": {
+            "maxLength": 256,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$",
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_id",
+          "scenario_id",
+          "artifact_id",
+          "version"
+        ],
+        "title": "ReadVersionCommand",
+        "type": "object"
+      },
       "RecordIterationCommand": {
         "additionalProperties": false,
         "description": "Names the candidate and the job; digests and references come from the stored records.",
@@ -8715,6 +8755,7 @@
         "additionalProperties": false,
         "properties": {
           "digest": {
+            "pattern": "^sha256:[0-9a-f]{64}$",
             "title": "Digest",
             "type": "string"
           },
@@ -16646,6 +16687,205 @@
           "sfx"
         ],
         "x-sfx-authority-level": "L1"
+      }
+    },
+    "/v1/sfx/read_version": {
+      "post": {
+        "operationId": "sfx.read_version",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "default": "MANUAL",
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workspace",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workspace"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadVersionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "canonical_digest": {
+                      "type": "string"
+                    },
+                    "operation_id": {
+                      "const": "sfx.read_version",
+                      "type": "string"
+                    },
+                    "record": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/ScenarioLifecycleRecord"
+                        },
+                        {
+                          "$ref": "#/components/schemas/BusinessProblemStatement"
+                        },
+                        {
+                          "$ref": "#/components/schemas/DiscoveryRecord"
+                        },
+                        {
+                          "$ref": "#/components/schemas/BusinessScenarioSpecification"
+                        },
+                        {
+                          "$ref": "#/components/schemas/CapabilityResolutionReport"
+                        },
+                        {
+                          "$ref": "#/components/schemas/IntegrationSetupPlan"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ScenarioBlueprint"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ScenarioTestPlan"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ScenarioQualificationRecord"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ScenarioAdmissionDossier"
+                        }
+                      ]
+                    },
+                    "schema_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "operation_id",
+                    "schema_id",
+                    "canonical_digest",
+                    "record"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The operation succeeded"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SfxErrorBody"
+                }
+              }
+            },
+            "description": "The operation was refused"
+          }
+        },
+        "summary": "sfx.read_version (L0)",
+        "tags": [
+          "sfx"
+        ],
+        "x-sfx-authority-level": "L0"
       }
     },
     "/v1/sfx/record_iteration": {

@@ -30,6 +30,7 @@ _LISTINGS: dict[str, dict[str, Any]] = {
     "sfx.list_approvals": {},
     "sfx.list_artifacts": {"scenario_id": support.SCENARIO},
     "sfx.list_versions": {"scenario_id": support.SCENARIO, "artifact_id": _BLUEPRINT},
+    "sfx.read_version": {"scenario_id": support.SCENARIO, "artifact_id": _BLUEPRINT, "version": 1},
     "sfx.diff_blueprint": {"scenario_id": support.SCENARIO, "from_version": 1, "to_version": 1},
 }
 
@@ -108,6 +109,15 @@ def test_versions_and_artifacts_name_what_is_stored(studio: support.Studio) -> N
     assert studio.on("sfx.diff_blueprint", from_version=1, to_version=1)["changes"] == []
 
 
+def test_a_stored_version_is_read_exactly(studio: support.Studio) -> None:
+    record = studio.on("sfx.read_version", artifact_id=_BLUEPRINT, version=studio.blueprint["version"])
+
+    assert record == studio.blueprint
+    mission = f"sfx:{support.SCENARIO}:mission:{support.MISSION_ID}"
+    refusal = studio.refused("sfx.read_version", scenario_id=support.SCENARIO, artifact_id=mission, version=1)
+    assert refusal == "sfx.validation.failed"
+
+
 def test_a_page_is_bounded_and_continues_in_stable_order(studio: support.Studio) -> None:
     everything = [item["artifact_id"] for item in studio.on("sfx.list_artifacts")["artifacts"]]
     first = studio.on("sfx.list_artifacts", limit=2)
@@ -123,7 +133,7 @@ def test_a_page_is_bounded_and_continues_in_stable_order(studio: support.Studio)
 def test_another_scope_sees_nothing(studio: support.Studio, tenant_id: str, workspace_id: str) -> None:
     assert _as_reader(studio, "sfx.list_scenarios", tenant_id, workspace_id)["scenarios"] == []
     assert _as_reader(studio, "sfx.list_approvals", tenant_id, workspace_id)["approvals"] == []
-    for operation_id in ("sfx.list_artifacts", "sfx.list_versions", "sfx.diff_blueprint"):
+    for operation_id in ("sfx.list_artifacts", "sfx.list_versions", "sfx.read_version", "sfx.diff_blueprint"):
         with pytest.raises(SfxError) as refused:
             _as_reader(studio, operation_id, tenant_id, workspace_id)
         assert refused.value.code == "sfx.persistence.not_found"

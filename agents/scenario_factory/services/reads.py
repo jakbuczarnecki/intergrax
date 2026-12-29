@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-"""Workspace listings for the Studio client: scenarios, artifacts, versions, approvals, diff.
+"""Workspace reads for the Studio client: scenarios, artifacts, versions, approvals, diff.
 
 Read only. Every value is taken from stored records and platform read contracts of the caller's
 tenant and workspace; lists are ordered by a stable key and paged by a bounded ``limit``. No SFX
@@ -36,7 +36,7 @@ from ..contracts import (
     SfxContractModel,
     Timestamp,
 )
-from ..contracts.base import ArrayOf, ArtifactVersionRef, NonNegativeInt, PositiveInt, SfxArtifactRecord
+from ..contracts.base import ArrayOf, ArtifactVersionRef, Digest, NonNegativeInt, PositiveInt, SfxArtifactRecord
 from ..persistence import SfxArtifactStore, SfxIntegrityError, SfxScope, sfx_artifact_id
 from ..persistence.approval_subject import ApprovalSubject
 from ..persistence.lifecycle import LifecycleStore
@@ -56,7 +56,7 @@ from .product import (
     RESOLUTION_KIND,
     SPECIFICATION_KIND,
 )
-from .support import Operation, command_operation, scope_of, stored_record, view_result
+from .support import Operation, command_operation, record_result, scope_of, stored_record, view_result
 
 MAX_PAGE: Final = 100
 PageLimit = Annotated[int, Field(ge=1, le=MAX_PAGE)]
@@ -76,6 +76,8 @@ _VERSIONED: Final[dict[str, type[SfxArtifactRecord]]] = {
     QUALIFICATION_KIND: ScenarioQualificationRecord,
     ADMISSION_DOSSIER_KIND: ScenarioAdmissionDossier,
 }
+#: The models ``sfx.read_version`` answers with.
+VERSIONED_TYPES: Final = tuple(_VERSIONED.values())
 _APPROVABLE: Final[dict[str, ApprovalKind]] = {
     BLUEPRINT_KIND: "BLUEPRINT_APPROVAL",
     QUALIFICATION_KIND: "SANDBOX_CERTIFICATION",
@@ -106,6 +108,11 @@ class ListVersionsCommand(c.ScenarioCommand):
     limit: PageLimit = _DEFAULT_PAGE
 
 
+class ReadVersionCommand(c.ScenarioCommand):
+    artifact_id: Identifier
+    version: PositiveInt
+
+
 class ListApprovalsCommand(c.Command):
     scenario_id: Identifier | None = None
     after_binding_id: Identifier | None = None
@@ -123,7 +130,7 @@ class ScenarioSummary(SfxContractModel):
     state: LifecycleState
     #: Sequence and digest of the newest lifecycle record.
     version: PositiveInt
-    digest: str
+    digest: Digest
     last_step: str | None
     last_actor: PrincipalRef
     updated_at: Timestamp
@@ -279,13 +286,26 @@ def _bindings(ports: SfxPorts, scope: SfxScope, work_item_id: str) -> tuple[Coll
     )
 
 
+def _versioned_type(scenario_id: str, artifact_id: str) -> type[SfxArtifactRecord]:
+    record_type = _VERSIONED.get(require_scenario_artifact(scenario_id, artifact_id))
+    if record_type is None:
+        raise SfxError("sfx.validation.failed", "versions of this kind are not read here", pointer="/artifact_id")
+    return record_type
+
+
+def _read_version(ports: SfxPorts, command: ReadVersionCommand, context: SfxRequestContext) -> SfxResult:
+    scope = scope_of(context, command.workspace_id)
+    record_type = _versioned_type(command.scenario_id, command.artifact_id)
+    record = _records(ports).get(scope, command.artifact_id, command.version, record_type)
+    if record is None:
+        raise SfxError("sfx.persistence.not_found", "the version does not exist in the caller scope")
+    return record_result("sfx.read_version", record)
+
+
 def _list_versions(ports: SfxPorts, command: ListVersionsCommand, context: SfxRequestContext) -> SfxResult:
     scope = scope_of(context, command.workspace_id)
     records = _records(ports)
-    kind = require_scenario_artifact(command.scenario_id, command.artifact_id)
-    record_type = _VERSIONED.get(kind)
-    if record_type is None:
-        raise SfxError("sfx.validation.failed", "versions of this kind are not listed", pointer="/artifact_id")
+    record_type = _versioned_type(command.scenario_id, command.artifact_id)
     history = records.history(scope, command.artifact_id, record_type)
     if not history:
         raise SfxError("sfx.persistence.not_found", "the artifact has no version in the caller scope")
@@ -423,6 +443,7 @@ READ_OPERATIONS: Final[tuple[Operation, ...]] = (
     command_operation("sfx.list_scenarios", "L0", ListScenariosCommand, _list_scenarios, writes=False),
     command_operation("sfx.list_artifacts", "L0", ListArtifactsCommand, _list_artifacts, writes=False),
     command_operation("sfx.list_versions", "L0", ListVersionsCommand, _list_versions, writes=False),
+    command_operation("sfx.read_version", "L0", ReadVersionCommand, _read_version, writes=False),
     command_operation("sfx.list_approvals", "L0", ListApprovalsCommand, _list_approvals, writes=False),
     command_operation("sfx.diff_blueprint", "L0", DiffBlueprintCommand, _diff_blueprint, writes=False),
 )

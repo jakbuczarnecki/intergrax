@@ -881,6 +881,9 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.list_versions": _studio_world(
         _seed_listing(_named({"artifact_id": f"sfx:{studio_support.SCENARIO}:blueprint"}))
     ),
+    "sfx.read_version": _studio_world(
+        _seed_listing(_named({"artifact_id": f"sfx:{studio_support.SCENARIO}:blueprint", "version": 1}))
+    ),
     "sfx.diff_blueprint": _studio_world(_seed_listing(_named({"from_version": 1, "to_version": 1}))),
     "sfx.open_scenario": _product_world(lambda _, door: sample("sfx.open_scenario", door)),  # type: ignore[arg-type]
     "sfx.intake_sources": _product_world(lambda invoke, door: _problem(invoke, door, "sfx.intake_sources")),

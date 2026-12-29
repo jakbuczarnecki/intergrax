@@ -48,6 +48,7 @@ from .delivery import DeliveryView
 from .lifecycle_read import LifecycleStreamView
 from .product import DiscoveryTurnView
 from .reads import (
+    VERSIONED_TYPES,
     ApprovalListView,
     ArtifactListView,
     BlueprintDiff,
@@ -133,4 +134,5 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.list_versions": (VersionListView,),
     "sfx.list_approvals": (ApprovalListView,),
     "sfx.diff_blueprint": (BlueprintDiff,),
+    "sfx.read_version": VERSIONED_TYPES,
 }
