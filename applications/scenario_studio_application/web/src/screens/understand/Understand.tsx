@@ -1,0 +1,453 @@
+// SCR-04 Understand: every statement can be confirmed or corrected; each change is a new version.
+import { useCallback, useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import type { OperationBody } from "../../api/client";
+import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
+import { StatusChip } from "../../components/StatusChip";
+import { stepPath } from "../../shell/steps";
+import { useDraft } from "../common-c/drafts";
+import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine, type Action } from "../common-c/parts";
+import { readLatest, requireCurrent } from "../common-c/reads";
+import { useScenario } from "../common-c/scenario";
+import type { Discovery, Specification } from "../common-c/types";
+import { useLoad } from "../common-c/useLoad";
+import { levelWords, provenanceWords, who } from "../common-c/words";
+import { editsFor, FIELDS, fromEntries, toEntries, type Entry, type FieldShape, type Member } from "./fields";
+
+type Save = (field: FieldShape, value: unknown, done: string, saved?: () => void) => void;
+
+interface FieldDraft {
+  /** The stored value the editing started from. */
+  base: string;
+  entries: Entry[];
+}
+
+const draftKey = (specification: Specification, field: FieldShape) => `edit:${specification.scenario_id}:${field.name}`;
+
+const UNCONFIRMED = new Set(["INFERRED", "DEFAULT"]);
+
+function Source({ source }: { source: string | undefined }) {
+  const value = source ?? "not recorded";
+  return <StatusChip tone={UNCONFIRMED.has(value) ? "warning" : "info"} label={provenanceWords(value)} />;
+}
+
+function shown(member: Member, value: unknown): string {
+  if (member.type === "flag") {
+    return value ? "yes" : "no";
+  }
+  if (value === null || value === undefined || value === "") {
+    return "not set";
+  }
+  return member.key === "value" && /^L[0-3]$/.test(String(value)) ? levelWords(String(value)) : String(value);
+}
+
+function Statement({ field, entry }: { field: FieldShape; entry: Entry }) {
+  if (field.shape !== "list") {
+    return (
+      <>
+        {field.members.map((member) => (
+          <span key={member.key} className="user-text">
+            {field.shape === "record" ? `${member.label}: ` : ""}
+            {shown(member, entry[member.key])}{" "}
+          </span>
+        ))}
+      </>
+    );
+  }
+  const main = field.members.find((member) => member.key === field.main);
+  return (
+    <>
+      <span className="user-text">{main ? shown(main, entry[main.key]) : ""}</span>
+      <span className="muted">
+        {" "}
+        {field.members
+          .filter((member) => member.key !== field.main && !member.key.endsWith("_id"))
+          .map((member) => `${member.label}: ${shown(member, entry[member.key]).toLowerCase()}`)
+          .join("; ")}
+      </span>
+    </>
+  );
+}
+
+function Editor({
+  field,
+  specification,
+  focus,
+  save,
+  close,
+}: {
+  field: FieldShape;
+  specification: Specification;
+  focus: number;
+  save: Save;
+  close: () => void;
+}) {
+  const stored = JSON.stringify(specification[field.name]);
+  const [draft, setDraft, clear] = useDraft<FieldDraft>(draftKey(specification, field), {
+    base: stored,
+    entries: toEntries(field, specification),
+  });
+  const { entries } = draft;
+  const changedElsewhere = draft.base !== stored;
+  const setEntries = (next: Entry[]) => setDraft({ base: draft.base, entries: next });
+  const set = (index: number, key: string, value: unknown) =>
+    setEntries(entries.map((entry, at) => (at === index ? { ...entry, [key]: value } : entry)));
+  const discard = () => {
+    clear();
+    close();
+  };
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!changedElsewhere) {
+      save(field, fromEntries(field, entries), `${field.label}: the correction was saved as a new version.`, discard);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate aria-label={`Edit ${field.label}`}>
+      {entries.map((entry, index) => (
+        <fieldset key={index}>
+          <legend>{field.shape === "list" ? `${field.label} ${index + 1}` : field.label}</legend>
+          {field.members.map((member) => (
+            <Field key={member.key} label={member.label}>
+              {(control) => {
+                const value = entry[member.key];
+                const first = index === focus && member.key === (field.main ?? field.members[0]?.key);
+                if (member.type === "flag") {
+                  return (
+                    <input
+                      {...control}
+                      type="checkbox"
+                      checked={Boolean(value)}
+                      onChange={(event) => set(index, member.key, event.target.checked)}
+                    />
+                  );
+                }
+                if (member.type === "choice") {
+                  return (
+                    <select
+                      {...control}
+                      autoFocus={first}
+                      value={String(value ?? "")}
+                      onChange={(event) => set(index, member.key, event.target.value)}
+                    >
+                      <option value="">choose</option>
+                      {member.options.map((option) => (
+                        <option key={option} value={option}>
+                          {shown(member, option).toLowerCase()}
+                        </option>
+                      ))}
+                    </select>
+                  );
+                }
+                return (
+                  <input
+                    {...control}
+                    autoFocus={first}
+                    type={member.type === "number" ? "number" : "text"}
+                    value={value === null || value === undefined ? "" : String(value)}
+                    onChange={(event) =>
+                      set(
+                        index,
+                        member.key,
+                        member.type !== "number"
+                          ? event.target.value
+                          : event.target.value === ""
+                            ? null
+                            : Number(event.target.value),
+                      )
+                    }
+                  />
+                );
+              }}
+            </Field>
+          ))}
+          {field.shape === "list" ? (
+            <Button onClick={() => setEntries(entries.filter((_, at) => at !== index))}>
+              Remove {field.label} {index + 1}
+            </Button>
+          ) : null}
+        </fieldset>
+      ))}
+      {field.shape === "list" ? (
+        <Button onClick={() => setEntries([...entries, {}])}>Add an entry</Button>
+      ) : null}
+      {changedElsewhere ? (
+        <p role="alert">This part changed after you started editing. Discard your changes and edit the new version.</p>
+      ) : null}
+      <Button type="submit" disabledReason={changedElsewhere ? "The stored value changed." : undefined}>
+        Save correction
+      </Button>
+      <Button onClick={discard}>Discard changes</Button>
+    </form>
+  );
+}
+
+function Section({ field, specification, save }: { field: FieldShape; specification: Specification; save: Save }) {
+  const [, , , started] = useDraft<FieldDraft | null>(draftKey(specification, field), null);
+  const [editing, setEditing] = useState<number | undefined>(started ? 0 : undefined);
+  const source = specification.field_provenance[field.name];
+  const entries = toEntries(field, specification);
+  const wrong = (index: number) => (
+    <Button onClick={() => setEditing(index)}>
+      This is wrong <span className="visually-hidden">{`(${field.label} ${index + 1})`}</span>
+    </Button>
+  );
+  return (
+    <section aria-label={field.label} className="statement-group">
+      <h2>
+        {field.label} <Source source={source} />
+      </h2>
+      {editing === undefined ? (
+        <>
+          {entries.length === 0 ? <p className="muted">Nothing is listed.</p> : null}
+          <ul>
+            {entries.map((entry, index) => (
+              <li key={index}>
+                <Statement field={field} entry={entry} /> {wrong(index)}
+              </li>
+            ))}
+          </ul>
+          <Button onClick={() => setEditing(0)}>Edit {field.label.toLowerCase()}</Button>
+          {source && UNCONFIRMED.has(source) ? (
+            <Button
+              onClick={() =>
+                save(field, specification[field.name], `${field.label}: confirmed by you and saved as a new version.`)
+              }
+            >
+              Confirm {field.label.toLowerCase()} as correct
+            </Button>
+          ) : null}
+        </>
+      ) : (
+        <Editor
+          field={field}
+          specification={specification}
+          focus={editing}
+          save={save}
+          close={() => setEditing(undefined)}
+        />
+      )}
+    </section>
+  );
+}
+
+function Automatic({ specification }: { specification: Specification }) {
+  const rules = specification.business_rules.filter((rule) => rule.deterministic);
+  const decisions = specification.decision_points.filter((point) => !point.requires_human_approval);
+  return (
+    <section aria-label="Automatic decisions" className="statement-group">
+      <h2>Automatic decisions: no person is asked</h2>
+      {rules.length + decisions.length === 0 ? (
+        <p>The summary lists no rule or decision that runs without a person.</p>
+      ) : (
+        <ul>
+          {rules.map((rule) => (
+            <li key={rule.rule_id}>
+              <strong>Automatic rule:</strong> <span className="user-text">{rule.statement}</span>
+            </li>
+          ))}
+          {decisions.map((point) => (
+            <li key={point.decision_id}>
+              <strong>Automatic decision:</strong> <span className="user-text">{point.description}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted">
+        A rule may approve or reject a case. The summary does not record the outcome separately, so read each rule. To
+        send a case to a person, correct the rule or add a decision that a person approves.
+      </p>
+    </section>
+  );
+}
+
+function Unconfirmed({ specification, discovery }: { specification: Specification; discovery: Discovery | null }) {
+  const fields = FIELDS.filter((field) => UNCONFIRMED.has(specification.field_provenance[field.name] ?? ""));
+  const assumptions = discovery?.inferred_facts.filter((fact) => fact.source === "INFERRED") ?? [];
+  return (
+    <section aria-label="Before you continue" className="statement-group">
+      <h2>Before you continue</h2>
+      {fields.length + assumptions.length === 0 ? (
+        <p>No part of the summary is marked as inferred or default.</p>
+      ) : (
+        <>
+          <p>Still not confirmed:</p>
+          <ul>
+            {fields.map((field) => (
+              <li key={field.name}>
+                {field.label} ({provenanceWords(specification.field_provenance[field.name] ?? "")})
+              </li>
+            ))}
+            {assumptions.map((fact) => (
+              <li key={fact.fact_id} className="user-text">
+                Assumption: {fact.statement}
+              </li>
+            ))}
+          </ul>
+          <p>
+            If you continue, these stay marked as they are in version {specification.version} and the design is made from
+            them. Continuing does not confirm anything. Assumptions from the interview are not written into the summary,
+            and Studio cannot confirm one by itself.
+          </p>
+        </>
+      )}
+      <p>
+        <Link to={stepPath(specification.scenario_id, "design")}>
+          Continue to Design with version {specification.version}
+          {fields.length + assumptions.length > 0 ? `, ${fields.length + assumptions.length} not confirmed` : ""}
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+function Compose({ discovery, save, action }: { discovery: Discovery; save: (slug: string) => void; action: Action }) {
+  const [slug, setSlug] = useDraft(`slug:${discovery.scenario_id}`, "");
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (slug.trim()) {
+          save(slug.trim());
+        }
+      }}
+    >
+      <h2>What the interview holds</h2>
+      <ul>
+        {discovery.inferred_facts.map((fact) => (
+          <li key={fact.fact_id}>
+            <Source source={fact.source} /> <span className="user-text">{fact.statement}</span>
+          </li>
+        ))}
+      </ul>
+      <p>
+        No summary is recorded yet. Writing version 1 records it and moves the scenario on; every statement in it can
+        then be corrected, and each correction is a new version.
+      </p>
+      <Field label="Short technical name" hint="Lower-case letters, digits and underscores, for example invoice_check.">
+        {(control) => <input {...control} type="text" value={slug} onChange={(event) => setSlug(event.target.value)} />}
+      </Field>
+      <Button type="submit" disabledReason={slug.trim() && !action.busy ? undefined : "Enter a short technical name."}>
+        Write the summary
+      </Button>
+      <ActionResult action={action} />
+    </form>
+  );
+}
+
+export function Understand() {
+  const scenario = useScenario();
+  const { door, scenarioId, data, reload } = scenario;
+  const artifacts = data?.artifacts;
+  const load = useCallback(
+    async () => ({
+      specification: await readLatest<Specification>(door, scenarioId, artifacts ?? [], "specification"),
+      discovery: await readLatest<Discovery>(door, scenarioId, artifacts ?? [], "discovery"),
+    }),
+    [door, scenarioId, artifacts],
+  );
+  const records = useLoad(artifacts ? load : undefined);
+  const [saved, setSaved] = useState<Specification>();
+  const action = useAction();
+  async function store(slug: string, edits: Record<string, unknown> | null) {
+    const { record } = await door.client.call(
+      "store_specification",
+      {
+        workspace_id: door.workspace,
+        scenario_id: scenarioId,
+        scenario_slug: slug,
+        edits: edits as OperationBody<"store_specification">["edits"],
+      },
+      { workspace: door.workspace },
+    );
+    setSaved(record);
+    reload();
+  }
+
+  return (
+    <section className="panel">
+      <h1>Understand</h1>
+      {!door.workspace ? (
+        <NeedsWorkspace />
+      ) : (
+        <Ready load={scenario} label="the scenario">
+          {({ summary }) =>
+            summary ? (
+              <Ready load={records} label="the summary">
+                {({ specification: read, discovery }) => {
+                  const specification = saved && (!read || saved.version >= read.version) ? saved : read;
+                  if (!specification) {
+                    return discovery ? (
+                      <Compose
+                        discovery={discovery}
+                        action={action}
+                        save={(slug) =>
+                          action.run(async () => {
+                            await store(slug, null);
+                            return "The summary was written.";
+                          })
+                        }
+                      />
+                    ) : (
+                      <p>
+                        <Link to={stepPath(scenarioId, "discover")}>The interview comes first.</Link>
+                      </p>
+                    );
+                  }
+                  return (
+                    <Summary
+                      specification={specification}
+                      discovery={discovery}
+                      action={action}
+                      save={(field, value, done, onSaved) =>
+                        action.run(async () => {
+                          await requireCurrent(door, scenarioId, "specification", specification.canonical_digest);
+                          await store(specification.scenario_slug, editsFor(specification, field.name, value));
+                          onSaved?.();
+                          return done;
+                        })
+                      }
+                    />
+                  );
+                }}
+              </Ready>
+            ) : (
+              <p>
+                <Link to={stepPath(scenarioId, "describe")}>Describe the scenario first.</Link>
+              </p>
+            )
+          }
+        </Ready>
+      )}
+    </section>
+  );
+}
+
+function Summary({
+  specification,
+  discovery,
+  action,
+  save,
+}: {
+  specification: Specification;
+  discovery: Discovery | null;
+  action: Action;
+  save: Save;
+}) {
+  return (
+    <>
+      <VersionLine name="Summary" record={specification} />
+      <p className="muted">Written by {who(specification.created_by)}.</p>
+      <ActionResult action={action} />
+      {FIELDS.map((field) => (
+        <Section key={field.name} field={field} specification={specification} save={save} />
+      ))}
+      <Automatic specification={specification} />
+      <Unconfirmed specification={specification} discovery={discovery} />
+    </>
+  );
+}

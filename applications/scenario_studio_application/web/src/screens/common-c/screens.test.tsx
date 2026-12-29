@@ -1,0 +1,282 @@
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  discovery,
+  digest,
+  open,
+  ref,
+  Refusal,
+  scenarioHost,
+  serve,
+  specification,
+  summary,
+} from "./testing/host";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+describe("SCR-01 scenario home", () => {
+  it("lists the server's scenarios in business words", async () => {
+    serve(scenarioHost());
+    open("/");
+
+    expect(await screen.findByRole("cell", { name: "Summary recorded" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Resume inv" }).getAttribute("href")).toBe("/scenarios/inv");
+  });
+
+  it("says that the workspace is empty", async () => {
+    serve({ list_scenarios: () => ({ workspace_id: "ws-1", scenarios: [], next_after_scenario_id: null }) });
+    open("/");
+
+    expect(await screen.findByText(/no scenario yet/)).toBeTruthy();
+  });
+
+  it("shows loading, then a refusal that is not permitted", async () => {
+    serve({ list_scenarios: () => new Refusal(403, "sfx.policy.not_permitted", "You may not list.") });
+    open("/");
+
+    expect(screen.getByText("Loading the scenarios…")).toBeTruthy();
+    expect(await screen.findByText("You may not list.")).toBeTruthy();
+    expect(screen.getByText(/Your account may not do this/)).toBeTruthy();
+  });
+});
+
+describe("SCR-02 describe", () => {
+  it("shows the recorded text as text and the server's state", async () => {
+    serve(scenarioHost());
+    open("/scenarios/inv/describe");
+
+    expect(await screen.findByText("Invoices arrive <img src=x> by mail.")).toBeTruthy();
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.getByText("State: Summary recorded")).toBeTruthy();
+  });
+
+  it("keeps unsent input while the user moves away, and reports a refusal", async () => {
+    serve({
+      list_scenarios: () => ({ workspace_id: "ws-1", scenarios: [], next_after_scenario_id: null }),
+      open_scenario: () => new Refusal(422, "sfx.policy.secret_value", "The statement holds a secret."),
+    });
+    open("/new");
+    const fill = (label: string, value: string) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill("Scenario ID", "inv");
+    fill("The business problem", "Sort invoices");
+    fireEvent.click(screen.getByRole("link", { name: "Scenarios" }));
+    fireEvent.click(await screen.findByRole("link", { name: "New scenario" }));
+
+    expect((screen.getByLabelText("The business problem") as HTMLTextAreaElement).value).toBe("Sort invoices");
+
+    fill("What should be achieved", "Sorted");
+    fill("Business area", "finance");
+    fill("Work item ID", "wi-1");
+    click("Open the scenario");
+
+    expect(await screen.findByText("The statement holds a secret.")).toBeTruthy();
+  });
+
+  it("shows the quarantine state the server reports for an upload", async () => {
+    serve(
+      scenarioHost(undefined, {
+        intake_sources: () => ({
+          sources: [{ source_id: "a.txt", origin: "a.txt", validation_status: "QUARANTINED" }],
+        }),
+      }),
+    );
+    open("/scenarios/inv/describe");
+    const file = new File(["invented"], "a.txt", { type: "text/plain" });
+    // jsdom has no File.arrayBuffer; browsers do.
+    Object.assign(file, { arrayBuffer: async () => new TextEncoder().encode("invented").buffer });
+    fireEvent.change(await screen.findByLabelText("Document file"), { target: { files: [file] } });
+    fireEvent.change(screen.getByLabelText("Upload batch ID"), { target: { value: "batch-1" } });
+
+    expect(screen.getByText(/Confirm that the document is invented/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    click("Upload");
+
+    expect(await screen.findByText("Held in quarantine, not used")).toBeTruthy();
+  });
+});
+
+describe("SCR-03 interview", () => {
+  const draftState = { list_scenarios: () => ({ scenarios: [{ ...summary, state: "DRAFT" }], next_after_scenario_id: null }) };
+
+  it("starts, stores one answer and shows one success message", async () => {
+    const turn = (next: string | null) => ({
+      discovery: { ...discovery, version: next ? 3 : 4 },
+      next_question_id: next,
+      next_question_text: next ? "Who takes part?" : null,
+    });
+    const calls = serve(
+      scenarioHost(["problem-statement"], {
+        ...draftState,
+        discovery_turn: (body) => turn(body["action"] === "START" ? "q.actors" : null),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.click(await screen.findByRole("button", { name: "Start the interview" }));
+    fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "Accountant" } });
+    click("Store answer");
+
+    expect(await screen.findByText("The answer was stored.")).toBeTruthy();
+    expect(screen.queryByText("The interview started.")).toBeNull();
+    expect(calls.filter((call) => call.operation === "discovery_turn").at(-1)?.body["answer"]).toBe("Accountant");
+    expect(document.body.textContent).not.toContain("{\"");
+  });
+
+  it("does not invent the open question after a reload", async () => {
+    serve(scenarioHost(["problem-statement", "discovery"], draftState));
+    open("/scenarios/inv/discover");
+
+    expect(await screen.findByText(/no operation that reads the open question/)).toBeTruthy();
+    expect(screen.getByText("Inferred - please check: VAT is 23 percent")).toBeTruthy();
+  });
+});
+
+describe("SCR-04 understand", () => {
+  it("lists automatic rules and names what is not confirmed", async () => {
+    serve(scenarioHost());
+    open("/scenarios/inv/understand");
+
+    const automatic = await screen.findByRole("region", { name: "Automatic decisions" });
+    expect(within(automatic).getByText("Unknown supplier is rejected")).toBeTruthy();
+    const before = screen.getByRole("region", { name: "Before you continue" });
+    expect(within(before).getByText("Assumption: VAT is 23 percent")).toBeTruthy();
+    expect(within(before).getByRole("link").textContent).toContain("2 not confirmed");
+    expect(screen.queryByText("You said", { selector: "h2 *" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Rules" })).queryByText("You said")).toBeNull();
+    expect(screen.getByText(digest("c"))).toBeTruthy();
+  });
+
+  it("corrects an inferred statement and carries earlier hand edits", async () => {
+    const calls = serve(
+      scenarioHost(undefined, {
+        store_specification: () => ({ ...specification, version: 2, canonical_digest: digest("2") }),
+      }),
+    );
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", { name: "This is wrong (Rules 1)" }));
+    fireEvent.change(screen.getByLabelText("Rule"), { target: { value: "Unknown supplier goes to a person" } });
+    fireEvent.click(screen.getByLabelText("Applied automatically as a fixed rule"));
+    click("Save correction");
+
+    expect(await screen.findByText("Rules: the correction was saved as a new version.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "store_specification")?.body["edits"]).toEqual({
+      title: "Match invoices",
+      business_rules: [{ rule_id: "BR-001", statement: "Unknown supplier goes to a person", deterministic: false }],
+    });
+  });
+
+  it("saves nothing when the summary changed elsewhere", async () => {
+    const calls = serve(
+      scenarioHost(undefined, {
+        list_versions: () => ({ versions: [{ artifact_ref: ref("specification", 2, "7") }], next_after_version: null }),
+      }),
+    );
+    open("/scenarios/inv/understand");
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm rules as correct" }));
+
+    expect(await screen.findByText(/Nothing was saved/)).toBeTruthy();
+    expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
+  });
+});
+
+describe("SCR-05 design", () => {
+  it("holds the same content in the canvas and in the list, with the path to a person", async () => {
+    serve(scenarioHost());
+    open("/scenarios/inv/design");
+    const canvas = await screen.findByRole("group", { name: "Design canvas" });
+    const items = (root: Element) => [...root.querySelectorAll("li.node")].map((item) => item.textContent).sort();
+    const drawn = items(canvas);
+
+    expect(within(canvas).getByRole("region", { name: "Goes to a person" }).textContent).toContain("Amount differs");
+
+    fireEvent.click(screen.getByLabelText("List"));
+
+    expect(items(screen.getByRole("region", { name: "These cases go to a person" }).parentElement as Element)).toEqual(
+      drawn,
+    );
+  });
+
+  it("says that no design exists", async () => {
+    serve(scenarioHost(["problem-statement"]));
+    open("/scenarios/inv/design");
+
+    expect(await screen.findByText(/There is no design yet/)).toBeTruthy();
+  });
+});
+
+describe("SCR-06 configure", () => {
+  it("says what is a test fixture and has no secret field", async () => {
+    serve(scenarioHost());
+    open("/scenarios/inv/configure");
+
+    expect(await screen.findByText(/Every system already has a test connection/)).toBeTruthy();
+    expect(screen.getAllByText(/Test fixture: invented data/).length).toBeGreaterThan(0);
+    expect(screen.getByText("secretref:lab/mail")).toBeTruthy();
+    expect(document.querySelector("input[type=password]")).toBeNull();
+  });
+
+  it("does not send a typed secret", async () => {
+    const calls = serve(scenarioHost());
+    open("/scenarios/inv/configure");
+    fireEvent.change(await screen.findByLabelText("Secret reference (optional)"), { target: { value: "hunter2" } });
+    click("Save connections");
+
+    expect(screen.getByText(/takes only a reference/)).toBeTruthy();
+    expect(calls.some((call) => call.operation === "store_integration_plan")).toBe(false);
+  });
+
+  it("marks an unbound system as the open choice and saves for the current design", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "specification", "blueprint"], {
+        store_integration_plan: () => new Refusal(422, "sfx.integration.kind", "That adapter is not allowed."),
+      }),
+    );
+    open("/scenarios/inv/configure");
+
+    expect(await screen.findByText("Not connected yet: an open choice")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Connect to"), { target: { value: "STUB_HTTP" } });
+    fireEvent.change(screen.getByLabelText("Adapter name"), { target: { value: "stub-1" } });
+    click("Save connections");
+
+    expect(await screen.findByText("That adapter is not allowed.")).toBeTruthy();
+    expect(calls.at(-1)?.body["blueprint_ref"]).toEqual(ref("blueprint", 1, "e"));
+  });
+});
+
+describe("SCR-14 resume", () => {
+  it("shows the saved step and what changed since", async () => {
+    serve(
+      scenarioHost(undefined, {
+        resume_session: () => ({
+          version: 1,
+          canonical_digest: digest("8"),
+          current_stage: "UNDERSTAND",
+          created_at: "2026-12-01T09:00:00.000000Z",
+          created_by: summary.last_actor,
+          door: "IDE",
+          pending_question_ids: [],
+          resume_cursor: null,
+          active_artifact_refs: [ref("discovery", 1, "0")],
+        }),
+      }),
+    );
+    open("/scenarios/inv");
+
+    await waitFor(() => expect(screen.getByRole("link", { name: "Resume at Understand" })).toBeTruthy());
+    expect(screen.getByText("interview record: version 1 then, version 2 now")).toBeTruthy();
+  });
+
+  it("says when no session was saved", async () => {
+    serve(scenarioHost(undefined, { resume_session: () => new Refusal(404, "sfx.persistence.not_found", "none") }));
+    open("/scenarios/inv");
+
+    expect(await screen.findByText(/No session was saved/)).toBeTruthy();
+  });
+});
