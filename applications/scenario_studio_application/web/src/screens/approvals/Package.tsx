@@ -1,7 +1,7 @@
 // What an approver reads before deciding. Every statement is shown as the service stored it (UXF-R0-02, 06, 10, 25).
 import { Banner } from "../../components/Banner";
 import { VersionLine } from "../common-c/parts";
-import { bindingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
+import { bindingWords, handlingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
 import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../common-c/statements";
 import { levelWords, provenanceWords, when, who } from "../common-c/words";
 import { designApproval, type Reviewed } from "./reads";
@@ -168,7 +168,8 @@ function Tests({ reviewed }: { reviewed: Reviewed }) {
           <ul>
             {plan.test_cases.map((item) => (
               <li key={item.test_id} className="user-text">
-                {item.kind}: {item.description} - expected: {item.expected_outcome}
+                {item.kind}: {item.description} - expected: {item.expected_outcome}; a person:{" "}
+                {handlingWords(item.expected_handling)}
               </li>
             ))}
           </ul>

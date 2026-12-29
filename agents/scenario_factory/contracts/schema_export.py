@@ -99,6 +99,10 @@ DESIGN_DIFFERENCES: Final[Mapping[tuple[str, str], str]] = {
         "/properties/test_cases/items/properties/requirement_ids",
     ): "optional: the rules a case checks, so that an unchecked rule is visible to the approver (SFS-W4-02)",
     (
+        "sfx.scenario_test_plan.v1",
+        "/properties/test_cases/items/properties/expected_handling",
+    ): "optional: what the author states should happen: decided, sent to a person or refused (SFS-W4-02)",
+    (
         "sfx.scenario_lifecycle_record.v1",
         "/properties/door",
     ): "optional: the door of the request that caused the event (SFS-W4-02)",

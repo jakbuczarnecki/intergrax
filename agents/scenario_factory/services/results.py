@@ -134,6 +134,7 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.intake_sources": (SourceIntakeManifest,),
     "sfx.discovery_turn": (DiscoveryTurnView,),
     "sfx.confirm_assumption": (DiscoveryTurnView,),
+    "sfx.confirm_statement": (DiscoveryTurnView,),
     "sfx.edit_discovery": (DiscoveryTurnView,),
     "sfx.read_interview": (InterviewView,),
     "sfx.preview_specification": (SpecificationPreviewView,),

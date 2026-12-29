@@ -175,6 +175,9 @@ class IntegrationSetupPlan(SfxArtifactRecord):
     integrations: Annotated[ArrayOf[IntegrationSetup], sorted_set("integration_id")]
 
 
+ExpectedHandling = Literal["DECIDED_WITHOUT_PERSON", "SENT_TO_PERSON", "REFUSED"]
+
+
 class TestCase(SfxContractModel):
     __test__: ClassVar[bool] = False
 
@@ -186,14 +189,18 @@ class TestCase(SfxContractModel):
     acceptance_criterion_ids: Annotated[ArrayOf[Identifier], sorted_set()]
     #: Ids of the business rules and decision points the author states this case checks.
     requirement_ids: Annotated[ArrayOf[Identifier], sorted_set()] = ()
+    #: What the author states should happen; ``None`` when nobody stated it.
+    expected_handling: ExpectedHandling | None = None
 
     # No return annotation: it would replace the published JSON schema of the model.
     @model_serializer(mode="wrap")
     def _omit_no_requirements(self, handler: SerializerFunctionWrapHandler):
-        # A case without stated requirements keeps the canonical digest it had before the member.
+        # A case without the stated members keeps the canonical digest it had before them.
         data = handler(self)
         if not self.requirement_ids:
             data.pop("requirement_ids", None)
+        if self.expected_handling is None:
+            data.pop("expected_handling", None)
         return data
 
 

@@ -15,7 +15,6 @@ import {
   type Scope,
   type VersionRef,
 } from "../shared/api";
-import { seal } from "./sealed";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, RefLine, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks, OpenRecord } from "../shared/record";
@@ -59,9 +58,8 @@ async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<M
     }
     reports = [run.ref];
   }
-  const request = await seal({
+  const request = {
     schema_version: "sfx.dossier_request.v1" as const,
-    tenant_id: head.tenant_id,
     workspace_id: scope.workspace,
     scenario_id: scope.scenarioId,
     mission_id: complete ? ids.missionId.trim() : null,
@@ -72,7 +70,7 @@ async function assemble(scope: Scope, ids: RunIds, complete: boolean): Promise<M
     qualification_record_refs: qualifications.map(refOf),
     report_refs: reports,
     adversarial_result_refs: [],
-  });
+  };
   const { record } = await scope.client.call("dossier_assemble", request, { workspace: scope.workspace });
   return record.missing;
 }
@@ -108,14 +106,13 @@ function Export({ scope, dossier }: { scope: Scope; dossier: Dossier }) {
         },
         options,
       );
-      const request = await seal({
+      const request = {
         schema_version: "sfx.dossier_export_request.v1" as const,
-        tenant_id: dossier.tenant_id,
         workspace_id: scope.workspace,
         scenario_id: scope.scenarioId,
         dossier_ref: ref,
         approval,
-      });
+      };
       const answer = await scope.client.call("dossier_export", request, options);
       setExported("canonical_json" in answer ? String(answer.canonical_json) : undefined);
       return `Dossier version ${dossier.version} approved for export and exported.`;

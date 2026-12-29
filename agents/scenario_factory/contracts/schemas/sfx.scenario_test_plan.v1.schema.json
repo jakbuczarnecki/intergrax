@@ -115,6 +115,23 @@
           "title": "Description",
           "type": "string"
         },
+        "expected_handling": {
+          "anyOf": [
+            {
+              "enum": [
+                "DECIDED_WITHOUT_PERSON",
+                "SENT_TO_PERSON",
+                "REFUSED"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Handling"
+        },
         "expected_outcome": {
           "maxLength": 2000,
           "minLength": 1,

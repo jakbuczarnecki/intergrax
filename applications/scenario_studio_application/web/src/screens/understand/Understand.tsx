@@ -206,18 +206,22 @@ function Editor({
   );
 }
 
+type Confirm = (statement: Sources["statements"][number]) => void;
+
 function Section({
   door,
   field,
   specification,
   sources,
   save,
+  confirm,
 }: {
   door: Door;
   field: FieldShape;
   specification: Specification;
   sources: Sources | null;
   save: Save;
+  confirm: Confirm;
 }) {
   const [, , , started] = useDraft<FieldDraft | null>(draftKey(specification, field), null);
   const [editing, setEditing] = useState<number | undefined>(started ? 0 : undefined);
@@ -230,6 +234,24 @@ function Section({
     ) : (
       <span className="muted">Reading the source of this version…</span>
     );
+  const asItStands = (entry: Entry) => {
+    const statement = idKey && sources ? sourceOf(sources, field.name, String(entry[idKey])) : undefined;
+    if (!statement) {
+      return null;
+    }
+    return (
+      <>
+        <span className="muted">
+          {statement.turn_index === null ? "Source not recorded." : `Interview turn ${statement.turn_index + 1}.`}
+        </span>
+        {statement.source === "ANSWERED" ? null : (
+          <Button onClick={() => confirm(statement)}>
+            Confirm as it stands <span className="visually-hidden">{`(${statement.text})`}</span>
+          </Button>
+        )}
+      </>
+    );
+  };
   const wrong = (index: number) => (
     <Button onClick={() => setEditing(index)}>
       This is wrong <span className="visually-hidden">{`(${field.label} ${index + 1})`}</span>
@@ -246,7 +268,7 @@ function Section({
           <ul>
             {entries.map((entry, index) => (
               <li key={index}>
-                <Statement field={field} entry={entry} /> {origin(entry)} {wrong(index)}
+                <Statement field={field} entry={entry} /> {origin(entry)} {asItStands(entry)} {wrong(index)}
               </li>
             ))}
           </ul>
@@ -499,6 +521,23 @@ export function Understand() {
                       specification={specification}
                       discovery={discovery}
                       action={action}
+                      confirm={(statement) =>
+                        action.run(async () => {
+                          await door.client.call(
+                            "confirm_statement",
+                            {
+                              workspace_id: door.workspace,
+                              scenario_id: scenarioId,
+                              version: specification.version,
+                              list_name: statement.list_name,
+                              entry_id: statement.entry_id,
+                            },
+                            { workspace: door.workspace },
+                          );
+                          reload();
+                          return "Confirmed as it stands. No word was changed.";
+                        })
+                      }
                       save={(field, value, done, onSaved) =>
                         action.run(async () => {
                           await requireCurrent(door, scenarioId, "specification", specification.canonical_digest);
@@ -530,7 +569,9 @@ function Summary({
   discovery,
   action,
   save,
+  confirm,
 }: {
+  confirm: Confirm;
   door: Door;
   sources: Sources | null;
   specification: Specification;
@@ -551,6 +592,7 @@ function Summary({
           specification={specification}
           sources={sources}
           save={save}
+          confirm={confirm}
         />
       ))}
       <Automatic specification={specification} />

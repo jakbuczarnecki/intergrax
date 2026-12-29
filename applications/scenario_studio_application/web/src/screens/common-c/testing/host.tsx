@@ -138,9 +138,9 @@ export const specification: Specification = {
 
 /** Only the decision was entered by a person. */
 export const statements: StatementSource[] = [
-  { list_name: "business_rules", entry_id: "BR-001", text: "Unknown supplier is rejected", source: "INFERRED" },
-  { list_name: "decision_points", entry_id: "DP-001", text: "Amount differs", source: "ANSWERED" },
-  { list_name: "acceptance_criteria", entry_id: "SC-001", text: "Matched", source: "ANSWERED" },
+  { list_name: "business_rules", entry_id: "BR-001", text: "Unknown supplier is rejected", source: "INFERRED", turn_index: null },
+  { list_name: "decision_points", entry_id: "DP-001", text: "Amount differs", source: "ANSWERED", turn_index: null },
+  { list_name: "acceptance_criteria", entry_id: "SC-001", text: "Matched", source: "ANSWERED", turn_index: null },
 ];
 
 export const report: Resolution = {

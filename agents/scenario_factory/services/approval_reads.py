@@ -43,7 +43,7 @@ from ..specification.statement_sources import StatementSource, statement_sources
 from . import commands as c
 from .approvals import blueprint_contributors
 from .errors import SfxError
-from .interview_reads import specification_history
+from .interview_reads import current_interview, specification_history
 from .layer import SfxResult
 from .policy import SfxRequestContext
 from .ports import SfxPorts, bound
@@ -175,7 +175,9 @@ def _unconfirmed_statements(
     ports: SfxPorts, scope: SfxScope, scenario_id: str, specification: BusinessScenarioSpecification
 ) -> tuple[StatementSource, ...]:
     history = specification_history(ports, scope, scenario_id, specification.version)
-    found = statement_sources(current_problem(ports, scope, scenario_id), history)
+    found = statement_sources(
+        current_problem(ports, scope, scenario_id), history, current_interview(ports, scope, scenario_id)
+    )
     return tuple(item for item in found if item.source != "ANSWERED")
 
 

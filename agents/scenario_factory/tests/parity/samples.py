@@ -310,6 +310,7 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.discovery_turn": lambda _: _scenario(action="START"),
     "sfx.store_specification": lambda _: _scenario(scenario_slug="invoice_validation"),
     "sfx.confirm_assumption": lambda _: _scenario(fact_id="assume:0-1"),
+    "sfx.confirm_statement": lambda _: _scenario(version=1, list_name="business_rules", entry_id="BR-001"),
     "sfx.edit_discovery": lambda _: _scenario(set_facts={"group:actors": "Accountant"}),
     "sfx.read_interview": lambda _: _scenario(),
     "sfx.preview_specification": lambda _: _scenario(scenario_slug="invoice_validation"),
