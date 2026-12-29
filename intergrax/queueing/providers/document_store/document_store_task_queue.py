@@ -533,6 +533,11 @@ class DocumentStoreTaskQueue(TaskQueue):
         )
 
     def enqueue(self, request: TaskRequest) -> TaskHandle:
+        # Claims strip the tenant id, so a row stored under another spelling would never run.
+        if not request.tenant_id:
+            raise ValueError("document_store_task_queue_tenant_required")
+        if request.tenant_id != request.tenant_id.strip():
+            raise ValueError("document_store_task_queue_tenant_padded")
         with self._lock:
             task_id = f"dstq_{uuid.uuid4().hex}"
             conditional = self._conditional if request.idempotency_key else None

@@ -116,3 +116,21 @@ def test_padded_worker_tenant_is_refused(tenant_id: str) -> None:
             execution_terminal=None,  # type: ignore[arg-type]
             tenant_id=tenant_id,
         )
+
+
+@pytest.mark.parametrize("tenant_id", [" a", "a ", "  "])
+@pytest.mark.parametrize("idempotency_key", [None, "key-1"])
+def test_padded_tenant_is_refused_at_enqueue(tenant_id: str, idempotency_key: str | None) -> None:
+    store = InMemoryDocumentStore()
+    request = TaskRequest(
+        tenant_id=tenant_id, run_id="r1", task_name="demo", payload=b"{}", idempotency_key=idempotency_key
+    )
+    with pytest.raises(ValueError, match="document_store_task_queue_tenant_padded"):
+        DocumentStoreTaskQueue(store).enqueue(request)
+    for partition in (_PENDING, f"intergrax.task_queue.v1:{tenant_id}"):
+        assert not store.query(partition).documents
+
+
+def test_empty_tenant_is_refused_at_enqueue() -> None:
+    with pytest.raises(ValueError, match="document_store_task_queue_tenant_required"):
+        DocumentStoreTaskQueue(InMemoryDocumentStore()).enqueue(_request(""))

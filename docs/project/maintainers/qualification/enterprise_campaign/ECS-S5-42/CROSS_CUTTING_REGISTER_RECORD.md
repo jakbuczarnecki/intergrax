@@ -677,3 +677,17 @@ The queue therefore runs on it in its single-instance mode.
 Three LKW host tests (test_run_and_interaction_intake_share_task_executor, test_local_workspace_backend_run,
 test_host_resolved_ask_scope_reaches_retrieval) need the Ollama model nomic-embed-text, which this machine does not
 have, so they are not green here.
+
+## Repair of the two findings left open by FIXH (FIXI)
+
+Product commit `be2022a332138d68574ad9734f28a06f1e9799f5`. Rows FIXH-DYNAMO-CONDITIONAL and FIXH-PADDED-ENQUEUE. Nothing here is independently verified.
+
+The DynamoDB document store now offers `put_if_absent`, `replace_if_match` and `delete_if_match` through
+`ConditionExpression`, comparing the whole stored data, so the queue takes its compare-and-set path on it. Only
+`ConditionalCheckFailedException` returns False; other errors propagate. A table object without conditional writes
+gives the plain store. A row with empty data is now read back as empty instead of as the whole item. All of this ran
+over a fake table, not against DynamoDB.
+
+Enqueue refuses a padded tenant id (`document_store_task_queue_tenant_padded`) and an empty one
+(`document_store_task_queue_tenant_required`): no claim can serve either. Refusal was chosen over reading the stored
+spelling because no caller was found that relies on such ids and the worker binding already refuses them.

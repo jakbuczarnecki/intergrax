@@ -11,6 +11,7 @@ from typing import Any
 
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
 from intergrax.integrations._shared.p2.clients import (
+    ConditionalDynamoDBDocumentStore,
     DynamoDBDocumentStore,
     GoogleWorkspaceCollaborationSuite,
     MemcachedKeyValueCache,
@@ -103,13 +104,22 @@ def create_dynamodb_document_store(
     identity = f"dynamodb:{config.region}:{config.table_name}".encode()
     cursor_codec = DocumentQueryCursorCodec(secret=hashlib.sha256(identity).digest())
 
-    def _open() -> DynamoDBDocumentStore:
-        resolved = table if table is not None else (table_factory() if table_factory else _open_dynamodb_table(config))
-        return DynamoDBDocumentStore(
+    def _build(resolved: Any) -> DynamoDBDocumentStore:
+        conditional = all(
+            callable(getattr(resolved, name, None))
+            for name in ("put_item_if_absent", "put_item_if_data_matches", "delete_item_if_data_matches")
+        )
+        store_type = ConditionalDynamoDBDocumentStore if conditional else DynamoDBDocumentStore
+        return store_type(
             resolved,
             partition_attr=config.partition_attr,
             sort_attr=config.sort_attr,
             cursor_codec=cursor_codec,
+        )
+
+    def _open() -> DynamoDBDocumentStore:
+        return _build(
+            table if table is not None else (table_factory() if table_factory else _open_dynamodb_table(config))
         )
 
     return _resolve(
@@ -117,16 +127,7 @@ def create_dynamodb_document_store(
         backend=table,
         backend_factory=table_factory,
         open_fn=_open,
-        adapter_fn=lambda x: (
-            x
-            if isinstance(x, DynamoDBDocumentStore)
-            else DynamoDBDocumentStore(
-                x,
-                partition_attr=config.partition_attr,
-                sort_attr=config.sort_attr,
-                cursor_codec=cursor_codec,
-            )
-        ),
+        adapter_fn=lambda x: x if isinstance(x, DynamoDBDocumentStore) else _build(x),
     )
 
 
@@ -146,6 +147,19 @@ def _open_dynamodb_table(config: DynamoDBIntegrationConfig) -> Any:
         partition_attr=config.partition_attr,
         sort_attr=config.sort_attr,
     )
+
+
+def _condition_held(write: Callable[..., Any], **kwargs: Any) -> bool:
+    """False only when the write condition did not hold; every other error propagates."""
+    from botocore.exceptions import ClientError
+
+    try:
+        write(**kwargs)
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
+        return False
+    return True
 
 
 class _DynamoDBTableFacade:
@@ -168,6 +182,27 @@ class _DynamoDBTableFacade:
     def delete_item(self, partition_key: str, row_key: str) -> None:
         self._table.delete_item(
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},
+        )
+
+    def put_item_if_absent(self, item: dict[str, Any]) -> bool:
+        from boto3.dynamodb.conditions import Attr
+
+        return _condition_held(
+            self._table.put_item, Item=item, ConditionExpression=Attr(self._partition_attr).not_exists()
+        )
+
+    def put_item_if_data_matches(self, item: dict[str, Any], expected_data: dict[str, Any]) -> bool:
+        from boto3.dynamodb.conditions import Attr
+
+        return _condition_held(self._table.put_item, Item=item, ConditionExpression=Attr("data").eq(expected_data))
+
+    def delete_item_if_data_matches(self, partition_key: str, row_key: str, expected_data: dict[str, Any]) -> bool:
+        from boto3.dynamodb.conditions import Attr
+
+        return _condition_held(
+            self._table.delete_item,
+            Key={self._partition_attr: partition_key, self._sort_attr: row_key},
+            ConditionExpression=Attr("data").eq(expected_data),
         )
 
     def query(
