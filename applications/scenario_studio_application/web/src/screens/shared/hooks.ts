@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SfxError } from "../../api/errors";
 import { useSession } from "../../auth/session";
-import { asSfxError, type Scope } from "./api";
+import { asSfxError } from "../common-c/useLoad";
+import type { Scope } from "./api";
 
 export function useScope(scenarioId: string): Scope {
   const { client, workspace } = useSession();

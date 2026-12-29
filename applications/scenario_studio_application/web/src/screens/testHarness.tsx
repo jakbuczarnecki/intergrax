@@ -6,7 +6,7 @@ import { afterEach, vi } from "vitest";
 import type { OperationBody, OperationName } from "../api/client";
 import { SessionProvider, useSession } from "../auth/session";
 import type { Schemas } from "./shared/api";
-import { clearDrafts } from "./shared/drafts";
+import { DraftProvider } from "./common-c/drafts";
 
 export const digest = (char: string) => `sha256:${char.repeat(64)}`;
 export const NEVER = Symbol("never answers");
@@ -47,7 +47,9 @@ export function renderSignedIn(node: ReactNode, handlers: Handlers): Call[] {
   render(
     <MemoryRouter>
       <SessionProvider>
-        <SignedIn>{node}</SignedIn>
+        <DraftProvider>
+          <SignedIn>{node}</SignedIn>
+        </DraftProvider>
       </SessionProvider>
     </MemoryRouter>,
   );
@@ -70,7 +72,6 @@ export function installDom() {
   };
   afterEach(() => {
     cleanup();
-    clearDrafts();
     vi.unstubAllGlobals();
   });
 }

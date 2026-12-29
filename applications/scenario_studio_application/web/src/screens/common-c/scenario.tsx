@@ -29,6 +29,9 @@ export function ScenarioProvider({ scenarioId, children }: { scenarioId: string;
   return <ScenarioContext.Provider value={{ ...loaded, scenarioId, door }}>{children}</ScenarioContext.Provider>;
 }
 
+/** For parts that are also rendered alone, without a scenario around them. */
+export const useScenarioIfAny = () => useContext(ScenarioContext);
+
 export function useScenario(): Scenario {
   const scenario = useContext(ScenarioContext);
   if (!scenario) {

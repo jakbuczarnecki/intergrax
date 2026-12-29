@@ -1,17 +1,8 @@
-// SCR-01 to SCR-06 and SCR-14 against a locally started Studio host (the preview server proxies /v1 to it).
-// Start the host, then set SFX_E2E_TOKEN and SFX_E2E_WORKSPACE. Use invented data only.
-import { expect, test, type Page } from "@playwright/test";
+// SCR-01 to SCR-06 and SCR-14 against a locally started Studio host (see setup.ts).
+import { expect, test } from "@playwright/test";
+import { requireHost, signIn } from "./setup";
 
-const token = process.env["SFX_E2E_TOKEN"];
-const workspace = process.env["SFX_E2E_WORKSPACE"];
-
-test.skip(!token || !workspace, "needs a running Studio host, SFX_E2E_TOKEN and SFX_E2E_WORKSPACE");
-
-async function signIn(page: Page) {
-  await page.getByLabel("Access token").fill(token ?? "");
-  await page.getByLabel("Workspace ID").fill(workspace ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
+requireHost();
 
 test("open a scenario, start the interview and find it again in the list", async ({ page }) => {
   const id = `e2e-${Date.now()}`;

@@ -1,6 +1,6 @@
 // The identifiers of one evaluated run. The API lists no runs, so the person names the run; kept per scenario.
 import { Field } from "../../components/Field";
-import { useDraft } from "./drafts";
+import { useDraft } from "../common-c/drafts";
 
 export interface RunIds {
   missionId: string;

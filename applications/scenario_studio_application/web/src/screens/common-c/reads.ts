@@ -1,7 +1,7 @@
 // The read operations of API v1 that the screens share. No rule of the domain is applied here.
 import type { SfxClient } from "../../api/client";
 import { SfxError } from "../../api/errors";
-import type { ArtifactRef, ArtifactSummary, ScenarioSummary } from "./types";
+import type { ArtifactRef, ArtifactSummary, ScenarioSummary, VersionSummary } from "./types";
 
 export interface Door {
   client: SfxClient;
@@ -62,21 +62,25 @@ export async function readLatest<T>(door: Door, scenarioId: string, artifacts: A
   return artifact ? readVersion<T>(door, scenarioId, artifact.artifact_id, artifact.latest_version) : null;
 }
 
+export async function listVersions(door: Door, scenarioId: string, artifactId: string) {
+  const found: VersionSummary[] = [];
+  let after: number | null = 0;
+  do {
+    const { record }: { record: { versions: VersionSummary[]; next_after_version: number | null } } =
+      await door.client.call(
+        "list_versions",
+        { workspace_id: door.workspace, scenario_id: scenarioId, artifact_id: artifactId, after_version: after, limit: 50 },
+        { workspace: door.workspace },
+      );
+    found.push(...record.versions);
+    after = record.next_after_version;
+  } while (after !== null);
+  return found;
+}
+
 /** The server's reference of the newest version of one artifact. */
 export async function latestRef(door: Door, scenarioId: string, artifactId: string): Promise<ArtifactRef> {
-  let after = 0;
-  let last: ArtifactRef | undefined;
-  let more = true;
-  while (more) {
-    const { record } = await door.client.call(
-      "list_versions",
-      { workspace_id: door.workspace, scenario_id: scenarioId, artifact_id: artifactId, after_version: after, limit: 50 },
-      { workspace: door.workspace },
-    );
-    last = record.versions.at(-1)?.artifact_ref ?? last;
-    more = record.next_after_version !== null;
-    after = record.next_after_version ?? after;
-  }
+  const last = (await listVersions(door, scenarioId, artifactId)).at(-1)?.artifact_ref;
   if (!last) {
     throw new SfxError("sfx.persistence.not_found", "The artifact has no version.", 404);
   }

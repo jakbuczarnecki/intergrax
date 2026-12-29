@@ -1,10 +1,10 @@
 import { useParams } from "react-router";
 import { NotBuilt, NotFound } from "../screens/NotBuilt";
-import { ScenarioProvider, useScenario } from "../screens/common-c/scenario";
-import { stateWords } from "../screens/common-c/words";
+import { ScenarioProvider } from "../screens/common-c/scenario";
 import { STEP_SCREENS_D } from "../screens/routesD";
 import { SCREENS_C } from "./screensC";
-import { StateChip, Stepper } from "./Stepper";
+import { ScenarioState } from "./ScenarioState";
+import { Stepper } from "./Stepper";
 import { findStep } from "./steps";
 
 function RightRail({ version }: { version: string | undefined }) {
@@ -22,11 +22,6 @@ function RightRail({ version }: { version: string | undefined }) {
   );
 }
 
-function State() {
-  const { data } = useScenario();
-  return <StateChip {...(data?.summary ? { state: stateWords(data.summary.state) } : {})} />;
-}
-
 export function ScenarioShell() {
   const { scenarioId = "", step: slug, version } = useParams();
   const step = findStep(slug);
@@ -40,7 +35,7 @@ export function ScenarioShell() {
       <div className="scenario-shell">
         <div className="scenario-head">
           <p>
-            Scenario <code>{scenarioId}</code> <State />
+            Scenario <code>{scenarioId}</code> <ScenarioState />
           </p>
           <Stepper scenarioId={scenarioId} />
         </div>

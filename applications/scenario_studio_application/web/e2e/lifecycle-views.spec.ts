@@ -1,18 +1,8 @@
-// Build to Improve, dossier, timeline and catalog against a locally started host that holds REF-1.
-// Needs SFX_E2E_TOKEN and SFX_E2E_WORKSPACE; the preview server forwards /v1 to SFX_STUDIO_DEV_HOST.
-import { expect, test, type Page } from "@playwright/test";
+// Build to Improve, dossier, timeline, approval inbox and catalog against a host that holds REF-1 (see setup.ts).
+import { expect, test } from "@playwright/test";
+import { requireHost, signedInAt } from "./setup";
 
-const token = process.env["SFX_E2E_TOKEN"];
-const workspace = process.env["SFX_E2E_WORKSPACE"];
-
-test.skip(!token || !workspace, "needs a running host: set SFX_E2E_TOKEN and SFX_E2E_WORKSPACE");
-
-async function signedInAt(page: Page, path: string) {
-  await page.goto(path);
-  await page.getByLabel("Access token").fill(token ?? "");
-  await page.getByLabel("Workspace ID").fill(workspace ?? "");
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
+requireHost();
 
 const VIEWS = [
   ["build", "Build"],
@@ -40,4 +30,11 @@ test("the catalog says that it holds metadata only", async ({ page }) => {
   await signedInAt(page, "/catalog");
 
   await expect(page.getByText(/Metadata only/)).toBeVisible();
+});
+
+test("the approval inbox lists what waits and what was decided", async ({ page }) => {
+  await signedInAt(page, "/approvals");
+
+  await expect(page.getByRole("heading", { level: 2, name: "Waiting for a decision" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Decided" })).toBeVisible();
 });
