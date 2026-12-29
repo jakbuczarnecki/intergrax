@@ -1,22 +1,30 @@
 // SCR-03 Interview: one question at a time, as the service chose it.
-import { useCallback, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router";
+import type { OperationResult } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { stepPath } from "../../shell/steps";
 import { useDraft } from "../common-c/drafts";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine } from "../common-c/parts";
-import { readLatest } from "../common-c/reads";
+import { readVersion } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
 import type { Discovery } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
-import { provenanceWords, who } from "../common-c/words";
+import { who } from "../common-c/words";
 
 interface Turn {
   discovery: Discovery;
   next_question_id: string | null;
   next_question_text: string | null;
 }
+
+interface Stored {
+  view: OperationResult<"read_interview">["record"];
+  record: Discovery | null;
+}
+
+type Fact = Stored["view"]["open_assumptions"][number];
 
 const ANSWER_KIND: Record<string, string> = {
   ANSWERED: "answered",
@@ -45,17 +53,53 @@ function Transcript({ record }: { record: Discovery }) {
   );
 }
 
+type Settle = (operation: "confirm_assumption" | "edit_discovery", fact: Fact, text: string | null) => void;
+
+/** One assumption: right as it is, or put right in the person's own words. */
+function Assumption({ fact, busy, settle }: { fact: Fact; busy: boolean; settle: Settle }) {
+  const [text, setText, clear] = useDraft(`assumption:${fact.fact_id}:${fact.statement}`, fact.statement);
+  const changed = text.trim() !== "" && text.trim() !== fact.statement;
+  const wait = busy ? "Wait for the running action." : undefined;
+  return (
+    <li>
+      <p className="user-text">{fact.statement}</p>
+      <Button disabledReason={wait} onClick={() => settle("confirm_assumption", fact, null)}>
+        This is right <span className="visually-hidden">({fact.statement})</span>
+      </Button>
+      <Field label="Or write what is right">
+        {(control) => <textarea {...control} rows={2} value={text} onChange={(event) => setText(event.target.value)} />}
+      </Field>
+      <Button
+        disabledReason={wait ?? (changed ? undefined : "Change the text first.")}
+        onClick={() => settle("edit_discovery", fact, text.trim())}
+      >
+        Save the correction
+      </Button>
+      {changed ? <Button onClick={clear}>Undo my change</Button> : null}
+    </li>
+  );
+}
+
 export function Interview() {
   const scenario = useScenario();
   const { door, scenarioId, data, reload } = scenario;
   const artifacts = data?.artifacts;
   const load = useCallback(
-    () => readLatest<Discovery>(door, scenarioId, artifacts ?? [], "discovery"),
+    // Read again whenever the scenario was read again, so the open question is the stored one.
+    async (): Promise<Stored> => {
+      const { record: view } = await door.client.call(
+        "read_interview",
+        { workspace_id: door.workspace, scenario_id: scenarioId },
+        { workspace: door.workspace },
+      );
+      const at = artifacts && view.discovery_ref;
+      return { view, record: at ? await readVersion<Discovery>(door, scenarioId, at.artifact_id, at.version) : null };
+    },
     [door, scenarioId, artifacts],
   );
-  const stored = useLoad(artifacts ? load : undefined);
-  // The open question comes only with a turn, so the last turn is remembered for this session.
-  const [turn, setTurn] = useDraft<Turn | null>(`turn:${scenarioId}`, null, { unsaved: false });
+  const interview = useLoad(artifacts ? load : undefined);
+  // The answer of the last turn stands until the stored interview is read again.
+  const [turn, setTurn] = useState<Turn | null>(null);
   const [answer, setAnswer, clearAnswer, unsaved] = useDraft(`answer:${scenarioId}`, "");
   const action = useAction();
 
@@ -83,11 +127,30 @@ export function Interview() {
     }
   }
 
-  function view(record: Discovery | null, state: string) {
-    const newest = turn && (!record || turn.discovery.version >= record.version) ? turn : null;
+  function settle(operation: "confirm_assumption" | "edit_discovery", fact: Fact, text: string | null) {
+    action.run(async () => {
+      const at = { workspace_id: door.workspace, scenario_id: scenarioId };
+      if (operation === "confirm_assumption") {
+        await door.client.call(operation, { ...at, fact_id: fact.fact_id }, { workspace: door.workspace });
+      } else {
+        await door.client.call(
+          operation,
+          { ...at, open_questions: null, remove_facts: [], set_facts: { [fact.fact_id]: text ?? "" } },
+          { workspace: door.workspace },
+        );
+      }
+      setTurn(null);
+      reload();
+      return text === null ? "The assumption was confirmed." : "The assumption was corrected.";
+    });
+  }
+
+  function view({ record, view: stored }: Stored) {
+    const newest = turn && (!record || turn.discovery.version > record.version) ? turn : null;
     const latest = newest?.discovery ?? record;
-    const open = newest?.next_question_id ? newest : null;
-    const finished = state !== "DRAFT" || (newest !== null && newest.next_question_id === null);
+    const asked = newest ?? stored;
+    const open = asked.next_question_id ? asked : null;
+    const finished = latest !== null && !open;
     return (
       <>
         {latest ? (
@@ -121,13 +184,7 @@ export function Interview() {
             </Button>
           </form>
         ) : null}
-        {latest && !open && !finished ? (
-          <p>
-            The interview is under way, but the service has no operation that reads the open question again. Continue in
-            the command line or the IDE.
-          </p>
-        ) : null}
-        {latest && finished ? (
+        {finished ? (
           <p>
             No question is open. <Link to={stepPath(scenarioId, "understand")}>Check what was understood</Link>
           </p>
@@ -135,19 +192,15 @@ export function Interview() {
         <ActionResult action={action} />
         {latest ? (
           <>
-            {latest.inferred_facts.some((fact) => fact.source === "INFERRED") ? (
-              <>
-                <h2>Inferred, not confirmed</h2>
+            {stored.open_assumptions.length > 0 ? (
+              <section aria-label="Assumptions" className="statement-group">
+                <h2>Assumed by the system, not confirmed</h2>
                 <ul>
-                  {latest.inferred_facts
-                    .filter((fact) => fact.source === "INFERRED")
-                    .map((fact) => (
-                      <li key={fact.fact_id}>
-                        {provenanceWords(fact.source)}: {fact.statement}
-                      </li>
-                    ))}
+                  {stored.open_assumptions.map((fact) => (
+                    <Assumption key={`${fact.fact_id} ${fact.statement}`} fact={fact} busy={action.busy} settle={settle} />
+                  ))}
                 </ul>
-              </>
+              </section>
             ) : null}
             <Transcript record={latest} />
             <details>
@@ -170,8 +223,8 @@ export function Interview() {
         <Ready load={scenario} label="the scenario">
           {({ summary }) =>
             summary ? (
-              <Ready load={stored} label="the interview">
-                {(record) => view(record, summary.state)}
+              <Ready load={interview} label="the interview">
+                {(read) => view(read)}
               </Ready>
             ) : (
               <p>

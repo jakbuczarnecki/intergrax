@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router";
 import { useSession } from "../../auth/session";
 import { Digest } from "../../components/Digest";
 import { ActionResult, NeedsWorkspace, Ready, useAction } from "../common-c/parts";
-import type { Door } from "../common-c/reads";
+import { listScenarios, type Door } from "../common-c/reads";
 import { useLoad } from "../common-c/useLoad";
 import { levelWords, when, who } from "../common-c/words";
 import { Decide } from "./Decide";
@@ -17,8 +17,27 @@ function useDoor(): Door {
   return useMemo(() => ({ client, workspace }), [client, workspace]);
 }
 
+type TitleOf = (scenarioId: string) => string;
+
+/** The title of a scenario; its ID while the titles are not read, or when they cannot be. */
+function useTitles(door: Door): TitleOf {
+  const load = useCallback(async () => {
+    const titles = new Map<string, string | null>();
+    let after: string | null = null;
+    do {
+      const page: Awaited<ReturnType<typeof listScenarios>> = await listScenarios(door, after);
+      page.scenarios.forEach((item) => titles.set(item.scenario_id, item.title));
+      after = page.next_after_scenario_id;
+    } while (after);
+    return titles;
+  }, [door]);
+  const { data } = useLoad(door.workspace ? load : undefined);
+  return (scenarioId) => (data?.has(scenarioId) ? (data.get(scenarioId) ?? "No title yet") : scenarioId);
+}
+
 export function Inbox() {
   const door = useDoor();
+  const titleOf = useTitles(door);
   if (!door.workspace) {
     return <NeedsWorkspace />;
   }
@@ -26,13 +45,13 @@ export function Inbox() {
     <section aria-label="Approval inbox">
       <h1>Approval inbox</h1>
       <p>Sandbox only. Each version is decided on its own, by a person who wrote no part of it.</p>
-      <Waiting door={door} />
-      <Decided door={door} />
+      <Waiting door={door} titleOf={titleOf} />
+      <Decided door={door} titleOf={titleOf} />
     </section>
   );
 }
 
-function Waiting({ door }: { door: Door }) {
+function Waiting({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
   const load = useCallback(() => listPending(door), [door]);
   const pending = useLoad(load);
   return (
@@ -47,8 +66,11 @@ function Waiting({ door }: { door: Door }) {
               {items.map((item) => (
                 <li key={item.artifact_ref.canonical_digest}>
                   <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
-                    {item.scenario_slug} ({item.scenario_id}), design version {item.artifact_ref.version}
+                    {titleOf(item.scenario_id)}, design version {item.artifact_ref.version}
                   </Link>{" "}
+                  <span className="muted">
+                    ID <code>{item.scenario_id}</code>, technical name <code>{item.scenario_slug}</code>
+                  </span>{" "}
                   <Digest value={item.artifact_ref.canonical_digest} />
                   <p>
                     Requested: {levelWords(item.authority_level)}. Written by {who(item.author)}, {when(item.created_at)}.
@@ -63,7 +85,7 @@ function Waiting({ door }: { door: Door }) {
   );
 }
 
-function Decided({ door }: { door: Door }) {
+function Decided({ door, titleOf }: { door: Door; titleOf: TitleOf }) {
   const load = useCallback(
     async () => ({ approvals: await listDesignApprovals(door), rejections: await listRejections(door) }),
     [door],
@@ -81,8 +103,11 @@ function Decided({ door }: { door: Door }) {
               {approvals.map((item) => (
                 <li key={item.binding_id}>
                   <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
-                    {item.scenario_id}, design version {item.artifact_ref.version}
-                  </Link>
+                    {titleOf(item.scenario_id)}, design version {item.artifact_ref.version}
+                  </Link>{" "}
+                  <span className="muted">
+                    (ID <code>{item.scenario_id}</code>)
+                  </span>
                   : approved by {item.approver.principal_id}, {when(item.decided_at)}
                   {item.status === "SUPERSEDED" ? " - superseded by a newer version" : ""}
                   {item.verdict === "UNVERIFIED" ? " - the service could not verify this record" : ""}
@@ -92,8 +117,11 @@ function Decided({ door }: { door: Door }) {
               {rejections.map((item) => (
                 <li key={item.rejection_id}>
                   <Link to={approvalPath(item.scenario_id, item.artifact_ref.version)}>
-                    {item.scenario_id}, design version {item.artifact_ref.version}
-                  </Link>
+                    {titleOf(item.scenario_id)}, design version {item.artifact_ref.version}
+                  </Link>{" "}
+                  <span className="muted">
+                    (ID <code>{item.scenario_id}</code>)
+                  </span>
                   : rejected by {item.rejected_by.principal_id}, {when(item.decided_at)}
                   {item.status === "SUPERSEDED" ? " - superseded by a newer version" : ""}
                   <p className="user-text">Reason: {item.reason}</p>
@@ -119,12 +147,16 @@ export function ApprovalDetail() {
 function Detail({ door, scenarioId, version }: { door: Door; scenarioId: string; version: number }) {
   const load = useCallback(() => readReviewed(door, scenarioId, version), [door, scenarioId, version]);
   const loaded = useLoad(load);
+  const titleOf = useTitles(door);
   const action = useAction();
   return (
     <section aria-label="Approval request">
       <h1>
-        Approval of <code>{scenarioId}</code>, design version {version}
+        Approval of {titleOf(scenarioId)}, design version {version}
       </h1>
+      <p className="muted">
+        Scenario ID <code>{scenarioId}</code>
+      </p>
       <p>
         <Link to="/approvals">Back to the approval inbox</Link>
       </p>

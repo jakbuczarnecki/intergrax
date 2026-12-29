@@ -7,6 +7,7 @@ import {
   installDom,
   notPermitted,
   renderSignedIn,
+  preview,
   specification,
   store,
   type,
@@ -52,8 +53,9 @@ describe("Improve and versions", () => {
 
     await screen.findByLabelText(RULE);
 
-    expect(screen.getByText("You said")).toBeTruthy();
-    expect(screen.getByText("The system inferred this")).toBeTruthy();
+    expect(screen.getByText("Entered by a person")).toBeTruthy();
+    expect(screen.getByText("Not confirmed by a person")).toBeTruthy();
+    expect(screen.getByText(/The original answer is not recorded/)).toBeTruthy();
     expect(screen.getByText("No approval recorded")).toBeTruthy();
   });
 
@@ -108,6 +110,68 @@ describe("Improve and versions", () => {
     expect(await screen.findByText(/Not saved: the specification changed elsewhere/)).toBeTruthy();
     expect(screen.getByDisplayValue("Over 3000 goes to a person")).toBeTruthy();
     expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
+  });
+
+  it("names the cases that failed before, next to the save, and previews without storing", async () => {
+    const calls = renderSignedIn(<Improve scenarioId="REF-1" />, {
+      ...handlers(() => specification()),
+      preview_specification: () =>
+        preview({
+          previous_run: {
+            run_id: "run-1",
+            blueprint_version: 1,
+            finished_at: "2026-01-02T03:05:05.000000Z",
+            cases: [{ test_id: "T2", outcome: "FAIL" }],
+          },
+        }),
+    });
+
+    expect((await screen.findByText("T2")).closest("li")?.textContent).toMatch(/Case T2: fail/);
+    expect(screen.getByText(/Nothing here says that they are fixed/)).toBeTruthy();
+
+    type(RULE, "Over 3000 goes to a person");
+    click("Preview before saving");
+
+    expect(await screen.findByRole("region", { name: "Preview, nothing is stored" })).toBeTruthy();
+    expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
+    const last = calls.filter((call) => call.operation === "preview_specification").at(-1);
+    expect(last?.body["edits"]).toMatchObject({ business_rules: [{ statement: "Over 3000 goes to a person" }] });
+  });
+
+  it("compares two versions with both texts and the affected test cases", async () => {
+    const at = (version: number) => ({
+      schema_id: "s",
+      artifact_id: "sfx:REF-1:specification",
+      version,
+      canonical_digest: digest(String(version)),
+    });
+    renderSignedIn(<Improve scenarioId="REF-1" />, {
+      ...handlers(() => specification()),
+      list_versions: () => ({
+        versions: [1, 2].map((version) => ({
+          artifact_ref: at(version),
+          approval_binding_refs: [],
+          created_at: "2026-01-02T03:04:05.000000Z",
+          created_by: { actor_kind: "HUMAN", principal_id: "anna" },
+        })),
+        next_after_version: null,
+      }),
+      compare_versions: () => ({
+        scenario_id: "REF-1",
+        from_ref: at(1),
+        to_ref: at(2),
+        changes: [
+          { section: "business_rules", key: "R1", change: "CHANGED", before: "Over 5000", after: "Over 3000", binding_ids: [], test_ids: ["T9"] },
+        ],
+      }),
+    });
+    await screen.findByLabelText(RULE);
+
+    click("Compare the specification versions");
+
+    const row = (await screen.findByText("Over 3000")).closest("tr");
+    expect(row?.textContent).toContain("Over 5000");
+    expect(row?.textContent).toContain("T9");
   });
 
   it("shows a refused save", async () => {

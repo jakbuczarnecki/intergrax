@@ -128,12 +128,60 @@ describe("SCR-03 interview", () => {
     expect(document.body.textContent).not.toContain("{\"");
   });
 
-  it("does not invent the open question after a reload", async () => {
-    serve(scenarioHost(["problem-statement", "discovery"], draftState));
+  const interview = (assumptions: unknown[]) => ({
+    scenario_id: "inv",
+    discovery_ref: ref("discovery", 2, "b"),
+    completeness_bp: 6250,
+    next_question_id: "q.actors",
+    next_question_text: "Who takes part?",
+    open_questions: [],
+    open_assumptions: assumptions,
+  });
+
+  it("shows the stored open question after a reload, and no empty control for assumptions", async () => {
+    serve(scenarioHost(["problem-statement", "discovery"], { ...draftState, read_interview: () => interview([]) }));
     open("/scenarios/inv/discover");
 
-    expect(await screen.findByText(/no operation that reads the open question/)).toBeTruthy();
-    expect(screen.getByText("Inferred - please check: VAT is 23 percent")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Who takes part?" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Assumptions" })).toBeNull();
+  });
+
+  it("confirms or corrects one assumption", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => interview(discovery.inferred_facts),
+        confirm_assumption: () => ({}),
+        edit_discovery: () => ({}),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.click(await screen.findByRole("button", { name: /This is right/ }));
+
+    expect(await screen.findByText("The assumption was confirmed.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "confirm_assumption")?.body["fact_id"]).toBe("assume:1-1");
+
+    fireEvent.change(screen.getByLabelText("Or write what is right"), { target: { value: "VAT is 8 percent" } });
+    click("Save the correction");
+
+    expect(await screen.findByText("The assumption was corrected.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "edit_discovery")?.body["set_facts"]).toEqual({
+      "assume:1-1": "VAT is 8 percent",
+    });
+  });
+
+  it("keeps the assumption when the service refuses", async () => {
+    serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        confirm_assumption: () => new Refusal(409, "sfx.discovery.not_an_assumption", "not an open assumption"),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    fireEvent.click(await screen.findByRole("button", { name: /This is right/ }));
+
+    expect(await screen.findByText("not an open assumption")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Assumptions" })).toBeTruthy();
   });
 });
 
@@ -146,9 +194,12 @@ describe("SCR-04 understand", () => {
     expect(within(automatic).getByText("Unknown supplier is rejected")).toBeTruthy();
     const before = screen.getByRole("region", { name: "Before you continue" });
     expect(within(before).getByText("Assumption: VAT is 23 percent")).toBeTruthy();
-    expect(within(before).getByRole("link").textContent).toContain("2 not confirmed");
+    expect(within(before).getByText("Unknown supplier is rejected")).toBeTruthy();
+    expect(within(before).getByText(/^What comes in, as a whole \(source not recorded\)/)).toBeTruthy();
     expect(screen.queryByText("You said", { selector: "h2 *" })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Rules" })).queryByText("You said")).toBeNull();
+    const rules = within(screen.getByRole("region", { name: "Rules" }));
+    expect(rules.queryByText("You said")).toBeNull();
+    expect(rules.getByText("Not confirmed by a person")).toBeTruthy();
     expect(screen.getByText(digest("c"))).toBeTruthy();
   });
 
@@ -169,6 +220,30 @@ describe("SCR-04 understand", () => {
       title: "Match invoices",
       business_rules: [{ rule_id: "BR-001", statement: "Unknown supplier goes to a person", deterministic: false }],
     });
+  });
+
+  it("previews what is missing before the first summary is stored", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        preview_specification: () => ({
+          scenario_id: "inv",
+          discovery_record_ref: ref("discovery", 2, "b"),
+          document: {},
+          issues: [{ pointer: "/outputs", code: "sfx.specification.missing", message: "No output is named." }],
+          pending_question_id: null,
+          previous_run: null,
+          rule_checks: null,
+          statements: null,
+        }),
+      }),
+    );
+    open("/scenarios/inv/understand");
+    fireEvent.change(await screen.findByLabelText("Short technical name"), { target: { value: "invoice_check" } });
+    click("Preview before saving");
+
+    const shown = await screen.findByRole("region", { name: "Preview, nothing is stored" });
+    expect(within(shown).getByText(/No output is named/)).toBeTruthy();
+    expect(calls.some((call) => call.operation === "store_specification")).toBe(false);
   });
 
   it("saves nothing when the summary changed elsewhere", async () => {
@@ -200,6 +275,22 @@ describe("SCR-05 design", () => {
     expect(items(screen.getByRole("region", { name: "These cases go to a person" }).parentElement as Element)).toEqual(
       drawn,
     );
+  });
+
+  it("says in the list when no part of the design carries out a rule", async () => {
+    const base = scenarioHost();
+    serve({
+      ...base,
+      read_version: (body) => {
+        const record = base["read_version"]?.(body);
+        return String(body["artifact_id"]).endsWith(":blueprint")
+          ? { ...(record as Record<string, unknown>), capability_bindings: [] }
+          : record;
+      },
+    });
+    open("/scenarios/inv/design");
+
+    expect((await screen.findAllByText(/nothing carries this out yet/)).length).toBeGreaterThan(0);
   });
 
   it("says that no design exists", async () => {

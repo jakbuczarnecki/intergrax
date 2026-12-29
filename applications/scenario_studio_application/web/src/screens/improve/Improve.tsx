@@ -15,9 +15,11 @@ import {
   type Scope,
 } from "../shared/api";
 import { useDraft } from "../common-c/drafts";
+import { KnownFailures, Preview } from "../common-c/Preview";
+import { OriginMark, Origin, readSources, sourceOf, type Sources } from "../common-c/statements";
 import { useAction, useLoad, useScope } from "../shared/hooks";
-import { ActionFeedback, Code, Load, NotAvailable, ScreenFrame } from "../shared/parts";
-import { OpenRecord } from "../shared/record";
+import { ActionFeedback, Code, Load, ScreenFrame } from "../shared/parts";
+import { Fields, OpenRecord } from "../shared/record";
 import { label, words } from "../shared/words";
 
 type Spec = Schemas["BusinessScenarioSpecification"];
@@ -55,7 +57,12 @@ async function readImprove(scope: Scope) {
     }
   }
   const [spec] = await latestOfKind<Spec>(scope, artifacts, "specification");
-  return { spec, versions, approvals: await listApprovals(scope) };
+  return {
+    spec,
+    sources: spec ? await readSources(scope, scope.scenarioId, spec.version, spec.discovery_record_ref) : null,
+    versions,
+    approvals: await listApprovals(scope),
+  };
 }
 
 interface Draft {
@@ -112,7 +119,17 @@ function Provenance({ spec, field }: { spec: Spec; field: string }) {
   return <span className="chip tone-neutral">{value ? words(value) : "Source not recorded"}</span>;
 }
 
-function Editor({ scope, spec, onSaved }: { scope: Scope; spec: Spec; onSaved: () => void }) {
+function Editor({
+  scope,
+  spec,
+  sources,
+  onSaved,
+}: {
+  scope: Scope;
+  spec: Spec;
+  sources: Sources;
+  onSaved: () => void;
+}) {
   const [stored, setDraft, discard, dirty] = useDraft<Draft>(`rules ${scope.scenarioId}`, draftOf(spec));
   const [saved, setSaved] = useState<{ version: number; digest: string; changes: string[] }>();
   const action = useAction();
@@ -162,23 +179,22 @@ function Editor({ scope, spec, onSaved }: { scope: Scope; spec: Spec; onSaved: (
         You are editing specification version {spec.version} <Digest value={spec.canonical_digest} />.{" "}
         <OpenRecord scenarioId={scope.scenarioId} target={spec.discovery_record_ref} name="Open the interview it came from" />
       </p>
-      <h3>
-        Business rules <Provenance spec={spec} field="business_rules" />
-      </h3>
+      <h3>Business rules</h3>
       {spec.business_rules.map((rule) => (
-        <Field key={rule.rule_id} label={`Rule ${rule.rule_id}`}>
-          {(control) => (
-            <textarea
-              {...control}
-              value={draft.rules[rule.rule_id] ?? rule.statement}
-              onChange={(e) => setDraft({ ...draft, rules: { ...draft.rules, [rule.rule_id]: e.target.value } })}
-            />
-          )}
-        </Field>
+        <div key={rule.rule_id}>
+          <Field label={`Rule ${rule.rule_id}`}>
+            {(control) => (
+              <textarea
+                {...control}
+                value={draft.rules[rule.rule_id] ?? rule.statement}
+                onChange={(e) => setDraft({ ...draft, rules: { ...draft.rules, [rule.rule_id]: e.target.value } })}
+              />
+            )}
+          </Field>
+          <Origin statement={sourceOf(sources, "business_rules", rule.rule_id)} discovery={sources.discovery} />
+        </div>
       ))}
-      <h3>
-        Decisions <Provenance spec={spec} field="decision_points" />
-      </h3>
+      <h3>Decisions</h3>
       {spec.decision_points.map((item) => (
         <p key={item.decision_id}>
           <label>
@@ -190,7 +206,8 @@ function Editor({ scope, spec, onSaved }: { scope: Scope; spec: Spec; onSaved: (
               }
             />{" "}
             A person must approve: {item.description}
-          </label>
+          </label>{" "}
+          <OriginMark statement={sourceOf(sources, "decision_points", item.decision_id)} />
         </p>
       ))}
       <h3>
@@ -206,8 +223,12 @@ function Editor({ scope, spec, onSaved }: { scope: Scope; spec: Spec; onSaved: (
           <input {...control} inputMode="numeric" value={draft.volume} onChange={(e) => setDraft({ ...draft, volume: e.target.value })} />
         )}
       </Field>
-      <NotAvailable what="Effect of the change before saving" why="API v1 has no impact preview." />
-      <p>A saved change is a new version. An earlier approval does not cover it.</p>
+      <Preview door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={edits} />
+      <p>
+        A saved version is final: it cannot be changed or taken back. You can always save a further version. An earlier
+        approval does not cover it.
+      </p>
+      <KnownFailures door={scope} scenarioId={scope.scenarioId} slug={spec.scenario_slug} edits={editsOf(spec, draftOf(spec))} />
       {dirty ? <p className="muted">Not saved. Kept while you are signed in; reloading the page loses it.</p> : null}
       {stale ? (
         <>
@@ -250,10 +271,39 @@ function Editor({ scope, spec, onSaved }: { scope: Scope; spec: Spec; onSaved: (
   );
 }
 
-function Compare({ scope, versions }: { scope: Scope; versions: number[] }) {
+/** The stored text of one side; the server sends a statement of a specification as JSON. */
+function Side({ text }: { text: string | null }) {
+  if (text === null) {
+    return <>not there</>;
+  }
+  let value: unknown = text;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    // Plain text is shown as it is.
+  }
+  return (
+    <div className="user-text">
+      <Fields value={value} />
+    </div>
+  );
+}
+
+function Compare({
+  scope,
+  name,
+  artifactId,
+  versions,
+}: {
+  scope: Scope;
+  /** "specification" or "blueprint". */
+  name: string;
+  artifactId: string | undefined;
+  versions: number[];
+}) {
   const [from, setFrom] = useState<number>();
   const [to, setTo] = useState<number>();
-  const [diff, setDiff] = useState<Schemas["BlueprintDiff"]>();
+  const [diff, setDiff] = useState<Schemas["VersionComparisonView"]>();
   const action = useAction();
   const first = from ?? versions.at(-2);
   const second = to ?? versions.at(-1);
@@ -277,21 +327,22 @@ function Compare({ scope, versions }: { scope: Scope; versions: number[] }) {
       )}
     </Field>
   );
-  if (versions.length < 2) {
-    return <p>There is only one blueprint version or none, so there is nothing to compare.</p>;
+  if (versions.length < 2 || !artifactId) {
+    return <p>There is only one {name} version or none, so there is nothing to compare.</p>;
   }
   return (
     <div>
-      {picker("From blueprint", first, setFrom)}
-      {picker("To blueprint", second, setTo)}
+      {picker(`From ${name}`, first, setFrom)}
+      {picker(`To ${name}`, second, setTo)}
       <Button
         onClick={() =>
           action.run(async () => {
             const { record } = await scope.client.call(
-              "diff_blueprint",
+              "compare_versions",
               {
                 workspace_id: scope.workspace,
                 scenario_id: scope.scenarioId,
+                artifact_id: artifactId,
                 from_version: first as number,
                 to_version: second as number,
               },
@@ -302,27 +353,44 @@ function Compare({ scope, versions }: { scope: Scope; versions: number[] }) {
           })
         }
       >
-        Compare
+        Compare the {name} versions
       </Button>
       <ActionFeedback action={action} />
       {diff ? (
         <>
           <Table
-            caption={`Changes from version ${first} to version ${second}`}
+            caption={`Changes of the ${name} from version ${diff.from_ref.version} to version ${diff.to_ref.version}`}
             rows={diff.changes}
             rowKey={(row) => `${row.section}:${row.key}`}
             emptyText="The server reports no change."
             columns={[
               { header: "Part", cell: (row) => label(row.section) },
-              { header: "Item", cell: (row) => <code>{row.key}</code> },
               { header: "Change", cell: (row) => words(row.change) },
-              { header: "Before", cell: (row) => row.before ?? "-" },
-              { header: "After", cell: (row) => row.after ?? "-" },
+              { header: "Before", cell: (row) => <Side text={row.before} /> },
+              { header: "After", cell: (row) => <Side text={row.after} /> },
+              {
+                header: "Test cases affected",
+                cell: (row) =>
+                  row.test_ids.length === 0 ? "no test case is linked" : row.test_ids.map((id) => <p key={id}>{id}</p>),
+              },
+              {
+                header: "Code",
+                cell: (row) => (
+                  <>
+                    <code>{row.key}</code>
+                    {row.binding_ids.map((id) => (
+                      <p key={id}>
+                        carried out by <code>{id}</code>
+                      </p>
+                    ))}
+                  </>
+                ),
+              },
             ]}
           />
-          <p>
-            Share of reused parts, in hundredths of a percent: {diff.reuse_coverage_before_bp} before,{" "}
-            {diff.reuse_coverage_after_bp} after.
+          <p className="muted">
+            Only the parts that changed are listed. Test cases are written after an approval, so a new version can have
+            none yet.
           </p>
         </>
       ) : null}
@@ -342,10 +410,10 @@ export function Improve({ scenarioId }: { scenarioId: string }) {
   return (
     <ScreenFrame title="Improve and versions" scenarioId={scenarioId}>
       <Load state={view && !data.error ? { ...data, data: view, loading: false } : data} label="versions">
-        {({ spec, versions, approvals }) => (
+        {({ spec, sources, versions, approvals }) => (
           <>
-            {spec ? (
-              <Editor scope={scope} spec={spec} onSaved={data.reload} />
+            {spec && sources ? (
+              <Editor scope={scope} spec={spec} sources={sources} onSaved={data.reload} />
             ) : (
               <EmptyState title="No specification yet">
                 <p>There is nothing to improve before the specification is written.</p>
@@ -390,11 +458,19 @@ export function Improve({ scenarioId }: { scenarioId: string }) {
                 },
               ]}
             />
-            <h2>Compare blueprints</h2>
-            <Compare
-              scope={scope}
-              versions={versions.filter((item) => item.document === "Blueprint").map((item) => item.artifact_ref.version)}
-            />
+            <h2>Compare versions</h2>
+            {(["Specification", "Blueprint"] as const).map((document) => {
+              const rows = versions.filter((item) => item.document === document);
+              return (
+                <Compare
+                  key={document}
+                  scope={scope}
+                  name={document.toLowerCase()}
+                  artifactId={rows[0]?.artifact_ref.artifact_id}
+                  versions={rows.map((item) => item.artifact_ref.version)}
+                />
+              );
+            })}
           </>
         )}
       </Load>

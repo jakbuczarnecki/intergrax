@@ -1,7 +1,8 @@
 // What an approver reads before deciding. Every statement is shown as the service stored it (UXF-R0-02, 06, 10, 25).
 import { Banner } from "../../components/Banner";
-import type { Specification } from "../common-c/types";
 import { VersionLine } from "../common-c/parts";
+import { bindingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
+import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../common-c/statements";
 import { levelWords, provenanceWords, when, who } from "../common-c/words";
 import { designApproval, type Reviewed } from "./reads";
 
@@ -23,103 +24,125 @@ const FIELD_NAMES: Record<string, string> = {
 
 const fieldName = (name: string) => FIELD_NAMES[name] ?? name;
 
-/** The main sentence, and right beside it every rule and every outcome that needs no person. */
-function Headline({ reviewed }: { reviewed: Reviewed }) {
-  const { pack, specification } = reviewed;
-  const rulesSource = specification.field_provenance["business_rules"] ?? "";
-  const unconfirmedRules = UNCONFIRMED.has(rulesSource);
+const LISTS = ["business_rules", "decision_points", "acceptance_criteria"];
+
+/** One rule or decision: its words, who said it, what carries it out and which test checks it. */
+function Requirement({ reviewed, list, id, text }: { reviewed: Reviewed; list: string; id: string; text: string }) {
+  const check = reviewed.pack.rule_checks.find((item) => item.requirement_id === id);
   return (
-    <section aria-label="What this version does" className="statement-group">
-      <h2>What this version does</h2>
-      <p className="user-text">
-        <strong>{specification.objective}</strong>
+    <li>
+      <strong className="user-text">{text}</strong>{" "}
+      <Origin statement={sourceOf(reviewed.sources, list, id)} discovery={reviewed.sources.discovery} />
+      <p>
+        Carried out by: {check ? bindingWords(check) : "not recorded"}. Checked by:{" "}
+        {check ? testWords(check) : "not recorded"}.
       </p>
-      <h3>
-        What must agree: {pack.business_rules.length} rule(s)
-        {unconfirmedRules ? ` - ${provenanceWords(rulesSource)}, nobody confirmed them` : ""}
-      </h3>
-      {pack.business_rules.length === 0 ? (
-        <p>The design states no business rule.</p>
-      ) : (
-        <ul aria-label="What must agree">
-          {pack.business_rules.map((rule) => (
-            <li key={rule.rule_id}>
-              <strong>{rule.deterministic ? "Applied without a person:" : "Judged case by case:"}</strong>{" "}
-              <span className="user-text">{rule.statement}</span>
-              {unconfirmedRules ? <em> (not confirmed)</em> : null}
-            </li>
-          ))}
-        </ul>
-      )}
-      <h3>Automatic outcomes: no person is asked</h3>
-      {pack.automatic_decision_points.length === 0 ? (
-        <p>No decision point runs without a person. Rules marked "Applied without a person" still do.</p>
-      ) : (
-        <ul>
-          {pack.automatic_decision_points.map((point) => (
-            <li key={point.decision_id} className="user-text">
-              {point.description}
-            </li>
-          ))}
-        </ul>
-      )}
-      <h3>A person decides</h3>
-      <People specification={specification} />
-    </section>
+    </li>
   );
 }
 
-function People({ specification }: { specification: Specification }) {
-  const points = specification.decision_points.filter((point) => point.requires_human_approval);
-  return points.length === 0 ? (
-    <p>No decision is left to a person.</p>
-  ) : (
-    <ul>
-      {points.map((point) => (
-        <li key={point.decision_id} className="user-text">
-          {point.description}
-        </li>
-      ))}
-    </ul>
+/** The main sentence, then every rule and decision, first the ones where no person is asked (UXF-RT-05). */
+function Headline({ reviewed }: { reviewed: Reviewed }) {
+  const { pack, specification } = reviewed;
+  const fixed = pack.business_rules.filter((rule) => rule.deterministic);
+  const judged = pack.business_rules.filter((rule) => !rule.deterministic);
+  const people = specification.decision_points.filter((point) => point.requires_human_approval);
+  const rule = (item: (typeof fixed)[number]) => (
+    <Requirement key={item.rule_id} reviewed={reviewed} list="business_rules" id={item.rule_id} text={item.statement} />
+  );
+  const point = (item: (typeof people)[number]) => (
+    <Requirement
+      key={item.decision_id}
+      reviewed={reviewed}
+      list="decision_points"
+      id={item.decision_id}
+      text={item.description}
+    />
+  );
+  return (
+    <section aria-label="What this version does" className="statement-group">
+      <h2>What this version is meant to do</h2>
+      <p className="user-text">
+        <strong>{specification.objective}</strong>
+      </p>
+      <p className="muted">{NOT_CONFIRMED_MEANS}</p>
+      <h3>No person is asked: everything recorded about it</h3>
+      {fixed.length + pack.automatic_decision_points.length === 0 ? (
+        <p>No fixed rule and no decision without a person is recorded.</p>
+      ) : (
+        <>
+          <p>
+            {fixed.length} fixed rule(s) and {pack.automatic_decision_points.length} decision(s). A case is settled
+            without a person only by these lines. The record does not say which of them belong to one outcome.
+          </p>
+          <ul aria-label="No person is asked">
+            {fixed.map(rule)}
+            {pack.automatic_decision_points.map(point)}
+          </ul>
+        </>
+      )}
+      <h3>Rules that are not fixed</h3>
+      {judged.length === 0 ? <p>None.</p> : <ul>{judged.map(rule)}</ul>}
+      <h3>A person decides</h3>
+      {people.length === 0 ? <p>No decision is left to a person.</p> : <ul>{people.map(point)}</ul>}
+    </section>
   );
 }
 
 function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
   const { pack, specification } = reviewed;
-  const fields = Object.entries(specification.field_provenance).filter(([, source]) => UNCONFIRMED.has(source));
+  // The three lists are named statement by statement, the other parts only as a whole.
+  const fields = Object.keys(FIELD_NAMES)
+    .filter((name) => !LISTS.includes(name))
+    .map((name) => [name, specification.field_provenance[name] ?? "not recorded"] as const)
+    .filter(([, source]) => UNCONFIRMED.has(source) || source === "not recorded");
+  const statements = pack.unconfirmed_statements;
   const facts = pack.unconfirmed_facts;
   const turns = pack.unconfirmed_turns;
-  const none = fields.length + (facts?.length ?? 0) + (turns?.length ?? 0) === 0;
+  const known = facts !== null && turns !== null;
+  const none = fields.length + statements.length + (facts?.length ?? 0) + (turns?.length ?? 0) === 0;
   return (
     <section aria-label="Not confirmed by anybody" className="statement-group">
       <h2>Not confirmed by anybody</h2>
-      {facts === null || turns === null ? (
+      {known ? null : (
         <Banner tone="warning">
           The interview record is not stored, so the service cannot say which interview statements are unconfirmed.
         </Banner>
-      ) : null}
+      )}
       {none ? (
-        facts === null || turns === null ? null : (
-          <p>The service marks no statement as unconfirmed.</p>
-        )
+        known ? (
+          <p>
+            For each rule, decision and success check an answer or an edit by a person is recorded. The record does not
+            say whether anybody checked them together.
+          </p>
+        ) : null
       ) : (
-        <ul>
-          {fields.map(([name, source]) => (
-            <li key={name}>
-              {fieldName(name)} ({provenanceWords(source)})
-            </li>
-          ))}
-          {facts?.map((fact) => (
-            <li key={fact.fact_id} className="user-text">
-              Assumption: {fact.statement}
-            </li>
-          ))}
-          {turns?.map((turn) => (
-            <li key={turn.turn_index} className="user-text">
-              Question: {turn.question_text} - answer not confirmed ({turn.answer_kind}): {turn.answer_text_untrusted}
-            </li>
-          ))}
-        </ul>
+        <>
+          <p>{NOT_CONFIRMED_MEANS}</p>
+          <ul>
+            {statements.map((item) => (
+              <li key={`${item.list_name} ${item.entry_id}`} className="user-text">
+                {fieldName(item.list_name)}: {item.text}
+                {item.source === "NOT_RECORDED" ? " (source not recorded)" : ""}
+              </li>
+            ))}
+            {fields.map(([name, source]) => (
+              <li key={name}>
+                {fieldName(name)}, as a whole ({source === "not recorded" ? "source not recorded" : provenanceWords(source)})
+              </li>
+            ))}
+            {facts?.map((fact) => (
+              <li key={fact.fact_id} className="user-text">
+                Assumption: {fact.statement}
+              </li>
+            ))}
+            {turns?.map((turn) => (
+              <li key={turn.turn_index} className="user-text">
+                Question: {turn.question_text} - answer not confirmed ({turn.answer_kind}): {turn.answer_text_untrusted}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
@@ -138,7 +161,7 @@ function Tests({ reviewed }: { reviewed: Reviewed }) {
     <section aria-label="Tests" className="statement-group">
       <h2>Tests</h2>
       {plan === null ? (
-        <p>No test plan is recorded for this version, so no rule and no success check is shown as tested.</p>
+        <p>No test plan is recorded for this version, so no success check is shown as tested.</p>
       ) : (
         <>
           <h3>Planned test cases: {plan.test_cases.length}</h3>
@@ -161,10 +184,6 @@ function Tests({ reviewed }: { reviewed: Reviewed }) {
               ))}
             </ul>
           )}
-          <p className="muted">
-            The test plan links test cases to success checks only. It does not say which rule or decision a case
-            exercises.
-          </p>
         </>
       )}
       <h3>Last test result</h3>
@@ -282,10 +301,16 @@ export function PackageView({ reviewed }: { reviewed: Reviewed }) {
   return (
     <>
       <Outcome reviewed={reviewed} />
+      <section aria-label="Read this first" className="statement-group">
+        <h2>Read this first</h2>
+        <RuleGaps checks={pack.rule_checks} hasDesign hasPlan={pack.test_plan !== null} />
+        <PreviousRun run={pack.previous_run} />
+      </section>
       <Headline reviewed={reviewed} />
       <p>
         <strong>Requested: {levelWords(pack.authority_level)}, for this version only.</strong> Sandbox only: an approval
-        does not allow any production use. The service records no expiry date and has no withdrawal of an approval.
+        does not allow any production use. Expiry date of an approval: not recorded. Withdrawal of an approval: the service has none. Risk
+        owner: not recorded. Limit of the total cost: not recorded.
       </p>
       <Unconfirmed reviewed={reviewed} />
       <Tests reviewed={reviewed} />

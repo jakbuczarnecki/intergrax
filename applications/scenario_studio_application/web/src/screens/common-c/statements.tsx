@@ -1,0 +1,108 @@
+// Where each statement comes from, and the answer it was written from, word for word.
+import type { components } from "../../api/schema.gen";
+import { SfxError } from "../../api/errors";
+import { StatusChip } from "../../components/StatusChip";
+import { readVersion, type Door } from "./reads";
+import type { ArtifactRef, Discovery } from "./types";
+import { who } from "./words";
+
+export type StatementSource = components["schemas"]["StatementSource"];
+
+export interface Sources {
+  /** The version of the summary these sources are for. */
+  version: number;
+  statements: StatementSource[];
+  /** `null`: the interview record the version names is not stored. */
+  discovery: Discovery | null;
+}
+
+const ORIGIN: Record<StatementSource["source"], string> = {
+  ANSWERED: "Entered by a person",
+  INFERRED: "Not confirmed by a person",
+  NOT_RECORDED: "Source not recorded",
+};
+
+/** What the mark means for a decision, said wherever the mark is shown (UXF-RT-04). */
+export const NOT_CONFIRMED_MEANS =
+  "Not confirmed means: no stored answer or edit shows that a person wrote exactly this. It can still be right. Ask the author before you rely on it.";
+
+/** The interview record of exactly the version named; `null` when it is not stored. */
+export async function readDiscovery(door: Door, scenarioId: string, ref: ArtifactRef): Promise<Discovery | null> {
+  try {
+    return await readVersion<Discovery>(door, scenarioId, ref.artifact_id, ref.version);
+  } catch (error) {
+    if (error instanceof SfxError && error.code === "sfx.persistence.not_found") {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/** The recorded source of every rule, decision and success check of one version of the summary. */
+export async function readSources(
+  door: Door,
+  scenarioId: string,
+  version: number,
+  discovery: ArtifactRef,
+): Promise<Sources> {
+  const { record } = await door.client.call(
+    "read_statement_sources",
+    { workspace_id: door.workspace, scenario_id: scenarioId, version },
+    { workspace: door.workspace },
+  );
+  return { version, statements: record.statements, discovery: await readDiscovery(door, scenarioId, discovery) };
+}
+
+export const sourceOf = (sources: Sources, list: string, entryId: string) =>
+  sources.statements.find((item) => item.list_name === list && item.entry_id === entryId);
+
+/** The mark alone, where the answer does not fit. */
+export const OriginMark = ({ statement }: { statement: StatementSource | undefined }) => {
+  const source = statement?.source ?? "NOT_RECORDED";
+  return <StatusChip tone={source === "ANSWERED" ? "info" : "warning"} label={ORIGIN[source]} />;
+};
+
+const questionsOf = (statement: StatementSource) =>
+  statement.list_name === "acceptance_criteria"
+    ? ["q.goals", `q.truth/${statement.entry_id}`]
+    : [`q.${statement.list_name}`];
+
+const LONG = 300;
+
+/** The mark of one statement and, beside it, the original answer to the question it belongs to. */
+export function Origin({ statement, discovery }: { statement: StatementSource | undefined; discovery: Discovery | null }) {
+  if (!statement || statement.source === "NOT_RECORDED") {
+    return <OriginMark statement={statement} />;
+  }
+  const turns = questionsOf(statement).flatMap(
+    (id) => discovery?.turns.filter((turn) => turn.question_id === id && turn.answer_text_untrusted).slice(-1) ?? [],
+  );
+  return (
+    <>
+      <OriginMark statement={statement} />
+      {turns.length === 0 ? (
+        <span className="muted"> The original answer is not recorded.</span>
+      ) : (
+        turns.map((turn) => {
+          const quote = <blockquote className="user-text">{turn.answer_text_untrusted}</blockquote>;
+          return (
+            <div key={turn.turn_index} className="original-answer">
+              <p className="muted">
+                Original answer to "{turn.question_text}"
+                {turn.answered_by ? `, by ${who(turn.answered_by)}` : ", person not recorded"}:
+              </p>
+              {(turn.answer_text_untrusted ?? "").length > LONG ? (
+                <details>
+                  <summary>Show the whole answer</summary>
+                  {quote}
+                </details>
+              ) : (
+                quote
+              )}
+            </div>
+          );
+        })
+      )}
+    </>
+  );
+}

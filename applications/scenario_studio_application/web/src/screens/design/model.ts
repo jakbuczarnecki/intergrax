@@ -35,6 +35,8 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
   ]);
   const meaning = (requirement: string) => statements.get(requirement) ?? requirement;
   const bound = new Set(blueprint.capability_bindings.map((item) => item.requirement_id));
+  const part = (requirement: string, note: string) =>
+    bound.has(requirement) ? note : `${note}; nothing carries this out yet`;
   const open = report?.resolutions.filter((row) => !bound.has(row.requirement_id)) ?? [];
 
   return [
@@ -54,12 +56,12 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
     },
     {
       key: "rules",
-      title: "Rules applied automatically",
+      title: "Fixed rules, without a person",
       lane: "work",
-      empty: "No rule is applied without a person.",
+      empty: "No fixed rule is recorded.",
       nodes: specification.business_rules
         .filter((item) => item.deterministic)
-        .map((item) => ({ id: item.rule_id, text: item.statement, note: "no person is asked" })),
+        .map((item) => ({ id: item.rule_id, text: item.statement, note: part(item.rule_id, "no person is asked") })),
     },
     {
       key: "judged",
@@ -68,16 +70,16 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
       empty: "None.",
       nodes: specification.business_rules
         .filter((item) => !item.deterministic)
-        .map((item) => ({ id: item.rule_id, text: item.statement, note: "not a fixed rule" })),
+        .map((item) => ({ id: item.rule_id, text: item.statement, note: part(item.rule_id, "not a fixed rule") })),
     },
     {
       key: "automatic",
-      title: "Decisions taken automatically",
+      title: "Decisions without a person",
       lane: "work",
       empty: "None.",
       nodes: specification.decision_points
         .filter((item) => !item.requires_human_approval)
-        .map((item) => ({ id: item.decision_id, text: item.description, note: "no person is asked" })),
+        .map((item) => ({ id: item.decision_id, text: item.description, note: part(item.decision_id, "no person is asked") })),
     },
     {
       key: "agents",
@@ -122,7 +124,7 @@ export function buildModel(blueprint: Blueprint, specification: Specification, r
       empty: "The summary names no case that a person decides.",
       nodes: specification.decision_points
         .filter((item) => item.requires_human_approval)
-        .map((item) => ({ id: item.decision_id, text: item.description, note: "Exception path: a person decides" })),
+        .map((item) => ({ id: item.decision_id, text: item.description, note: part(item.decision_id, "Exception path: a person decides") })),
     },
   ];
 }

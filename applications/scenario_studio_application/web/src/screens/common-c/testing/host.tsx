@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 import { App } from "../../../App";
 import { SessionProvider } from "../../../auth/session";
+import type { StatementSource } from "../statements";
 import type {
   ArtifactSummary,
   Blueprint,
@@ -135,6 +136,13 @@ export const specification: Specification = {
   discovery_record_ref: ref("discovery", 2, "b"),
 };
 
+/** Only the decision was entered by a person. */
+export const statements: StatementSource[] = [
+  { list_name: "business_rules", entry_id: "BR-001", text: "Unknown supplier is rejected", source: "INFERRED" },
+  { list_name: "decision_points", entry_id: "DP-001", text: "Amount differs", source: "ANSWERED" },
+  { list_name: "acceptance_criteria", entry_id: "SC-001", text: "Matched", source: "ANSWERED" },
+];
+
 export const report: Resolution = {
   ...envelope("capability-resolution", 1, "d"),
   schema_version: "sfx.capability_resolution_report.v1",
@@ -228,6 +236,20 @@ export function scenarioHost(kinds: string[] = Object.keys(RECORDS), extra: Hand
         next_after_version: null,
       };
     },
+    read_interview: () => ({
+      scenario_id: "inv",
+      discovery_ref: kinds.includes("discovery") ? ref("discovery", 2, "b") : null,
+      completeness_bp: 6250,
+      next_question_id: null,
+      next_question_text: null,
+      open_questions: [],
+      open_assumptions: kinds.includes("discovery") ? discovery.inferred_facts : [],
+    }),
+    read_statement_sources: () => ({
+      scenario_id: "inv",
+      specification_ref: ref("specification", 1, "c"),
+      statements,
+    }),
     ...extra,
   };
 }

@@ -1,5 +1,6 @@
 // Reads of the approval operations. No rule of the domain is applied here.
 import { readVersion, type Door } from "../common-c/reads";
+import { readSources, type Sources } from "../common-c/statements";
 import type {
   ApprovalPackage,
   Blueprint,
@@ -22,6 +23,7 @@ export async function readPackage(door: Door, scenarioId: string, version: numbe
 export interface Reviewed {
   pack: ApprovalPackage;
   specification: Specification;
+  sources: Sources;
   diff: BlueprintDiff | null;
 }
 
@@ -31,6 +33,7 @@ export async function readReviewed(door: Door, scenarioId: string, version: numb
   const blueprint = await readVersion<Blueprint>(door, scenarioId, pack.artifact_ref.artifact_id, version);
   const spec = blueprint.specification_ref;
   const specification = await readVersion<Specification>(door, scenarioId, spec.artifact_id, spec.version);
+  const sources = await readSources(door, scenarioId, spec.version, specification.discovery_record_ref);
   let diff: BlueprintDiff | null = null;
   if (pack.previous_approved_ref) {
     const { record } = await door.client.call(
@@ -45,7 +48,7 @@ export async function readReviewed(door: Door, scenarioId: string, version: numb
     );
     diff = record;
   }
-  return { pack, specification, diff };
+  return { pack, specification, sources, diff };
 }
 
 const PAGE = 100;

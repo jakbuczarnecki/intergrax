@@ -2,14 +2,17 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   digest,
+  discovery,
   open,
   ref,
   Refusal,
   scenarioHost,
   serve,
   specification,
+  summary,
   type Handlers,
 } from "../common-c/testing/host";
+import type { RuleCheck } from "../common-c/rules";
 import type { ApprovalPackage, Decision } from "../common-c/types";
 
 afterEach(() => {
@@ -47,6 +50,31 @@ const pack = (overrides: Partial<ApprovalPackage> = {}): ApprovalPackage => ({
   unconfirmed_turns: [],
   ...overrides,
 });
+
+const checks: RuleCheck[] = [
+  {
+    requirement_id: "BR-001",
+    kind: "BUSINESS_RULE",
+    text: "Amounts must agree within 2 percent",
+    binding_id: null,
+    binding_status: "NOT_BOUND_YET",
+    capability_id: null,
+    reuse_class: null,
+    test_ids: [],
+    test_note: "no test case is linked",
+  },
+  {
+    requirement_id: "BR-002",
+    kind: "BUSINESS_RULE",
+    text: "Supplier VAT number must agree",
+    binding_id: "bind:BR-002",
+    binding_status: "NEEDS_NEW_ENGINEERING",
+    capability_id: "vat.check",
+    reuse_class: "NEW_REQUIRED",
+    test_ids: [],
+    test_note: "no test case is linked",
+  },
+];
 
 const approval: Decision = {
   approval_kind: "BLUEPRINT_APPROVAL",
@@ -95,11 +123,18 @@ const giveReason = (text: string) =>
 
 describe("approval inbox (SCR-08)", () => {
   it("lists what waits and what was decided", async () => {
-    host();
+    host({
+      list_scenarios: () => ({
+        workspace_id: "ws-1",
+        scenarios: [{ ...summary, title: "Invoice matching" }],
+        next_after_scenario_id: null,
+      }),
+    });
     open("/approvals");
-    expect(await screen.findByRole("link", { name: "invoice_check (inv), design version 1" })).toBeTruthy();
-    expect(screen.getByText(/Level 2: running in the sandbox/)).toBeTruthy();
     expect(await screen.findByText(/approved by maria/)).toBeTruthy();
+    // Once among what waits, once among what was decided.
+    expect(await screen.findAllByRole("link", { name: "Invoice matching, design version 1" })).toHaveLength(2);
+    expect(screen.getByText(/Level 2: running in the sandbox/)).toBeTruthy();
     expect(screen.getByText("Reason: Checked")).toBeTruthy();
   });
 
@@ -127,9 +162,126 @@ describe("approval inbox (SCR-08)", () => {
     expect(within(headline).getByText("A duplicate invoice is rejected")).toBeTruthy();
     const unconfirmed = screen.getByRole("region", { name: "Not confirmed by anybody" });
     expect(within(unconfirmed).getByText("Assumption: VAT is 23 percent")).toBeTruthy();
-    expect(within(unconfirmed).getByText(/Business rules \(Inferred/)).toBeTruthy();
+    expect(within(unconfirmed).getByText(/^Inputs, as a whole \(source not recorded\)/)).toBeTruthy();
     expect(screen.getByText(/No test plan is recorded/)).toBeTruthy();
     expect(screen.getByText("No test result is recorded for this version.")).toBeTruthy();
+  });
+
+  it("puts a rule nothing carries out before the decision, in words, and does not block it", async () => {
+    host({ read_approval_package: () => pack({ rule_checks: checks }) });
+    open(detail);
+    const first = await screen.findByRole("region", { name: "Read this first" });
+    expect(within(first).getByRole("listitem").textContent).toBe(
+      "Amounts must agree within 2 percent - nothing carries out this rule yet",
+    );
+    expect(within(first).getAllByText(/The test cases are written after approval/)).toHaveLength(1);
+    const button = screen.getByRole("button", { name: "Approve this version" });
+    expect(first.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    giveReason("Known gap");
+    press("Approve this version");
+    expect(screen.getByRole("group", { name: "Confirm your decision" }).textContent).toContain("Known gap");
+  });
+
+  it("lists the rules a recorded test plan leaves out", async () => {
+    host({
+      read_approval_package: () =>
+        pack({
+          rule_checks: checks.map((item, index) => ({
+            ...item,
+            binding_status: "REUSE",
+            capability_id: "rules.engine",
+            test_ids: index === 0 ? ["T1"] : [],
+          })),
+          test_plan: { test_cases: [], eval_suites: [] } as unknown as NonNullable<ApprovalPackage["test_plan"]>,
+        }),
+    });
+    open(detail);
+    const first = await screen.findByRole("region", { name: "Read this first" });
+    expect(within(first).getByRole("listitem").textContent).toBe(
+      "Supplier VAT number must agree - no test case is linked",
+    );
+    expect(within(first).queryByText(/written after approval/)).toBeNull();
+  });
+
+  it("shows the original answer word for word beside the rule, and says when no source is recorded", async () => {
+    const answer = "Within 2 percent, but never above 50 euro\nSame VAT number";
+    const base = scenarioHost();
+    host({
+      read_version: (body) =>
+        String(body["artifact_id"]).endsWith(":discovery")
+          ? {
+              ...discovery,
+              turns: [
+                {
+                  turn_index: 1,
+                  question_id: "q.business_rules",
+                  question_text: "Which rules apply?",
+                  answer_kind: "ANSWERED",
+                  answer_text_untrusted: answer,
+                  answered_by: anna,
+                },
+              ],
+            }
+          : base["read_version"]?.(body),
+      read_statement_sources: () => ({
+        scenario_id: "inv",
+        specification_ref: ref("specification", 1, "c"),
+        statements: [
+          {
+            list_name: "business_rules",
+            entry_id: "BR-001",
+            text: "Amounts must agree within 2 percent",
+            source: "INFERRED",
+          },
+          {
+            list_name: "business_rules",
+            entry_id: "BR-002",
+            text: "Supplier VAT number must agree",
+            source: "NOT_RECORDED",
+          },
+        ],
+      }),
+    });
+    open(detail);
+    const list = await screen.findByRole("list", { name: "No person is asked" });
+    const [first, second] = within(list).getAllByRole("listitem");
+    expect(first?.querySelector("blockquote")?.textContent).toBe(answer);
+    expect(first?.textContent).toContain("Not confirmed by a person");
+    expect(second?.textContent).toContain("Source not recorded");
+    expect(second?.querySelector("blockquote")).toBeNull();
+  });
+
+  it("never says that everything is confirmed", async () => {
+    host({
+      read_approval_package: () =>
+        pack({
+          unconfirmed_facts: [],
+          unconfirmed_statements: [
+            { list_name: "business_rules", entry_id: "BR-002", text: "Supplier VAT number must agree", source: "INFERRED" },
+          ],
+        }),
+    });
+    open(detail);
+    const unconfirmed = await screen.findByRole("region", { name: "Not confirmed by anybody" });
+    expect(within(unconfirmed).getByText("Business rules: Supplier VAT number must agree")).toBeTruthy();
+    expect(within(unconfirmed).queryByText(/is recorded\. The record does not/)).toBeNull();
+  });
+
+  it("names the cases that failed in the last run", async () => {
+    host({
+      read_approval_package: () =>
+        pack({
+          previous_run: {
+            run_id: "run-1",
+            blueprint_version: 1,
+            finished_at: "2026-12-01T10:00:00.000000Z",
+            cases: [{ test_id: "T4", outcome: "FAIL" }],
+          },
+        }),
+    });
+    open(detail);
+    const first = await screen.findByRole("region", { name: "Read this first" });
+    expect(within(first).getByText("T4")).toBeTruthy();
   });
 
   it("names the success checks that no planned test covers", async () => {

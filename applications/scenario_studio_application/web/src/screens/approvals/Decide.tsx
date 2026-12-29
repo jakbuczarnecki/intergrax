@@ -75,6 +75,10 @@ export function Decide({ door, pack, action, decided }: Props) {
           setAsked(undefined);
         }}
       />
+      <p>
+        A decision is final for this version: it can be decided once and not taken back. A changed design is a new
+        version and gets its own decision.
+      </p>
       <Button disabledReason={missing} onClick={() => setAsked("approve")}>
         Approve this version
       </Button>
@@ -92,6 +96,7 @@ export function Decide({ door, pack, action, decided }: Props) {
               ? "This allows building and testing this version in the sandbox only."
               : "A rejection is final for this version. A changed design needs a new version."}
           </p>
+          <p className="user-text">Your reason, as it will be recorded: {text}</p>
           <Button onClick={() => send(asked)}>{asked === "approve" ? "Confirm approval" : "Confirm rejection"}</Button>
           <Button onClick={() => setAsked(undefined)}>Cancel</Button>
         </div>

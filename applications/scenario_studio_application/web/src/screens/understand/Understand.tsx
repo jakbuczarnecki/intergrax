@@ -7,9 +7,11 @@ import { Field } from "../../components/Field";
 import { StatusChip } from "../../components/StatusChip";
 import { stepPath } from "../../shell/steps";
 import { useDraft } from "../common-c/drafts";
+import { Preview } from "../common-c/Preview";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine, type Action } from "../common-c/parts";
-import { readLatest, requireCurrent } from "../common-c/reads";
+import { readLatest, requireCurrent, type Door } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
+import { NOT_CONFIRMED_MEANS, Origin, readSources, sourceOf, type Sources } from "../common-c/statements";
 import type { Discovery, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
 import { levelWords, provenanceWords, who } from "../common-c/words";
@@ -26,6 +28,13 @@ interface FieldDraft {
 const draftKey = (specification: Specification, field: FieldShape) => `edit:${specification.scenario_id}:${field.name}`;
 
 const UNCONFIRMED = new Set(["INFERRED", "DEFAULT"]);
+
+/** The lists whose source the service records statement by statement. */
+const ENTRY_ID: Record<string, string> = {
+  business_rules: "rule_id",
+  decision_points: "decision_id",
+  acceptance_criteria: "criterion_id",
+};
 
 function Source({ source }: { source: string | undefined }) {
   const value = source ?? "not recorded";
@@ -71,12 +80,14 @@ function Statement({ field, entry }: { field: FieldShape; entry: Entry }) {
 }
 
 function Editor({
+  door,
   field,
   specification,
   focus,
   save,
   close,
 }: {
+  door: Door;
   field: FieldShape;
   specification: Specification;
   focus: number;
@@ -177,6 +188,16 @@ function Editor({
       {changedElsewhere ? (
         <p role="alert">This part changed after you started editing. Discard your changes and edit the new version.</p>
       ) : null}
+      <p>
+        A saved version is final: it cannot be changed or taken back. You can always save a further correction as a new
+        version.
+      </p>
+      <Preview
+        door={door}
+        scenarioId={specification.scenario_id}
+        slug={specification.scenario_slug}
+        edits={editsFor(specification, field.name, fromEntries(field, entries))}
+      />
       <Button type="submit" disabledReason={changedElsewhere ? "The stored value changed." : undefined}>
         Save correction
       </Button>
@@ -185,11 +206,30 @@ function Editor({
   );
 }
 
-function Section({ field, specification, save }: { field: FieldShape; specification: Specification; save: Save }) {
+function Section({
+  door,
+  field,
+  specification,
+  sources,
+  save,
+}: {
+  door: Door;
+  field: FieldShape;
+  specification: Specification;
+  sources: Sources | null;
+  save: Save;
+}) {
   const [, , , started] = useDraft<FieldDraft | null>(draftKey(specification, field), null);
   const [editing, setEditing] = useState<number | undefined>(started ? 0 : undefined);
   const source = specification.field_provenance[field.name];
   const entries = toEntries(field, specification);
+  const idKey = ENTRY_ID[field.name];
+  const origin = (entry: Entry) =>
+    !idKey ? null : sources ? (
+      <Origin statement={sourceOf(sources, field.name, String(entry[idKey]))} discovery={sources.discovery} />
+    ) : (
+      <span className="muted">Reading the source of this version…</span>
+    );
   const wrong = (index: number) => (
     <Button onClick={() => setEditing(index)}>
       This is wrong <span className="visually-hidden">{`(${field.label} ${index + 1})`}</span>
@@ -198,7 +238,7 @@ function Section({ field, specification, save }: { field: FieldShape; specificat
   return (
     <section aria-label={field.label} className="statement-group">
       <h2>
-        {field.label} <Source source={source} />
+        {field.label} {idKey ? null : <Source source={source} />}
       </h2>
       {editing === undefined ? (
         <>
@@ -206,7 +246,7 @@ function Section({ field, specification, save }: { field: FieldShape; specificat
           <ul>
             {entries.map((entry, index) => (
               <li key={index}>
-                <Statement field={field} entry={entry} /> {wrong(index)}
+                <Statement field={field} entry={entry} /> {origin(entry)} {wrong(index)}
               </li>
             ))}
           </ul>
@@ -220,9 +260,16 @@ function Section({ field, specification, save }: { field: FieldShape; specificat
               Confirm {field.label.toLowerCase()} as correct
             </Button>
           ) : null}
+          {idKey && source && UNCONFIRMED.has(source) ? (
+            <p className="muted">
+              Confirming records the list as edited by you. The service keeps the mark of each statement whose words
+              stay the same.
+            </p>
+          ) : null}
         </>
       ) : (
         <Editor
+          door={door}
           field={field}
           specification={specification}
           focus={editing}
@@ -241,44 +288,71 @@ function Automatic({ specification }: { specification: Specification }) {
     <section aria-label="Automatic decisions" className="statement-group">
       <h2>Automatic decisions: no person is asked</h2>
       {rules.length + decisions.length === 0 ? (
-        <p>The summary lists no rule or decision that runs without a person.</p>
+        <p>The summary lists no rule or decision without a person.</p>
       ) : (
         <ul>
           {rules.map((rule) => (
             <li key={rule.rule_id}>
-              <strong>Automatic rule:</strong> <span className="user-text">{rule.statement}</span>
+              <strong>Stated as a fixed rule:</strong> <span className="user-text">{rule.statement}</span>
             </li>
           ))}
           {decisions.map((point) => (
             <li key={point.decision_id}>
-              <strong>Automatic decision:</strong> <span className="user-text">{point.description}</span>
+              <strong>Stated as a decision without a person:</strong> <span className="user-text">{point.description}</span>
             </li>
           ))}
         </ul>
       )}
       <p className="muted">
-        A rule may approve or reject a case. The summary does not record the outcome separately, so read each rule. To
+        This is what the summary says, not what is already applied: a rule has an effect only when the design names a part
+        that carries it out. The approval package lists the rules without one. A rule may approve or reject a case. The
+        summary does not record the outcome separately, so read each rule. To
         send a case to a person, correct the rule or add a decision that a person approves.
       </p>
     </section>
   );
 }
 
-function Unconfirmed({ specification, discovery }: { specification: Specification; discovery: Discovery | null }) {
-  const fields = FIELDS.filter((field) => UNCONFIRMED.has(specification.field_provenance[field.name] ?? ""));
+function Unconfirmed({
+  specification,
+  discovery,
+  sources,
+}: {
+  specification: Specification;
+  discovery: Discovery | null;
+  sources: Sources | null;
+}) {
+  const word = (field: FieldShape) => {
+    const source = specification.field_provenance[field.name];
+    return source ? provenanceWords(source) : "source not recorded";
+  };
+  const fields = FIELDS.filter((field) => {
+    const source = specification.field_provenance[field.name];
+    return !ENTRY_ID[field.name] && (!source || UNCONFIRMED.has(source));
+  });
+  const statements = sources?.statements.filter((item) => item.source !== "ANSWERED") ?? [];
   const assumptions = discovery?.inferred_facts.filter((fact) => fact.source === "INFERRED") ?? [];
+  const count = fields.length + statements.length + assumptions.length;
   return (
     <section aria-label="Before you continue" className="statement-group">
       <h2>Before you continue</h2>
-      {fields.length + assumptions.length === 0 ? (
-        <p>No part of the summary is marked as inferred or default.</p>
+      {!sources ? (
+        <p>The source of each statement of this version is not read yet.</p>
+      ) : count === 0 ? (
+        <p>For each rule, decision and success check an answer or an edit by a person is recorded.</p>
       ) : (
         <>
-          <p>Still not confirmed:</p>
+          <p>Still not confirmed. {NOT_CONFIRMED_MEANS}</p>
           <ul>
+            {statements.map((item) => (
+              <li key={`${item.list_name} ${item.entry_id}`} className="user-text">
+                {item.text}
+                {item.source === "NOT_RECORDED" ? " (source not recorded)" : ""}
+              </li>
+            ))}
             {fields.map((field) => (
               <li key={field.name}>
-                {field.label} ({provenanceWords(specification.field_provenance[field.name] ?? "")})
+                {field.label}, as a whole ({word(field)})
               </li>
             ))}
             {assumptions.map((fact) => (
@@ -289,22 +363,34 @@ function Unconfirmed({ specification, discovery }: { specification: Specificatio
           </ul>
           <p>
             If you continue, these stay marked as they are in version {specification.version} and the design is made from
-            them. Continuing does not confirm anything. Assumptions from the interview are not written into the summary,
-            and Studio cannot confirm one by itself.
+            them. Continuing does not confirm anything. Assumptions from the interview are not written into the summary.{" "}
+            <Link to={stepPath(specification.scenario_id, "discover")}>
+              Confirm or correct an assumption in the interview
+            </Link>
           </p>
         </>
       )}
       <p>
         <Link to={stepPath(specification.scenario_id, "design")}>
           Continue to Design with version {specification.version}
-          {fields.length + assumptions.length > 0 ? `, ${fields.length + assumptions.length} not confirmed` : ""}
+          {sources && count > 0 ? `, ${count} not confirmed` : ""}
         </Link>
       </p>
     </section>
   );
 }
 
-function Compose({ discovery, save, action }: { discovery: Discovery; save: (slug: string) => void; action: Action }) {
+function Compose({
+  door,
+  discovery,
+  save,
+  action,
+}: {
+  door: Door;
+  discovery: Discovery;
+  save: (slug: string) => void;
+  action: Action;
+}) {
   const [slug, setSlug] = useDraft(`slug:${discovery.scenario_id}`, "");
   return (
     <form
@@ -331,6 +417,7 @@ function Compose({ discovery, save, action }: { discovery: Discovery; save: (slu
       <Field label="Short technical name" hint="Lower-case letters, digits and underscores, for example invoice_check.">
         {(control) => <input {...control} type="text" value={slug} onChange={(event) => setSlug(event.target.value)} />}
       </Field>
+      <Preview door={door} scenarioId={discovery.scenario_id} slug={slug.trim()} edits={null} />
       <Button type="submit" disabledReason={slug.trim() && !action.busy ? undefined : "Enter a short technical name."}>
         Write the summary
       </Button>
@@ -344,10 +431,16 @@ export function Understand() {
   const { door, scenarioId, data, reload } = scenario;
   const artifacts = data?.artifacts;
   const load = useCallback(
-    async () => ({
-      specification: await readLatest<Specification>(door, scenarioId, artifacts ?? [], "specification"),
-      discovery: await readLatest<Discovery>(door, scenarioId, artifacts ?? [], "discovery"),
-    }),
+    async () => {
+      const specification = await readLatest<Specification>(door, scenarioId, artifacts ?? [], "specification");
+      return {
+        specification,
+        discovery: await readLatest<Discovery>(door, scenarioId, artifacts ?? [], "discovery"),
+        sources: specification
+          ? await readSources(door, scenarioId, specification.version, specification.discovery_record_ref)
+          : null,
+      };
+    },
     [door, scenarioId, artifacts],
   );
   const records = useLoad(artifacts ? load : undefined);
@@ -378,11 +471,12 @@ export function Understand() {
           {({ summary }) =>
             summary ? (
               <Ready load={records} label="the summary">
-                {({ specification: read, discovery }) => {
+                {({ specification: read, discovery, sources }) => {
                   const specification = saved && (!read || saved.version >= read.version) ? saved : read;
                   if (!specification) {
                     return discovery ? (
                       <Compose
+                        door={door}
                         discovery={discovery}
                         action={action}
                         save={(slug) =>
@@ -400,6 +494,8 @@ export function Understand() {
                   }
                   return (
                     <Summary
+                      door={door}
+                      sources={sources?.version === specification.version ? sources : null}
                       specification={specification}
                       discovery={discovery}
                       action={action}
@@ -428,11 +524,15 @@ export function Understand() {
 }
 
 function Summary({
+  door,
+  sources,
   specification,
   discovery,
   action,
   save,
 }: {
+  door: Door;
+  sources: Sources | null;
   specification: Specification;
   discovery: Discovery | null;
   action: Action;
@@ -444,10 +544,17 @@ function Summary({
       <p className="muted">Written by {who(specification.created_by)}.</p>
       <ActionResult action={action} />
       {FIELDS.map((field) => (
-        <Section key={field.name} field={field} specification={specification} save={save} />
+        <Section
+          key={field.name}
+          door={door}
+          field={field}
+          specification={specification}
+          sources={sources}
+          save={save}
+        />
       ))}
       <Automatic specification={specification} />
-      <Unconfirmed specification={specification} discovery={discovery} />
+      <Unconfirmed specification={specification} discovery={discovery} sources={sources} />
     </>
   );
 }
