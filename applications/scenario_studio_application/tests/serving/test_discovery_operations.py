@@ -9,8 +9,9 @@ from typing import Any
 
 import pytest
 from agents.scenario_factory.catalog.reuse import PROBLEM_KIND
-from agents.scenario_factory.contracts import BusinessProblemStatement, BusinessScenarioSpecification
+from agents.scenario_factory.contracts import BusinessProblemStatement, BusinessScenarioSpecification, DiscoveryRecord
 from agents.scenario_factory.persistence import sfx_artifact_id
+from agents.scenario_factory.services.product import DISCOVERY_KIND
 from agents.scenario_factory.specification.statement_sources import statement_sources
 
 from scenario_studio_application.tests.serving import lifecycle_support as support
@@ -114,14 +115,75 @@ def test_a_statement_no_person_wrote_stays_inferred(studio: support.Studio) -> N
     assert {item.source for item in found} <= {"NOT_RECORDED"}
 
 
-def test_the_listing_names_the_title_and_the_package_lists_nothing_unconfirmed(studio: support.Studio) -> None:
+def test_the_listing_names_the_title_and_the_package_lists_what_nobody_said(studio: support.Studio) -> None:
     studio.walk_to("APPROVED")
 
     listed = studio.ok("sfx.list_scenarios")["scenarios"]
     package = studio.on("sfx.read_approval_package", version=1)
 
     assert listed[0]["title"] == studio.specification["title"]
-    assert package["unconfirmed_statements"] == []
+    # The interview answered every question with "one line": no direction and no kind of actor.
+    assert {(item["list_name"], item["text"]) for item in package["unconfirmed_statements"]} == {
+        ("integrations_required", "one line (the scenario only reads from it)"),
+        ("actors", "one line (this is a person)"),
+    }
+
+
+def _with_answers(studio: support.Studio, **groups: str) -> dict[str, Any]:
+    studio.walk_to("DISCOVERED")
+    studio.on("sfx.edit_discovery", set_facts={f"group:{name}": text for name, text in groups.items()})
+    return studio.on("sfx.store_specification", scenario_slug=_SLUG)
+
+
+def test_a_stated_direction_is_kept_and_an_unstated_one_is_a_visible_assumption(studio: support.Studio) -> None:
+    lines = "Purchase orders, read only\nZamówienia (tylko odczyt)\nPayment queue, write\nSupplier list"
+    stored = _with_answers(studio, integrations_required=lines, actors="Purchasing system\nAccountant")
+
+    directions = [item["direction"] for item in stored["integrations_required"]]
+    assert directions == ["INBOUND", "INBOUND", "OUTBOUND", "INBOUND"]
+    assert [item["kind"] for item in stored["actors"]] == ["SYSTEM", "HUMAN"]
+    found = _sources(studio)
+    assert {text: source for (name, text), source in found.items() if name in ("integrations_required", "actors")} == {
+        "Purchase orders, read only (the scenario only reads from it)": "ANSWERED",
+        "Zamówienia (tylko odczyt) (the scenario only reads from it)": "ANSWERED",
+        "Payment queue, write (the scenario only writes to it)": "ANSWERED",
+        "Supplier list (the scenario only reads from it)": "INFERRED",
+        "Purchasing system (this is a system)": "ANSWERED",
+        "Accountant (this is a person)": "INFERRED",
+    }
+
+
+def test_an_assumed_direction_is_confirmed_or_corrected_by_a_person(studio: support.Studio) -> None:
+    stored = _with_answers(studio, integrations_required="Supplier list\nPrice list", actors="Accountant")
+    items = stored["integrations_required"]
+
+    studio.on("sfx.confirm_statement", version=1, list_name="integrations_required", entry_id="INT-001")
+    items[1]["direction"] = "BIDIRECTIONAL"
+    studio.on("sfx.store_specification", scenario_slug=_SLUG, edits={"integrations_required": items})
+
+    found = _sources(studio)
+    assert found["integrations_required", "Supplier list (the scenario only reads from it)"] == "ANSWERED"
+    assert found["integrations_required", "Price list (the scenario reads from it and writes to it)"] == "ANSWERED"
+    assert found["actors", "Accountant (this is a person)"] == "INFERRED"
+
+
+def test_a_confirmed_direction_does_not_cover_a_wider_one(studio: support.Studio) -> None:
+    _with_answers(studio, integrations_required="Supplier list")
+    studio.on("sfx.confirm_statement", version=1, list_name="integrations_required", entry_id="INT-001")
+
+    def current(kind: str, model: type[Any]) -> Any:
+        return studio.records.current(support.SCOPE, sfx_artifact_id(support.SCENARIO, kind), model)
+
+    stored = current("specification", BusinessScenarioSpecification)
+    interview = current(DISCOVERY_KIND, DiscoveryRecord)
+    [item] = stored.integrations_required
+    wider = stored.model_copy(
+        update={"integrations_required": (item.model_copy(update={"direction": "BIDIRECTIONAL"}),)}
+    )
+
+    found = statement_sources(current(PROBLEM_KIND, BusinessProblemStatement), [(wider, interview)], interview)
+
+    assert [entry.source for entry in found if entry.list_name == "integrations_required"] == ["INFERRED"]
 
 
 @pytest.mark.parametrize(

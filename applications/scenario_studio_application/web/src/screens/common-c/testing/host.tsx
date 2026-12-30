@@ -141,6 +141,8 @@ export const statements: StatementSource[] = [
   { list_name: "business_rules", entry_id: "BR-001", text: "Unknown supplier is rejected", source: "INFERRED", turn_index: null },
   { list_name: "decision_points", entry_id: "DP-001", text: "Amount differs", source: "ANSWERED", turn_index: null },
   { list_name: "acceptance_criteria", entry_id: "SC-001", text: "Matched", source: "ANSWERED", turn_index: null },
+  { list_name: "integrations_required", entry_id: "INT-001", text: "Mailbox (the scenario only reads from it)", source: "ANSWERED", turn_index: null },
+  { list_name: "actors", entry_id: "ACT-001", text: "Accountant (this is a person)", source: "ANSWERED", turn_index: null },
 ];
 
 export const report: Resolution = {

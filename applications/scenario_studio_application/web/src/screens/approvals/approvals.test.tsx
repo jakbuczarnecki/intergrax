@@ -284,6 +284,45 @@ describe("approval inbox (SCR-08)", () => {
     expect(second?.querySelector("blockquote")).toBeNull();
   });
 
+  it("says in plain words what the scenario does with a connected system and that nobody said so", async () => {
+    host({
+      read_approval_package: () =>
+        pack({
+          required_integrations: [{ integration_id: "INT-001", purpose: "Supplier list", direction: "INBOUND" }],
+          unconfirmed_statements: [
+            {
+              list_name: "integrations_required",
+              entry_id: "INT-001",
+              text: "Supplier list (the scenario only reads from it)",
+              source: "INFERRED",
+              turn_index: null,
+            },
+          ],
+        }),
+      read_statement_sources: () => ({
+        scenario_id: "inv",
+        specification_ref: ref("specification", 1, "c"),
+        statements: [
+          {
+            list_name: "integrations_required",
+            entry_id: "INT-001",
+            text: "Supplier list (the scenario only reads from it)",
+            source: "INFERRED",
+            turn_index: null,
+          },
+        ],
+      }),
+    });
+    open(detail);
+
+    const connections = await screen.findByRole("region", { name: "Connections" });
+    expect(connections.textContent).toContain("Supplier list: the scenario only reads from it.");
+    expect(connections.textContent).toContain("Not confirmed by a person");
+    expect(connections.textContent).not.toContain("INBOUND");
+    const unconfirmed = within(screen.getByRole("region", { name: "Not confirmed by anybody" }));
+    expect(unconfirmed.getByText(/Supplier list \(the scenario only reads from it\)/)).toBeTruthy();
+  });
+
   it("never says that everything is confirmed", async () => {
     host({
       read_approval_package: () =>

@@ -38,7 +38,7 @@ export async function readDiscovery(door: Door, scenarioId: string, ref: Artifac
   }
 }
 
-/** The recorded source of every rule, decision and success check of one version of the summary. */
+/** The recorded source of every statement of one version of the summary. */
 export async function readSources(
   door: Door,
   scenarioId: string,

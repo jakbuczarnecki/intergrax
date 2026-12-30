@@ -3207,7 +3207,9 @@
             "enum": [
               "business_rules",
               "decision_points",
-              "acceptance_criteria"
+              "acceptance_criteria",
+              "integrations_required",
+              "actors"
             ],
             "title": "List Name",
             "type": "string"
@@ -13232,7 +13234,9 @@
             "enum": [
               "business_rules",
               "decision_points",
-              "acceptance_criteria"
+              "acceptance_criteria",
+              "integrations_required",
+              "actors"
             ],
             "title": "List Name",
             "type": "string"

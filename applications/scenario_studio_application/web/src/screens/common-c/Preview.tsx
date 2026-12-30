@@ -19,6 +19,8 @@ const LISTS = {
   business_rules: "Rules",
   decision_points: "Decisions",
   acceptance_criteria: "How success is measured",
+  integrations_required: "Connected systems",
+  actors: "Who takes part",
 } as const;
 
 interface Input {

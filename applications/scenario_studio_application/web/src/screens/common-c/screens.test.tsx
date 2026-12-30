@@ -366,6 +366,45 @@ describe("SCR-04 confirm as it stands", () => {
     });
   });
 
+  it("shows an assumed direction in plain words, to be confirmed or corrected", async () => {
+    const calls = serve(
+      scenarioHost(undefined, {
+        read_statement_sources: () => ({
+          scenario_id: "inv",
+          specification_ref: ref("specification", 1, "c"),
+          statements: statements.map((item) =>
+            item.entry_id === "INT-001" ? { ...item, source: "INFERRED" } : { ...item, source: "ANSWERED" },
+          ),
+        }),
+        confirm_statement: () => ({}),
+      }),
+    );
+    open("/scenarios/inv/understand");
+
+    const systems = within(await screen.findByRole("region", { name: "Connected systems" }));
+    expect(await systems.findByText("Not confirmed by a person")).toBeTruthy();
+    expect(systems.getByText(/The scenario: only reads from it/)).toBeTruthy();
+    expect(systems.queryByText(/INBOUND/i)).toBeNull();
+    const before = within(screen.getByRole("region", { name: "Before you continue" }));
+    expect(before.getByText("Mailbox (the scenario only reads from it)")).toBeTruthy();
+    fireEvent.click(systems.getByRole("button", { name: /^Confirm as it stands/ }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.operation === "confirm_statement")?.body).toMatchObject({
+        list_name: "integrations_required",
+        entry_id: "INT-001",
+      }),
+    );
+
+    fireEvent.click(systems.getByRole("button", { name: /^This is wrong/ }));
+    const options = within(systems.getByLabelText("The scenario")).getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "choose",
+      "only reads from it",
+      "only writes to it",
+      "reads from it and writes to it",
+    ]);
+  });
+
   it("shows a refusal beside the statement", async () => {
     serve(
       scenarioHost(undefined, {

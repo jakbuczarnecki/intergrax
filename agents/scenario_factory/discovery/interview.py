@@ -45,12 +45,14 @@ _GOALS_QUESTION_ID = "q.goals"
 _TRUTH_QUESTION_PREFIX = "q.truth/"
 
 _GROUP_QUESTIONS = {
-    "actors": "Who takes part in this process (people, systems)? One per line.",
+    "actors": "Who takes part in this process? One per line. Add '(system)' to each one that is not a person.",
     "inputs": "What information or documents does the process receive? One per line.",
     "outputs": "What must the process produce? One per line.",
     "business_rules": "Which rules decide the result? One per line.",
     "decision_points": "Where must a person decide or approve? One per line, or 'none'.",
-    "integrations_required": "Which existing systems must it read or write? One per line, or 'none'.",
+    "integrations_required": (
+        "Which existing systems must it use? One per line with 'read only', 'write' or 'read and write', or 'none'."
+    ),
     "non_functional": "How many cases per day and how fast must one be handled?",
 }
 _GROUP_REASONS = {
