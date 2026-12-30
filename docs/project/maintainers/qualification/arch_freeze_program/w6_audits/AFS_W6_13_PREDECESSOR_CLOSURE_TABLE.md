@@ -110,3 +110,30 @@ Questions for the Operator, each for M3 `af686cd497310f2133eae49caac86428a2a7754
 - **Q2.** May ROADMAP-REPLAY-X rows 12, 52 and 53 stay RESIDUAL (not PASS)? A: yes, with a read-only check of rows 52 and 53 (recommended). B: a test node is required, which changes the tree and needs a new candidate. C: row 6 stays open.
 - **Q3 (only if disputed).** Does waiver R-W6-08 apply to ENT-AUDIT-X at this M3? A: yes (recommended). B: the sample is re-judged at M3. C: row 8 stays open.
 - **Q4.** May PDC-X be closed with the three red impact-map nodes as a declared residual (DF-234; not a PASS)? A: yes, as an added declared exception (recommended). B: the map is completed now, which changes `intergrax/` and needs a new candidate, replay and B6 audit. C: row 10 stays open.
+
+### Re-ruling after OD-AF-109 (AFS-W6-13, 2026-12-30)
+
+This part replaces the rulings in the table above, which are kept as history. **9/10 CLOSED at M3 `af686cd497310f2133eae49caac86428a2a77546`: rows 1, 2, 3, 4, 5, 7, 8, 9 and 10. Row 6 is REFUSED. AFS-W6-13 is NOT MET**: its acceptance reads "10/10 CLOSED; DIST-SCALE-X within scoped envelope; EBH-7 with independent B6 at M3; ROADMAP-REPLAY-X counter 0, independent."
+
+Authority: [OD-AF-109](../operator_decisions/OD-AF-109-M3-PACKAGE-EIGHT-POINTS-AF686CD4-2026-12-30.md), for this M3 only and with its stated limit (the reply "wybierz rekomendowane" is read as option A). Point 2 recognises the independence of the AI reviewer sub-session for rows 1 to 3 and 6 to 10, which answers Q1; points 3, 5 and 4 answer Q2, Q3 and Q4; point 6 narrows row 3. The decision is not a PASS of any row, node or audit: each ruling below is the reviewer's. The reviewer is the one described above. No test was run by the reviewer. `git diff --quiet af686cd4 b88ae02778 -- . ':!docs'` is empty.
+
+| Row | Ruling | Basis | Stays not PASS |
+| --- | --- | --- | --- |
+| 1 SKILL-X | CLOSED | Technical criterion verified above; OD-AF-109 point 2. | The limits of row 1 above. |
+| 2 TOOL-LIFE-X | CLOSED | Technical criterion verified above; point 2. | The limits of row 2 above. |
+| 3 DIST-SCALE-X | CLOSED within the envelope that needs no database (point 6). | Segment G: 184 nodes passed without PostgreSQL or RabbitMQ; direct product imports reviewed, no defect. This is narrower than the envelope of R-W6-03-DSX. | RESIDUAL: the PostgreSQL and RabbitMQ workloads, including SCOPED rows 6, 7, 9 and 13 of R-W6-03-DSX, the 2 red P4 and P6 batch nodes and the skips for missing services. The skipped node `test_p5_j_current_entries_resolve_in_this_clone_or_are_not_run` is NOT RUN for another reason (cited commits) and is not covered by point 6. DF-286 stands. |
+| 6 ROADMAP-REPLAY-X | REFUSED (no completed result of the suite). | See below. | Rows 12, 52 and 53: RESIDUAL (point 3). DF-285, DF-287. |
+| 7 EVOL-X | CLOSED | Technical criterion verified above; point 2. | Product-wide delta and publication preflight delta not reviewed; IIAC audit not repeated. |
+| 8 ENT-AUDIT-X | CLOSED | Rerun criterion met above (run 52499075405); point 2; point 5 (waiver R-W6-08 reaches this M3). | HIST-85 stays FAIL (25/34), waived, not met; DFC-W6-08-1 open. |
+| 9 MCP-SERVER-X | CLOSED | Technical criterion verified above; point 2. | No executed node found for the changed line; `test_mcp_server_engine.py` not run. |
+| 10 PDC-X | CLOSED with a declared residual (points 2 and 4). | Segment F, as above. | The three red impact-map nodes (DF-234), not PASS; product-wide delta not reviewed; `pdc_x_inventory.py --check` not run. |
+
+Rows 4 (CONFIRMED) and 5 (MET) are as recorded in the earlier section.
+
+**Row 6 in detail.**
+
+- Rows 52 and 53, read-only check required by point 3: `application_owned_tool_wiring.py` passes the tenant of the wiring context to the registry merge, and `_filtered_catalog_registry` in `mcp_server_engine.py` keeps `wiring_tenant_id` of each entry. Both are correct by reading. No node was executed for them; rows 12, 52 and 53 stay RESIDUAL.
+- Counters: the reviewer called `_closure_counters.all_counters()` on this tree (a computation, not a test run): all six are 0. The R15 node computed 0 in run 52265229407. This criterion is met.
+- Suite green (criterion E3 of the [W6-04 verdict](AFS_W6_04_INDEPENDENT_VERDICT.md)): not met. Segment C (3 files, 26 passed) and segment C4 (2 nodes) completed. The other 395 nodes of the four remaining files have only passing marks in the logs of two runs that the wrapper ended at their time limits (C2, C3): no summary, no exit result, no JUnit XML, and the logs are not in git. The order was fixed (`-p no:randomly`) and no failure mark was recorded, so this is a useful signal, but the record itself states it is not a PASS, and OD-AF-109 changes nothing about it. A terminated run is not counted here, as segment D was not counted for row 7.
+- DF-285: the p233 dispositions (315 rows) are marked PENDING VERIFICATION by their producer and were not replayed; point 3 does not cover them. They are not the reason for this refusal, because no counter and none of E1 to E4 requires their replay. They limit what "counter 0, independent" says: the counters were recomputed independently over dispositions that were not independently verified.
+- What would close the row: a completed result at inputs identical to M3 for `test_ec03_prod_delta_disposition.py`, `test_roadmap_replay_x_closure_counter_integrity.py`, `test_roadmap_replay_x_mechanical_exit_gates.py` and `test_roadmap_replay_x_row_head_freshness.py`. The last one needs a limit well above 2700 s on this machine. The collective run of OD-AF-109 point 7 would serve if it selects and completes them; that was not established.
