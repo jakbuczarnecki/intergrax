@@ -26,6 +26,7 @@ const mission = (overrides: Partial<Schemas["MissionSummary"]> = {}): Schemas["M
   mission_id: "mission-7",
   execution_mode: "MANUAL",
   phase: "ITERATING",
+  candidate_phase: "EVALUATED",
   champion_candidate_id: "candidate-7",
   blueprint_version: 1,
   job_id: null,
@@ -218,6 +219,33 @@ describe("what the page shows", () => {
     expect(within(checklist).getByText(/the goal this mission is locked to/)).toBeTruthy();
     expect(within(checklist).getByRole("row", { name: /Doubtful invoices/ }).textContent).toContain("Failed: One invoice was paid");
     expect(within(checklist).getByRole("row", { name: /Every invoice/ }).textContent).toContain("Not recorded");
+  });
+
+  test("a manual mission stays at its goal, and the candidate says how far the work is", async () => {
+    open({
+      list_missions: () => ({
+        scenario_id: "REF-1",
+        missions: [mission({ phase: "GOAL_LOCKED", champion_candidate_id: null })],
+        next_after_id: null,
+      }),
+    });
+    await loaded();
+    const state = await part("Mission state");
+    expect(within(state).getByText(/Phase: Goal fixed, last candidate: evaluated\./)).toBeTruthy();
+    expect(within(state).getByText(/In this mode the mission stays at "Goal fixed"/)).toBeTruthy();
+    expect(state.textContent).not.toContain("GOAL_LOCKED");
+  });
+
+  test("a mission without a candidate says so and claims no progress", async () => {
+    open({
+      list_missions: () => ({
+        scenario_id: "REF-1",
+        missions: [mission({ phase: "GOAL_LOCKED", champion_candidate_id: null, candidate_phase: null })],
+        next_after_id: null,
+      }),
+    });
+    await loaded();
+    expect(within(await part("Mission state")).getByText(/Phase: Goal fixed, no candidate yet\./)).toBeTruthy();
   });
 
   test("the champion is marked, and a cost nobody recorded is not zero", async () => {

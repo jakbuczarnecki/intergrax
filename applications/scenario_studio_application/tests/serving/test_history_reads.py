@@ -36,6 +36,21 @@ def test_an_evaluated_run_is_listed_with_the_references_a_person_needs(studio: s
     assert all(item["mission_id"] == support.MISSION_ID for item in candidates)
 
 
+def test_a_manual_mission_shows_the_phase_of_its_candidate_beside_its_own(studio: support.Studio) -> None:
+    studio.walk_to("APPROVED")
+    [before] = studio.on("sfx.list_missions")["missions"]
+    for step in (studio.plan, studio.submit, studio.run_job, studio.sandbox, studio.seed_candidate, studio.evaluate):
+        step()
+
+    [after] = studio.on("sfx.list_missions")["missions"]
+
+    assert (before["execution_mode"], before["phase"], before["candidate_phase"]) == ("MANUAL", "GOAL_LOCKED", None)
+    # The mission record does not change in this mode; its candidate says how far the work is.
+    [candidate] = studio.on("sfx.list_candidates")["candidates"]
+    assert (after["phase"], after["candidate_phase"]) == ("GOAL_LOCKED", candidate["phase"])
+    assert candidate["phase"] == "EVALUATED"
+
+
 def test_a_package_in_a_run_is_listed_since_when_and_not_started_again(studio: support.Studio) -> None:
     studio.walk_to("SANDBOX_TESTED")
     assert studio.on("sfx.list_sandbox_runs")["unfinished"] == []

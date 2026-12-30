@@ -6,7 +6,7 @@ import type { Schemas, Scope } from "./api";
 import { useLoad, useScope } from "./hooks";
 import { Load, Tech } from "./parts";
 import { OpenRecord } from "./record";
-import { words } from "./words";
+import { missionPhase, words } from "./words";
 
 export type RunSummary = Schemas["SandboxRunSummary"];
 
@@ -110,7 +110,7 @@ function CandidateChoice({ scope, ids, onChange }: { scope: Scope; ids: RunIds; 
               value={ids.missionId}
               options={found.map((item) => [
                 item.mission_id,
-                `Started ${when(item.created_at)}, ${words(item.phase).toLowerCase()}, ${design(item.blueprint_version)}`,
+                `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}, ${design(item.blueprint_version)}`,
               ])}
               onChange={(missionId) => onChange({ ...ids, missionId, candidateId: "" })}
             />

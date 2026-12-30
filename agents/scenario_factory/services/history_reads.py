@@ -157,7 +157,11 @@ class CandidateListView(SfxContractModel):
 
 class MissionSummary(SfxContractModel):
     mission_id: Identifier
+    #: Of the mission record. Only a mission that runs by itself goes past ``GOAL_LOCKED``; in the
+    #: manual and assisted modes the work shows in ``candidate_phase``.
     phase: str
+    #: Of the champion, else of the most recently changed candidate; ``None``: no candidate yet.
+    candidate_phase: str | None = None
     execution_mode: str
     created_at: Timestamp
     updated_at: Timestamp
@@ -478,6 +482,7 @@ def _list_missions(ports: SfxPorts, command: ListScenarioRecordsCommand, context
             MissionSummary(
                 mission_id=mission.mission_id,
                 phase=mission.lifecycle_phase,
+                candidate_phase=shown[0].phase if shown else None,
                 execution_mode=mission.execution_mode,
                 created_at=history[0].created_at,
                 updated_at=mission.created_at,
