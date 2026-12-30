@@ -19,3 +19,17 @@ Module: `tests/qualification/roadmap_replay_x/_ecs_s2_01_rp19_prod_delta.py`, on
 ## Publication condition
 
 The row head must stay reachable from `development` after publication: merge by merge commit, not squash.
+
+## Runs
+
+Implementer runs, not a `witness=PASS` claim. Windows, `.venv` interpreter of the worktree, no xdist, every test run
+through `python scripts/hooks/igx_bounded.py run --name <name> --limit <seconds> -- <venv python> -m pytest <files> -q`.
+Both runs were made on the committed state `63a5949c116561fb0d933f14ac50859c37378f2b`.
+
+| Name | Files | Result | Seconds |
+|---|---|---|---|
+| `fixk-rp19-replay` | the six other replay ledger files, `s5_32/test_ecs_s5_42_register.py` and `s5_27/test_ecs_s5_27_campaign_b_closure.py` | 504 passed | 226 |
+| `fixk-rp19-freshness` | `test_roadmap_replay_x_row_head_freshness.py`, limit 9000 | 16 passed | 3277 |
+
+Not rerun for this re-pin: the other qualification suites (STATE-X, TRACE-X, COMPAT-X), the unit, application and
+architecture tests, including the witness test file of the row.
