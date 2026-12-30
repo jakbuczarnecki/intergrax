@@ -36,6 +36,15 @@ describe("Build", () => {
     expect(calls.find((call) => call.operation === "show_job")?.body["job_id"]).toBe("job-1");
   });
 
+  it("says in plain words why the folder for generated code was refused", async () => {
+    const failure = { code: "sfx.engineering.workspace_refused", message: "WorkspaceRefused: the handoff was refused" };
+    renderSignedIn(<Build scenarioId="REF-1" />, { list_artifacts: listed, show_job: () => ({ ...job, failure }) });
+
+    expect(await screen.findByText(/^Failure: The folder for generated code was refused/)).toBeTruthy();
+    expect(screen.getByText(failure.message)).toBeTruthy();
+    expect(screen.getByText(failure.code)).toBeTruthy();
+  });
+
   it("shows a refused action next to it", async () => {
     renderSignedIn(<Build scenarioId="REF-1" />, {
       list_artifacts: listed,

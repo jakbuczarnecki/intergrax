@@ -28,7 +28,7 @@ from agents.scenario_factory.contracts import (
     ScenarioBlueprint,
     SefJobRef,
 )
-from agents.scenario_factory.engineering import DeterministicScaffoldAdapter
+from agents.scenario_factory.engineering import DeterministicScaffoldAdapter, require_outside_checkout
 from agents.scenario_factory.engineering.agentic import AgenticEngineeringAdapter
 from agents.scenario_factory.engineering.agentic.ledger import DocumentStoreSubmissionLedger
 from agents.scenario_factory.engineering.delegated import DelegatedEngineeringAdapter, DelegatedSubmitSettings
@@ -179,7 +179,8 @@ def compose_ports(
     budgets = None if sandbox_budgets is None else SandboxBudgets.model_validate_json(sandbox_budgets)
     if sandbox_authority_level != "L1" and sandbox_authority_level != "L2":
         raise ValueError("the sandbox authority level is L1 or L2")
-    root = None if workspace_root is None else Path(workspace_root).resolve()
+    # Refused at start: with such a root every engineering job would fail, one by one.
+    root = None if workspace_root is None else require_outside_checkout(Path(workspace_root))
     safety = SafetyGateService()
     # Ports that need no scenario records stay bound when records are absent.
     base = SfxPorts(

@@ -387,6 +387,8 @@ describe("SCR-05 design", () => {
     const drawn = items(canvas);
 
     expect(within(canvas).getByRole("region", { name: "Goes to a person" }).textContent).toContain("Amount differs");
+    // Nothing composes a design by itself after a correction.
+    expect(screen.getByText(/compose the design again in the command line or the IDE/)).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText("List"));
 

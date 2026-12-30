@@ -37,6 +37,14 @@ const TONES: Record<Job["job_state"], Tone> = {
 
 const GATE_TONES: Record<Schemas["GateStatus"], Tone> = { PASSED: "ok", FAILED: "danger", ERRORED: "danger" };
 
+// The service stores the code of a refusal, not its text; these codes need a person outside Studio.
+const REFUSALS: Partial<Record<string, string>> = {
+  "sfx.engineering.workspace_refused":
+    "The folder for generated code was refused: it is missing, lies inside the platform repository or already holds other content. Ask the person who runs this host.",
+  "sfx.engineering.workspace_path_too_long":
+    "A generated file path is too long for this machine. Ask the person who runs this host for a shorter folder for generated code.",
+};
+
 function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged: () => void }) {
   const run = useAction();
   const checks = useAction();
@@ -55,8 +63,9 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
       </p>
       {job.failure ? (
         <div className="tone-danger">
-          <p>Failure: {job.failure.message}</p>
+          <p>Failure: {REFUSALS[job.failure.code] ?? job.failure.message}</p>
           <Tech>
+            {REFUSALS[job.failure.code] ? <p>{job.failure.message}</p> : null}
             <code>{job.failure.code}</code>
           </Tech>
         </div>

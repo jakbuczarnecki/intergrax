@@ -235,6 +235,14 @@ def _is_platform_checkout(directory: Path) -> bool:
     return (directory / "pyproject.toml").is_file() and (directory / "intergrax").is_dir()
 
 
+def require_outside_checkout(directory: Path) -> Path:
+    """The resolved directory; refused when it lies in a platform checkout, where nothing is generated."""
+    resolved = directory.resolve()
+    if any(_is_platform_checkout(folder) for folder in (resolved, *resolved.parents)):
+        raise WorkspaceRefused("generated code is never written into the repository")
+    return resolved
+
+
 #: Longest path Windows accepts for a directory without long-path support; files get a little more.
 _WINDOWS_PATH_LIMIT = 248
 
@@ -257,10 +265,7 @@ def _workspace(workspace_root: Path) -> Path:
         raise WorkspacePathTooLong("the workspace root exceeds the Windows path limit")
     if not workspace_root.is_absolute() or not workspace_root.is_dir():
         raise WorkspaceRefused("the workspace must be an existing absolute directory")
-    workspace = workspace_root.resolve()
-    if any(_is_platform_checkout(directory) for directory in (workspace, *workspace.parents)):
-        raise WorkspaceRefused("generated code is never written into the repository")
-    return workspace
+    return require_outside_checkout(workspace_root)
 
 
 def _generate(staging: Path, blueprint: ScenarioBlueprint, package: str, agent_slugs: tuple[str, ...]) -> None:

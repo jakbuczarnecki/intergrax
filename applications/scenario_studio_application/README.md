@@ -18,7 +18,8 @@ or several stops the start, and an unset one leaves the key refused. The local o
 below act only for the host tenant.
 
 Start-up fails closed without `SCENARIO_STUDIO_IDENTITY_PROVIDER` (integration slug). Also read:
-`SCENARIO_STUDIO_CORS_ALLOW_ORIGINS` (exact origins, `*` refused), `SCENARIO_STUDIO_WORKSPACE_ROOT`,
+`SCENARIO_STUDIO_CORS_ALLOW_ORIGINS` (exact origins, `*` refused), `SCENARIO_STUDIO_WORKSPACE_ROOT`
+(outside every platform checkout, else the start stops: generated code is never written into one),
 `SCENARIO_STUDIO_JOB_WORKER_PRINCIPAL_ID`, `SCENARIO_STUDIO_INCLUDE_MCP` (needs `fastmcp`).
 Platform resources are handed to the factory as `StudioResources` (`host/composition.py`); an
 operation whose port is not composed answers `sfx.port.unbound`.

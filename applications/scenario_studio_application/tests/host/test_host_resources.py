@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import tempfile
 from collections.abc import Awaitable, Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -13,6 +14,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from agents.scenario_factory.engineering import WorkspaceRefused
 from agents.scenario_factory.persistence import ApprovalSubject, LifecycleStore, SfxScope, approval_proposal
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.blueprint.support import APPROVER, evidence
@@ -206,6 +208,16 @@ def _ports(built: HostResources) -> SfxPorts:
     ports = compose_ports(built.resources, workspace_root=None, job_worker_principal_id=None)
     assert ports.records is not None and ports.memberships is not None
     return ports
+
+
+def test_a_workspace_root_inside_a_checkout_stops_the_start(tmp_path: Path) -> None:
+    inside = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory() as outside, _host(tmp_path, DictObjectStorage()) as built:
+        ports = compose_ports(built.resources, workspace_root=outside, job_worker_principal_id=None)
+        assert ports.workspace_root == Path(outside).resolve()
+
+        with pytest.raises(WorkspaceRefused, match="never written into the repository"):
+            compose_ports(built.resources, workspace_root=str(inside), job_worker_principal_id=None)
 
 
 def test_a_membership_survives_a_restart_and_other_tenants_are_not_members(tmp_path: Path) -> None:
