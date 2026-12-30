@@ -703,8 +703,10 @@ the ingest agent is not called. With the execution gate switched off the same te
 refuses to start when the enabled file watcher names another tenant. Two hosts of different tenants on one topic and
 group still take each other's jobs; this is documented, not repaired in code.
 
-Observed while testing, not repaired: the background task proof routes enqueue under `lkw-background-proof`, so on a
-tenant-bound host of another tenant the proof job fails in the same way.
+Correction (finding J2 of `INDEPENDENT_CHECK_FIXJ.md`): this section first said that the background task proof routes
+enqueue under `lkw-background-proof` and that the proof job therefore fails on a tenant-bound host. That was wrong. The
+name is only the laboratory default of `resolve_lkw_request_tenant`; on the booted strict host the routes enqueue under
+the host tenant. They are diagnostic routes, mounted in DEV and STAGE and not in PROD.
 
 I1: the reason written in the FIXI section above and in the code comment at enqueue, that no claim can serve a padded
 tenant id, was wrong. `claim_pending` strips the id and serves no other spelling, but `claim_task_for_wake` takes the
@@ -715,3 +717,21 @@ H4 and I2: tests added; each failed under the checker's mutation (m12, m14, f6),
 
 H3 and I4: no work needed (bases in the rows). H1, H2, I3 and I5 are OPEN_EC and wait for the Operator: none of these
 limitations is accepted here.
+
+## Settlement of the check of the FIXJ repair (ECS-S2-01-RP18)
+
+Rows and record only, no product change. Source: `INDEPENDENT_CHECK_FIXJ.md`. Nothing here is independently verified.
+
+J1: row FIXGH-G1 stays FIXED for what was repaired (the gate refusal of a covered foreign tenant, confirmed by the
+check, and the start refusal of a foreign file watcher tenant). The unchanged part, two hosts on the default Kafka
+topic and group taking each other's jobs, is now row FIXJ-J1, OPEN_EC, waiting for the Operator. It is not accepted.
+
+J2: the sentence about the proof routes in the FIXJ section above is corrected in place.
+
+J3: added as row FIXJ-J3 after reading both files. `docker/file-watcher-e2e.compose.yml` of the LKW application gives
+the watcher tenant `lkw-file-watcher-e2e`, its services read `../.env`, and `.env.example` sets
+`LOCAL_WORKSPACE_HOST_TENANT_ID=default`; a search of the `docker` and `scripts` directories of the application found
+no other setting of that variable. Not run.
+
+FIXF-NO-EXTRA stays OPEN_EC: in the root `pyproject.toml` at this revision `docling` is still named by the `dev` extra
+only and no extra names `requests`. Settling it changes `pyproject.toml`, which this item does not do.
