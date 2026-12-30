@@ -258,3 +258,9 @@ The level names L1 to L3 are not defined in a document; the mapping follows sect
 - Full CI runs `tests/unit` and gates; `tests/qualification` suites outside PT-B01 and the replay are not part of this verdict.
 - Three PDC-X impact-map nodes and the prod_q ext4 probe are class OUT for this M3 (OD-AF-107): not PASS.
 - The reviewer is an AI agent of the same model family as earlier auditors; independence here means it produced neither the judged evidence nor the judged tables.
+
+## Superseding note on AFS-W6-13 (2026-12-30, AFS-W7-05-P445)
+
+The statement of section 10.1 that AFS-W6-13 is NOT MET is superseded by the later re-ruling of row 6 in the
+[AFS-W6-13 closure table](../w6_audits/AFS_W6_13_PREDECESSOR_CLOSURE_TABLE.md) `:141-158` (PR 2414): row 6
+CLOSED-with-residual, 10/10, an advisory ruling with the limits stated there. The text above is kept as written.
