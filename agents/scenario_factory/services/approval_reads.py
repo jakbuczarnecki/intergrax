@@ -74,6 +74,9 @@ DECIDABLE_STATES: Final[tuple[LifecycleState, ...]] = (
     "SANDBOX_CERTIFIED",
     "ADMISSION_DOSSIER_READY",
 )
+#: ``UNCONFIRMED``: the decision records do not confirm the stored approval of this version.
+#: ``EARLIER_VERSION``: only an earlier version is approved.
+BlueprintDecision = Literal["APPROVED", "REJECTED", "UNCONFIRMED", "EARLIER_VERSION", "PENDING"]
 _BLUEPRINT_APPROVAL: Final = "BLUEPRINT_APPROVAL"
 
 
@@ -235,6 +238,23 @@ def _approvals_of(
         version = bound_version(binding, None)
         if version is not None and version[0] == artifact_id:
             yield version[1], approval_summary(ports, scope, binding, *version)
+
+
+def blueprint_decision(ports: SfxPorts, scope: SfxScope, blueprint: ScenarioBlueprint) -> BlueprintDecision | None:
+    """What people decided on the current blueprint version; ``None``: this host cannot read decisions."""
+    if ports.decision_bindings is None or not isinstance(ports.decision_approvals, RejectionReader):
+        return None
+    approvals = tuple(_approvals_of(ports, scope, blueprint.artifact_id, blueprint.work_item_id))
+    of_current = [item.verdict for number, item in approvals if number == blueprint.version]
+    if "APPROVED" in of_current:
+        return "APPROVED"
+    if _rejection_of(ports, blueprint) is not None:
+        return "REJECTED"
+    if of_current:
+        return "UNCONFIRMED"
+    if any(item.verdict == "APPROVED" for number, item in approvals if number < blueprint.version):
+        return "EARLIER_VERSION"
+    return "PENDING"
 
 
 def _list_rejections(ports: SfxPorts, command: ListRejectionsCommand, context: SfxRequestContext) -> SfxResult:

@@ -951,6 +951,7 @@ WORLDS: dict[str, Callable[[Path], World]] = {
     "sfx.list_candidates": _studio_world(_seed_listing(_named({}))),
     "sfx.read_evidence": _studio_world(_seed_recorded_run("sfx.read_evidence")),
     "sfx.read_rule_checks": _studio_world(_seed_recorded_run("sfx.read_rule_checks")),
+    "sfx.read_steps": _studio_world(_seed_listing(_named({}))),
     "sfx.compare_versions": _studio_world(
         _seed_listing(
             _named({"artifact_id": f"sfx:{studio_support.SCENARIO}:blueprint", "from_version": 1, "to_version": 1})

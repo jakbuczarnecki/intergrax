@@ -297,7 +297,7 @@ class ComparisonView(SfxContractModel):
     report: CandidateComparisonReport
 
 
-def _of_kind[RecordT: SfxRecord](
+def current_records[RecordT: SfxRecord](
     records: SfxArtifactStore, scope: SfxScope, scenario_id: str, kind: str, record_type: type[RecordT]
 ) -> list[tuple[str, RecordT]]:
     """The current record of every artifact of ``kind`` in the scenario."""
@@ -328,7 +328,7 @@ def _blueprint_versions(records: SfxArtifactStore, scope: SfxScope, scenario_id:
 
 
 def _jobs_by_tree(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) -> dict[str, str]:
-    found = _of_kind(records, scope, scenario_id, ENGINEERING_JOB_KIND, EngineeringJobRecord)
+    found = current_records(records, scope, scenario_id, ENGINEERING_JOB_KIND, EngineeringJobRecord)
     found.sort(key=lambda item: (item[1].created_at, item[0]))
     return {
         job.output.generated_tree_digest: artifact_id.rsplit(":", 1)[1]
@@ -445,7 +445,7 @@ def _candidates(records: SfxArtifactStore, scope: SfxScope, scenario_id: str) ->
             improvement_hypothesis=item.improvement_hypothesis,
             cost_counters=_costs(item.cost_counters),
         )
-        for artifact_id, item in _of_kind(records, scope, scenario_id, ITERATION_KIND, CandidateIteration)
+        for artifact_id, item in current_records(records, scope, scenario_id, ITERATION_KIND, CandidateIteration)
     ]
     return sorted(found, key=lambda item: (item.updated_at, item.mission_id, item.candidate_id), reverse=True)
 
@@ -470,7 +470,7 @@ def _list_missions(ports: SfxPorts, command: ListScenarioRecordsCommand, context
     records = records_of(ports)
     candidates = _candidates(records, scope, command.scenario_id)
     found: list[MissionSummary] = []
-    for artifact_id, mission in _of_kind(records, scope, command.scenario_id, MISSION_KIND, MissionRecord):
+    for artifact_id, mission in current_records(records, scope, command.scenario_id, MISSION_KIND, MissionRecord):
         own = [item for item in candidates if item.mission_id == mission.mission_id]
         shown = [item for item in own if item.candidate_id == mission.champion_candidate_id] or own
         history = records.history(scope, artifact_id, MissionRecord)
@@ -499,7 +499,9 @@ def _list_metric_declarations(
     scope = scope_of(context, command.workspace_id)
     records = records_of(ports)
     found: list[MetricDeclarationSummary] = []
-    for artifact_id, _ in _of_kind(records, scope, command.scenario_id, METRIC_DECLARATION_KIND, MetricDeclaration):
+    for artifact_id, _ in current_records(
+        records, scope, command.scenario_id, METRIC_DECLARATION_KIND, MetricDeclaration
+    ):
         declared = records.get(scope, artifact_id, 1, MetricDeclaration)
         if declared is None or command.mission_id not in (None, declared.mission_id):
             continue
@@ -524,7 +526,9 @@ def _list_comparisons(ports: SfxPorts, command: ListComparisonsCommand, context:
     scope = scope_of(context, command.workspace_id)
     records = records_of(ports)
     service = CandidateComparisonService(records)
-    reports = _of_kind(records, scope, command.scenario_id, CANDIDATE_COMPARISON_REPORT_KIND, CandidateComparisonReport)
+    reports = current_records(
+        records, scope, command.scenario_id, CANDIDATE_COMPARISON_REPORT_KIND, CandidateComparisonReport
+    )
     found = [
         ComparisonSummary(
             mission_id=report.mission_id,

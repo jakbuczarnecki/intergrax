@@ -74,6 +74,7 @@ from .product import PRODUCT_OPERATIONS
 from .reads import READ_OPERATIONS
 from .registration import PACKAGE_OPERATIONS
 from .results import SessionOpenedView
+from .steps import STEP_OPERATIONS
 from .support import (
     Operation,
     actor_of,
@@ -537,6 +538,7 @@ _OPERATIONS: tuple[Operation, ...] = (
     *READ_OPERATIONS,
     *HISTORY_READ_OPERATIONS,
     *INTERVIEW_READ_OPERATIONS,
+    *STEP_OPERATIONS,
     *APPROVAL_READ_OPERATIONS,
 )
 
