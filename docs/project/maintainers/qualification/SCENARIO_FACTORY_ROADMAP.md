@@ -1046,7 +1046,7 @@ The product does not change, by default, the shared Execution Environment: no ch
 
 | Item | State and effect |
 |---|---|
-| Toolkit v0 (SFX-P4-A01, A02) | Published proposal-only (L1) guidance; stays as published; the walkthrough was done on 2026-12-29 as `SIMULATED`, accepted with findings (SFX-U28; condition PF-3 of GATE-SFX-ENTRY, F-04) |
+| Toolkit v0 (SFX-P4-A01, A02) | Published proposal-only (L1) guidance; stays as published; the walkthrough was done on 2026-12-30 as `SIMULATED`, accepted with findings (SFX-U28; condition PF-3 of GATE-SFX-ENTRY, F-04) |
 | SFX-P4-B01, SFX-P4-B02 | Superseded for this requirement by D1; IDs, provenance and original scope kept in the [source register](SCENARIO_FACTORY_SOURCE_REGISTER.md#3-historical-unit-disposition-58-r1-and-37-r2); not implemented and not marked implemented; successor SFX-U28 |
 | SFX-P10-08 (toolkit v1) | Carried by SFX-U28; its dependency on SFX-P4-B01 is removed |
 | OD-SFX-03 | Scoped supersession: `agent-env/` skills, rules and agents are no longer the required offline front door of toolkit v1; the offline CLI and the live MCP surface stay |
