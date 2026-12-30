@@ -172,3 +172,49 @@ Searched the 5 `intergrax/` files executed in the rerun, and the `reference_subs
 - `test_reference_physical_egress_qualification.py:50` and :75 (`platform.system`).
 
 By reading, none of these branches leads into one of the 36 changed files. Branches that depend on real kernel behaviour or on real subprocess results were not executed.
+
+## Import-time hunk note on the 13 collection-imported files (2026-12-30, item AFS-W7-05-P443)
+
+Facts only, no verdict. By reading the [committed patch](AFS_W7_05_SEC05_evidence/sec05_14_files_277d417a_af686cd4.patch)
+(`277d417a` to M3) and by `git grep`; nothing was executed for this note. Line numbers are M3-side. Fourteen changed files are
+collection-imported; `application_owned_tool_wiring.py` changes only a function body, which leaves the 13 below. Not
+independently reviewed.
+
+"Shared object" means a registry or global object used by the sandbox, catalog or egress objects of the 12 test bodies. Those
+are: the fixtures `reference_backend` and `qualification_runner` (`test_reference_physical_egress_qualification.py:58-70`),
+`ReferenceSandboxBackend.create_session_with_security` (:139, :212, :226), `HostedSandboxSession.open` (:152),
+`QualificationSandboxProvider` and `QualificationRunner` (:189-191), `canonicalize_network_egress_allowlist` (:143), and the
+integration catalog through the autouse fixture `tests/conftest.py:16-22` (globals
+`intergrax/integrations/registry/catalog.py:30-39`).
+
+| File (M3 lines) | Import-time change | Registers, decorates or mutates |
+| --- | --- | --- |
+| `application_owned_tool_conformance.py` :5, :44 | `noqa` comment; new parameter `wiring_tenant_id: str \| None = None` | A `None` default; no shared object named |
+| `harness_host_runtime.py` :251, :327-328 | Imports `TenantBoundHostTaskExecution`; two keyword parameters with constant defaults | Loads `host_tenant_gate` (next rows); the defaults mutate nothing |
+| `runtime/nexus/tools/invoker.py` :159, :675 | Imports `effective_wiring_for_request`; new method `_require_run_tenant_matches_wiring` | Adds a name to the module and a method to `RuntimeToolInvoker`; no shared object named |
+| `runtime/task/host_tenant_gate.py` (new) | Imports; `_LOGGER = logging.getLogger(__name__)`; constant; `HostTenantRefused(PermissionError)`; a function; `TenantBoundHostTaskExecution(HostTaskExecution)` with `@dataclass(frozen=True, slots=True)` and a `@classmethod` | `getLogger` adds an entry to the process-wide logging manager. The decorators act on the new class only. The subclass is added to interpreter class bookkeeping of its base |
+| `tools/core/run_tenant_handler.py` :9, :16-33, :45-69 | `typing` import; two constants; `RunTenantRefusedError`; a function; `RunTenantBoundToolHandler(ServiceToolHandler)` with `ClassVar`s | New classes only; the subclass is added to interpreter and `ABC` bookkeeping of its bases |
+| `tools/providers/codecraft/service.py` :23 | Imports `get_session_manager` instead of `CodeCraftSessionManager` | Rebinds a module name; the manager is called inside function bodies (:155-161) |
+| `tools/providers/database/handlers.py` :6-39 | Imports; one constant; new base `_InvocationBoundSqlHandler`; two handler classes re-based | Class creation only; no registration call in the hunks |
+| `tools/providers/eval/handlers.py` :7-59 | Imports, import order, layout; `EvalTrajectoryHandler` base changed to `RunTenantBoundToolHandler` | Class creation only |
+| `tools/providers/rag/ingest_job_service.py` :16 | Imports `bind_idempotency_key_to_tenant` | Loads `rag/run_tenant` (next rows); no statement of its own besides the import |
+| `tools/providers/rag/ingest_service.py` :7-19 | Import changes | Binds module names; no statement besides imports |
+| `tools/providers/rag/run_tenant.py` (new) | Imports; three constants; an exception class; two functions; two handler classes, one with `ClassVar` overrides | New classes only, with the same interpreter bookkeeping |
+| `tools/providers/records/handlers.py` :4-71 | `noqa`, imports, new base `_RunTenantPartitionHandler`, six classes re-based | Class creation only |
+| `tools/registry/runtime.py` :8-77 | `noqa` comments; `RegisteredTool` field `wiring_tenant_id: str \| None = None`; `ToolRegistry.register` keyword parameter with `None` default | Changes the shape of `RegisteredTool` and the signature of `register`; nothing is registered at import |
+
+Searches and their limits:
+
+- An added-line search of the patch for `register_integration`, `_CATALOG`, `_REGISTRATION`, `.register(`, `globals(` and
+  `setattr(` has no match. No hunk writes the integration catalog. The only decorators on added lines are the two in
+  `host_tenant_gate.py`.
+- `git grep` for `__init_subclass__` and `metaclass` in the base modules searched (`tools/core/handler.py`,
+  `tools/tool_executor.py`, `runtime/execution/host_task.py`) has no match.
+- `git grep` for `__subclasses__`, `gc.get_objects` and logger enumeration over `reference_substrate`,
+  `tests/integration/providers/sandbox_host/qualification`, `runtime/sandbox` and the catalog module showed no match, so no reader
+  of the interpreter or logging bookkeeping named above was found in that scope.
+
+**Conclusion by reading:** no import-time hunk was found to register, decorate or mutate a shared object in the sense above; the
+effects found are class creation, module-name binding and one new logger. **Not established:** effects of the module bodies that
+these new imports load transitively (they were not read for this note); the absence of an enumerating reader outside the searched
+scope; anything that only a run on the Linux root environment would show.
