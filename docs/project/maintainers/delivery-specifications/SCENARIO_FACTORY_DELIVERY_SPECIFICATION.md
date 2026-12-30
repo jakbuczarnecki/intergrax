@@ -3,7 +3,7 @@
 **Document class:** executive delivery specification (Specification-Driven Development).
 **Parent documents:** [SCENARIO-FACTORY-X product roadmap](../qualification/SCENARIO_FACTORY_ROADMAP.md) (canonical, ACCEPTED) and its companion set: [requirement trace](../qualification/SCENARIO_FACTORY_REQUIREMENT_TRACE.md), [source register](../qualification/SCENARIO_FACTORY_SOURCE_REGISTER.md), [progress register](../qualification/SCENARIO_FACTORY_PROGRESS_REGISTER.md), [Operator decision register](../qualification/SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md).
 **Canonical role:** this document is the **only** canonical source of detailed task definitions for SCENARIO-FACTORY-X. Any other task list, batch plan, ticket split, WBS or DAG for SCENARIO-FACTORY-X is historical or derived; where such a list disagrees with this document on the cut of work, this document wins. It does not override the roadmap set on scope, units, dependencies, gates, milestones, closure criteria, requirements or decisions; on such a conflict this document is corrected. The roadmap, the architecture documents and the registers stay canonical for what they own; this document adds no requirement that they do not already state, only the decomposition into tasks, the dependencies of the eight gate tasks and the acceptance wording.
-**Spec baseline:** `development` at `524805e7c0f8df4f66d515de73d9ec1445b6384f` (2026-12-26). **Revision:** 1.1 (2026-12-26; forward delivery flow, sections 1.8a and 1.8b, under [OD-SFX-22](../qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md); proposed until the Operator merges it). Previous: 1.0 (2026-12-13, baseline `5459f9759b962d47440f139bcf6855f632718bdc`). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4. The document itself starts no work; the Operator's order does (section 3.4).
+**Spec baseline:** `development` at `524805e7c0f8df4f66d515de73d9ec1445b6384f` (2026-12-26). **Revision:** 1.2 (2026-12-29; roles of external people are played by independent sessions, under [OD-SFX-26](../qualification/scenario_factory_x/operator_decisions/OD-SFX-26.md); proposed until the Operator merges it). Previous: 1.1 (2026-12-26; forward delivery flow, sections 1.8a and 1.8b, under [OD-SFX-22](../qualification/scenario_factory_x/operator_decisions/OD-SFX-22.md)); 1.0 (2026-12-13, baseline `5459f9759b962d47440f139bcf6855f632718bdc`). The document is state-free: it defines *what* must be true, not *what is currently true*. Current status lives in the registers named in section 1.4. The document itself starts no work; the Operator's order does (section 3.4).
 
 ---
 
@@ -222,7 +222,7 @@ Threat families: T-R2-01 grant expansion through injection; T-R2-02 submit witho
 
 #### 1.8.8 Usability
 
-Lifecycle steps: Describe, Discover, Understand, Design, Configure, Approve, Build, Test, Run, Present, Improve. Targets proposed under OD-SFX-07, binding only once signed: business user from Describe to the first sandbox result at most 45 minutes; engineer from the first IDE prompt to a validated blueprint at most 20 minutes; task success at least 80%; SUS at least 75; zero secret values exposed; zero critical defects open at the exit of SFS-W5-05. Participants are real people; simulated participants are never a result.
+Lifecycle steps: Describe, Discover, Understand, Design, Configure, Approve, Build, Test, Run, Present, Improve. Targets proposed under OD-SFX-07, binding only once signed: business user from Describe to the first sandbox result at most 45 minutes; engineer from the first IDE prompt to a validated blueprint at most 20 minutes; task success at least 80%; SUS at least 75; zero secret values exposed; zero critical defects open at the exit of SFS-W5-05. Participants, moderators and evaluators are independent agent sessions ([OD-SFX-26](../qualification/scenario_factory_x/operator_decisions/OD-SFX-26.md); rule 4 of section 1.8a). Their results are labelled `SIMULATED`, show defects of the product and its texts, and are no statement about real users.
 
 ### 1.8a Execution contract
 
@@ -231,7 +231,7 @@ Lifecycle steps: Describe, Discover, Understand, Design, Configure, Approve, Bui
 1. **One inventory, one evidence portfolio.** Every task has one position: not implemented, IMPLEMENTED – PENDING VERIFICATION, verified, decision pending, or accepted. One evidence item may support several verdicts; each verdict is stated separately.
 2. **Carry-forward and selective impact.** A verdict stays valid while its inputs are unchanged; at a later SHA it counts as input-equivalent evidence. A change invalidates only the evidence whose inputs it touches. Where the mapping is uncertain, that obligation is verified again, not its stage. A changed document, commit number or pin alone repeats nothing, unless a check reads that content. The GEN rule of section 1.8.7 is stricter and prevails for SFS-W5-01..04.
 3. **Scoped repair.** A defect is repaired in the task that owns it, and only the invalidated checks are repeated. Findings are repaired in one batch where possible. No task, stage or milestone is reset as a whole. A failed record is kept. A security defect or a failed mandatory test is never downgraded.
-4. **Decisions.** Reserved decisions, human walkthroughs, usability rounds and signatures are never simulated, inferred or assumed. They are prepared in advance and requested together (section 3.5). A missing one blocks only the tasks whose Acceptance needs it.
+4. **Decisions and external roles.** Reserved decisions, signatures and approvals by a named human inside the product are never simulated, inferred or assumed. They are prepared in advance and requested together (section 3.5). A missing one blocks only the tasks whose Acceptance needs it. External people are not engaged: usability participants, walkthroughs and other tests, checks and analyses by outsiders are done by independent sessions ([OD-SFX-26](../qualification/scenario_factory_x/operator_decisions/OD-SFX-26.md)). Such a session has not worked on the object it judges, receives only what the role would receive, never the expected answer, and never GEN content. The person or session that scores the result is a different one. Every such result is labelled `SIMULATED` and is never presented as a study with people.
 5. **Repository safeguards stay.** This contract grants no exception from hooks, required checks, review or merge policy, and no right to publish.
 6. **No repetition without cause.** Every qualification run has a recorded reason. No further administrative stage is added.
 
@@ -256,7 +256,7 @@ The phases are working modes of one goal. They are not stages, tasks or gates an
 
 A task carries the gates named in its **Depends**, hard or soft. A test double serves the development of tests only and is never final evidence for a real mechanism. SFX does not build a missing contract or mechanism of another owner: the need is agreed with the owner, and only the part that needs it waits.
 
-**A.** Work starts with an inventory of `development`, surviving branches, worktrees and open pull requests; existing unique work is integrated, not redone. Tests are written with the change. Pytest, broad CI, qualification runs, certifications and independent audits are not run in this phase, apart from what the repository safeguards run themselves. Implementation order follows real code interfaces; an interface that is not yet verified is sufficient to build on. No product change is merged to `development`. Two preconditions of real measurements stay strict. First, no factory code (the implementation tasks of W1..W4) is written before the GEN set is in custody outside agent workspaces (SFS-W0-03, PF-4): the seal shows that the set is unchanged, not that no implementer has read it, and a later reveal proves generalization only if the factory was built without access to the set. Second, no code of the Studio web product (SFS-W4-02, and the mission cockpit in the Studio of SFS-W4-03) is written before usability round 0 (SFS-W0-01) has been held with real participants, because its baseline must come from users who judge the static prototype. The API, CLI and MCP parts of SFS-W4-03 do not wait for it.
+**A.** Work starts with an inventory of `development`, surviving branches, worktrees and open pull requests; existing unique work is integrated, not redone. Tests are written with the change. Pytest, broad CI, qualification runs, certifications and independent audits are not run in this phase, apart from what the repository safeguards run themselves. Implementation order follows real code interfaces; an interface that is not yet verified is sufficient to build on. No product change is merged to `development`. Two preconditions of real measurements stay strict. First, no factory code (the implementation tasks of W1..W4) is written before the GEN set is in custody outside agent workspaces (SFS-W0-03, PF-4): the seal shows that the set is unchanged, not that no implementer has read it, and a later reveal proves generalization only if the factory was built without access to the set. Second, no code of the Studio web product (SFS-W4-02, and the mission cockpit in the Studio of SFS-W4-03) is written before usability round 0 (SFS-W0-01) has been held, because its baseline must come from participants who judge the static prototype and not a product that already exists. The API, CLI and MCP parts of SFS-W4-03 do not wait for it.
 
 **B.** The qualification SHA is a commit of the integration branch with the complete implementation. Technical verification of all packages, integration and negative tests, the adversarial suite and independent reviews are taken at this SHA, may run in parallel, and do not wait for the consumption gates unless they use the gated mechanism. The real runs follow in their real order: SFS-W2-12, SFS-W3-05, SFS-W5-01..03, then SFS-W5-05..07 with every repair they cause, and only then SFS-W5-04. The GEN set is revealed last among them, on a candidate that is already integrated with the `development` state it is to be published on, because any factory change after the reveal requires the full rerun of section 1.8.7. After a repair the SHA moves forward, and rule 2 of section 1.8a decides what is repeated.
 
@@ -274,7 +274,7 @@ A task carries the gates named in its **Depends**, hard or soft. A test double s
 | C-DOC | Documentation: no behaviour claim without evidence; registers updated only with evidence-backed status. |
 | C-AUD | Independent audit, evaluation or certification: the auditor did not implement; verdict per item; bound to an exact SHA; findings carry severity; verdict recorded in the register named by the task. |
 | C-DEC | Decision record: recorded by the deciding authority with options, chosen option, consequence and binding SHA where applicable; reserved decisions per H14. |
-| C-RUN | Qualification or measurement run: executed at the stated pinned SHA from a clean checkout; command lines, exit codes, provider calls, spend and artifact digests recorded; negative results kept. Human rounds record participants by code only. |
+| C-RUN | Qualification or measurement run: executed at the stated pinned SHA from a clean checkout; command lines, exit codes, provider calls, spend and artifact digests recorded; negative results kept. Usability rounds record participants by code only and carry the label of rule 4 of section 1.8a. |
 
 ### 1.10 Verification classes
 
@@ -286,7 +286,7 @@ A task carries the gates named in its **Depends**, hard or soft. A test double s
 | V-DOC | Link check and consistency check pass; register entries updated with evidence links. |
 | V-AUD | Report with SHA, scope, per-item verdict and independence statement. |
 | V-DEC | Decision record present with the fields of C-DEC. |
-| V-RUN | Run record (SHA, environment, commands, exit codes, provider calls, spend, digests) stored under `.tmp/proof/sfx/<run-id>/` and promoted to the qualification path named by the register; reproducible. For human rounds: the round report, with raw artifacts and recordings kept outside the repository. |
+| V-RUN | Run record (SHA, environment, commands, exit codes, provider calls, spend, digests) stored under `.tmp/proof/sfx/<run-id>/` and promoted to the qualification path named by the register; reproducible. For usability rounds: the round report, with the raw session records kept outside the repository. |
 
 Implementation tasks are verified with targeted tests of the changed behaviour, written with the change and run in phase B (section 1.8b). Full reference runs, benchmarks, parity suites and qualification suites run only at the tasks that name them: SFS-W2-10, SFS-W2-12, SFS-W3-05, SFS-W4-01 and stage W5. Test selection, resource limits and result reuse belong to the Execution Environment, not to this document.
 
@@ -371,13 +371,13 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 #### SFS-W0-01 Usability round 0 baseline on the static prototype
 - **Legacy refs:** SFX-U38; SFX-P3-01.
-- **Goal:** journeys and information architecture are checked with users, and a time-to-scenario proxy baseline exists, before any Studio web code.
+- **Goal:** journeys and information architecture are checked from the position of users, and a time-to-scenario proxy baseline exists, before any Studio web code.
 - **Scope:** round 0 of the [usability protocol](../qualification/scenario_factory_x/SFX_USABILITY_PROTOCOL.md): static prototype, REF-1 text walk-through, five participants, before any Studio web code (SFS-W4-02 and the cockpit of SFS-W4-03); the baseline is an input to the OD-SFX-07 targets and the findings feed the Studio build.
 - **Requirements:** REQ-SFX-025 (RT).
 - **Contracts:** C-RUN; H13, H14.
 - **Depends:** none.
 - **Results:** round 0 report with proxy baseline and concept defects.
-- **Acceptance:** time-to-scenario proxy baseline recorded and critical concept defects recorded [SFX-P3-01]; the round was held with the five real participants of the protocol, each with recorded consent.
+- **Acceptance:** time-to-scenario proxy baseline recorded and critical concept defects recorded [SFX-P3-01]; the round was held with the five participants of the protocol, each an independent session under [OD-SFX-26](../qualification/scenario_factory_x/operator_decisions/OD-SFX-26.md), scored by a session that did not take part; the report is labelled `SIMULATED`.
 - **Evidence:** V-RUN (round 0 report [SFX-P3-01]).
 - **Sources:** RM 4.0 (SFX-U38); RT.
 
@@ -405,15 +405,15 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Evidence:** V-DEC (custodian record); digest output without content.
 - **Sources:** RM 3.2, 8.2; `scenario_factory_x/SFX_GEN_SET_SEAL.md`.
 
-#### SFS-W0-04 IDE Toolkit v0 walkthrough by the Operator (PF-3)
+#### SFS-W0-04 IDE Toolkit v0 walkthrough (PF-3)
 - **Legacy refs:** PF-3; SFX-P4-A01.
-- **Goal:** a human has used the IDE Toolkit v0 on the REF-1 problem text and the result is known before any SFX product is accepted or published.
-- **Scope:** one real walkthrough by the Operator of the delivered toolkit v0 on the REF-1 problem text, result and findings recorded. A simulated or agent-run walkthrough does not settle it.
+- **Goal:** the IDE Toolkit v0 has been used on the REF-1 problem text by someone who did not build it, and the result is known before any SFX product is accepted or published.
+- **Scope:** one complete walkthrough of the delivered toolkit v0 on the REF-1 problem text, result and findings recorded. An independent session plays the Operator's role ([OD-SFX-26](../qualification/scenario_factory_x/operator_decisions/OD-SFX-26.md)); the toolkit runs in another session, so that no session answers its own questions.
 - **Requirements:** RM section 3.2 (GATE-SFX-ENTRY, PF-3); REQ-SFX-026.
 - **Contracts:** C-DEC; H14, H16.
-- **Depends:** none (external action: Operator).
+- **Depends:** none.
 - **Results:** walkthrough record with result and findings; findings handed to SFX-U28.
-- **Acceptance:** the record names the Operator, date, SHA, problem text, each step reached, findings and the result; no step is reported that was not performed.
+- **Acceptance:** the record names the role sessions, date, SHA, problem text, each step reached, findings and the result, and is labelled `SIMULATED`; no step is reported that was not performed.
 - **Evidence:** V-DEC (walkthrough record).
 - **Sources:** RM 3.2; `scenario_factory_x/SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md`.
 
@@ -853,7 +853,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 - **Depends:** SFS-W0-03; soft: SFS-W1-03, SFS-W2-09, SFS-W4-01, SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME).
 - **Evidence inputs:** product inputs SFS-W1-03, SFS-W2-09, SFS-W4-01; gate records SFS-W0-07, SFS-W0-08.
 - **Results:** product IDE extension over the shared service layer with explicit installation and invocation.
-- **Acceptance:** IDE artifacts are identical to Studio artifacts [SFX-P10-08]; the Operator walkthrough on the REF-1 text is recorded with its result [SFX-P4-A01]; persona briefs stay read-only except architect drafts [SFX-P4-A02]; surface equivalence, offline CLI and live MCP (REQ-SFX-026); installation and invocation are explicit; shared environment unchanged [D1].
+- **Acceptance:** IDE artifacts are identical to Studio artifacts [SFX-P10-08]; the walkthrough on the REF-1 text (SFS-W0-04) is recorded with its result [SFX-P4-A01]; persona briefs stay read-only except architect drafts [SFX-P4-A02]; surface equivalence, offline CLI and live MCP (REQ-SFX-026); installation and invocation are explicit; shared environment unchanged [D1].
 - **Evidence:** V-PROD (parity tests; log [SFX-P10-08]; walkthrough record [SFX-P4-A01]; toolkit review record [SFX-P4-A02]; parity tests; write-set check [D1]).
 - **Sources:** RM 4.6 (SFX-U28); RT.
 
@@ -912,13 +912,13 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 #### SFS-W5-05 Usability qualification
 - **Legacy refs:** SFX-U33; SFX-P12-05, R2-W7-05.
 - **Goal:** business users and engineers reach their results safely and within the targets.
-- **Scope:** three think-aloud rounds tied to REF-1..3 with five participants each; refinement backlog; mission cockpit rehearsal.
+- **Scope:** three think-aloud rounds tied to REF-1..3 with five participants each, played by independent sessions, new ones in every round ([OD-SFX-26](../qualification/scenario_factory_x/operator_decisions/OD-SFX-26.md)); refinement backlog; mission cockpit rehearsal.
 - **Requirements:** REQ-SFX-025 (RT).
 - **Contracts:** C-RUN; H13, H14; Operator decisions: OD-SFX-07.
 - **Depends:** SFS-W0-07 (GATE-SFX-ENTRY), SFS-W0-08 (GATE-INTELLIGENCE-CONSUME), SFS-W1-01, SFS-W1-02, SFS-W1-03, SFS-W1-04, SFS-W1-05, SFS-W1-06, SFS-W2-02, SFS-W2-03, SFS-W2-04, SFS-W2-05, SFS-W2-06, SFS-W2-07, SFS-W2-09, SFS-W2-11, SFS-W3-02, SFS-W4-01, SFS-W4-02, SFS-W4-03, SFS-W4-06; soft: SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Evidence inputs:** qualification inputs SFS-W5-01, SFS-W5-02, SFS-W5-03.
 - **Results:** usability reports of rounds 1 to 3; refinement backlog; cockpit rehearsal record.
-- **Acceptance:** 0 critical defects open; targets of RM section 8.3 [SFX-P12-05]; no safety ambiguity in the rehearsal; it does not replace the three rounds [R2-W7-05]; SFS-W5-01, SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for the usability targets.
+- **Acceptance:** 0 critical defects open; targets of RM section 8.3 [SFX-P12-05], as OD-SFX-07 sets them for rounds played by sessions (without that statement the criterion stays open; it is never read as met); no safety ambiguity in the rehearsal; it does not replace the three rounds [R2-W7-05]; SFS-W5-01, SFS-W5-02, SFS-W5-03 are accepted before the evidence of this task counts; OD-SFX-07 is signed for the usability targets.
 - **Evidence:** V-RUN (usability reports for rounds 1 to 3 [SFX-P12-05]; protocol; report [R2-W7-05]).
 - **Sources:** RM 4.7 (SFX-U33); RT.
 
@@ -1054,16 +1054,14 @@ After the Operator merges this revision, one goal is opened from it with the goa
 
 ### 3.5 Operator and owner actions, grouped
 
-Every action below needs a human or an external owner; an agent prepares it and never performs, simulates or assumes it. The decision register states which are open.
+Usability rounds, the PF-3 walkthrough and other work of outsiders are no Operator actions ([OD-SFX-26](../qualification/scenario_factory_x/operator_decisions/OD-SFX-26.md)). Every action below needs a human or an external owner; an agent prepares it and never performs, simulates or assumes it. The decision register states which are open.
 
 | Group | Action | Needed for |
 |---|---|---|
-| 1. As early as possible | Usability round 0 with five real participants (SFS-W0-01) | start of SFS-W4-02 and of the cockpit of SFS-W4-03; input to OD-SFX-07 |
-| 1. As early as possible | PF-3: the Operator's own walkthrough of IDE Toolkit v0 on the REF-1 problem text (SFS-W0-04) | GATE-SFX-ENTRY |
 | 1. As early as possible | PF-4: custody of the GEN set outside agent workspaces and integrity re-confirmed by an entitled owner (SFS-W0-03). **First action: no factory code starts before it** | start of every implementation task of W1..W4; GATE-SFX-ENTRY |
 | 2. Before the real runs | OD-SFX-07 targets, OD-SFX-08 inclusion of REF-2 and REF-3, OD-SFX-R2-01 autonomy envelope | acceptance of the tasks that name them |
 | 2. Before the real runs | OD-SEF-R2, OD-SEF-04, OD-SEF-07 or its successor (SEF-X owner) | GATE-SEF-CONSUME; delegated submission |
-| 2. Before the real runs | Human approvals, the HO-2 submit, participants of the usability rounds and independent evaluators | SFS-W2-12, SFS-W3-05, W5 |
+| 2. Before the real runs | Human approvals and the HO-2 submit | SFS-W2-12, SFS-W3-05, W5 |
 | 3. Before certification | OD-ECAP-16 (ECAP owner and Operator) | SFS-W5-08 |
 | 4. Closure | OD-SFX-11 | SFS-W6-01 |
 | Outside SFX | OD-SFX-13 owner of per-scenario production admission | production admission only |

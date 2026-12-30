@@ -27,7 +27,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | ADR-SFX-001..006 | Accepted as amended on 2026-12-13 ([OD-SFX-06](scenario_factory_x/operator_decisions/OD-SFX-06.md)) |
 | OD-SFX-05, 09, 14 | Decided on 2026-12-13 ([decision register](SCENARIO_FACTORY_OPERATOR_DECISION_REGISTER.md), section 2.3) |
 
-**Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (Operator walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) SETTLED on 2026-12-27 by [OD-SFX-23](scenario_factory_x/operator_decisions/OD-SFX-23.md) with a new set (`SFX-GEN-SEAL-02`); access is restricted by a rule, not by a technical barrier. The recorded GEN digest shows integrity only. PF-4 no longer holds back the start of factory code (OD-SFX-22).
+**Open entry conditions of GATE-SFX-ENTRY (F-04):** PF-3 (walkthrough of IDE Toolkit v0 on the REF-1 problem text, with the recorded result) OPEN; done by independent sessions as `SIMULATED` under [OD-SFX-26](scenario_factory_x/operator_decisions/OD-SFX-26.md). Three walkthroughs are recorded; none of them meets both OD-SFX-26 and the condition that the published toolkit v0 is used ([record](scenario_factory_x/SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md#pf-3-walkthrough-3-simulated-2026-12-30)); PF-4 (GEN set under restricted access, custody outside agent workspaces, integrity re-confirmed, record updated by an entitled owner) SETTLED on 2026-12-27 by [OD-SFX-23](scenario_factory_x/operator_decisions/OD-SFX-23.md) with a new set (`SFX-GEN-SEAL-02`); access is restricted by a rule, not by a technical barrier. The recorded GEN digest shows integrity only. PF-4 no longer holds back the start of factory code (OD-SFX-22).
 
 **Evidence notes for SFS-W0-02, -03, -05, -06** (they change no status and open no gate): [inventory re-pin](scenario_factory_x/SFX_CAPABILITY_INVENTORY_REPIN_RECORD.md), [blank GEN custody form](scenario_factory_x/SFX_GEN_CUSTODY_RECORD_FORM.md) (not used; PF-4 was settled by OD-SFX-23), [ADR acceptance](scenario_factory_x/SFX_ADR_ACCEPTANCE_EVIDENCE.md), [entry decisions](scenario_factory_x/SFX_ENTRY_DECISIONS_EVIDENCE.md).
 
@@ -41,7 +41,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 |---|---|---|---|---|
 | W0 | P0-01..03 | Published (PR #482, `0140bc6b5`) | none | Five known `roadmap_replay_x` group C failures recorded by the dossier |
 | W1 | P1-01..03, P2-01..02 | Published (PR #486, `9a1dee280`); 17 contract designs; 6 ADRs, Accepted as amended on 2026-12-13 | none | none |
-| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | Operator walkthrough of v0 (PF-3); human usability round 0 `NOT_RUN` (SFX-U38) |
+| W2 | P3-01..02, P4-A01..02 | Published (PR #487, `c323dbd41`; corrections #493, #496, #498, #500) | IDE toolkit v0 texts only (proposal-only, L1) | PF-3 open. Walkthrough 3 (2026-12-30, `SIMULATED`, separate scorer), on corrected texts of the SFX integration branch: accepted with findings; all four earlier Major findings are resolved, one new Major (PF3-F26) is corrected in the texts and not re-checked; usability round 0 run 2026-12-29 as `SIMULATED`, re-test of the same day closed both Critical findings on the prototype, recorded the time-to-scenario proxy baseline and found one new Critical (UXF-RT-01), closed on the prototype in a second re-test; Major findings stay open for the product (SFX-U38; [round 0 report](scenario_factory_x/SFX_USABILITY_ROUND_0_REPORT.md)) |
 | R2 overlay | MP §18, R2 documents, 6 proposed schemas | Published (PR #756, #757) | none | Row-level status still PROPOSED (SC-02) |
 | W3 | P4-B01..02, P5-01..07, R2-W3-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY (P4-B01..02 superseded by D1) |
 | W4 | P6, P7, P8, R2-W4-01..08 | planned | not started | BLOCKED: GATE-SFX-ENTRY; additionally GATE-SEF-CONSUME for SFX-U13 and U22, OD-SEF-R2 for SFX-U22 |
@@ -49,6 +49,8 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | W6 | P11, R2-W6-01..05 | planned | not started | BLOCKED: GATE-SFX-ENTRY and unit inputs |
 | W7 | P12, R2-W7-01..07 | planned | not started | BLOCKED: GATE-SFX-ENTRY, GATE-SEF-CONSUME and unit inputs; OD-SFX-07/08 |
 | W8 | P13, R2-W8-01..05 | planned | not started | BLOCKED: unit inputs of SFX-U36 and U37; OD-SFX-11 |
+
+This table and the milestones describe `development`. On the isolated branch `sfx-integration` (OD-SFX-22), state of 2026-12-30: tasks SFS-W1-01..06, SFS-W2-02..11, SFS-W3-01..04 and SFS-W4-01..06 of the [delivery specification](../delivery-specifications/SCENARIO_FACTORY_DELIVERY_SPECIFICATION.md) are IMPLEMENTED, PENDING VERIFICATION. Their code and tests are written; pytest, qualification and publication have not taken place, so no task is accepted and no gate is met by them.
 
 ## 3. Milestones
 
@@ -60,7 +62,7 @@ Entry point: [roadmap](SCENARIO_FACTORY_ROADMAP.md). Facts: audit baseline `2663
 | M4 Full Qualification | SFX-U36 | Not started |
 | M5 SCENARIO-FACTORY-X CLOSED | SFX-U37 | Not started |
 
-All 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state: the handoff document is published ([`SFX_IMPLEMENTATION_HANDOFF.md`](scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md)).
+On `development` all 38 canonical units are not started. `DOCUMENTATION_HANDOFF_PREPARED` is a documentary state: the handoff document is published ([`SFX_IMPLEMENTATION_HANDOFF.md`](scenario_factory_x/SFX_IMPLEMENTATION_HANDOFF.md)).
 
 ## 4. Findings kept on record
 

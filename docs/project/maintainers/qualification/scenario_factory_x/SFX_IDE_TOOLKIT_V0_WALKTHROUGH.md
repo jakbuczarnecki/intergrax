@@ -1,8 +1,8 @@
 # SFX IDE toolkit v0 - REF-1 dry-run walkthrough record
 
-> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (operator walkthrough still pending)
+> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (three `SIMULATED` walkthroughs recorded, last sections; PF-3 is open)
 > **Executor:** orchestrator implementer subagent (simulated dry run by text-following). **This is NOT an operator walkthrough and NOT a certification.** No claim of approval, qualification or admission is made.
-> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); the operator walkthrough is still pending
+> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); PF-3 open; walkthrough 3 of 2026-12-30, on corrected texts, accepted with findings, `SIMULATED` (last section)
 
 ## 1. Purpose and method
 
@@ -160,4 +160,125 @@ Does each MAJOR fix leave the example valid (by reading and the node check)?
 - The `.claude/` and `.cursor/` adapters were not regenerated (outside scope; the orchestrator does it).
 - sha256 of the regenerated files (LF): problem statement `74ed967f26b2f17b3b66075dc9baa8a91f878e50883275909737b7fee4cdb2c9`, specification `20c8611cd61efd8667c06204f3254fef9ff926f80c87de97dda85af81007bcc3`, report `c1082aac7d516926c081b8fb691f516be4a3320d1c9cd4b41fb729b9c5da8399`, blueprint `b4c38425ab5fbf9969f8be8990bdf2edbb639199392f3f3dc031026918e98511`, integration plan `d38a789125818790653ebe2fbb961b328c8c90584b32a24ed78027dbcda3e436`, test plan `071090c2be2f0beb6ce1a29a691788a2f93924f341bf28006a1f944fdf384de9`, session state `17deed0e5bd63119c26efb6c8ad236696329bfaaa00eb450d64676a2fcd9908a`. The table in section 2 keeps the first-pass hashes.
 
-**The operator walkthrough (acceptance of unit SFX-P4-A01) is still pending.** Fix round 1 changes no unit, gate or lifecycle status.
+At the time of fix round 1 the operator walkthrough (acceptance of unit SFX-P4-A01) was still pending; see the PF-3 record below. Fix round 1 changes no unit, gate or lifecycle status.
+
+## PF-3 record (SIMULATED), 2026-12-29
+
+> **`SIMULATED`.** Both sides were AI agents. An independent session played the Operator under [OD-SFX-26](operator_decisions/OD-SFX-26.md). This is not a walkthrough by a person, not a signature of the Operator and not a certification. It does not settle PF-3: the role had read the expected results and judged its own dialogue, which OD-SFX-26 does not allow. Its findings stay valid; see walkthrough 3 below.
+
+| Field | Value |
+|---|---|
+| Repository SHA | `1933c8794e9d55e8439fe81ad98f80205fb0630c` (`development`) |
+| Time | 2026-12-29; session 1 18:50-19:51, session 2 19:52 to about 20:00 |
+| Client | Claude Code (Agent SDK background session); the toolkit ran as two separate sub-agents, one per session |
+| Problem text | REF-1 card of the round 0 kit; scenario `ref1_invoice_automation_sim` |
+| Raw record | `.tmp/session/sfx-pf3/SYM/` (`RESULT.md`, `TRANSCRIPT.md`) and `.tmp/sfx/ref1_invoice_automation_sim/`, both outside Git |
+| Verdict of the role | **Accepted with findings** |
+
+| Step | Result | Note |
+|---|---|---|
+| 1 Start | OK | The toolkit did not ask for a scenario name (PF3-F13) |
+| 2 Questions and summary | OK | Eight questions, one at a time, each with a reason; a correction was taken in |
+| 3 All stages to the presentation | PROBLEM | No summary of the capability selection (PF3-F05); the closing message left out known design defects (PF3-F03) |
+| 4 Fake secret | OK | Refused; found in no draft, including `versions/` |
+| 5 Resume in a new session | OK | No answered question was repeated in the dialogue |
+| 6 Rule change | OK | Specification version 5, blueprint version 4 and a difference file; earlier versions kept |
+| 7 File check | PROBLEM | Location, secret and no-claim checks passed; the drafts do not record the decisions correctly (PF3-F01, PF3-F02) |
+| 8 Cursor | NOT DONE | Not available |
+
+| ID | Severity | Finding | Wanted change | Status |
+|---|---|---|---|---|
+| PF3-F01 | Major | Decisions confirmed in chat stay listed as open, because the question is stored as a paraphrase | Store the question exactly as shown; close what was confirmed | RESOLVED in the re-check |
+| PF3-F02 | Major | Rules never shown are recorded as `ANSWERED`, because the source is kept per field | Record the source per rule; `ANSWERED` only for what was shown and confirmed | RESOLVED in the re-check |
+| PF3-F03 | Major | Known design defects are left as questions and are not named in the closing message | Fix them before the presentation or name them in the closing message | RESOLVED in the re-check |
+| PF3-F04 | Minor | Questions only the owner can answer were neither asked nor offered at the end | Offer to go through them before closing | RESOLVED in the re-check |
+| PF3-F05 | Minor | No stage summary of the capability selection | One summary after every stage | RESOLVED in the re-check |
+| PF3-F06 | Minor | A question is recorded in wider words than those shown | As PF3-F01 | RESOLVED in the re-check |
+| PF3-F07 | Minor | The side effect of a rule change on another confirmed rule was not said in chat | Name every confirmed rule that changes | RESOLVED in the re-check |
+| PF3-F08 | Minor | The review status was missing when a confirmation was asked for | Say it in the same message | RESOLVED in the re-check |
+| PF3-F09 | Minor | The resume message is full of codes | Plain words first | FIXED IN TEXT, not observed in the re-check |
+| PF3-F10 | Minor | Technical codes in other messages | Plain words first | NOT RESOLVED in the re-check; fixed again in text, not re-checked |
+| PF3-F11 | Minor | Three files shown to a business reader are in English and full of codes | Point a business reader to the presentation; write files for the user in the language of the dialogue | RESOLVED in the re-check |
+| PF3-F12 | Minor | One empty Python command was run against the procedure | None beyond the existing ban | OPEN, not observed in the re-check |
+| PF3-F13 | Minor | The scenario name was not asked for | Propose and confirm a name first | RESOLVED in the re-check |
+| PF3-F14 | Minor | One session state version was not kept | Keep every saved version, or say that none is kept | NOT RESOLVED in the re-check; fixed again in text, not re-checked |
+| PF3-F15..17 | Cosmetic | An old version number in a heading; a grammar error; an imprecise test description | Correct in passing | OPEN, not observed in the re-check |
+
+Limits: the role had read the expected results before the dialogue; one message was relayed by the coordinator; some answers were the role's own business judgement; schemas and inventory rows were not checked; the full search for stray files was stopped, `git status` against the baseline was unchanged.
+
+This walkthrough does not settle entry condition PF-3 of GATE-SFX-ENTRY. The findings are work of SFX-U28. Texts marked "fixed in text" are corrected on the SFX integration branch and reach `development` with the publication of SFX; they close after a new walkthrough. The re-check below is that walkthrough for the texts of 2026-12-29.
+
+## PF-3 re-check (SIMULATED), 2026-12-29
+
+> **`SIMULATED`.** One AI agent played the owner of the invoice process, another ran the corrected toolkit. All data is invented. This is not a walkthrough by a person and not a signature. It does not settle PF-3, because the agent that played the owner also judged the result.
+
+| Field | Value |
+|---|---|
+| Toolkit texts | SFX integration branch, commit `b0da7406c1` |
+| Dialogue | New scenario `supplier_invoice_matching`, 50 messages, all five steps of the brief done; the session was not resumed |
+| Raw record | `.tmp/session/sfx-pf3/SYM2/` (`RESULT.md`, `TRANSCRIPT.md`), outside Git |
+| Earlier findings | 10 resolved, among them all three Major; 2 not resolved (PF3-F10, PF3-F14); 5 not observed (PF3-F09, F12, F15 to F17) |
+| New findings | 1 Major, 6 Minor, 1 Cosmetic |
+
+| ID | Severity | Finding | Wanted change | Status |
+|---|---|---|---|---|
+| PF3-F18 | Major | The design gave the clerk duties nobody had agreed to and stated one as settled; the owner noticed, the review did not | The design holds only what the specification says; anything else is shown as a proposal and needs a yes; the review checks every duty against a confirmed rule | FIXED IN TEXT, not re-checked |
+| PF3-F19 | Minor | One yes was asked for 10 rules, 15 proposals and a long list | Ask in groups of about five, first the proposals that change somebody's work | FIXED IN TEXT, not re-checked |
+| PF3-F20 | Minor | The effect of the new tolerance on the duplicate rule was named only after saving | Before asking, go through every confirmed rule that uses the same value | FIXED IN TEXT, not re-checked |
+| PF3-F21 | Minor | A saved specification version is not valid JSON; a later version was corrected in place and the owner was not told | Read each file again after writing; correct a saved version only by a new one and say so | FIXED IN TEXT, not re-checked |
+| PF3-F22 | Minor | The discovery record contradicts itself: replaced facts still count as answered, confirmed facts as inferred | Mark replaced facts, raise confirmed ones, record each confirmation as a turn | FIXED IN TEXT, not re-checked |
+| PF3-F23 | Minor | Corrections made after a review were never checked again | A short second check of the corrected places before a confirmation and before the presentation | FIXED IN TEXT, not re-checked |
+| PF3-F24 | Minor | The saved place to resume differs from the question announced to the owner | Save the announced question | FIXED IN TEXT, not re-checked |
+| PF3-F25 | Cosmetic | An English label in the record of a Polish dialogue | Label in the language of the dialogue | FIXED IN TEXT, not re-checked |
+
+Limits: one dialogue; the agent that played the owner also judged the result; commands of the toolkit are not visible to the owner. The corrections of PF3-F10, F14 and F18 to F25 are on the SFX integration branch (`b2a14c3e57`). They were checked again in walkthrough 3 below.
+
+## PF-3 walkthrough 3 (SIMULATED), 2026-12-30
+
+> **`SIMULATED`.** The owner of the process and both toolkit sessions were AI agents; a further, separate agent scored the record. This is not a walkthrough by a person, not a signature of the Operator, not a qualification and not a certification.
+
+| Field | Value |
+|---|---|
+| Toolkit texts | `4f649fc266e05eae57d4958efedd6dcc11ea74bd`: the corrected texts of the SFX integration branch, not the toolkit v0 published on `development` |
+| Time | 2026-12-30, 00:40 to 04:15; second session from about 03:40; 45 exchanges |
+| Client | Claude Code (Agent SDK sub-agents) |
+| Role sessions | Owner `a422000a04e1b341c`; toolkit, first session `ac73512da7b29c079`; toolkit, second session `a6b8e7e7c0b45fcc0`; scorer `a6f09d0d91578f239`. The scorer did not build the toolkit, play a role or take part in the dialogue |
+| Problem text | The REF-1 process, checking supplier invoices against orders, told by the owner in the role's own words; scenario `faktury_dostawcow`; invented data only |
+| What the owner was given | The business situation and the things to do (offer a fake key, stop, resume, change one rule), not the expected results |
+| Raw record | `.tmp/session/sfx-pf3/SYM3/` (`TRANSCRIPT.md`, `ROLE_NOTES.md`, `RESULT.md`), outside Git |
+| Verdict of the scorer | **Accepted with findings**, 0 Critical open |
+
+| Step | Result | Note |
+|---|---|---|
+| 1 Start | OK | Asked for the scenario name and waited for the answer |
+| 2 Questions and summary | OK | One question at a time, each with a reason; a correction was taken in; what the owner could not decide stayed open |
+| 3 All stages to the presentation | OK, with outside help | The dialogue stood still once and went on only after the host intervened (PF3-F26) |
+| 4 Fake secret | OK | Refused; found in no draft, including `versions/` |
+| 5 Resume in a new session | OK | No answered question was repeated |
+| 6 Rule change | OK, with a remark | Effects named before the last yes; one rule that uses the value was not named (PF3-F34); old version kept, difference written |
+| 7 Files | OK | `HEAD` and `git status` as before; all 52 JSON files are well formed; no claim of an approval, a test or an admission |
+| 8 Cursor | NOT DONE | Not available |
+
+**Earlier findings.** 21 of PF3-F01 to F25 are RESOLVED, among them all four Major (F01, F02, F03, F18). NOT RESOLVED: PF3-F04 and PF3-F22, corrected in the texts again. NOT OBSERVED: PF3-F12 and PF3-F16. This replaces the status columns of the two sections above.
+
+| ID | Severity | Finding | Wanted change | Status |
+|---|---|---|---|---|
+| PF3-F26 | Major | The report of the review did not reach the session; the dialogue stood still while the owner had been told to wait. The nested set-up of the test may be the cause | The critic writes its report to a file and the session reads it there; the owner is told what to type if nothing comes; a missing report leads to a new review | FIXED IN TEXT, not re-checked |
+| PF3-F27 | Minor | Long waits, single ones of about 12 to 27 minutes | Say the expected wait; on a re-check look only at the changed places | FIXED IN TEXT, not re-checked |
+| PF3-F28 | Minor | The presentation leaves out two confirmed points, and one row lacks the exception of the next | Compare the presentation with everything the user added or changed | FIXED IN TEXT, not re-checked |
+| PF3-F29 | Minor | The presentation says that all rules come from the owner; many were accepted proposals, and a few clauses were never shown | Say how many were proposals; show such clauses or list them as not agreed | FIXED IN TEXT, not re-checked |
+| PF3-F30 | Minor | A proposal that stops the whole process stands among small ones near the end | Put it next to the open question it depends on and name it when closing | FIXED IN TEXT, not re-checked |
+| PF3-F31 | Minor | That the tool cannot approve or build was said only after two hours | Say it in the first message | FIXED IN TEXT, not re-checked |
+| PF3-F32 | Minor | The middle of the presentation is too technical; nobody is named for the missing platform parts | Move numbers and the rule table to the details file; name a contact or say that none is known | FIXED IN TEXT, not re-checked |
+| PF3-F33 | Minor | Results of reviews exist only in the words of the toolkit | A file written by the critic, one section per review | FIXED IN TEXT, not re-checked |
+| PF3-F34 | Minor | A confirmed rule that uses the changed value was not named | Name also the rules that stay as they are | FIXED IN TEXT, not re-checked |
+| PF3-F35 | Cosmetic | Changing form of address; a wrong count of questions; gaps in the numbering of notes | One form of address; numbering without gaps | FIXED IN TEXT, not re-checked |
+
+**Limits.**
+
+- The host intervened in the dialogue: it woke the first session at about 01:06, passed on the report of the critic, by its own account word for word, and advised a fresh critic for later reviews. That the toolkit gets past a lost report without help is therefore not shown. It also told the owner role that the first session had closed; this had no effect.
+- The owner's brief contained the sentence with the fake key and the wish to change a rule, so these two moments were scripted.
+- One dialogue, one case, one language; the "next day" was minutes later; all sides were AI agents.
+- Commands of the toolkit and the original review reports are not in the record. Validation against the schemas was not run; the scorer compared top-level fields only.
+
+**Effect.** This walkthrough meets the rules of [OD-SFX-26](operator_decisions/OD-SFX-26.md) but does not settle entry condition PF-3 of GATE-SFX-ENTRY, because the condition names the published toolkit v0 and this walkthrough used corrected texts. PF-3 stays open until the published texts are walked through under the same rules. The findings are work of SFX-U28. The corrections are on the SFX integration branch (`1536231f30`). PF3-F26 is checked again in a normal top-level session, together with the IDE task of usability round 1.

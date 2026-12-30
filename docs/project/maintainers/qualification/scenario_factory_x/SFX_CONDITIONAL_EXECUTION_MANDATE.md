@@ -28,7 +28,7 @@ The session under this record prepares evidence. Closure itself is signed by the
 
 A missing or unclear record counts as "not met". State on 2026-12-13: conditions 1, 2, 3 and 4 are not met.
 
-**Exception:** SFX-U38 (usability round 0, task SFS-W0-01) carries no gate. It needs only the Operator's order and real participants, and may run now.
+**Exception:** SFX-U38 (usability round 0, task SFS-W0-01) carries no gate. It needs only the Operator's order. Since [OD-SFX-26](operator_decisions/OD-SFX-26.md) independent sessions act as participants, labelled `SIMULATED`.
 
 ## 3. Scope once in force
 
@@ -45,7 +45,7 @@ A missing or unclear record counts as "not met". State on 2026-12-13: conditions
 - Reading, searching for, summarising or deriving the GEN set before the SFX-U32 reveal.
 - Changes to the Execution Environment, the frozen platform core or another programme's work.
 - New vendors, Docker, production configuration, real customer data, real credentials, production admission.
-- Simulated participants in any usability round.
+- Simulated participants presented as people, or a simulated round without the `SIMULATED` label ([OD-SFX-26](operator_decisions/OD-SFX-26.md)).
 
 ## 5. Start instruction
 
