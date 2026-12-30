@@ -50,3 +50,15 @@ Command: `git grep -n -i "interaction_surface\|interaction surface\|InteractionS
 | `CONVERSATION_CHANNEL_CONTRACT.md:173`; `INTEGRATIONS.md:727`; `OLLAMA_PROVIDER_CLASSIFICATION.md:8,34` | state the removal or reclassification |
 | `PLATFORM_CONFIGURATION.md:83,814-834` | the environment variable name `INTERGRAX_INTERACTION_SURFACE` |
 | qualification records, JSON evidence, adversarial scripts | dated evidence and records of this defect (DF-240, OD-AF-85, W7 records, IIAC and EVOL-X artifacts) |
+
+## Appended 2026-12-30: one remaining catalog row (AFS-W7-05-P439)
+
+Appended by the P439 recorder. It rules on nothing and changes no checklist status. The text above is unchanged.
+
+**Correction of the classification above.** The "Remaining occurrences" table classified `INTEGRATIONS_provider_catalog.md:822` as history ("the closed gap analysis table"). That was wrong. The legend of the table (`:808`) is present tense ("**Done** means the slug is registered in the catalog"), so the row stated that `slash_command` is a registered catalog slug with category `interaction_surface`. That contradicts `tests/unit/integrations/providers/test_interaction_surface_taxonomy_removal.py` and the adapter note at `:591-605` of the same document. The fourth ruling ([record](AFS_W7_05_FOURTH_ROW_RULINGS_M3.md)) identified it. The `:776` hit (Phase M.9 entry) is not touched.
+
+| Document and line | Before | After |
+| --- | --- | --- |
+| `docs/project/architecture/satellites/INTEGRATIONS_provider_catalog.md:822` | `**Future**`, `slash_command`, category `interaction_surface`, status `**Done** (M.9)`, "Generic slash intake" | `**Future**`, `slash_command`, category "none (runtime interaction adapter)", status `**Superseded** (M.9)`, "Generic slash intake; not a catalog slug" with a pointer to the adapter table |
+
+This edit is made after M3, on branch `afs-w7-05-fourth-rulings-m3`. The path is outside the post-M3 EBH-7 allowlist; see the I-2 facts in the fourth ruling record.

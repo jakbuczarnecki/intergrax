@@ -94,3 +94,81 @@ Paths are under `intergrax/`. Every file: not executed and not loaded in the tra
 `applications/_shared/{application_owned_tool_conformance, application_owned_tool_wiring, harness_host_runtime}.py`, `runtime/nexus/tools/invoker.py`, `runtime/task/host_tenant_gate.py`, `tools/core/run_tenant_handler.py`, `tools/providers/{database,eval,records}/handlers.py`, `tools/providers/codecraft/service.py`, `tools/providers/rag/{ingest_job_service, ingest_service, run_tenant}.py`, `tools/registry/runtime.py`.
 
 No function of these files ran in the trace of the fixtures and bodies. The trace was taken without loading that plugin.
+
+## Appended 2026-12-30: committed trace and diff evidence (AFS-W7-05-P439)
+
+Facts only: no ruling, no status change. Evidence directory: [`AFS_W7_05_SEC05_evidence/`](AFS_W7_05_SEC05_evidence/). Tree used by P439: `c9eeb21e3a` (`git diff --stat af686cd497310f2133eae49caac86428a2a77546 HEAD -- . ':(exclude)docs'` is empty).
+
+### Provenance
+
+The P437 scripts and outputs were not committed with the record above. P439 found them in the shared session scratchpad (file times 2026-12-30 17:44 to 18:06) and committed copies with line endings normalised to LF. They are not recreations. The P437 loaded-file lists were never written to a file; only counts exist.
+
+### Rerun with the collection plugin
+
+The P437 script was taken without `diag_final_otel_support`. P439 reran it once with that plugin imported before the test module, as a normal collection does, through `run_with_plugin.py.txt`. The first attempt, with the unchanged script, stopped after the eighth test with `RuntimeError: Set changed size during iteration` (the plugin leaves a thread that the profiler records while the script iterates its set). The completed run uses `sec05_trace2_rerun.py.txt`, which differs only by copying the sets before iterating. It is a script run, not a pytest run; a separate P439 pytest-driven recreation made before the originals were found is not committed (it also recorded no changed file executing).
+
+Command from the repository root (copy each `.py.txt` to `.py`): `uv run --no-sync python run_with_plugin.py sec05_trace2_rerun.py <out> <work dir>`.
+
+- Windows 11, Python 3.12.11, `platform.system` patched to `Linux` by the script, substrate stubbed. All 12 test functions returned. This is **not** qualification evidence and not a Linux run.
+- Executed by fixtures and bodies: 15 repository files, 5 under `intergrax/`; changed files among them: **none** of 36 (also none per body).
+- Loaded after bodies: 3308 repository files, 3201 under `intergrax/`; changed files: the same 14 as above, all loaded by the plugin import; none loaded later.
+- Per body the only addition against the table above is `applications/_shared/venv_bundle_runtime_agent_factory_resolver.py` (its builtin-import wrapper around imports).
+- The smaller executed set (5 against 153) is consistent with the plugin having performed the imports before tracing started; this cause is inferred, not proven.
+- Plugin import profiled separately (`import_time_frames_in_changed_files.tsv`): in the 14 files the only frames are `<module>` and class bodies; no function or method frame.
+- `sec05_ast_output.txt`: 153 executed `intergrax/` files and 18 test-side files; the direct imports of a changed file are `intergrax/runtime/task/__init__.py:67` and `:151` of `worker_bootstrap.py`, the `TYPE_CHECKING` and `__getattr__` cases already named in the table above.
+
+### Files and sha256 (LF line endings)
+
+| File | What it is | sha256 |
+| --- | --- | --- |
+| `sec05_trace2.py.txt` | P437 original, the script behind the tables above | `aadcf81943427ddd6704fb5fc02455bb1820ec5ac6f4e88f00ca7d532cd1508a` |
+| `sec05_bodies.txt` | P437 original output: 162 repository files, 153 under `intergrax/` (list), 219 loaded after bodies (count) | `0a3fb868089d361f6bd00774c1901b1a1a445416e3bd4926a765aaf5a2a12638` |
+| `sec05_per.txt` | P437 original output, per test body | `536d7985472c68501db754d10795cb0197e1b60678036d7c012e3951de36e5c2` |
+| `sec05_plugin.txt` | P437 original output, plugin import alone | `d0d77b38784fe400e2f97becef885b09efdf000c053e786441238dddb0ca7e40` |
+| `sec05_trace.py.txt` | P437 earlier version of the script | `1e0be71e2001f644886310897cffb061e4ecce868761225e7807b754a65574d7` |
+| `sec05_ast.py.txt` | P437 original AST scan script | `da75193611f929d6cf03c004f8f93fbcb6136b83b65ae5e27ac1c099e7dd5632` |
+| `sec05_ast_output.txt` | P439 run of that script on `sec05_bodies.txt` | `d7ab61f74903b01b42adbef9251dc6ea636d44755886889911059e7d12d6ae26` |
+| `sec05_trace2_rerun.py.txt` | P439 copy of the script with four `.copy()` edits | `30df1f0c47e31ad02537c7a7ca2ba60a5a683aec60973d9316e86f8e60eb8c72` |
+| `run_with_plugin.py.txt` | P439 wrapper: imports the plugin, runs the copy, writes the lists | `2bc46cf5f15ee217c51f4cbe3d1d9e9324e13f5085b7bb5bd6d417e64f3d930b` |
+| `rerun_output.txt` | P439 rerun output | `e7f369013b2e37b4d26674d7b5d0767ab7db3f672d2eb82cf11b8e7ccb18fd4c` |
+| `executed_files.tsv` | P439 rerun: executed repository files with sha256 | `32bbe09edba856777a50f489045f05f4568a055e742d4025f404fddac1d95585` |
+| `loaded_files.tsv` | P439 rerun: loaded repository files with sha256 | `344c06d4af843e01633198742d5549b71ec49ee46a7c984940105732d2aabeaf` |
+| `summary.json` | P439 rerun summary | `a9db4f52a70ffe6439aa53bde0c8faffe19c9d3dec0a4ff96d7c36b3af6a2b8e` |
+| `trace_import.py.txt` | P439: profile of the plugin import | `7098ffe1a5788c64a4f672623444a60a4be4f1b7ef547202fc4a7893daec51db` |
+| `import_time_frames_in_changed_files.tsv` | its output | `de6fe418ec1ad152ef67a2a6cce5c8ba29c93ce90ac525a1a06776ae3cc3a520` |
+| `classify.py.txt` | P439: writes the patch and the import-time list | `e4af049a764c891868f5c37223c6683580832f2d9c2238fa74550a6a216c9b5b` |
+| `import_time_changes.txt` | its output (AST comparison) | `84c622b562a215d5e1bd9b3184790a1469328d63cbb909e07a3599c4d0116595` |
+| `sec05_14_files_277d417a_af686cd4.patch` | `git diff` of the 14 files | `49ac16b6262a519911697b8d2a8f50e46e746103beb63a669a53a0457dc809ad` |
+
+### The 14 collection-imported files, `277d417a70050850833c078bab1818be92d36145` against M3
+
+Line numbers are M3 side hunks of the patch (`git diff -U0`). "Import-time" means a statement that runs at import: module level, class level, or a signature default.
+
+| File (under `intergrax/`) | Confined to function bodies? | Hunks: import-time | Hunks: bodies |
+| --- | --- | --- | --- |
+| `applications/_shared/application_owned_tool_conformance.py` | no | :44 new parameter `wiring_tenant_id=None`; :5 `noqa` comment only | :65 |
+| `applications/_shared/application_owned_tool_wiring.py` | **yes** | none | :35 |
+| `applications/_shared/harness_host_runtime.py` | no | :251 new import of `host_tenant_gate`; :327 two new parameters (`None`, `True`) | :630, :857 |
+| `runtime/nexus/tools/invoker.py` | no | :159 import of `effective_wiring_for_request`; :675 new method `_require_run_tenant_matches_wiring` | :727, :2254 |
+| `runtime/task/host_tenant_gate.py` | no (new file) | imports, constant, `_LOGGER = logging.getLogger(__name__)` (a call at import), two classes, functions | n/a |
+| `tools/core/run_tenant_handler.py` | no | :9, :16, :45 imports, two constants, two new classes, helper `_asserted_tenants` | inside the new definitions |
+| `tools/providers/codecraft/service.py` | no | :23 imported name `CodeCraftSessionManager` replaced by `get_session_manager` | :155-:161 |
+| `tools/providers/database/handlers.py` | no | new imports, constant, new base class `_InvocationBoundSqlHandler`, two classes re-based on it | new `execute` |
+| `tools/providers/eval/handlers.py` | no | :7 new import; :59 base of `EvalTrajectoryHandler` changed; :32, :51 import order and layout only | none |
+| `tools/providers/rag/ingest_job_service.py` | no | :16 new import | :92 |
+| `tools/providers/rag/ingest_service.py` | no | :7-:19 imports changed | :38, :83 |
+| `tools/providers/rag/run_tenant.py` | no (new file) | imports, three constants, classes, functions | n/a |
+| `tools/providers/records/handlers.py` | no | new imports, new base class `_RunTenantPartitionHandler`, six classes re-based on it | new `execute` |
+| `tools/registry/runtime.py` | no | :26 new field default `None`; :48 new keyword parameter default `None`; other hunks are `noqa` comments | :56 |
+
+So only one of the 14 is confined to function bodies. The other 13 touch import-time statements: imports, constants, class and function definitions, base classes, field and parameter defaults, and one `logging.getLogger` call.
+
+### Platform branches
+
+Searched the 5 `intergrax/` files executed in the rerun, and the `reference_substrate/` and `sandbox_host/qualification/` modules (excluding `test_reference_substrate_lifecycle.py`, another test file), for `sys.platform`, `os.name`, `platform.system`, `platform.release`, `geteuid`, `/proc/`, `win32`, `"Linux"`, `"nt"`, `"posix"`. The 148 further files of the P437 list were not searched by hand.
+
+- The 5 `intergrax/` files: no match.
+- `reference_substrate/preflight.py:38` (`/proc/version`), :68 (`platform.release`), :80-:81 (`os.geteuid`), :85 (`platform.system() != "Linux"`). The preflight is stubbed in the trace. Its only product import is `intergrax/utils/attribute_access.py` (:13), not one of the 36.
+- `test_reference_physical_egress_qualification.py:50` and :75 (`platform.system`).
+
+By reading, none of these branches leads into one of the 36 changed files. Branches that depend on real kernel behaviour or on real subprocess results were not executed.

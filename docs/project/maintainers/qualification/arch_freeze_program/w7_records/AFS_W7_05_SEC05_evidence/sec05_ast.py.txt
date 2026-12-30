@@ -1,0 +1,32 @@
+import ast, sys
+from pathlib import Path
+S = Path(sys.argv[1]); ROOT = Path(".")
+src = (S / "sec05_trace.py").read_text()
+ns = {}
+exec(src[src.index("CHANGED = ["):src.index("def rel(")], ns)
+mods = {c[:-3].replace("/", "."): c for c in ns["CHANGED"]}
+executed = [l.strip() for l in (S / "sec05_bodies.txt").read_text().splitlines() if l.startswith("   intergrax/")]
+side = [p.as_posix() for d in ("tests/integration/runtime/sandbox/reference_substrate", "tests/integration/providers/sandbox_host/qualification") for p in ROOT.glob(d + "/*.py")]
+def imports(f):
+    for n in ast.walk(ast.parse(Path(f).read_text(encoding="utf-8-sig"))):
+        if isinstance(n, ast.Import):
+            for a in n.names: yield a.name, n.lineno
+        elif isinstance(n, ast.ImportFrom):
+            base = n.module or ""
+            if n.level:
+                base = ".".join(f[:-3].split("/")[:-n.level] + ([base] if base else []))
+            yield base, n.lineno
+            for a in n.names: yield base + "." + a.name, n.lineno
+files = executed + side
+print("executed intergrax", len(executed), "test side", len(side))
+for f in files:
+    for m, line in imports(f):
+        if m in mods: print("DIRECT", f, line, mods[m])
+allrefs = {}
+for p in ROOT.glob("intergrax/**/*.py"):
+    f = p.as_posix()
+    for m, line in imports(f):
+        if m in mods: allrefs.setdefault(mods[m], []).append(f"{f}:{line}")
+for c in ns["CHANGED"]:
+    r = allrefs.get(c, [])
+    print("REF", c, len(r), "executed-importers", sum(x.split(":")[0] in executed for x in r), r[:2])

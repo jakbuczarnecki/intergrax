@@ -1,0 +1,41 @@
+"""Which functions of the changed files run while the collection plugin is imported.
+
+Run from the repository root in a fresh interpreter: python trace_import.py <output dir>
+Needs summary.json of trace_sec05.py in <output dir>. This is an import, not a test run.
+"""
+
+import importlib
+import json
+import sys
+import threading
+from pathlib import Path
+
+ROOT = Path.cwd().resolve()
+OUT = Path(sys.argv[1])
+for entry in (".", "agents", "applications"):  # pythonpath of pyproject.toml
+    sys.path.insert(0, str(ROOT / entry))
+CHANGED = {str(ROOT / name).lower(): name for name in
+           json.loads((OUT / "summary.json").read_text(encoding="utf-8"))["changed_36"]}
+CACHE: dict[str, str | None] = {}
+seen: dict[str, set[str]] = {}
+
+
+def profile(frame, event, arg) -> None:
+    if event != "call":
+        return
+    filename = frame.f_code.co_filename
+    if filename not in CACHE:
+        CACHE[filename] = CHANGED.get(str(Path(filename)).lower())
+    if CACHE[filename] is not None:
+        seen.setdefault(CACHE[filename], set()).add(frame.f_code.co_qualname)
+
+
+threading.setprofile(profile)
+sys.setprofile(profile)
+importlib.import_module("tests.integration.runtime.diag_final_otel_support")
+sys.setprofile(None)
+threading.setprofile(None)
+text = "".join(f"{name}\t{','.join(sorted(frames))}\n" for name, frames in sorted(seen.items()))
+(OUT / "import_time_frames_in_changed_files.tsv").write_text("file\tframes\n" + text, encoding="utf-8", newline="\n")
+print(f"changed files with a frame during plugin import: {len(seen)}")
+print(text)
