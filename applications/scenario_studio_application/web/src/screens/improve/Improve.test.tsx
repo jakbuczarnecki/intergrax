@@ -59,6 +59,16 @@ describe("Improve and versions", () => {
     expect(screen.getByText("No approval recorded")).toBeTruthy();
   });
 
+  it("shows the time of a version as a person reads it, not as it is stored", async () => {
+    renderSignedIn(
+      <Improve scenarioId="REF-1" />,
+      handlers(() => specification()),
+    );
+
+    expect((await screen.findAllByText("2026-01-02 03:04 UTC")).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toContain("2026-01-02T03:04:05");
+  });
+
   it("says there is no specification", async () => {
     renderSignedIn(<Improve scenarioId="REF-1" />, {
       ...store({}),
