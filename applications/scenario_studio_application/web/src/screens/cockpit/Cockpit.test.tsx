@@ -446,7 +446,7 @@ describe("comparison", () => {
       {
         candidate_id: "candidate-7",
         status: "DISQUALIFIED",
-        reasons: ["security_regression"],
+        reasons: ["policy_regression", "security_regression"],
         verdict_digest: null,
         evaluation_report_ref: reference("evaluation-report"),
         safety_report_ref: null,
@@ -473,7 +473,8 @@ describe("comparison", () => {
     click("Yes, compare and record");
     const table = await screen.findByRole("table", { name: /Findings for each candidate/ });
     const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows[0]?.textContent).toMatch(/candidate-7.*Ruled out.*Security is worse.*Safety report: not recorded/);
+    expect(rows[0]?.textContent).toMatch(/candidate-7.*Ruled out.*blocked by policy.*A security test case failed.*Safety report: not recorded/);
+    expect(rows[0]?.textContent).not.toMatch(/than in the champion/);
     expect(rows[1]?.textContent).toMatch(/candidate-9.*May be the champion.*No reason against it/);
     expect(screen.getByText(/Not compared.*candidate-8/)).toBeTruthy();
     expect(calls.find((call) => call.operation === "compare_candidates")?.body).toMatchObject({
