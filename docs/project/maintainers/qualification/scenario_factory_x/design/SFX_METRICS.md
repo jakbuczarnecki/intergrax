@@ -85,7 +85,7 @@ Four first-pass rates. The denominator of each is the number of scenarios that r
 |------|-----------|
 | **GEN-1 Composition** | At least five independent business problems from different domains. REF-1..3 run alongside and are reported separately (MS-7). |
 | **GEN-2 Independent author** | The GEN set is authored by an independent session that is neither an implementer nor an architect of SFX. The author records only the session identity and the digest. |
-| **GEN-3 Sealed** | Each problem is a `sfx.business_problem_statement.v1` input, with no hints, expected blueprints or capability names. The set is sealed by digest: the CF-8 digest of a JCS array of the problem statements' canonical digests, sorted. **Only the hash is committed**, and it is committed before W3 starts. The content is held outside the repository by the author or the operator. |
+| **GEN-3 Sealed** | Each problem is a `sfx.business_problem_statement.v1` input, with no hints, expected blueprints or capability names. The set is sealed by digest: SHA-256 of the bytes of the set file, whose canonical form the [seal record](../SFX_GEN_SET_SEAL.md) states (current seal `SFX-GEN-SEAL-02`, [OD-SFX-23](../operator_decisions/OD-SFX-23.md)). An earlier draft of this rule named a digest over the statements' canonical digests; the seals were not made that way. **Only the hash is committed**, and it is committed before W3 starts. The content is held outside the repository by the author or the operator. |
 | **GEN-4 Reveal** | The content is revealed only at SFX-P12-04. The revealed set must reproduce the sealed digest; otherwise the GEN run is void. |
 | **GEN-5 Independent evaluator** | The GEN run and the G-1..G-5 measurement at SFX-P12-04 are performed by an independent evaluator, not by the implementer. |
 | **GEN-6 No tuning** | No GEN-specific code paths, prompts, fixtures, configuration or inventory entries. After the reveal, any change to factory code requires re-running the full GEN set and REF-1..3 at the new SHA (MS-6). The review of every post-reveal change checks the diff for GEN content. |
@@ -93,6 +93,7 @@ Four first-pass rates. The denominator of each is the number of scenarios that r
 
 ## 5. Open points
 
+- Discovery completeness (`completeness_bp` of `sfx.discovery_record.v1`) = `floor(10000 × answered groups / 8)` over the eight question groups of the `sfx-discover` procedure; a partly answered group counts 0, and acceptance counts only when every stated goal has its acceptance truth. The formula is PROPOSED with OD-SFX-07; its target is open there.
 - G-2 depends on logging artifact revisions in the lifecycle stream (ADR-SFX-002 OQ-002-4).
 - G-3c depends on an HO-4 conformance entry point for `applications/` packages (ADR-SFX-002 OQ-002-2).
 - G-5 and M-7 cost attribution per stage needs run and execution IDs to be propagated into usage records. The required field mapping is to be confirmed at SFX-P5.

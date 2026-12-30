@@ -19,7 +19,7 @@ This document fixes the canonical form, the digest, the scope in which SFX claim
 
 | Rule | Statement |
 |------|-----------|
-| **CF-1 Input** | The input is the pydantic `model_dump(mode="json")` of a validated SFX contract model. Every declared field is present, an absent optional value is `null`, and defaults are included. `exclude_none`, `exclude_unset` and `exclude_defaults` are never used. |
+| **CF-1 Input** | The input is the pydantic `model_dump(mode="json")` of a validated SFX contract model. Every declared field is present, an absent optional value is `null`, and defaults are included. `exclude_none`, `exclude_unset` and `exclude_defaults` are never used. The only exception is an optional member added to a schema after its acceptance: while it is empty the model itself leaves it out, so that a record written before the member existed keeps its digest. These members are listed below. |
 | **CF-2 Exclusion** | The top-level `canonical_digest` member is removed before canonicalization. Nothing else is removed. Nested references keep the `canonical_digest` of the record they reference. |
 | **CF-3 JCS** | The bytes are the RFC 8785 JSON Canonicalization Scheme serialization of the CF-2 value: members sorted by the UTF-16 code units of their names, no insignificant whitespace, RFC 8785 string escaping (only `"`, `\` and control characters below U+0020 are escaped; everything else is emitted as UTF-8), UTF-8 output without a BOM. |
 | **CF-4 Numbers** | SFX contracts contain only integers in the I-JSON safe range (absolute value at most 2^53 − 1). Floats are forbidden. Ratios are basis points (0..10000), money is integer minor units plus an ISO 4217 code, and decimal quantities that need a fraction are decimal strings with a pattern. This avoids the differences between ECMAScript and Python float serialization. |
@@ -39,6 +39,15 @@ This document fixes the canonical form, the digest, the scope in which SFX claim
 - `file_digest` is the `sha256:` digest of the file bytes;
 - generated text files use LF line endings and contain no timestamps;
 - paths are relative to the scenario workspace root.
+
+**Members added after acceptance.** All are optional; a reader of older records needs no change, and an older strict reader refuses a record that carries one.
+
+| Schema | Member | Meaning |
+|--------|--------|---------|
+| `sfx.scenario_run_report.v1` | `test_results[].failure` (`code`, optional `detail_code`) | Stable codes of why a case did not complete |
+| `sfx.scenario_lifecycle_record.v1` | `door` | The door of the request that caused the event |
+| `sfx.scenario_test_plan.v1` | `requirement_ids` of a test case (set, sorted lexicographically) | Rules and decisions the author states the case checks |
+| `sfx.scenario_test_plan.v1` | `expected_handling` of a test case | What the author states should happen |
 
 ## 3. Determinism scope
 
