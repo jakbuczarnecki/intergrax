@@ -34,6 +34,8 @@ Historical map of the dossier. From activation, what binds is fixed only by the 
 | Usability round 0 kit, SFX-U38 | [`SFX_USABILITY_ROUND_0_KIT.md`](./SFX_USABILITY_ROUND_0_KIT.md) |
 | Usability round 0 report, SFX-U38 (`SIMULATED`, 2026-12-29) | [`SFX_USABILITY_ROUND_0_REPORT.md`](./SFX_USABILITY_ROUND_0_REPORT.md) |
 | Operator decisions | [`operator_decisions/`](./operator_decisions/) |
+| Drafts of open Operator decisions (unsigned) | [`decision_drafts/`](./decision_drafts/README.md) |
+| Report and record templates | [`report_templates/`](./report_templates/README.md) |
 | Capability pair (hub pointers) | [`architecture/SCENARIO_FACTORY.md`](../../../capabilities/architecture/SCENARIO_FACTORY.md) · [`plan/SCENARIO_FACTORY.md`](../../../capabilities/plan/SCENARIO_FACTORY.md) |
 | Research, inventory, design, UX, IDE walkthrough (W1–W2) | `docs/project/maintainers/qualification/scenario_factory_x/` (_created by T-IGX-037-B..E_) |
 | ADR-SFX-001..006 | `docs/project/technical/adr/entries/<date>/ADR-SFX-00N.md` (_T-IGX-037-C; Accepted as amended, OD-SFX-06_) |
@@ -54,6 +56,8 @@ Records are written under [`operator_decisions/`](./operator_decisions/). The im
 | [`OD-SFX-21.md`](./operator_decisions/OD-SFX-21.md) | Pre-freeze closure scope: human usability pilot (round 0, TTFS with people) removed from the documentation closure. Recorded, not signed. Takes number 21 because OD-SFX-17..20 are PROPOSED in `SFX_GAP_ANALYSIS.md` |
 | [`OD-SFX-22.md`](./operator_decisions/OD-SFX-22.md) | Forward delivery flow, meaning of the external gates, consolidated re-bind. Recorded, not signed |
 | [`OD-SFX-23.md`](./operator_decisions/OD-SFX-23.md) | Replacement of the lost GEN set (`SFX-GEN-SEAL-02`) and simplified custody; settles PF-4 |
+| [`OD-SFX-24.md`](./operator_decisions/OD-SFX-24.md) | Atomic create in the platform file storage and the approval grant of a LAB Studio host. Recorded, not signed; SFX integration branch only until publication |
+| [`OD-SFX-25.md`](./operator_decisions/OD-SFX-25.md) | Microsoft Defender as the malware scanner of Scenario Studio. Recorded, not signed; SFX integration branch only until publication |
 | [`OD-SFX-26.md`](./operator_decisions/OD-SFX-26.md) | Independent sessions play the roles of external people (usability rounds, PF-3 walkthrough); results labelled `SIMULATED`. Recorded, not signed |
 
 The Operator decided OD-SFX-05, 06, 09, 10, 14, 17..20, R2-03 and R2-04 on 2026-12-13 (records below). OD-SFX-07, 08, 11, 12, 13 and R2-01 stay open; their recommendations are in [`SFX_ENTRY_DECISION_PACKAGE.md`](./SFX_ENTRY_DECISION_PACKAGE.md).
