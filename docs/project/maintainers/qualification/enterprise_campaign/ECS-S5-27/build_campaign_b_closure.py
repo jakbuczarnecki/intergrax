@@ -4769,7 +4769,7 @@ def apply_r5(rows):
                 "accepted_limitation_decision": "OPD-115",
                 "owner": "Operator",
                 "required_input": "none",
-                "unblock_route": f"Reruns do not restore the files or prove the missing run. {A2_030_LIMITATION}",
+                "unblock_route": f"A rerun does not restore the files or prove the missing run. {A2_030_LIMITATION}",
                 "detail": f"{p['detail']} R5: {A2_030_LIMITATION}",
             }
         parts.append(p)
