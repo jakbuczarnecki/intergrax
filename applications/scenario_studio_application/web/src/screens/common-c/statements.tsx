@@ -69,39 +69,50 @@ const questionsOf = (statement: StatementSource) =>
 
 const LONG = 300;
 
+const answersTo = (questionIds: string[], discovery: Discovery | null) =>
+  questionIds.flatMap(
+    (id) => discovery?.turns.filter((turn) => turn.question_id === id && turn.answer_text_untrusted).slice(-1) ?? [],
+  );
+
+const OriginalAnswers = ({ turns }: { turns: Discovery["turns"] }) =>
+  turns.map((turn) => {
+    const quote = <blockquote className="user-text">{turn.answer_text_untrusted}</blockquote>;
+    return (
+      <div key={turn.turn_index} className="original-answer">
+        <p className="muted">
+          Original answer to "{turn.question_text}"
+          {turn.answered_by ? `, by ${who(turn.answered_by)}` : ", person not recorded"}:
+        </p>
+        {(turn.answer_text_untrusted ?? "").length > LONG ? (
+          <details>
+            <summary>Show the whole answer</summary>
+            {quote}
+          </details>
+        ) : (
+          quote
+        )}
+      </div>
+    );
+  });
+
+/** The answer behind a part of the summary whose entries carry no recorded source; nothing when none is stored. */
+export const PartAnswer = ({ part, discovery }: { part: string; discovery: Discovery | null }) => (
+  <OriginalAnswers turns={answersTo([`q.${part}`], discovery)} />
+);
+
 /** The mark of one statement and, beside it, the original answer to the question it belongs to. */
 export function Origin({ statement, discovery }: { statement: StatementSource | undefined; discovery: Discovery | null }) {
   if (!statement || statement.source === "NOT_RECORDED") {
     return <OriginMark statement={statement} />;
   }
-  const turns = questionsOf(statement).flatMap(
-    (id) => discovery?.turns.filter((turn) => turn.question_id === id && turn.answer_text_untrusted).slice(-1) ?? [],
-  );
+  const turns = answersTo(questionsOf(statement), discovery);
   return (
     <>
       <OriginMark statement={statement} />
       {turns.length === 0 ? (
         <span className="muted"> The original answer is not recorded.</span>
       ) : (
-        turns.map((turn) => {
-          const quote = <blockquote className="user-text">{turn.answer_text_untrusted}</blockquote>;
-          return (
-            <div key={turn.turn_index} className="original-answer">
-              <p className="muted">
-                Original answer to "{turn.question_text}"
-                {turn.answered_by ? `, by ${who(turn.answered_by)}` : ", person not recorded"}:
-              </p>
-              {(turn.answer_text_untrusted ?? "").length > LONG ? (
-                <details>
-                  <summary>Show the whole answer</summary>
-                  {quote}
-                </details>
-              ) : (
-                quote
-              )}
-            </div>
-          );
-        })
+        <OriginalAnswers turns={turns} />
       )}
     </>
   );

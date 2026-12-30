@@ -73,8 +73,16 @@ exact artifact version, and one that is sent must be that one.
 ## Web client
 
 `web/` is a React, TypeScript and Vite client of API v1 (ADR-SFX-003). It holds no domain logic.
-Today it is the shell only: sign-in, navigation, the lifecycle stepper and deep links
-(`/scenarios/<id>/<step>[/v/<version>]`); every screen that is not built says so.
+It has a screen for each of the eleven lifecycle steps (`/scenarios/<id>/<step>[/v/<version>]`:
+describe, discover, understand, design, configure, approve, build, test, run, present, improve) and
+for the scenario list, the approval inbox and one approval, the catalog, and per scenario the
+dossier, the timeline and the mission cockpit.
+
+Not in the client: Help says that it is not built. In the panel beside each step only the version
+named by the link is shown (no explanations, validation issues or evidence), and the stepper shows no
+step status. These operations have no form and are started over MCP, the API or the command line; the
+result is then shown on the screens: storing a mission and a design, planning the tests, submitting a
+build job, recording an iteration and evaluating a run.
 Node `^22.13` or `^24`; packages come from the public npm registry into `web/node_modules`.
 
 ```bash

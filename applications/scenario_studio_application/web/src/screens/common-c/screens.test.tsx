@@ -248,6 +248,31 @@ describe("SCR-04 understand", () => {
     expect(screen.getByText(digest("c"))).toBeTruthy();
   });
 
+  it("shows the stored answer beside a part that was not filled from it, and nothing where none is stored", async () => {
+    const base = scenarioHost();
+    const turns = [
+      {
+        turn_index: 0,
+        question_id: "q.non_functional",
+        question_text: "How many cases per day?",
+        answer_kind: "ANSWERED",
+        answer_text_untrusted: "About 200 invoices per day",
+        answered_by: null,
+      },
+    ];
+    serve({
+      ...base,
+      read_version: (body) =>
+        String(body["artifact_id"]).endsWith(":discovery") ? { ...discovery, turns } : base["read_version"]?.(body),
+    });
+    open("/scenarios/inv/understand");
+
+    const volume = within(await screen.findByRole("region", { name: "Volume and speed" }));
+    expect(await volume.findByText("About 200 invoices per day")).toBeTruthy();
+    const inputs = within(screen.getByRole("region", { name: "What comes in" }));
+    expect(inputs.queryByText(/Original answer to/)).toBeNull();
+  });
+
   it("corrects an inferred statement and carries earlier hand edits", async () => {
     const calls = serve(
       scenarioHost(undefined, {
