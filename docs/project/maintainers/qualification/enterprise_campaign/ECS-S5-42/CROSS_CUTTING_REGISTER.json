@@ -2369,7 +2369,7 @@
       "commit": "7217e3fb8dce8d330f4d1a9d64adc157b40c7dc0",
       "group": "curated",
       "id": "S2-F3-RP7",
-      "note": "Fixed for the subject of the finding: the stale row heads, the unrowed paths and the moved invoker pins. The P53 entry for postgresql/adapter.py was rowed by AFS-W7-05 after its replay. At 7217e3fb8d the complete freshness gate gave 16 passed and the compat_x files passed (implementer runs, REPIN_18.md; not an independent verification). One later product path (the compose edit of ECS-S5-42-FIXK, f9c5ff33cf) is not rowed yet; the next re-pin has to row it.",
+      "note": "Fixed for the subject of the finding: the stale row heads, the unrowed paths and the moved invoker pins. The P53 entry for postgresql/adapter.py was rowed by AFS-W7-05 after its replay. At 7217e3fb8d the complete freshness gate gave 16 passed and the compat_x files passed (implementer runs, REPIN_18.md; not an independent verification). The one later product path (the compose edit of ECS-S5-42-FIXK, f9c5ff33cf) is rowed by ECS-S2-01-RP19 (ECS-S2-01/REPIN_19.md).",
       "refs": [
         {
           "line": 101,
@@ -2682,7 +2682,7 @@
           "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. A rowed ledger is not the counter-0 invariant: left is an executed counters run by ECS-S6-01 on the joint revision; ECS-S5-30 (done) keeps B1 OPEN.",
+      "settle": "The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). A rowed ledger is not the counter-0 invariant: left is an executed counters run by ECS-S6-01 on the joint revision; ECS-S5-30 (done) keeps B1 OPEN.",
       "severity": "MEDIUM",
       "source": {
         "line": 70,
@@ -2708,7 +2708,7 @@
           "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. The zero for the two window paths still needs the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified the 962 window paths with replay and evidence OPEN (951 paths).",
+      "settle": "The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). The zero for the two window paths still needs the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified the 962 window paths with replay and evidence OPEN (951 paths).",
       "severity": "MEDIUM",
       "source": {
         "line": 71,
@@ -2782,7 +2782,7 @@
           "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "ECS-S5-30 (done) records B1 OPEN. The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. Left: counters 0 from an executed run by ECS-S6-01 at the joint revision.",
+      "settle": "ECS-S5-30 (done) records B1 OPEN. The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). Left: counters 0 from an executed run by ECS-S6-01 at the joint revision.",
       "severity": "UNRATED",
       "source": {
         "line": 9,
@@ -2808,7 +2808,7 @@
           "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01; no record of such a replay was found.",
+      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01; no record of such a replay was found.",
       "severity": "UNRATED",
       "source": {
         "line": 10,
@@ -3270,7 +3270,7 @@
       "title": "A1-017: roadmap labels TOOL-LIFE-X CLOSED - INDEPENDENTLY ACCEPTED; receipt is not independent (BLOCKS kept)"
     },
     {
-      "basis": "OPD-122 (refresh the PDC state record, rerun the PDC gate, impact unchanged) is carried out: the record was refreshed and the gate run on 2026-12-26 (ECS-S3-05), and ECS-S5-42-FIXK ran it again at d38f58c21e. The gate result is NOT green and is not a pass: 1514 tests, 1488 passed, 19 failed, 7 skipped; 16 failures are provider packages that are not installed, 3 are the pdc_x impact-map nodes (R-REG6-KR31). Impact class BLOCKS is unchanged.",
+      "basis": "OPD-122 (refresh the PDC state record, rerun the PDC gate, impact unchanged) is carried out: the record was refreshed and the gate run on 2026-12-26 (ECS-S3-05), and ECS-S5-42-FIXK ran it again at d38f58c21e. The gate result is NOT green and is not a pass: 1514 tests, 1488 passed, 19 failed, 7 skipped, 16 of the failures from provider packages that were not installed. Part A was rerun at 22f5eb1f7c with those packages: 518 passed, none failed or skipped. With that rerun the three parts give 1511 passed and 3 failed; the 3 are the pdc_x impact-map nodes (R-REG6-KR31), so the gate is still not green. Impact class BLOCKS is unchanged.",
       "eqoa": "EQOA-A2-017",
       "group": "curated",
       "id": "A2-017",
@@ -3542,7 +3542,7 @@
           "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. That does not deliver the blockers. B1 and B2: counters 0 from an executed run by ECS-S6-01 on the joint revision and the replays by the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). No counters-0 run at a current revision exists, and no record of a per-class replay was found (ECS-S5-30 (done) records B1 and B2 OPEN, ECS-S5-31 (done) ran no replay).",
+      "settle": "The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). That does not deliver the blockers. B1 and B2: counters 0 from an executed run by ECS-S6-01 on the joint revision and the replays by the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). No counters-0 run at a current revision exists, and no record of a per-class replay was found (ECS-S5-30 (done) records B1 and B2 OPEN, ECS-S5-31 (done) ran no replay).",
       "severity": "HIGH",
       "severity_source": {
         "line": 126,
@@ -8518,7 +8518,7 @@
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
         }
       ],
-      "settle": "B1 and B2: ECS-S5-30 (done) classified the window with replay and evidence still OPEN, and ECS-S5-31 (done) bound owners without a run. The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. Left: counters 0 and the replays by ECS-S6-01 and the ARCH-FREEZE owner tasks. B3: the ARCH-FREEZE FCS owner and ECS-S6-01. B4: ECS-S5-44 or a separate verifier.",
+      "settle": "B1 and B2: ECS-S5-30 (done) classified the window with replay and evidence still OPEN, and ECS-S5-31 (done) bound owners without a run. The replay ledger is rowed up to f9c5ff33cf: ECS-S2-01-RP8 to RP19 followed RP7; the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed, and RP19 (ECS-S2-01/REPIN_19.md) rows the one later product path, the compose edit of ECS-S5-42-FIXK (f9c5ff33cf). Left: counters 0 and the replays by ECS-S6-01 and the ARCH-FREEZE owner tasks. B3: the ARCH-FREEZE FCS owner and ECS-S6-01. B4: ECS-S5-44 or a separate verifier.",
       "severity": "UNRATED",
       "source": {
         "line": 80,
@@ -8691,6 +8691,7 @@
       "ECS-S2-01/REPIN_16.md",
       "ECS-S2-01/REPIN_17.md",
       "ECS-S2-01/REPIN_18.md",
+      "ECS-S2-01/REPIN_19.md",
       "ECS-S2-01/REPIN_2.md",
       "ECS-S2-01/REPIN_2_INDEPENDENT_VERDICT.md",
       "ECS-S2-01/REPIN_3.md",
@@ -8848,6 +8849,10 @@
       "ECS-S2-01/REPIN_17.md": {
         "disposition": "no_finding",
         "statement": "Read (scan). Implementer re-pin record; it lists the tests it left not green with their causes as far as known, and no row is opened for them."
+      },
+      "ECS-S2-01/REPIN_19.md": {
+        "disposition": "no_finding",
+        "statement": "Read. Implementer re-pin record of ECS-S5-42-FIXK: one row for the compose edit, and its runs; it states no finding."
       },
       "ECS-S2-01/REPIN_2.md": {
         "disposition": "covered_by_rows",

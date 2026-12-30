@@ -73,3 +73,15 @@ The gate is **not green** and this is not a pass. The 16 failures of part A are 
 packages. The 3 failures of part C are the known impact-map nodes (46 PDC-touched product modules map to no check;
 ruled out of ARCH-FREEZE by OD-AF-79 and OD-AF-107, owner not the Enterprise Campaign). Impact class `BLOCKS` is
 unchanged (OPD-122). Not an independent V-AUD.
+
+Rerun of part A on 2026-12-30 at `22f5eb1f7c0473c4b7a454ff68c5758363a9997f`, after the locked extras `llm-cohere-native`,
+`llm-mistral` and `llm-gemini` were installed into the worktree `.venv` from the local `uv` cache
+(`uv sync --locked --inexact --offline`, nothing downloaded, no tracked file changed):
+
+| Part | Directories | Exit | Result |
+|---|---|---|---|
+| A | `d1`, `d1_repair`, `d2`, `d2_repair`, `d3`, `d4` | 0 | 518 passed, 0 failed, 0 skipped |
+
+The table of the first run above is kept as history. Parts B and C were not rerun. With the packages installed the only
+failures left are the 3 impact-map nodes of part C (1511 passed, 3 failed over the three parts, on two revisions), so
+the gate is still **not green** and this is not a pass.

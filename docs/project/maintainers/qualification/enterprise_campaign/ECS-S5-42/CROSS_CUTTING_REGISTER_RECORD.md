@@ -772,3 +772,9 @@ not reviewed one by one.
 Not verified: the replay freshness gate was not rerun; it will report the compose path as unrowed until the next re-pin.
 The two added LKW tests were not rerun. `pdc_x` part A was not rerun with the missing provider packages. The file
 watcher proof was not run. Rows whose text only dates an earlier re-check at `ce1d02775` were left as they are.
+
+Second part of the same item (2026-12-30). PDC gate part A was rerun at `22f5eb1f7c` with the three provider extras
+installed: 518 passed, 0 failed, 0 skipped. The first run above stays as history; the gate is still not green (3
+impact-map nodes), and the A2-017 basis says so. The compose edit `f9c5ff33cf` is now rowed by ECS-S2-01-RP19
+(`ECS-S2-01/REPIN_19.md`, listed under `read_no_row`), which replaces the two "not verified" sentences above about
+the unrowed compose path and the missing provider packages. The runs of RP19 are recorded in `REPIN_19.md`.
