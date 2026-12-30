@@ -46,9 +46,12 @@ file. The Studio owns the records, the authorization and the effects; this exten
    `sfx_open_session` (`workspace_id`, `scenario_id`, `session_id`, `work_item_id`).
 3. Tell the user in plain words what is done, what comes next and what they still have to decide, then run one step.
    Ask one question at a time. After every step give a short summary, without ids and codes, and say whether
-   an independent review was done and whether later corrections were checked again. While a review runs, say how
+   an independent review was done and whether later corrections were checked again. Explain "the platform" in one sentence
+   at its first mention, and give no percentages or counts of requirements unless the user asks. While a review runs, say how
    long it usually takes and what to type if nothing comes; if its report does not arrive, start a new one and say so.
 4. Save with `sfx_save_session` (`workspace_id`, `state`) after a completed step and when the user stops.
    Start from the state the Studio returned and change only what the step changed.
 5. Close by listing what the Studio recorded, what exists only as a local draft, the design defects that are still
    open, and the open questions. Ask those this user can answer now, or offer to go through them.
+   Before closing, ask in groups of about five about every clause you added and the user has not confirmed, and name the
+   ones that stay unconfirmed. Never say that there are no more questions while one is open.
