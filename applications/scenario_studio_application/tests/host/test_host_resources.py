@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import Awaitable, Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -23,6 +24,7 @@ from agents.scenario_factory.tests.persistence.support import (
     session_state,
 )
 from fastapi.testclient import TestClient
+from intergrax.collaborative_work.content_storage import GetArtifactContentRequest, StoreArtifactContentRequest
 from intergrax.collaborative_work.repository import CreateWorkItemCommand
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.binding import IntegrationBinding
@@ -133,6 +135,39 @@ def test_the_host_binds_filesystem_object_storage_below_the_data_directory(tmp_p
         assert not any("ConditionalObjectStorage" in line for line in built.unbound)
 
     assert (tmp_path / OBJECT_STORAGE_DIR).is_dir()
+
+
+def test_a_data_directory_deeper_than_the_windows_path_limit_allows_holds_records(tmp_path: Path) -> None:
+    data = tmp_path / ("d" * max(1, 120 - len(str(tmp_path))))
+    with _host(data) as built:
+        work = built.resources.collaborative_work
+        assert work is not None
+        reference = work.content.put(
+            StoreArtifactContentRequest(tenant_id="tenant-a", workspace_id="ws-1", body=b"{}", media_type="text/plain")
+        )
+
+        stored = work.content.get(
+            GetArtifactContentRequest(tenant_id="tenant-a", workspace_id="ws-1", content_ref=reference)
+        )
+        foreign = work.content.get(
+            GetArtifactContentRequest(tenant_id="tenant-b", workspace_id="ws-1", content_ref=reference)
+        )
+
+    assert stored is not None and stored.body == b"{}"
+    assert foreign is None
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the extended path form exists on Windows only")
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("D:\\data\\objects", "\\\\?\\D:\\data\\objects"),
+        ("\\\\server\\share\\objects", "\\\\?\\UNC\\server\\share\\objects"),
+        ("\\\\?\\D:\\data\\objects", "\\\\?\\D:\\data\\objects"),
+    ],
+)
+def test_the_object_storage_root_is_extended_exactly_once(path: str, expected: str) -> None:
+    assert host_resources._without_path_limit(Path(path)) == expected
 
 
 def test_the_capability_catalog_of_a_started_host_offers_the_shipped_bundles(tmp_path: Path) -> None:
