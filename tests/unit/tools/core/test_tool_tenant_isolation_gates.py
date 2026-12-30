@@ -177,6 +177,27 @@ def test_invoker_refuses_a_foreign_run_of_an_application_owned_tool_without_wiri
     handler.execute.assert_not_called()
 
 
+def test_invoker_refuses_a_foreign_run_on_the_redrive_attempt_path() -> None:
+    # A redrive reaches ``_execute_once`` without the attempt authorization of ``invoke``.
+    store = MagicMock()
+    registry = _records_registry(wired_tenant="tenant-a", store=store)
+    invoker = RuntimeToolInvoker(registry=registry, executor=RegistryToolExecutor(registry))
+    state = build_runtime_state_for_tests(run_id="tenant_gate")
+    state = replace(state, request=replace(state.request, tenant_id="tenant-b"))
+    request = ToolExecutionRequest(
+        run_id="tenant_gate",
+        step_id="step/1",
+        tool_id="records.get",
+        input=RecordsGetInput(partition_key="p", row_key="r"),
+    )
+
+    with pytest.raises(ToolHostTenantViolationError) as refused:
+        invoker._execute_once(state, "agent", registry.get("records.get").contract, request)
+
+    assert refused.value.reason == TOOL_HOST_TENANT_MISMATCH
+    assert store.mock_calls == []
+
+
 def test_records_are_partitioned_by_run_tenant_on_a_tenantless_host() -> None:
     ctx = ToolWiringContext(document_store=create_reference_in_memory_document_store())
     put = RecordsPutInput(partition_key="p", row_key="r", data={"owner": "a"})

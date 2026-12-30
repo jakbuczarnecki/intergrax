@@ -39,7 +39,7 @@ from intergrax.tools.providers.rag.lifecycle_contracts import (
     RagDescribeCollectionInput,
 )
 from intergrax.tools.providers.rag.list_collections_contracts import RagListCollectionsInput
-from intergrax.tools.providers.storage.service import TenantScopeRequiredError
+from intergrax.tools.providers.rag.run_tenant import RagRunTenantRefusedError
 from intergrax.tools.providers.vector_store import handlers as vector_handlers
 from intergrax.tools.providers.vector_store import service as vector_service
 from intergrax.tools.providers.vector_store.contracts import (
@@ -148,8 +148,13 @@ def _execute(
     return handler_cls(ctx).execute(request)
 
 
-def _spy(monkeypatch: pytest.MonkeyPatch, module: ModuleType, port: str) -> MagicMock:
+def _spy(
+    monkeypatch: pytest.MonkeyPatch, module: ModuleType, port: str, handler_cls: type[ServiceToolHandler]
+) -> MagicMock:
     spy = MagicMock()
+    # A handler whose service is the port itself holds its own reference to it.
+    if handler_cls.__dict__.get("_service") is getattr(module, port):
+        monkeypatch.setattr(handler_cls, "_service", spy)
     monkeypatch.setattr(module, port, spy)
     return spy
 
@@ -164,8 +169,8 @@ def test_store_outside_the_run_tenant_is_refused(
     port: str,
     params: BaseModel,
 ) -> None:
-    spy = _spy(monkeypatch, module, port)
-    with pytest.raises(TenantScopeRequiredError):
+    spy = _spy(monkeypatch, module, port, handler_cls)
+    with pytest.raises(RagRunTenantRefusedError):
         _execute(handler_cls, params, ToolWiringContext(vectorstore_manager=store))
     spy.assert_not_called()
 
@@ -178,9 +183,9 @@ def test_missing_run_tenant_is_refused(
     port: str,
     params: BaseModel,
 ) -> None:
-    spy = _spy(monkeypatch, module, port)
+    spy = _spy(monkeypatch, module, port, handler_cls)
     ctx = ToolWiringContext(vectorstore_manager=_ScopedStore(_RUN_TENANT))
-    with pytest.raises(TenantScopeRequiredError):
+    with pytest.raises(RagRunTenantRefusedError):
         _execute(handler_cls, params, ctx, run_tenant_id=None)
     spy.assert_not_called()
 
@@ -193,15 +198,15 @@ def test_store_of_the_run_tenant_reaches_the_port(
     port: str,
     params: BaseModel,
 ) -> None:
-    spy = _spy(monkeypatch, module, port)
+    spy = _spy(monkeypatch, module, port, handler_cls)
     out = _execute(handler_cls, params, ToolWiringContext(vectorstore_manager=_ScopedStore(_RUN_TENANT)))
     assert out is spy.return_value
 
 
 def test_vector_store_input_cannot_name_another_tenant(monkeypatch: pytest.MonkeyPatch) -> None:
-    spy = _spy(monkeypatch, vector_service, "vector_store_count")
+    spy = _spy(monkeypatch, vector_service, "vector_store_count", vector_handlers.VectorStoreCountHandler)
     ctx = ToolWiringContext(vectorstore_manager=_ScopedStore(_RUN_TENANT))
-    with pytest.raises(TenantScopeRequiredError):
+    with pytest.raises(RagRunTenantRefusedError):
         _execute(vector_handlers.VectorStoreCountHandler, VectorStoreCountInput(tenant_id=_OTHER_TENANT), ctx)
     spy.assert_not_called()
 
@@ -241,7 +246,7 @@ def test_source_outside_the_read_allowlist_is_refused(
     port: str,
     build: Any,
 ) -> None:
-    spy = _spy(monkeypatch, module, port)
+    spy = _spy(monkeypatch, module, port, handler_cls)
     root = tmp_path / "allowed"
     root.mkdir()
     paths = {
@@ -264,7 +269,7 @@ def test_source_inside_the_read_allowlist_reaches_the_port_resolved(
     port: str,
     build: Any,
 ) -> None:
-    spy = _spy(monkeypatch, module, port)
+    spy = _spy(monkeypatch, module, port, handler_cls)
     source = tmp_path / "a.md"
     _execute(handler_cls, build(str(source)), _ingest_ctx(frozenset({str(tmp_path)})))
     assert spy.call_args.args[1].source_path == str(source.resolve())
@@ -278,7 +283,7 @@ def test_host_without_read_allowlist_keeps_the_source_path(
     port: str,
     build: Any,
 ) -> None:
-    spy = _spy(monkeypatch, module, port)
+    spy = _spy(monkeypatch, module, port, handler_cls)
     _execute(handler_cls, build("notes/a.md"), _ingest_ctx(None))
     assert spy.call_args.args[1].source_path == "notes/a.md"
 
