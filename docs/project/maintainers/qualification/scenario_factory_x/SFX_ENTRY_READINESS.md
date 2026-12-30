@@ -44,7 +44,7 @@ Not entry conditions: `PRE_IMPLEMENTATION_READY_SHA` (unset; proposal in the dec
 
 GATE-SEF-CONSUME is not met: ADR-SEF-001 is `Proposed` and OD-SEF-04 is open. OD-SFX-10 was decided on 2026-12-13. SFX adds no dependency beyond these.
 
-## 3. PF-3: Operator walkthrough of IDE Toolkit v0
+## 3. PF-3: walkthrough of IDE Toolkit v0
 
 **Open.** By [OD-SFX-26](operator_decisions/OD-SFX-26.md) an independent session, which did not write the toolkit, plays the Operator, and a different session scores the result. The two walkthroughs of 2026-12-29 do not meet this: in the first the role had read the expected results, and in both the role judged its own dialogue. The third, of 2026-12-30, meets it, but ran on corrected texts of the SFX integration branch and not on the published toolkit v0 that the condition names. All three count only as sources of findings. Still needed: one walkthrough of the published texts under the same rules. The earlier dry run of 2026-11-12, in which the executor answered its own questions, does not count. The steps below were used for the walkthroughs; the full result is in [PF-3 walkthrough 3](SFX_IDE_TOOLKIT_V0_WALKTHROUGH.md#pf-3-walkthrough-3-simulated-2026-12-30). No person took part, and nothing here is a signature of the Operator.
 

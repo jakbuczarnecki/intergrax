@@ -23,7 +23,7 @@ Running the roadmap autonomously does not include engaging external people and p
 2. A session in such a role has not worked on the object it judges. It receives what the role would receive and never the expected answer, a planted error or GEN content. A different session scores the result.
 3. Every result carries the label `SIMULATED` and names the roles, the version of the object and the limits. It is never presented as a study with people. Times and questionnaire scores of sessions are reported but not compared with human targets. Which usability targets bind simulated rounds is decided in OD-SFX-07; the acceptance of SFS-W5-05 stays open until then. Proposal for that decision: task success, critical defects and exposed secrets bind; times and SUS are reported only.
 4. Findings are handled like all others: severity, screen, fix, re-test (usability protocol, sections 7 and 10).
-5. The words "with real participants" in [OD-SFX-22](OD-SFX-22.md) and its statement that PF-3 and round 0 are never simulated are superseded for the roles of point 1. The rest of OD-SFX-22 stays.
+5. The words "with real participants" in [OD-SFX-22](OD-SFX-22.md) and its statement that PF-3 and round 0 are never simulated are superseded for the roles of point 1. The rest of OD-SFX-22 stays. In F-04 of [OD-SFX-ROADMAP-ACCEPTANCE](OD-SFX-ROADMAP-ACCEPTANCE.md) only the performer of PF-3 changes: an independent session instead of the Operator. Its object, the published IDE Toolkit v0, and the recorded result stay required.
 6. The delivery specification (revision 1.2), the roadmap (amendment A3), the usability protocol and the registers follow this decision.
 
 ## What this does not do
