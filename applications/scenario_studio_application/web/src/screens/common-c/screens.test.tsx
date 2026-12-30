@@ -514,5 +514,8 @@ describe("SCR-14 resume", () => {
     open("/scenarios/inv");
 
     expect(await screen.findByText(/No session was saved/)).toBeTruthy();
+    for (const step of ["Describe", "Approve", "Build", "Test", "Improve"]) {
+      expect(screen.getByRole("link", { name: `Open ${step}` })).toBeTruthy();
+    }
   });
 });

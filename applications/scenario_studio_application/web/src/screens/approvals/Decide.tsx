@@ -64,17 +64,19 @@ export function Decide({ door, pack, action, decided }: Props) {
   return (
     <section aria-label="Your decision" className="statement-group">
       <h2>Your decision</h2>
-      <label htmlFor="decision-reason">Reason (required)</label>
-      <textarea
-        id="decision-reason"
-        rows={4}
-        maxLength={LIMIT}
-        value={reason}
-        onChange={(event) => {
-          setReason(event.target.value);
-          setAsked(undefined);
-        }}
-      />
+      <div className="field">
+        <label htmlFor="decision-reason">Reason (required)</label>
+        <textarea
+          id="decision-reason"
+          rows={4}
+          maxLength={LIMIT}
+          value={reason}
+          onChange={(event) => {
+            setReason(event.target.value);
+            setAsked(undefined);
+          }}
+        />
+      </div>
       <p>
         A decision is final for this version: it can be decided once and not taken back. A changed design is a new
         version and gets its own decision.

@@ -13,6 +13,8 @@ export interface Loaded<T> {
   data: T | undefined;
   error: SfxError | undefined;
   loading: boolean;
+  /** While the same key is read again: what was shown before. */
+  kept?: T | undefined;
   reload: () => void;
 }
 
@@ -25,22 +27,29 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
   });
   const [turn, setTurn] = useState(0);
   const request = `${turn} ${key}`;
-  const [answer, setAnswer] = useState<{ request: string; data?: T; error?: SfxError }>({ request: "" });
+  const [answer, setAnswer] = useState<{ request: string; key?: string; data?: T; error?: SfxError }>({ request: "" });
 
   useEffect(() => {
     let current = true;
     loader.current().then(
-      (data) => current && setAnswer({ request, data }),
+      (data) => current && setAnswer({ request, key, data }),
       (error: unknown) => current && setAnswer({ request, error: asSfxError(error) }),
     );
     return () => {
       current = false;
     };
-  }, [request]);
+  }, [request, key]);
 
   const reload = useCallback(() => setTurn((value) => value + 1), []);
   const fresh = answer.request === request;
-  return { data: fresh ? answer.data : undefined, error: fresh ? answer.error : undefined, loading: !fresh, reload };
+  return {
+    data: fresh ? answer.data : undefined,
+    error: fresh ? answer.error : undefined,
+    loading: !fresh,
+    // Only of the same key: the data of another run or version is never shown as this one.
+    kept: !fresh && answer.key === key ? answer.data : undefined,
+    reload,
+  };
 }
 
 export interface Action {

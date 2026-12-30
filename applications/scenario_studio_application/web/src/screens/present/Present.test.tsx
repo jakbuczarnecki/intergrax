@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../shared/api";
-import { button, click, digest, installDom, notPermitted, renderSignedIn, store, type, typeRunIds } from "../testHarness";
+import { button, click, digest, installDom, notPermitted, refuse, renderSignedIn, store, type, typeRunIds } from "../testHarness";
 import { Present } from "./Present";
 
 installDom();
@@ -80,6 +80,23 @@ describe("Report and value", () => {
     click("Record the value estimate");
 
     expect(await screen.findByText("You may not do this here.")).toBeTruthy();
+    expect(screen.queryByText(/An estimate needs a run/)).toBeNull();
     await waitFor(() => expect(screen.getAllByDisplayValue("team-lead")).toHaveLength(1));
+  });
+
+  it("says what an estimate needs when the run is not a pass, and shows no money", async () => {
+    renderSignedIn(<Present scenarioId="REF-1" />, {
+      ...reads,
+      run_report: runReport,
+      value_estimate: () => refuse("sfx.value.no_estimate", "run run-1: the business result is not PASS", 422),
+    });
+    await screen.findByRole("heading", { name: "Report and value" });
+    fill();
+
+    click("Record the value estimate");
+
+    expect(await screen.findByText(/An estimate needs a run whose business result is PASS/)).toBeTruthy();
+    expect(screen.queryByText("Correct the input and try again.")).toBeNull();
+    expect(screen.getByText("No value report is loaded.")).toBeTruthy();
   });
 });

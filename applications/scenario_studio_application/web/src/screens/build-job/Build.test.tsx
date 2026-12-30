@@ -8,6 +8,7 @@ installDom();
 
 const job = {
   artifact_id: "sfx:REF-1:engineering-job:job-1",
+  created_at: "2026-01-02T03:04:05Z",
   attempt: 1,
   max_attempts: 3,
   mode: "DETERMINISTIC_SCAFFOLD",
@@ -45,13 +46,41 @@ describe("Build", () => {
     expect(screen.getByText(failure.code)).toBeTruthy();
   });
 
+  it("keeps the answer of a run while the jobs are read again, then offers no second run", async () => {
+    let state = "QUEUED";
+    renderSignedIn(<Build scenarioId="REF-1" />, {
+      list_artifacts: listed,
+      show_job: () => ({ ...job, failure: null, job_state: state }),
+      run_job: () => {
+        state = "SUCCEEDED";
+        return { ...job, failure: null, job_state: state };
+      },
+    });
+    await screen.findByText(/^Recorded/);
+    expect(button("Run this job").getAttribute("aria-disabled")).not.toBe("true");
+
+    click("Run this job");
+
+    expect(await screen.findByText("The job is now: Finished.")).toBeTruthy();
+    expect(await screen.findByText("This job is finished.")).toBeTruthy();
+    expect(screen.getByText("The job is now: Finished.")).toBeTruthy();
+    expect(button("Run this job").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("does not offer to run a failed job again and says what to do", async () => {
+    renderSignedIn(<Build scenarioId="REF-1" />, { list_artifacts: listed, show_job: () => job });
+
+    expect(await screen.findByText(/^This job has ended\. To build again, submit the approved blueprint/)).toBeTruthy();
+    expect(button("Run this job").getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("shows a refused action next to it", async () => {
     renderSignedIn(<Build scenarioId="REF-1" />, {
       list_artifacts: listed,
-      show_job: () => job,
+      show_job: () => ({ ...job, job_state: "QUEUED", failure: null }),
       run_job: notPermitted,
     });
-    await screen.findByText("Failure: The build failed.");
+    await screen.findByText("Recorded 2026-01-02 03:04 UTC. Attempt 1 of 3.");
 
     click("Run this job");
 

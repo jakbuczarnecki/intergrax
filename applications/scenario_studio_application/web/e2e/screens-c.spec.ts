@@ -31,4 +31,8 @@ test("the screens fit a 320 px window without sideways scrolling", async ({ page
   await signIn(page);
   await expect(page.getByRole("button", { name: "Open the scenario" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.getByRole("link", { name: "Scenarios" }).click();
+  await expect(page.getByRole("link", { name: /^Resume / }).first()).toBeAttached();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

@@ -81,9 +81,9 @@ function Estimate({ scenarioId, report, evidence }: { scenarioId: string; report
         <dt>Months to pay back the one-off cost</dt>
         <dd>{report.estimate.payback_months ?? "not available"}</dd>
       </dl>
-      <p>
+      <div>
         Evidence of the run behind it: <EvidenceLinks scenarioId={scenarioId} of="the value estimate" refs={evidence} />
-      </p>
+      </div>
       <NotAvailable what="Hours saved, the formula and what is left out" why="The value report carries none of them." />
     </div>
   );

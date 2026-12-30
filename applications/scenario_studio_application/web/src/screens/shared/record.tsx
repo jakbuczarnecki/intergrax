@@ -67,8 +67,8 @@ type Opened =
   | { found: true; text: string; digest: string }
   | { found: false; why: string };
 
-/** Evidence of these kinds is an event of the platform; its content has no read in this API. */
-const EVENT_EVIDENCE = /^(run|task):/;
+/** The references a sandbox run records for platform events; their content has no read in this API. */
+const EVENT_EVIDENCE = /^intergrax-(run|task):/;
 
 /** A digest, alone or at the end of `sfx-record:<schema>:<digest>`. */
 function digestOf(reference: string): string | undefined {
@@ -167,20 +167,29 @@ export function OpenRecord({ scenarioId, target, name }: { scenarioId: string; t
   );
 }
 
+/** Above this number the links are folded, so a long run does not bury the rest of the page. */
+const LINKS_IN_VIEW = 5;
+
 export function EvidenceLinks({ scenarioId, refs, of }: { scenarioId: string; refs: readonly string[]; of: string }) {
   if (refs.length === 0) {
     return <span className="chip tone-warning">! No evidence</span>;
   }
-  return (
-    <>
-      {refs.map((reference, index) => (
-        <OpenRecord
-          key={reference}
-          scenarioId={scenarioId}
-          target={reference}
-          name={`Evidence ${index + 1} of ${refs.length} for ${of}`}
-        />
-      ))}
-    </>
+  const links = refs.map((reference, index) => (
+    <OpenRecord
+      key={reference}
+      scenarioId={scenarioId}
+      target={reference}
+      name={`Evidence ${index + 1} of ${refs.length} for ${of}`}
+    />
+  ));
+  return refs.length > LINKS_IN_VIEW ? (
+    <details>
+      <summary>
+        {refs.length} evidence links for {of}
+      </summary>
+      {links}
+    </details>
+  ) : (
+    <>{links}</>
   );
 }

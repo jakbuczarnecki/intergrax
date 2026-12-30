@@ -156,6 +156,8 @@ dd {
 }
 
 .table-scroll {
+  /* Positioned, so hidden text of a cell scrolls with the table instead of widening the page. */
+  position: relative;
   overflow-x: auto;
 }
 

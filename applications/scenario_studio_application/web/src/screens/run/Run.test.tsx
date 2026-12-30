@@ -94,7 +94,7 @@ describe("Run results", () => {
   });
 
   it("says who owns the read of a platform event", async () => {
-    renderSignedIn(<Run scenarioId="REF-1" />, { ...reads, run_report: () => report(["run:run-1"]) });
+    renderSignedIn(<Run scenarioId="REF-1" />, { ...reads, run_report: () => report(["intergrax-run:run_1"]) });
     await screen.findByText("No run report is loaded.");
     await show();
     await screen.findByText("1234");
@@ -102,6 +102,17 @@ describe("Run results", () => {
     click("Evidence 1 of 1 for this run");
 
     expect(await screen.findByText(/runtime event store has no operation that reads its content/)).toBeTruthy();
+  });
+
+  it("folds a long list of evidence and keeps a short one open", async () => {
+    const many = Array.from({ length: 6 }, (_, index) => `intergrax-run:run_${index}`);
+    renderSignedIn(<Run scenarioId="REF-1" />, { ...reads, run_report: () => report(many) });
+    await screen.findByText("No run report is loaded.");
+    await show();
+
+    const summary = await screen.findByText("6 evidence links for this run");
+    expect(summary.closest("details")?.open).toBe(false);
+    expect(screen.getByText(/Started 2026-01-02 03:04 UTC, finished 2026-01-02 03:05 UTC/)).toBeTruthy();
   });
 
   it("opens the evidence of a link as text", async () => {
@@ -120,6 +131,7 @@ describe("Run results", () => {
     await show();
     expect(await screen.findByText("1234")).toBeTruthy();
 
+    expect(screen.queryByText(/evidence links for this run/)).toBeNull();
     click("Evidence 1 of 1 for this run");
 
     expect(await screen.findByText("<b>recorded</b>")).toBeTruthy();

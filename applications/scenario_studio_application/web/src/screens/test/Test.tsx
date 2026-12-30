@@ -304,6 +304,13 @@ export function Test({ scenarioId }: { scenarioId: string }) {
               >
                 Run sandbox tests
               </Button>
+              {plan ? (
+                <p className="muted">
+                  The {plan.test_cases.length} cases run one after another, each in its own process. This can take many
+                  minutes; the result appears here at the end. The run goes on if you leave this page; when it has
+                  ended, it is listed under Results of a recorded run. Do not start it twice.
+                </p>
+              ) : null}
               <Tech>
                 <Field
                   label="ID of the new run"

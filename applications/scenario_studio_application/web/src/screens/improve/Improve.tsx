@@ -17,6 +17,7 @@ import {
 import { useDraft } from "../common-c/drafts";
 import { KnownFailures, Preview } from "../common-c/Preview";
 import { OriginMark, Origin, readSources, sourceOf, type Sources } from "../common-c/statements";
+import { when } from "../common-c/words";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, ScreenFrame } from "../shared/parts";
 import { Fields, OpenRecord } from "../shared/record";
@@ -430,7 +431,7 @@ export function Improve({ scenarioId }: { scenarioId: string }) {
                 { header: "Version", cell: (row) => row.artifact_ref.version },
                 { header: "Digest", cell: (row) => <Digest value={row.artifact_ref.canonical_digest} /> },
                 { header: "Author", cell: (row) => `${words(row.created_by.actor_kind)} ${row.created_by.principal_id}` },
-                { header: "Time", cell: (row) => row.created_at },
+                { header: "Time", cell: (row) => when(row.created_at) },
                 {
                   header: "Approval",
                   cell: (row) => {

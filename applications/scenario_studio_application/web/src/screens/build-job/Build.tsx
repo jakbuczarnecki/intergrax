@@ -9,6 +9,7 @@ import { Table } from "../../components/Table";
 import { idPart, listArtifacts, ofKind, type Schemas, type Scope } from "../shared/api";
 import { useAction, useLoad, useScope } from "../shared/hooks";
 import { ActionFeedback, Code, Load, NotAvailable, RefLine, ScreenFrame, Tech } from "../shared/parts";
+import { when } from "../common-c/words";
 import { words } from "../shared/words";
 
 type Job = Schemas["EngineeringJobRecord"];
@@ -45,6 +46,14 @@ const REFUSALS: Partial<Record<string, string>> = {
     "A generated file path is too long for this machine. Ask the person who runs this host for a shorter folder for generated code.",
 };
 
+// The service returns an ended job unchanged, so the button would do nothing.
+const ENDED: Partial<Record<Job["job_state"], string>> = {
+  SUCCEEDED: "This job is finished.",
+  FAILED: "This job has ended. To build again, submit the approved blueprint again from the command line or an IDE.",
+  DEAD_LETTERED:
+    "This job has ended. To build again, submit the approved blueprint again from the command line or an IDE.",
+};
+
 function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged: () => void }) {
   const run = useAction();
   const checks = useAction();
@@ -59,7 +68,7 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
         Build job: {words(job.mode)} <StatusChip tone={TONES[job.job_state]} label={words(job.job_state)} />
       </h2>
       <p>
-        Attempt {job.attempt} of {job.max_attempts}.
+        Recorded {when(job.created_at)}. Attempt {job.attempt} of {job.max_attempts}.
       </p>
       {job.failure ? (
         <div className="tone-danger">
@@ -111,6 +120,7 @@ function JobPanel({ scope, job, onChanged }: { scope: Scope; job: Job; onChanged
       </Tech>
       <Button
         authority="L2"
+        disabledReason={ENDED[job.job_state]}
         onClick={() =>
           run.run(async () => {
             const { record } = await scope.client.call("run_job", body, options);
