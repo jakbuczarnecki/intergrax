@@ -121,8 +121,12 @@ def test_a2_030_has_one_owner_and_one_consuming_item_per_part():
     parts = {p["part"]: p for p in r["parts"]}
     assert set(parts) == {"a", "b", "c", "d"}
     assert parts["a"]["state"] == "CLOSED"
+    assert parts["c"]["state"] == "EXACT_BLOCKER"
+    for k in "bd":
+        assert parts[k]["state"] == "CLOSED" and parts[k]["disposition"] == "OPERATOR_ACCEPTED_LIMITATION"
+        assert parts[k]["accepted_limitation_decision"] == "OPD-115"
+        assert "originals are found" in parts[k]["unblock_route"] and "not a fix" in parts[k]["unblock_route"]
     for k in "bcd":
-        assert parts[k]["state"] == "EXACT_BLOCKER"
         assert isinstance(parts[k]["owner"], str) and "," not in parts[k]["owner"] and " and " not in parts[k]["owner"]
         assert isinstance(parts[k]["consuming_item"], str) and parts[k]["consuming_item"].startswith("ECS-S")
         assert parts[k]["required_input"] and parts[k]["unblock_route"]
@@ -200,7 +204,7 @@ def _seed(rows, fid, **changes):
         ("EQOA-A4-044", {"disposition": None}, "section 1.8 disposition"),
         ("EQOA-A4-044", {"disposition": "OPERATOR_ACCEPTED_LIMITATION"}, "D-2"),
         (
-            "EQOA-A4-031",
+            "EQOA-A4-015",
             {
                 "blocker": {
                     "owner": "",
@@ -212,7 +216,7 @@ def _seed(rows, fid, **changes):
             },
             "owner empty",
         ),
-        ("EQOA-A4-031", {"blocker": None}, "blocker field"),
+        ("EQOA-A4-015", {"blocker": None}, "blocker field"),
         ("EQOA-A4-015", {"disposition": "DELIVERED_FIX"}, "must not carry a disposition"),
         ("EQOA-A4-044", {"evidence": []}, "evidence, revision or verdict file missing"),
     ],
@@ -274,7 +278,7 @@ def test_every_blocker_owner_resolves_and_is_not_a_person():
 
 
 def test_owner_resolution_can_fail():
-    rows = _seed(load(), "EQOA-A4-031", blocker={**by_key(load())["EQOA-A4-031"]["blocker"], "owner": "Somebody Else"})
+    rows = _seed(load(), "EQOA-A4-015", blocker={**by_key(load())["EQOA-A4-015"]["blocker"], "owner": "Somebody Else"})
     assert B.unresolved_owners(rows)
     assert B.resolve_owner("Operator; orchestrator role") is not None
     assert B.resolve_owner("a team nobody can name") is None
@@ -519,7 +523,7 @@ def test_r2_counts_are_unchanged_and_no_state_moved():
     rows = load()
     f = [r for r in rows if r["kind"] == "finding"]
     states = {s: sum(r["state"] == s for r in f) for s in {r["state"] for r in f}}
-    assert states == {"CLOSED": 15, "CLOSED_WITH_RESIDUAL_BLOCKERS": 6, "EXACT_BLOCKER": 30}
+    assert states == {"CLOSED": 18, "CLOSED_WITH_RESIDUAL_BLOCKERS": 3, "EXACT_BLOCKER": 30}
     assert sum(r["kind"] == "w2_item" for r in rows) == 13 and sum(r["kind"] == "work_area" for r in rows) == 12
 
 
@@ -731,28 +735,30 @@ def test_b1_lists_every_unscoped_production_path_and_the_count_matches_the_list(
         assert p in record, p
 
 
-def test_verified_corrections_leave_only_the_operator_confirmation_of_a_transcription():
+def test_operator_decisions_settle_the_transcribed_confirmations():
     rows = by_key(load())
-    for k, sha, dec, rev in (
-        ("EQOA-A4-031", B.M1781, "AF-PKG2-D01", B.V4_REV),
-        ("EQOA-A4-040", B.M1780, "AF-PKG2-D02", B.V4_REV),
-        ("EQOA-A2-049", None, "AF-PKG2-D07", B.R4_BASE),
+    for k, sha, decision in (
+        ("EQOA-A4-031", B.M1781, "OPD-134"),
+        ("EQOA-A4-040", B.M1780, "OPD-135"),
+        ("EQOA-A2-049", None, "OPD-136"),
     ):
         r = rows[k]
-        b = r["blocker"]
-        assert r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS", k
-        assert b["owner"].startswith("Operator (confirms " + dec + " as transcribed, or amends it"), k
-        assert b["revision"] == rev and len(rev) == 40, k
-        text = json.dumps(r)
-        assert "transcription" in text and "not Operator-written" in text, k
-        claim = text.replace("does not say the Operator confirmed it", "")
-        assert "Operator confirmed" not in claim and "confirmed by the Operator" not in claim, k
-        assert "does not say the Operator confirmed it" in b["required_input"] or k == "EQOA-A2-049", k
+        assert r["state"] == "CLOSED" and r["blocker"] is None, k
+        assert r["settled_by_decision"] == decision and decision in r["closure_basis"], k
+        assert r["state_before_r5"] == "CLOSED_WITH_RESIDUAL_BLOCKERS" and r["blocker_before_r5"], k
         if sha:
             assert r["disposition"] == "DELIVERED_FIX" and r["verdict"] == "CONFIRMED_SCOPED", k
             assert r["verdict_covers_disposition"] is True, k
             assert "INDEPENDENT_VERDICT_4.md" in r["closure_basis"], k
             assert any(m["merge_commit"] == sha for m in r["merged_since_dossier"]), k
+    a431 = rows["EQOA-A4-031"]
+    assert a431["revision"] == B.D01_SHA and B.D01_TEST in a431["closure_basis"]
+    assert "accepted_limitation_decision" not in a431 or a431["accepted_limitation_decision"] is None
+    assert rows["EQOA-A4-040"]["accepted_limitation_decision"] == "OPD-135"
+    assert rows["EQOA-A2-049"]["accepted_limitation_decision"] == "OPD-136"
+    assert "reopen when the gap lets a real defect through" in rows["EQOA-A2-049"]["closure_scope"]
+    for k, decision in (("EQOA-A7-013", "OPD-124"), ("EQOA-A7-028", "OPD-126")):
+        assert rows[k]["state"] == "EXACT_BLOCKER" and decision in rows[k]["blocker"]["required_input"], k
     d07 = rows["EQOA-A2-049"]
     assert "Not covered: the known miss of the NT-07 detector scope" in d07["closure_scope"]
     assert "AF-PKG2-D07" in d07["residual_note"] and "not widened" in d07["residual_note"]

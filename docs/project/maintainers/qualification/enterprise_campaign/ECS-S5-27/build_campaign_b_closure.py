@@ -1347,7 +1347,7 @@ OPERATOR_DECISIONS = (
         ("EQOA-A4-031",),
         "Transcribed as (AF-PKG2-D01 of ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md, option (a): a strict or production UAEPExecutor raises UAEPBlockedError when the context engine or the LLM adapter is missing; the laboratory posture keeps the skip). The register row says it is a transcription of the Operator chat order of 2026-12-13, relayed by the orchestrator, not Operator-written. PR 1781 (09cba1adb) delivered the change. Is the transcription enough authority, and is the delivery correct?",
         "No new option. The Operator confirms AF-PKG2-D01 as transcribed, or amends it. Verdict 4 (PR 1816) read the diff of PR 1781 and ran tests/unit/agents/test_uaep_executor_context_assembly_posture.py with a red control (3 failed, 1 passed): the code part is verified.",
-        "A4-031 is CLOSED_WITH_RESIDUAL_BLOCKERS: the code is verified; the residual is this one confirmation (the register row is a transcription relayed by an orchestrator, not Operator-written).",
+        "DECIDED by OPD-134 (2026-12-26): confirmed; A4-031 is CLOSED (section 4.10).",
     ),
     (
         "D-3",
@@ -1355,7 +1355,7 @@ OPERATOR_DECISIONS = (
         ("EQOA-A4-040",),
         "Transcribed as (AF-PKG2-D02, option (b): a rule per entrypoint class plus a count gate; the classification counts eight direct serving sites (7 uvicorn.run call sites in intergrax/ and applications/ plus one template string in intergrax/scaffold/new_application.py; verdict 4, V4-3); strict-production paths adopt the hosted serving pattern; development and example serving is a documented limitation). The register row is a transcription relayed by the orchestrator, not Operator-written. PR 1780 (3b0c8e485) delivered the classification (AFS_W3_23_SERVING_AND_RETENTION_CLASSIFICATION.md), the strict-serving refusal and a gate. Is the transcription enough authority, and is the delivery correct?",
         "No new option. The Operator confirms AF-PKG2-D02 as transcribed, or amends it. Verdict 4 (PR 1816) read the diff of PR 1780 and ran tests/unit/architecture/test_afs_w3_23_serving_classification.py with a red control (3 failed, 11 passed): the code part is verified.",
-        "Does not gate S5 or S6; A4-040 is CLOSED_WITH_RESIDUAL_BLOCKERS: the code is verified; the residual is this one confirmation (a transcription relayed by an orchestrator, not Operator-written).",
+        "DECIDED by OPD-135 (2026-12-26): confirmed; A4-040 is CLOSED (section 4.10).",
     ),
     (
         "D-07",
@@ -1363,7 +1363,7 @@ OPERATOR_DECISIONS = (
         ("EQOA-A2-027",),
         "Confirm AF-PKG2-D07 as transcribed (option (b): the residual is accepted; the known miss is the detector scope of NT-04b in tests/qualification/tenant_x/_r1_silent_substitution.py for EQOA-A2-027 and of NT-07 in tests/qualification/trace_x/_trace_x_p6_restart_resume_classification.py for EQOA-A2-049; neither detector is widened and no fixer ticket is opened)? The register row is a transcription relayed by the orchestrator, not Operator-written.",
         "No new option. The Operator confirms the transcription or amends it (the other option is a fixer ticket, ordinary work).",
-        "A2-049 stays CLOSED_WITH_RESIDUAL_BLOCKERS until the confirmation; A2-027 stays an exact blocker for the SKILL-X requalification as well. Accepted limitations with a recorded D-2 decision: still 0.",
+        "The A2-049 part is DECIDED by OPD-136 (2026-12-26; section 4.10). OPD-136 does not state the A2-027 (NT-04b) part; A2-027 stays an exact blocker, also for the SKILL-X requalification.",
     ),
     (
         "D-2 (a)",
@@ -1859,7 +1859,7 @@ def build_rows():
                 i in keyed and keyed[i].get("blocker"),
                 f"Operator decision {did}: row {i} is missing or carries no blocker",
             )
-    return apply_r4(apply_r3(apply_r2(apply_r1(rows))))
+    return apply_r5(apply_r4(apply_r3(apply_r2(apply_r1(rows)))))
 
 
 # ======================================================================================
@@ -4678,6 +4678,188 @@ def render_r4(rows):
     return L
 
 
+# ======================================================================================
+# ECS-S5-27-R5 (item ECS-S5-42-FIXK): applies the Operator decisions OPD-115, OPD-124, OPD-126 and
+# OPD-134..136 of OPERATOR_DECISIONS_2026-12-26.md. An accepted limitation stays a limitation; no disposition
+# is turned into a fix by a decision. R5 ran no product test.
+# ======================================================================================
+R5_BASE = "43ffd593c3636a64ecb09d22bd88f08fbed3cbed"
+OPD_RECORD = f"{CAMPAIGN}/OPERATOR_DECISIONS_2026-12-26.md"
+D01_SHA = "eca4b67c5b1d844a13fad857ae4cb4bcee364bfe"
+D01_TEST = "tests/unit/agents/test_uaep_executor_context_assembly_posture.py"
+DV_RECORD = f"{CAMPAIGN}/ECS-S5-42/INDEPENDENT_DELTA_D01_TSG.md"
+OPD_124_ASSESSMENT = f"{CAMPAIGN}/ECS-S3-05/OPD_124_IMPACT_ASSESSMENT.md"
+A2_030_LIMITATION = "Accepted limitation by OPD-115 (terms of OPD-113), owner Operator; reopen when the originals are found, or the examined scope changes. It is a limitation, not a fix."
+
+
+def apply_r5(rows):
+    matrix = {
+        json.loads(x)["original_id"]: json.loads(x)["canonical_owner"] for x in read(MATRIX).splitlines() if x.strip()
+    }
+    by = {_key(r): r for r in rows}
+    opd = read(OPD_RECORD)
+    for did in ("OPD-113", "OPD-115", "OPD-124", "OPD-126", "OPD-134", "OPD-135", "OPD-136"):
+        need(f"| {did} |" in opd, f"R5: {did} row missing")
+    dv = read(DV_RECORD)
+    need("| A4-031 (AF-PKG2-D01, OPD-134) | VERIFIED |" in dv, "R5: the delta check of A4-031 moved")
+    need("| V4-R3 (build-time refusal, F5) | VERIFIED |" in dv, "R5: the delta check of the build-time refusal moved")
+    need(
+        "def test_strict_posture_refuses_to_build_without_context_assembly" in read(D01_TEST),
+        "R5: the negative test of the construction-time refusal is missing",
+    )
+    need("EDER-F-0192: `EXCEPTION_ACCEPTED` to `CLOSED_VERIFIED`" in read(OPD_124_ASSESSMENT), "R5: assessment moved")
+
+    def close(key, decision, basis, scope, summary):
+        r = by[key]
+        need(r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS", f"R5: {key} is not a residual row")
+        r["state_before_r5"] = r["state"]
+        r["blocker_before_r5"] = r["blocker"]
+        r["state"] = "CLOSED"
+        r["blocker"] = None
+        r.pop("owner_resolution", None)
+        r["settled_by_decision"] = decision
+        r["closure_basis"] = f"{r.get('closure_basis', '')} {basis}".strip()
+        r["closure_scope"] = scope
+        r["summary"] = summary
+        return r
+
+    a431 = close(
+        "EQOA-A4-031",
+        "OPD-134",
+        f"R5: OPD-134 confirms AF-PKG2-D01 and orders the refusal at construction as well; delivered by {D01_SHA[:10]} (ECS-S5-42-D01), negative test {D01_TEST}, checked by {DV_RECORD} (ECS-S5-42-DV, AI session, not an external audit).",
+        "A strict or production UAEPExecutor without a context engine or an LLM adapter raises UAEPBlockedError at construction and at run; the laboratory posture keeps the skip. OPD-134: not a limitation.",
+        "P2A line 373 had a conditional skip with no fail-closed branch (gap class G-DEC). PR 1781 delivered the run-time refusal, ECS-S5-42-D01 the refusal at construction; OPD-134 confirms AF-PKG2-D01.",
+    )
+    a431["revision"] = D01_SHA
+    a440 = close(
+        "EQOA-A4-040",
+        "OPD-135",
+        "R5: OPD-135 confirms AF-PKG2-D02: strict-production paths use the hosted serving pattern; development and example serving is a documented limitation.",
+        "Closed for the serving classification and the strict-serving refusal of PR 1780. Development and example serving is a documented limitation (OPD-135, owner Operator, no reopening condition named), not a fix. The 4 proof_infrastructure calls stay outside the finding's subject.",
+        "PR 1780 delivered the serving classification, the strict-serving refusal and a count gate; OPD-135 confirms AF-PKG2-D02. Development and example serving is a documented limitation.",
+    )
+    a440["accepted_limitation_decision"] = "OPD-135"
+    a249 = by["EQOA-A2-049"]
+    old_scope = a249["closure_scope"]
+    marker = "accepted only by the AF-PKG2-D07 transcription (the refutation itself does not rely on it)"
+    need(marker in old_scope, "R5: A2-049 closure scope changed")
+    a249 = close(
+        "EQOA-A2-049",
+        "OPD-136",
+        "R5: OPD-136 confirms AF-PKG2-D07 for the restart/resume detector as an accepted limitation.",
+        old_scope.replace(
+            marker,
+            "accepted by the Operator (OPD-136, owner Operator; reopen when the gap lets a real defect through); the refutation itself does not rely on it",
+        ),
+        a249["summary"],
+    )
+    a249["accepted_limitation_decision"] = "OPD-136"
+    a249["residual_note"] = (
+        f"{a249['residual_note']} R5: OPD-136 confirms this as an accepted limitation (owner Operator; reopen when the gap lets a real defect through)."
+    )
+
+    a230 = by["EQOA-A2-030"]
+    parts = []
+    for p in a230["parts"]:
+        if p["part"] in ("b", "d"):
+            p = {
+                **p,
+                "state": "CLOSED",
+                "disposition": "OPERATOR_ACCEPTED_LIMITATION",
+                "accepted_limitation_decision": "OPD-115",
+                "owner": "Operator",
+                "required_input": "none",
+                "unblock_route": f"Reruns do not restore the files or prove the missing run. {A2_030_LIMITATION}",
+                "detail": f"{p['detail']} R5: {A2_030_LIMITATION}",
+            }
+        parts.append(p)
+    a230["parts"] = parts
+    part_c = next(p for p in parts if p["part"] == "c")
+    a230["state_before_r5"] = a230["state"]
+    a230["summary"] = (
+        "Part (a) is closed; parts (b) and (d) are accepted limitations (OPD-115); part (c) is an exact blocker (see the parts table)."
+    )
+    _reblock(
+        a230,
+        "R5: OPD-115 accepts parts b and d as a limitation; only part c is left.",
+        owner="ECS-S5-31 (part c)",
+        required_input=f"Part c (campaign item, not an Operator input): {part_c['required_input']}",
+        unblock_route=f"Part c: {part_c['unblock_route']}",
+    )
+    a230["blocker_before_r5"] = a230["blocker_superseded_r2"]
+
+    def note(key, text):
+        r = by[key]
+        need(r["state"] == "EXACT_BLOCKER", f"R5: {key} is not an exact blocker")
+        r["decision_note_r5"] = text
+        r["blocker"] = {**r["blocker"], "required_input": f"{r['blocker']['required_input']} R5: {text}"}
+
+    note(
+        "EQOA-A7-013",
+        "OPD-124 orders the closure of EDER-F-0192 and EDER-D-0111 on the elevated path with a FRZ-SEC-04 / FRZ-TEN-11 impact assessment. The assessment is ECS-S3-05/OPD_124_IMPACT_ASSESSMENT.md (no change to either row; it is not an independent audit). "
+        "Its proposals are not applied: in the debt register EDER-F-0192 stays EXCEPTION_ACCEPTED (not a closure) and EDER-D-0111 CLOSED_VERIFIED; the non-author confirmation and the EX-D6-04 decision are still missing. The decision does not close this row.",
+    )
+    note(
+        "EQOA-A7-028",
+        "OPD-126 names A7-028 in its subject, but its text decides OD-EBH5-03, OD-EBH5-05, OD-EBH6-ADR-* and F02-14 and states no EBH-7 decision; this row is not closed by it. Its F02-14 part contradicts the recorded withdrawal (OD-AF-26 R5, OD-AF-35 O8) and waits for the Operator; it is not resolved here.",
+    )
+
+    fr_by_area = collections.defaultdict(list)
+    for r in rows:
+        if r["kind"] == "finding":
+            fr_by_area[r["work_area"]].append(r)
+    for r in rows:
+        if r["kind"] != "work_area" or r["work_area"] == "WB08":
+            continue
+        fr = fr_by_area[r["work_area"]]
+        r["states"] = dict(sorted(collections.Counter(x["state"] for x in fr).items()))
+        blocked = [x for x in fr if x["state"] != "CLOSED"]
+        if not blocked and r["state"] != "CLOSED":
+            r["state_before_r5"] = r["state"]
+            r["blocker_before_r5"] = r["blocker"]
+            r["state"] = "CLOSED"
+            r["result"] = "closed"
+            r["blocker"] = None
+            r.pop("owner_resolution", None)
+        elif blocked and r.get("blocker"):
+            r["blocker"] = {
+                **r["blocker"],
+                "owner": "; ".join(sorted({x["blocker"]["owner"] for x in blocked})),
+                "required_input": "Per finding row: " + ", ".join(x["finding_id"] for x in blocked),
+                "consuming_item": ", ".join(sorted({x["blocker"]["consuming_item"] for x in blocked})),
+            }
+
+    need(not orchestrator_owned_blockers(rows), f"orchestrator-owned blockers: {orchestrator_owned_blockers(rows)}")
+    resolve_all(rows, matrix)
+    c = collections.Counter(r["state"] for r in rows if r["kind"] == "finding")
+    need(
+        (c["CLOSED"], c["CLOSED_WITH_RESIDUAL_BLOCKERS"], c["EXACT_BLOCKER"]) == (18, 3, 30),
+        f"R5: the finding states are not (18, 3, 30): {dict(c)}",
+    )
+    return rows
+
+
+def render_r5(rows):
+    by = {_key(r): r for r in rows}
+    return [
+        "",
+        "### 4.10 Operator decisions applied (R5)",
+        "",
+        f"Source `{OPD_RECORD}`; R5 ran on development at `{R5_BASE[:9]}` and ran no product test. Statements of sections 4.9 and 1 (R4) about one missing Operator confirmation for A4-031, A4-040 and A2-049 are superseded by this section.",
+        "",
+        "| Row | Decision | State now | Effect |",
+        "|---|---|---|---|",
+        f"| EQOA-A4-031 | OPD-134 | {by['EQOA-A4-031']['state']} | {md_cell(by['EQOA-A4-031']['closure_scope'])} |",
+        f"| EQOA-A4-040 | OPD-135 | {by['EQOA-A4-040']['state']} | {md_cell(by['EQOA-A4-040']['closure_scope'])} |",
+        f"| EQOA-A2-049 | OPD-136 | {by['EQOA-A2-049']['state']} | {md_cell(by['EQOA-A2-049']['closure_scope'])} |",
+        f"| EQOA-A2-030 parts b, d | OPD-115 | {by['EQOA-A2-030']['state']} | {md_cell(A2_030_LIMITATION)} Part c keeps its blocker. |",
+        f"| EQOA-A7-013 | OPD-124 | {by['EQOA-A7-013']['state']} | {md_cell(by['EQOA-A7-013']['decision_note_r5'])} |",
+        f"| EQOA-A7-028 | OPD-126 | {by['EQOA-A7-028']['state']} | {md_cell(by['EQOA-A7-028']['decision_note_r5'])} |",
+        "",
+        "- A7-027 has no row in this record. AF-PKG2-D07 also names A2-027 (the NT-04b detector); OPD-136 states only the A2-049 detector, so A2-027 keeps its blocker unchanged.",
+    ]
+
+
 def settled_counts(rows):
     f = [r for r in rows if r["kind"] == "finding"]
     wb = [r for r in rows if r["kind"] == "work_area"]
@@ -4717,7 +4899,13 @@ def summarize(rows):
         "open_rows": sorted(r["finding_id"] for r in f if r["state"] == "OPEN"),
         "residual_blockers": sorted(r["finding_id"] for r in f if r["state"] == "CLOSED_WITH_RESIDUAL_BLOCKERS"),
         "blocker_owners": dict(sorted(collections.Counter(r["blocker"]["owner"] for r in f if r["blocker"]).items())),
-        "accepted_limitations_with_d2_record": 0,
+        "accepted_limitations_with_d2_record": sum(bool(r.get("accepted_limitation_decision")) for r in f),
+        "accepted_limitation_parts": [
+            f"{r['finding_id']} {p['part']}"
+            for r in f
+            for p in r.get("parts") or []
+            if p.get("accepted_limitation_decision")
+        ],
         "refresh": {
             "base": REFRESH_BASE,
             "rows_with_changed_facts": sorted(
@@ -4767,10 +4955,11 @@ def render(rows, summ):
         f"- W2 states: {json.dumps(summ['w2_states'])}. Work area states: {json.dumps(summ['work_area_states'])}.",
         f"- Rows not closed, each with an exact blocker: {json.dumps(summ['rows_not_closed'])}. Area rows aggregate their finding rows.",
         f"- Section 1.8 dispositions on findings: {json.dumps(summ['dispositions'])}. An exact blocker is not a disposition.",
-        f"- **Settled versus blocked (R4, base `{R4_BASE[:9]}`; the counts were first stated by R1 at `{R1_BASE[:9]}`):** {counts_statement(summ['settled'])}",
+        f"- **Settled versus blocked (R5, base `{R5_BASE[:9]}`; the counts were first stated by R1 at `{R1_BASE[:9]}`):** {counts_statement(summ['settled'])}",
         f"- Refresh against development at `{REFRESH_BASE[:9]}`: rows whose facts changed are listed in sections 4.4 and 4.5. R1 (ECS-S5-27-R1, base `{R1_BASE[:9]}`) changed the state of CF-DSN-IN-ARGV and CF-NEXUSLOOP-POSTURE (EXACT_BLOCKER to CLOSED_WITH_RESIDUAL_BLOCKERS) and CF-DW1-LOG-PATHS (EXACT_BLOCKER to CLOSED); no finding row of the 51 changed state. Operator decisions are in section 3.2, ordinary owner work in 3.3.",
         f"- R4 (ECS-S5-27-R4, base `{R4_BASE[:9]}`) settled verdict 4 (section 4.9): CF-NEXUSLOOP-POSTURE and EQOA-A4-042 are CLOSED; EQOA-A4-031 and EQOA-A4-040 moved from EXACT_BLOCKER to CLOSED_WITH_RESIDUAL_BLOCKERS (code verified, one Operator confirmation each of a transcribed decision); EQOA-A2-049 moved from CLOSED to CLOSED_WITH_RESIDUAL_BLOCKERS (AF-PKG2-D07). Finding states: CLOSED 15, CLOSED_WITH_RESIDUAL_BLOCKERS 6, EXACT_BLOCKER 30. B1 states 32 unscoped production paths, not 2.",
-        "- Operator-accepted limitations with a recorded D-2 decision: 0. A row labelled as an accepted limitation without that decision is an exact blocker owned by the Operator (EQOA-A1-012).",
+        f"- Operator-accepted limitations with a recorded D-2 decision: {summ['accepted_limitations_with_d2_record']} finding rows (EQOA-A4-040: OPD-135; EQOA-A2-049: OPD-136) and {len(summ['accepted_limitation_parts'])} parts of EQOA-A2-030 (OPD-115). A limitation is not a fix. A row labelled as an accepted limitation without that decision is an exact blocker owned by the Operator (EQOA-A1-012).",
+        f"- R5 (base `{R5_BASE[:9]}`) applied Operator decisions (section 4.10): EQOA-A4-031, EQOA-A4-040 and EQOA-A2-049 are CLOSED; finding states: CLOSED 18, CLOSED_WITH_RESIDUAL_BLOCKERS 3, EXACT_BLOCKER 30.",
         "",
         "## 2. What is closed",
         "",
@@ -4809,7 +4998,7 @@ def render(rows, summ):
         "| Part | Subject | State | Owner | Required input | Unblock route | Consuming item |",
         "|---|---|---|---|---|---|---|",
     ]
-    for p in A2_030_PARTS:
+    for p in next(r for r in f if r["finding_id"] == "EQOA-A2-030")["parts"]:
         L.append(
             f"| {p['part']} | {md_cell(p['subject'])} | {p['state']} | {p['owner'] or '-'} | {md_cell(p['required_input'])} | {md_cell(p['unblock_route'])} | {p['consuming_item'] or '-'} |"
         )
@@ -4960,6 +5149,7 @@ def render(rows, summ):
     L += render_r2(rows)
     L += render_r3(rows)
     L += render_r4(rows)
+    L += render_r5(rows)
     L += [
         "## 5. Split of DIST-SCALE-X, TOOL-LIFE-X and SKILL-X",
         "",
