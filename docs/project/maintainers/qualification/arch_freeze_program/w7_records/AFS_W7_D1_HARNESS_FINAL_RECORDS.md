@@ -646,3 +646,10 @@ Notes per row:
 
 Run conditions to know: other projects' pytest processes ran on the machine (7 to 10 processes at the measurements). The
 row S `--collect-only` call had no own RAM measurement and overlapped the last minute of the L, N run.
+
+**Correction to section 8.6, row B errors (2026-12-30, item AFS-W7-05-P443).** The entry above says the 19 errored nodes need a
+live PostgreSQL. The committed `AFS_W7_05_HRN02_evidence/B_toolprov.xml` records
+`IntegrationConfigurationError: PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql`:
+the client library was not installed in that environment. Whether a server was available was not reached. The intermittent 4xx
+node of the same list has a cause key at [DF-128](../ARCH_FREEZE_DEFERRED_FINDINGS.md); see the
+[fifth row rulings](AFS_W7_05_FIFTH_ROW_RULINGS_M3.md). No status changes.
