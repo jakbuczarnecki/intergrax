@@ -120,8 +120,8 @@ Feasible now: the roadmap gives it no gate, no product input and no Operator dec
 |---|---|---|---|
 | 1 | Merge pull request #1890 (delivery specification) | Operator | done: `4799f06e65ea1eb9160fcd742221b81babe786db` |
 | 2 | Answer the decision package, at least group A | Operator | done 2026-12-13: groups A and B, OD-SFX-R2-03, OD-SFX-R2-04 |
-| 3 | PF-4: locate, verify and restrict the GEN set | Operator | now |
-| 4 | PF-3: walkthrough and record | independent sessions (OD-SFX-26) | now; walkthroughs 1 to 3 do not settle it (section 3) |
+| 3 | PF-4: locate, verify and restrict the GEN set | Operator | done 2026-12-27: [OD-SFX-23](operator_decisions/OD-SFX-23.md) (section 4) |
+| 4 | PF-3: walkthrough and record | independent sessions (OD-SFX-26) | done 2026-12-30 by walkthrough 4, `SIMULATED` (section 3) |
 | 5 | SFX-U38: round 0 with independent sessions (`SIMULATED`, OD-SFX-26) | Campaign session | run 2026-12-29; not an entry condition |
 | 6 | Publish `FREEZE_CERTIFICATION_SHA` and close ARCH-FREEZE | ARCH-FREEZE, Operator | external |
 | 7 | Re-pin the inventory at that SHA | SFX session | after the SHA of row 6 exists |
