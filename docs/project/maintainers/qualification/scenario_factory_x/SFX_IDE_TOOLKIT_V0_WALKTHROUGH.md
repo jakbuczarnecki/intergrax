@@ -1,8 +1,8 @@
 # SFX IDE toolkit v0 - REF-1 dry-run walkthrough record
 
-> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (walkthrough recorded 2026-12-30 as `SIMULATED`, last section)
+> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (three `SIMULATED` walkthroughs recorded, last sections; PF-3 is open)
 > **Executor:** orchestrator implementer subagent (simulated dry run by text-following). **This is NOT an operator walkthrough and NOT a certification.** No claim of approval, qualification or admission is made.
-> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); PF-3 settled by walkthrough 3 of 2026-12-30, accepted with findings, `SIMULATED` (last section)
+> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); PF-3 open; walkthrough 3 of 2026-12-30, on corrected texts, accepted with findings, `SIMULATED` (last section)
 
 ## 1. Purpose and method
 
@@ -206,7 +206,7 @@ At the time of fix round 1 the operator walkthrough (acceptance of unit SFX-P4-A
 
 Limits: the role had read the expected results before the dialogue; one message was relayed by the coordinator; some answers were the role's own business judgement; schemas and inventory rows were not checked; the full search for stray files was stopped, `git status` against the baseline was unchanged.
 
-This walkthrough does not settle entry condition PF-3 of GATE-SFX-ENTRY; walkthrough 3 does. The findings are work of SFX-U28. Texts marked "fixed in text" are corrected on the SFX integration branch and reach `development` with the publication of SFX; they close after a new walkthrough. The re-check below is that walkthrough for the texts of 2026-12-29.
+This walkthrough does not settle entry condition PF-3 of GATE-SFX-ENTRY. The findings are work of SFX-U28. Texts marked "fixed in text" are corrected on the SFX integration branch and reach `development` with the publication of SFX; they close after a new walkthrough. The re-check below is that walkthrough for the texts of 2026-12-29.
 
 ## PF-3 re-check (SIMULATED), 2026-12-29
 
@@ -281,4 +281,4 @@ Limits: one dialogue; the agent that played the owner also judged the result; co
 - One dialogue, one case, one language; the "next day" was minutes later; all sides were AI agents.
 - Commands of the toolkit and the original review reports are not in the record. Validation against the schemas was not run; the scorer compared top-level fields only.
 
-**Effect.** This walkthrough settles entry condition PF-3 of GATE-SFX-ENTRY under [OD-SFX-26](operator_decisions/OD-SFX-26.md). The findings are work of SFX-U28 and do not reopen the condition. The corrections are on the SFX integration branch (`1536231f30`). PF3-F26 is checked again in a normal top-level session, together with the IDE task of usability round 1.
+**Effect.** This walkthrough meets the rules of [OD-SFX-26](operator_decisions/OD-SFX-26.md) but does not settle entry condition PF-3 of GATE-SFX-ENTRY, because the condition names the published toolkit v0 and this walkthrough used corrected texts. PF-3 stays open until the published texts are walked through under the same rules. The findings are work of SFX-U28. The corrections are on the SFX integration branch (`1536231f30`). PF3-F26 is checked again in a normal top-level session, together with the IDE task of usability round 1.
