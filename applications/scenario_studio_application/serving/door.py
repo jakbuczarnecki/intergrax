@@ -29,6 +29,7 @@ _STATUS = {
     "sfx.persistence.not_found": 404,
     "sfx.operation.unknown": 404,
     "sfx.persistence.conflict": 409,
+    "sfx.execution.run_in_progress": 409,
     "sfx.input.too_large": 413,
 }
 #: Every status a refusal is answered with: the named ones, policy (403) and the rest (422).

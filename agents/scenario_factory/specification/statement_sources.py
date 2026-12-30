@@ -4,13 +4,15 @@
 
 A statement is ``ANSWERED`` when a person wrote it: it is a line of a group answer (only a person
 answers or edits discovery facts), a goal with its acceptance truth, or text a person's manual edit
-introduced. An entry a later edit leaves unchanged keeps what it was.
+introduced. An entry a later edit leaves unchanged keeps what it was. For a connected system and an
+actor the direction or kind belongs to the statement: read from a line that does not clearly say it,
+the entry stays ``INFERRED`` until a person confirms or corrects it.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Final, Literal
+from typing import Final, Literal, get_args
 
 from agents.scenario_factory.contracts import (
     BusinessProblemStatement,
@@ -23,10 +25,12 @@ from agents.scenario_factory.contracts import (
 )
 from agents.scenario_factory.discovery.facts import GOAL_PREFIX, acceptance_truth, answer_lines, goals, group_answers
 
-StatementList = Literal["business_rules", "decision_points", "acceptance_criteria"]
+from .stated import actor_statement, integration_statement, read_actor_kind, read_direction
+
+StatementList = Literal["business_rules", "decision_points", "acceptance_criteria", "integrations_required", "actors"]
 StatementOrigin = Literal["ANSWERED", "INFERRED", "NOT_RECORDED"]
 
-_LISTS: Final[tuple[StatementList, ...]] = ("business_rules", "decision_points", "acceptance_criteria")
+_LISTS: Final[tuple[StatementList, ...]] = get_args(StatementList)
 _CONFIRMATION: Final = "q.confirm-statement/"
 _ASKED: Final = "Is this right? "
 _TRUTH_QUESTION: Final = "q.truth/"
@@ -59,7 +63,31 @@ def entries(specification: BusinessScenarioSpecification) -> tuple[tuple[Stateme
             ("acceptance_criteria", item.criterion_id, item.statement, f"{item.statement}\n{item.measured_by}")
             for item in specification.acceptance_criteria
         ),
+        *(
+            ("integrations_required", item.integration_id, text, text)
+            for item in specification.integrations_required
+            for text in (integration_statement(item.purpose, item.direction),)
+        ),
+        *(
+            ("actors", item.actor_id, text, text)
+            for item in specification.actors
+            for text in (actor_statement(item.role, item.kind),)
+        ),
     )
+
+
+def _said(name: str, answer: str) -> tuple[tuple[StatementList, str], ...]:
+    """``(list, value)`` of the statements the lines of one group answer clearly say."""
+    lines = answer_lines(answer)
+    if name in ("business_rules", "decision_points"):
+        return tuple((name, line) for line in lines)
+    if name == "integrations_required":
+        read = ((line, read_direction(line)) for line in lines)
+        return tuple((name, integration_statement(line, found.direction)) for line, found in read if found.stated)
+    if name == "actors":
+        actors = ((line, read_actor_kind(line)) for line in lines)
+        return tuple((name, actor_statement(line, found.kind)) for line, found in actors if found.stated)
+    return ()
 
 
 def statement_sources(
@@ -102,10 +130,9 @@ def statement_sources(
 
 def _written(problem: BusinessProblemStatement, discovery: DiscoveryRecord) -> set[tuple[StatementList, str]]:
     facts = discovery.inferred_facts
-    answers = group_answers(facts)
     result: set[tuple[StatementList, str]] = set()
-    for name in ("business_rules", "decision_points"):
-        result.update((name, line) for line in answer_lines(answers.get(name, "")))
+    for name, answer in group_answers(facts).items():
+        result.update(_said(name, answer))
     truth = acceptance_truth(facts)
     stated_by_person = problem.created_by.actor_kind == "HUMAN"
     interview_goals = {fact.fact_id.removeprefix(GOAL_PREFIX) for fact in facts if fact.fact_id.startswith(GOAL_PREFIX)}
@@ -136,9 +163,7 @@ def _answered_in(problem: BusinessProblemStatement, interview: DiscoveryRecord) 
         answer = turn.answer_text_untrusted
         if answer is None:
             continue
-        for name in ("business_rules", "decision_points"):
-            if turn.question_id == f"q.{name}":
-                result.update(((name, line), turn.turn_index) for line in answer_lines(answer))
+        result.update((said, turn.turn_index) for said in _said(turn.question_id.removeprefix("q."), answer))
         if turn.question_id.startswith(_TRUTH_QUESTION):
             statement = stated.get(turn.question_id.removeprefix(_TRUTH_QUESTION))
             if statement is not None:

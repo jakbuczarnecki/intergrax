@@ -350,6 +350,7 @@ SAMPLES: Final[dict[str, Callable[[Door], dict[str, Any]]]] = {
     "sfx.read_evidence": lambda _: _scenario(evidence_ref="sfx-run:ref1:run:sha256:0"),
     "sfx.read_rule_checks": lambda _: _scenario(run_id="run-1"),
     "sfx.compare_versions": lambda _: _scenario(artifact_id="sfx:ref1:blueprint", from_version=1, to_version=1),
+    "sfx.read_steps": lambda _: _scenario(),
     "sfx.record_qualification": lambda _: _scenario(
         job_id="job-1",
         checks=[{"check_id": "HO-1", "status": "PASS", "evidence_ref": "evidence-review"}],

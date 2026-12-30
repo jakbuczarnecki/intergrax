@@ -5,13 +5,13 @@ import type { Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Load, NotAvailable, ScreenFrame } from "../shared/parts";
 import { Choice, design } from "../shared/runIds";
+import { missionPhase } from "../shared/words";
 import { Comparison } from "./Comparison";
 import { NotProduction } from "./Confirmed";
 import { Controls } from "./Controls";
 import { AcceptanceChecklist, Goal, GrantPanel, Mode, StateBadge } from "./Dashboard";
 import { Iterations } from "./Iterations";
 import { openCockpit, readChecklist, readGrant, readProgress, sendMission, type Mission, type MissionAddress } from "./requests";
-import { say } from "./words";
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -116,7 +116,7 @@ export function Cockpit({ scenarioId }: { scenarioId: string }) {
                   value={chosen}
                   options={missions.map((item) => [
                     item.mission_id,
-                    `Started ${when(item.created_at)}, ${say(item.phase).toLowerCase()}, ${design(item.blueprint_version)}`,
+                    `Started ${when(item.created_at)}, ${missionPhase(item).toLowerCase()}, ${design(item.blueprint_version)}`,
                   ])}
                   onChange={setChosen}
                 />

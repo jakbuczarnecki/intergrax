@@ -3,7 +3,7 @@ import { Banner } from "../../components/Banner";
 import { VersionLine } from "../common-c/parts";
 import { bindingWords, handlingWords, PreviousRun, RuleGaps, testWords } from "../common-c/rules";
 import { NOT_CONFIRMED_MEANS, Origin, sourceOf } from "../common-c/statements";
-import { levelWords, provenanceWords, when, who } from "../common-c/words";
+import { choiceWords, levelWords, provenanceWords, when, who } from "../common-c/words";
 import { designApproval, type Reviewed } from "./reads";
 
 const UNCONFIRMED = new Set(["INFERRED", "DEFAULT"]);
@@ -24,7 +24,7 @@ const FIELD_NAMES: Record<string, string> = {
 
 const fieldName = (name: string) => FIELD_NAMES[name] ?? name;
 
-const LISTS = ["business_rules", "decision_points", "acceptance_criteria"];
+const LISTS = ["business_rules", "decision_points", "acceptance_criteria", "integrations_required", "actors"];
 
 /** One rule or decision: its words, who said it, what carries it out and which test checks it. */
 function Requirement({ reviewed, list, id, text }: { reviewed: Reviewed; list: string; id: string; text: string }) {
@@ -91,7 +91,7 @@ function Headline({ reviewed }: { reviewed: Reviewed }) {
 
 function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
   const { pack, specification } = reviewed;
-  // The three lists are named statement by statement, the other parts only as a whole.
+  // These lists are named statement by statement, the other parts only as a whole.
   const fields = Object.keys(FIELD_NAMES)
     .filter((name) => !LISTS.includes(name))
     .map((name) => [name, specification.field_provenance[name] ?? "not recorded"] as const)
@@ -112,8 +112,8 @@ function Unconfirmed({ reviewed }: { reviewed: Reviewed }) {
       {none ? (
         known ? (
           <p>
-            For each rule, decision and success check an answer or an edit by a person is recorded. The record does not
-            say whether anybody checked them together.
+            For each rule, decision, success check, connection and participant an answer or an edit by a person is
+            recorded. The record does not say whether anybody checked them together.
           </p>
         ) : null
       ) : (
@@ -222,8 +222,12 @@ function Connections({ reviewed }: { reviewed: Reviewed }) {
       ) : (
         <ul>
           {required.map((item) => (
-            <li key={item.integration_id} className="user-text">
-              {item.direction}: {item.purpose}
+            <li key={item.integration_id}>
+              <span className="user-text">{item.purpose}</span>: the scenario {choiceWords(item.direction)}.{" "}
+              <Origin
+                statement={sourceOf(reviewed.sources, "integrations_required", item.integration_id)}
+                discovery={reviewed.sources.discovery}
+              />
             </li>
           ))}
         </ul>

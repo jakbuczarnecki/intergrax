@@ -1,3 +1,5 @@
+import type { Schemas } from "./api";
+
 // Business words for server codes. The code stays visible in a technical detail; no status is derived here.
 const WORDS: Record<string, string> = {
   DRAFT: "Draft",
@@ -10,6 +12,18 @@ const WORDS: Record<string, string> = {
   SANDBOX_TESTED: "Tested in the sandbox",
   SANDBOX_CERTIFIED: "Certified for the sandbox",
   ADMISSION_DOSSIER_READY: "Admission dossier ready",
+  DISCOVERING: "Understanding the problem",
+  GOAL_LOCKED: "Goal fixed",
+  ENVELOPE_APPROVED: "Limits approved",
+  ITERATING: "Trying candidates",
+  CHAMPION_FROZEN: "Champion fixed",
+  CLOSED: "Closed",
+  PLAN: "Planned",
+  HANDOFF_PENDING: "Waiting for the build request",
+  BUILD_BOUND: "Build recorded",
+  EVAL_PENDING: "Waiting for evaluation",
+  EVALUATED: "Evaluated",
+  ARCHIVED: "Archived",
   QUEUED: "Waiting to start",
   RUNNING: "Running",
   WAITING: "Waiting for something else",
@@ -94,6 +108,13 @@ const WORDS: Record<string, string> = {
 
 export function words(code: string): string {
   return WORDS[code] ?? code;
+}
+
+/** How far a mission is: its own phase, then that of the candidate it shows. */
+export function missionPhase(mission: Schemas["MissionSummary"]): string {
+  const whose = mission.champion_candidate_id ? "champion" : "last candidate";
+  const work = mission.candidate_phase ? `${whose}: ${words(mission.candidate_phase).toLowerCase()}` : "no candidate yet";
+  return `${words(mission.phase)}, ${work}`;
 }
 
 /** `failed_checks` to "Failed checks". */

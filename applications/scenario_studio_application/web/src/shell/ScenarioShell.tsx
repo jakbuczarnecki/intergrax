@@ -1,24 +1,25 @@
 import { useParams } from "react-router";
 import { NotBuilt, NotFound } from "../screens/NotBuilt";
-import { ScenarioProvider } from "../screens/common-c/scenario";
+import { ScenarioProvider, useScenario } from "../screens/common-c/scenario";
 import { STEP_SCREENS_D } from "../screens/routesD";
 import { SCREENS_C } from "./screensC";
+import { RightRail } from "./RightRail";
 import { ScenarioName, ScenarioState } from "./ScenarioState";
 import { Stepper } from "./Stepper";
 import { findStep } from "./steps";
+import { StepsProvider, useSteps } from "./useSteps";
 
-function RightRail({ version }: { version: string | undefined }) {
+/** The stepper with the statuses the service gave. */
+function Steps() {
+  const { data: scenario, scenarioId } = useScenario();
+  const { data, error } = useSteps();
+  const missing = scenario !== undefined && scenario.summary === null;
   return (
-    <aside className="right-rail" aria-label="Context">
-      <h2>Why?</h2>
-      <p className="muted">Explanations are not built yet.</p>
-      <h2>Validation issues</h2>
-      <p className="muted">Nothing is loaded.</p>
-      <h2>Evidence</h2>
-      <p className="muted">Nothing is loaded.</p>
-      <h2>Version</h2>
-      <p className="muted">{version ? `The link names version ${version}.` : "The link names no version."}</p>
-    </aside>
+    <Stepper
+      scenarioId={scenarioId}
+      {...(data ? { statuses: Object.fromEntries(data.steps.map((step) => [step.step_id, step.status])) } : {})}
+      failed={Boolean(error) || missing}
+    />
   );
 }
 
@@ -32,24 +33,26 @@ export function ScenarioShell() {
   const LaterScreen = STEP_SCREENS_D[step.slug];
   return (
     <ScenarioProvider key={scenarioId} scenarioId={scenarioId}>
-      <div className="scenario-shell">
-        <div className="scenario-head">
-          <p>
-            Scenario <ScenarioName /> <ScenarioState />
-          </p>
-          <Stepper scenarioId={scenarioId} />
+      <StepsProvider step={step.slug}>
+        <div className="scenario-shell">
+          <div className="scenario-head">
+            <p>
+              Scenario <ScenarioName /> <ScenarioState />
+            </p>
+            <Steps />
+          </div>
+          <div>
+            {Screen ? (
+              <Screen key={step.slug} />
+            ) : LaterScreen ? (
+              <LaterScreen key={step.slug} scenarioId={scenarioId} />
+            ) : (
+              <NotBuilt name={step.label} />
+            )}
+          </div>
+          <RightRail slug={step.slug} version={version} />
         </div>
-        <div>
-          {Screen ? (
-            <Screen key={step.slug} />
-          ) : LaterScreen ? (
-            <LaterScreen key={step.slug} scenarioId={scenarioId} />
-          ) : (
-            <NotBuilt name={step.label} />
-          )}
-        </div>
-        <RightRail version={version} />
-      </div>
+      </StepsProvider>
     </ScenarioProvider>
   );
 }

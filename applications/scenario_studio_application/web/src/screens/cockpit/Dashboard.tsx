@@ -5,6 +5,7 @@ import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
 import { when, who } from "../common-c/words";
 import { NotAvailable, Tech } from "../shared/parts";
+import { missionPhase } from "../shared/words";
 import type { Checklist, Grant, GrantStatus, Mission, MissionStatus } from "./requests";
 import { GRANT_STATE, MISSION_STATE, say } from "./words";
 
@@ -79,9 +80,15 @@ export function Goal({ mission }: { mission: Mission }) {
   return (
     <>
       <p>
-        Phase: {say(mission.phase)}. Started {when(mission.created_at)}, changed {when(mission.updated_at)}. Design
+        Phase: {missionPhase(mission)}. Started {when(mission.created_at)}, changed {when(mission.updated_at)}. Design
         version: {mission.blueprint_version ?? "not recorded"}.
       </p>
+      {mission.phase === "GOAL_LOCKED" && mission.execution_mode !== "BOUNDED_AUTONOMOUS" ? (
+        <p className="muted">
+          In this mode the mission stays at "Goal fixed": people decide each step, and the candidate shows how far the
+          work is.
+        </p>
+      ) : null}
       <p>
         Goal of this mission: {mission.goal_digest ? <Digest value={mission.goal_digest} /> : "not recorded"}
       </p>

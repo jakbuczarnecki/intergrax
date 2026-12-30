@@ -53,3 +53,15 @@ class PackageRefused(ExecutionRefused):
 
 class RunRecordRefused(ExecutionRefused):
     """A run is not the recorded one, or cannot be recorded once."""
+
+
+class RunInProgress(ExecutionRefused):
+    """Another run of the same package has not ended yet."""
+
+    def __init__(self, run_id: str, started_at: str) -> None:
+        super().__init__(
+            "sfx.execution.run_in_progress",
+            f"run {run_id} of this package is in progress since {started_at}; wait until it ends",
+        )
+        self.run_id = run_id
+        self.started_at = started_at

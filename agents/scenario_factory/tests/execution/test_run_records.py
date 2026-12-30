@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import tempfile
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from itertools import count
 from pathlib import Path
@@ -19,7 +20,7 @@ from intergrax.runtime.execution.budget.aggregate_accounting import (
 )
 
 from agents.scenario_factory import contracts as c
-from agents.scenario_factory.execution import RecordedSandboxRuns
+from agents.scenario_factory.execution import RecordedSandboxRuns, RunInProgress
 from agents.scenario_factory.execution.recorded import RunUsage, SandboxRunRecord, measure_run
 from agents.scenario_factory.execution.runner import _run_usage
 from agents.scenario_factory.persistence import SfxScope
@@ -141,3 +142,29 @@ async def test_the_record_is_tenant_scoped_and_an_older_one_keeps_its_digest(wor
     )
     assert "case_latencies" not in older.model_dump(mode="json")
     assert older.verify_digest() is older
+
+
+async def test_a_package_that_already_runs_is_not_run_a_second_time(world: World, runtime: Runtime) -> None:
+    claimed: list[tuple[SfxScope, str, str, str]] = []
+
+    class OneRunOnly:
+        """Double: the first start holds the package for ever."""
+
+        @contextmanager
+        def exclusive(
+            self, scope: SfxScope, *, scenario_id: str, package_tree_digest: str, run_id: str
+        ) -> Iterator[None]:
+            if claimed:
+                raise RunInProgress(claimed[0][3], "2026-12-29T10:15:30.000000Z")
+            claimed.append((scope, scenario_id, package_tree_digest, run_id))
+            yield
+
+    world.exclusive_runs = OneRunOnly()
+    result = await world.run()
+    calls = len(runtime.requests)
+
+    assert claimed == [(SCOPE, result.scenario_id, result.package_tree_digest, result.run_id)]
+    world.order = replace(world.order, run_id="run-second")
+    with pytest.raises(RunInProgress):
+        await world.run()
+    assert len(runtime.requests) == calls

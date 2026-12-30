@@ -14,7 +14,7 @@ import { useScenario } from "../common-c/scenario";
 import { NOT_CONFIRMED_MEANS, Origin, PartAnswer, readSources, sourceOf, type Sources } from "../common-c/statements";
 import type { Discovery, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
-import { levelWords, provenanceWords, who } from "../common-c/words";
+import { choiceWords, levelWords, provenanceWords, who } from "../common-c/words";
 import { editsFor, FIELDS, fromEntries, toEntries, type Entry, type FieldShape, type Member } from "./fields";
 
 type Save = (field: FieldShape, value: unknown, done: string, saved?: () => void) => void;
@@ -34,6 +34,8 @@ const ENTRY_ID: Record<string, string> = {
   business_rules: "rule_id",
   decision_points: "decision_id",
   acceptance_criteria: "criterion_id",
+  integrations_required: "integration_id",
+  actors: "actor_id",
 };
 
 function Source({ source }: { source: string | undefined }) {
@@ -48,7 +50,10 @@ function shown(member: Member, value: unknown): string {
   if (value === null || value === undefined || value === "") {
     return "not set";
   }
-  return member.key === "value" && /^L[0-3]$/.test(String(value)) ? levelWords(String(value)) : String(value);
+  if (member.type !== "choice") {
+    return String(value);
+  }
+  return member.key === "value" ? levelWords(String(value)) : choiceWords(String(value));
 }
 
 function Statement({ field, entry }: { field: FieldShape; entry: Entry }) {
@@ -371,7 +376,10 @@ function Unconfirmed({
       {!sources ? (
         <p>The source of each statement of this version is not read yet.</p>
       ) : count === 0 ? (
-        <p>For each rule, decision and success check an answer or an edit by a person is recorded.</p>
+        <p>
+          For each rule, decision, success check, connected system and participant an answer or an edit by a person is
+          recorded.
+        </p>
       ) : (
         <>
           <p>Still not confirmed. {NOT_CONFIRMED_MEANS}</p>

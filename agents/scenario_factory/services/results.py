@@ -68,6 +68,7 @@ from .reads import (
     ScenarioListView,
     VersionListView,
 )
+from .steps import StepListView
 
 
 class SessionOpenedView(SfxContractModel):
@@ -167,4 +168,5 @@ RESULT_TYPES: Final[dict[str, tuple[type[BaseModel], ...]]] = {
     "sfx.read_evidence": (EvidenceView,),
     "sfx.read_rule_checks": (RuleCheckListView,),
     "sfx.compare_versions": (VersionComparisonView,),
+    "sfx.read_steps": (StepListView,),
 }

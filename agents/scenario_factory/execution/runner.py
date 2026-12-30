@@ -71,12 +71,13 @@ from .models import (
 )
 from .ports import (
     BlueprintApprovalCheck,
+    ExclusiveRuns,
     PreparingSandboxRuntime,
     RuntimeExecution,
     SafetyGateSource,
     SandboxRuntime,
 )
-from .recorded import RunUsage, SandboxRunRecorder
+from .recorded import RunStart, RunUsage, SandboxRunRecorder
 
 #: Fixed limit of starting a runtime for one case: package copy, interpreter and platform imports.
 #: It is not part of the approved wall time and no scenario or caller can change it.
@@ -265,10 +266,13 @@ class SandboxScenarioRunner:
         prices: PriceSource | None = None,
         currency: str | None = None,
         total_wall_time_seconds: int = RUN_WALL_TIME_LIMIT_SECONDS,
+        exclusive_runs: ExclusiveRuns | None = None,
     ) -> None:
         if total_wall_time_seconds <= 0:
             raise ValueError("the total wall time of a run is positive")
         self._inputs = inputs
+        #: Set by every composition that has the platform queue; without one, runs are not kept apart.
+        self._exclusive_runs = exclusive_runs
         self._usage = usage
         self._prices = prices
         self._currency = currency
@@ -302,7 +306,27 @@ class SandboxScenarioRunner:
         start = self._recorder.start(
             records_scope, scenario_id=plan.scenario_id, run_id=order.run_id, work_item_id=work_item_id
         )
+        if self._exclusive_runs is None:
+            return await self._run_started(records_scope, order, runtime, cases, received, start)
+        with self._exclusive_runs.exclusive(
+            records_scope,
+            scenario_id=plan.scenario_id,
+            package_tree_digest=order.package.generated_tree_digest,
+            run_id=order.run_id,
+        ):
+            return await self._run_started(records_scope, order, runtime, cases, received, start)
 
+    async def _run_started(
+        self,
+        records_scope: SfxScope,
+        order: ApprovedPackageRun,
+        runtime: SandboxRuntime,
+        cases: Mapping[str, EvalCase],
+        received: Mapping[str, CaseInputRef],
+        start: RunStart,
+    ) -> SandboxRunResult:
+        """Execute the cases of an admitted order and record what they did."""
+        plan = order.test_plan
         observations: dict[str, CaseObservation] = {test.test_id: _not_run(test.test_id) for test in plan.test_cases}
         outcomes = [_PASSED]
         evidence: list[str] = []
@@ -355,7 +379,7 @@ class SandboxScenarioRunner:
             records_scope,
             start,
             result,
-            work_item_id=work_item_id,
+            work_item_id=order.blueprint.work_item_id,
             case_latencies_ms=case_latencies_ms,
             usage=_run_usage(self._usage, self._prices, self._currency, usage_run_ids),
         )

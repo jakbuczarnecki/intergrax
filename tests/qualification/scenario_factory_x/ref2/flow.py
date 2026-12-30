@@ -37,7 +37,7 @@ DISCOVERY_ANSWERS = {
     "q.outputs": "Order records in the target system\nDead-letter entries with a reason",
     "q.business_rules": "Deliver every order event exactly once to the target system of its own tenant",
     "q.decision_points": "Whether an event matches the known source schema",
-    "q.integrations_required": "Order source system\nOrder target system",
+    "q.integrations_required": "Order source system, read only\nOrder target system, write",
     "q.non_functional": "none",
 }
 

@@ -96,7 +96,7 @@ export const FIELDS: readonly FieldShape[] = [
     members: [
       text("integration_id", "ID"),
       text("purpose", "Purpose"),
-      { key: "direction", label: "Direction", type: "choice", options: ["INBOUND", "OUTBOUND", "BIDIRECTIONAL"] },
+      { key: "direction", label: "The scenario", type: "choice", options: ["INBOUND", "OUTBOUND", "BIDIRECTIONAL"] },
     ],
   },
   {

@@ -11,6 +11,7 @@ from .errors import (
     SfxJobConfigurationError,
 )
 from .progress import JobProgress
+from .sandbox_run import SandboxRunClaims, UnfinishedRun
 from .service import JOB_KIND, JOB_TASK_NAME, EngineeringJobService
 
 __all__ = [
@@ -21,5 +22,7 @@ __all__ = [
     "JOB_TASK_NAME",
     "EngineeringJobService",
     "JobProgress",
+    "SandboxRunClaims",
     "SfxJobConfigurationError",
+    "UnfinishedRun",
 ]

@@ -480,12 +480,14 @@ class Studio:
     def sandbox(self, run_id: str = "run-1") -> dict[str, Any]:
         self.on("sfx.check_safety", job_id=self.job_id())
         self.run_id = run_id
-        return self.on(
-            "sfx.run_sandbox",
-            job_id=self.job_id(),
-            run_id=run_id,
-            test_plan_ref=_ref(self.test_plan, "sfx.scenario_test_plan.v1"),
-        )
+        return self.on("sfx.run_sandbox", **self.sandbox_body(run_id))
+
+    def sandbox_body(self, run_id: str) -> dict[str, Any]:
+        return {
+            "job_id": self.job_id(),
+            "run_id": run_id,
+            "test_plan_ref": _ref(self.test_plan, "sfx.scenario_test_plan.v1"),
+        }
 
     def evaluation_body(self) -> dict[str, Any]:
         return {

@@ -20,18 +20,6 @@ export const GRANT_STATE: Record<GrantStatus["state"], { tone: Tone; label: stri
 };
 
 const WORDS: Record<string, string> = {
-  DISCOVERING: "Understanding the problem",
-  GOAL_LOCKED: "Goal fixed",
-  ENVELOPE_APPROVED: "Limits approved",
-  ITERATING: "Trying candidates",
-  CHAMPION_FROZEN: "Champion fixed",
-  CLOSED: "Closed",
-  PLAN: "Planned",
-  HANDOFF_PENDING: "Waiting for the build request",
-  BUILD_BOUND: "Build recorded",
-  EVAL_PENDING: "Waiting for evaluation",
-  EVALUATED: "Evaluated",
-  ARCHIVED: "Archived",
   MANUAL: "Manual",
   ASSISTED: "Assisted",
   BOUNDED_AUTONOMOUS: "Bounded autonomous",

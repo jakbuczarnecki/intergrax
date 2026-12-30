@@ -36,6 +36,66 @@ def test_an_evaluated_run_is_listed_with_the_references_a_person_needs(studio: s
     assert all(item["mission_id"] == support.MISSION_ID for item in candidates)
 
 
+def test_a_manual_mission_shows_the_phase_of_its_candidate_beside_its_own(studio: support.Studio) -> None:
+    studio.walk_to("APPROVED")
+    [before] = studio.on("sfx.list_missions")["missions"]
+    for step in (studio.plan, studio.submit, studio.run_job, studio.sandbox, studio.seed_candidate, studio.evaluate):
+        step()
+
+    [after] = studio.on("sfx.list_missions")["missions"]
+
+    assert (before["execution_mode"], before["phase"], before["candidate_phase"]) == ("MANUAL", "GOAL_LOCKED", None)
+    # The mission record does not change in this mode; its candidate says how far the work is.
+    [candidate] = studio.on("sfx.list_candidates")["candidates"]
+    assert (after["phase"], after["candidate_phase"]) == ("GOAL_LOCKED", candidate["phase"])
+    assert candidate["phase"] == "EVALUATED"
+
+
+def test_a_package_in_a_run_is_listed_since_when_and_not_started_again(studio: support.Studio) -> None:
+    studio.walk_to("SANDBOX_TESTED")
+    assert studio.on("sfx.list_sandbox_runs")["unfinished"] == []
+    claims = studio.ports.sandbox_runs
+    assert claims is not None
+    tree = studio.job["output"]["generated_tree_digest"]
+    body = {"scenario_id": support.SCENARIO, **studio.sandbox_body("run-3")}
+
+    with claims.exclusive(support.SCOPE, scenario_id=support.SCENARIO, package_tree_digest=tree, run_id="run-2"):
+        listed = studio.on("sfx.list_sandbox_runs")
+        status, refusal = studio.post("sfx.run_sandbox", **body)
+        [running] = listed["unfinished"]
+
+        assert (running["run_id"], running["job_id"], running["state"]) == ("run-2", studio.job_id(), "IN_PROGRESS")
+        assert running["started_at"]
+        # It is not among the finished runs, and the refusal says since when it goes on.
+        assert [run["run_id"] for run in listed["runs"]] == ["run-1"]
+        assert status == 409
+        assert refusal["sfx.error"]["code"] == "sfx.execution.run_in_progress"
+        assert running["started_at"] in refusal["sfx.error"]["message"]
+
+    studio.on("sfx.run_sandbox", **studio.sandbox_body("run-3"))
+    listed = studio.on("sfx.list_sandbox_runs")
+    assert listed["unfinished"] == []
+    assert {run["run_id"] for run in listed["runs"]} == {"run-1", "run-3"}
+
+
+def test_a_run_that_broke_is_listed_as_stopped_and_not_as_a_result(studio: support.Studio) -> None:
+    studio.walk_to("SANDBOX_TESTED")
+    claims = studio.ports.sandbox_runs
+    assert claims is not None
+    tree = studio.job["output"]["generated_tree_digest"]
+
+    with (
+        pytest.raises(RuntimeError),
+        claims.exclusive(support.SCOPE, scenario_id=support.SCENARIO, package_tree_digest=tree, run_id="run-2"),
+    ):
+        raise RuntimeError("the sandbox broke")
+
+    listed = studio.on("sfx.list_sandbox_runs")
+    [stopped] = listed["unfinished"]
+    assert (stopped["run_id"], stopped["state"]) == ("run-2", "STOPPED")
+    assert [run["run_id"] for run in listed["runs"]] == ["run-1"]
+
+
 def test_evidence_is_read_by_the_recorded_reference_only(studio: support.Studio) -> None:
     studio.walk_to("SANDBOX_TESTED")
     [run] = studio.on("sfx.list_sandbox_runs")["runs"]

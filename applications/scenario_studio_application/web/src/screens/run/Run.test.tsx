@@ -61,7 +61,7 @@ describe("Run results", () => {
   it("takes the run and its evaluation from a list, without a typed ID", async () => {
     const calls = renderSignedIn(<Run scenarioId="REF-1" />, {
       ...reads,
-      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun()], next_after_id: null }),
+      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun()], unfinished: [], next_after_id: null }),
       run_report: () => report(["sandbox-run:run-7"]),
     });
     await screen.findByRole("option", { name: /2026-01-02 03:05:05 UTC, code run passed/ });

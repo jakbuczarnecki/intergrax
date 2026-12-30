@@ -40,9 +40,20 @@ const LEVEL: Record<string, string> = {
   L2: "Level 2: running in the sandbox",
 };
 
+const CHOICE: Record<string, string> = {
+  INBOUND: "only reads from it",
+  OUTBOUND: "only writes to it",
+  BIDIRECTIONAL: "reads from it and writes to it",
+  HUMAN: "a person",
+  SYSTEM: "a system",
+  AGENT: "a software agent",
+};
+
 export const stateWords = (state: ScenarioSummary["state"]) => STATE[state] ?? state;
 export const provenanceWords = (source: string) => PROVENANCE[source] ?? source;
 export const kindWords = (kind: string) => KIND[kind] ?? kind;
+/** The direction of a connected system or the kind of an actor, in the words the service uses in a statement. */
+export const choiceWords = (choice: string) => CHOICE[choice] ?? choice;
 export const levelWords = (level: string) => LEVEL[level] ?? level;
 
 export function who(principal: Principal): string {

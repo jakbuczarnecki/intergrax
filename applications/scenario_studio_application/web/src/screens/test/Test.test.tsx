@@ -6,6 +6,7 @@ import {
   digest,
   installDom,
   recordedRun,
+  refuse,
   renderSignedIn,
   rule,
   ruleChecks,
@@ -57,6 +58,65 @@ describe("Sandbox tests", () => {
     expect(screen.getByText(/^The 2 cases run one after another/)).toBeTruthy();
   });
 
+  const started = (state: "IN_PROGRESS" | "STOPPED") => ({
+    list_sandbox_runs: () => ({
+      scenario_id: "REF-1",
+      runs: [],
+      unfinished: [{ run_id: "run-9", job_id: "job-1", started_at: "2026-12-29T10:15:30.000000Z", state }],
+      next_after_id: null,
+    }),
+  });
+
+  it("shows after a reload since when a run goes on and offers no second start", async () => {
+    const calls = renderSignedIn(<Test scenarioId="REF-1" />, { ...store(records), ...started("IN_PROGRESS") });
+
+    expect(await screen.findByText(/in progress since 2026-12-29 10:15 UTC/)).toBeTruthy();
+    expect(screen.getByText("A run of this package is in progress.")).toBeTruthy();
+    click("Run sandbox tests");
+    expect(calls.some((call) => call.operation === "run_sandbox")).toBe(false);
+  });
+
+  it("never shows a stopped run as finished and lets the tests start again", async () => {
+    const calls = renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      ...started("STOPPED"),
+      run_sandbox: () => run,
+    });
+
+    expect(await screen.findByText(/stopped before it had a result/)).toBeTruthy();
+    expect(screen.getByText("Not tested yet.")).toBeTruthy();
+    click("Run sandbox tests");
+    expect(await screen.findByText("Technical: the code run passed")).toBeTruthy();
+    expect(calls.filter((call) => call.operation === "run_sandbox")).toHaveLength(1);
+  });
+
+  it("reads the state again when another door has started the run", async () => {
+    let list = store(records).list_sandbox_runs;
+    renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      list_sandbox_runs: (body) => list?.(body),
+      run_sandbox: () => {
+        list = started("IN_PROGRESS").list_sandbox_runs;
+        return refuse("sfx.execution.run_in_progress", "run run-9 of this package is in progress", 409);
+      },
+    });
+    await screen.findByText("Not tested yet.");
+
+    click("Run sandbox tests");
+
+    expect(await screen.findByText(/in progress since 2026-12-29 10:15 UTC/)).toBeTruthy();
+    expect(screen.getByText("A run of this package is in progress.")).toBeTruthy();
+  });
+
+  it("says when the server cannot tell whether a run goes on", async () => {
+    renderSignedIn(<Test scenarioId="REF-1" />, {
+      ...store(records),
+      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [], unfinished: null, next_after_id: null }),
+    });
+
+    expect(await screen.findByText(/cannot tell whether a run of this package is in progress/)).toBeTruthy();
+  });
+
   it("says there is no test plan", async () => {
     renderSignedIn(<Test scenarioId="REF-1" />, store({}));
 
@@ -67,7 +127,7 @@ describe("Sandbox tests", () => {
   it("names the rules a recorded run did not check, apart from the business result", async () => {
     renderSignedIn(<Test scenarioId="REF-1" />, {
       ...store(records),
-      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun()], next_after_id: null }),
+      list_sandbox_runs: () => ({ scenario_id: "REF-1", runs: [recordedRun()], unfinished: [], next_after_id: null }),
       read_rule_checks: () =>
         ruleChecks([
           { rule: rule(), results: [], run_note: "not checked by this run" },

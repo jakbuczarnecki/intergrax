@@ -4,8 +4,8 @@
 
 Group answers give one entry per line. Every value derived that way is marked ``INFERRED``
 (not yet confirmed), with the cautious choice where the line says nothing: rules are
-deterministic, decision points need approval, integrations are bidirectional. A human edit
-replaces a whole field and is marked ``MANUAL_EDIT``.
+deterministic, decision points need approval, integrations only read and actors are people
+(``stated``). A human edit replaces a whole field and is marked ``MANUAL_EDIT``.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from agents.scenario_factory.discovery.errors import DiscoveryError, require_rec
 from agents.scenario_factory.discovery.facts import acceptance_truth, answer_lines, goals, group_answers
 from agents.scenario_factory.persistence import SfxScope
 
+from .stated import read_actor_kind, read_direction
 from .validator import require_valid_specification
 
 EDITABLE_FIELDS = (
@@ -70,7 +71,10 @@ def draft_specification(
     content: dict[str, Any] = {
         "title": problem.business_objective[:200],
         "objective": problem.business_objective,
-        "actors": [{"actor_id": f"ACT-{n:03d}", "role": text, "kind": "HUMAN"} for n, text in lines("actors")],
+        "actors": [
+            {"actor_id": f"ACT-{n:03d}", "role": text, "kind": read_actor_kind(text).kind}
+            for n, text in lines("actors")
+        ],
         "inputs": [
             {"input_id": f"IN-{n:03d}", "description": text, "data_classification": problem.data_classification}
             for n, text in lines("inputs")
@@ -84,7 +88,7 @@ def draft_specification(
             for n, text in lines("decision_points")
         ],
         "integrations_required": [
-            {"integration_id": f"INT-{n:03d}", "purpose": text, "direction": "BIDIRECTIONAL"}
+            {"integration_id": f"INT-{n:03d}", "purpose": text, "direction": read_direction(text).direction}
             for n, text in lines("integrations_required")
         ],
         "non_functional": {"latency_p95_target_ms": None, "volume_per_day": None},

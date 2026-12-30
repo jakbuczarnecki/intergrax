@@ -10,8 +10,19 @@ const STATUS: Record<StepStatus, { tone: Tone; label: string }> = {
   invalidated: { tone: "warning", label: "Invalidated" },
 };
 
+export function StepStatusChip({ status }: { status: StepStatus }) {
+  return <StatusChip {...STATUS[status]} />;
+}
+
+interface StepperProps {
+  scenarioId: string;
+  /** `null` for a step: the service could not say. */
+  statuses?: Partial<Record<StepSlug, StepStatus | null>>;
+  failed?: boolean;
+}
+
 /** Every step is readable; a status is shown only when the service gave one. */
-export function Stepper({ scenarioId, statuses }: { scenarioId: string; statuses?: Partial<Record<StepSlug, StepStatus>> }) {
+export function Stepper({ scenarioId, statuses, failed = false }: StepperProps) {
   return (
     <nav aria-label="Lifecycle steps">
       <ol className="stepper">
@@ -20,12 +31,16 @@ export function Stepper({ scenarioId, statuses }: { scenarioId: string; statuses
           return (
             <li key={step.slug}>
               <NavLink to={stepPath(scenarioId, step.slug)}>{step.label}</NavLink>
-              {status ? <StatusChip {...STATUS[status]} /> : null}
+              {status ? (
+                <StepStatusChip status={status} />
+              ) : status === null ? (
+                <StatusChip tone="neutral" label="Not known" />
+              ) : null}
             </li>
           );
         })}
       </ol>
-      {statuses ? null : <p className="muted">Step statuses are not loaded.</p>}
+      {statuses ? null : <p className="muted">{failed ? "Step statuses could not be read." : "Step statuses are not loaded yet."}</p>}
     </nav>
   );
 }

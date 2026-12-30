@@ -5,10 +5,11 @@ import { Catalog } from "./screens/catalog/Catalog";
 import { ApprovalDetail, Inbox } from "./screens/approvals/Inbox";
 import { DraftProvider } from "./screens/common-c/drafts";
 import { NewScenario } from "./screens/describe/Describe";
+import { Help } from "./screens/help/Help";
 import { Home } from "./screens/home/Home";
 import { Resume } from "./screens/resume/Resume";
 import { CockpitRoute, DossierRoute, TimelineRoute } from "./screens/routesD";
-import { NotBuilt, NotFound } from "./screens/NotBuilt";
+import { NotFound } from "./screens/NotBuilt";
 import { GlobalBar } from "./shell/GlobalBar";
 import { ScenarioShell } from "./shell/ScenarioShell";
 
@@ -30,7 +31,7 @@ export function App() {
             <Route path="/approvals" element={<Inbox />} />
             <Route path="/approvals/:scenarioId/v/:version" element={<ApprovalDetail />} />
             <Route path="/catalog" element={<Catalog />} />
-            <Route path="/help" element={<NotBuilt name="Help" />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/scenarios/:scenarioId" element={<Resume />} />
             <Route path="/scenarios/:scenarioId/:step" element={<ScenarioShell />} />
             <Route path="/scenarios/:scenarioId/:step/v/:version" element={<ScenarioShell />} />

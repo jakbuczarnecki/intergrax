@@ -41,7 +41,7 @@ from agents.scenario_factory.execution import (
     SandboxScenarioRunner,
 )
 from agents.scenario_factory.intake import MalwareScanner
-from agents.scenario_factory.jobs import EngineeringJobService
+from agents.scenario_factory.jobs import EngineeringJobService, SandboxRunClaims
 from agents.scenario_factory.mission.driver import MissionDriver
 from agents.scenario_factory.mission.engineering_adapter import DelegatedCandidateEngineering
 from agents.scenario_factory.mission.errors import MissionRefused
@@ -223,7 +223,11 @@ def compose_ports(
     jobs = None
     agentic = None
     delegated = None
+    sandbox_runs = None
     if resources.jobs is not None:
+        sandbox_runs = SandboxRunClaims(
+            ScenarioCheckpointStore(resources.jobs.checkpoints), DocumentStoreTaskQueue(resources.jobs.documents)
+        )
         jobs = EngineeringJobService(
             records=records,
             checkpoints=ScenarioCheckpointStore(resources.jobs.checkpoints),
@@ -268,6 +272,7 @@ def compose_ports(
             replay=resources.sandbox.replay,
             inputs=ReleasedFixtures(records, work.content),
             metrics=resources.sandbox.metrics,
+            exclusive_runs=sandbox_runs,
             recorder=SandboxRunRecorder(
                 records=records,
                 clock=lambda: datetime.now(UTC),
@@ -313,6 +318,7 @@ def compose_ports(
         mission_steps=mission_steps,
         recorded_safety=recorded_safety,
         sandbox=sandbox,
+        sandbox_runs=sandbox_runs,
         sandbox_runtime=sandbox_runtime,
         evaluation=ScenarioEvaluationService(records),
         agentic=agentic,
