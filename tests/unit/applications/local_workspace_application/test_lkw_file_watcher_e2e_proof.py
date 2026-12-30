@@ -202,6 +202,13 @@ def test_compose_overlay_watcher_service_contract() -> None:
     assert "ProofReceipt" not in text
 
 
+def test_compose_overlay_host_tenant_matches_watcher_tenant() -> None:
+    services = yaml.safe_load(_read(_WATCHER_COMPOSE))["services"]
+    watcher_tenant = services["lkw-file-watcher"]["environment"]["LOCAL_WORKSPACE_FILE_WATCHER_TENANT_ID"]
+    for name in ("local_workspace", "lkw-background-worker"):
+        assert services[name]["environment"]["LOCAL_WORKSPACE_HOST_TENANT_ID"] == watcher_tenant
+
+
 def test_proof_script_trigger_guardrails() -> None:
     text = _read(_PROOF_SCRIPT)
     for pattern in _FORBIDDEN_TRIGGER_PATTERNS:

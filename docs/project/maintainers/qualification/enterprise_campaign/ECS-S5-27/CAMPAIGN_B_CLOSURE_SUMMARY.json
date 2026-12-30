@@ -1,9 +1,13 @@
 {
-  "accepted_limitations_with_d2_record": 0,
+  "accepted_limitation_parts": [
+    "EQOA-A2-030 b",
+    "EQOA-A2-030 d"
+  ],
+  "accepted_limitations_with_d2_record": 2,
   "area_states": {
     "WB01": "EXACT_BLOCKER",
     "WB02": "EXACT_BLOCKER",
-    "WB03": "EXACT_BLOCKER",
+    "WB03": "CLOSED",
     "WB04": "EXACT_BLOCKER",
     "WB05": "EXACT_BLOCKER",
     "WB06": "EXACT_BLOCKER",
@@ -25,6 +29,7 @@
     "EBH-7 owner (register owner per the master matrix: EBH-7 / Operator)": 1,
     "EBH-7 owner (register owner per the master matrix: EBH-7)": 1,
     "EBH-7 skip-register owner": 1,
+    "ECS-S5-31 (part c)": 1,
     "ECS-S6-01 executor (item executor in an implementer or tester role, routed by the orchestrator role; ECS-S5-34 B3 inventory run); Operator (confirms AF-PKG2-D07 as transcribed, reserved D-2)": 1,
     "ECS-S6-01 executor (item executor in an implementer or tester role, routed by the orchestrator role; the run is Operator-mode or CI, core Test budget)": 1,
     "Execution-evidence owner": 1,
@@ -33,10 +38,6 @@
     "HARNESS-W4 owner (register owner per the master matrix: Stage owners (HARNESS, LLM, RAG, Memory))": 1,
     "Integrations owner (EBH-2F)": 1,
     "Operator": 2,
-    "Operator (confirms AF-PKG2-D01 as transcribed, or amends it; reserved D-4, requirement change: partial hosts stop)": 1,
-    "Operator (confirms AF-PKG2-D02 as transcribed, or amends it; reserved D-3)": 1,
-    "Operator (confirms AF-PKG2-D07 as transcribed, or amends it; reserved D-2, accepted limitation of a finding)": 1,
-    "Operator (parts b and d); ECS-S5-31 (part c)": 1,
     "Operator (reserved decision via PROD-Q; the TENANT-X owner prepares the per-site input)": 1,
     "PDC-X owner (D8 artifact reference)": 1,
     "PDC-X owner D6 (register owner 'PDC-X D6 / Operator' per the master matrix); the orchestrator role assigns the record work": 1,
@@ -92,8 +93,8 @@
     "EQOA-A8-020"
   ],
   "finding_states": {
-    "CLOSED": 15,
-    "CLOSED_WITH_RESIDUAL_BLOCKERS": 6,
+    "CLOSED": 18,
+    "CLOSED_WITH_RESIDUAL_BLOCKERS": 3,
     "EXACT_BLOCKER": 30
   },
   "findings": 51,
@@ -296,25 +297,22 @@
   },
   "residual_blockers": [
     "EQOA-A2-047",
-    "EQOA-A2-049",
     "EQOA-A4-007",
-    "EQOA-A4-025",
-    "EQOA-A4-031",
-    "EQOA-A4-040"
+    "EQOA-A4-025"
   ],
   "rows_not_closed": {
     "candidates_outside_51": 1,
     "carried_findings": 4,
-    "findings": 36,
+    "findings": 33,
     "w2_items": 2,
-    "work_areas": 12
+    "work_areas": 11
   },
   "settled": {
-    "areas_closed": 0,
-    "areas_not_closed": 12,
+    "areas_closed": 1,
+    "areas_not_closed": 11,
     "areas_total": 12,
-    "findings_closed": 15,
-    "findings_closed_with_residual_blockers": 6,
+    "findings_closed": 18,
+    "findings_closed_with_residual_blockers": 3,
     "findings_exact_blocker": 30,
     "findings_total": 51
   },
@@ -324,7 +322,8 @@
     "EXACT_BLOCKER": 2
   },
   "work_area_states": {
-    "EXACT_BLOCKER": 12
+    "CLOSED": 1,
+    "EXACT_BLOCKER": 11
   },
   "work_areas": 12
 }

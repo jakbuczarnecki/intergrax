@@ -34,7 +34,8 @@ under `read_no_row`.
 ## A wording to correct
 
 `platform-proofs-vpi-dataset` is a dependency group (`[dependency-groups]`) of the root `pyproject.toml`, not an
-optional extra. Wording that calls it an "optional extra" is wrong. `REPIN_17.md` is not rewritten.
+optional extra. Wording that calls it an "optional extra" is wrong. `REPIN_17.md` carried that wording; ECS-S5-42-FIXK
+corrected it there on 2026-12-30, changing no other statement of that record.
 
 ## Runs
 

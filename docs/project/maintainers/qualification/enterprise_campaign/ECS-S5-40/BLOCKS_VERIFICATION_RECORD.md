@@ -54,3 +54,34 @@ grep -rlE "A1-017|A7-029|OD-ARCH-FREEZE-01" docs/.../enterprise_campaign docs/..
 ## Limits
 
 Read of existing records only. No test or gate was run for this record, so it is not a verification and not independent.
+
+## Update 2026-12-30 (ECS-S5-42-FIXK): PDC gate run again for EQOA-A2-017
+
+Implementer run at `d38f58c21ed95c6f0da48fdd3dd212765c5166f2` (branch `ecs-s5-42-fixk`), Windows, the worktree `.venv`
+without the Mistral, Gemini and Cohere packages, nothing installed. The three generator checks
+(`pdc_x_requirements.py`, `pdc_x_wbs.py`, `pdc_x_inventory.py`, each `--check`) exited 0.
+`tests/qualification/pdc_x` was run in three parts, each with `-p no:randomly`:
+
+| Part | Directories | Exit | Result |
+|---|---|---|---|
+| A | `d1`, `d1_repair`, `d2`, `d2_repair`, `d3`, `d4` | 1 | 495 passed, 16 failed, 7 skipped |
+| B | `d4_repair` to `d8_repair`, `n_repair` | 0 | 629 passed |
+| C | `p6_debt`, `p6_ecapfix`, `p6_impact`, `p6_model`, `p6_repair`, `p8_repair`, `reg_p`, `xd` | 1 | 364 passed, 3 failed |
+
+The gate is **not green** and this is not a pass. The 16 failures of part A are all in
+`d3/test_d3_f02_refusal_paths.py` for providers whose packages are not installed here; they were not rerun with the
+packages. The 3 failures of part C are the known impact-map nodes (46 PDC-touched product modules map to no check;
+ruled out of ARCH-FREEZE by OD-AF-79 and OD-AF-107, owner not the Enterprise Campaign). Impact class `BLOCKS` is
+unchanged (OPD-122). Not an independent V-AUD.
+
+Rerun of part A on 2026-12-30 at `22f5eb1f7c0473c4b7a454ff68c5758363a9997f`, after the locked extras `llm-cohere-native`,
+`llm-mistral` and `llm-gemini` were installed into the worktree `.venv` from the local `uv` cache
+(`uv sync --locked --inexact --offline`, nothing downloaded, no tracked file changed):
+
+| Part | Directories | Exit | Result |
+|---|---|---|---|
+| A | `d1`, `d1_repair`, `d2`, `d2_repair`, `d3`, `d4` | 0 | 518 passed, 0 failed, 0 skipped |
+
+The table of the first run above is kept as history. Parts B and C were not rerun. With the packages installed the only
+failures left are the 3 impact-map nodes of part C (1511 passed, 3 failed over the three parts, on two revisions), so
+the gate is still **not green** and this is not a pass.

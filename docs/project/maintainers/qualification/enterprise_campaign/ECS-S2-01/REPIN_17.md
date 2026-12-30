@@ -99,7 +99,7 @@ The whole second half in one or two runs reached the 3400 s limit; those timed-o
   `origin/development`, so it fails on any feature branch. Reasoning from the test code, not a baseline run.
 - `test_unit_tests_collect_without_errors`: 19 collection errors, all under
   `tests/unit/platform_proofs/scenarios/verified_product_identification`, all `ModuleNotFoundError: No module named
-  'pyarrow'` (optional extra `platform-proofs-vpi-dataset`, not installed here; confirmed by the coordinator's
+  'pyarrow'` (dependency group `platform-proofs-vpi-dataset`, not installed here; confirmed by the coordinator's
   collection of `tests/unit/platform_proofs` in this worktree). This branch changes nothing under `platform_proofs`.
 - the two `dg005` tests (next section).
 

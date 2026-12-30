@@ -735,3 +735,46 @@ no other setting of that variable. Not run.
 
 FIXF-NO-EXTRA stays OPEN_EC: in the root `pyproject.toml` at this revision `docling` is still named by the `dev` extra
 only and no extra names `requests`. Settling it changes `pyproject.toml`, which this item does not do.
+
+## Settlement of the rows that need no new input (ECS-S5-42-FIXK, 2026-12-30)
+
+Base `43ffd593c3636a64ecb09d22bd88f08fbed3cbed`. Implementer work, not an independent verification and not an acceptance.
+`INPUT_REVISION` is now `f9c5ff33cf61a20f8095060cdb5e6def1c85281e` (the compose edit). The builder now cites the Operator
+decision, not independent verdict 5, for a Campaign B row closed by ECS-S5-27-R5.
+
+| Row | Old state | New state | Basis |
+|---|---|---|---|
+| B:EQOA-A4-031 | EXACT_BLOCKED | DISPOSITIONED (delivered fix) | OPD-134; refusal at construction `eca4b67c5b`, negative test, delta check `INDEPENDENT_DELTA_D01_TSG.md` (AI session, not an external audit) |
+| B:EQOA-A4-040 | EXACT_BLOCKED | DISPOSITIONED (accepted limitation) | OPD-135 |
+| B:EQOA-A2-049 | EXACT_BLOCKED | DISPOSITIONED (accepted limitation) | OPD-136 |
+| B:EQOA-A2-030 | OPEN_EC | OPEN_EC | parts b and d closed as limitation (OPD-115); part c open |
+| B:EQOA-A7-013 | EXACT_BLOCKED | EXACT_BLOCKED | OPD-124 note added; the decision does not close the row |
+| B:EQOA-A7-028 | EXACT_BLOCKED | EXACT_BLOCKED | OPD-126 note added; the decision states no EBH-7 decision |
+| A2-017 | OPEN_EC | DISPOSITIONED (Operator decision) | OPD-122 carried out; PDC gate NOT green (1488 passed, 19 failed, 7 skipped), addendum in ECS-S5-40 |
+| S2-F3-RP7 | OPEN_EC | FIXED | ledger rowed up to `7217e3fb8d`, freshness 16 passed there (REPIN_18.md) |
+| FIXJ-J3 | OPEN_EC | FIXED | `f9c5ff33cf`; checked by reading and a static test, the proof stack was not run |
+| A5-007, F1, F2, B1 to B5, B:CF-S5-36-BLOCKERS | OPEN_EC | OPEN_EC | stale "28 later paths unrowed" and `ce1d02775` texts corrected |
+| R-REG6-A2029-CITING | OPEN_EC | OPEN_EC | remainder is outside the item scope (below) |
+| R-REG5-OLLAMA-TESTS | EXACT_BLOCKED | EXACT_BLOCKED | three tests become five |
+
+A7-027 has no Campaign B closure row and no row here; it stays in the W4 accounting, and its F02-14 question waits for the
+Operator. AF-PKG2-D07 also names A2-027; OPD-136 states only the A2-049 detector, so B:EQOA-A2-027 is unchanged.
+
+Wording needed for R-REG6-A2029-CITING (OPD-120), to be added as a dated qualifier with the earlier words kept and no
+status label changed: "Qualifier (OPD-120, 2026-12-26): the three EBH-6 records (E01-PRE-01, E02-AUD-01, Protocol 03 B6)
+are accepted by the Operator, not independent." Places, under `docs/project/maintainers/`:
+`plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:588` and `:2275`;
+`qualification/EBH_6_APP_TYP_DEBT_DISPOSITION_REGISTER.md:10`;
+`qualification/EBH_6_OD_EBH6_08_CLOSURE_SIGNATURE_RECORD.md:5`, `:9`, `:29`;
+`qualification/EBH_6_OPERATOR_DECISION_REGISTER.md:14`, `:15`. Further EBH-6 working documents mention the audit and were
+not reviewed one by one.
+
+Not verified: the replay freshness gate was not rerun; it will report the compose path as unrowed until the next re-pin.
+The two added LKW tests were not rerun. `pdc_x` part A was not rerun with the missing provider packages. The file
+watcher proof was not run. Rows whose text only dates an earlier re-check at `ce1d02775` were left as they are.
+
+Second part of the same item (2026-12-30). PDC gate part A was rerun at `22f5eb1f7c` with the three provider extras
+installed: 518 passed, 0 failed, 0 skipped. The first run above stays as history; the gate is still not green (3
+impact-map nodes), and the A2-017 basis says so. The compose edit `f9c5ff33cf` is now rowed by ECS-S2-01-RP19
+(`ECS-S2-01/REPIN_19.md`, listed under `read_no_row`), which replaces the two "not verified" sentences above about
+the unrowed compose path and the missing provider packages. The runs of RP19 are recorded in `REPIN_19.md`.
