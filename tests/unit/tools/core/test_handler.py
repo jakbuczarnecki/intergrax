@@ -1,6 +1,6 @@
 # © Artur Czarnecki. All rights reserved.
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 import pytest
 from pydantic import BaseModel

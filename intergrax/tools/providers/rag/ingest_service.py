@@ -16,6 +16,7 @@ from intergrax.tools.providers.rag.scope import (
     authoritative_tenant_id,
     confined_source_path,
     resolve_tenant_scoped_vectorstore,
+    vectorstore_tenant_id,
 )
 from intergrax.tools.providers.rag.source_operation_wiring import (
     bind_source_operation_coordinator,
@@ -39,6 +40,9 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
     embedding_manager = ctx.embedding_manager
     if vectorstore is None or embedding_manager is None:
         return RagIngestOutput(used=False, reason="vectorstore_or_embedding_not_configured")
+    bound_tenant = vectorstore_tenant_id(vectorstore)
+    if tenant_id is not None and bound_tenant is not None and bound_tenant != tenant_id:
+        return RagIngestOutput(used=False, reason="tenant_scope_conflict")
 
     bind_source_operation_coordinator(ctx, vectorstore)
 
@@ -115,7 +119,7 @@ def perform_rag_ingest(ctx: ToolWiringContext, params: RagIngestInput) -> RagIng
 
 
 def perform_rag_ingest_for_run(ctx: ToolWiringContext, params: RagIngestInput) -> RagIngestOutput:
-    """Catalog entry point: tenant and owner agree with the run; the source stays in the read allowlist."""
+    """Catalog entry point: the owner is the run user; the source stays in the read allowlist."""
     bound = bind_run_owner(ctx, params)
     try:
         source_path = confined_source_path(ctx, bound.source_path)

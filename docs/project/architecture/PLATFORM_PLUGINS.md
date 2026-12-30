@@ -26,6 +26,8 @@ Read this hub in four layers - do not merge them into a single “shipped” hea
 **C. Program closeout vs ongoing domain work.** The PLATFORM-PLUGIN-1..9 implementation roadmap is **closed** with verdict **PRODUCTION-GRADE — ROADMAP COMPLETE**; residual Protocol v2 audit findings (§Protocol v2 platform extensibility target invariants) remain **planned, not implemented**. Domain programs continue to own capability behavior independently.
 
 > **EQO-A remediation note, as of 2026-11-16:** program closure is not freeze acceptance. The freeze criteria FRZ-PLG-01..08 are OPEN in the freeze checklist (FRZ-PLG-08 has no recorded evidence at baseline); their closure stays with stages `EBH-2*` and `EBH-5` and with PDC domain D1 (plugin discovery owner `intergrax/core/plugins/discovery.py`).
+>
+> **FRZ-PLG-08 UPGRADE exception ([`Q-RW-19`](../maintainers/qualification/ARCH_FREEZE_OPERATOR_DECISION_REGISTER.md)):** DP-30 exception: the UPGRADE capability is absent, and UPGRADE stays raised until built. The UPGRADE part of FRZ-PLG-08 is neither PASS nor N/A, and the non-composition gate of NT-ROW-160 is not evidence for UPGRADE.
 
 **D. Cross-flow production evidence (established).** A production Tier-3 cross-flow proof is established for the key Platform Plugin coordination path across Tool, Policy, Security, Context, and Memory. The complete evidence chain combines:
 

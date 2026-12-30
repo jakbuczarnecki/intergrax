@@ -76,7 +76,7 @@ Provider Qualification execution remains vendor-neutral and catalog-backed. Cont
 
 ## Compatibility
 
-- `build_contract_registry()` remains as an alias of `build_contract_registry_snapshot()`.
+- `build_contract_registry_snapshot()` is the only builder; the former `build_contract_registry()` alias is removed.
 - `IntegrationRegistry` class name retained; instances are immutable/local projections, not provider authority.
 - INTEGRATIONS-3B (registry-backed runtime binding) remains **planned** and **out of scope** for this change.
 

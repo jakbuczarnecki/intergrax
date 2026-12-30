@@ -275,6 +275,7 @@ from intergrax.runtime.nexus.orchestration.goal_completion import GoalCriterionV
 from intergrax.runtime.notifications.adapter_contract import NotificationAdapter
 from intergrax.runtime.registry.agent_registry import AgentRegistry
 from intergrax.runtime.registry.agent_registry_read import AgentRegistryRead
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.runtime.task.task import Task, TaskResult
 from intergrax.skills.execution_binding import SkillExecutionPinningStore
 from intergrax.skills.registry.runtime import SkillRegistry
@@ -404,6 +405,8 @@ def build_harness_host_runtime(
     settings: Any = None,
     tenant_id: str | None = None,
     sandbox_session_tenant_id: str | None = None,
+    execution_tenant_id: str | None = None,
+    gate_execution_tenant: bool = True,
     trace_db_path: Path | None = None,
     trace_store: RunTraceStore | None = None,
     runtime_events_db_path: Path | None = None,
@@ -720,7 +723,12 @@ def build_harness_host_runtime(
         ),
     )
     resolved_tenant_id = (tenant_id or "").strip()
-    host_recovery = compose_host_recovery(recovery_settings, tenant_id=resolved_tenant_id)
+    # One host serves one tenant. A host whose runs execute under another identifier than
+    # ``tenant_id`` names it here; the tool wiring then compares runs against that value.
+    run_tenant_id = (execution_tenant_id or "").strip()
+    if run_tenant_id:
+        env_wiring.tool_wiring.wiring_context.tenant_id = run_tenant_id
+    host_recovery = compose_host_recovery(recovery_settings, tenant_id=run_tenant_id or resolved_tenant_id)
     execution_capacity_admission = None
     if max_waiting_root_executions is not None:
         execution_capacity_admission = compose_host_execution_capacity_admission(
@@ -976,6 +984,11 @@ def build_harness_host_runtime(
             execution_capacity_admission=execution_capacity_admission,
         )
         execution = with_accepted_goal_source(execution, accepted_goal_source)
+        if gate_execution_tenant:
+            execution = TenantBoundHostTaskExecution.bind(
+                execution,
+                tenant_id=run_tenant_id or resolved_tenant_id,
+            )
         orchestration_topology_wiring: HarnessHostOrchestrationTopologyWiring | None = None
         if require_strict_orchestration_topology_reliability:
             orchestration_topology_wiring = build_harness_host_orchestration_topology_wiring(

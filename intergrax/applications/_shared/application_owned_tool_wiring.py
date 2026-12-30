@@ -32,6 +32,7 @@ def apply_application_owned_tool_registry(
         catalog_registry=tool_wiring.registry,
         application_registry=application_tool_registry,
         declared_tool_ids=declared,
+        wiring_tenant_id=(tool_wiring.wiring_context.tenant_id if tool_wiring.wiring_context is not None else None),
     )
     return ApplicationToolWiring(
         profile=tool_wiring.profile,

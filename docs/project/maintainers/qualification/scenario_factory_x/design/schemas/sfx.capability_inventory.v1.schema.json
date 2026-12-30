@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sfx.capability_inventory.v1",
+  "title": "CapabilityInventory",
+  "description": "Closed-world capability inventory of the platform as SFX may reuse it (SFX_CAPABILITY_INVENTORY.json). schema_version keeps the published spelling sfx-capability-inventory.v1. Status: PROPOSED design draft (SFS-W0-02); not code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "inventory_version", "base_sha", "rows"],
+  "properties": {
+    "schema_version": { "const": "sfx-capability-inventory.v1" },
+    "inventory_version": {
+      "type": "string",
+      "pattern": "^sfx-capability-inventory\\.v1\\+r[1-9][0-9]*$"
+    },
+    "base_sha": { "$ref": "#/$defs/git_sha" },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/row" }
+    }
+  },
+  "$defs": {
+    "git_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capability_id",
+        "owner",
+        "contract",
+        "code_path",
+        "configuration",
+        "maturity",
+        "qualification",
+        "reuse_class",
+        "limitations",
+        "evidence_sha"
+      ],
+      "properties": {
+        "capability_id": { "type": "string", "pattern": "^SFX-CAP-[0-9]{2}$" },
+        "owner": { "$ref": "#/$defs/text" },
+        "contract": { "$ref": "#/$defs/text" },
+        "code_path": {
+          "type": "string",
+          "maxLength": 4000,
+          "pattern": "^[A-Za-z0-9_./-]+:[0-9]+ [^;]+(; [A-Za-z0-9_./-]+:[0-9]+ [^;]+)*$",
+          "description": "Segments '<repository path>:<line> <symbol>' separated by '; '; each resolves at base_sha."
+        },
+        "configuration": { "$ref": "#/$defs/text" },
+        "maturity": { "type": "string", "pattern": "^(PRESENT|PARTIAL|ABSENT)\\b" },
+        "qualification": { "$ref": "#/$defs/text" },
+        "reuse_class": {
+          "enum": [
+            "REUSE_AS_IS",
+            "REUSE_WITH_CONFIGURATION",
+            "EXTEND_CONTRACT",
+            "NEW_SCENARIO_FACTORY_COMPONENT",
+            "REQUALIFICATION_REQUIRED",
+            "DEFERRED_WITH_RATIONALE",
+            "BLOCKED"
+          ]
+        },
+        "limitations": { "$ref": "#/$defs/text" },
+        "evidence_sha": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^code=[0-9a-f]{40}(; cert=.+)?$"
+        }
+      }
+    }
+  }
+}

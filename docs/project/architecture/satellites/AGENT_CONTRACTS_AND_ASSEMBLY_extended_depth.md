@@ -972,7 +972,7 @@ async def run(request: AgentRunRequest) -> AgentRunResult:
     8. return AgentRunResult(..., trace=trace, terminal_reason=outcome.reason)
 ```
 
-Implementation note: **`AgentRuntime.advance_step`** is the stable name; **`execute_next_step`** remains a deprecated alias until ACP-STEP-2. Kernel maps to **`UAEPExecutor`** step path today.
+Implementation note: **`AgentRuntime.advance_step`** is the only name (`intergrax/agents/authoring/step_loop.py`). Kernel maps to **`UAEPExecutor`** step path today.
 
 ## 29.5 Subclass extension points (flexibility)
 
@@ -1234,7 +1234,6 @@ Agent uses **multiple tools** bound to different integration slugs (`postgres.le
 | `on_next_step` / `StepOutcome` | **Done** ACP-STEP-1 | `intergrax/agents/authoring/step_loop.py` |
 | `AgentRuntime.advance_step` | **Done** ACP-STEP-2 | `intergrax/agents/authoring/step_loop.py` |
 | `HarnessKernel.execute_step` | **Done** ACP-STEP-2b | `intergrax/runtime/kernel/step_kernel.py` |
-| `execute_next_step` (alias) | Deprecated | same as `advance_step` |
 | `AgentRunTrace` | **Done** ACP-OBS-1 | `intergrax/contracts/agent_run_trace.py` |
 | `StepLLMRouter` | **Done** ACP-LLM-1 | `intergrax/agents/authoring/llm_router.py` |
 | `SharedContextView` | **Done** ACP-STATE-1 | `intergrax/contracts/shared_context.py` |
@@ -1693,7 +1692,7 @@ Remove ambiguous `requested_tools` hint - use **`requested_actions`** in declara
 
 ## 32.4 `AgentRuntime.advance_step` (framework - not overridable)
 
-One **agent iteration** - **glue only** between domain hook and harness kernel. Alias: `execute_next_step` (deprecated).
+One **agent iteration** - **glue only** between domain hook and harness kernel.
 
 **Invariant:** `advance_step` MUST NOT contain policy engine calls, trace append, budget accounting, or state-merge logic - those belong to **`HarnessKernel.execute_step`** (§38.1 L1 · §38.3).
 
@@ -2153,7 +2152,6 @@ Acceptance: integration test routes by `research.web_search` with two implementa
 | **`IntergraxAgent.on_next_step`** | L2 | Domain decision hook | `run_step` author override |
 | **`AgentRuntime.advance_step`** | L3 glue | One iteration orchestration | Nexus planning |
 | **`HarnessKernel.execute_step`** | L1 | Deterministic harness cycle | *Removed (historical):* `planning/StepExecutor` (ExecutionPlan) |
-| `execute_next_step` | - | **Deprecated alias** of `advance_step` | - |
 | `UAEPExecutor` / `run_step` | - | **Legacy implementation** of L1+L2 bridge | - |
 
 **Rejected public names:** `nexus.run()`, `NexusRuntime.run()` as author-facing agent session API.

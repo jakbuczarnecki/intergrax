@@ -262,6 +262,7 @@ def _run_worker_delivery(
         production_mode=False,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
+        host_tenant_id=identity.tenant_id,
     )
     task = Task(
         task_id=str(identity.task_id),

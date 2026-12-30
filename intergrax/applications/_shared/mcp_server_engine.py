@@ -106,7 +106,12 @@ def _filtered_catalog_registry(registry: ToolRegistry, allowed_tool_ids: frozens
     for item in registry.list():
         if item.contract.tool_id not in allowed_tool_ids:
             continue
-        filtered.register(item.contract, item.handler, activation=item.activation)
+        filtered.register(
+            item.contract,
+            item.handler,
+            activation=item.activation,
+            wiring_tenant_id=item.wiring_tenant_id,
+        )
     return filtered
 
 

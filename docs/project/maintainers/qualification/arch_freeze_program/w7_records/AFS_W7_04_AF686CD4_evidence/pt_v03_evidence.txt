@@ -1,0 +1,7 @@
+run 52268007694, ci pt_v03 @ 6c0f71a0014a360bcf2464deeff20b237d054874
+qualification_sha.txt: 6c0f71a0014a360bcf2464deeff20b237d054874
+<testsuite name="pytest" errors="0" failures="0" skipped="0" tests="248" time="10.025" timestamp="2026-12-28T09:40:30.971239+00:00" hostname="ip-10-0-129-194">
+7ec568d69336be17fb287071a1b6066c5247a0e6875dcdf947733b0767b7b3fb *ebh_5.xml
+<testsuite name="pytest" errors="0" failures="0" skipped="0" tests="134" time="35.708" timestamp="2026-12-28T09:39:54.043861+00:00" hostname="ip-10-0-129-194">
+0a48e73e684af1d8506f93e704dc820268128d65908c88cb5794732bd6da397a *harness_01.xml
+git diff --name-only 6c0f71a001 af686cd497 -- . ':!docs' lines: 0

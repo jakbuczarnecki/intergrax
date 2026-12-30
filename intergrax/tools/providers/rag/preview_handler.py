@@ -3,10 +3,10 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
 from intergrax.tools.providers.rag.contracts import RagRetrieveInput, RagRetrieveOutput
-from intergrax.tools.providers.rag.preview_service import rag_preview_retrieval_for_run
+from intergrax.tools.providers.rag.preview_service import rag_preview_retrieval
+from intergrax.tools.providers.rag.run_tenant import RagRunTenantToolHandler
 
 
-class RagPreviewRetrievalHandler(RunTenantScopedToolHandler[RagRetrieveInput, RagRetrieveOutput]):
-    _service = rag_preview_retrieval_for_run
+class RagPreviewRetrievalHandler(RagRunTenantToolHandler[RagRetrieveInput, RagRetrieveOutput]):
+    _service = rag_preview_retrieval

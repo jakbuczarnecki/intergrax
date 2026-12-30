@@ -80,7 +80,7 @@ Provenance must be preserved:
 
 **StrategyResolver** and planners **MUST NOT** silently invent arbitrary topology. No “magic AI router” without explicit acceptance.
 
-**CURRENT IMPLEMENTATION:** `ApplicationGraphSpec` → `graph_spec_to_plan()` → `NexusPlan` seed → `GraphExecutor` - migration wiring; nodes still map to agent execution units on harness paths.
+**CURRENT IMPLEMENTATION:** `ApplicationGraphSpec` → `application_graph_spec_to_nexus_plan()` → `NexusPlan` seed → `GraphExecutor` - migration wiring; nodes still map to agent execution units on harness paths.
 
 ## Topology is not runtime identity
 
@@ -231,7 +231,7 @@ Agents **must not** call each other directly - collaboration flows through platf
 ## Declarative graph (CURRENT)
 
 ```text
-ApplicationGraphSpec  →  graph_spec_to_plan()  →  NexusPlan seed  →  GraphExecutor  →  TaskResult
+ApplicationGraphSpec  →  application_graph_spec_to_nexus_plan()  →  NexusPlan seed  →  GraphExecutor  →  TaskResult
 ```
 
 - Graph config belongs to platform/application profile - not inside Tier-2 agent code.

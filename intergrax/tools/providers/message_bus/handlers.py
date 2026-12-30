@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from intergrax.tools.core.handler import ServiceToolHandler
-from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler
 from intergrax.tools.providers.message_bus.contracts import (
     MessageBusCancelInput,
     MessageBusCancelOutput,
@@ -20,12 +20,12 @@ from intergrax.tools.providers.message_bus.contracts import (
     MessageBusPurgeCompletedOutput,
 )
 from intergrax.tools.providers.message_bus.service import (
-    message_bus_cancel_for_run,
+    message_bus_cancel,
     message_bus_enqueue,
-    message_bus_get_result_for_run,
-    message_bus_get_status_for_run,
-    message_bus_list_tasks_for_run,
-    message_bus_purge_completed_for_run,
+    message_bus_get_result,
+    message_bus_get_status,
+    message_bus_list_tasks,
+    message_bus_purge_completed,
 )
 
 
@@ -33,23 +33,23 @@ class MessageBusEnqueueHandler(ServiceToolHandler[MessageBusEnqueueInput, Messag
     _service = message_bus_enqueue
 
 
-class MessageBusGetStatusHandler(RunTenantScopedToolHandler[MessageBusGetStatusInput, MessageBusGetStatusOutput]):
-    _service = message_bus_get_status_for_run
+class MessageBusGetStatusHandler(RunTenantBoundToolHandler[MessageBusGetStatusInput, MessageBusGetStatusOutput]):
+    _service = message_bus_get_status
 
 
-class MessageBusGetResultHandler(RunTenantScopedToolHandler[MessageBusGetResultInput, MessageBusGetResultOutput]):
-    _service = message_bus_get_result_for_run
+class MessageBusGetResultHandler(RunTenantBoundToolHandler[MessageBusGetResultInput, MessageBusGetResultOutput]):
+    _service = message_bus_get_result
 
 
-class MessageBusListTasksHandler(RunTenantScopedToolHandler[MessageBusListTasksInput, MessageBusListTasksOutput]):
-    _service = message_bus_list_tasks_for_run
+class MessageBusListTasksHandler(RunTenantBoundToolHandler[MessageBusListTasksInput, MessageBusListTasksOutput]):
+    _service = message_bus_list_tasks
 
 
-class MessageBusCancelHandler(RunTenantScopedToolHandler[MessageBusCancelInput, MessageBusCancelOutput]):
-    _service = message_bus_cancel_for_run
+class MessageBusCancelHandler(RunTenantBoundToolHandler[MessageBusCancelInput, MessageBusCancelOutput]):
+    _service = message_bus_cancel
 
 
 class MessageBusPurgeCompletedHandler(
-    RunTenantScopedToolHandler[MessageBusPurgeCompletedInput, MessageBusPurgeCompletedOutput]
+    RunTenantBoundToolHandler[MessageBusPurgeCompletedInput, MessageBusPurgeCompletedOutput]
 ):
-    _service = message_bus_purge_completed_for_run
+    _service = message_bus_purge_completed

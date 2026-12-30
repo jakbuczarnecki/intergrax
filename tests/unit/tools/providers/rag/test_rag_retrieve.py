@@ -186,7 +186,7 @@ def test_rag_retrieve_via_runtime_invoker() -> None:
         run_id=str(state.run_id),
         step_id="step/1",
         tool_id="rag.retrieve",
-        input=RagRetrieveInput(query="policy", top_k=5, tenant_id="t1"),
+        input=RagRetrieveInput(query="policy", top_k=5, tenant_id=state.tenant_id),
     )
 
     with canonical_governed_execution_scope(run_seed):

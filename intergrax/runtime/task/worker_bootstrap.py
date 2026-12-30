@@ -109,17 +109,23 @@ def build_nexus_task_execution_registry(
     on_artifact_services: Callable[[WorkerArtifactServices], None] | None = None,
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     context_manager: ContextManager | None = None,
+    host_tenant_id: str | None = None,
 ) -> TaskExecutionRegistry:
     """Register ``nexus.task.v2`` on a worker TaskExecutionRegistry.
 
     With ``artifact_store`` the D8 retention sweep is registered on the same registry and the
     composed services (sweeper, governed read port) are handed to ``on_artifact_services``.
+
+    A host execution composed here from the registry is bound to ``host_tenant_id``; an injected
+    ``host_execution`` carries the binding of the host that composed it.
     """
     durable_deps = None
     if kv_store is not None:
         durable_deps = wire_durable_execution_runtime_dependencies(kv_store=kv_store)
     worker_registry = TaskExecutionRegistry()
     if host_execution is not None:
+        if host_tenant_id is not None:
+            raise ValueError("host_tenant_id binds only an execution composed here from the registry")
         runtime = NexusWorkerRuntime(
             host_execution,
             checkpoint_store=checkpoint_store,
@@ -131,6 +137,11 @@ def build_nexus_task_execution_registry(
             raise ValueError(
                 "build_nexus_task_execution_registry requires root_authority_admission "
                 "when constructing worker host execution from registry",
+            )
+        if not (host_tenant_id or "").strip():
+            raise ValueError(
+                "build_nexus_task_execution_registry requires host_tenant_id when it composes worker "
+                "host execution from registry: one host serves one tenant",
             )
         runtime = NexusWorkerRuntime.from_registry(
             registry,
@@ -155,6 +166,7 @@ def build_nexus_task_execution_registry(
             disable_runtime_event_persistence=disable_runtime_event_persistence,
             decision_finalization_persistence=decision_finalization_persistence,
             context_manager=context_manager,
+            host_tenant_id=host_tenant_id,
         )
     else:
         raise ValueError(
@@ -219,6 +231,7 @@ def create_nexus_celery_worker_app(
     decision_finalization_persistence: DecisionFinalizationPersistence | None = None,
     context_manager: ContextManager | None = None,
     skill_pinning_store: SkillExecutionPinningStore | None = None,
+    host_tenant_id: str | None = None,
 ) -> Celery:
     """Production/lab composition root: Celery + ``nexus.task.v2`` handler."""
     if (
@@ -269,6 +282,7 @@ def create_nexus_celery_worker_app(
         on_artifact_services=on_artifact_services,
         decision_finalization_persistence=decision_finalization_persistence,
         context_manager=context_manager,
+        host_tenant_id=host_tenant_id,
     )
 
     # Celery is an optional dependency; only this composition root needs it.

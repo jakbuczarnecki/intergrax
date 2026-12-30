@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
+from intergrax.tools.core.run_tenant_handler import (
+    RunTenantBoundToolHandler,
+    RunTenantScopedToolHandler,
+)
 from intergrax.tools.providers.eval.contracts import (
     EvalCompareReleasesInput,
     EvalCompareReleasesOutput,
@@ -57,5 +60,5 @@ class EvalJudgeHandler(RunTenantScopedToolHandler[EvalJudgeInput, EvalJudgeOutpu
     _service = eval_judge_for_run
 
 
-class EvalTrajectoryHandler(RunTenantScopedToolHandler[EvalTrajectoryInput, EvalTrajectoryOutput]):
+class EvalTrajectoryHandler(RunTenantBoundToolHandler[EvalTrajectoryInput, EvalTrajectoryOutput]):
     _service = eval_trajectory_for_run

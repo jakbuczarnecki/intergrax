@@ -2,10 +2,10 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 from intergrax.utils import attribute_access
 
-from typing import List, Optional
+from typing import List, Optional  # noqa: UP035
 
 from celery import Celery
 
@@ -19,6 +19,7 @@ from intergrax.queueing.contracts.task_queue import (
     TaskSummary,
 )
 from intergrax.queueing.task_index import (
+    is_task_indexed,
     list_tasks_from_index,
     purge_completed_tasks_from_index,
     record_task_index,
@@ -35,6 +36,10 @@ class CeleryTaskQueue(TaskQueue):
 
     The Celery application must be configured externally and injected
     during composition phase.
+
+    Status, result and cancel by id are served only for a task listed in the tenant index of
+    ``handle.tenant_id``; without ``kv_store`` they are refused. An id trimmed from the index
+    (``MAX_INDEX_ENTRIES``) or purged is refused as well.
     """
 
     def __init__(
@@ -46,6 +51,16 @@ class CeleryTaskQueue(TaskQueue):
         self._app: Celery = app
         self._kv_store = kv_store
 
+    def _require_owned(self, handle: TaskHandle) -> tuple[DistributedKVStore, str]:
+        kv_store = self._kv_store
+        tenant_id = handle.tenant_id
+        if (
+            kv_store is None
+            or not tenant_id
+            or not is_task_indexed(kv_store, tenant_id=tenant_id, task_id=handle.task_id, provider="celery")
+        ):
+            raise PermissionError("celery_task_tenant_mismatch")
+        return kv_store, tenant_id
 
     def enqueue(
         self,
@@ -77,11 +92,11 @@ class CeleryTaskQueue(TaskQueue):
             )
         return handle
 
-
     def get_status(
         self,
         handle: TaskHandle,
     ) -> TaskStatus:
+        self._require_owned(handle)
         async_result = self._app.AsyncResult(handle.task_id)
 
         state = async_result.state
@@ -101,11 +116,11 @@ class CeleryTaskQueue(TaskQueue):
         # Fallback: treat unknown states as running
         return TaskStatus.RUNNING
 
-
     def get_result(
         self,
         handle: TaskHandle,
-    ) -> Optional[TaskResult]:
+    ) -> Optional[TaskResult]:  # noqa: UP045
+        kv_store, tenant_id = self._require_owned(handle)
         async_result = self._app.AsyncResult(handle.task_id)
 
         state = async_result.state
@@ -116,14 +131,13 @@ class CeleryTaskQueue(TaskQueue):
         if state == "SUCCESS":
             from intergrax.queueing.worker.result_codec import worker_result_bytes_from_transport
 
-            if self._kv_store is not None and handle.tenant_id is not None:
-                update_task_index_status(
-                    self._kv_store,
-                    tenant_id=handle.tenant_id,
-                    task_id=handle.task_id,
-                    provider="celery",
-                    status=TaskStatus.SUCCEEDED,
-                )
+            update_task_index_status(
+                kv_store,
+                tenant_id=tenant_id,
+                task_id=handle.task_id,
+                provider="celery",
+                status=TaskStatus.SUCCEEDED,
+            )
             return TaskResult(
                 status=TaskStatus.SUCCEEDED,
                 output=worker_result_bytes_from_transport(async_result.result),
@@ -134,14 +148,13 @@ class CeleryTaskQueue(TaskQueue):
         if state in ("FAILURE", "REVOKED"):
             error = async_result.result
 
-            if self._kv_store is not None and handle.tenant_id is not None:
-                update_task_index_status(
-                    self._kv_store,
-                    tenant_id=handle.tenant_id,
-                    task_id=handle.task_id,
-                    provider="celery",
-                    status=TaskStatus.FAILED,
-                )
+            update_task_index_status(
+                kv_store,
+                tenant_id=tenant_id,
+                task_id=handle.task_id,
+                provider="celery",
+                status=TaskStatus.FAILED,
+            )
             return TaskResult(
                 status=TaskStatus.FAILED,
                 output=None,
@@ -153,6 +166,7 @@ class CeleryTaskQueue(TaskQueue):
         return None
 
     def cancel(self, handle: TaskHandle) -> bool:
+        self._require_owned(handle)
         self._app.control.revoke(handle.task_id, terminate=True)
         return True
 
@@ -161,8 +175,8 @@ class CeleryTaskQueue(TaskQueue):
         tenant_id: str,
         *,
         limit: int = 50,
-        status_filter: Optional[TaskStatus] = None,
-    ) -> List[TaskSummary]:
+        status_filter: Optional[TaskStatus] = None,  # noqa: UP045
+    ) -> List[TaskSummary]:  # noqa: UP006
         inspect = self._app.control.inspect()
         if inspect is None:
             return []

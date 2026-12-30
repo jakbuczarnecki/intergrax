@@ -23,7 +23,6 @@ from intergrax.tools.providers.notify.contracts import (
     NotifySendOutput,
 )
 from intergrax.tools.registry.runtime_bindings import ScheduledNotificationBinding
-from intergrax.tools.registry.tenant_binding import bind_run_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 NOTIFY_SEND_TOOL_ID = "notify.send"
@@ -204,37 +203,3 @@ def _dispatch_notify(channel: Any, message: NotificationMessage) -> None:
             asyncio.run(result)
         else:
             loop.run_until_complete(result)
-
-
-def notify_send_for_run(ctx: ToolWiringContext, params: NotifySendInput) -> NotifySendOutput:
-    """Catalog entry point: ``tenant_id`` is bound to the run; ``notify_send`` stays the in-process port."""
-    return notify_send(ctx, bind_run_tenant(ctx, params))
-
-
-def notify_send_batch_for_run(ctx: ToolWiringContext, params: NotifySendBatchInput) -> NotifySendBatchOutput:
-    """Catalog entry point: ``tenant_id`` is bound to the run; ``notify_send_batch`` stays the in-process port."""
-    return notify_send_batch(ctx, bind_run_tenant(ctx, params))
-
-
-def notify_schedule_for_run(ctx: ToolWiringContext, params: NotifyScheduleInput) -> NotifyScheduleOutput:
-    """Catalog entry point: ``tenant_id`` is bound to the run; ``notify_schedule`` stays the in-process port."""
-    return notify_schedule(ctx, bind_run_tenant(ctx, params))
-
-
-def notify_list_scheduled_for_run(
-    ctx: ToolWiringContext, params: NotifyListScheduledInput
-) -> NotifyListScheduledOutput:
-    """Catalog entry point: ``tenant_id`` is bound to the run; ``notify_list_scheduled`` stays the in-process port."""
-    return notify_list_scheduled(ctx, bind_run_tenant(ctx, params))
-
-
-def notify_cancel_scheduled_for_run(
-    ctx: ToolWiringContext, params: NotifyCancelScheduledInput
-) -> NotifyCancelScheduledOutput:
-    """Catalog entry point: ``tenant_id`` is bound to the run; ``notify_cancel_scheduled`` stays the in-process port."""
-    return notify_cancel_scheduled(ctx, bind_run_tenant(ctx, params))
-
-
-def notify_dispatch_due_for_run(ctx: ToolWiringContext, params: NotifyDispatchDueInput) -> NotifyDispatchDueOutput:
-    """Catalog entry point: ``tenant_id`` is bound to the run; ``notify_dispatch_due`` stays the in-process port."""
-    return notify_dispatch_due(ctx, bind_run_tenant(ctx, params))

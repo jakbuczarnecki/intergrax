@@ -1,0 +1,14 @@
+command: uv run --frozen pytest tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py tests/unit/docs -v
+host: Windows, 2026-12-26, HEAD dffe8a77a39fafb1ad261b1c533037d362ab5f05 plus the OD-AF-81 record edits; exit code 0
+============================= test session starts =============================
+platform win32 -- Python 3.12.11, pytest-8.4.2, pluggy-1.6.0 -- D:\Projekty\intergrax\.claude\worktrees\agent-a7058bfa30bdf1338\.venv\Scripts\python.exe
+collecting ... collected 477 items
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_the_list_covers_the_23_stages_once PASSED [  0%]
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_every_listed_path_is_tracked_and_has_a_basis PASSED [  0%]
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_the_fields_are_marked_as_added_and_no_verdict_is_carried PASSED [  0%]
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_every_listed_closure_row_exists_in_its_section_and_holds_the_listed_sha PASSED [  0%]
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_every_stage_has_a_closure_row_with_a_sha_somewhere PASSED [  1%]
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_the_row_check_fails_for_an_altered_row_id PASSED [  1%]
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_the_row_check_fails_for_an_altered_sha PASSED [  1%]
+tests/qualification/enterprise_campaign/s3_09/test_ecs_s3_09_a5_006_gate_files.py::test_a_directory_entry_is_marked_and_ends_with_a_slash PASSED [  1%]
+============================ 477 passed in 39.52s =============================

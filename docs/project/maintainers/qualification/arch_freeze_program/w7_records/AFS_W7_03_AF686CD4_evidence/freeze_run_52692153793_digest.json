@@ -1,0 +1,80 @@
+{
+  "run_id": 52692153793,
+  "workflow": "enterprise-audit-nightly.yml",
+  "event": "workflow_dispatch",
+  "attempt": 1,
+  "conclusion": "success",
+  "head_sha": "af686cd497310f2133eae49caac86428a2a77546",
+  "head_branch": "afs-w7-03-m3-audit-ref",
+  "artifact": {
+    "name": "ent-audit-nightly-FREEZE",
+    "id": 18216373243,
+    "upload_sha256_from_job_log": "6263dd8168eff43b379c8d4b67d7bcf1486bc931dcc2ee2faf1ab197c5226425"
+  },
+  "files_sha256": {
+    "enterprise_audit_outcomes.json": "5148d80f41f93e08b18ef56fd3ea1c2dc57e1f7c253a0084a410710662d9e046",
+    "enterprise_audit_report.json": "f95b121c36dd9946a2d646188409a221d66e46540a2a323e25e34e673866a9a0",
+    "enterprise_audit_report.md": "ad7d2e3ac7b80e70fb3b994e89a12c08dab777182de8d37b6cdc55f30528d625",
+    "frz_coverage.v1.json": "55782cbf1a3da79bd79090d067d5d524e00a2bcb4379562946f28dba7de32be0",
+    "vbn_domains.v1.json": "20b2af3266955986646c76864dc49a6016e8cd2c6965738cf90bc4e0430b3802"
+  },
+  "job_log_sha256_as_fetched": "281e425be610d8ebc5722307210ae5623eb28580441afe2b12a7071ff0f68db1",
+  "report": {
+    "audit_mode": "FREEZE",
+    "certifying_run": true,
+    "status": "PASS",
+    "exit_code": 0,
+    "current_sha": "af686cd497310f2133eae49caac86428a2a77546",
+    "baseline_sha": "38db01540ecb797108ae6d9a054f23205f96f675",
+    "findings": []
+  },
+  "execution_manifest": {
+    "audit_execution_sha": "af686cd497310f2133eae49caac86428a2a77546",
+    "audit_mode": "FREEZE",
+    "certifying_run": true,
+    "check_manifest_digest": "81c2635edb720399cb3607ad3a50ebb30c0f5ddece276236cb60587681f1d7ab",
+    "checks_executed": 91,
+    "checks_planned": 91,
+    "checks_skipped": 0,
+    "coverage_label": "FULL",
+    "qualification_sha": "af686cd497310f2133eae49caac86428a2a77546",
+    "run_status": "completed",
+    "schema_version": 1
+  },
+  "outcomes": {
+    "entries": 91,
+    "unique_ids": 91,
+    "not_executed": 0,
+    "skipped": 0,
+    "non_zero_exit": 0,
+    "with_findings": 0
+  },
+  "qualification_suite_step": {
+    "passed": 433,
+    "skipped": 189,
+    "skip_reasons": {
+      "semantic gate matrix requires ENT_AUDIT_X_SEMANTIC=1": 91,
+      "C4-E #1 Windows BAT": 1,
+      "C4-E #5 Windows BAT FREEZE": 1,
+      "full manifest gate matrix requires ENT_AUDIT_X_GATE_MATRIX=1": 91,
+      "Set ENT_AUDIT_RUN_L3_FREEZE=1 for certifying FREEZE full manifest (long-running)": 2,
+      "Production FREEZE requires OD-ENT-01; do not treat lab fixture as production": 1,
+      "Set ENT_AUDIT_RUN_L3_FULL=1 for certifying FULL manifest via public CLI (long-running)": 1,
+      "Full pre-qual orchestrator run requires ENT_AUDIT_RUN_PREQUAL=1": 1
+    }
+  },
+  "gate": {
+    "command": "uv run python scripts/qualification/ecap_section_2c_gate.py --report .tmp/proof/ent-audit-x/run-52692153793/ent-audit-nightly-FREEZE/nightly-FREEZE/enterprise_audit_report.json --classification docs/project/maintainers/qualification/arch_freeze_program/w7_records/AFS_W7_03_AF686CD4_evidence/ecap_2c_classification.json --mode FREEZE --expected-sha af686cd497310f2133eae49caac86428a2a77546 --as-of 2026-12-30",
+    "exit_code": 0,
+    "output": {
+      "as_of": "2026-12-30",
+      "audit_sha": "af686cd497310f2133eae49caac86428a2a77546",
+      "blocker": [],
+      "expired_debt": [],
+      "findings_total": 0,
+      "mode": "FREEZE",
+      "unclassified": [],
+      "verdict": "PASS"
+    }
+  }
+}

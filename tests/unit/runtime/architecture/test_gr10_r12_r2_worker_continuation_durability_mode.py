@@ -113,6 +113,7 @@ def test_gr10_r12_r2_production_worker_no_store_blocks(
             production_mode=True,
             **production_composition,
             admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+            host_tenant_id="t1",
             root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
             execution_continuation_state_store=None,
         )
@@ -129,6 +130,7 @@ def test_gr10_r12_r2_production_worker_in_memory_blocks(
             production_mode=True,
             **production_composition,
             admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+            host_tenant_id="t1",
             root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
             execution_continuation_state_store=store,
         )
@@ -148,6 +150,7 @@ def test_gr10_r12_r2_production_worker_custom_non_durable_blocks(
             production_mode=True,
             **production_composition,
             admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+            host_tenant_id="t1",
             root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
             execution_continuation_state_store=_CustomNonDurableStore(),
         )
@@ -163,6 +166,7 @@ def test_gr10_r12_r2_production_worker_durable_passes(
         production_mode=True,
         **production_composition,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+        host_tenant_id="t1",
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         execution_continuation_state_store=store,
     )
@@ -174,6 +178,7 @@ def test_gr10_r12_r2_lab_worker_implicit_in_memory_passes() -> None:
         _empty_registry(),
         production_mode=False,
         admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+        host_tenant_id="t1",
         root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         execution_continuation_state_store=None,
     )
@@ -189,6 +194,7 @@ def test_gr10_r12_r2_build_registry_production_without_store_blocks(
             production_mode=True,
             **production_composition,
             admit_root_governance_identity=lab_admitted_root_governance_identity_for_task,
+            host_tenant_id="t1",
             root_authority_admission=REFERENCE_ROOT_EXECUTION_AUTHORITY_ADMISSION,
         )
     assert exc.value.code is ExecutionContinuationErrorCode.NON_DURABLE_CONTINUATION_STORE

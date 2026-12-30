@@ -11,7 +11,10 @@ from intergrax.rag.vectorstore.bootstrap.integration_vectorstore import create_v
 from intergrax.rag.vectorstore.contracts.base_vectorstore_manager import BaseVectorstoreManager
 from intergrax.rag.vectorstore.contracts.native_vectorstore import VectorStoreScope
 from intergrax.tools.providers.filesystem.allowlist import resolve_allowed_path
-from intergrax.tools.providers.rag.source_operation_wiring import bind_source_operation_coordinator
+from intergrax.tools.providers.rag.source_operation_wiring import (
+    bind_source_operation_coordinator,
+    shared_source_operation_coordinator,
+)
 from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.utils import attribute_access
 
@@ -92,6 +95,12 @@ def resolve_tenant_scoped_vectorstore(
     bind_source_operation_coordinator(ctx, scoped)
     cache_obj[tenant_id] = scoped
     return scoped
+
+
+def prepare_shared_rag_state(ctx: ToolWiringContext) -> None:
+    """Create the store cache and source coordinator that calls of one registration share."""
+    ctx.extras.setdefault(_TENANT_VECTORSTORE_CACHE_KEY, {})
+    shared_source_operation_coordinator(ctx)
 
 
 def confined_source_path(ctx: ToolWiringContext, source_path: str) -> str:

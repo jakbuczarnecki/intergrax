@@ -10,7 +10,6 @@ from intergrax.tools.providers.rag.lifecycle_contracts import (
     RagDescribeCollectionInput,
     RagDescribeCollectionOutput,
 )
-from intergrax.tools.registry.tenant_binding import require_run_store_tenant
 from intergrax.tools.registry.wiring import ToolWiringContext
 from intergrax.utils import attribute_access
 
@@ -92,19 +91,3 @@ def perform_rag_describe_collection(
         collections=collections,
         reason="ok",
     )
-
-
-def perform_rag_delete_documents_for_run(
-    ctx: ToolWiringContext, params: RagDeleteDocumentsInput
-) -> RagDeleteDocumentsOutput:
-    """Catalog entry point: the wired store must belong to the run tenant."""
-    require_run_store_tenant(ctx)
-    return perform_rag_delete_documents(ctx, params)
-
-
-def perform_rag_describe_collection_for_run(
-    ctx: ToolWiringContext, params: RagDescribeCollectionInput
-) -> RagDescribeCollectionOutput:
-    """Catalog entry point: the wired store must belong to the run tenant."""
-    require_run_store_tenant(ctx)
-    return perform_rag_describe_collection(ctx, params)

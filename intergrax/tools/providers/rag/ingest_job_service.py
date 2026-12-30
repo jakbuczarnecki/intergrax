@@ -13,8 +13,9 @@ from intergrax.tools.providers.rag.ingest_contracts import (
     RagScheduleIngestJobInput,
     RagScheduleIngestJobOutput,
 )
+from intergrax.tools.providers.rag.run_tenant import bind_idempotency_key_to_tenant
 from intergrax.tools.providers.rag.scope import confined_source_path
-from intergrax.tools.registry.tenant_binding import bind_run_owner, run_scoped_idempotency_key
+from intergrax.tools.registry.tenant_binding import bind_run_owner, require_run_principal
 from intergrax.tools.registry.wiring import ToolWiringContext
 
 RAG_SCHEDULE_INGEST_JOB_TOOL_ID = "rag.schedule_ingest_job"
@@ -90,7 +91,7 @@ def perform_rag_schedule_ingest_job(
         source_path=str(path),
         tenant_id=params.tenant_id,
         workspace_id=params.workspace_id,
-        explicit_key=params.idempotency_key,
+        explicit_key=bind_idempotency_key_to_tenant(params.tenant_id, params.idempotency_key),
     )
 
     existing_run_id = _find_active_run(
@@ -126,16 +127,38 @@ def perform_rag_schedule_ingest_job(
     )
 
 
+def _run_user_idempotency_key(
+    ctx: ToolWiringContext,
+    params: RagScheduleIngestJobInput,
+) -> str | None:
+    """Namespace the job key by the run user; ``perform_rag_schedule_ingest_job`` adds the tenant.
+
+    A run without a user identity has nothing to namespace and the key is left to the port.
+    """
+    run_identity = ctx.extras.get("request_identity")
+    if run_identity is None or not (run_identity.user_id or "").strip():
+        return params.idempotency_key
+    _, identity = require_run_principal(ctx, asserted_tenant_id=params.tenant_id or "")
+    user_id = (identity.user_id or "").strip()
+    key = build_ingest_idempotency_key(
+        source_path=params.source_path,
+        tenant_id=params.tenant_id,
+        workspace_id=params.workspace_id,
+        explicit_key=params.idempotency_key,
+    )
+    return f"rag-user:{len(user_id)}:{user_id}:{key}"
+
+
 def perform_rag_schedule_ingest_job_for_run(
     ctx: ToolWiringContext,
     params: RagScheduleIngestJobInput,
 ) -> RagScheduleIngestJobOutput:
-    """Catalog entry point: tenant, owner and idempotency key are confined to the run."""
+    """Catalog entry point: owner, source path and idempotency key are confined to the run."""
     bound = bind_run_owner(ctx, params)
     try:
         source_path = confined_source_path(ctx, bound.source_path)
     except RuntimeError as exc:
         return RagScheduleIngestJobOutput(used=False, reason=str(exc))
-    key = run_scoped_idempotency_key(bound.tenant_id or "", bound.idempotency_key)
-    update = {"idempotency_key": key, "source_path": source_path}
-    return perform_rag_schedule_ingest_job(ctx, bound.model_copy(update=update))
+    confined = bound.model_copy(update={"source_path": source_path})
+    key = _run_user_idempotency_key(ctx, confined)
+    return perform_rag_schedule_ingest_job(ctx, confined.model_copy(update={"idempotency_key": key}))

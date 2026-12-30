@@ -2,7 +2,7 @@
 # Intergrax framework – proprietary and confidential.
 # Use, modification, or distribution without written permission is prohibited.
 
-"""Shipped Legal host: a tenant key cannot act on `/runs` for another tenant."""
+"""Shipped Legal host serves one tenant; a key cannot act on `/runs` for another tenant."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from intergrax.fastapi_core.auth.api_key import ApiKeyIdentity
 from intergrax.fastapi_core.config import ApiEnvironment
-from intergrax.runtime.execution import host_task
+from intergrax.runtime.task.host_tenant_gate import TenantBoundHostTaskExecution
 from intergrax.runtime.task.task import Task, TaskContext
 from intergrax.runtime.task.task_run_bridge import task_to_execution_payload
 from testing_support.host_fixture_wiring import (
@@ -58,13 +58,13 @@ def test_runs_are_bound_to_the_authenticated_tenant(monkeypatch: pytest.MonkeyPa
         },
     )
     executed: list[tuple[str, str]] = []
-    real_execute = host_task.HostTaskExecution.execute
+    real_execute = TenantBoundHostTaskExecution.execute
 
     async def recording_execute(self, task, *args, **kwargs):
         executed.append((task.tenant_id, task.user_id))
         return await real_execute(self, task, *args, **kwargs)
 
-    monkeypatch.setattr(host_task.HostTaskExecution, "execute", recording_execute)
+    monkeypatch.setattr(TenantBoundHostTaskExecution, "execute", recording_execute)
 
     with activated_legal_composition(settings, tmp_path) as (composition, _):
         app = create_legal_process_app(process_composition=composition, settings=settings)
@@ -77,12 +77,14 @@ def test_runs_are_bound_to_the_authenticated_tenant(monkeypatch: pytest.MonkeyPa
         run_id = own.json()["run_id"]
         read = client("key-a").get(f"/runs/{run_id}")
         assert read.json()["status"] == "completed"
-        assert client("key-b").post("/runs", json=_body("tenant-b", "ub")).status_code == 201
-        assert executed == [("tenant-a", "ua"), ("tenant-b", "ub")]
+        foreign = client("key-b").post("/runs", json=_body("tenant-b", "ub"))
+        assert foreign.status_code == 403
+        assert foreign.json() == {"detail": "host_tenant_mismatch"}
+        assert executed == [("tenant-a", "ua")]
 
         assert client("key-b").post("/runs", json=_body("tenant-a", "ua")).status_code == 403
         assert client("key-a").post("/runs", json=_body("tenant-a", "other")).status_code == 403
-        assert len(executed) == 2
+        assert len(executed) == 1
 
         assert client("key-b").get(f"/runs/{run_id}").status_code == 404
         assert client("key-b").post(f"/runs/{run_id}/cancel").status_code == 404

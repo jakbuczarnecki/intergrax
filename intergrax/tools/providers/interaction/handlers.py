@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from intergrax.tools.core.run_tenant_handler import RunTenantScopedToolHandler
+from intergrax.tools.core.run_tenant_handler import RunTenantBoundToolHandler
 from intergrax.tools.providers.interaction.contracts import (
     InteractionGetLastInputInput,
     InteractionGetLastInputOutput,
@@ -23,22 +23,22 @@ from intergrax.tools.providers.interaction.service import (
 
 
 class InteractionListSessionsHandler(
-    RunTenantScopedToolHandler[InteractionListSessionsInput, InteractionListSessionsOutput]
+    RunTenantBoundToolHandler[InteractionListSessionsInput, InteractionListSessionsOutput]
 ):
     _service = interaction_list_sessions
 
 
 class InteractionGetLastInputHandler(
-    RunTenantScopedToolHandler[InteractionGetLastInputInput, InteractionGetLastInputOutput]
+    RunTenantBoundToolHandler[InteractionGetLastInputInput, InteractionGetLastInputOutput]
 ):
     _service = interaction_get_last_input
 
 
 class InteractionGetSessionHistoryHandler(
-    RunTenantScopedToolHandler[InteractionGetSessionHistoryInput, InteractionGetSessionHistoryOutput]
+    RunTenantBoundToolHandler[InteractionGetSessionHistoryInput, InteractionGetSessionHistoryOutput]
 ):
     _service = interaction_get_session_history
 
 
-class InteractionPostReplyHandler(RunTenantScopedToolHandler[InteractionPostReplyInput, InteractionPostReplyOutput]):
+class InteractionPostReplyHandler(RunTenantBoundToolHandler[InteractionPostReplyInput, InteractionPostReplyOutput]):
     _service = interaction_post_reply

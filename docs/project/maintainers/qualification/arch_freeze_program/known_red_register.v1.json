@@ -253,7 +253,7 @@
       "env_proof": "n/a",
       "nodes": null,
       "nodes_enumerated": false,
-      "note": "Re-measured at 4cc2afcb9: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; PT-B01 R17), and 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py fail (2 failed, 3 passed): test_b6_f10_normative_certification_computed (executed tree differs from TEST_EXECUTION_SHA) and test_b6_f10_matrix_markdown_matches_generated (matrix markdown stale). Evidence-pin staleness; owner PT-Q11. Closed. The re-pin of TEST_EXECUTION_SHA to S c8a23ad9e (AFS-W3-22-P3) and its L3 replay (run 49549403947, pin commit 540e7c50e) made the identity gate and the F10 matrix current.",
+      "note": "Re-measured at 4cc2afcb9: `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1; PT-B01 R17), and 2 pytest nodes in tests/qualification/ebh_7/test_ebh_7_b6_f10_f11_corrective_gates.py fail (2 failed, 3 passed): test_b6_f10_normative_certification_computed (executed tree differs from TEST_EXECUTION_SHA) and test_b6_f10_matrix_markdown_matches_generated (matrix markdown stale). Evidence-pin staleness; owner PT-Q11. Closed. The re-pin of TEST_EXECUTION_SHA to S c8a23ad9e (AFS-W3-22-P3) and its L3 replay (run 49549403947, pin commit 540e7c50e) made the identity gate and the F10 matrix current. Recurrence at G2 4d605cc0ce7ed1a469ee4b9a42441a91e411d999 (section 2c): `render_ebh7_f10_normative_matrix.py --check` prints STALE (exit 1) and the two `test_b6_f10_*` nodes are red. OD-AF-104 accepts these reds for PT-Q02 only, until the M3 re-pin, for this G2 only; they must be green at M3 (I-8). The class FIXED describes the earlier re-pin.",
       "nodes_kind": "none",
       "file_scope": [
         "scripts/qualification/render_ebh7_f10_normative_matrix.py"
@@ -414,7 +414,7 @@
       "afs_task": "AFS-W3-22",
       "status": "FIXED",
       "measured_red_count": 0,
-      "evidence_delta": "The repin and the get_steps() deprecation path are on development via #1436 (2b94ab4a2); the 17 nodes measured red at c44eadcab (343 passed, 17 failed) were RED before and GREEN after at the #1436 head 52405886b (20 compat_x files plus tests/unit/contracts/test_eval_scenario_steps_deprecation.py and tests/unit/architecture/test_rw_gates_eval_digest_denied.py: 368 passed, 0 failed). AFS-W3-22 re-run at 8b6531c79 (development after #1495), same command, once, from a copy of that tree (--basetemp=D:/t/h): 367 passed, 1 failed (1729 s). The one red, test_compat_x_pdc_x_p7_repin_delta.py::test_every_added_surface_and_exclusion_is_present_and_every_removed_one_is_gone, is a line shift introduced after #1436 by #1485 (2bd347fa0, intergrax/runtime/architecture/golden_dataset_admission.py: model_validate_json moved from line 55 to 59); this change repins that one id in tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (exclusion.wire...golden_dataset_admission.py::module_level.model_validate_json:55:1 -> :59:1). After the repin, test_compat_x_pdc_x_p7_repin_delta.py alone: 25 passed; the other 19 compat_x files, the deprecation test and test_rw_gates_eval_digest_denied.py were green in the 8b6531c79 run. The full 22-file set was not re-run after the one-line repin. audit_ideal_13_1 (72 passed) and test_harness_evaluation_wiring (12 passed) are green and are no longer part of the row. The repin stays drift-sensitive: a later product change that shifts a pinned line reds it again."
+      "evidence_delta": "The repin and the get_steps() deprecation path are on development via #1436 (2b94ab4a2); the 17 nodes measured red at c44eadcab (343 passed, 17 failed) were RED before and GREEN after at the #1436 head 52405886b (20 compat_x files plus tests/unit/contracts/test_eval_scenario_steps_deprecation.py and tests/unit/architecture/test_rw_gates_eval_digest_denied.py: 368 passed, 0 failed). AFS-W3-22 re-run at 8b6531c79 (development after #1495), same command, once, from a copy of that tree (--basetemp=D:/t/h): 367 passed, 1 failed (1729 s). The one red, test_compat_x_pdc_x_p7_repin_delta.py::test_every_added_surface_and_exclusion_is_present_and_every_removed_one_is_gone, is a line shift introduced after #1436 by #1485 (2bd347fa0, intergrax/runtime/architecture/golden_dataset_admission.py: model_validate_json moved from line 55 to 59); this change repins that one id in tests/fixtures/compat_x/repin_pdc_x_p7_delta.json (exclusion.wire...golden_dataset_admission.py::module_level.model_validate_json:55:1 -> :59:1). After the repin, test_compat_x_pdc_x_p7_repin_delta.py alone: 25 passed; the other 19 compat_x files, the deprecation test and test_rw_gates_eval_digest_denied.py were green in the 8b6531c79 run. The full 22-file set was not re-run after the one-line repin. audit_ideal_13_1 (72 passed) and test_harness_evaluation_wiring (12 passed) are green and are no longer part of the row. The repin stays drift-sensitive: a later product change that shifts a pinned line reds it again. AFS-W7-05-P302 (2026-12-26): the 17 compat_x nodes that went red after this repair were repaired again by 615d34a1c8 (PR #2350); CI run 51979871987 at db4ad6f205: compat_x 435 passed."
     },
     {
       "id": "KR-16",
@@ -551,7 +551,7 @@
       "note": "Skips are not reds; they are registered so that no skip is read as a pass.",
       "nodes_kind": "none",
       "status": "PROVEN-ENV",
-      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. The 2 residual FIX nodes are now green: test_mcp_subprocess_unavailable_exit_code fixed by e8071a0c0 (#1369); the startup red was test_every_application_factory_that_builds_a_harness_runtime_releases_it (local_workspace_application unguarded), fixed by bfd2d6ad9 (#1366). Executor R2 re-run @ 49811694f (fresh venv, --extra dev-ci --extra mcp, anthropic, langchain-core), KR-21 file_scope batch: 404 passed, 8 skipped, 29 failed; all 29 in pdc_x/d3 (test_d3_f01/f02/f08) on missing provider extras (langchain_ollama, mistral, gemini, cohere) = ENV. The R2 re-run log was not persisted in the repository or under .tmp/proof (reported by the executor in chat); only the C6 result.md is a cited path. google.genai belongs to the same optional modules: gemini_adapter.py imports it, pyproject.toml lists google-genai in the llm-gemini, llm-vertex and llm-all extras (lines 279, 284, 291) and in neither dev-ci nor dev-unit-cert (the nightly gate syncs both), so a dev-ci sync leaves it missing, and test_d3_f01_stream_guard.py skips on pytest.importorskip(\"google.genai\"); the Gemini part of the 29 d3 failures named above has the same cause. google.genai is missing for the same reason but is not yet named in this row's name; the rename is left to the Operator. No new run.",
+      "evidence_delta": "Evidence: .tmp/proof/af-c6/result.md (C6 ENV proofs @ 75128ba94). Required: the provider extras; 439 passed. The 2 residual FIX nodes are now green: test_mcp_subprocess_unavailable_exit_code fixed by e8071a0c0 (#1369); the startup red was test_every_application_factory_that_builds_a_harness_runtime_releases_it (local_workspace_application unguarded), fixed by bfd2d6ad9 (#1366). Executor R2 re-run @ 49811694f (fresh venv, --extra dev-ci --extra mcp, anthropic, langchain-core), KR-21 file_scope batch: 404 passed, 8 skipped, 29 failed; all 29 in pdc_x/d3 (test_d3_f01/f02/f08) on missing provider extras (langchain_ollama, mistral, gemini, cohere) = ENV. The R2 re-run log was not persisted in the repository or under .tmp/proof (reported by the executor in chat); only the C6 result.md is a cited path. google.genai belongs to the same optional modules: gemini_adapter.py imports it, pyproject.toml lists google-genai in the llm-gemini, llm-vertex and llm-all extras (lines 279, 284, 291) and in neither dev-ci nor dev-unit-cert (the nightly gate syncs both), so a dev-ci sync leaves it missing, and test_d3_f01_stream_guard.py skips on pytest.importorskip(\"google.genai\"); the Gemini part of the 29 d3 failures named above has the same cause. google.genai is missing for the same reason but is not yet named in this row's name; the rename is left to the Operator. No new run. AFS-W7-05-P302 (2026-12-26), T4: 19 pdc_x/d3 nodes are red without the provider extras and green with them (285 passed, 0 skipped); node ids and logs in `AFS_W7_05_T4_RED_SET_ADDENDUM.md` section 2.",
       "red_class": "PROVEN-ENV",
       "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta"
     },
@@ -794,7 +794,7 @@
         "tests/qualification/pdc_x/p6_impact/test_p6_impact_tier3_root_rule.py::test_synthetic_mcp_rc_range_leaves_no_pdc_touched_product_module_unmapped"
       ],
       "nodes_enumerated": true,
-      "note": "Registered by AFS-W3-21. The implementing task is AFS-W3-08 (043-N/043-M wave diff); it is mapped to AFS-W3-22 per the AFS-W2-05 acceptance. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`.",
+      "note": "Registered by AFS-W3-21. The implementing task is AFS-W3-08 (043-N/043-M wave diff); it is mapped to AFS-W3-22 per the AFS-W2-05 acceptance. negative_test_id is the first listed node (it turns green when the row is fixed); all nodes are in `nodes`. AFS-W7-05-P302 (2026-12-26): the three nodes are red again at T4 277d417a70. OD-AF-79 classes them OUT; this row keeps its class until that register change is made (Operator tier). The FIXED class and measured_red_count 0 are not current. See `AFS_W7_05_T4_RED_SET_ADDENDUM.md` section 1 and DF-234.",
       "nodes_kind": "node_ids",
       "file_scope": [
         "tests/qualification/pdc_x/xd/test_xd_12_evol_ent_audit.py",
@@ -1317,7 +1317,7 @@
       "evidence": "IntegrationDependencyError: qdrant get_collection failed (intergrax/integrations/providers/vector_store/qdrant/index_administration.py:335); TCP localhost:6333 closed; qdrant_client importable.",
       "owner_node": "UNASSIGNED (service or extra not part of the locked profile; not decided here)",
       "how_to_prove_env": "Run the six nodes against a native Qdrant server on localhost:6333; all pass proves ENV. Proof route: the OD-AF-45 workflow run (service containers on the GitHub runner, no secrets).",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_full_lifecycle[qdrant]",
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py::test_source_replacement_and_scope_negative_gate[qdrant]",
@@ -1331,10 +1331,11 @@
       "file_scope": [
         "tests/integration/rag/vectorstore/test_vectorstore_real_backends.py"
       ],
-      "red_class": "PENDING-ENV",
-      "class_basis": "cause visible in the failure text; no proving run yet; proof route fixed by OD-AF-45",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta",
       "afs_task": "AFS-W3-22",
-      "pending_reason": "No proving run yet. Route (OD-AF-45 ruling 2): one GitHub workflow run after M3 with the service in a container on the runner, without secrets; the Operator merges the workflow file. Not proven until that run passes the nodes."
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_05_ENV_PROOF_KR52_56_T3_RECORD.md (workflow run 51933730788, 2026-12-26, head 305ee0cd375062285b87b76da9e9d53311967018 = candidate T3 ef79ae447d20f71099aea0a045c25c93f777cbe8 plus only .github/workflows/env-proof-kr52-56.yml). Required extra or service: provided by the run; 5 of 5 row nodes passed, 0 failed, skipped or not executed."
     },
     {
       "id": "KR-53",
@@ -1344,7 +1345,7 @@
       "evidence": "ModuleNotFoundError: No module named 'confluent_kafka' (2 nodes) and 'pika' (2 nodes); TCP localhost:9092 and :5672 closed. confluent-kafka is in extra integrations-kafka; pika only in extra dev. Commit ac33b74c2b repaired stale worker-test calls behind the missing broker (Kafka and RabbitMQ worker wiring); the nodes stay red only for the missing package and service.",
       "owner_node": "UNASSIGNED (service or extra not part of the locked profile; not decided here)",
       "how_to_prove_env": "Sync extras integrations-kafka and dev, start a native Kafka and RabbitMQ broker; all four pass proves ENV. Proof route: the OD-AF-45 workflow run (service containers on the GitHub runner, no secrets).",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/integration/queueing/providers/test_kafka_transport_roundtrip.py::test_kafka_transport_roundtrip",
         "tests/integration/queueing/providers/test_kafka_worker_integration.py::test_kafka_worker_end_to_end",
@@ -1357,10 +1358,11 @@
       "file_scope": [
         "tests/integration/queueing/providers/"
       ],
-      "red_class": "PENDING-ENV",
-      "class_basis": "cause visible in the failure text; no proving run yet; proof route fixed by OD-AF-45",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta",
       "afs_task": "AFS-W3-22",
-      "pending_reason": "No proving run yet. Route (OD-AF-45 ruling 2): one GitHub workflow run after M3 with the service in a container on the runner, without secrets; the Operator merges the workflow file. Not proven until that run passes the nodes."
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_05_ENV_PROOF_KR52_56_T3_RECORD.md (workflow run 51933730788, 2026-12-26, head 305ee0cd375062285b87b76da9e9d53311967018 = candidate T3 ef79ae447d20f71099aea0a045c25c93f777cbe8 plus only .github/workflows/env-proof-kr52-56.yml). Required extra or service: provided by the run; 4 of 4 row nodes passed, 0 failed, skipped or not executed."
     },
     {
       "id": "KR-54",
@@ -1370,7 +1372,7 @@
       "evidence": "redis.exceptions.ConnectionError: Error 10061 connecting to localhost:6379 (connection refused); TCP 6379 closed.",
       "owner_node": "UNASSIGNED (service or extra not part of the locked profile; not decided here)",
       "how_to_prove_env": "Run the two files against a native Redis server on localhost:6379; all 8 pass proves ENV. Proof route: the OD-AF-45 workflow run (service containers on the GitHub runner, no secrets).",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/integration/distributed/test_redis_idempotency_store.py::test_full_ledger_flow",
         "tests/integration/distributed/test_redis_idempotency_store.py::test_duplicate_started_fails",
@@ -1388,10 +1390,11 @@
         "tests/integration/distributed/test_redis_idempotency_store.py",
         "tests/integration/distributed/test_redis_kv_store.py"
       ],
-      "red_class": "PENDING-ENV",
-      "class_basis": "cause visible in the failure text; no proving run yet; proof route fixed by OD-AF-45",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta",
       "afs_task": "AFS-W3-22",
-      "pending_reason": "No proving run yet. Route (OD-AF-45 ruling 2): one GitHub workflow run after M3 with the service in a container on the runner, without secrets; the Operator merges the workflow file. Not proven until that run passes the nodes."
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_05_ENV_PROOF_KR52_56_T3_RECORD.md (workflow run 51933730788, 2026-12-26, head 305ee0cd375062285b87b76da9e9d53311967018 = candidate T3 ef79ae447d20f71099aea0a045c25c93f777cbe8 plus only .github/workflows/env-proof-kr52-56.yml). Required extra or service: provided by the run; 8 of 8 row nodes passed, 0 failed, skipped or not executed."
     },
     {
       "id": "KR-55",
@@ -1401,7 +1404,7 @@
       "evidence": "IntegrationConfigurationError: PostgreSQL integration requires psycopg. Install with: uv sync --extra integrations-postgresql. Related to KR-02 (psycopg modules) but this node is not in KR-02's 5 modules. TCP localhost:5432 was open in this session; the node also needs a reachable PostgreSQL.",
       "owner_node": "UNASSIGNED (service or extra not part of the locked profile; not decided here)",
       "how_to_prove_env": "uv sync --extra integrations-postgresql, run the node with a reachable PostgreSQL; pass proves ENV. Proof route: the OD-AF-45 workflow run (service containers on the GitHub runner, no secrets).",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py::test_r59_r4_real_durable_postgres_host_failover_preserves_single_effect"
       ],
@@ -1411,10 +1414,11 @@
       "file_scope": [
         "tests/unit/runtime/execution/suspended_operation/test_uca6c_r6_r5_9_r4_final_distributed_recovery_e2e.py"
       ],
-      "red_class": "PENDING-ENV",
-      "class_basis": "cause visible in the failure text; no proving run yet; proof route fixed by OD-AF-45",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta",
       "afs_task": "AFS-W3-22",
-      "pending_reason": "No proving run yet. Route (OD-AF-45 ruling 2): one GitHub workflow run after M3 with the service in a container on the runner, without secrets; the Operator merges the workflow file. Not proven until that run passes the nodes."
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_05_ENV_PROOF_KR52_56_T3_RECORD.md (workflow run 51933730788, 2026-12-26, head 305ee0cd375062285b87b76da9e9d53311967018 = candidate T3 ef79ae447d20f71099aea0a045c25c93f777cbe8 plus only .github/workflows/env-proof-kr52-56.yml). Required extra or service: provided by the run; 1 of 1 row nodes passed, 0 failed, skipped or not executed."
     },
     {
       "id": "KR-56",
@@ -1424,7 +1428,7 @@
       "evidence": "Measured at 8c99bfd2e7 (extras dev-ci, dev-ci-rag, dev-unit-cert, llm-langchain-ollama): the three integration nodes fail with `ollama._types.ResponseError: model 'nomic-embed-text' not found (status code: 404)`, wrapped as `RuntimeError: Embedding failed after retries`. The e2e node fails `assert text_documents` (`assert []`, test_rag_full_runtime_e2e.py:74) because `ModuleNotFoundError: No module named 'langchain_community'` (`RuntimeError: Provider 'pymupdf' requires optional dependency group 'rag-langchain-loaders'`). At 5338fe169f the four nodes were red for stale-test reasons (missing tenant_id argument, langchain Document instead of KnowledgeDocument, unset INTERGRAX_EMBEDDING_PROVIDER); commit cd8943ca28 (measured as 8c99bfd2e7) repaired those, and the environmental causes above remain. Commit 8c99bfd2e7 is only the measured revision (not in development history); the repair landed as cd8943ca28. Commit ac33b74c2b repaired further stale code behind the missing service (RAG e2e document type).",
       "owner_node": "UNASSIGNED (service or extra not part of the locked profile; not decided here)",
       "how_to_prove_env": "Run the four nodes with the extra rag-langchain-loaders synced and an Ollama server with the model nomic-embed-text pulled; all four pass proves ENV. Proof route: the OD-AF-45 workflow run (service containers on the GitHub runner, no secrets).",
-      "env_proof": "PENDING",
+      "env_proof": "PROVEN_HERE",
       "nodes": [
         "tests/e2e/rag/test_rag_full_runtime_e2e.py::test_rag_full_runtime_e2e",
         "tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py::test_ollama_embedding_documents",
@@ -1439,10 +1443,11 @@
         "tests/integration/rag/embedding/test_ollama_embedding_pipeline_integration.py",
         "tests/integration/rag/rerankers/test_embedding_cosine_reranker.py"
       ],
-      "red_class": "PENDING-ENV",
-      "class_basis": "cause visible in the failure text; no proving run yet; proof route fixed by OD-AF-45",
+      "red_class": "PROVEN-ENV",
+      "class_basis": "env_proof PROVEN_HERE; proving run in evidence_delta",
       "afs_task": "AFS-W3-22",
-      "pending_reason": "No proving run yet. Route (OD-AF-45 ruling 2): one GitHub workflow run after M3 with the service in a container on the runner, without secrets; the Operator merges the workflow file. Not proven until that run passes the nodes."
+      "status": "PROVEN-ENV",
+      "evidence_delta": "Evidence: docs/project/maintainers/qualification/arch_freeze_program/AFS_W7_05_ENV_PROOF_KR52_56_T3_RECORD.md (workflow run 51933730788, 2026-12-26, head 305ee0cd375062285b87b76da9e9d53311967018 = candidate T3 ef79ae447d20f71099aea0a045c25c93f777cbe8 plus only .github/workflows/env-proof-kr52-56.yml). Required extra or service: provided by the run; 4 of 4 row nodes passed, 0 failed, skipped or not executed."
     },
     {
       "id": "KR-57",
@@ -1496,8 +1501,7 @@
     "counts": {
       "FIXED": 38,
       "OUT": 6,
-      "PENDING-ENV": 5,
-      "PROVEN-ENV": 8
+      "PROVEN-ENV": 13
     }
   }
 }

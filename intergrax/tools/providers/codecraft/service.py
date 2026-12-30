@@ -20,7 +20,7 @@ from intergrax.runtime.codecraft.ownership import (
     resolve_codecraft_ownership,
 )
 from intergrax.runtime.codecraft.sandbox_resolver import resolve_craft_sandbox_with_evidence
-from intergrax.runtime.codecraft.session_manager import CodeCraftSessionManager
+from intergrax.runtime.codecraft.session_manager import get_session_manager
 from intergrax.runtime.codecraft.trace import CodeCraftTraceEmitter
 from intergrax.tools.providers.codecraft.contracts import (
     CodeCraftDisposeToolInput,
@@ -152,13 +152,11 @@ def codecraft_list_ephemeral_tools(
         )
     except CodeCraftOwnershipError:
         return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
-    manager = ctx.extras.get("codecraft_session_manager")
-    if isinstance(manager, CodeCraftSessionManager):
-        try:
-            if manager.get_owned(params.craft_id, ownership) is None:
-                return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
-        except CodeCraftOwnershipError:
+    try:
+        if get_session_manager(ctx).get_owned(params.craft_id, ownership) is None:
             return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
+    except CodeCraftOwnershipError:
+        return CodeCraftListEphemeralToolsOutput(craft_id=params.craft_id, tool_ids=[])
     registry = get_ephemeral_registry_store(ctx).for_craft(params.craft_id)
     return CodeCraftListEphemeralToolsOutput(
         craft_id=params.craft_id,

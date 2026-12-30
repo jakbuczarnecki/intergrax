@@ -214,6 +214,11 @@ _INVENTORIED_RESTART_RESUME_PATHS_SORTED: tuple[str, ...] = (
     "intergrax/runtime/runtime_inspection/adapters/continuation_read.py",
     "intergrax/runtime/task/active_task_registry_fulfillment_task_context_reader.py",
     "intergrax/runtime/task/execution_continuation_projection.py",
+    # host_tenant_gate.py: class A. Tenant admission gate in front of host task execution (redelivery included): it
+    # refuses a task of another tenant, otherwise forwards resume_checkpoint and restore_existing_execution unchanged
+    # to HostTaskExecution.execute. It neither restores nor decides resume and is not a retry (B), a new execution (C)
+    # or a non-resumable path (D): canonical-resume plumbing on the restart/resume path.
+    "intergrax/runtime/task/host_tenant_gate.py",
     "intergrax/runtime/task/nexus_worker_execution.py",
     "intergrax/runtime/task/task_contract.py",
     "intergrax/runtime/task/task_metadata_bridge.py",

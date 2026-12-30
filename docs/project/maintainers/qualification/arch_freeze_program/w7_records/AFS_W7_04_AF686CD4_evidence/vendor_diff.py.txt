@@ -1,0 +1,27 @@
+import ast, subprocess, sys
+E="ef79ae447d20f71099aea0a045c25c93f777cbe8"; M="af686cd497310f2133eae49caac86428a2a77546"
+paths=[l for l in open(".tmp/proof/w7-03-04-g9/e_m3_nondocs.txt").read().split() if l.endswith(".py") and not l.startswith("tests/") and "/tests/" not in l]
+STD=set(sys.stdlib_module_names)
+LOCAL={"intergrax","applications","agents","testing_support","scripts"}
+def facts(rev,p):
+    r=subprocess.run(["git","show",f"{rev}:{p}"],capture_output=True,text=True,encoding="utf-8")
+    if r.returncode: return set()
+    out=set()
+    for n in ast.walk(ast.parse(r.stdout)):
+        mods=[]
+        if isinstance(n,ast.Import): mods=[a.name for a in n.names]
+        elif isinstance(n,ast.ImportFrom) and n.level==0 and n.module: mods=[n.module]+([f"{n.module}.{a.name}" for a in n.names] if n.module.startswith("intergrax.integrations") else [])
+        for m in mods:
+            if m.split(".")[0] not in STD|LOCAL: out.add(("thirdparty",m.split(".")[0]))
+            if m.startswith("intergrax.integrations"): out.add(("integration",m))
+        if isinstance(n,ast.Call):
+            f=n.func; name=getattr(f,"attr",getattr(f,"id",""))
+            if name in {"lab","connect"}: out.add(("call",name))
+            for k in n.keywords:
+                if k.arg in {"provider","backend","vendor","slug"} and isinstance(k.value,ast.Constant): out.add(("literal",k.arg,repr(k.value.value)))
+    return out
+print("product py files",len(paths))
+for p in paths:
+    a,b=facts(E,p),facts(M,p)
+    for x in sorted(b-a): print("+",p,x)
+    for x in sorted(a-b): print("-",p,x)
