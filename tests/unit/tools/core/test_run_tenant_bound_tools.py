@@ -9,8 +9,10 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from intergrax.contracts.agent_run import RequestIdentity
 from intergrax.distributed.providers.sqlite_kv_store import SqliteDistributedKVStore
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
+from intergrax.memory.contracts.memory_control import MemoryControlAccessDenied
 from intergrax.queueing.contracts.task_queue import TaskHandle, TaskRequest, TaskStatus
 from intergrax.tools.core.run_tenant_handler import (
     RUN_TENANT_MISMATCH,
@@ -82,13 +84,18 @@ def _cases(tenant: str) -> list[tuple[type, BaseModel]]:
     ]
 
 
-def _request(params: BaseModel, run_tenant: str | None) -> ToolExecutionRequest[BaseModel]:
+def _request(
+    params: BaseModel,
+    run_tenant: str | None,
+    run_identity: RequestIdentity | None = None,
+) -> ToolExecutionRequest[BaseModel]:
     return ToolExecutionRequest(
         run_id="run-1",
         step_id="step/1",
         tool_id="tool.test",
         input=params,
         run_tenant_id=run_tenant,
+        run_identity=run_identity,
     )
 
 
@@ -164,15 +171,31 @@ def test_matching_run_tenant_reaches_the_message_bus() -> None:
 def test_matching_run_tenant_reads_its_session_history() -> None:
     sessions = MagicMock(spec=SessionStorageBinding)
     sessions.get_session_history.return_value = [{"role": "user", "content": "hi"}]
+    sessions.list_sessions.return_value = [{"session_id": "s-1", "user_id": "u-1", "tenant_id": "tenant-a"}]
 
     output = interaction_handlers.InteractionGetSessionHistoryHandler(
         ToolWiringContext(session_storage=sessions)
     ).execute(
-        _request(interaction.InteractionGetSessionHistoryInput(tenant_id="tenant-a", session_id="s-1"), "tenant-a")
+        _request(
+            interaction.InteractionGetSessionHistoryInput(tenant_id="tenant-a", session_id="s-1"),
+            "tenant-a",
+            RequestIdentity(tenant_id="tenant-a", user_id="u-1"),
+        )
     )
 
     assert output.total == 1
     sessions.get_session_history.assert_called_once_with("tenant-a", "s-1", limit=50)
+
+
+def test_session_history_without_a_request_identity_is_refused() -> None:
+    sessions = MagicMock(spec=SessionStorageBinding)
+    tool = interaction_handlers.InteractionGetSessionHistoryHandler(ToolWiringContext(session_storage=sessions))
+    params = interaction.InteractionGetSessionHistoryInput(tenant_id="tenant-a", session_id="s-1")
+
+    with pytest.raises(MemoryControlAccessDenied):
+        tool.execute(_request(params, "tenant-a"))
+
+    sessions.get_session_history.assert_not_called()
 
 
 def test_scheduled_notification_of_another_tenant_cannot_be_cancelled() -> None:

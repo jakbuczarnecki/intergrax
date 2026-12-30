@@ -39,12 +39,16 @@ tenant-wide and has no user namespace.
 - `RunTenantBoundToolHandler` did not pass the run tenant and identity into the wiring context that the Intelligence
   services read. Both run-bound bases now use `run_scoped_wiring`. RAG handlers keep the registered context.
 
-## Contradiction
+## Session history: decision on the contradiction
 
-`tests/unit/tools/core/test_run_tenant_bound_tools.py::test_matching_run_tenant_reads_its_session_history` calls the
-session history tool without a request identity. The Intelligence rule (canonical identity and own session) refuses
-it. The refusing behaviour is kept and the test is not changed; it is expected to fail until the Operator or a
-follow-up decides.
+Session history stays fail-closed: it needs a canonical request identity and an own session. Product code is not
+changed.
+
+One development test was adapted,
+`tests/unit/tools/core/test_run_tenant_bound_tools.py::test_matching_run_tenant_reads_its_session_history`, because
+it called the tool without a request identity, which this rule refuses. It now passes an identity of the run tenant
+on the request and the session storage lists the session for that user; its assertions are unchanged. The sibling
+test `test_session_history_without_a_request_identity_is_refused` covers the refusal. Neither test was run.
 
 ## Not changed by this merge (open)
 
