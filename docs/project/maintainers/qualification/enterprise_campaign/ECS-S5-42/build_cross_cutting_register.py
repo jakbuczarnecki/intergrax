@@ -30,7 +30,7 @@ OUT_MD = HERE / "CROSS_CUTTING_REGISTER.md"
 B_CLOSURE = "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl"
 W4_ACCOUNTING = "ECS-S3-09/W4_ACCOUNTING.jsonl"
 
-INPUT_REVISION = "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf"
+INPUT_REVISION = "f9c5ff33cf61a20f8095060cdb5e6def1c85281e"
 
 STATUSES = ("FIXED", "DISPOSITIONED", "EXACT_BLOCKED", "OPEN_EC")
 DECISIONS = ("D-1", "D-2", "D-3", "D-4", "D-5")
@@ -191,7 +191,17 @@ def derive_b_rows(cache: dict[str, list[str]], w4: dict[str, tuple[int, str]]) -
         }
         if severity_source:
             row["severity_source"] = severity_source
-        if state == "CLOSED":
+        decision = raw.get("settled_by_decision")
+        if state == "CLOSED" and decision:
+            row["status"] = "DISPOSITIONED"
+            row["kind"] = "accepted_limitation" if raw.get("accepted_limitation_decision") else "delivered_fix"
+            row["basis"] = (
+                f"Closed in the Campaign B closure row by Operator decision {decision} (ECS-S5-27-R5). "
+                "Independent verdict 5 judged the earlier row state, not this change."
+            )
+            opd = "OPERATOR_DECISIONS_2026-12-26.md"
+            row["refs"] = [ref_of(opd, f"| {decision} |", cache, row_id)]
+        elif state == "CLOSED":
             row["status"] = "DISPOSITIONED"
             row["kind"] = "owner_decision"
             row["basis"] = "Closed in the Campaign B closure row and accepted by independent verdict 5."

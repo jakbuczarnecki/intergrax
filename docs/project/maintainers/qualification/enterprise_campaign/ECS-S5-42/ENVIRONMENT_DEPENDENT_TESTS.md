@@ -1,7 +1,8 @@
-# ECS-S5-42: tests that need a live Ollama server
+# ECS-S5-42: tests that need a live Ollama server or an Ollama embedding setup
 
-Status: NOT RUN with a live server. These tests are not passed, not qualified and not accepted.
-They were run once on a machine without an Ollama server, and all three failed. No skip marker was added.
+Status: all five tests below are NOT PASSED and NOT VERIFIED; they are not qualified and not accepted.
+Three host tests were run once on a machine without an Ollama server and failed; two hosting tests failed in a venv
+without the `langchain_ollama` package (last section). No skip marker was added.
 
 - Revision under test: `87505d5bbf16b9a40b5aef7a7da9950cddee4f58` (`origin/development`); the third test ran with the visibility change of this package.
 - Working directory: repository root of a worktree. Extras: `dev`, `dev-unit-cert`, `llm-ollama`, `rag-langchain-embeddings`.
@@ -56,3 +57,22 @@ The test used to catch every exception and only check that `source_scope_not_hos
 With no scope bound it then failed on an empty list, and the real cause was lost. Now an exception raised
 while no scope has been bound is re-raised, so the failure shows the Ollama error. The final assertion is
 unchanged: the bound scopes must be exactly `[("source-a",)]`.
+
+## Two hosting tests with the same cause (added 2026-12-30, ECS-S5-42-FIXK)
+
+Facts handed to ECS-S5-42-FIXK by the orchestrator; FIXK did not rerun these tests and did not read the server log
+itself.
+
+| Node id (under `applications/local_workspace_application/`) | Result |
+| --- | --- |
+| `tests/hosting/test_hosted_foreground_process.py::test_hosted_foreground_process_ready_index_and_instance_conflict` | not passed, not verified |
+| `tests/hosting/test_hosted_restart_live.py::test_hosted_lkw_restart_creates_new_instance_and_accepts_work` | not passed, not verified |
+
+- On candidate `19837d3db92009b8017eebc0c4742c1c47daea79` the LKW host and hosting group gave 5 failed, 595 passed,
+  1 skipped, in a venv without `langchain_ollama`.
+- The server log shows `ModuleNotFoundError: No module named 'langchain_ollama'` -> `Embedding failed after retries`
+  -> HTTP 500.
+- The same two tests failed the same way at `c5ebb39363`, before the campaign's repairs.
+- The machine now has an Ollama server on port 11434 but not the model `nomic-embed-text`. Nothing was downloaded or
+  installed. Required: the server with `nomic-embed-text` and a venv with `langchain_ollama`, then one run of all
+  five node ids with the exit code recorded here.

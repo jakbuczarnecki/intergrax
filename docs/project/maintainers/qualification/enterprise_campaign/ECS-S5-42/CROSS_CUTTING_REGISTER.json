@@ -1,5 +1,5 @@
 {
-  "input_revision": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+  "input_revision": "f9c5ff33cf61a20f8095060cdb5e6def1c85281e",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -2340,7 +2340,7 @@
       "title": "No single recorded run of all 24 COMPAT-X files"
     },
     {
-      "basis": "At the RP6 base the replay gate is green (REPIN_6: 145 RP6 rows, 0 stale, 0 unrowed). After later development there are 9 stale row heads and 18 unrowed paths; that remainder is the open row S2-F3-RP7, owner ECS-S2-01-RP7.",
+      "basis": "At the RP6 base the replay gate is green (REPIN_6: 145 RP6 rows, 0 stale, 0 unrowed). After later development there are 9 stale row heads and 18 unrowed paths; that remainder is row S2-F3-RP7, settled later (see that row).",
       "group": "curated",
       "id": "S2-F3",
       "kind": "requalification",
@@ -2366,8 +2366,10 @@
       "title": "Replay gate red: 45 gate entries, 9 new since the pin"
     },
     {
+      "commit": "7217e3fb8dce8d330f4d1a9d64adc157b40c7dc0",
       "group": "curated",
       "id": "S2-F3-RP7",
+      "note": "Fixed for the subject of the finding: the stale row heads, the unrowed paths and the moved invoker pins. The P53 entry for postgresql/adapter.py was rowed by AFS-W7-05 after its replay. At 7217e3fb8d the complete freshness gate gave 16 passed and the compat_x files passed (implementer runs, REPIN_18.md; not an independent verification). One later product path (the compose edit of ECS-S5-42-FIXK, f9c5ff33cf) is not rowed yet; the next re-pin has to row it.",
       "refs": [
         {
           "line": 101,
@@ -2378,18 +2380,22 @@
           "line": 68,
           "path": "ECS-S2-01/REPIN_7.md",
           "quote": "## 7. Remaining reds and residual"
+        },
+        {
+          "line": 58,
+          "path": "ECS-S2-01/REPIN_18.md",
+          "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "ECS-S2-01-RP7 is merged (PR 1977, ce4c11303, record ECS-S2-01/REPIN_7.md): 12 ledger rows at head 66f8bfc48 and the pending sets emptied except the one P53 entry for postgresql/adapter.py (its replay needs psycopg, which now imports after an offline uv sync of the declared extras; what is left is the replay run by the ledger owner, not a package). RP7 does not resolve this row: REPIN_7 section 7 leaves the 28 product paths changed after 66f8bfc48 unrowed (PRs 1961, 1962, 1963, 1965, 1970 and others), and PRs 1979 and 1989 and the COMPAT-X re-pin of PR 1980 move more. Freshness gate (test_roadmap_replay_x_row_head_freshness.py) run once by D5 at ce1d02775 (task d5-fresh): exit 1, 7 failed, 8 passed in 768 s; the real ledger no longer equals the known set because rows are stale for paths changed after 66f8bfc48 (for example redis_idempotency_store.py, colocated_worker.py, invoker.py, in_memory_idempotency_store.py), as REPIN_7 section 7 predicted. Left: the counter and REPLAY-X re-pins are done once by the ARCH-FREEZE owner at a later stabilization revision (order of D5; PR 1980 says the inventory drift needs the later single re-measure); EC then verifies and cites that record. Unblocking input: that re-pin record at a revision that contains ce1d02775.",
       "severity": "Medium",
       "source": {
         "line": 72,
         "path": "ECS-S2-01/GATE_VERDICT.md",
         "quote": "| F3 | Medium |"
       },
-      "status": "OPEN_EC",
-      "title": "Replay gate after RP6: 9 stale row heads and 18 unrowed paths, and 2 moved invoker pins, from PRs 1915, 1920-1922, 1925-1927 (REPIN_6 section 9)",
-      "work": "waits"
+      "status": "FIXED",
+      "test": "tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness.py",
+      "title": "Replay gate after RP6: 9 stale row heads and 18 unrowed paths, and 2 moved invoker pins, from PRs 1915, 1920-1922, 1925-1927 (REPIN_6 section 9)"
     },
     {
       "basis": "REPIN_6 section 9 names the owner and the process for changes between merges and the re-pin: ECS-S2-01-RP7 derives the pending sets by running the gate functions, with the causing PR in the comment of each entry.",
@@ -2669,9 +2675,14 @@
           "line": 95,
           "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        },
+        {
+          "line": 58,
+          "path": "ECS-S2-01/REPIN_18.md",
+          "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "ECS-S2-01-RP6 (merged, PR 1924) re-pinned the window paths at 20d1d3815909; ECS-S2-01-RP7 (merged, PR 1977, ce4c11303, REPIN_7.md) re-pinned the ledger at 66f8bfc48 but leaves 28 later product paths unrowed (REPIN_7 section 7), so the counter-0 invariant is not shown at the current revision. Left: the single ARCH-FREEZE re-pin at a later stabilization revision, then an executed counters run by ECS-S6-01 on the joint revision. ECS-S5-30 (done) classified the 962 window paths but its record keeps B1 (counters 0 on the current revision) OPEN. Revision of this wait: ce1d02775.",
+      "settle": "The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. A rowed ledger is not the counter-0 invariant: left is an executed counters run by ECS-S6-01 on the joint revision; ECS-S5-30 (done) keeps B1 OPEN.",
       "severity": "MEDIUM",
       "source": {
         "line": 70,
@@ -2690,9 +2701,14 @@
           "line": 12,
           "path": "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
           "quote": "It is not a requalification, changes no"
+        },
+        {
+          "line": 58,
+          "path": "ECS-S2-01/REPIN_18.md",
+          "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "ECS-S2-01-RP6 (merged, PR 1924) and ECS-S2-01-RP7 (merged, PR 1977, REPIN_7.md) re-pinned; the zero still depends on the single ARCH-FREEZE re-pin at a later stabilization revision (RP7 leaves 28 later paths unrowed), then the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified all 962 window paths but records replay and evidence as OPEN (951 paths). Revision of this wait: ce1d02775.",
+      "settle": "The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. The zero for the two window paths still needs the per-class replays by the ARCH-FREEZE owner tasks to which ECS-S5-31 (done) bound the surfaces (it ran no replay), consumed by ECS-S6-01. ECS-S5-30 (done) classified the 962 window paths with replay and evidence OPEN (951 paths).",
       "severity": "MEDIUM",
       "source": {
         "line": 71,
@@ -2759,9 +2775,14 @@
           "line": 95,
           "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        },
+        {
+          "line": 58,
+          "path": "ECS-S2-01/REPIN_18.md",
+          "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "ECS-S5-30 (done) records B1 OPEN. ECS-S2-01-RP6 (merged, PR 1924) and ECS-S2-01-RP7 (merged, PR 1977) scoped the paths they re-pinned (RP7 head 66f8bfc48); left: the single ARCH-FREEZE re-pin at a later stabilization revision for the paths changed since, then counters 0 from an executed run by ECS-S6-01. Revision of this wait: ce1d02775.",
+      "settle": "ECS-S5-30 (done) records B1 OPEN. The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. Left: counters 0 from an executed run by ECS-S6-01 at the joint revision.",
       "severity": "UNRATED",
       "source": {
         "line": 9,
@@ -2780,9 +2801,14 @@
           "line": 95,
           "path": "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
+        },
+        {
+          "line": 58,
+          "path": "ECS-S2-01/REPIN_18.md",
+          "quote": "| `rp18-freshness` |"
         }
       ],
-      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. Left: the per-class replays by the ARCH-FREEZE owner tasks, now that ECS-S2-01-RP7 is merged (PR 1977) but with 28 later paths unrowed, consumed by ECS-S6-01. Revision of this wait: ce1d02775; no merged PR delivers a replay.",
+      "settle": "ECS-S5-30 (done) classified the 962 paths (replay and evidence OPEN) and ECS-S5-31 (done) bound surfaces to owner tasks without a run. The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. Left: the per-class replays by the ARCH-FREEZE owner tasks, consumed by ECS-S6-01; no record of such a replay was found.",
       "severity": "UNRATED",
       "source": {
         "line": 10,
@@ -2797,7 +2823,7 @@
       "group": "curated",
       "id": "A5-007-B3",
       "refs": [],
-      "settle": "ECS-S6-01 joint qualification on one revision and the ARCH-FREEZE FCS owner; the input is an executed counters run at FCS, which does not exist at ce1d02775 (re-checked, nothing merged delivers it).",
+      "settle": "ECS-S6-01 joint qualification on one revision and the ARCH-FREEZE FCS owner; the input is an executed counters run at FCS, of which no record was found (checked 2026-12-30).",
       "severity": "UNRATED",
       "source": {
         "line": 11,
@@ -2812,7 +2838,7 @@
       "group": "curated",
       "id": "A5-007-B4",
       "refs": [],
-      "settle": "A separate verifier after B1 to B3 (ECS-S5-44 or another independent verifier); B1 to B3 are not delivered at ce1d02775, so the verification cannot start.",
+      "settle": "A separate verifier after B1 to B3 (ECS-S5-44 or another independent verifier); B1 to B3 are not delivered (checked 2026-12-30), so the verification cannot start.",
       "severity": "UNRATED",
       "source": {
         "line": 12,
@@ -2827,7 +2853,7 @@
       "group": "curated",
       "id": "A5-007-B5",
       "refs": [],
-      "settle": "Roadmap owner (doc change of roadmap line 574, six replay counters stated without a revision) after B1; B1 is not delivered at ce1d02775.",
+      "settle": "Roadmap owner (doc change of roadmap line 574, six replay counters stated without a revision) after B1; B1 is not delivered (checked 2026-12-30).",
       "severity": "UNRATED",
       "source": {
         "line": 13,
@@ -3244,9 +3270,11 @@
       "title": "A1-017: roadmap labels TOOL-LIFE-X CLOSED - INDEPENDENTLY ACCEPTED; receipt is not independent (BLOCKS kept)"
     },
     {
+      "basis": "OPD-122 (refresh the PDC state record, rerun the PDC gate, impact unchanged) is carried out: the record was refreshed and the gate run on 2026-12-26 (ECS-S3-05), and ECS-S5-42-FIXK ran it again at d38f58c21e. The gate result is NOT green and is not a pass: 1514 tests, 1488 passed, 19 failed, 7 skipped; 16 failures are provider packages that are not installed, 3 are the pdc_x impact-map nodes (R-REG6-KR31). Impact class BLOCKS is unchanged.",
       "eqoa": "EQOA-A2-017",
       "group": "curated",
       "id": "A2-017",
+      "kind": "owner_decision",
       "refs": [
         {
           "line": 3,
@@ -3257,9 +3285,13 @@
           "line": 56,
           "path": "OPERATOR_DECISIONS_2026-12-26.md",
           "quote": "| OPD-122 |"
+        },
+        {
+          "line": 58,
+          "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
+          "quote": "## Update 2026-12-30 (ECS-S5-42-FIXK): PDC gate run again for EQOA-A2-017"
         }
       ],
-      "settle": "OPD-122 orders: refresh the PDC state record and rerun the PDC gate, impact unchanged. No record of either was found. EC does both once the pdc_x impact-map nodes (R-REG6-KR31) allow a green gate, or records the gate result as it is.",
       "severity": "INFO",
       "severity_source": {
         "line": 42,
@@ -3271,9 +3303,8 @@
         "path": "ECS-S5-40/BLOCKS_VERIFICATION_RECORD.md",
         "quote": "| EQOA-A2-017 | INFO |"
       },
-      "status": "OPEN_EC",
-      "title": "A2-017: status snapshot outdated; PDC gate not re-run (BLOCKS kept)",
-      "work": "waits"
+      "status": "DISPOSITIONED",
+      "title": "A2-017: status snapshot outdated; PDC gate not re-run (BLOCKS kept)"
     },
     {
       "decision": [],
@@ -3504,8 +3535,14 @@
       "eqoa": "EQOA-A5-007",
       "group": "curated",
       "id": "A5-007",
-      "refs": [],
-      "settle": "Blockers B1 and B2: ECS-S2-01-RP6 (merged, PR 1924) and the closing re-pin ECS-S2-01-RP7 (merged, PR 1977, REPIN_7.md; it leaves 28 later paths unrowed), then the single ARCH-FREEZE re-pin at a later stabilization revision, ECS-S6-01 and the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). Re-checked at ce1d02775: no merged PR delivers any of B1 to B5.",
+      "refs": [
+        {
+          "line": 58,
+          "path": "ECS-S2-01/REPIN_18.md",
+          "quote": "| `rp18-freshness` |"
+        }
+      ],
+      "settle": "The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. That does not deliver the blockers. B1 and B2: counters 0 from an executed run by ECS-S6-01 on the joint revision and the replays by the ARCH-FREEZE owner tasks; B3: ECS-S6-01 with the ARCH-FREEZE FCS owner; B4: ECS-S5-44 or a separate verifier; B5: the roadmap owner; B6: exact-blocked (row A5-007-B6). No counters-0 run at a current revision exists, and no record of a per-class replay was found (ECS-S5-30 (done) records B1 and B2 OPEN, ECS-S5-31 (done) ran no replay).",
       "severity": "HIGH",
       "severity_source": {
         "line": 126,
@@ -4689,11 +4726,11 @@
       "decision": [],
       "group": "curated",
       "id": "R-REG5-OLLAMA-TESTS",
-      "missing": "A run of the three tests with a reachable Ollama server serving nomic-embed-text, with the exit code recorded: applications/local_workspace_application/tests/host/test_execution_surface_convergence.py::test_run_and_interaction_intake_share_task_executor, test_local_workspace_host_smoke.py::test_local_workspace_backend_run, test_source_scope_binding_authority.py::test_host_resolved_ask_scope_reaches_retrieval. PR 2046 (merge b67b8e9c59cca120089052f3cff9aa2ff42cd6cf) recorded that they ran once without a server at 87505d5bb (exit 1, 3 failed; the third alone, exit 1, 1 failed) and that no skip marker was added. They are not passed and not qualified.",
+      "missing": "A run of the five tests with a reachable Ollama server serving nomic-embed-text, with the exit code recorded: applications/local_workspace_application/tests/host/test_execution_surface_convergence.py::test_run_and_interaction_intake_share_task_executor, test_local_workspace_host_smoke.py::test_local_workspace_backend_run, test_source_scope_binding_authority.py::test_host_resolved_ask_scope_reaches_retrieval. PR 2046 (merge b67b8e9c59cca120089052f3cff9aa2ff42cd6cf) recorded that they ran once without a server at 87505d5bb (exit 1, 3 failed; the third alone, exit 1, 1 failed) and that no skip marker was added. They are not passed and not qualified. Added by ECS-S5-42-FIXK: applications/local_workspace_application/tests/hosting/test_hosted_foreground_process.py::test_hosted_foreground_process_ready_index_and_instance_conflict and tests/hosting/test_hosted_restart_live.py::test_hosted_lkw_restart_creates_new_instance_and_accepts_work failed on candidate 19837d3db92009b8017eebc0c4742c1c47daea79 and before the campaign's repairs at c5ebb39363, in a venv without langchain_ollama; they need that package as well. All five are not passed and not verified.",
       "note": "Environment row, not a pass. The third test now re-raises an exception raised while no scope is bound (ENVIRONMENT_DEPENDENT_TESTS.md, 'Change to the third test'); its final assertion is unchanged.",
-      "owner": "Operator (a live Ollama server is an environment input)",
+      "owner": "Operator (a live Ollama server with nomic-embed-text is an environment input)",
       "refs": [],
-      "revision": "87505d5bbf16b9a40b5aef7a7da9950cddee4f58",
+      "revision": "19837d3db92009b8017eebc0c4742c1c47daea79",
       "severity": "UNRATED",
       "source": {
         "line": 292,
@@ -4701,8 +4738,8 @@
         "quote": "- R-REG5-OLLAMA-TESTS (UNRATED"
       },
       "status": "EXACT_BLOCKED",
-      "title": "Three LKW host tests need a live Ollama server and are red without one; not run with a live server",
-      "unblock": "A live Ollama server is available and the three node ids are run once; the result and exit code are recorded in ENVIRONMENT_DEPENDENT_TESTS.md."
+      "title": "Five LKW tests need a live Ollama server or an Ollama embedding setup and are not passed",
+      "unblock": "An Ollama server with nomic-embed-text and a venv with langchain_ollama are available and the five node ids are run once; the result and exit code are recorded in ENVIRONMENT_DEPENDENT_TESTS.md."
     },
     {
       "basis": "PR 2046 (merge b67b8e9c59cca120089052f3cff9aa2ff42cd6cf, title 'stale LKW profile test, catalog isolation, Ollama-dependent test record') changed four files, all tests or the record: applications/local_workspace_application/tests/host/test_local_workspace_environment_profile.py, applications/local_workspace_application/tests/host/test_source_scope_binding_authority.py, tests/integration/runtime/test_nexus_loop_guardrail_wiring.py and ECS-S5-42/ENVIRONMENT_DEPENDENT_TESTS.md. REG5 read the file list and the environment record, not the full test diff, and did not run these tests. Limit: the three Ollama-dependent tests are not repaired by it (row R-REG5-OLLAMA-TESTS). Delivered by the producer's own item; nobody independent has verified it (the independent verification of ECS-S5-42 is a later item).",
@@ -6424,7 +6461,7 @@
       "group": "curated",
       "id": "R-REG6-A2029-CITING",
       "refs": [],
-      "settle": "Edit the documents that cite the three EBH-6 records, as OPD-120 requires.",
+      "settle": "Under the EC records folder no document was found that calls the three EBH-6 records independent without the OPD-120 downgrade, so nothing was edited there. Left, outside this item's scope: the qualifier 'accepted by the Operator, not independent' (OPD-120) at plans/PLATFORM_ENTERPRISE_COMPLETION_ROADMAP.md:588 and :2275, EBH_6_APP_TYP_DEBT_DISPOSITION_REGISTER.md:10, EBH_6_OD_EBH6_08_CLOSURE_SIGNATURE_RECORD.md:5, :9 and :29, and EBH_6_OPERATOR_DECISION_REGISTER.md:14 and :15. The exact wording is in the FIXK section of CROSS_CUTTING_REGISTER_RECORD.md. No status label changes.",
       "severity": "UNRATED",
       "source": {
         "line": 334,
@@ -7113,24 +7150,20 @@
       "work": "waits"
     },
     {
-      "files": [
-        "applications/local_workspace_application/docker/file-watcher-e2e.compose.yml",
-        "applications/local_workspace_application/.env.example"
-      ],
+      "commit": "f9c5ff33cf61a20f8095060cdb5e6def1c85281e",
       "group": "curated",
       "id": "FIXJ-J3",
+      "note": "Configuration edit: the proof overlay sets the host tenant of local_workspace and lkw-background-worker to the watcher tenant. Checked by reading and by a static test of the compose file; the proof stack was not started and the proof was not run.",
       "refs": [],
-      "settle": "Set LOCAL_WORKSPACE_HOST_TENANT_ID to the watcher tenant for the services of the proof stack, or change the watcher tenant, then run the proof. Known by reading file-watcher-e2e.compose.yml and .env.example; not run.",
       "severity": "LOW",
       "source": {
         "line": 46,
         "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXJ.md",
         "quote": "### J3 (LOW"
       },
-      "status": "OPEN_EC",
-      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
-      "title": "The file watcher proof overlay uses tenant lkw-file-watcher-e2e while .env.example sets the host tenant default, so the worker would refuse the watcher's jobs",
-      "work": "now"
+      "status": "FIXED",
+      "test": "tests/unit/applications/local_workspace_application/test_lkw_file_watcher_e2e_proof.py",
+      "title": "The file watcher proof overlay uses tenant lkw-file-watcher-e2e while .env.example sets the host tenant default, so the worker would refuse the watcher's jobs"
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -7566,7 +7599,7 @@
       "decision": [],
       "group": "campaign_b",
       "id": "B:EQOA-A7-028",
-      "missing": "The Operator EBH-7 decision plus the architectural reconciliation.",
+      "missing": "The Operator EBH-7 decision plus the architectural reconciliation. R5: OPD-126 names A7-028 in its subject, but its text decides OD-EBH5-03, OD-EBH5-05, OD-EBH6-ADR-* and F02-14 and states no EBH-7 decision; this row is not closed by it. Its F02-14 part contradicts the recorded withdrawal (OD-AF-26 R5, OD-AF-35 O8) and waits for the Operator; it is not resolved here.",
       "owner": "EBH-7 owner (register owner per the master matrix: EBH-7 / Operator)",
       "refs": [],
       "revision": "0878776defd7ff8bb9ac7a89efa03333b1e66db9",
@@ -7659,13 +7692,10 @@
       "title": "P1 oracle met: 22 passed; verifier factory rejects unset or unknown mode."
     },
     {
-      "decision": [
-        "D-4"
-      ],
+      "basis": "Closed in the Campaign B closure row by Operator decision OPD-134 (ECS-S5-27-R5). Independent verdict 5 judged the earlier row state, not this change.",
       "group": "campaign_b",
       "id": "B:EQOA-A4-031",
-      "missing": "Only the closure row: OPD-134 confirms AF-PKG2-D01 and the construction-time refusal is delivered (eca4b67c5b) and verified (ECS-S5-42-DV); the status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records the blocker and is outside this refresh.",
-      "owner": "Owner of the Campaign B closure file",
+      "kind": "delivered_fix",
       "refs": [
         {
           "line": 104,
@@ -7673,16 +7703,14 @@
           "quote": "| OPD-134 |"
         }
       ],
-      "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
       "severity": "UNRATED",
       "source": {
         "line": 27,
         "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
         "quote": "\"EQOA-A4-031\""
       },
-      "status": "EXACT_BLOCKED",
-      "title": "P2A line 373 had a conditional skip with no fail-closed branch (gap class G-DEC). PR 1781 (09cba1adb) delivered the fail-closed branch for production_mode=True; verdict 4 verified it. The decision AF-",
-      "unblock": "CAMPAIGN_B_CLOSURE.jsonl records the closure of A4-031."
+      "status": "DISPOSITIONED",
+      "title": "P2A line 373 had a conditional skip with no fail-closed branch (gap class G-DEC). PR 1781 delivered the run-time refusal, ECS-S5-42-D01 the refusal at construction; OPD-134 confirms AF-PKG2-D01."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -7747,7 +7775,7 @@
       ],
       "group": "campaign_b",
       "id": "B:EQOA-A7-013",
-      "missing": "Close or reword EDER-F-0192 (VERIFICATION_PENDING) and EDER-D-0111 ('await MCP-SERVER-X P8') using the 42-passed run, and state the impact for FRZ-SEC-04 and FRZ-TEN-11. The modules passing does not show they cover every R017 exposure aspect. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: elevated path. EDER-F-0192 and EDER-D-0111 live in docs/project/maintainers/qualification/enterprise_debt_register/ (elevated, outside the write scope), and the FRZ-SEC-04 / FRZ-TEN-11 impact statement is a qualification statement. Class: elevated path (independent review, agent-mergeable; not Operator-reserved) plus a qualification statement.",
+      "missing": "Close or reword EDER-F-0192 (VERIFICATION_PENDING) and EDER-D-0111 ('await MCP-SERVER-X P8') using the 42-passed run, and state the impact for FRZ-SEC-04 and FRZ-TEN-11. The modules passing does not show they cover every R017 exposure aspect. R4 check (verdict 4 remark R-6): not an edit R4 may make; class: elevated path. EDER-F-0192 and EDER-D-0111 live in docs/project/maintainers/qualification/enterprise_debt_register/ (elevated, outside the write scope), and the FRZ-SEC-04 / FRZ-TEN-11 impact statement is a qualification statement. Class: elevated path (independent review, agent-mergeable; not Operator-reserved) plus a qualification statement. R5: OPD-124 orders the closure of EDER-F-0192 and EDER-D-0111 on the elevated path with a FRZ-SEC-04 / FRZ-TEN-11 impact assessment. The assessment is ECS-S3-05/OPD_124_IMPACT_ASSESSMENT.md (no change to either row; it is not an independent audit). Its proposals are not applied: in the debt register EDER-F-0192 stays EXCEPTION_ACCEPTED (not a closure) and EDER-D-0111 CLOSED_VERIFIED; the non-author confirmation and the EX-D6-04 decision are still missing. The decision does not close this row.",
       "owner": "PDC-X owner D6 (register owner 'PDC-X D6 / Operator' per the master matrix); the orchestrator role assigns the record work",
       "refs": [],
       "revision": "4148f6b699de83fd2969cce46a72de814e1d4a7c",
@@ -7942,13 +7970,10 @@
       "unblock": "The HARNESS-W4 owner confirms the SHA per surface; the ECS-S6-01 joint-revision run and an independent check bind it."
     },
     {
-      "decision": [
-        "D-2"
-      ],
+      "basis": "Closed in the Campaign B closure row by Operator decision OPD-136 (ECS-S5-27-R5). Independent verdict 5 judged the earlier row state, not this change.",
       "group": "campaign_b",
       "id": "B:EQOA-A2-049",
-      "missing": "Only the closure row: OPD-136 confirms AF-PKG2-D07 as an accepted limitation (owner Operator; reopen when the gap lets a real defect through); the status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records the blocker and is outside this refresh.",
-      "owner": "Owner of the Campaign B closure file",
+      "kind": "accepted_limitation",
       "refs": [
         {
           "line": 106,
@@ -7956,16 +7981,14 @@
           "quote": "| OPD-136 |"
         }
       ],
-      "revision": "beb52a902a8dec69775102a8abfc4d94420d682d",
       "severity": "UNRATED",
       "source": {
         "line": 41,
         "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
         "quote": "\"EQOA-A2-049\""
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Refuted: all six directory prefixes classify an uninventoried module as G_UNCLEAR. A residual was fixed in tests with a negative test at COR.",
-      "unblock": "CAMPAIGN_B_CLOSURE.jsonl records the closure of A2-049."
+      "status": "DISPOSITIONED",
+      "title": "Refuted: all six directory prefixes classify an uninventoried module as G_UNCLEAR. A residual was fixed in tests with a negative test at COR."
     },
     {
       "decision": [],
@@ -8025,13 +8048,10 @@
       "work": "waits"
     },
     {
-      "decision": [
-        "D-3"
-      ],
+      "basis": "Closed in the Campaign B closure row by Operator decision OPD-135 (ECS-S5-27-R5). Independent verdict 5 judged the earlier row state, not this change.",
       "group": "campaign_b",
       "id": "B:EQOA-A4-040",
-      "missing": "Only the closure row: OPD-135 confirms AF-PKG2-D02 (strict-production uses hosted serving; development and example serving is a documented limitation, owner Operator, no reopening condition); the status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records the blocker and is outside this refresh.",
-      "owner": "Owner of the Campaign B closure file",
+      "kind": "accepted_limitation",
       "refs": [
         {
           "line": 105,
@@ -8039,16 +8059,14 @@
           "quote": "| OPD-135 |"
         }
       ],
-      "revision": "65338a36bdff5943dd4535dfab10ea2a8efa6eb0",
       "severity": "UNRATED",
       "source": {
         "line": 45,
         "path": "ECS-S5-27/CAMPAIGN_B_CLOSURE.jsonl",
         "quote": "\"EQOA-A4-040\""
       },
-      "status": "EXACT_BLOCKED",
-      "title": "Governed by DP-19 (APPLICATION_HOSTING.md:585) plus the G-01 ceiling gate. PR 1780 (3b0c8e485) delivered the serving classification (7 call sites plus 1 template string), the strict-serving refusal an",
-      "unblock": "CAMPAIGN_B_CLOSURE.jsonl records the closure of A4-040."
+      "status": "DISPOSITIONED",
+      "title": "PR 1780 delivered the serving classification, the strict-serving refusal and a count gate; OPD-135 confirms AF-PKG2-D02. Development and example serving is a documented limitation."
     },
     {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
@@ -8091,7 +8109,7 @@
           "quote": "| OPD-03 |"
         }
       ],
-      "settle": "Parts b and d: OPD-115 makes them an accepted limitation on the terms of OPD-113 (owner and reopening condition: originals found, or the examined scope changes). The status is derived from CAMPAIGN_B_CLOSURE.jsonl, which still records them open; its owner records the closure.",
+      "settle": "Parts b and d are closed as accepted limitations (OPD-115, ECS-S5-27-R5). Left is part c only: a targeted replay run with an exit code on an identified current revision; ECS-S5-31 (done) ran none, ECS-S6-01 consumes it.",
       "severity": "UNRATED",
       "source": {
         "line": 47,
@@ -8099,7 +8117,7 @@
         "quote": "\"EQOA-A2-030\""
       },
       "status": "OPEN_EC",
-      "title": "Part (a) is closed; parts (b), (c) and (d) are exact blockers (see the parts table). The S5-24 files are unchanged; this is a consolidation to one owner and one consuming item per part.",
+      "title": "Part (a) is closed; parts (b) and (d) are accepted limitations (OPD-115); part (c) is an exact blocker (see the parts table).",
       "work": "waits"
     },
     {
@@ -8500,7 +8518,7 @@
           "quote": "B2: CLASSIFIED, replay and evidence OPEN"
         }
       ],
-      "settle": "B1 and B2: ECS-S5-30 (done) classified the window with replay and evidence still OPEN, and ECS-S5-31 (done) bound owners without a run; live targets ECS-S2-01-RP6 (merged, PR 1924), the closing re-pin ECS-S2-01-RP7, ECS-S6-01 and the ARCH-FREEZE owner tasks. B3: the ARCH-FREEZE FCS owner and ECS-S6-01. B4: ECS-S5-44 or a separate verifier.",
+      "settle": "B1 and B2: ECS-S5-30 (done) classified the window with replay and evidence still OPEN, and ECS-S5-31 (done) bound owners without a run. The replay ledger is rowed up to 7217e3fb8d: ECS-S2-01-RP8 to RP18 followed RP7, and the RP18 record (ECS-S2-01/REPIN_18.md) has the complete row-head freshness run with 16 passed; the one later product path is the compose edit of ECS-S5-42-FIXK (f9c5ff33cf), which the next re-pin has to row. Left: counters 0 and the replays by ECS-S6-01 and the ARCH-FREEZE owner tasks. B3: the ARCH-FREEZE FCS owner and ECS-S6-01. B4: ECS-S5-44 or a separate verifier.",
       "severity": "UNRATED",
       "source": {
         "line": 80,
@@ -8703,6 +8721,7 @@
       "ECS-S2-01/INDEPENDENT_CHECK_RP16.md",
       "ECS-S2-01/INDEPENDENT_SHIM_CHECK_RUN_TENANT.md",
       "ECS-S2-01/INDEPENDENT_VERDICT_DELTA.md",
+      "ECS-S2-01/REPIN_18.md",
       "ECS-S2-01/REPIN_5.md",
       "ECS-S2-01/REPIN_6.md",
       "ECS-S2-01/REPIN_7.md",
@@ -8829,10 +8848,6 @@
       "ECS-S2-01/REPIN_17.md": {
         "disposition": "no_finding",
         "statement": "Read (scan). Implementer re-pin record; it lists the tests it left not green with their causes as far as known, and no row is opened for them."
-      },
-      "ECS-S2-01/REPIN_18.md": {
-        "disposition": "no_finding",
-        "statement": "Read. Implementer re-pin record of the product state of the batches FIXE to FIXJ; it states what was not rerun, and no row is opened from it."
       },
       "ECS-S2-01/REPIN_2.md": {
         "disposition": "covered_by_rows",
@@ -9122,7 +9137,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "36 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "33 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -9138,19 +9153,17 @@
       "UNRATED": 240
     },
     "by_status": {
-      "DISPOSITIONED": 147,
-      "EXACT_BLOCKED": 115,
-      "FIXED": 147,
-      "OPEN_EC": 36
+      "DISPOSITIONED": 151,
+      "EXACT_BLOCKED": 112,
+      "FIXED": 149,
+      "OPEN_EC": 33
     },
     "ec_owned_unresolved_blocker": [],
     "open_ec_now": [
-      "FIXF-NO-EXTRA",
-      "FIXJ-J3"
+      "FIXF-NO-EXTRA"
     ],
     "open_ec_waits": [
       "A2-001",
-      "A2-017",
       "A5-007",
       "A5-007-B1",
       "A5-007-B2",
@@ -9178,7 +9191,6 @@
       "R-REG6-FRZ-EVOL",
       "REC-E2-G3",
       "S2-D-F4",
-      "S2-F3-RP7",
       "S2-R8-V4",
       "TEN3-F5",
       "TEN3-F6-F8",
@@ -9188,11 +9200,11 @@
       "DISPOSITIONED": {
         "BLOCKER": 1,
         "HIGH": 5,
-        "INFO": 23,
+        "INFO": 24,
         "LOW": 23,
         "MEDIUM": 12,
         "MEDIUM-LOW": 1,
-        "UNRATED": 82
+        "UNRATED": 85
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -9200,20 +9212,20 @@
         "INFO": 3,
         "LOW": 14,
         "MEDIUM": 10,
-        "UNRATED": 81
+        "UNRATED": 78
       },
       "FIXED": {
         "HIGH": 4,
         "INFO": 10,
-        "LOW": 55,
-        "MEDIUM": 19,
+        "LOW": 56,
+        "MEDIUM": 20,
         "UNRATED": 59
       },
       "OPEN_EC": {
         "HIGH": 2,
-        "INFO": 6,
-        "LOW": 6,
-        "MEDIUM": 4,
+        "INFO": 5,
+        "LOW": 5,
+        "MEDIUM": 3,
         "UNRATED": 18
       }
     },
