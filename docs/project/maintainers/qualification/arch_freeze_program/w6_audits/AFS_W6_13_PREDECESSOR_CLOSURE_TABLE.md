@@ -137,3 +137,22 @@ Rows 4 (CONFIRMED) and 5 (MET) are as recorded in the earlier section.
 - Suite green (criterion E3 of the [W6-04 verdict](AFS_W6_04_INDEPENDENT_VERDICT.md)): not met. Segment C (3 files, 26 passed) and segment C4 (2 nodes) completed. The other 395 nodes of the four remaining files have only passing marks in the logs of two runs that the wrapper ended at their time limits (C2, C3): no summary, no exit result, no JUnit XML, and the logs are not in git. The order was fixed (`-p no:randomly`) and no failure mark was recorded, so this is a useful signal, but the record itself states it is not a PASS, and OD-AF-109 changes nothing about it. A terminated run is not counted here, as segment D was not counted for row 7.
 - DF-285: the p233 dispositions (315 rows) are marked PENDING VERIFICATION by their producer and were not replayed; point 3 does not cover them. They are not the reason for this refusal, because no counter and none of E1 to E4 requires their replay. They limit what "counter 0, independent" says: the counters were recomputed independently over dispositions that were not independently verified.
 - What would close the row: a completed result at inputs identical to M3 for `test_ec03_prod_delta_disposition.py`, `test_roadmap_replay_x_closure_counter_integrity.py`, `test_roadmap_replay_x_mechanical_exit_gates.py` and `test_roadmap_replay_x_row_head_freshness.py`. The last one needs a limit well above 2700 s on this machine. The collective run of OD-AF-109 point 7 would serve if it selects and completes them; that was not established.
+
+### Re-ruling of row 6 after the final certification run (AFS-W6-13, 2026-12-30)
+
+Transcription of the independent reviewer's ruling (advisory, on recorded evidence; not a G6 pass) at M3 `af686cd497310f2133eae49caac86428a2a77546`. Full record: [AFS_W7_05_FINAL_ROW_RULINGS_M3](../w7_records/AFS_W7_05_FINAL_ROW_RULINGS_M3.md). The sections above are kept as written.
+
+| Row | Ruling | Basis |
+|---|---|---|
+| 6 ROADMAP-REPLAY-X | CLOSED-with-residual | Final run `52758776104`: 357 + 8 + 16 + 16 = 397/397 passed, 0 failed, 0 skipped, both suite exits 0, at M3 checkout ([results record](../w7_records/AFS_W7_05_FINAL_CERT_RUN_RESULTS_M3.md)). Counters 0 already recorded (run `52265229407`). |
+
+Result: 10/10 CLOSED.
+
+Limits:
+
+- Rows 12, 52, 53 stay RESIDUAL under OD-AF-109 point 3.
+- DF-285 stays open (315 p233 dispositions PENDING VERIFICATION).
+- The result is hosted CI, not the certifying machine named in DF-287.
+- Raw JUnit is not in git, only the digest sha256.
+
+AFS-W6-13 acceptance ("ROADMAP-REPLAY-X counter 0, independent"): whether it is met is recorded as the reviewer's 10/10. Residuals are not PASS.
