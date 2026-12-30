@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from typing import Any
 
 from intergrax.integrations._shared.cloud_task_queue import CloudTaskQueue
 from intergrax.integrations._shared.p2.clients import (
+    ConditionalDynamoDBDocumentStore,
     DynamoDBDocumentStore,
     GoogleWorkspaceCollaborationSuite,
     MemcachedKeyValueCache,
@@ -38,7 +40,7 @@ from intergrax.integrations._shared.p2.gcs_blob import build_gcs_object_storage,
 from intergrax.integrations.contracts.base import IntegrationConfigurationError
 from intergrax.integrations.contracts.browser_automation import BrowserAutomation
 from intergrax.integrations.contracts.collaboration_suite import CollaborationSuite
-from intergrax.integrations.contracts.document_store import DocumentStore
+from intergrax.integrations.contracts.document_store import DocumentQueryCursorCodec, DocumentStore
 from intergrax.integrations.contracts.issue_tracker import IssueTracker
 from intergrax.integrations.contracts.key_value_cache import KeyValueCache
 from intergrax.integrations.contracts.message_bus import MessageBus
@@ -98,13 +100,26 @@ def create_dynamodb_document_store(
     **config_overrides: object,
 ) -> DocumentStore:
     config = DynamoDBIntegrationConfig.from_env(**config_overrides)
+    # Derived from the table identity (as Cassandra does), so every host accepts the same cursor.
+    identity = f"dynamodb:{config.region}:{config.table_name}".encode()
+    cursor_codec = DocumentQueryCursorCodec(secret=hashlib.sha256(identity).digest())
 
-    def _open() -> DynamoDBDocumentStore:
-        resolved = table if table is not None else (table_factory() if table_factory else _open_dynamodb_table(config))
-        return DynamoDBDocumentStore(
+    def _build(resolved: Any) -> DynamoDBDocumentStore:
+        conditional = all(
+            callable(getattr(resolved, name, None))
+            for name in ("put_item_if_absent", "put_item_if_data_matches", "delete_item_if_data_matches")
+        )
+        store_type = ConditionalDynamoDBDocumentStore if conditional else DynamoDBDocumentStore
+        return store_type(
             resolved,
             partition_attr=config.partition_attr,
             sort_attr=config.sort_attr,
+            cursor_codec=cursor_codec,
+        )
+
+    def _open() -> DynamoDBDocumentStore:
+        return _build(
+            table if table is not None else (table_factory() if table_factory else _open_dynamodb_table(config))
         )
 
     return _resolve(
@@ -112,11 +127,7 @@ def create_dynamodb_document_store(
         backend=table,
         backend_factory=table_factory,
         open_fn=_open,
-        adapter_fn=lambda x: (
-            x
-            if isinstance(x, DynamoDBDocumentStore)
-            else DynamoDBDocumentStore(x, partition_attr=config.partition_attr, sort_attr=config.sort_attr)
-        ),
+        adapter_fn=lambda x: x if isinstance(x, DynamoDBDocumentStore) else _build(x),
     )
 
 
@@ -138,6 +149,19 @@ def _open_dynamodb_table(config: DynamoDBIntegrationConfig) -> Any:
     )
 
 
+def _condition_held(write: Callable[..., Any], **kwargs: Any) -> bool:
+    """False only when the write condition did not hold; every other error propagates."""
+    from botocore.exceptions import ClientError
+
+    try:
+        write(**kwargs)
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
+        return False
+    return True
+
+
 class _DynamoDBTableFacade:
     def __init__(self, table: Any, *, partition_attr: str, sort_attr: str) -> None:
         self._table = table
@@ -147,6 +171,7 @@ class _DynamoDBTableFacade:
     def get_item(self, partition_key: str, row_key: str) -> dict[str, Any] | None:
         response = self._table.get_item(
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},
+            ConsistentRead=True,
         )
         item = response.get("Item")
         return dict(item) if item else None
@@ -159,21 +184,56 @@ class _DynamoDBTableFacade:
             Key={self._partition_attr: partition_key, self._sort_attr: row_key},
         )
 
+    def put_item_if_absent(self, item: dict[str, Any]) -> bool:
+        from boto3.dynamodb.conditions import Attr
+
+        return _condition_held(
+            self._table.put_item, Item=item, ConditionExpression=Attr(self._partition_attr).not_exists()
+        )
+
+    def put_item_if_data_matches(self, item: dict[str, Any], expected_data: dict[str, Any]) -> bool:
+        from boto3.dynamodb.conditions import Attr
+
+        return _condition_held(self._table.put_item, Item=item, ConditionExpression=Attr("data").eq(expected_data))
+
+    def delete_item_if_data_matches(self, partition_key: str, row_key: str, expected_data: dict[str, Any]) -> bool:
+        from boto3.dynamodb.conditions import Attr
+
+        return _condition_held(
+            self._table.delete_item,
+            Key={self._partition_attr: partition_key, self._sort_attr: row_key},
+            ConditionExpression=Attr("data").eq(expected_data),
+        )
+
     def query(
         self,
         partition_key: str,
         *,
         limit: int,
         row_key_prefix: str | None,
+        row_key_upper_bound: str | None = None,
+        after_row_key: str | None = None,
     ) -> list[dict[str, Any]]:
         from boto3.dynamodb.conditions import Key
 
-        kwargs: dict[str, Any] = {"Limit": limit, "ConsistentRead": True}
-        if row_key_prefix:
-            partition_condition = Key(self._partition_attr).eq(partition_key)
-            kwargs["KeyConditionExpression"] = partition_condition & Key(self._sort_attr).begins_with(row_key_prefix)
-        else:
-            kwargs["KeyConditionExpression"] = Key(self._partition_attr).eq(partition_key)
+        sort_key = Key(self._sort_attr)
+        sort_condition = sort_key.begins_with(row_key_prefix) if row_key_prefix else None
+        # DynamoDB allows one sort-key condition; the inclusive upper bound is folded into it.
+        if row_key_upper_bound is not None:
+            if not row_key_upper_bound:
+                return []
+            if not row_key_prefix:
+                sort_condition = sort_key.lte(row_key_upper_bound)
+            elif row_key_upper_bound < row_key_prefix:
+                return []
+            elif row_key_upper_bound.startswith(row_key_prefix):
+                sort_condition = sort_key.between(row_key_prefix, row_key_upper_bound)
+        condition = Key(self._partition_attr).eq(partition_key)
+        if sort_condition is not None:
+            condition = condition & sort_condition
+        kwargs: dict[str, Any] = {"Limit": limit, "ConsistentRead": True, "KeyConditionExpression": condition}
+        if after_row_key is not None:
+            kwargs["ExclusiveStartKey"] = {self._partition_attr: partition_key, self._sort_attr: after_row_key}
         items: list[dict[str, Any]] = []
         while len(items) < limit:
             kwargs["Limit"] = limit - len(items)

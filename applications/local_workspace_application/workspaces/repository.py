@@ -2470,22 +2470,32 @@ class ManagedWorkspaceRepository:
     def scan_active_ingestion_locators(
         self,
         *,
+        tenant_id: str | None = None,
         limit: int = 5000,
     ) -> ActiveKnowledgeIngestionLocatorScan:
+        """Read active locators; with ``tenant_id``, only rows that name that tenant are read or removed."""
         result = self._store.query(_ACTIVE_KNOWLEDGE_INGESTION_PARTITION, limit=limit)
         locators: list[ActiveKnowledgeIngestionLocator] = []
         malformed_seen = 0
         malformed_removed = 0
-        for doc in result.documents:
-            try:
-                locators.append(ActiveKnowledgeIngestionLocator.model_validate(dict(doc.data)))
-            except Exception:  # noqa: BLE001 - isolate malformed locator rows
-                malformed_seen += 1
-                try:
-                    self._store.delete(_ACTIVE_KNOWLEDGE_INGESTION_PARTITION, doc.row_key)
-                    malformed_removed += 1
-                except Exception:  # noqa: BLE001, S112 - continue scan after delete failure
+        while True:
+            for doc in result.documents:
+                if tenant_id is not None and doc.data.get("tenant_id") != tenant_id:
                     continue
+                try:
+                    locators.append(ActiveKnowledgeIngestionLocator.model_validate(dict(doc.data)))
+                except Exception:  # noqa: BLE001 - isolate malformed locator rows
+                    malformed_seen += 1
+                    try:
+                        self._store.delete(_ACTIVE_KNOWLEDGE_INGESTION_PARTITION, doc.row_key)
+                        malformed_removed += 1
+                    except Exception:  # noqa: BLE001, S112 - continue scan after delete failure
+                        continue
+            # Rows are keyed by operation id, so other tenants' rows can fill a whole page.
+            cursor = getattr(result, "next_cursor", None)
+            if tenant_id is None or cursor is None or len(locators) >= limit:
+                break
+            result = self._store.query(_ACTIVE_KNOWLEDGE_INGESTION_PARTITION, limit=limit, cursor=cursor)
         locators.sort(key=lambda item: (item.created_at, item.operation_id))
         return ActiveKnowledgeIngestionLocatorScan(
             locators=tuple(locators),

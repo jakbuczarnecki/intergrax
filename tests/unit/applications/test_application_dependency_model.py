@@ -4,12 +4,16 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
 import pytest
+from intergrax.runtime.observability.exporters.otlp.otlp_dependency import OTLP_OBSERVABILITY_PROFILE_EXTRA
 
 REPO = Path(__file__).resolve().parents[3]
 APPLICATIONS = (
@@ -134,43 +138,133 @@ def test_lkw_selects_slack_and_related_extras() -> None:
         assert extra in joined
 
 
-@pytest.mark.gate
-def test_legal_selects_extras_of_its_shipped_default_providers(monkeypatch: pytest.MonkeyPatch) -> None:
-    from intergrax.applications._shared.runtime_event_delivery_wiring import resolve_observability_export_profile
-    from intergrax.contracts.observability_export import ExporterKind
-    from intergrax.integrations.contracts.base import IntegrationCategory
-    from intergrax.runtime.observability.exporters.otlp.otlp_dependency import OTLP_OBSERVABILITY_PROFILE_EXTRA
+# Prints, per application, what its shipped environment profile binds. The shipped configuration is the
+# profile in code plus the LLM selection that ``.env.example`` sets; no other process setting is kept.
+_BOUND_PROVIDERS_PROBE = """
+import importlib, json, os, pathlib, re, sys
 
-    from legal_application.host.settings import LegalBackendSettings
-    from legal_application.manifest import LEGAL_APPLICATION_MANIFEST
+from intergrax.applications._shared.runtime_event_delivery_wiring import resolve_observability_export_profile
+from intergrax.contracts.observability_export import ExporterKind
+from intergrax.integrations.contracts.base import IntegrationCategory
+from intergrax.llm_adapters.contracts.llm_provider import llm_provider_slug
 
-    for name in list(os.environ):
-        if name.startswith(("LEGAL_", "INTERGRAX_")):
-            monkeypatch.delenv(name)
-    settings = LegalBackendSettings.from_env()
-    environment = LEGAL_APPLICATION_MANIFEST.environment
-    assert environment is not None
-    embedding = environment.integration_profile.slug_for_category(IntegrationCategory.EMBEDDING_PROVIDER)
-    vector_store = environment.integration_profile.slug_for_category(IntegrationCategory.VECTOR_STORE)
-    needed = {
-        f"llm-{settings.legal_llm_provider}",
-        {"ollama": "rag-langchain-embeddings"}[str(embedding)],
-        f"vector-{vector_store}",
+
+def environment_of(app):
+    manifests = importlib.import_module(app + ".manifest")
+    if app == "legal_application":
+        # The legal LLM selection is bound from settings when the host builds its manifest.
+        from legal_application.host.settings import LegalBackendSettings
+        from legal_application.host.wiring import build_legal_manifest
+
+        return build_legal_manifest(LegalBackendSettings.from_env()).environment
+    if app == "governed_contractor_application":
+        # Its manifest declares no environment; the host factory builds this one.
+        from governed_contractor_application.host.environment_profile import (
+            build_governed_contractor_environment_profile,
+        )
+        from governed_contractor_application.host.settings import GovernedContractorBackendSettings
+
+        return build_governed_contractor_environment_profile(GovernedContractorBackendSettings.from_env())
+    declared = [v for v in vars(manifests).values() if type(v).__name__ == "ApplicationManifest"]
+    if not declared:
+        name = next(n for n in vars(manifests) if n.startswith("build_") and n.endswith("_manifest_default"))
+        declared = [getattr(manifests, name)()]
+    return declared[0].environment
+
+
+prefixes = ("INTERGRAX_", "LEGAL_", "RESEARCH_", "DISPUTE_SIM_", "GOVERNED_", "LOCAL_", "LKW_", "LAB_")
+base = {k: v for k, v in os.environ.items() if not k.startswith(prefixes)}
+repo = pathlib.Path(sys.argv[1])
+bound = {}
+for app in sys.argv[2:]:
+    os.environ.clear()
+    os.environ.update(base)
+    example = (repo / "applications" / app / ".env.example").read_text(encoding="utf-8")
+    os.environ.update(re.findall(r"^([A-Z0-9_]*LLM_(?:PROVIDER|MODEL))=(\\S+)", example, re.MULTILINE))
+    env = environment_of(app)
+    integration = env.integration_profile
+    export = resolve_observability_export_profile(env).exporter_kind
+    bound[app] = {
+        "llm": llm_provider_slug(env.llm_profile.provider) if env.llm_profile else None,
+        "embedding": str(integration.slug_for_category(IntegrationCategory.EMBEDDING_PROVIDER) or "") or None,
+        "vector": str(integration.slug_for_category(IntegrationCategory.VECTOR_STORE) or "") or None,
+        "otlp": export in (ExporterKind.OTLP, ExporterKind.DISTRIBUTED_OTLP),
+        "providers": sorted(
+            str(slug)
+            for slug in (
+                integration.slug_for_category(category)
+                for category in (
+                    IntegrationCategory.RELATIONAL_STORE,
+                    IntegrationCategory.RERANK_PROVIDER,
+                    IntegrationCategory.SEARCH_PROVIDER,
+                    IntegrationCategory.DOCUMENT_PARSER,
+                )
+            )
+            if slug
+        ),
     }
-    # The product host runs STRICT, so an OTLP export profile needs the OTLP packages at startup.
-    if resolve_observability_export_profile(environment).exporter_kind in {
-        ExporterKind.OTLP,
-        ExporterKind.DISTRIBUTED_OTLP,
-    }:
-        needed.add(OTLP_OBSERVABILITY_PROFILE_EXTRA)
+print("BOUND=" + json.dumps(bound))
+"""
 
-    data = _load_toml(REPO / "applications" / "legal_application" / "pyproject.toml")
+_EMBEDDING_EXTRAS = {"ollama": "rag-langchain-embeddings"}
+
+# Extra of the root project that carries each other bound provider's client. None: there is nothing to
+# declare. SQLite is in the standard library; ``jina_rerank`` and ``google_cse`` use ``requests``, which no
+# extra names; ``docling`` is carried only by the ``dev`` extra, so no runtime extra can be declared.
+_PROVIDER_EXTRAS: dict[str, str | None] = {
+    "cohere_rerank": "llm-cohere-native",
+    "docling": None,
+    "google_cse": None,
+    "jina_rerank": None,
+    "postgresql": "integrations-postgresql",
+    "sqlite": None,
+}
+
+# Applications whose shipped profile binds a provider their dependency project does not declare. Each entry
+# is the exact gap, so the test fails when it grows and when it is repaired.
+_UNDECLARED_EXTRAS: dict[str, tuple[set[str], str]] = {}
+
+
+@pytest.fixture(scope="module")
+def bound_providers() -> dict[str, dict]:
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)}
+    probe = subprocess.run(
+        [sys.executable, "-c", _BOUND_PROVIDERS_PROBE, str(REPO), *APPLICATIONS],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=REPO,
+        check=False,
+    )
+    assert probe.returncode == 0, probe.stderr[-4000:]
+    [line] = [line for line in probe.stdout.splitlines() if line.startswith("BOUND=")]
+    return json.loads(line.removeprefix("BOUND="))
+
+
+@pytest.mark.gate
+@pytest.mark.parametrize("app_pkg", APPLICATIONS)
+def test_application_declares_extras_of_its_shipped_providers(app_pkg: str, bound_providers: dict[str, dict]) -> None:
+    bound = bound_providers[app_pkg]
+    needed: set[str] = set()
+    if bound["llm"]:
+        needed.add(f"llm-{bound['llm']}")
+    if bound["embedding"]:
+        needed.add(_EMBEDDING_EXTRAS[bound["embedding"]])
+    if bound["vector"]:
+        needed.add(f"vector-{bound['vector']}")
+    if bound["otlp"]:
+        needed.add(OTLP_OBSERVABILITY_PROFILE_EXTRA)
+    needed.update(extra for slug in bound["providers"] if (extra := _PROVIDER_EXTRAS[slug]))
+    assert needed <= set(_load_toml(REPO / "pyproject.toml")["project"]["optional-dependencies"])
+
+    data = _load_toml(REPO / "applications" / app_pkg / "pyproject.toml")
     declared: set[str] = set()
     for dep in data["project"]["dependencies"]:
         match = re.fullmatch(r"Intergrax-ai\[([^\]]+)\]", dep)
         if match:
             declared.update(extra.strip() for extra in match.group(1).split(","))
-    assert needed <= declared, f"legal application lacks extras: {sorted(needed - declared)}"
+    gap, reason = _UNDECLARED_EXTRAS.get(app_pkg, (set(), ""))
+    assert needed - declared == gap, f"{app_pkg}: undeclared extras {sorted(needed - declared)} {reason}"
 
 
 @pytest.mark.gate

@@ -374,7 +374,7 @@ Both blocks are documented in `applications/local_workspace_application/.env.exa
 |----------|-----------------|
 | `LOCAL_WORKSPACE_SLACK_APPROVED_TEAM_ID` | Slack workspace/team ID (`T…`). Not the workspace display name. Read from a real Slack event or Slack workspace metadata. |
 | `LOCAL_WORKSPACE_SLACK_APPROVED_USER_ID` | Slack human user ID (`U…`). Not email, display name, bot user ID, or channel ID. |
-| `LOCAL_WORKSPACE_SLACK_TENANT_ID` | Same tenant ID used as `X-Tenant-Id` on Managed Workspace HTTP. Must already exist - do not invent it. |
+| `LOCAL_WORKSPACE_SLACK_TENANT_ID` | Same tenant ID used as `X-Tenant-Id` on Managed Workspace HTTP. A strict or product host refuses to start when it differs from `LOCAL_WORKSPACE_HOST_TENANT_ID` (the same rule holds for `LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS`). Must already exist - do not invent it. |
 | `LOCAL_WORKSPACE_SLACK_ACTIVE_WORKSPACE_ID` | Workspace ID returned by Managed Workspace API for that tenant. Must already have synchronized/indexed sources. |
 | `LOCAL_WORKSPACE_SLACK_ASK_BASE_URL` | Base URL of the running LKW host. Canonical local: `http://127.0.0.1:8020/`. |
 
@@ -445,6 +445,8 @@ Next task after this closure: `LKW-SLACK-WORKFLOW-1A-OPERATOR-PREFLIGHT`.
 **Runtime:** [ARCHITECTURE.md §9](docs/ARCHITECTURE.md#9-local-os-runtime-and-interaction-model) - Slack is **optional** (§9.4).
 
 **Implementation waves:** [ARCHITECTURE.md §15](docs/ARCHITECTURE.md#15-implementation-plan-derivation-canonical) · [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+
+**Background jobs and tenants:** a host serves one tenant. With the Kafka message bus, each host tenant needs its own task topic (`INTERGRAX_KAFKA_TOPIC`) and consumer group (`INTERGRAX_KAFKA_CONSUMER_GROUP`); the defaults are shared, and hosts of different tenants sharing them take and fail each other's jobs. A separate group alone is not enough, since every group on a topic receives every job. The events, status and results topics (`INTERGRAX_KAFKA_EVENTS_TOPIC`, `INTERGRAX_KAFKA_STATUS_TOPIC`, `INTERGRAX_KAFKA_RESULTS_TOPIC`) are only published to; separate them too when a reader of them may see one tenant only. The Kafka compose files set fixed, single-tenant values. A tenant-bound host also refuses to start when the enabled file watcher names another tenant.
 
 ## Platform stack
 

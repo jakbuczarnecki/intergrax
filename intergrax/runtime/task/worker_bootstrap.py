@@ -334,8 +334,8 @@ def schedule_artifact_retention_sweep(
     Each tick enqueues one sweep per tenant through ``task_queue``, so the sweep is admitted
     like any other background task. The schedule runs only where Celery beat runs.
     """
-    tenants = tuple(tenant_ids)
-    if not tenants or any(not tenant.strip() for tenant in tenants):
+    tenants = tuple(tenant.strip() for tenant in tenant_ids)
+    if not tenants or not all(tenants):
         raise ValueError("a retention sweep schedule needs non-blank tenant ids")
     if interval_seconds <= 0:
         raise ValueError("the retention sweep interval must be positive")

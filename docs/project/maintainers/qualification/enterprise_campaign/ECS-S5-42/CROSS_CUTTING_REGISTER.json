@@ -1,5 +1,5 @@
 {
-  "input_revision": "7a842b01db769a8dc3bbdbb6932a17d426b51bda",
+  "input_revision": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
   "item": "ECS-S5-42-D",
   "rows": [
     {
@@ -6672,6 +6672,432 @@
       "title": "Graph context block ignored the BEFORE_CONTEXT_BUILD hook block"
     },
     {
+      "commit": "00a005f8990da328ec7aaa817e7944a0e121dc92",
+      "group": "curated",
+      "id": "FIXD-H1",
+      "note": "Explicit legal setting, else INTERGRAX_LLM_*, else refused.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 130,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
+        "quote": "### H1 (MEDIUM"
+      },
+      "status": "FIXED",
+      "test": "applications/legal_application/tests/host/test_legal_llm_selection.py",
+      "title": "The legal host did not build from the documented LEGAL_LLM_PROVIDER setting"
+    },
+    {
+      "commit": "00a005f8990da328ec7aaa817e7944a0e121dc92",
+      "group": "curated",
+      "id": "FIXD-H2",
+      "note": "Test only; fails with the tenant condition removed from matches_payload.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 139,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
+        "quote": "### H2 (LOW"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/workspaces/test_managed_workspace_api.py",
+      "title": "The LKW two-tenant node passed without the store tenant filter"
+    },
+    {
+      "group": "curated",
+      "id": "FIXD-H5",
+      "refs": [],
+      "settle": "Decide whether /ops/dashboard health, unified and governance reads must require a tenant; then add the refusal and its test, or record the host-level aggregates as intended.",
+      "severity": "INFO",
+      "source": {
+        "line": 162,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
+        "quote": "### H5 (INFO"
+      },
+      "status": "OPEN_EC",
+      "title": "Dashboard reads are open to an authenticated caller without a tenant",
+      "work": "waits"
+    },
+    {
+      "basis": "The option is off by default; the legal BUILD_AND_DEPLOY.md now says it needs the mcp extra (commit 00a005f899). The extra is not declared and the MCP host was not started.",
+      "group": "curated",
+      "id": "FIXD-H6",
+      "kind": "delivered_fix",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 168,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
+        "quote": "### H6 (INFO"
+      },
+      "status": "DISPOSITIONED",
+      "title": "LEGAL_INCLUDE_MCP=true needs the undeclared mcp extra"
+    },
+    {
+      "commit": "00a005f8990da328ec7aaa817e7944a0e121dc92",
+      "group": "curated",
+      "id": "FIXE-EXTRAS",
+      "note": "observability-otlp and rag-langchain-embeddings declared; not run in a container.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 466,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "binds embeddings to `ollama` and lists `vector-qdrant` only"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/applications/test_application_dependency_model.py",
+      "title": "dispute_sim and research did not declare the embedding and OTLP extras they bind"
+    },
+    {
+      "commit": "c0974cee9580ca492a00534da2f9f546859cd30c",
+      "group": "curated",
+      "id": "FIXE-EXTRAS-OPEN",
+      "note": "Extras declared and the derived test extended; providers with no runtime extra are row FIXF-NO-EXTRA. No image was built.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 511,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "The dependency test names the gaps it found outside this item"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/applications/test_application_dependency_model.py",
+      "title": "Other applications bind providers whose extras they do not declare"
+    },
+    {
+      "files": [
+        "pyproject.toml",
+        "tests/unit/applications/test_application_dependency_model.py"
+      ],
+      "group": "curated",
+      "id": "FIXF-NO-EXTRA",
+      "refs": [],
+      "settle": "Add runtime extras to the root project for docling and requests and declare them, or change what the profiles bind.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 570,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Providers with no runtime extra to declare"
+      },
+      "status": "OPEN_EC",
+      "test": "tests/unit/applications/test_application_dependency_model.py",
+      "title": "docling, and the providers that import requests, have no runtime extra an application can declare",
+      "work": "now"
+    },
+    {
+      "commit": "acfa19f27d9166dbe380e25507d53bfb160a69c1",
+      "group": "curated",
+      "id": "FIXE-LKW-QUEUE",
+      "note": "The two-tenant node runs both workers again. Residuals: rows FIXF-UNBOUND-AUTHORITY and FIXF-RECOVERY-LIST.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 525,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### X1 repaired (MEDIUM)"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "title": "With two tenant-bound LKW hosts on one durable store, a worker claims the other tenant's sync job and the sync fails"
+    },
+    {
+      "basis": "The authority then accepts client-named tenants, so the worker has to serve them; the LKW factory composed no such host in a test run.",
+      "group": "curated",
+      "id": "FIXF-UNBOUND-AUTHORITY",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 546,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Residual: a host whose authority binds no tenant stays unbound"
+      },
+      "status": "DISPOSITIONED",
+      "title": "A composition whose tenant authority binds no tenant keeps a worker that claims every tenant's jobs"
+    },
+    {
+      "commit": "0ba068ebe0de1992df233e1575f820695c2d2395",
+      "group": "curated",
+      "id": "FIXF-RECOVERY-LIST",
+      "note": "Check finding V2. A fail-closed host now refuses to start (local_workspace_host_recovery_tenant_mismatch) when either setting names another tenant; a laboratory host is unchanged. Not independently checked.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 554,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Residual (MEDIUM): a recovery list"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "title": "A fail-closed LKW host whose recovery list names another tenant stays unbound and can fail that tenant's folder job"
+    },
+    {
+      "commit": "0ba068ebe0de1992df233e1575f820695c2d2395",
+      "group": "curated",
+      "id": "FIXF-V1",
+      "note": "A tenant-bound host recovers its own tenant's locators only; a locator with no readable tenant is left in place by it. Not independently checked.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 23,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V1 (MEDIUM"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_host_ingestion_recovery_tenant.py",
+      "title": "LKW startup ingestion recovery fails, requeues and removes other tenants' operations"
+    },
+    {
+      "commit": "59c9700b833ed6edf11c8748c7838237873f5765",
+      "group": "curated",
+      "id": "FIXF-V3",
+      "note": "A bound claim and recovery count only own rows against their bound and read on to the partition end. The stored key format and the accepted tenant ids are unchanged. Not independently checked.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 47,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V3 (LOW)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_tenant_scans.py",
+      "title": "A tenant id containing ':' shares the row key prefix of a shorter tenant, whose bounded claim and recovery scans its rows can fill"
+    },
+    {
+      "commit": "59c9700b833ed6edf11c8748c7838237873f5765",
+      "group": "curated",
+      "id": "FIXF-V5",
+      "note": "The store serves the whole query contract; it also writes floats as Decimal and reads consistently, without which the queue could not run on it. Checked over a fake table only, not against DynamoDB. Not independently checked.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 62,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V5 (LOW"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "The DynamoDB document store rejects the cursor and row_key_upper_bound arguments of the queue claim"
+    },
+    {
+      "commit": "59c9700b833ed6edf11c8748c7838237873f5765",
+      "group": "curated",
+      "id": "FIXF-V6",
+      "note": "Delayed promotion is limited to the bound tenant; a padded tenant id is refused at worker binding. Not independently checked.",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 68,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+        "quote": "### V6 (INFO)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_tenant_scans.py",
+      "title": "Delayed promotion has no tenant, and a padded tenant id is claimed by no bound worker"
+    },
+    {
+      "commit": "be2022a332138d68574ad9734f28a06f1e9799f5",
+      "group": "curated",
+      "id": "FIXH-PADDED-ENQUEUE",
+      "note": "Enqueue refuses a padded or empty tenant id with ValueError; no caller relying on such an id was found. Not independently checked.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 666,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Open: a padded tenant id is accepted by enqueue"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_tenant_scans.py",
+      "title": "A job enqueued under a tenant id with surrounding spaces is never claimed; its index row is dropped"
+    },
+    {
+      "commit": "be2022a332138d68574ad9734f28a06f1e9799f5",
+      "group": "curated",
+      "id": "FIXH-DYNAMO-CONDITIONAL",
+      "note": "DynamoDB ConditionExpression writes; only ConditionalCheckFailedException means no match; a table without these writes is not offered as conditional. Exercised over a fake table only, not against DynamoDB. Not independently checked.",
+      "refs": [],
+      "severity": "UNRATED",
+      "source": {
+        "line": 671,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "### Open: the DynamoDB document store has no conditional writes"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "The task queue over DynamoDB has per-instance exclusion only, so two hosts can claim one task"
+    },
+    {
+      "group": "curated",
+      "id": "FIXE-CONTAINER-ENTRY",
+      "refs": [],
+      "settle": "Decide which process root owns lifecycle activation in a container; then point each Dockerfile at it and verify the health check with a built image.",
+      "severity": "UNRATED",
+      "source": {
+        "line": 509,
+        "path": "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+        "quote": "cannot pass."
+      },
+      "status": "OPEN_EC",
+      "title": "The legal, research, dispute_sim and governed_contractor images start a placeholder that refuses every request, so their health check cannot pass",
+      "work": "waits"
+    },
+    {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-G1",
+      "note": "The host execution gate already refused a job of a covered foreign tenant (host_tenant_mismatch, test_lkw_background_foreign_tenant.py). Product change: a tenant-bound host refuses at start an enabled file watcher of another tenant. Shared Kafka topic and consumer group: documented in .env.example and README only, no code change.",
+      "refs": [],
+      "severity": "MEDIUM",
+      "source": {
+        "line": 25,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### G1 (MEDIUM"
+      },
+      "status": "FIXED",
+      "test": "applications/local_workspace_application/tests/host/test_lkw_sync_worker_host_binding.py",
+      "title": "The background ingest consumer was not traced to be limited to the host tenant"
+    },
+    {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-I1",
+      "note": "The sweep schedule strips tenant ids; the reason in the enqueue comment is corrected. The wake claim is unchanged.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 160,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I1 (LOW)"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/runtime/task/test_retention_sweep_trigger_and_evidence.py",
+      "title": "A padded tenant id could be claimed by a wake claim; it ended the retention sweep tick"
+    },
+    {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-H4",
+      "note": "Test only; fails under the checker mutations m12 and m14.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 77,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H4, LOW"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "No test held the DynamoDB full-range read over one batch or the table-derived cursor key"
+    },
+    {
+      "commit": "fa1087beec4d9fc53c3cf33bf36ee1c9720795cf",
+      "group": "curated",
+      "id": "FIXGH-I2",
+      "note": "Test only; fails under the checker mutation f6.",
+      "refs": [],
+      "severity": "LOW",
+      "source": {
+        "line": 178,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I2 (LOW"
+      },
+      "status": "FIXED",
+      "test": "tests/unit/queueing/test_document_store_queue_on_dynamodb.py",
+      "title": "No test held a table with only some conditional writes"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-H1",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept the DynamoDB number range and type change (1.0 read as 1, decimal exceptions out of range) as a limitation, or order a typed number encoding with a store error.",
+      "severity": "LOW",
+      "source": {
+        "line": 41,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H1 (LOW)"
+      },
+      "status": "OPEN_EC",
+      "title": "DynamoDB number round trip changes some values or refuses them",
+      "work": "waits"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-H2",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept the repeated read of a foreign delayed backlog as a limitation, or order a delayed index keyed by tenant.",
+      "severity": "LOW",
+      "source": {
+        "line": 50,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H2 (LOW)"
+      },
+      "status": "OPEN_EC",
+      "title": "A bound claim reads all due foreign delayed rows on every poll",
+      "work": "waits"
+    },
+    {
+      "basis": "The pass is the all-tenant republisher of a shared queue: pending_wake_candidates returns due PENDING rows of every tenant, so it promotes them first. Promotion claims and runs nothing; each wake claim is bound to the tenant of its handle. No record claims a bound republish pass.",
+      "group": "curated",
+      "id": "FIXGH-H3",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 60,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### H3 (INFO)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "The wake republish pass promotes every tenant's delayed rows"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-I3",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept per-instance exclusion with no log for such a store as a limitation, or order a log line or a refusal where the queue gets a store without compare-and-set.",
+      "severity": "INFO",
+      "source": {
+        "line": 183,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I3 (INFO)"
+      },
+      "status": "OPEN_EC",
+      "title": "A DynamoDB store built from the class or injected stays without compare-and-set, silently",
+      "work": "waits"
+    },
+    {
+      "basis": "The check reproduced that every value this store writes matches both the read-back and the original data, and that a missing row returns False as in the other stores. The non-matching cases need a writer other than this store and end in no write.",
+      "group": "curated",
+      "id": "FIXGH-I4",
+      "kind": "no_action",
+      "refs": [],
+      "severity": "INFO",
+      "source": {
+        "line": 193,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I4 (INFO)"
+      },
+      "status": "DISPOSITIONED",
+      "title": "DynamoDB comparison semantics against the other stores"
+    },
+    {
+      "group": "curated",
+      "id": "FIXGH-I5",
+      "refs": [],
+      "settle": "Waiting for the Operator decision: accept both as limitations of the DynamoDB store, or order re-read on a failed condition and TTL support, checked against a DynamoDB service.",
+      "severity": "INFO",
+      "source": {
+        "line": 203,
+        "path": "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
+        "quote": "### I5 (INFO"
+      },
+      "status": "OPEN_EC",
+      "title": "Resent conditional write returns False after a landed write; ttl_seconds is ignored",
+      "work": "waits"
+    },
+    {
       "basis": "Closed in the Campaign B closure row and accepted by independent verdict 5.",
       "group": "campaign_b",
       "id": "B:W2:ECS-S5-02",
@@ -8086,6 +8512,9 @@
       "ECS-S5-30/SURFACE_CLASSIFICATION_RECORD.md",
       "ECS-S5-31/REQUALIFICATION_BINDINGS.md",
       "ECS-S5-42/CROSS_CUTTING_REGISTER_RECORD.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXD.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXF.md",
+      "ECS-S5-42/INDEPENDENT_CHECK_FIXG_FIXH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_REC.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH.md",
       "ECS-S5-42/INDEPENDENT_CHECK_SCH2.md",
@@ -8652,7 +9081,7 @@
     "acceptance": {
       "claim": "Producer view only. No clause is claimed as met by this record.",
       "clause_1_every_finding_dispositioned_or_exact_blocked": "NOT MET",
-      "clause_1_reason": "27 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
+      "clause_1_reason": "34 rows are OPEN_EC; an exact blocker is not a disposition (specification 1.8).",
       "clause_2_reason": "OPEN_EC rows with severity BLOCKER: none",
       "clause_2_zero_ec_owned_unresolved_blocker": "MET",
       "clause_3_independent_verification_recorded": "OPEN",
@@ -8661,20 +9090,22 @@
     "by_severity": {
       "BLOCKER": 2,
       "HIGH": 17,
-      "INFO": 35,
-      "LOW": 89,
-      "MEDIUM": 39,
+      "INFO": 42,
+      "LOW": 97,
+      "MEDIUM": 44,
       "MEDIUM-LOW": 1,
-      "UNRATED": 233
+      "UNRATED": 240
     },
     "by_status": {
-      "DISPOSITIONED": 143,
+      "DISPOSITIONED": 147,
       "EXACT_BLOCKED": 115,
-      "FIXED": 131,
-      "OPEN_EC": 27
+      "FIXED": 147,
+      "OPEN_EC": 34
     },
     "ec_owned_unresolved_blocker": [],
-    "open_ec_now": [],
+    "open_ec_now": [
+      "FIXF-NO-EXTRA"
+    ],
     "open_ec_waits": [
       "A2-001",
       "A2-017",
@@ -8693,6 +9124,12 @@
       "B:EQOA-A3-019",
       "CUR-B3",
       "CUR-B5",
+      "FIXD-H5",
+      "FIXE-CONTAINER-ENTRY",
+      "FIXGH-H1",
+      "FIXGH-H2",
+      "FIXGH-I3",
+      "FIXGH-I5",
       "R-J-REUSE-STALE",
       "R-REG6-A2029-CITING",
       "R-REG6-FRZ-EVOL",
@@ -8708,11 +9145,11 @@
       "DISPOSITIONED": {
         "BLOCKER": 1,
         "HIGH": 5,
-        "INFO": 20,
+        "INFO": 23,
         "LOW": 23,
         "MEDIUM": 12,
         "MEDIUM-LOW": 1,
-        "UNRATED": 81
+        "UNRATED": 82
       },
       "EXACT_BLOCKED": {
         "BLOCKER": 1,
@@ -8724,20 +9161,20 @@
       },
       "FIXED": {
         "HIGH": 4,
-        "INFO": 9,
-        "LOW": 49,
-        "MEDIUM": 14,
-        "UNRATED": 55
+        "INFO": 10,
+        "LOW": 55,
+        "MEDIUM": 19,
+        "UNRATED": 59
       },
       "OPEN_EC": {
         "HIGH": 2,
-        "INFO": 3,
-        "LOW": 3,
+        "INFO": 6,
+        "LOW": 5,
         "MEDIUM": 3,
-        "UNRATED": 16
+        "UNRATED": 18
       }
     },
-    "total": 416
+    "total": 443
   },
   "version": 1
 }

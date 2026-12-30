@@ -2280,7 +2280,7 @@ name = "intergrax-assistant-application"
 version = "0.1.0"
 source = { virtual = "applications/intergrax_assistant_application" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["llm-ollama"] },
     { name = "intergrax-assistant-agent" },
     { name = "intergrax-echo-agent" },
     { name = "intergrax-legal-agent" },
@@ -2289,7 +2289,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["llm-ollama"], editable = "." },
     { name = "intergrax-assistant-agent", editable = "agents/intergrax_assistant" },
     { name = "intergrax-echo-agent", editable = "agents/echo" },
     { name = "intergrax-legal-agent", editable = "agents/legal" },
@@ -2301,13 +2301,13 @@ name = "intergrax-attestation-demo"
 version = "0.1.0"
 source = { virtual = "applications/attestation_demo" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["llm-ollama"] },
     { name = "intergrax-boundary-demo-agent" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["llm-ollama"], editable = "." },
     { name = "intergrax-boundary-demo-agent", editable = "agents/boundary_demo" },
 ]
 
@@ -2360,7 +2360,7 @@ name = "intergrax-dispute-sim-application"
 version = "0.1.0"
 source = { virtual = "applications/dispute_sim_application" }
 dependencies = [
-    { name = "intergrax-ai", extra = ["vector-qdrant"] },
+    { name = "intergrax-ai", extra = ["llm-cohere-native", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"] },
     { name = "intergrax-dispute-analyst-agent" },
     { name = "intergrax-dispute-intake-agent" },
     { name = "intergrax-dispute-scenario-agent" },
@@ -2369,7 +2369,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
+    { name = "intergrax-ai", extras = ["llm-cohere-native", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"], editable = "." },
     { name = "intergrax-dispute-analyst-agent", editable = "agents/dispute_analyst" },
     { name = "intergrax-dispute-intake-agent", editable = "agents/dispute_intake" },
     { name = "intergrax-dispute-scenario-agent", editable = "agents/dispute_scenario" },
@@ -2414,14 +2414,14 @@ name = "intergrax-governed-contractor-application"
 version = "0.1.0"
 source = { virtual = "applications/governed_contractor_application" }
 dependencies = [
-    { name = "intergrax-ai", extra = ["vector-qdrant"] },
+    { name = "intergrax-ai", extra = ["integrations-postgresql", "observability-otlp", "vector-qdrant"] },
     { name = "intergrax-external-contractor-adapter-agent" },
     { name = "packaging" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
+    { name = "intergrax-ai", extras = ["integrations-postgresql", "observability-otlp", "vector-qdrant"], editable = "." },
     { name = "intergrax-external-contractor-adapter-agent", editable = "agents/external_contractor_adapter" },
     { name = "packaging", specifier = ">=24,<26" },
 ]
@@ -2442,7 +2442,7 @@ name = "intergrax-lab-application"
 version = "0.1.0"
 source = { virtual = "applications/lab_application" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["llm-ollama"] },
     { name = "intergrax-echo-agent" },
     { name = "intergrax-lab-agent" },
     { name = "intergrax-problem-radar-agent" },
@@ -2452,7 +2452,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["llm-ollama"], editable = "." },
     { name = "intergrax-echo-agent", editable = "agents/echo" },
     { name = "intergrax-lab-agent", editable = "agents/lab" },
     { name = "intergrax-problem-radar-agent", editable = "agents/problem_radar" },
@@ -2476,13 +2476,13 @@ name = "intergrax-legal-application"
 version = "0.1.0"
 source = { virtual = "applications/legal_application" }
 dependencies = [
-    { name = "intergrax-ai", extra = ["llm-ollama", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"] },
+    { name = "intergrax-ai", extra = ["llm-cohere-native", "llm-ollama", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"] },
     { name = "intergrax-legal-agent" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", extras = ["llm-ollama", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"], editable = "." },
+    { name = "intergrax-ai", extras = ["llm-cohere-native", "llm-ollama", "observability-otlp", "rag-langchain-embeddings", "vector-qdrant"], editable = "." },
     { name = "intergrax-legal-agent", editable = "agents/legal" },
 ]
 
@@ -2524,7 +2524,7 @@ name = "intergrax-local-workspace-application"
 version = "0.1.0"
 source = { virtual = "applications/local_workspace_application" }
 dependencies = [
-    { name = "intergrax-ai", extra = ["integrations-kafka", "integrations-mongodb", "integrations-sentry", "integrations-slack", "llm-ollama", "parsing-web", "rag-langchain-embeddings", "vector-qdrant"] },
+    { name = "intergrax-ai", extra = ["integrations-kafka", "integrations-mongodb", "integrations-sentry", "integrations-slack", "llm-ollama", "observability-otlp", "parsing-web", "rag-langchain-embeddings", "vector-qdrant"] },
     { name = "intergrax-local-indexer-agent" },
     { name = "intergrax-local-search-agent" },
     { name = "intergrax-local-synthesizer-agent" },
@@ -2541,7 +2541,7 @@ certification = [
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", extras = ["integrations-slack", "integrations-mongodb", "integrations-sentry", "integrations-kafka", "llm-ollama", "vector-qdrant", "rag-langchain-embeddings", "parsing-web"], editable = "." },
+    { name = "intergrax-ai", extras = ["integrations-slack", "integrations-mongodb", "integrations-sentry", "integrations-kafka", "llm-ollama", "observability-otlp", "vector-qdrant", "rag-langchain-embeddings", "parsing-web"], editable = "." },
     { name = "intergrax-local-indexer-agent", editable = "agents/local_indexer" },
     { name = "intergrax-local-search-agent", editable = "agents/local_search" },
     { name = "intergrax-local-synthesizer-agent", editable = "agents/local_synthesizer" },
@@ -2583,13 +2583,13 @@ name = "intergrax-poc-template-application"
 version = "0.1.0"
 source = { virtual = "applications/poc_template_application" }
 dependencies = [
-    { name = "intergrax-ai" },
+    { name = "intergrax-ai", extra = ["llm-ollama"] },
     { name = "intergrax-echo-agent" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", editable = "." },
+    { name = "intergrax-ai", extras = ["llm-ollama"], editable = "." },
     { name = "intergrax-echo-agent", editable = "agents/echo" },
 ]
 
@@ -2620,13 +2620,13 @@ name = "intergrax-research-application"
 version = "0.1.0"
 source = { virtual = "applications/research_application" }
 dependencies = [
-    { name = "intergrax-ai", extra = ["vector-qdrant"] },
+    { name = "intergrax-ai", extra = ["observability-otlp", "rag-langchain-embeddings", "vector-qdrant"] },
     { name = "intergrax-research-agent" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "intergrax-ai", extras = ["vector-qdrant"], editable = "." },
+    { name = "intergrax-ai", extras = ["observability-otlp", "rag-langchain-embeddings", "vector-qdrant"], editable = "." },
     { name = "intergrax-research-agent", editable = "agents/research" },
 ]
 

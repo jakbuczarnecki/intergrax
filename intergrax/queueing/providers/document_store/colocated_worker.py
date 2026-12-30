@@ -117,7 +117,15 @@ class DocumentStoreTaskWorker:
         retry_policy: RetryPolicy | None = None,
         idempotency_store: IdempotencyStore | None = None,
         lease_heartbeat_interval_seconds: float | None = None,
+        tenant_id: str | None = None,
     ) -> None:
+        if tenant_id is not None and not tenant_id.strip():
+            raise ValueError("document_store_task_worker_tenant_blank")
+        # Enqueue stores the tenant verbatim, so a padded id is refused rather than stripped.
+        if tenant_id is not None and tenant_id != tenant_id.strip():
+            raise ValueError("document_store_task_worker_tenant_padded")
+        # A bound worker claims and recovers only this tenant's rows; None serves every tenant.
+        self._tenant_id = tenant_id
         if retry_policy is not None:
             retry_policy.validate()
         self._retry_policy = retry_policy
@@ -156,6 +164,7 @@ class DocumentStoreTaskWorker:
         recovery_budget = self._retry_policy.max_retries if self._retry_policy is not None else None
         for handle, request in self._queue.recover_interrupted_running(
             max_retries=recovery_budget,
+            tenant_id=self._tenant_id,
         ):
             if self._on_interrupted is not None:
                 try:
@@ -214,6 +223,7 @@ class DocumentStoreTaskWorker:
         owner_id = f"document-worker-{os.getpid()}"
         try:
             claimed = self._queue.claim_pending(
+                tenant_id=self._tenant_id,
                 limit=self._claim_limit,
                 claim_context=TaskRowClaimContext(
                     owner_id=owner_id,

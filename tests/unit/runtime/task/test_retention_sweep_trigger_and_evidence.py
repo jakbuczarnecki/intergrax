@@ -10,6 +10,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from intergrax.contracts.artifact_ref import ArtifactRetentionClass
+from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
+from intergrax.queueing.providers.document_store import DocumentStoreTaskQueue
 from intergrax.runtime.nexus.artifacts import retention
 from intergrax.runtime.persistence.sqlite_opens import open_artifact_store_at
 from intergrax.runtime.task.worker_bootstrap import (
@@ -44,6 +46,17 @@ def test_the_periodic_trigger_enqueues_one_sweep_per_tenant() -> None:
     assert [r.tenant_id for r in requests] == ["t-a", "t-b"]
     assert {r.task_name for r in requests} == {retention.ARTIFACT_RETENTION_SWEEP_TASK_NAME}
     assert len({r.idempotency_key for r in requests}) == 2
+
+
+def test_a_padded_tenant_id_does_not_end_the_tick_for_the_tenants_after_it() -> None:
+    app = _BeatApp()
+    queue = DocumentStoreTaskQueue(InMemoryDocumentStore())
+
+    schedule_artifact_retention_sweep(app, queue, tenant_ids=(" t-a ", "t-b"), interval_seconds=60.0)
+    app.tasks[ARTIFACT_RETENTION_SWEEP_TRIGGER_NAME]()
+
+    assert queue.claim_pending(tenant_id="t-a", limit=8)
+    assert queue.claim_pending(tenant_id="t-b", limit=8)
 
 
 @pytest.mark.parametrize(("tenants", "interval"), [((), 60.0), ((" ",), 60.0), (("t-a",), 0.0)])

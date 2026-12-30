@@ -39,11 +39,14 @@
 
         | Variable | Default | Role |
         |----------|---------|------|
-        | ``LEGAL_LLM_PROVIDER`` | ``ollama`` | :class:`~intergrax.llm_adapters.contracts.llm_provider.LLMProvider` slug |
-        | ``LEGAL_LLM_MODEL`` | (empty) | Optional model/deployment override for :class:`~intergrax.llm_adapters.registry.profile.LLMProfile` |
+        | ``LEGAL_LLM_PROVIDER`` | (unset) | :class:`~intergrax.llm_adapters.contracts.llm_provider.LLMProvider` slug; wins over ``INTERGRAX_LLM_PROVIDER`` |
+        | ``LEGAL_LLM_MODEL`` | (empty) | Model for ``LEGAL_LLM_PROVIDER``; ignored when ``LEGAL_LLM_PROVIDER`` is unset |
+        | ``INTERGRAX_LLM_PROVIDER`` / ``INTERGRAX_LLM_MODEL`` | (unset) | Used when ``LEGAL_LLM_PROVIDER`` is unset |
         | ``INTERGRAX_LLM_METRICS_ENABLED`` | ``false`` | Per-tenant/provider token/latency counters |
         | ``calls_per_minute`` (in profile options) | - | Optional LLM rate limit per provider |
         | ``circuit_breaker_threshold`` (in profile options) | - | Optional fail-fast after N errors |
+
+        No provider is chosen by default: with neither ``LEGAL_LLM_PROVIDER`` nor ``INTERGRAX_LLM_PROVIDER`` set, and for an unregistered slug, the host refuses to start. The application dependency project installs the ``llm-ollama`` extra only; another provider needs its extra added there.
 
         Metrics HTTP (optional): ``register_llm_metrics_routes(app)`` → ``GET /metrics/llm``. See [architecture/LLM_ADAPTERS.md](../../../docs/project/architecture/LLM_ADAPTERS.md).
 
@@ -63,6 +66,8 @@
         ``LEGAL_PRODUCT_PROFILE=research`` sets the RAG, websearch, and tool-decision settings by default (override with env); the manifest limitation above applies.
 
         Wire vectorstore / websearch backends in ``host/tool_wiring.py`` when enabling RAG/websearch in production. Set ``INTERGRAX_INTEGRATION_DOCUMENT_PARSER=docling`` (and optional ``INTERGRAX_INTEGRATION_RERANK_PROVIDER``) for ingestion/rerank governance. See [`intergrax/tools/USAGE.md`](../../../intergrax/tools/USAGE.md).
+
+        ``LEGAL_INCLUDE_MCP=true`` mounts the MCP server and needs the ``mcp`` extra of ``Intergrax-ai`` (``fastmcp``), which the application dependency project does not declare.
 
         ---
 

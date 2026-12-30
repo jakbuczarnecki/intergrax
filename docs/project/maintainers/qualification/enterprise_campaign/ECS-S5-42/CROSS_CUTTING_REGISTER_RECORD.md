@@ -468,3 +468,250 @@ Observed while reading, not repaired (outside this item):
   by default. The missing extra is latent. Not run.
 
 Nothing here is independently verified.
+
+## Repair of the FIXD check findings and two further observations
+
+ECS-S5-42-FIXE, input revision `00a005f8990da328ec7aaa817e7944a0e121dc92` (the product commit). Findings of `INDEPENDENT_CHECK_FIXD.md`.
+
+| finding | repair | test | what is left |
+|---|---|---|---|
+| H1 | `LEGAL_LLM_PROVIDER` / `LEGAL_LLM_MODEL` select the legal host's LLM profile; else `INTERGRAX_LLM_*`; else no profile (refused). An unknown provider is refused. | `test_legal_llm_selection.py` (3 of its 5 cases failed before the change) | The adapter registry is replaced by a recorder; no model was called. The application declares `llm-ollama` only. |
+| H2 | Test only: after both owners search, the other tenant's vector records are stored under the owner's workspace id and the store may return the owner's records only. | `test_managed_workspace_api.py` | See below. |
+| H5 | Not repaired. | - | A decision is needed. |
+| H6 | The legal `BUILD_AND_DEPLOY.md` says that `LEGAL_INCLUDE_MCP=true` needs the `mcp` extra. | - | The extra is still not declared. The MCP host was not started. |
+| dispute_sim and research extras | Both declare `observability-otlp` and `rag-langchain-embeddings`. `uv.lock` changed only in their dependency edges. | `test_application_dependency_model.py` (now derived from each shipped environment profile) | Not run in a container. |
+
+H2 under mutation: with the tenant condition removed from `matches_payload`, the node fails at the store assertion: the
+store query returns nothing, because the reconstruction of a hit also checks the scope and refuses the foreign record
+(read from `native_provider_boundary.py`, not traced in the run). Workspace ids are server-generated `uuid4` values, so
+the product does not give two tenants the same id.
+
+H3 and H4 of the check are repaired in another item; no rows are added for them here.
+
+### X1: an LKW host's sync worker takes queued jobs of another tenant
+
+Cause of the `host_tenant_mismatch` seen while strengthening the test. It does not depend on the workspace id.
+
+- The LKW sync worker is built over the document store queue (`local_workspace_application/workspaces/sync_runtime.py`).
+  `DocumentStoreTaskWorker._drain` calls `claim_pending` without a tenant (`queueing/providers/document_store/colocated_worker.py:216`),
+  and `claim_pending` then takes pending rows of every tenant (`document_store_task_queue.py:785`, filter only when
+  `tenant_id` is given).
+- The claiming host runs the job through `TenantBoundHostTaskExecution`, which refuses another tenant
+  (`runtime/task/host_tenant_gate.py:35`). The operation ends `failed` with `host_tenant_mismatch`.
+- So with two hosts, one per tenant, on one durable store (the same `INTERGRAX_MONGODB_URI`), a tenant's own sync fails
+  whenever the other host's worker claims it first. Nothing foreign is executed or read: the gate fails closed.
+- Seen in two of three runs of the two-tenant node while both workers ran. The node now stops the first host's worker before
+  the second host syncs. Not run with MongoDB or two processes. Other users of the worker were not checked.
+
+### Container entry points and remaining extras
+
+- The `docker/Dockerfile` of legal, research, dispute_sim and governed_contractor starts `<app>.host.main:app`, a
+  `StrictProductionAsgiPlaceholder` that refuses every request, so the image `HEALTHCHECK` on `/health` cannot pass.
+  Read in each Dockerfile and `host/main.py`; no image was built.
+- The dependency test names the gaps it found outside this item in `_UNDECLARED_EXTRAS`: `observability-otlp` for
+  local_workspace_application and governed_contractor_application, `llm-ollama` for attestation_demo,
+  intergrax_assistant, lab and poc_template. The PostgreSQL store, rerank, search and document parser providers were not
+  checked.
+
+Runs: legal `tests/host` and `tests/serving` (51 passed); the dependency, env contract, LLM and read allowlist wiring and
+legal manifest and skill tests (60 passed); the LKW workspace API file with the dispute_sim and research host tests (38
+passed, the two-tenant node failed on X1 in its earlier form); the final node (passed; failed with the tenant condition
+removed); the legal dependency case with `llm-ollama` removed (failed). Nothing here is independently verified.
+
+## Tenant-bound queue worker and remaining extras (FIXF)
+
+Product commit `c0974cee9580ca492a00534da2f9f546859cd30c`.
+
+### X1 repaired (MEDIUM): the worker claims for the host's tenant and the LKW host binds it
+
+Severity MEDIUM: a tenant reads no other tenant's data (the execution gate fails closed), but one tenant's host can
+make another tenant's job fail. It needs two tenant-bound hosts on one durable store. Library change in `c0974cee9580ca492a00534da2f9f546859cd30c`, LKW
+wiring in `acfa19f27d9166dbe380e25507d53bfb160a69c1`.
+
+- `DocumentStoreTaskWorker` takes an optional `tenant_id`. Bound, it claims and recovers that tenant's rows only;
+  unbound, it behaves as before. Both scans read by the `<tenant>:` row key prefix, so foreign rows do not use up the
+  bounded pending scan (tested with 1100 foreign rows). A tenant id containing `:` would share a prefix; the row's
+  tenant is still compared.
+- Queue passes: the claim and the recovery of interrupted running rows are filtered. The promotion of due delayed rows
+  stays shared: it moves rows to the pending index and settles nothing. Stale index cleanup inside a claim reads the
+  bound tenant's rows only. Dead-lettering happens only when a claimed or recovered row is settled. Wake republishing
+  claims nothing.
+- The vendor knowledge sync worker is bound. Its queue was already namespaced per tenant.
+- LKW: the factory passes the tenant authority's `host_bound_tenant_id`, which is set on a fail-closed posture only,
+  through `mount_managed_workspace_routes` to `build_managed_workspace_sync_runtime`. The raw configured tenant is not
+  passed: an authority that accepts client-named tenants must have a worker that serves them.
+- The two-tenant node is a strict composition. Its worker stop is removed, and it checks that the first host leaves a
+  job of the second tenant pending. It and the new host test failed before the wiring.
+
+### Residual: a host whose authority binds no tenant stays unbound
+
+The LKW factory always passes a registry projection, and manifest development assembly (any environment that is not
+strict) refuses one, so the factory composed no laboratory host in a test run. The test of the unbound case therefore
+makes only the posture read by the tenant authority laboratory. A composition that calls
+`mount_managed_workspace_routes` without the tenant stays unbound as before; `model_runtime_proof` builds its own
+runtime that way.
+
+### Residual (MEDIUM): a recovery list that names another tenant leaves the worker unbound
+
+When `LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS` or `LOCAL_WORKSPACE_SLACK_TENANT_ID` names a tenant other
+than the host's, the worker stays unbound, because connected-source sync does not pass the execution gate and those
+jobs must still run. Such a host can still claim another host's folder job on a shared store and fail it. The shipped
+settings and `.env.example` leave both values empty, so no shipped configuration produces this; an operator can, and
+nothing compares either value with the host tenant.
+
+### Extras
+
+- `llm-ollama` for attestation_demo, intergrax_assistant, lab and poc_template; `observability-otlp` for
+  local_workspace and governed_contractor; `integrations-postgresql` for governed_contractor; `llm-cohere-native` for
+  legal and dispute_sim (the only extra that names `cohere`). `uv.lock` changed only in those dependency edges.
+- The dependency test now also covers the relational store, rerank, search and parser providers.
+  `_UNDECLARED_EXTRAS` is empty.
+
+### Providers with no runtime extra to declare
+
+`docling` is named by the `dev` extra only, and no extra names `requests`, which `jina_rerank` and `google_cse` import.
+The test records them as having nothing to declare. No image was built.
+
+Runs: `tests/unit/queueing` with vendor knowledge `test_sync_*` (650 passed); the application dependency test (25
+passed); build context, runtime graph and proof ownership tests (32 passed); five `pdc_x` files, read only (34
+passed), all at the library commit. After the LKW wiring: the LKW host, workspace and hosting files that build or
+reach the worker (215 passed). Nothing here is independently verified.
+
+## Repair of the FIXF check findings (FIXG)
+
+Product commit `0ba068ebe0de1992df233e1575f820695c2d2395`. Findings from `INDEPENDENT_CHECK_FIXF.md`. Nothing here is
+independently verified.
+
+### V1 repaired (MEDIUM): startup ingestion recovery stays inside the host's tenant
+
+`KnowledgeIngestionRecoveryService` takes the tenant the sync worker is bound to. A bound host does not fail, requeue,
+reconcile or remove another tenant's operation or locator, nor a locator whose tenant cannot be read. The scan pages
+with the store cursor, so foreign rows ahead do not use up its limit. A laboratory host behaves as before.
+
+### V2 repaired (MEDIUM): a recovery list that names another tenant stops the start
+
+A fail-closed host now raises `local_workspace_host_recovery_tenant_mismatch` with the setting name, not the values,
+before connected-source rehydration, the worker or recovery. This replaces the FIXF residual on the recovery list. The
+rule is written in `.env.example` and the README. A laboratory host is unchanged. Two connected-source wiring tests and
+one Slack lifecycle test relied on a mixed pair; their fixtures now name one tenant, with the same assertions. No
+shipped configuration sets either value.
+
+### V4: tests for the surviving mutations
+
+New tests each failed under one temporary mutation (recovery prefix removed, claim tenant comparison, recovery tenant
+comparison, vendor knowledge binding); the files were restored.
+
+### Other all-tenant passes of the application (read, not run)
+
+- Connected-source recovery and rehydration: limited to the listed tenants; covered by the V2 refusal.
+- Sync worker claim and recovery: bound since FIXF.
+- Artifact retention sweep: configured tenants of the host's own local artifact store only.
+- Governance provisioning at startup: host tenant only.
+- Authorization transaction cleanup and `recover_running_operations_for_tenant`: per tenant, no production caller.
+- Slack companion start and file watcher sidecar: no store pass at startup.
+- Background ingest Kafka consumer: not a startup pass; its tenant handling was not traced.
+
+### V3 open (LOW)
+
+Not repaired; it needs a change under `intergrax/`. The new tests show that rows of `tenant-a:b` are not claimed or
+recovered by the worker of `tenant-a`; they can still fill its bounded scans.
+
+### V5 open (LOW): confirmed by reading, not run
+
+`intergrax/integrations/_shared/p2/clients.py:70` (`DynamoDBDocumentStore.query`) accepts `partition_key`, `limit` and
+`row_key_prefix` only. `document_store_task_queue.py:806` to `810` passes `cursor=cursor` on every claim, also when it
+is `None`, and line 1072 passes `row_key_upper_bound` from `_promote_due_delayed`; both raise `TypeError` on this
+store. Both arguments came with commit `ce6fbf67ca`; its parent passes neither. The bound recovery passes only
+supported arguments. A search of `applications/` found no setting or profile that selects DynamoDB. The provider stays
+selectable: it is in the integration catalog, and the cloud platform default for `aws` maps the document store to it.
+
+### V6 open (INFO)
+
+Not repaired; both observations need a change under `intergrax/`.
+
+### Runs
+
+LKW tests: 16 host and hosting files (106 passed, 4 failed before the last format and fixture changes), the Slack
+lifecycle, host binding and recovery files after them (13 passed), 17 `tests/workspaces` files (167 passed) and
+`test_managed_workspace_api.py` (7 passed). The two unit files for the queue binding and vendor knowledge sync (20
+passed). One of the 4 failures was the Slack fixture, repaired. The other 3 stop on
+`ModuleNotFoundError: langchain_ollama` in this environment and were not run on the base commit.
+
+## Repair of the three remaining queue findings (FIXH)
+
+Product commit `59c9700b833ed6edf11c8748c7838237873f5765`. Findings V3, V5 and V6 of `INDEPENDENT_CHECK_FIXF.md`. Nothing here is independently
+verified.
+
+### V5 repaired (LOW): the DynamoDB document store serves the query contract
+
+`query` takes the cursor, the inclusive upper bound, the equalities and the sort, with the cursor format of the other
+stores. A plain page is a keyed read with `ExclusiveStartKey`; equalities and sort read the whole key range first and
+use the shared query helper. The cursor key is derived from region and table name, as the Cassandra store derives it
+from its configuration. Running the queue showed two further faults, repaired here: boto3 refuses the float values the
+queue writes (now written as `Decimal`, read back as int or float), and `get` was not a consistent read. All of this
+ran over a fake table, not against DynamoDB.
+
+### V3 repaired (LOW): foreign rows do not use up a bound scan
+
+The prefix `a:` still matches tenant `a:b`; the exact tenant comparison stays. A bound claim, recovery and promotion
+now page with the cursor until they have seen their bound of own rows or the partition ends, and stop when a page does
+not advance. The cost is one read of every foreign row ahead. An unbound pass reads as before.
+
+### V6 repaired (INFO): promotion and padded ids
+
+A bound claim promotes only its own due rows. A worker bound to a padded tenant id is refused
+(`document_store_task_worker_tenant_padded`): enqueue stores the tenant verbatim, so stripping at the binding would
+make the worker serve another stored id. LKW and vendor knowledge sync already strip before binding.
+
+### Open: a padded tenant id is accepted by enqueue
+
+Probe: a job enqueued under `" a "` is not claimed by an unbound claim either. The claim strips the id, finds no task
+row there, and drops the index row after the orphan grace period. Older than this change and unchanged by it.
+
+### Open: the DynamoDB document store has no conditional writes
+
+The queue therefore runs on it in its single-instance mode.
+
+### LKW host tests not green on this machine
+
+Three LKW host tests (test_run_and_interaction_intake_share_task_executor, test_local_workspace_backend_run,
+test_host_resolved_ask_scope_reaches_retrieval) need the Ollama model nomic-embed-text, which this machine does not
+have, so they are not green here.
+
+## Repair of the two findings left open by FIXH (FIXI)
+
+Product commit `be2022a332138d68574ad9734f28a06f1e9799f5`. Rows FIXH-DYNAMO-CONDITIONAL and FIXH-PADDED-ENQUEUE. Nothing here is independently verified.
+
+The DynamoDB document store now offers `put_if_absent`, `replace_if_match` and `delete_if_match` through
+`ConditionExpression`, comparing the whole stored data, so the queue takes its compare-and-set path on it. Only
+`ConditionalCheckFailedException` returns False; other errors propagate. A table object without conditional writes
+gives the plain store. A row with empty data is now read back as empty instead of as the whole item. All of this ran
+over a fake table, not against DynamoDB.
+
+Enqueue refuses a padded tenant id (`document_store_task_queue_tenant_padded`) and an empty one
+(`document_store_task_queue_tenant_required`): no claim can serve either. Refusal was chosen over reading the stored
+spelling because no caller was found that relies on such ids and the worker binding already refuses them.
+
+## Settlement of the FIXG, FIXH and FIXI check (FIXJ)
+
+Product commit `fa1087beec4d9fc53c3cf33bf36ee1c9720795cf`. Rows FIXGH-G1 to FIXGH-I5, from
+`INDEPENDENT_CHECK_FIXG_FIXH.md`. Nothing here is independently verified; no Kafka, DynamoDB or other live service was used.
+
+G1: the open question is answered by a run over the LKW worker wiring with a stand-in consumer and producer: a job of
+the covered tenant `lkw-background-proof` on a host of another tenant ends `FAILED` with `host_tenant_mismatch`, and
+the ingest agent is not called. With the execution gate switched off the same test fails. New: a tenant-bound host
+refuses to start when the enabled file watcher names another tenant. Two hosts of different tenants on one topic and
+group still take each other's jobs; this is documented, not repaired in code.
+
+Observed while testing, not repaired: the background task proof routes enqueue under `lkw-background-proof`, so on a
+tenant-bound host of another tenant the proof job fails in the same way.
+
+I1: the reason written in the FIXI section above and in the code comment at enqueue, that no claim can serve a padded
+tenant id, was wrong. `claim_pending` strips the id and serves no other spelling, but `claim_task_for_wake` takes the
+handle's tenant as given and could claim such a row. Enqueue still refuses it, to keep one spelling per tenant. The
+retention sweep schedule now strips its tenant ids as the other callers do.
+
+H4 and I2: tests added; each failed under the checker's mutation (m12, m14, f6), the files then restored.
+
+H3 and I4: no work needed (bases in the rows). H1, H2, I3 and I5 are OPEN_EC and wait for the Operator: none of these
+limitations is accepted here.

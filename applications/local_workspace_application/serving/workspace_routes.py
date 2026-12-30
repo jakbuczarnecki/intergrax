@@ -36,6 +36,9 @@ from intergrax.runtime.vendor_knowledge.tenant_connection_rehydration import (
 )
 from intergrax.tools.providers.filesystem.allowlist import read_allowlist_roots_from_env
 
+from local_workspace_application.host.host_runtime_composition import (
+    LocalWorkspaceHostRuntimeAuthorityError,
+)
 from local_workspace_application.host.lifecycle import LocalWorkspaceHostLifecycle
 from local_workspace_application.host.settings import LocalWorkspaceBackendSettings
 from local_workspace_application.host.source_scope_authority import LkwSourceScopeAuthority
@@ -491,6 +494,24 @@ async def _prepare_managed_file_batch_candidate(
     )
 
 
+def _require_recovery_tenants_of_host(
+    settings: LocalWorkspaceBackendSettings,
+    host_tenant_id: str,
+) -> None:
+    """Refuse a tenant-bound host whose recovery list or enabled file watcher names another tenant."""
+    listed = (
+        ("LOCAL_WORKSPACE_TENANT_CONNECTION_BOOTSTRAP_TENANT_IDS", settings.tenant_connection_bootstrap_tenant_ids),
+        ("LOCAL_WORKSPACE_SLACK_TENANT_ID", (settings.slack_tenant_id,)),
+        (
+            "LOCAL_WORKSPACE_FILE_WATCHER_TENANT_ID",
+            (settings.file_watcher_tenant_id,) if settings.file_watcher_enabled else (),
+        ),
+    )
+    for setting, tenant_ids in listed:
+        if any(tenant_id.strip() not in ("", host_tenant_id) for tenant_id in tenant_ids):
+            raise LocalWorkspaceHostRuntimeAuthorityError(f"local_workspace_host_recovery_tenant_mismatch: {setting}")
+
+
 def mount_managed_workspace_routes(
     app: FastAPI,
     *,
@@ -523,6 +544,7 @@ def mount_managed_workspace_routes(
     host_lifecycle: LocalWorkspaceHostLifecycle | None = None,
     source_scope_authority: LkwSourceScopeAuthority | None = None,
     on_workspace_created: Callable[[str, str], None] | None = None,
+    host_tenant_id: str | None = None,
 ) -> ManagedWorkspaceService:
     from pathlib import Path
 
@@ -531,6 +553,9 @@ def mount_managed_workspace_routes(
         SecureHttpWebContentCapture,
         WebUrlAccessPolicy,
     )
+
+    if host_tenant_id:
+        _require_recovery_tenants_of_host(settings, host_tenant_id)
 
     configured = settings.allowed_read_roots or read_allowlist_roots_from_env()
     allowlist = frozenset(set(configured) | {settings.managed_upload_staging_dir, settings.web_url_staging_dir})
@@ -738,6 +763,7 @@ def mount_managed_workspace_routes(
             sync_service=sync_service,
             repository=repository,
             connected_source_recovery_tenant_ids=recovery_tenant_ids,
+            host_tenant_id=host_tenant_id,
         )
         app.state.lkw_managed_workspace_sync_runtime = sync_runtime
         # Hosted shutdown stops this worker's intake and drains its claimed tasks (WL-K1-A-07).
@@ -931,7 +957,11 @@ def mount_managed_workspace_routes(
             max_bytes=settings.managed_file_max_bytes,
             max_batch_files=settings.managed_file_max_batch_files,
         )
-    recovery = KnowledgeIngestionRecoveryService(repository, knowledge_intake_service)
+    recovery = KnowledgeIngestionRecoveryService(
+        repository,
+        knowledge_intake_service,
+        host_tenant_id=host_tenant_id,
+    )
     sync_runtime.attach_recovery_service(recovery)
     source_candidate_intake_service = SourceCandidateIntakeService(
         repository,
