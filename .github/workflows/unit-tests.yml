@@ -8,6 +8,8 @@
 #   workflow_dispatch (ebh7_p3_l3) - Protocol 03 L3 exact-SHA replay (TEST_EXECUTION tree + EVIDENCE MANIFEST profile)
 #   workflow_dispatch (pt_b01, pt_b02) - PT-B01 (tenant_x, dup_x + the R15 roadmap_replay_x node, trace_x) and PT-B02 (harness_01, --maxfail=3) at qualification_sha
 #   workflow_dispatch (pt_v03) - PT-V03 qualification sets (tests/qualification/harness_01 and ebh_5) at qualification_sha
+#   workflow_dispatch (w7_final_m3) - the one ARCH-FREEZE W7 final certification run (OD-AF-109 point 7): the files of
+#     tests/qualification/_lists/w7_final_m3_files.txt (read from the workflow ref) at qualification_sha, in shards
 #
 # pull_request runs use the workflow file from the PR branch (merge ref), not the default branch (W0 probe PR #609, run 43858457516).
 # A change to this file therefore takes effect on the PR that carries it; no sync to main is needed for that.
@@ -40,7 +42,7 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "smoke, enterprise, full, diagnostics_full, pt_v03, pt_b01, pt_b02, ebh7_p3_l3, evol_x_p3_l3, or sdd_correction"
+        description: "smoke, enterprise, full, diagnostics_full, pt_v03, pt_b01, pt_b02, ebh7_p3_l3, evol_x_p3_l3, sdd_correction, or w7_final_m3"
         type: choice
         options:
           - smoke
@@ -53,9 +55,10 @@ on:
           - ebh7_p3_l3
           - evol_x_p3_l3
           - sdd_correction
+          - w7_final_m3
         default: smoke
       qualification_sha:
-        description: "40-char candidate SHA (required for diagnostics_full, pt_v03, pt_b01, pt_b02 or sdd_correction)"
+        description: "40-char candidate SHA (required for diagnostics_full, pt_v03, pt_b01, pt_b02, sdd_correction or w7_final_m3)"
         type: string
         required: false
       sdd_base_sha:
@@ -85,6 +88,8 @@ concurrency:
         && format('pt-b01-qualification-{0}', github.event.inputs.qualification_sha))
         || (github.event.inputs.profile == 'pt_b02'
         && format('pt-b02-qualification-{0}', github.event.inputs.qualification_sha))
+        || (github.event.inputs.profile == 'w7_final_m3'
+        && format('w7-final-m3-qualification-{0}', github.event.inputs.qualification_sha))
         || (github.event.inputs.profile == 'ebh7_p3_l3'
         && format('ebh7-p03-l3-{0}-{1}', github.event.inputs.ebh7_test_execution_sha || 'd39a520dda965981a38f8e1a90ec5135ea5d508e', github.event.inputs.ebh7_evidence_publication_sha || 'd39a520dda965981a38f8e1a90ec5135ea5d508e'))
         || format('regression-gate-{0}-{1}-{2}-{3}', github.event_name, github.ref, github.event.inputs.profile || 'smoke', github.event_name == 'push' && github.sha || 'all') }}
@@ -94,7 +99,8 @@ concurrency:
         && github.event.inputs.profile != 'pt_v03'
         && github.event.inputs.profile != 'pt_b01'
         && github.event.inputs.profile != 'pt_b02'
-        && github.event.inputs.profile != 'ebh7_p3_l3' }}
+        && github.event.inputs.profile != 'ebh7_p3_l3'
+        && github.event.inputs.profile != 'w7_final_m3' }}
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -1831,3 +1837,146 @@ jobs:
           path: .tmp/ci/adas-tests/junit.xml
           if-no-files-found: error
           retention-days: 14
+
+  # ARCH-FREEZE W7 final certification (OD-AF-109 point 7): one manual collective run, never on push, PR or schedule.
+  # The file list comes from the workflow ref; the tested tree is qualification_sha. Every suite runs in its own
+  # pytest process with its own JUnit file, and a red suite does not stop the others.
+  w7-final-m3-qualification:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.profile == 'w7_final_m3'
+    name: w7-final-m3 (${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: ent-audit
+            select: '^tests/qualification/ent_audit_x/'
+            omit: '^$'
+          - shard: replay-freshness
+            select: '^tests/qualification/roadmap_replay_x/test_roadmap_replay_x_row_head_freshness[.]py$'
+            omit: '^$'
+          - shard: replay
+            select: '^tests/qualification/roadmap_replay_x/'
+            omit: '_row_head_freshness[.]py$'
+          - shard: qual-prod
+            select: '^tests/qualification/(prod_q|compat_x|pdc_x)/'
+            omit: '^$'
+          - shard: qual-other
+            select: '^tests/qualification/'
+            omit: '^tests/qualification/(ent_audit_x|roadmap_replay_x|prod_q|compat_x|pdc_x)/'
+          - shard: rest
+            select: '.'
+            omit: '^tests/qualification/'
+
+    # Same PostgreSQL service as gate-tests-shard (throwaway test value, not a secret).
+    services:
+      postgresql:
+        image: postgres:16.6
+        ports:
+          - 5434:5432
+        env:
+          POSTGRES_USER: intergrax
+          POSTGRES_PASSWORD: intergrax
+          POSTGRES_DB: intergrax
+        options: >-
+          --health-cmd "pg_isready -U intergrax -d intergrax"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ENT_AUDIT_X_SEMANTIC: "1"
+
+    steps:
+      - name: Validate qualification SHA
+        env:
+          QUALIFICATION_SHA: ${{ github.event.inputs.qualification_sha }}
+        run: |
+          if [[ ! "${QUALIFICATION_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::qualification_sha is required for w7_final_m3 profile (40 hex chars)"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.qualification_sha }}
+          fetch-depth: 0
+
+      - name: Verify HEAD equals qualification SHA
+        env:
+          QUALIFICATION_SHA: ${{ github.event.inputs.qualification_sha }}
+        run: |
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [[ "${ACTUAL_SHA}" != "${QUALIFICATION_SHA}" ]]; then
+            echo "::error::HEAD ${ACTUAL_SHA} != qualification_sha ${QUALIFICATION_SHA}"
+            exit 1
+          fi
+
+      - name: Checkout file list (workflow ref)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .trusted-ci
+          sparse-checkout: tests/qualification/_lists
+          fetch-depth: 1
+
+      - name: Select shard files
+        env:
+          INCLUDE: ${{ matrix.select }}
+          EXCLUDE: ${{ matrix.omit }}
+        run: |
+          set -euo pipefail
+          grep -E "${INCLUDE}" .trusted-ci/tests/qualification/_lists/w7_final_m3_files.txt \
+            | grep -vE "${EXCLUDE}" > "${RUNNER_TEMP}/shard.txt"
+          rm -rf .trusted-ci  # the tested tree stays exactly qualification_sha
+          while read -r f; do
+            test -f "${f}" || { echo "::error::listed file is missing at qualification_sha: ${f}"; exit 1; }
+          done < "${RUNNER_TEMP}/shard.txt"
+          echo "files in shard: $(wc -l < "${RUNNER_TEMP}/shard.txt")"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies (CI minimal + unit cert)
+        run: >-
+          uv sync --extra dev-ci --extra dev-unit-cert --extra mcp --extra integrations-postgresql
+          --extra vector-chroma --extra llm-ollama --extra llm-langchain-ollama --extra llm-all --extra parsing-web
+          --group platform-proofs-vpi-dataset --frozen
+
+      - name: Environment conformance (CI profile)
+        run: uv run --frozen python scripts/maintenance/check_environment_conformance.py --profile ci
+
+      - name: Run listed files (one pytest process per suite, red does not stop the shard)
+        timeout-minutes: 340
+        run: |
+          set +e -u -o pipefail
+          D=build/qualification/w7-final-m3
+          mkdir -p "${D}"
+          cp "${RUNNER_TEMP}/shard.txt" "${D}/files.txt"
+          failed=0
+          for suite in $(awk -F/ '{ print ($1 == "tests" ? $1"/"$2"/"$3 : $1"/"$2) }' "${D}/files.txt" | sort -u); do
+            name="${suite//\//_}"
+            mapfile -t files < <(grep -E "^${suite}/" "${D}/files.txt")
+            echo "::group::${suite} (${#files[@]} files)"
+            uv run --frozen pytest "${files[@]}" -q -rs --tb=short --durations=50 \
+              --junitxml="${D}/${name}.xml" 2>&1 | tee "${D}/${name}.log"
+            rc=${PIPESTATUS[0]}
+            echo "${suite} exit=${rc}" | tee -a "${D}/exit-codes.txt"
+            if [[ "${rc}" != "0" ]]; then failed=1; fi
+            echo "::endgroup::"
+          done
+          exit "${failed}"
+
+      - name: Upload qualification artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: w7-final-m3-${{ matrix.shard }}-${{ github.event.inputs.qualification_sha }}
+          path: build/qualification/w7-final-m3/
+          retention-days: 90
+          if-no-files-found: error
