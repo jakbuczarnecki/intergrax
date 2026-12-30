@@ -23,6 +23,13 @@ SHARE: Final = "automated_share_bp"
 RUN_COST: Final = "run_cost_per_case_minor_units"
 ONE_OFF: Final = "one_off_cost_minor_units"
 REQUIRED: Final = (MINUTES, CASES, HOURLY, SHARE, RUN_COST)
+_WORDS: Final[Mapping[str, str]] = {
+    MINUTES: "the time a person needs for one case",
+    CASES: "the number of cases per month",
+    HOURLY: "the cost of one hour of work",
+    SHARE: "the share of cases handled without a person",
+    RUN_COST: "the running cost of one case",
+}
 
 _SCALE: Final = 60 * 10_000
 SAVINGS_FORMULA: Final = (
@@ -52,7 +59,7 @@ class Estimate:
 
 
 def missing_inputs(inputs: Mapping[str, ValueInput]) -> tuple[str, ...]:
-    return tuple(f"{name} is not declared or recorded" for name in REQUIRED if name not in inputs)
+    return tuple(f"{_WORDS[name]} is not declared or recorded ({name})" for name in REQUIRED if name not in inputs)
 
 
 def calculate(inputs: Mapping[str, ValueInput]) -> Estimate:

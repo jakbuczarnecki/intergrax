@@ -36,7 +36,8 @@ SPECIFICATION_GROUPS = (
 )
 ALL_GROUPS = (*SPECIFICATION_GROUPS, ACCEPTANCE_GROUP)
 
-NONE_ANSWER = "none"
+#: English and Polish; matched only as the whole answer.
+NONE_ANSWERS = frozenset({"none", "brak"})
 
 
 def goals(problem: BusinessProblemStatement, facts: Iterable[InferredFact]) -> dict[str, str]:
@@ -66,8 +67,8 @@ def group_answers(facts: Iterable[InferredFact]) -> dict[str, str]:
 
 
 def answer_lines(statement: str) -> list[str]:
-    """One entry per non-empty line; a lone ``none`` means the group is empty."""
+    """One entry per non-empty line; a lone ``none`` or ``brak`` means the group is empty."""
     lines = [line.strip() for line in statement.splitlines() if line.strip()]
-    if len(lines) == 1 and lines[0].casefold() == NONE_ANSWER:
+    if len(lines) == 1 and lines[0].rstrip(".").casefold() in NONE_ANSWERS:
         return []
     return lines

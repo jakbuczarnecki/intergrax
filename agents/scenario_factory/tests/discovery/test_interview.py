@@ -18,6 +18,7 @@ from agents.scenario_factory.discovery import (
     submit_answer,
 )
 from agents.scenario_factory.discovery.assumptions import SYSTEM_PROMPT, propose_assumptions
+from agents.scenario_factory.discovery.facts import answer_lines
 from agents.scenario_factory.persistence import SfxScope
 
 from .conftest import HUMAN, NOW, REF1_ANSWERS, ScriptedLLM, build_problem
@@ -235,3 +236,11 @@ def test_evaluation_fails_below_target(problem):
     )
 
     assert report.verdict == "FAIL"
+
+
+@pytest.mark.parametrize(
+    ("answer", "lines"),
+    [("none", []), ("Brak", []), ("brak.", []), ("Brak dostawcy", ["Brak dostawcy"]), ("brak\nERP", ["brak", "ERP"])],
+)
+def test_only_a_lone_none_means_an_empty_group(answer: str, lines: list[str]) -> None:
+    assert answer_lines(answer) == lines

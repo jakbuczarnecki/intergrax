@@ -50,7 +50,7 @@ def test_missing_baseline_states_the_reason(tmp_path: Path) -> None:
     request = case.request(cases_per_month=None)
     outcome = ScenarioValueService(records=case.world.records).estimate(SCOPE, request, created_by=AUTHOR)
     assert outcome.report is None
-    assert outcome.reasons == ("cases_per_month is not declared or recorded",)
+    assert outcome.reasons == ("the number of cases per month is not declared or recorded (cases_per_month)",)
 
 
 def test_recorded_run_cost_is_measured_but_the_estimate_is_not(tmp_path: Path) -> None:

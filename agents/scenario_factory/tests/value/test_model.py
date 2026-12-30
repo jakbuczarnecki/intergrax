@@ -72,7 +72,9 @@ def test_zero_input_shows_no_saving(zero: str) -> None:
 def test_missing_baseline_gives_no_estimate() -> None:
     partial = inputs()
     del partial["manual_minutes_per_case"]
-    assert missing_inputs(partial) == ("manual_minutes_per_case is not declared or recorded",)
+    assert missing_inputs(partial) == (
+        "the time a person needs for one case is not declared or recorded (manual_minutes_per_case)",
+    )
     with pytest.raises(SfxError, match="sfx.value.incomplete"):
         calculate(partial)
 
