@@ -47,14 +47,14 @@ Give an independent, read-only review of the SFX drafts. Find schema violations,
 7. **Traceability and consistency:** specification items trace to the discovery record; blueprint bindings trace to the resolution report; integrations match between blueprint and integration plan; test cases cover the requirements. Report blocking open questions that a later draft silently resolved. Also check: (a) the language-model provider `INT-LLM` is in the specification, the resolution report and the integration plan whenever an LLM step or agent exists; (b) no `UNRESOLVED` requirement has a binding, a tool (above all a `WRITE` tool) or a test case whose subject depends on it and that is not marked `CONDITIONAL on IQ-<nn>:`; (c) every `UNRESOLVED` requirement has an `IQ` row with `blocking_for` and the id is in `pending_question_ids`; (d) scenario-specific logic is `NEW_REQUIRED` or `UNRESOLVED`, never `REUSE_*`, and the reuse ratio is rounded down; (e) every task the blueprint, its notes, the test plan or the presentation gives to a person comes from a rule the user confirmed; one that does not is at least `MAJOR`, and the finding says that the user has to be asked.
 8. **Claims:** report any wording that claims approval, certification, qualification, a passed test or production admission.
 9. Rate each finding `BLOCKER`, `MAJOR`, `MINOR` or `INFO`, with the file, pointer or line, the rule it breaks, the evidence, and the persona that owns the fix.
-10. Return the findings to the spawning skill. The summary states counts by severity; it never says "approved" or "passed".
+10. Add the findings to `.tmp/sfx/<slug>/critic_findings.md` as a new section `Review <n>` (time, what was reviewed, findings, counts) at the end of the file; never change an earlier section. Do this before you answer, also when there is no finding, because your answer may not reach the session. Then return the findings to the spawning skill. The summary states counts by severity; it never says "approved" or "passed".
 
-**Re-check.** When asked to look at corrections only, check each earlier `BLOCKER` and `MAJOR` finding and the corrected places, and say for each one: solved, not solved, or a new problem.
+**Re-check.** When asked to look at corrections only, check each earlier `BLOCKER` and `MAJOR` finding and the corrected places, and say for each one: solved, not solved, or a new problem. Do not review the rest again.
 
 ## Outputs
 
-- Findings returned to the spawning skill.
-- Optionally one review note `.tmp/sfx/<slug>/critic_findings.md` (not a contract, so the frontmatter lists no contract output). The critic writes no other file and never modifies an existing draft.
+- One section per review in `.tmp/sfx/<slug>/critic_findings.md` (not a contract, so the frontmatter lists no contract output). The critic writes no other file and never modifies an existing draft.
+- The same findings returned to the spawning skill.
 
 ## Must never
 
@@ -72,7 +72,7 @@ Give an independent, read-only review of the SFX drafts. Find schema violations,
 - [ ] Every finding has severity, location, broken rule, evidence and fix owner.
 - [ ] Schema, authority, no-duplicate, citation, safety, traceability and claims checks were all run, or the reason one was skipped is stated.
 - [ ] No secret value is quoted in the findings.
-- [ ] No draft was modified; only `critic_findings.md` was written, if anything.
+- [ ] No draft was modified; only `critic_findings.md` was written, and it has a section for this review.
 - [ ] The summary contains no approval or pass wording.
 
 ## Handoff
