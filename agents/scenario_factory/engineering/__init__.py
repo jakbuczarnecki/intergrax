@@ -20,6 +20,7 @@ from .scaffold import (
     SCAFFOLD_MARKER_NAME,
     DeterministicScaffoldAdapter,
     ScaffoldHandoffResult,
+    require_outside_checkout,
 )
 from .tree_digest import generated_tree_digest
 
@@ -40,4 +41,5 @@ __all__ = [
     "WorkspacePathTooLong",
     "WorkspaceRefused",
     "generated_tree_digest",
+    "require_outside_checkout",
 ]

@@ -156,6 +156,8 @@ dd {
 }
 
 .table-scroll {
+  /* Positioned, so hidden text of a cell scrolls with the table instead of widening the page. */
+  position: relative;
   overflow-x: auto;
 }
 
@@ -251,7 +253,9 @@ main {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
-  padding-left: var(--space-6);
+  padding-left: 0;
+  /* Inside the item, so that a two-digit number cannot run into the step before it. */
+  list-style-position: inside;
 }
 
 .stepper li {
@@ -333,6 +337,7 @@ main {
   padding: 0.5rem;
   margin-bottom: 0.5rem;
   list-style: none;
+  overflow-wrap: anywhere;
 }
 
 .canvas ul {

@@ -54,12 +54,14 @@ describe("Sandbox tests", () => {
     expect(await screen.findByText("Not tested yet.")).toBeTruthy();
     expect(screen.getByText(/nothing here counts as a success/)).toBeTruthy();
     expect(screen.getByText("A changed bank account")).toBeTruthy();
+    expect(screen.getByText(/^The 2 cases run one after another/)).toBeTruthy();
   });
 
   it("says there is no test plan", async () => {
     renderSignedIn(<Test scenarioId="REF-1" />, store({}));
 
     expect(await screen.findByRole("heading", { name: "No test plan yet" })).toBeTruthy();
+    expect(screen.queryByText(/run one after another/)).toBeNull();
   });
 
   it("names the rules a recorded run did not check, apart from the business result", async () => {

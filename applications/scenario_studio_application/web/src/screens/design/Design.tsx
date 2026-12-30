@@ -145,7 +145,7 @@ export function Design() {
                     {view === "canvas" ? <Canvas model={model} /> : <List model={model} />}
                     <p>
                       To change the design, <Link to={stepPath(scenarioId, "understand")}>correct the summary</Link>;
-                      the design is then composed again.
+                      then compose the design again in the command line or the IDE.
                     </p>
                     <details>
                       <summary>Technical details</summary>

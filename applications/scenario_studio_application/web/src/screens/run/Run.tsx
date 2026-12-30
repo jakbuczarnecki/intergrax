@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { Digest } from "../../components/Digest";
 import { StatusChip } from "../../components/StatusChip";
 import { Table } from "../../components/Table";
+import { when } from "../common-c/words";
 import { useAction, useScope } from "../shared/hooks";
 import { ActionFeedback, NotAvailable, ScreenFrame, Tech } from "../shared/parts";
 import { EvidenceLinks } from "../shared/record";
@@ -31,7 +32,7 @@ function Report({ scenarioId, data }: { scenarioId: string; data: RunReport }) {
           label={`Technical outcome: ${words(report.outcome)}`}
         />
       </p>
-      <p>Sandbox run. Started {report.started_at}, finished {report.finished_at}.</p>
+      <p>Sandbox run. Started {when(report.started_at)}, finished {when(report.finished_at)}.</p>
       <Table
         caption="Measurements"
         rows={MEASUREMENTS}
@@ -54,10 +55,10 @@ function Report({ scenarioId, data }: { scenarioId: string; data: RunReport }) {
           },
         ]}
       />
-      <p>
-        Evidence of the whole run (the report does not tie one reference to one number):{" "}
+      <div>
+        <p>Evidence of the whole run (the report does not tie one reference to one number):</p>
         <EvidenceLinks scenarioId={scenarioId} of="this run" refs={report.evidence_refs} />
-      </p>
+      </div>
       <Table
         caption="Test results in this report"
         rows={report.test_results}

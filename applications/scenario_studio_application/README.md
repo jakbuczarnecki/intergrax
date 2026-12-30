@@ -18,7 +18,8 @@ or several stops the start, and an unset one leaves the key refused. The local o
 below act only for the host tenant.
 
 Start-up fails closed without `SCENARIO_STUDIO_IDENTITY_PROVIDER` (integration slug). Also read:
-`SCENARIO_STUDIO_CORS_ALLOW_ORIGINS` (exact origins, `*` refused), `SCENARIO_STUDIO_WORKSPACE_ROOT`,
+`SCENARIO_STUDIO_CORS_ALLOW_ORIGINS` (exact origins, `*` refused), `SCENARIO_STUDIO_WORKSPACE_ROOT`
+(outside every platform checkout, else the start stops: generated code is never written into one),
 `SCENARIO_STUDIO_JOB_WORKER_PRINCIPAL_ID`, `SCENARIO_STUDIO_INCLUDE_MCP` (needs `fastmcp`).
 Platform resources are handed to the factory as `StudioResources` (`host/composition.py`); an
 operation whose port is not composed answers `sfx.port.unbound`.
@@ -72,8 +73,16 @@ exact artifact version, and one that is sent must be that one.
 ## Web client
 
 `web/` is a React, TypeScript and Vite client of API v1 (ADR-SFX-003). It holds no domain logic.
-Today it is the shell only: sign-in, navigation, the lifecycle stepper and deep links
-(`/scenarios/<id>/<step>[/v/<version>]`); every screen that is not built says so.
+It has a screen for each of the eleven lifecycle steps (`/scenarios/<id>/<step>[/v/<version>]`:
+describe, discover, understand, design, configure, approve, build, test, run, present, improve) and
+for the scenario list, the approval inbox and one approval, the catalog, and per scenario the
+dossier, the timeline and the mission cockpit.
+
+Not in the client: Help says that it is not built. In the panel beside each step only the version
+named by the link is shown (no explanations, validation issues or evidence), and the stepper shows no
+step status. These operations have no form and are started over MCP, the API or the command line; the
+result is then shown on the screens: storing a mission and a design, planning the tests, submitting a
+build job, recording an iteration and evaluating a run.
 Node `^22.13` or `^24`; packages come from the public npm registry into `web/node_modules`.
 
 ```bash

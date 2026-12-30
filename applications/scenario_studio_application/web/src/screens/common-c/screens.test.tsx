@@ -124,12 +124,13 @@ describe("SCR-02 describe", () => {
 describe("SCR-03 interview", () => {
   const draftState = { list_scenarios: () => ({ scenarios: [{ ...summary, state: "DRAFT" }], next_after_scenario_id: null }) };
 
+  const turn = (next: string | null) => ({
+    discovery: { ...discovery, version: next ? 3 : 4 },
+    next_question_id: next,
+    next_question_text: next ? "Who takes part?" : null,
+  });
+
   it("starts, stores one answer and shows one success message", async () => {
-    const turn = (next: string | null) => ({
-      discovery: { ...discovery, version: next ? 3 : 4 },
-      next_question_id: next,
-      next_question_text: next ? "Who takes part?" : null,
-    });
     const calls = serve(
       scenarioHost(["problem-statement"], {
         ...draftState,
@@ -163,6 +164,31 @@ describe("SCR-03 interview", () => {
 
     expect(await screen.findByRole("heading", { name: "Who takes part?" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Assumptions" })).toBeNull();
+  });
+
+  it("answers the stored open question after a new sign-in, and sends nothing for blank text", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => interview([]),
+        discovery_turn: () => turn(null),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    const answer = await screen.findByLabelText("Your answer");
+    fireEvent.change(answer, { target: { value: "   " } });
+    fireEvent.submit(answer.closest("form") as HTMLFormElement);
+    expect(calls.some((call) => call.operation === "discovery_turn")).toBe(false);
+
+    fireEvent.change(answer, { target: { value: "Accountant" } });
+    click("Store answer");
+
+    expect(await screen.findByText("The answer was stored.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "discovery_turn")?.body).toMatchObject({
+      action: "ANSWER",
+      question_id: "q.actors",
+      answer: "Accountant",
+    });
   });
 
   it("confirms or corrects one assumption", async () => {
@@ -220,6 +246,31 @@ describe("SCR-04 understand", () => {
     expect(rules.queryByText("You said")).toBeNull();
     expect(rules.getByText("Not confirmed by a person")).toBeTruthy();
     expect(screen.getByText(digest("c"))).toBeTruthy();
+  });
+
+  it("shows the stored answer beside a part that was not filled from it, and nothing where none is stored", async () => {
+    const base = scenarioHost();
+    const turns = [
+      {
+        turn_index: 0,
+        question_id: "q.non_functional",
+        question_text: "How many cases per day?",
+        answer_kind: "ANSWERED",
+        answer_text_untrusted: "About 200 invoices per day",
+        answered_by: null,
+      },
+    ];
+    serve({
+      ...base,
+      read_version: (body) =>
+        String(body["artifact_id"]).endsWith(":discovery") ? { ...discovery, turns } : base["read_version"]?.(body),
+    });
+    open("/scenarios/inv/understand");
+
+    const volume = within(await screen.findByRole("region", { name: "Volume and speed" }));
+    expect(await volume.findByText("About 200 invoices per day")).toBeTruthy();
+    const inputs = within(screen.getByRole("region", { name: "What comes in" }));
+    expect(inputs.queryByText(/Original answer to/)).toBeNull();
   });
 
   it("corrects an inferred statement and carries earlier hand edits", async () => {
@@ -361,6 +412,8 @@ describe("SCR-05 design", () => {
     const drawn = items(canvas);
 
     expect(within(canvas).getByRole("region", { name: "Goes to a person" }).textContent).toContain("Amount differs");
+    // Nothing composes a design by itself after a correction.
+    expect(screen.getByText(/compose the design again in the command line or the IDE/)).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText("List"));
 
@@ -461,5 +514,8 @@ describe("SCR-14 resume", () => {
     open("/scenarios/inv");
 
     expect(await screen.findByText(/No session was saved/)).toBeTruthy();
+    for (const step of ["Describe", "Approve", "Build", "Test", "Improve"]) {
+      expect(screen.getByRole("link", { name: `Open ${step}` })).toBeTruthy();
+    }
   });
 });

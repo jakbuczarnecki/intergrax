@@ -120,10 +120,11 @@ export function Interview() {
     });
   }
 
-  function store(event: FormEvent) {
+  /** Answers the question on the screen, which after a new sign-in comes from the stored interview. */
+  function store(event: FormEvent, questionId: string | null) {
     event.preventDefault();
-    if (turn?.next_question_id && answer.trim()) {
-      send({ action: "ANSWER", question_id: turn.next_question_id, answer });
+    if (answer.trim()) {
+      send({ action: "ANSWER", question_id: questionId, answer });
     }
   }
 
@@ -168,7 +169,11 @@ export function Interview() {
           </>
         ) : null}
         {open ? (
-          <form onSubmit={store} noValidate className="question-card">
+          <form
+            onSubmit={(event) => store(event, open.next_question_id)}
+            noValidate
+            className="question-card"
+          >
             <h2>{open.next_question_text}</h2>
             <Field label="Your answer" hint="One entry per line where the question asks for it.">
               {(control) => (

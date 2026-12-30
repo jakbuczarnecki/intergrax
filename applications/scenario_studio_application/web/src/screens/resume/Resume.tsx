@@ -5,7 +5,7 @@ import { SfxError } from "../../api/errors";
 import { Banner } from "../../components/Banner";
 import { EmptyState } from "../../components/states";
 import { ScenarioName } from "../../shell/ScenarioState";
-import { findStep, stepPath } from "../../shell/steps";
+import { findStep, STEPS, stepPath } from "../../shell/steps";
 import { NeedsWorkspace, Ready, VersionLine } from "../common-c/parts";
 import { ScenarioProvider, useScenario, type ScenarioData } from "../common-c/scenario";
 import type { SessionState } from "../common-c/types";
@@ -121,14 +121,11 @@ function Body() {
               </dd>
             </dl>
             <ul className="step-links">
-              {["describe", "discover", "understand", "design", "configure"].map((slug) => {
-                const step = findStep(slug);
-                return step ? (
-                  <li key={slug}>
-                    <Link to={stepPath(scenario.scenarioId, step.slug)}>Open {step.label}</Link>
-                  </li>
-                ) : null;
-              })}
+              {STEPS.map((step) => (
+                <li key={step.slug}>
+                  <Link to={stepPath(scenario.scenarioId, step.slug)}>Open {step.label}</Link>
+                </li>
+              ))}
             </ul>
             <Saved data={data} />
           </>

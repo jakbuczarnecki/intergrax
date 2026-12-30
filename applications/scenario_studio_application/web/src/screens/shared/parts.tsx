@@ -19,7 +19,9 @@ export function Load<T>({ state, label, children }: { state: Loaded<T>; label: s
       </>
     );
   }
-  return state.loading ? <LoadingState label={label} /> : <>{children(state.data as T)}</>;
+  // While the same thing is read again its content stays, and with it the message of the action that caused it.
+  const shown = state.loading ? state.kept : state.data;
+  return state.loading && shown === undefined ? <LoadingState label={label} /> : <>{children(shown as T)}</>;
 }
 
 /** The result stands next to the action, in a live region, and is brought into view. */

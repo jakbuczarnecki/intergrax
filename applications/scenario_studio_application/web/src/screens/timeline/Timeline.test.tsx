@@ -39,6 +39,7 @@ describe("Timeline", () => {
     });
 
     expect(await screen.findByText("Specification written to Blueprint ready")).toBeTruthy();
+    expect(screen.getByText(/^2026-01-02 03:04 UTC, by person/)).toBeTruthy();
     screen.getByRole("button", { name: "Evidence 1 of 1 for step 4" }).click();
 
     expect((await screen.findAllByText("<img src=x onerror=alert(1)>")).length).toBeGreaterThan(0);

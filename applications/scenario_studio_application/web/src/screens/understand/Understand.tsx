@@ -11,7 +11,7 @@ import { Preview } from "../common-c/Preview";
 import { ActionResult, NeedsWorkspace, Ready, useAction, VersionLine, type Action } from "../common-c/parts";
 import { readLatest, requireCurrent, type Door } from "../common-c/reads";
 import { useScenario } from "../common-c/scenario";
-import { NOT_CONFIRMED_MEANS, Origin, readSources, sourceOf, type Sources } from "../common-c/statements";
+import { NOT_CONFIRMED_MEANS, Origin, PartAnswer, readSources, sourceOf, type Sources } from "../common-c/statements";
 import type { Discovery, Specification } from "../common-c/types";
 import { useLoad } from "../common-c/useLoad";
 import { levelWords, provenanceWords, who } from "../common-c/words";
@@ -271,6 +271,7 @@ function Section({
       <h2>
         {field.label} {idKey ? null : <Source source={source} />}
       </h2>
+      {idKey || !sources ? null : <PartAnswer part={field.name} discovery={sources.discovery} />}
       {editing === undefined ? (
         <>
           {entries.length === 0 ? <p className="muted">Nothing is listed.</p> : null}

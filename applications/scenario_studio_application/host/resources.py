@@ -245,12 +245,26 @@ def _collaborative_work(
     )
 
 
+def _without_path_limit(path: Path) -> str:
+    """``path`` for the object storage; on Windows in the extended form, free of the 260 character limit.
+
+    An object key takes about 200 characters, so below a usual data directory no record could be
+    written. The extended form names the same files, so stored data stays readable.
+    """
+    text = str(path)
+    if os.name != "nt" or text.startswith("\\\\?\\"):
+        return text
+    if text.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + text[2:]
+    return "\\\\?\\" + text
+
+
 def _with_object_storage(profile: IntegrationProfile | None, data: Path) -> IntegrationProfile:
     """``profile`` unchanged when it names object storage, else with the filesystem provider."""
     base = profile or IntegrationProfile()
     if base.object_storage is not None:
         return base
-    options = {"root_dir": str(data / OBJECT_STORAGE_DIR), "prefix": ""}
+    options = {"root_dir": _without_path_limit(data / OBJECT_STORAGE_DIR), "prefix": ""}
     return base.model_copy(
         update={
             "object_storage": IntegrationBinding.from_manifest(FILESYSTEM_OBJECT_STORAGE),

@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import tempfile
 from collections.abc import Awaitable, Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -12,6 +14,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from agents.scenario_factory.engineering import WorkspaceRefused
 from agents.scenario_factory.persistence import ApprovalSubject, LifecycleStore, SfxScope, approval_proposal
 from agents.scenario_factory.services.ports import SfxPorts
 from agents.scenario_factory.tests.blueprint.support import APPROVER, evidence
@@ -23,6 +26,7 @@ from agents.scenario_factory.tests.persistence.support import (
     session_state,
 )
 from fastapi.testclient import TestClient
+from intergrax.collaborative_work.content_storage import GetArtifactContentRequest, StoreArtifactContentRequest
 from intergrax.collaborative_work.repository import CreateWorkItemCommand
 from intergrax.integrations._shared.in_memory_document_store import InMemoryDocumentStore
 from intergrax.integrations.contracts.binding import IntegrationBinding
@@ -135,6 +139,39 @@ def test_the_host_binds_filesystem_object_storage_below_the_data_directory(tmp_p
     assert (tmp_path / OBJECT_STORAGE_DIR).is_dir()
 
 
+def test_a_data_directory_deeper_than_the_windows_path_limit_allows_holds_records(tmp_path: Path) -> None:
+    data = tmp_path / ("d" * max(1, 120 - len(str(tmp_path))))
+    with _host(data) as built:
+        work = built.resources.collaborative_work
+        assert work is not None
+        reference = work.content.put(
+            StoreArtifactContentRequest(tenant_id="tenant-a", workspace_id="ws-1", body=b"{}", media_type="text/plain")
+        )
+
+        stored = work.content.get(
+            GetArtifactContentRequest(tenant_id="tenant-a", workspace_id="ws-1", content_ref=reference)
+        )
+        foreign = work.content.get(
+            GetArtifactContentRequest(tenant_id="tenant-b", workspace_id="ws-1", content_ref=reference)
+        )
+
+    assert stored is not None and stored.body == b"{}"
+    assert foreign is None
+
+
+@pytest.mark.skipif(os.name != "nt", reason="the extended path form exists on Windows only")
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("D:\\data\\objects", "\\\\?\\D:\\data\\objects"),
+        ("\\\\server\\share\\objects", "\\\\?\\UNC\\server\\share\\objects"),
+        ("\\\\?\\D:\\data\\objects", "\\\\?\\D:\\data\\objects"),
+    ],
+)
+def test_the_object_storage_root_is_extended_exactly_once(path: str, expected: str) -> None:
+    assert host_resources._without_path_limit(Path(path)) == expected
+
+
 def test_the_capability_catalog_of_a_started_host_offers_the_shipped_bundles(tmp_path: Path) -> None:
     with _host(tmp_path) as built:
         catalog = built.resources.capability_catalog
@@ -171,6 +208,16 @@ def _ports(built: HostResources) -> SfxPorts:
     ports = compose_ports(built.resources, workspace_root=None, job_worker_principal_id=None)
     assert ports.records is not None and ports.memberships is not None
     return ports
+
+
+def test_a_workspace_root_inside_a_checkout_stops_the_start(tmp_path: Path) -> None:
+    inside = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory() as outside, _host(tmp_path, DictObjectStorage()) as built:
+        ports = compose_ports(built.resources, workspace_root=outside, job_worker_principal_id=None)
+        assert ports.workspace_root == Path(outside).resolve()
+
+        with pytest.raises(WorkspaceRefused, match="never written into the repository"):
+            compose_ports(built.resources, workspace_root=str(inside), job_worker_principal_id=None)
 
 
 def test_a_membership_survives_a_restart_and_other_tenants_are_not_members(tmp_path: Path) -> None:

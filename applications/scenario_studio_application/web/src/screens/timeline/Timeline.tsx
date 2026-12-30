@@ -2,6 +2,7 @@
 import { Digest } from "../../components/Digest";
 import { EmptyState } from "../../components/states";
 import { Table } from "../../components/Table";
+import { when } from "../common-c/words";
 import { listArtifacts, ofKind, type Scope } from "../shared/api";
 import { useLoad, useScope } from "../shared/hooks";
 import { Code, Load, ScreenFrame, Tech } from "../shared/parts";
@@ -46,7 +47,7 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                       ({words(event.event_kind).toLowerCase()}, {words(event.intervention_class).toLowerCase()})
                     </p>
                     <p>
-                      {event.created_at}, by {words(event.actor.actor_kind).toLowerCase()} {event.actor.principal_id}
+                      {when(event.created_at)}, by {words(event.actor.actor_kind).toLowerCase()} {event.actor.principal_id}
                       {event.reason ? `: ${event.reason}` : ""}
                     </p>
                     <p className="muted">Done through: {event.door ? words(event.door) : "not recorded"}</p>
@@ -76,7 +77,7 @@ export function Timeline({ scenarioId }: { scenarioId: string }) {
                   { header: "What", cell: (row) => <Code value={row.approval_kind} /> },
                   { header: "Version", cell: (row) => <>{row.artifact_ref.version} <Digest value={row.artifact_ref.canonical_digest} /></> },
                   { header: "Person", cell: (row) => row.approver.principal_id },
-                  { header: "Decided", cell: (row) => row.decided_at },
+                  { header: "Decided", cell: (row) => when(row.decided_at) },
                   { header: "Reason", cell: (row) => row.reason ?? "not recorded" },
                   { header: "Record", cell: (row) => `${words(row.verdict)}; ${words(row.status)}` },
                 ]}
