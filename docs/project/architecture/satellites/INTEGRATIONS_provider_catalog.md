@@ -45,8 +45,9 @@ The **lab harness environment** treats these catalog slugs as **`stable`** (prod
 | `slack` | notification_channel + conversation_channel |
 | `sentry` | observability_backend |
 | `otel` | observability_backend |
-| `lab_json` | interaction_surface |
 | `log` | notification_channel |
+
+`lab_json` is a runtime interaction adapter (`intergrax/runtime/interactions/adapters/`), not a catalog slug or an integration category.
 
 ```bash
 uv run pytest tests/unit/integrations/test_harness_lab_stable_stack.py -m gate -q
@@ -158,7 +159,7 @@ intergrax/integrations/providers/
 ├── vector_store/             # pinecone, qdrant, chroma, weaviate, milvus, inmemory, vespa
 ├── search_provider/          # google_cse, bing, reddit, google_places, brave, serpapi, tavily, exa
 ├── notification_channel/     # slack, teams, discord, twilio, pagerduty, opsgenie, …
-├── interaction_surface/      # lab_json, slash_command (slack/teams also register here)
+├── conversation_channel/     # slack, teams, discord, telegram, mattermost, rocket_chat, google_chat
 ├── collaboration_suite/      # ms365_graph, google_workspace
 ├── issue_tracker/            # jira, github, linear, azure_devops, gitlab
 ├── wiki_knowledge/           # confluence, notion, sharepoint
@@ -317,7 +318,7 @@ trace_store = open_trace_store_from_profile(profile)
 | `vector_store` | `VectorStore` | RAG embedding indexes |
 | `search_provider` | `SearchProvider` | Web / API research |
 | `notification_channel` | `NotificationChannel` | Outbound alerts (HITL, progress) |
-| `interaction_surface` | `InteractionSurface` | Inbound webhooks / chat intake |
+| `conversation_channel` | `ConversationChannelBackend` | Near-real-time bidirectional chat |
 | `collaboration_suite` | `CollaborationSuite` | Mail, calendar, directory |
 | `issue_tracker` | `IssueTracker` | Issues, comments, search |
 | `wiki_knowledge` | `WikiKnowledge` | Runbooks, internal docs |
@@ -370,8 +371,9 @@ All providers below are registered in `register_default_integrations()`.
 | `object_storage` | 8 | `s3`, `azure_blob`, `gcs`, `minio`, `filesystem`, `cloudflare_r2`, `huggingface_hub`, `google_drive` |
 | `vector_store` | 9 | `pinecone`, `qdrant`, `chroma`, `weaviate`, `milvus`, `inmemory`, `vespa`, `pgvector`, `lancedb` |
 | `search_provider` | 11 | `google_cse`, `bing`, `reddit`, `google_places`, `brave`, `serpapi`, `tavily`, `exa`, `perplexity`, `arxiv`, `semantic_scholar` |
-| `notification_channel` | 12 | `slack`, `teams`, `webhook`, `log`, `email_smtp`, `discord`, `twilio`, `pagerduty`, `opsgenie`, `incident_io`, `sendgrid`, `telegram` |
-| `interaction_surface` | 5 (+3 dual) | `lab_json`, `slash_command`, `mailgun`, `ollama`; `slack` / `teams` / `telegram` also register this category |
+| `notification_channel` | 13 | `slack`, `teams`, `webhook`, `log`, `email_smtp`, `discord`, `twilio`, `pagerduty`, `opsgenie`, `incident_io`, `sendgrid`, `telegram`, `mailgun` |
+| `conversation_channel` | 3 (+4 dual) | `mattermost`, `rocket_chat`, `google_chat`; `slack` / `teams` / `discord` / `telegram` also register this category |
+| `model_serving_runtime` | 1 | `ollama` |
 | `collaboration_suite` | 2 | `ms365_graph`, `google_workspace` |
 | `issue_tracker` | 8 | `jira`, `github`, `linear`, `azure_devops`, `gitlab`, `servicenow`, `bitbucket`, `asana` |
 | `wiki_knowledge` | 4 | `confluence`, `notion`, `sharepoint`, `wikipedia` |
@@ -570,8 +572,8 @@ RAG bootstrap: `create_default_vectorstore_manager()` in `intergrax/rag/vectorst
 
 | Slug | Status | Catalog factory | Env prefix | Notes |
 |------|--------|-----------------|------------|-------|
-| `slack` | stable | `create_slack_notification_channel()` | `INTERGRAX_SLACK` | Also registered as `interaction_surface` |
-| `teams` | stable | `create_teams_notification_channel()` | `INTERGRAX_TEAMS` | Also registered as `interaction_surface` |
+| `slack` | stable | `create_slack_notification_channel()` | `INTERGRAX_SLACK` | Also registered as `conversation_channel` |
+| `teams` | stable | `create_teams_notification_channel()` | `INTERGRAX_TEAMS` | Also registered as `conversation_channel` |
 | `webhook` | stable | `create_webhook_notification_channel()` | `INTERGRAX_WEBHOOK` | Generic HTTP outbound |
 | `log` | stable | `create_log_notification_channel()` | `INTERGRAX_LOG` | Process log; lab profile default |
 | `email_smtp` | beta | `create_email_smtp_notification_channel()` | `INTERGRAX_EMAIL_SMTP` | Outbound SMTP mail |
@@ -586,9 +588,9 @@ RAG bootstrap: `create_default_vectorstore_manager()` in `intergrax/rag/vectorst
 
 ---
 
-### Interaction surface
+### Inbound interaction adapters (not an integration category)
 
-| Slug | Status | Catalog factory | Env prefix | Notes |
+| Adapter | Status | Factory / class | Env prefix | Notes |
 |------|--------|-----------------|------------|-------|
 | `slack` | stable | `create_slack_interaction_surface()` | `INTERGRAX_SLACK` | Inbound slash commands / events |
 | `teams` | stable | `create_teams_interaction_surface()` | `INTERGRAX_TEAMS` | Microsoft Teams activity intake |
@@ -599,10 +601,8 @@ RAG bootstrap: `create_default_vectorstore_manager()` in `intergrax/rag/vectorst
 |----------|-------------|
 | `slack` | [USAGE.md](../../../../intergrax/integrations/providers/notification_channel/slack/USAGE.md) |
 | `teams` | [USAGE.md](../../../../intergrax/integrations/providers/notification_channel/teams/USAGE.md) |
-| `lab_json` | USAGE.md |
-| `slash_command` | USAGE.md |
 
-> Note: `lab_json` and `slash_command` are implemented as interaction adapters in `intergrax/runtime/interactions/adapters/` (`lab_json_adapter.py`, `slash_command_adapter.py`) and wired in `intergrax/runtime/interactions/factory.py`. There is no `intergrax/integrations/providers/interaction_surface/` package and no `USAGE.md` for them; the provider-directory layout and `USAGE.md` rows above are design history.
+> Note: these are inbound adapters, not an integration category. `lab_json` and `slash_command` are runtime adapters in `intergrax/runtime/interactions/adapters/` (`lab_json_adapter.py`, `slash_command_adapter.py`), wired in `intergrax/runtime/interactions/factory.py`; they are not catalog slugs. The removed category is described in [`INTEGRATIONS.md`](../INTEGRATIONS.md).
 
 ---
 
@@ -732,7 +732,6 @@ Alphabetical reference - all shipped integrations in one table.
 | `google_workspace` | `collaboration_suite` | beta | `create_google_workspace_collaboration_suite()` | [USAGE](../../../../intergrax/integrations/providers/collaboration_suite/google_workspace/USAGE.md) |
 | `jira` | `issue_tracker` | beta | `create_jira_issue_tracker()` | [USAGE](../../../../intergrax/integrations/providers/issue_tracker/jira/USAGE.md) |
 | `kafka` | `message_bus` | stable | `create_kafka_message_bus()` | [USAGE](../../../../intergrax/integrations/providers/message_bus/kafka/USAGE.md) |
-| `lab_json` | `interaction_surface` | stable | `LabJsonInteractionAdapter` (no `create_lab_json_interaction_surface()` factory exists) | USAGE |
 | `linear` | `issue_tracker` | beta | `create_linear_issue_tracker()` | [USAGE](../../../../intergrax/integrations/providers/issue_tracker/linear/USAGE.md) |
 | `log` | `notification_channel` | stable | `create_log_notification_channel()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/log/USAGE.md) |
 | `memcached` | `key_value_cache` | beta | `create_memcached_key_value_cache()` | [USAGE](../../../../intergrax/integrations/providers/key_value_cache/memcached/USAGE.md) |
@@ -756,10 +755,10 @@ Alphabetical reference - all shipped integrations in one table.
 | `sentry` | `observability_backend` | beta | `create_sentry_observability_backend()` | [USAGE](../../../../intergrax/integrations/providers/observability_backend/sentry/USAGE.md) |
 | `service_bus` | `message_bus` | beta | `create_service_bus_message_bus()` | [USAGE](../../../../intergrax/integrations/providers/message_bus/service_bus/USAGE.md) |
 | `sharepoint` | `wiki_knowledge` | beta | `create_sharepoint_wiki_knowledge()` | [USAGE](../../../../intergrax/integrations/providers/wiki_knowledge/sharepoint/USAGE.md) |
-| `slack` | `notification_channel`, `interaction_surface` | stable | `create_slack_catalog_factory()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/slack/USAGE.md) |
+| `slack` | `notification_channel`, `conversation_channel` | stable | `create_slack_catalog_factory()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/slack/USAGE.md) |
 | `sqs` | `message_bus` | beta | `create_sqs_message_bus()` | [USAGE](../../../../intergrax/integrations/providers/message_bus/sqs/USAGE.md) |
 | `sqlite` | `relational_store` | stable | `create_sqlite_relational_store()` | [USAGE](../../../../intergrax/integrations/providers/relational_store/sqlite/USAGE.md) |
-| `teams` | `notification_channel`, `interaction_surface` | stable | `create_teams_catalog_factory()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/teams/USAGE.md) |
+| `teams` | `notification_channel`, `conversation_channel` | stable | `create_teams_catalog_factory()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/teams/USAGE.md) |
 | `webhook` | `notification_channel` | stable | `create_webhook_notification_channel()` | [USAGE](../../../../intergrax/integrations/providers/notification_channel/webhook/USAGE.md) |
 
 ---
