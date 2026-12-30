@@ -77,6 +77,8 @@ Answers:
 
 Result sources searched: the final run digest `AFP/w7_records/AFS_W7_05_FINAL_CERT_RUN_52758776104_digest.json` (340 files); all nine JUnit files in `AFP/w6_audits/AFS_W6_13_M3_SUITE_RUNS_G9_evidence/` (Seg D2, E and F, named in the brief, contain none of the selection; Seg B does; Seg B ran at `b720306faec576efe7364718e733586bd1ba93c3`, recorded with an empty non-docs diff to M3); `docs/project/maintainers/qualification/ebh_7_p03_independent_replay/MANIFEST.json` (`pytest_profile.command`). Run `52577791260` is recorded with TEST = `M3`, replay head `5f0d22e11123658c1ed5bfa8634005c03097227d`, 760 passed, 9 skipped, 0 failed (`L3_REPLAY_RECORD.md:38`); no per-module split is committed. A local run of delegated nodes at `026479a835` exists (`AFP/w7_records/AFS_W7_05_M3_evidence/dima_runs.txt`, 57 passed); it is not an M3 result (`git diff --stat 026479a835 M3 -- . ':(exclude)docs'` is not empty).
 
+Update 2026-12-30 (AFS-W7-05-P435): the 21 modules without a recorded M3 module result were run afterwards; see [module results](AFS_W7_05_FRZ03_MODULE_RESULTS_M3.md). The text and tables of this section are unchanged.
+
 #### Modules (36)
 
 Final run column: passed/failed/skipped of tests (shard). "Replay profile" names what the profile of run 52577791260 lists, not a per-module result.
