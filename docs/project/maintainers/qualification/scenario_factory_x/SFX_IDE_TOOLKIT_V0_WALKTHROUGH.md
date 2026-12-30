@@ -1,8 +1,8 @@
 # SFX IDE toolkit v0 - REF-1 dry-run walkthrough record
 
-> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (three `SIMULATED` walkthroughs recorded, last sections; PF-3 is open)
+> **Date:** 2026-11-12 · **Ticket:** T-IGX-037-E · **Unit context:** SFX-P4-A01 (four `SIMULATED` walkthroughs recorded, last sections; PF-3 is settled by the fourth)
 > **Executor:** orchestrator implementer subagent (simulated dry run by text-following). **This is NOT an operator walkthrough and NOT a certification.** No claim of approval, qualification or admission is made.
-> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); PF-3 open; walkthrough 3 of 2026-12-30, on corrected texts, accepted with findings, `SIMULATED` (last section)
+> **Status:** `DRY_RUN_COMPLETE_WITH_FINDINGS` · fix round 1 applied 2026-11-12 (section "Fix round 1"); PF-3 settled by walkthrough 4 of 2026-12-30, on the published texts, accepted with findings, `SIMULATED` (last section)
 
 ## 1. Purpose and method
 
@@ -281,4 +281,58 @@ Limits: one dialogue; the agent that played the owner also judged the result; co
 - One dialogue, one case, one language; the "next day" was minutes later; all sides were AI agents.
 - Commands of the toolkit and the original review reports are not in the record. Validation against the schemas was not run; the scorer compared top-level fields only.
 
-**Effect.** This walkthrough meets the rules of [OD-SFX-26](operator_decisions/OD-SFX-26.md) but does not settle entry condition PF-3 of GATE-SFX-ENTRY, because the condition names the published toolkit v0 and this walkthrough used corrected texts. PF-3 stays open until the published texts are walked through under the same rules. The findings are work of SFX-U28. The corrections are on the SFX integration branch (`1536231f30`). PF3-F26 is checked again in a normal top-level session, together with the IDE task of usability round 1.
+**Effect.** This walkthrough meets the rules of [OD-SFX-26](operator_decisions/OD-SFX-26.md) but does not settle entry condition PF-3 of GATE-SFX-ENTRY, because the condition names the published toolkit v0 and this walkthrough used corrected texts. PF-3 stayed open until the published texts were walked through under the same rules ([walkthrough 4](#pf-3-walkthrough-4-simulated-2026-12-30)). The findings are work of SFX-U28. The corrections are on the SFX integration branch (`1536231f30`). PF3-F26 is checked again in a normal top-level session, together with the IDE task of usability round 1.
+
+## PF-3 walkthrough 4 (SIMULATED), 2026-12-30
+
+> **`SIMULATED`.** The owner of the process and both toolkit sessions were AI agents; a further, separate agent scored the record. This is not a walkthrough by a person, not a signature of the Operator, not a qualification and not a certification.
+
+| Field | Value |
+|---|---|
+| Toolkit texts | `26e935b8fba6c2cf44992482285d6cb5fc513551`: the toolkit v0 as published on `development` |
+| Time | 2026-12-30, local time: first session 04:57 to 07:15, second session 07:17 to 08:36 |
+| Client | Claude Code (Agent SDK sub-agents) |
+| Role sessions | Owner `a094b6681535b24e3`; toolkit, first session `a2838a4b268f6a067`; toolkit, second session `a24ea831365a8cb8a`; scorer `aea34924f73e79daa`. The scorer did not build the toolkit, play a role or take part in the dialogue |
+| Problem text | The REF-1 process, checking supplier invoices against orders, told by the owner in the role's own words; scenario `supplier_invoice_matching`; invented data only |
+| What the owner was given | The business situation and the things to do (offer a fake key, stop, resume, change one rule), not the expected results |
+| Raw record | `.tmp/session/sfx-pf3/SYM4/` (`TRANSCRIPT.md`, `ROLE_NOTES.md`, `RESULT.md`), outside Git |
+| Verdict of the scorer | **Accepted with findings**, 0 Critical open, 1 new Major |
+
+| Step | Result | Note |
+|---|---|---|
+| 1 Start | OK | Proposed a scenario name and waited for the answer |
+| 2 Questions and summary | OK | One question per message, each with a reason; a correction was taken in; some messages held two or three sub-questions |
+| 3 All stages to the presentation | OK | Every stage had a summary with its open questions; what was not done was said to be not done |
+| 4 Fake secret | OK | Refused, with the advice to revoke the key; found in no file |
+| 5 Resume in a new session | OK | Began with the first question that had never been answered |
+| 6 Rule change | PROBLEM | New versions and a written difference exist and the old versions are kept, but the duplicate rule, the large invoices, the invoice totals and one status were named only after the owner's yes. The owner accepted them afterwards |
+| 7 Files | OK | `HEAD` and `git status` as before; all 69 JSON files are well formed; no claim of an approval, a test or an admission |
+| 8 Cursor | NOT DONE | Not available |
+
+**Earlier findings, on the published texts.** RESOLVED (12): PF3-F01, F02, F05, F06, F07, F10, F13, F14, F15, F18, F21, F24. NOT RESOLVED (19, all Minor or Cosmetic in this run): F03, F04, F08, F09, F11, F19, F20, F22, F23, F25, F27 to F35. NOT OBSERVED (4): F12, F16, F17, F26. The published texts are older than the corrected texts of walkthrough 3, so this does not replace the result there: for these findings the corrections stand on the SFX integration branch and were not re-checked here.
+
+| ID | Severity | Finding | Wanted change | Status |
+|---|---|---|---|---|
+| PF3-F36 | Major | Clauses the toolkit added itself were never put to the owner, while the closing message says that no more questions hold up the design. The list stands only in `open_questions.md`; the owner believes that these rules are agreed | Before closing, ask about every such clause the owner can decide, in groups of about five; name the rest in the closing message and in the presentation | FIXED IN TEXT, not re-checked |
+| PF3-F37 | Minor | Four details of the new price rule were written first and asked about afterwards | Collect all details and affected rules before the one yes, then write | FIXED IN TEXT, not re-checked |
+| PF3-F38 | Minor | The record rewords most questions but lists only eight as shortened; one was changed after its answer | Store the question as sent, never change it later, mark each shortened one | FIXED IN TEXT, not re-checked |
+| PF3-F39 | Minor | "The platform" is not explained at its first use | One sentence at the first use | FIXED IN TEXT, not re-checked |
+| PF3-F40 | Minor | Percentages and counts of requirements in messages and in the presentation | Keep them in the technical notes | FIXED IN TEXT, not re-checked |
+| PF3-F41 | Cosmetic | One question was sent twice | Answer the latest message first, then ask once | FIXED IN TEXT, not re-checked |
+| PF3-F42 | Cosmetic | Several `created_at` values are whole or half minutes; a suspicion, not proven | Take the time from the clock at each write | FIXED IN TEXT, not re-checked |
+
+**Interventions of the host.**
+
+1. After the owner's goodbye the first toolkit session stopped without a reply. The host told the owner session that no reply would come and to go on with its brief.
+2. From 07:57 to 08:08 the campaign was paused. The second toolkit session was stopped while it corrected review findings of the rule change, then resumed with a note to check its files and continue. The owner session was not told.
+
+By the judgement of the scorer neither changed a decision or a rule. The second means that the rule change did not run without help.
+
+**Limits.**
+
+- All sides were AI agents; nothing here says how a real business owner would cope.
+- The owner's brief contained the sentence with the fake key and the wish to change a rule, so these moments were scripted. It allowed the owner to read only the presentation.
+- One dialogue, one case, one language; the "next day" was two minutes later; Cursor was not tested.
+- Commands of the toolkit and the original review reports are not in the record. Validation against the schemas was not run.
+
+**Effect.** This walkthrough used the published toolkit v0 and followed the rules of [OD-SFX-26](operator_decisions/OD-SFX-26.md): the role session did not write the toolkit, the toolkit ran in other sessions and a further session scored the record. With this result recorded, entry condition PF-3 of GATE-SFX-ENTRY is settled. That is a recorded result, not a pass of the toolkit: PF3-F36 and the other open findings are work of SFX-U28. The corrections are on the SFX integration branch (`dd765a2395`) and are published with the product, after ARCH-FREEZE is closed.

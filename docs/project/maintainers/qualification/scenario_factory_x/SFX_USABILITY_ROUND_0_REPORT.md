@@ -23,7 +23,7 @@ Use, modification, or distribution without written permission is prohibited.
 - Both business participants found and corrected the planted rule. All five understood that no production system was touched. No secret value was shown.
 - The round is useful for finding defects. It does not show how people would perform: all participants share one model family, so agreement between them is weak evidence.
 - The time-to-scenario baseline (UM-01) could not be computed, because the first keystroke and the moment of the test results were not logged. It was taken in the targeted re-test: 8 min 31 s and 8 min 0 s, `PROXY`, agent time (section 8).
-- **After the re-test:** both Critical findings are closed on the prototype. The re-test found one new Critical, UXF-RT-01; after a second fix it was closed in a second re-test (section 9). **No Critical finding of round 0 is open on the prototype.** Major findings remain open and go into the product (SFS-W4-02) before round 1.
+- **After the re-test:** both Critical findings are closed on the prototype. The re-test found one new Critical, UXF-RT-01; after a second fix it was closed in a second re-test (section 9). **No Critical finding of round 0 is open on the prototype.** For UXF-R0-02 this rests on the check of the evaluator alone; protocol section 10, item 5, asks for two participants, so changing a published version in Design is a task of round 1. Major findings remain open and go into the product (SFS-W4-02) before round 1.
 
 ## 2. Round summary (protocol 9.1)
 
@@ -211,7 +211,7 @@ Of the 35 findings still open before this re-test, 12 are closed, 9 are not reso
 
 **UXF-RT-01 is closed with a limit.** Both business participants saw, before saving, that a condition in their own words is not built or checked yet, and approver P-RT-08 found it without help. The whole chain from typing to approval was seen in one pair only, and the same gap remains for other answers in own words (UXF-RT-22).
 
-22 new findings: 0 Critical, 8 Major, 12 Minor, 2 Cosmetic.
+22 new findings: 0 Critical, 8 Major, 12 Minor, 2 Cosmetic. The tables of sections 8 and 9 do not give the screen and the backlog item that protocol section 10 asks for, and "as in the evaluation record" points to a record outside Git.
 
 | Finding | Severity | Observation | What the product must do | Status |
 |---|---|---|---|---|

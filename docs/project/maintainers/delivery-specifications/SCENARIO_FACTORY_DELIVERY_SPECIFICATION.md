@@ -363,7 +363,7 @@ Discrepancies found and how this document reconciles them (none is resolved by t
 
 **Critical path:** longest chain of hard dependencies (8 tasks): W0-02 → W0-07 → W2-12 → W3-05 → W5-06 → W5-04 → W5-08 → W6-01. Longest chain with soft entries, which is the implementation and acceptance order (20 tasks): W0-02 → W0-07 → W1-01 → W1-02 → W1-03 → W1-04 → W1-05 → W1-06 → W2-03 → W2-05 → W2-06 → W2-07 → W2-09 → W2-10 → W2-12 → W5-01 → W5-05 → W5-04 → W5-08 → W6-01. The second chain is the critical path of the roadmap (RM section 5.2) preceded by the entry gate tasks and with SFS-W5-05 added, because the GEN reveal waits for it. Both chains count tasks of this document only; the external work behind SFS-W0-02, SFS-W0-07, SFS-W0-08 and SFS-W2-01 is not counted.
 
-**Parallelism:** once the GEN set is in custody (SFS-W0-03), all implementation tasks of W1..W4 except SFS-W4-02 may start at once, as far as their code interfaces allow, independently of the state of the three gates and of SFS-W0-01. The settlement of the gates, round 0 and the other Operator actions of section 3.5 run beside implementation. The assisted path to M2 never waits for W3; the bounded-autonomous path never waits for SFS-W4-01, SFS-W4-02 or SFS-W4-03.
+**Parallelism:** once the GEN set is in custody (SFS-W0-03), all implementation tasks of W1..W4 except SFS-W4-02 may start at once, as far as their code interfaces allow, independently of the state of the three gates and of SFS-W0-01. The settlement of the gates, round 0 and the Operator actions of section 3.5 run beside implementation. The assisted path to M2 never waits for W3; the bounded-autonomous path never waits for SFS-W4-01, SFS-W4-02 or SFS-W4-03.
 
 ### Stage W0 – Entry readiness
 
