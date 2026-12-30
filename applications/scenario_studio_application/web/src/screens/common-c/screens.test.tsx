@@ -124,12 +124,13 @@ describe("SCR-02 describe", () => {
 describe("SCR-03 interview", () => {
   const draftState = { list_scenarios: () => ({ scenarios: [{ ...summary, state: "DRAFT" }], next_after_scenario_id: null }) };
 
+  const turn = (next: string | null) => ({
+    discovery: { ...discovery, version: next ? 3 : 4 },
+    next_question_id: next,
+    next_question_text: next ? "Who takes part?" : null,
+  });
+
   it("starts, stores one answer and shows one success message", async () => {
-    const turn = (next: string | null) => ({
-      discovery: { ...discovery, version: next ? 3 : 4 },
-      next_question_id: next,
-      next_question_text: next ? "Who takes part?" : null,
-    });
     const calls = serve(
       scenarioHost(["problem-statement"], {
         ...draftState,
@@ -163,6 +164,31 @@ describe("SCR-03 interview", () => {
 
     expect(await screen.findByRole("heading", { name: "Who takes part?" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Assumptions" })).toBeNull();
+  });
+
+  it("answers the stored open question after a new sign-in, and sends nothing for blank text", async () => {
+    const calls = serve(
+      scenarioHost(["problem-statement", "discovery"], {
+        ...draftState,
+        read_interview: () => interview([]),
+        discovery_turn: () => turn(null),
+      }),
+    );
+    open("/scenarios/inv/discover");
+    const answer = await screen.findByLabelText("Your answer");
+    fireEvent.change(answer, { target: { value: "   " } });
+    fireEvent.submit(answer.closest("form") as HTMLFormElement);
+    expect(calls.some((call) => call.operation === "discovery_turn")).toBe(false);
+
+    fireEvent.change(answer, { target: { value: "Accountant" } });
+    click("Store answer");
+
+    expect(await screen.findByText("The answer was stored.")).toBeTruthy();
+    expect(calls.find((call) => call.operation === "discovery_turn")?.body).toMatchObject({
+      action: "ANSWER",
+      question_id: "q.actors",
+      answer: "Accountant",
+    });
   });
 
   it("confirms or corrects one assumption", async () => {
